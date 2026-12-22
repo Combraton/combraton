@@ -9,6 +9,7 @@ import type * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
 import type { OtlpEndpointSource } from "@t3tools/contracts";
+import { refuseT3DataFolder, type T3DataFolderRefusedError } from "@t3tools/shared/devHome";
 import { sweepStalePendingAttachments } from "./attachmentStore.ts";
 import { markNoCopyOnWrite } from "./noCopyOnWrite.ts";
 import {
@@ -148,7 +149,7 @@ export const deriveServerPaths = Effect.fn(function* (
   baseDir: ServerConfig["Service"]["baseDir"],
   devUrl: ServerConfig["Service"]["devUrl"],
   options: DeriveServerPathsOptions = {},
-): Effect.fn.Return<ServerDerivedPaths, never, Path.Path> {
+): Effect.fn.Return<ServerDerivedPaths, T3DataFolderRefusedError, Path.Path> {
   const { join } = yield* Path.Path;
   const stateDir = join(
     baseDir,
@@ -159,7 +160,7 @@ export const deriveServerPaths = Effect.fn(function* (
   const logsDir = join(stateDir, "logs");
   const providerLogsDir = join(logsDir, "provider");
   const providerStatusCacheDir = join(baseDir, "caches");
-  return {
+  const paths: ServerDerivedPaths = {
     stateDir,
     dbPath,
     keybindingsConfigPath: join(stateDir, "keybindings.json"),
@@ -181,6 +182,9 @@ export const deriveServerPaths = Effect.fn(function* (
     serverRuntimeStatePath: join(stateDir, "server-runtime.json"),
     secretsDir: join(stateDir, "secrets"),
   };
+  // Each command takes its files from here. A folder inside ours can be a link into T3 Code's.
+  for (const path of Object.values(paths)) yield* refuseT3DataFolder(path);
+  return paths;
 });
 
 export const ensureServerDirectories = Effect.fn(function* (derivedPaths: ServerDerivedPaths) {
@@ -238,7 +242,8 @@ const makeTest = Effect.fn("ServerConfig.makeTest")(function* (
       : // macOS temp dirs live under the /var -> /private/var symlink; storage cleanup's
         // symlink guards compare resolved paths, so generated test dirs must be real paths.
         yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: baseDirOrPrefix.prefix }));
-  const derivedPaths = yield* deriveServerPaths(baseDir, devUrl);
+  // Test folders are never T3 Code's, so tests keep their old types.
+  const derivedPaths = yield* deriveServerPaths(baseDir, devUrl).pipe(Effect.orDie);
   yield* ensureServerDirectories(derivedPaths);
 
   return ServerConfig.of({

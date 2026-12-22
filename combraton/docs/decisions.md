@@ -18,7 +18,7 @@ The old rule said that building Combraton starts only after PIO and CBR are rele
 
 ## 22 December 2026: Combraton shares nothing with a T3 Code on the same computer
 
-A person may run both. So our data is in `~/.combraton`, we never read `T3CODE_HOME` and refuse any data folder inside `~/.t3`, and the port (4773), the background service and the sign in cookie have our own names. The other `T3CODE_*` settings keep their names, because renaming them would touch many T3 files and gain little.
+A person may run both. So our data is in `~/.combraton`, we never read `T3CODE_HOME` and refuse any path into `~/.t3` that a flag or a setting gives us (`packages/shared/src/t3DataFolder.ts` decides; the npm launcher holds a copy), and the port (4773), the background service and the sign in cookie have our own names. The other `T3CODE_*` settings keep their names, because renaming them would touch many T3 files and gain little.
 
 ## 22 December 2026: the name goes on while the app is built
 

@@ -1,4 +1,5 @@
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { isInT3DataFolder } from "@t3tools/shared/t3DataFolder";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -8,7 +9,7 @@ import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as ServerConfig from "./config.ts";
 import * as ServerSettings from "./serverSettings.ts";
 
-/** Null for filesystem roots or settings not absolute on this host, including synced foreign-platform paths. */
+/** Null for filesystem roots, T3 Code's folder, or settings not absolute on this host, including synced foreign paths. */
 export function resolveWorktreesDirectory(
   setting: string,
   defaultDir: string,
@@ -19,7 +20,8 @@ export function resolveWorktreesDirectory(
   const expanded = expandHomePath(setting, home);
   if (!path.isAbsolute(expanded)) return null;
   const resolved = path.resolve(expanded);
-  return isFilesystemRoot(resolved, path) ? null : resolved;
+  if (isFilesystemRoot(resolved, path)) return null;
+  return isInT3DataFolder(resolved, home) ? null : resolved;
 }
 
 /** Callers re-check after resolving symlinks: a link can point at a root. */

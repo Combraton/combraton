@@ -191,6 +191,8 @@ export const runSqliteState = Effect.fn("runSqliteState")(function* (
   const databasePath = path.join(baseDir, "userdata", "statev2.sqlite");
   const source = yield* resolveSqlSource(input.sql, input.file);
   yield* refuseT3DataFolder(baseDir);
+  // A link or hard link can put T3 Code's database inside another folder.
+  yield* refuseT3DataFolder(databasePath);
 
   if (!(yield* fs.exists(databasePath))) {
     return yield* new SqliteStateDatabaseMissingError({ databasePath });

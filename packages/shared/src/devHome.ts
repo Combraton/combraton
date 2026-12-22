@@ -7,6 +7,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
 import * as HostProcess from "./HostProcess.ts";
+import { isInT3DataFolder, t3DataFolderRefusal } from "./t3DataFolder.ts";
 
 /** Our data folder, in the home folder or a worktree. Not T3 Code's, so both apps can run. */
 export const DATA_FOLDER_NAME = ".combraton";
@@ -17,42 +18,16 @@ export class T3DataFolderRefusedError extends Schema.TaggedError<T3DataFolderRef
   { folder: Schema.String },
 ) {
   override get message(): string {
-    return `${this.folder} is inside the .t3 folder of another app, so Combraton leaves it alone. Choose another data folder.`;
+    return t3DataFolderRefusal(this.folder);
   }
 }
 
-/** Where `folder` really is once links are followed, also when its last parts do not exist yet. */
-const followLinks = Effect.fn("devHome.followLinks")(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  let existing = path.resolve(folder);
-  const missing: string[] = [];
-  for (;;) {
-    const real = yield* fileSystem.realPath(existing).pipe(Effect.option);
-    if (Option.isSome(real)) return path.join(real.value, ...missing);
-    const parent = path.dirname(existing);
-    if (parent === existing) return path.resolve(folder);
-    missing.unshift(path.basename(existing));
-    existing = parent;
+/** Gives `path` back, or fails when it reaches T3 Code's data folder. */
+export const refuseT3DataFolder = Effect.fn("devHome.refuseT3DataFolder")(function* (path: string) {
+  if (isInT3DataFolder(path, yield* HostProcess.HomeDirectory)) {
+    return yield* new T3DataFolderRefusedError({ folder: path });
   }
-});
-
-/** Gives `folder` back, or fails when it is T3 Code's folder or inside it, by any spelling or link. */
-export const refuseT3DataFolder = Effect.fn("devHome.refuseT3DataFolder")(function* (
-  folder: string,
-) {
-  const path = yield* Path.Path;
-  const theirs = path.join(yield* HostProcess.HomeDirectory, ".t3");
-  const forbidden = [theirs, yield* followLinks(theirs)];
-  // Lower case: the usual macOS and Windows disks treat `.T3` as the same folder.
-  const inside = (child: string, parent: string) =>
-    `${child}${path.sep}`.toLowerCase().startsWith(`${parent}${path.sep}`.toLowerCase());
-  for (const candidate of [path.resolve(folder), yield* followLinks(folder)]) {
-    if (forbidden.some((parent) => inside(candidate, parent))) {
-      return yield* new T3DataFolderRefusedError({ folder });
-    }
-  }
-  return folder;
+  return path;
 });
 
 // Match worktrees/<name>; bare repos and GIT_COMMON_DIR need not use a directory named .git.

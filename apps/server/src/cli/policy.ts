@@ -1,5 +1,6 @@
 import * as Console from "effect/Console";
 import type { ManagedPolicyDocument } from "@t3tools/contracts";
+import { refuseT3DataFolder } from "@t3tools/shared/devHome";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -165,6 +166,7 @@ const templatesCommand = Command.make("templates", {
         [path.join(outputDir, "windows", "en-US", "t3code.adml"), windowsAdml()],
         [path.join(outputDir, "macos", "t3code.mobileconfig"), profile.profile],
       ] as const;
+      for (const [file] of files) yield* refuseT3DataFolder(file);
       for (const [file, contents] of files) {
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });
         yield* fs.writeFileString(file, contents);

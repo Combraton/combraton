@@ -8,6 +8,7 @@ import {
   type WorkflowRunsSnapshot,
   type WorkflowRunsUpdate,
 } from "@t3tools/contracts";
+import { DATA_FOLDER_NAME } from "@t3tools/shared/devHome";
 import * as Context from "effect/Context";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -268,8 +269,7 @@ export const wholeLists = (updates: Stream.Stream<WorkflowRunsUpdate>) =>
     ),
   );
 
-export const OFF =
-  'Workflows are off on this server. Turn them on in its Settings → Labs → Workflows, or without a desktop, set "workflowsEnabled": true in userdata/settings.json in its T3 home (~/.t3 by default).';
+export const OFF = `Workflows are off on this server. Turn them on in its Settings → Labs → Workflows, or without a desktop, set "workflowsEnabled": true in userdata/settings.json in its T3 home (~/${DATA_FOLDER_NAME} by default).`;
 
 const refuseOff = Effect.fn("Workflows.off")(function* () {
   return yield* new WorkflowInputError({ problem: OFF });

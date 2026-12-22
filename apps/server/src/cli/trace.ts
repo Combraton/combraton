@@ -1,4 +1,5 @@
 import { PositiveInt } from "@t3tools/contracts";
+import { refuseT3DataFolder } from "@t3tools/shared/devHome";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";
@@ -208,9 +209,10 @@ const traceSummaryCommand = Command.make("summary", {
       const baseDir = yield* resolveBaseDir(
         Option.getOrUndefined(Option.orElse(flags.baseDir, () => envHome)),
       );
-      const traceFilePath =
+      const traceFilePath = yield* refuseT3DataFolder(
         (yield* traceFileConfig) ??
-        (yield* ServerConfig.deriveServerPaths(baseDir, undefined)).serverTracePath;
+          (yield* ServerConfig.deriveServerPaths(baseDir, undefined)).serverTracePath,
+      );
       const window = Option.isSome(flags.since)
         ? { nowMs: yield* Clock.currentTimeMillis, duration: flags.since.value }
         : undefined;

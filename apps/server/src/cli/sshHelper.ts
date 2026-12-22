@@ -5,6 +5,7 @@ import * as NodeFS from "node:fs";
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
 
+import { refuseT3DataFolder } from "@t3tools/shared/devHome";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -47,18 +48,21 @@ const pickPort = Command.make("pick-port", {
   scanWindow: Argument.Int("scan-window"),
 }).pipe(
   Command.withHandler(({ portFile, defaultPort, scanWindow }) =>
-    Effect.promise(async () => {
-      const raw = NodeFS.existsSync(portFile) ? NodeFS.readFileSync(portFile, "utf8").trim() : "";
-      const preferred = Number.parseInt(raw, 10);
-      const start = Number.isInteger(preferred) ? preferred : defaultPort;
-      for (let port = start; port < start + scanWindow; port += 1) {
-        if ((await canBind(port)) && !(await answersOnLoopback(port))) {
-          process.stdout.write(String(port));
-          return;
+    Effect.andThen(
+      refuseT3DataFolder(portFile),
+      Effect.promise(async () => {
+        const raw = NodeFS.existsSync(portFile) ? NodeFS.readFileSync(portFile, "utf8").trim() : "";
+        const preferred = Number.parseInt(raw, 10);
+        const start = Number.isInteger(preferred) ? preferred : defaultPort;
+        for (let port = start; port < start + scanWindow; port += 1) {
+          if ((await canBind(port)) && !(await answersOnLoopback(port))) {
+            process.stdout.write(String(port));
+            return;
+          }
         }
-      }
-      process.exitCode = 1;
-    }),
+        process.exitCode = 1;
+      }),
+    ),
   ),
 );
 
@@ -111,37 +115,40 @@ const runtimePort = Command.make("runtime-port", {
   runtimeFile: Argument.String("runtime-file"),
 }).pipe(
   Command.withHandler(({ runtimeFile }) =>
-    Effect.sync(() => {
-      try {
-        // oxlint-disable-next-line effecttsgo/global-json-in-effect -- mirrors the shell snippet's loose parse.
-        const runtime = JSON.parse(NodeFS.readFileSync(runtimeFile, "utf8")) as {
-          pid?: unknown;
-          port?: unknown;
-          origin?: unknown;
-        };
-        const pid = Number(runtime.pid);
-        const port = Number(runtime.port);
-        if (!Number.isInteger(pid) || pid <= 0 || !Number.isInteger(port)) {
+    Effect.andThen(
+      refuseT3DataFolder(runtimeFile),
+      Effect.sync(() => {
+        try {
+          // oxlint-disable-next-line effecttsgo/global-json-in-effect -- mirrors the shell snippet's loose parse.
+          const runtime = JSON.parse(NodeFS.readFileSync(runtimeFile, "utf8")) as {
+            pid?: unknown;
+            port?: unknown;
+            origin?: unknown;
+          };
+          const pid = Number(runtime.pid);
+          const port = Number(runtime.port);
+          if (!Number.isInteger(pid) || pid <= 0 || !Number.isInteger(port)) {
+            process.exitCode = 1;
+            return;
+          }
+          const origin = new URL(String(runtime.origin ?? ""));
+          const host =
+            origin.hostname === "[::1]"
+              ? "::1"
+              : ["127.0.0.1", "localhost"].includes(origin.hostname)
+                ? "127.0.0.1"
+                : "";
+          if (origin.protocol !== "http:" || !host) {
+            process.exitCode = 1;
+            return;
+          }
+          process.kill(pid, 0);
+          process.stdout.write(`${pid} ${port} ${host}`);
+        } catch {
           process.exitCode = 1;
-          return;
         }
-        const origin = new URL(String(runtime.origin ?? ""));
-        const host =
-          origin.hostname === "[::1]"
-            ? "::1"
-            : ["127.0.0.1", "localhost"].includes(origin.hostname)
-              ? "127.0.0.1"
-              : "";
-        if (origin.protocol !== "http:" || !host) {
-          process.exitCode = 1;
-          return;
-        }
-        process.kill(pid, 0);
-        process.stdout.write(`${pid} ${port} ${host}`);
-      } catch {
-        process.exitCode = 1;
-      }
-    }),
+      }),
+    ),
   ),
 );
 
@@ -165,12 +172,15 @@ const keepServer = Command.make("keep-server", {
   pid: Argument.Int("pid"),
 }).pipe(
   Command.withHandler(({ runtimeFile, pid }) =>
-    Effect.sync(() => {
-      const runtimeJson = NodeFS.existsSync(runtimeFile)
-        ? NodeFS.readFileSync(runtimeFile, "utf8")
-        : "";
-      if (!keepsRunningServer(runtimeJson, pid, packageJson.version)) process.exitCode = 1;
-    }),
+    Effect.andThen(
+      refuseT3DataFolder(runtimeFile),
+      Effect.sync(() => {
+        const runtimeJson = NodeFS.existsSync(runtimeFile)
+          ? NodeFS.readFileSync(runtimeFile, "utf8")
+          : "";
+        if (!keepsRunningServer(runtimeJson, pid, packageJson.version)) process.exitCode = 1;
+      }),
+    ),
   ),
 );
 
@@ -178,7 +188,10 @@ const updateRemaining = Command.make("update-remaining", {
   markerFile: Argument.String("marker-file"),
 }).pipe(
   Command.withHandler(({ markerFile }) =>
-    DesktopUpdateMarker.DesktopUpdateMarker.use((marker) => marker.remainingWait(markerFile)).pipe(
+    Effect.andThen(
+      refuseT3DataFolder(markerFile),
+      DesktopUpdateMarker.DesktopUpdateMarker.use((marker) => marker.remainingWait(markerFile)),
+    ).pipe(
       Effect.flatMap((remaining) =>
         Effect.sync(() => {
           process.stdout.write(Option.match(remaining, { onNone: () => "", onSome: String }));
@@ -194,11 +207,14 @@ const homeOwned = Command.make("home-owned", {
   baseDir: Argument.String("base-dir"),
 }).pipe(
   Command.withHandler(({ baseDir }) =>
-    Effect.promise(async () => {
-      if (!((await serviceLauncherIsServing(baseDir)) || (await stateDirOwned(baseDir)))) {
-        process.exitCode = 1;
-      }
-    }),
+    Effect.andThen(
+      refuseT3DataFolder(baseDir),
+      Effect.promise(async () => {
+        if (!((await serviceLauncherIsServing(baseDir)) || (await stateDirOwned(baseDir)))) {
+          process.exitCode = 1;
+        }
+      }),
+    ),
   ),
 );
 

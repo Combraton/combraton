@@ -1,3 +1,5 @@
+import { isInT3DataFolder, t3DataFolderRefusal } from "@t3tools/shared/t3DataFolder";
+import * as NodeOS from "node:os";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -43,6 +45,9 @@ export function runServicePreflight(input: {
 }): ServicePreflightResult {
   const version = input.version ?? packageJson.version;
   const { launcherProtocol } = input;
+  if (isInT3DataFolder(input.databasePath, NodeOS.homedir())) {
+    return { status: "blocked", version, reason: t3DataFolderRefusal(input.databasePath) };
+  }
   if (!isSupportedLauncherProtocol(launcherProtocol)) {
     return {
       status: "blocked",

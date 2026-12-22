@@ -4,7 +4,7 @@ import {
   EnvironmentPreviewOpenUrl,
   ThreadId,
 } from "@t3tools/contracts";
-import { DATA_FOLDER_NAME } from "@t3tools/shared/devHome";
+import { DATA_FOLDER_NAME, refuseT3DataFolder } from "@t3tools/shared/devHome";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Console from "effect/Console";
 import { directoryCandidateNames } from "@t3tools/shared/directoryEntries";
@@ -62,11 +62,13 @@ const runStep = Effect.fn("browserSetup.runStep")(function* (
   }
 });
 
-/** Under sudo, an unspecified home uses the invoking user's ~/.combraton. */
-const setupBaseDir = Effect.fn("browserSetup.baseDir")(function* (explicit: Option.Option<string>) {
+/** Under sudo, an unspecified home uses the invoking user's ~/.combraton, never their ~/.t3. */
+export const setupBaseDir = Effect.fn("browserSetup.baseDir")(function* (
+  explicit: Option.Option<string>,
+) {
   const env = yield* HostProcess.Environment;
   const raw = Option.getOrUndefined(explicit) ?? env.COMBRATON_HOME;
-  if (raw !== undefined || env.SUDO_USER === undefined) return yield* resolveBaseDir(raw);
+  if (env.SUDO_USER === undefined) return yield* resolveBaseDir(raw);
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const entry = yield* spawner
     .string(
@@ -75,7 +77,12 @@ const setupBaseDir = Effect.fn("browserSetup.baseDir")(function* (explicit: Opti
     .pipe(Effect.orElseSucceed(() => ""));
   const home = entry.trim().split(":")[5];
   const path = yield* Path.Path;
-  return home ? path.join(home, DATA_FOLDER_NAME) : yield* resolveBaseDir(undefined);
+  if (!home) return yield* resolveBaseDir(raw);
+  const folder = raw === undefined ? path.join(home, DATA_FOLDER_NAME) : yield* resolveBaseDir(raw);
+  // T3 Code's folder is in that person's home, which is not the home of this process.
+  return yield* refuseT3DataFolder(folder).pipe(
+    Effect.provideService(HostProcess.HomeDirectory, home),
+  );
 });
 
 const aptOffers = Effect.fn("browserSetup.aptOffers")(function* (name: string) {

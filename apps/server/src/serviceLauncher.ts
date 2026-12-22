@@ -5,10 +5,12 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
+import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeUtil from "node:util";
 import { acquireServiceSelectionLock } from "./cloud/serviceSelectionLock.ts";
 import { RESTORE_OOMD_WATCH_SCRIPT } from "./cloud/userManagerOom.ts";
+import { isInT3DataFolder, t3DataFolderRefusal } from "@t3tools/shared/t3DataFolder";
 import { windowsSystem32Path } from "@t3tools/shared/windowsSystem";
 import { isNoCopyOnWrite, markNoCopyOnWrite, onBtrfs, setNoCopyOnWrite } from "./noCopyOnWrite.ts";
 
@@ -2145,6 +2147,15 @@ export class Launcher {
   }
 }
 
+/** Throws for a path that reaches T3 Code's data, before the launcher opens or changes it. */
+function refuseT3Paths(paths: ReadonlyArray<string | undefined>): void {
+  for (const path of paths) {
+    if (path !== undefined && isInT3DataFolder(path, NodeOS.homedir())) {
+      throw new Error(t3DataFolderRefusal(path));
+    }
+  }
+}
+
 /** Task Scheduler cannot set variables or redirect output, so a Windows task passes them as flags. */
 export interface LauncherOptions {
   readonly baseDir?: string | undefined;
@@ -2157,6 +2168,14 @@ export async function main(options: LauncherOptions = {}): Promise<void> {
   if (baseDir === undefined || baseDir.trim() === "") {
     throw new Error("COMBRATON_HOME is required by the T3 Code service launcher.");
   }
+  // The folders and the database may be links, so each is followed on its own.
+  refuseT3Paths([
+    baseDir,
+    NodePath.join(baseDir, "runtime"),
+    NodePath.join(baseDir, "userdata", "statev2.sqlite"),
+    options.logFile,
+    options.serviceUnit,
+  ]);
   const output =
     options.logFile === undefined ? undefined : NodeFS.openSync(options.logFile, "a", 0o600);
   // oxlint-disable-next-line t3code/no-global-process-runtime -- Standalone launcher has no Effect runtime.
@@ -2175,6 +2194,8 @@ export async function main(options: LauncherOptions = {}): Promise<void> {
     const environment = await readServiceEnvironment(baseDir, managerEnvironment);
     const statePath = NodePath.join(baseDir, "runtime", SERVICE_STATE_FILE);
     const serviceUnit = await serviceUnitFromEnvironment(managerEnvironment);
+    // The unit names the log that is cut back, and a saved update names the database.
+    refuseT3Paths([serviceUnit?.path, await serviceLogPath(options, serviceUnit)]);
     const contents =
       (await readStateContents(statePath)) ??
       (await recoverServiceState(baseDir, statePath, serviceUnit));
@@ -2186,6 +2207,7 @@ export async function main(options: LauncherOptions = {}): Promise<void> {
         throw new Error(`Selected t3@${state.activeVersion} runtime is missing or incomplete.`);
       }
     }
+    if (state.update?.status === "pending") refuseT3Paths([state.update.dbPath]);
     const logPath = await serviceLogPath(options, serviceUnit);
     if (logPath !== undefined) {
       await boundServiceLog(logPath);

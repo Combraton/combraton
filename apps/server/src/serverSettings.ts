@@ -38,6 +38,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { isInT3DataFolder } from "@t3tools/shared/t3DataFolder";
 import * as Predicate from "effect/Predicate";
 import * as PubSub from "effect/PubSub";
 import * as Ref from "effect/Ref";
@@ -777,6 +779,31 @@ function migrateLegacyProviderSettings(
 type DriverAllowed = (driver: ProviderDriverKind) => boolean;
 const anyDriver: DriverAllowed = () => true;
 
+// A provider's home inside T3 Code's folder reads as not set, so the default home is used. The
+// file keeps what the person wrote.
+function withoutT3Homes(settings: ServerSettings, home: string): ServerSettings {
+  const emptied = (value: unknown) =>
+    typeof value === "string" && value !== "" && isInT3DataFolder(value, home) ? "" : value;
+  const clean = (config: unknown) =>
+    Predicate.isObject(config)
+      ? Object.fromEntries(
+          Object.entries(config).map(([key, value]) => [
+            key,
+            key === "homePath" || key === "shadowHomePath" ? emptied(value) : value,
+          ]),
+        )
+      : config;
+  return {
+    ...settings,
+    providerInstances: Object.fromEntries(
+      Object.entries(settings.providerInstances).map(([id, instance]) => [
+        id,
+        instance.config === undefined ? instance : { ...instance, config: clean(instance.config) },
+      ]),
+    ),
+  };
+}
+
 function resolveTextGenerationProvider(
   settings: ServerSettings,
   isDriverAllowed: DriverAllowed = anyDriver,
@@ -947,10 +974,11 @@ const make = Effect.gen(function* () {
     providers: managedProviders,
     summary: managedPolicy,
   } = yield* ManagedPolicy.ManagedPolicy;
+  const home = yield* HostProcess.HomeDirectory;
   // Locks are laid over every settings value that leaves this service, never persisted.
   const toEffective = (settings: ServerSettings) =>
     resolveTextGenerationProvider(
-      managedProviders.applyLimits(managed.applyLocks(settings)),
+      withoutT3Homes(managedProviders.applyLimits(managed.applyLocks(settings)), home),
       managedProviders.isDriverAllowed,
     );
   const writeSemaphore = yield* Semaphore.make(1);

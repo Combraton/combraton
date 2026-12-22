@@ -1,4 +1,5 @@
 import * as NetService from "@t3tools/shared/Net";
+import { refuseT3DataFolder } from "@t3tools/shared/devHome";
 import { isWildcardHost, normalizeHostname } from "@t3tools/shared/hostClassification";
 import {
   OtlpHeadersFromString,
@@ -285,7 +286,11 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
       });
     }
   }
-  const serverTracePath = env.traceFile ?? derivedPaths.serverTracePath;
+  // The setting can name any file, so it is checked like the data folder.
+  const serverTracePath =
+    env.traceFile === undefined
+      ? derivedPaths.serverTracePath
+      : yield* refuseT3DataFolder(env.traceFile);
   if (options?.prepareDirectories !== false) {
     yield* fs.makeDirectory(cwd, { recursive: true });
     yield* ServerConfig.ensureServerDirectories(derivedPaths);

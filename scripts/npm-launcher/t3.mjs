@@ -22,22 +22,45 @@ function dataFolder() {
   return path.resolve(raw);
 }
 
-/** Where `folder` really is once links are followed, also when its last parts do not exist yet. */
-function followLinks(folder) {
-  try {
-    return fs.realpathSync(folder);
-  } catch {
-    const parent = path.dirname(folder);
-    return parent === folder ? folder : path.join(followLinks(parent), path.basename(folder));
+/** Where `file` really leads, one part at a time, also by links that point at nothing yet. */
+function followLinks(file) {
+  let current = path.parse(file).root;
+  const parts = file.slice(current.length).split(/[/\\]/).reverse();
+  let followed = 0;
+  for (let part = parts.pop(); part !== undefined; part = parts.pop()) {
+    if (part === "..") current = path.dirname(current);
+    if (part === "" || part === "." || part === "..") continue;
+    const next = path.join(current, part);
+    let target;
+    try {
+      target = followed < 40 ? fs.readlinkSync(next) : undefined;
+    } catch {
+      target = undefined;
+    }
+    if (target === undefined) {
+      current = next;
+      continue;
+    }
+    followed += 1;
+    const root = path.isAbsolute(target) ? path.parse(target).root : "";
+    if (root !== "") current = root;
+    parts.push(...target.slice(root.length).split(/[/\\]/).reverse());
   }
+  return current;
 }
 
 /** T3 Code's own folder is never ours to write to. */
 function t3Home() {
   const folder = dataFolder();
+  const written = (process.env.COMBRATON_HOME || "").trim();
+  // As `path.resolve` reads it, and as the system does, which follows a link before `..`.
+  const places = [folder, followLinks(folder)];
+  if (path.isAbsolute(written)) places.push(followLinks(written));
   const theirs = path.join(os.homedir(), ".t3");
-  const real = `${followLinks(folder)}${path.sep}`.toLowerCase();
-  if (real.startsWith(`${followLinks(theirs)}${path.sep}`.toLowerCase())) {
+  const forbidden = [theirs, followLinks(theirs)].map((t) => `${t}${path.sep}`.toLowerCase());
+  const inside = (place) =>
+    forbidden.some((t) => `${place}${path.sep}`.toLowerCase().startsWith(t));
+  if (places.some(inside)) {
     throw new Error(
       `${folder} is inside the .t3 folder of another app. Choose another data folder.`,
     );

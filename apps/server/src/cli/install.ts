@@ -1,4 +1,5 @@
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { isInT3DataFolder, t3DataFolderRefusal } from "@t3tools/shared/t3DataFolder";
 import { pathSetupCommand, resolveCommandPath } from "@t3tools/shared/shell";
 import * as Console from "effect/Console";
 import * as Duration from "effect/Duration";
@@ -76,6 +77,9 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
   const binDir = path.resolve(
     environment.T3CODE_INSTALL_BIN_DIR?.trim() || path.join(home, ".local", "bin"),
   );
+  if (isInT3DataFolder(binDir, home)) {
+    return yield* new CliInstallError({ reason: t3DataFolderRefusal(binDir) });
+  }
   const name = windows ? "t3.cmd" : "t3";
   const link = path.join(binDir, name);
   const failed = (reason: string) => (cause: unknown) => new CliInstallError({ reason, cause });
