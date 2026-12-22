@@ -11,10 +11,10 @@ const FULL_NAME = /T3[ -]Code/g;
 
 /** "T3 server" and the like. "T3 Connect", "T3 Chat" and "T3 Tools" are other things and stay. */
 const SHORT_NAME =
-  /(?<![\w./@-])T3(?=(?:['’]s)?[ -](?:[Ss]ervers?|home|[Tt]hreads?|environments?|tools?|sessions?|account|browser|headless)\b)/g;
+  /(?<=^|\\n|[^\w./@-])T3(?=(?:['’]s)?[ -](?:[Ss]ervers?|home|[Tt]hreads?|environments?|tools?|sessions?|browser|headless)\b)/g;
 
 const SUBCOMMANDS =
-  "serve|app|pair|auth|environment|mcp|browser|project|thread|feedback|workflow|up|status|service|update|install|uninstall|theme|connect|triage|policy|trace|doctor|command|--help";
+  "serve|app|pair|auth|environment|mcp|browser|project|thread|feedback|workflow|up|status|service|update|install|uninstall|theme|connect|triage|policy|trace|doctor|command|help|--help";
 
 /** A command people copy: `t3 pair`, `npx t3 triage`, or `t3 ${name}` still to be filled in. */
 const COMMAND = new RegExp(
@@ -30,7 +30,7 @@ const QUOTED_COMMAND = /(?<=[A-Za-z] \\?`)t3(?=\\?`)/g;
  * parts, and the search for the command on PATH, where T3's own `t3` must not be taken for ours.
  */
 const ROOT_COMMAND =
-  /(?<=(?:Command\.make|resolveCommandPath)\()"t3"|(?<=commandPath: \[)"t3"|(?<=\[)"t3"(?=, ")/g;
+  /(?<=(?:Command\.make|resolveCommandPath)\()"t3"|(?<=commandPath: \[)"t3"|(?<=\[)"t3"(?=, ")|"t3"(?=,\s*"combraton help")/g;
 
 /** The two `--help` lines that use the command as the app's name. */
 const HELP_PHRASE = /(?<=(?:a newer|Remove) )t3(?= )/g;

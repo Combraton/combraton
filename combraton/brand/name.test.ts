@@ -12,10 +12,11 @@ describe("renameProduct", () => {
     assert.equal(renameProduct("another T3 server"), "another Combraton server");
     assert.equal(renameProduct("the T3 home"), "the Combraton home");
     assert.equal(renameProduct("T3's browser is missing"), "Combraton's browser is missing");
+    assert.equal(renameProduct('"Listed\\nT3 threads"'), '"Listed\\nCombraton threads"');
   });
 
   it("keeps the names of T3's other products", () => {
-    const text = "T3 Connect, T3 Chat, T3 Tools and T3 Connect servers";
+    const text = "T3 Connect, T3 Chat, T3 Tools, T3 Connect servers and your T3 account";
     assert.equal(renameProduct(text), text);
   });
 
@@ -35,6 +36,14 @@ describe("renameProduct", () => {
     assert.equal(renameProduct("`t3 ${subcommand}`"), "`combraton ${subcommand}`");
     assert.equal(renameProduct('"Same as `t3`."'), '"Same as `combraton`."');
     assert.equal(renameProduct('"Install the t3 command?"'), '"Install the combraton command?"');
+  });
+
+  it("renames the bare command and its help where they are listed", () => {
+    assert.equal(renameProduct('"t3 help"'), '"combraton help"');
+    assert.equal(
+      renameProduct('[\n\t"t3",\n\t"t3 help",\n]'),
+      '[\n\t"combraton",\n\t"combraton help",\n]',
+    );
   });
 
   it("drops npx, which would fetch a package we do not publish", () => {
