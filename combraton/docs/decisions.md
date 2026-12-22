@@ -1,0 +1,13 @@
+# Decisions
+
+## 22 December 2026: we build on T3 Code v0.1.17
+
+T3 Code is an MIT licensed app that already runs coding agents: the chat, the agent providers, the web and desktop apps. Building on it lets our work go into what is new in Combraton instead of into rebuilding all of that. v0.1.17 is the release we start from.
+
+## 22 December 2026: we import T3 Code without `.repos`
+
+`.repos` holds copies of other projects that T3 keeps as reading material. The server and web app build without it, and in v0.1.17 it is about two thirds of the size of the checked out tree. Each T3 release is one commit on the `upstream` branch, without that folder.
+
+## 22 December 2026: Combraton no longer waits for PIO and CBR
+
+The old rule said that building Combraton starts only after PIO and CBR are released. That rule is replaced: we build Combraton now. The old plan is kept in `combraton/docs/archive/`.
