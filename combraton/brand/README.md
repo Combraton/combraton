@@ -45,5 +45,6 @@ pnpm exec vp run --filter t3 build
 node combraton/scripts/check-name.ts
 ```
 
-The last command reads the built files and fails where "T3 Code" shows outside the credit line.
+The last command reads the built files and fails where "T3 Code" shows outside the credit line,
+where `~/.t3` shows, or where the rename would still change something.
 Then switch the built app to German and look: a translated sentence should say Combraton.

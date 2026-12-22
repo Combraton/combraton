@@ -26,6 +26,22 @@ describe("findNameProblems", () => {
     assert.lengthOf(problems, 1);
   });
 
+  it("fails on T3 Code's data folder where a person or an agent can read it", () => {
+    const page = { path: "server.mjs", text: 'const off = "in its home (~/.t3 by default)";' };
+    const [problem, ...others] = findNameProblems([about, page]);
+    assert.include(problem, "server.mjs");
+    assert.include(problem, "~/.t3");
+    assert.deepEqual(others, []);
+  });
+
+  it("fails on anything the rename would still change", () => {
+    const page = { path: "server.mjs", text: 'run("Then\\nt3 pair")' };
+    const [problem, ...others] = findNameProblems([about, page]);
+    assert.include(problem, "server.mjs:1");
+    assert.include(problem, "t3 pair");
+    assert.deepEqual(others, []);
+  });
+
   it("fails when the credit line is gone", () => {
     const problems = findNameProblems([{ path: "client/index.html", text: "Combraton" }]);
     assert.lengthOf(problems, 1);

@@ -33,8 +33,8 @@ The checks compare with the `upstream` branch. In a fresh clone run `git fetch o
 - `check-boundaries.ts`: the direction of imports.
 - `check-docs.ts`: READMEs, doc comments and file length.
 - `check.ts`: runs all three.
-- `check-name.ts`: fails when a built file still says T3 Code outside the credit line. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
-- `check-data-folder.ts`: starts the built server in a made up home folder and fails if `.t3` changes. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
+- `check-name.ts`: fails when a built file still says T3 Code outside the credit line, names `~/.t3`, or holds words the rename would still change. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
+- `check-data-folder.ts`: points every command and setting that takes a path at `.t3` in a made up home folder, and fails unless each is refused and `.t3` stays byte for byte the same. The list is `data-folder-attempts.ts`. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
 - `source.ts`: the TypeScript parser the checks read code with.
 - `testkit.ts`: temporary git repositories for the tests.
 - `repository.ts`: what the checks share: our folders, git, and how problems are printed.
