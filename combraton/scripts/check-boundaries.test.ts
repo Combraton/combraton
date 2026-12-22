@@ -88,6 +88,27 @@ describe("findBoundaryProblems", () => {
   });
 });
 
+describe("paths and names that are not imports", () => {
+  it.each([
+    'vi.mock("@combraton/runner", () => ({}));',
+    'vi.doMock("@combraton/runner");',
+    'const worker = new URL("../runner/src/worker.ts", import.meta.url);',
+    'const folder = new URL("../../apps", import.meta.url);',
+  ])("are read in %j", (code) => {
+    expect(problemsIn("combraton/drawing/a.ts", code)).toHaveLength(1);
+  });
+
+  it.each([
+    'new URL("worker.ts", import.meta.url);',
+    'new URL("apps/own-folder", import.meta.url);',
+    'new URL("https://example.com/x", import.meta.url);',
+    'new URL("../runner", "https://example.com");',
+    'other.mock("@combraton/runner");',
+  ])("leave %j alone", (code) => {
+    expect(problemsIn("combraton/drawing/a.ts", code)).toEqual([]);
+  });
+});
+
 describe("checkBoundaries on a repository", () => {
   it("reads our code and the T3 files that name us, committed or not", () => {
     const { root, git, write } = temporaryRepository("boundaries");

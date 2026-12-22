@@ -32,7 +32,7 @@ function targetOf(from: string, module: string, apps: ReadonlyArray<string>): Ta
   if (apps.some((app) => module === app || module.startsWith(`${app}/`))) return "app";
   if (!module.startsWith(".")) return "other";
   const path = NodePath.posix.join(NodePath.posix.dirname(from), module);
-  if (path.startsWith("apps/")) return "app";
+  if (/^apps(\/|$)/.test(path)) return "app";
   const folder = /^combraton\/([^/]+)/.exec(path)?.[1];
   return folder ? { ours: folder } : "other";
 }
@@ -56,7 +56,10 @@ function brokenRule(from: string, target: Target) {
   return `T3's code may not import our packages. Only ${glueFolders.join(" and ")} may.`;
 }
 
-// Every module name written in an import, export from, import() or require().
+// The calls whose first argument names a module.
+const loading = ["import", "require", "vi.mock", "vi.doMock"];
+
+// Every module or file name written where code loads it. The README lists what is not read.
 function moduleNames(source: ts.SourceFile) {
   const names: ts.StringLiteralLike[] = [];
   const add = (node: ts.Node | undefined) => {
@@ -66,16 +69,21 @@ function moduleNames(source: ts.SourceFile) {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) add(node.moduleSpecifier);
     if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument))
       add(node.argument.literal);
-    if (ts.isCallExpression(node)) {
-      const called = node.expression;
-      const loads = called.kind === ts.SyntaxKind.ImportKeyword;
-      if (loads || (ts.isIdentifier(called) && called.text === "require")) add(node.arguments[0]);
+    if (ts.isCallExpression(node) && loading.includes(node.expression.getText())) {
+      add(node.arguments[0]);
+    }
+    if (ts.isNewExpression(node) && node.expression.getText() === "URL") {
+      if (node.arguments?.[1]?.getText() === "import.meta.url") add(node.arguments[0]);
     }
     ts.forEachChild(node, visit);
   };
   visit(source);
   return names;
 }
+
+// In `new URL("x", import.meta.url)`, "x" is a path from this file even without "./".
+const moduleOf = (name: ts.StringLiteralLike) =>
+  ts.isNewExpression(name.parent) && !/^[./]|:/.test(name.text) ? `./${name.text}` : name.text;
 
 /** Names every import that breaks the direction of imports, with its file and line. */
 export function findBoundaryProblems(
@@ -84,7 +92,7 @@ export function findBoundaryProblems(
 ): string[] {
   return files.flatMap(({ path, text }) =>
     moduleNames(parse(path, text)).flatMap((name) => {
-      const rule = brokenRule(path, targetOf(path, name.text, appPackages));
+      const rule = brokenRule(path, targetOf(path, moduleOf(name), appPackages));
       return rule ? [`${path}:${lineOf(name)}: imports "${name.text}", but ${rule}`] : [];
     }),
   );
