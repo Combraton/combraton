@@ -14,12 +14,35 @@ const SUPPORTED = ["darwin-arm64", "linux-arm64", "linux-x64", "win32-arm64", "w
 // Well inside launchd's 20 s ExitTimeOut, which SIGKILLs only the launcher and orphans the runtime.
 const TERMINATE_GRACE_MS = 5_000;
 
-function t3Home() {
-  const raw = (process.env.T3CODE_HOME || "").trim();
-  if (raw === "") return path.join(os.homedir(), ".t3");
+function dataFolder() {
+  const raw = (process.env.COMBRATON_HOME || "").trim();
+  if (raw === "") return path.join(os.homedir(), ".combraton");
   if (raw === "~") return os.homedir();
   if (raw.startsWith("~/") || raw.startsWith("~\\")) return path.join(os.homedir(), raw.slice(2));
   return path.resolve(raw);
+}
+
+/** Where `folder` really is once links are followed, also when its last parts do not exist yet. */
+function followLinks(folder) {
+  try {
+    return fs.realpathSync(folder);
+  } catch {
+    const parent = path.dirname(folder);
+    return parent === folder ? folder : path.join(followLinks(parent), path.basename(folder));
+  }
+}
+
+/** T3 Code's own folder is never ours to write to. */
+function t3Home() {
+  const folder = dataFolder();
+  const theirs = path.join(os.homedir(), ".t3");
+  const real = `${followLinks(folder)}${path.sep}`.toLowerCase();
+  if (real.startsWith(`${followLinks(theirs)}${path.sep}`.toLowerCase())) {
+    throw new Error(
+      `${folder} is inside the .t3 folder of another app. Choose another data folder.`,
+    );
+  }
+  return folder;
 }
 
 const isTransient = (status) => status === 408 || status === 429 || status >= 500;

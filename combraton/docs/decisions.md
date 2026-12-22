@@ -15,3 +15,7 @@ The old rule said that building Combraton starts only after PIO and CBR are rele
 ## 22 December 2026: our checks read code with the TypeScript 6 parser
 
 `combraton/scripts` depends on `typescript-legacy` (TypeScript 6 under another name), which T3's own scripts already use, and on `vite-plus`, T3's test runner. TypeScript 7 no longer offers the parser to programs, and reading imports and comments from a real syntax tree is safer than searching the text.
+
+## 22 December 2026: Combraton shares nothing with a T3 Code on the same computer
+
+A person may run both. So our data is in `~/.combraton`, we never read `T3CODE_HOME` and refuse any data folder inside `~/.t3`, and the port (4773), the background service and the sign in cookie have our own names. The other `T3CODE_*` settings keep their names, because renaming them would touch many T3 files and gain little.

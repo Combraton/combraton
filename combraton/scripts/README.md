@@ -11,6 +11,7 @@ From the repository root:
 ```sh
 pnpm combraton:check                             # all checks, a few seconds
 node combraton/scripts/check-seams.ts            # one check
+node combraton/scripts/check-data-folder.ts      # after a build: T3 Code's data is left alone
 combraton/scripts/import-upstream.sh v0.1.17     # put a T3 release on the upstream branch
 ```
 
@@ -31,6 +32,7 @@ The checks compare with the `upstream` branch. In a fresh clone run `git fetch o
 - `check-boundaries.ts`: the direction of imports.
 - `check-docs.ts`: READMEs, doc comments and file length.
 - `check.ts`: runs all three.
+- `check-data-folder.ts`: starts the built server in a made up home folder and fails if `.t3` changes. It is not part of `check.ts`, because it needs a build.
 - `source.ts`: the TypeScript parser the checks read code with.
 - `testkit.ts`: temporary git repositories for the tests.
 - `repository.ts`: what the checks share: our folders, git, and how problems are printed.

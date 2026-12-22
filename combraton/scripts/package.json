@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "vp test run --config ../../vite.config.ts --dir ."
+    "test": "vp test run --config ../../vite.config.ts --dir .",
+    "check-data-folder": "node check-data-folder.ts"
   },
   "devDependencies": {
     "typescript-legacy": "npm:typescript@~6.0.3",

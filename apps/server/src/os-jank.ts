@@ -1,3 +1,4 @@
+import { DATA_FOLDER_NAME, refuseT3DataFolder } from "@t3tools/shared/devHome";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import {
   buildEnvironmentCaptureCommand,
@@ -331,8 +332,8 @@ export const expandHomePath = Effect.fn(function* (input: string) {
 
 export const resolveBaseDir = Effect.fn(function* (raw: string | undefined) {
   const { join, resolve } = yield* Path.Path;
-  if (!raw || raw.trim().length === 0) {
-    return join(yield* HostProcess.HomeDirectory, ".t3");
-  }
-  return resolve(yield* expandHomePath(raw.trim()));
+  const folder = raw?.trim()
+    ? resolve(yield* expandHomePath(raw.trim()))
+    : join(yield* HostProcess.HomeDirectory, DATA_FOLDER_NAME);
+  return yield* refuseT3DataFolder(folder);
 });
