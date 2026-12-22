@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { cliArchiveTarCommand, newestCliReleaseVersion, parseChecksums } from "./cliRelease.ts";
+import {
+  cliArchiveTarCommand,
+  cliReleaseDownloadBaseUrl,
+  desktopDownloadPage,
+  newestCliReleaseVersion,
+  parseChecksums,
+} from "./cliRelease.ts";
 
 describe("cliRelease", () => {
+  it("looks for releases only in our own repository, never in T3 Code's", () => {
+    expect(cliReleaseDownloadBaseUrl("1.0.0", undefined)).toBe(
+      "https://github.com/Combraton/combraton/releases/download/v1.0.0",
+    );
+    expect(desktopDownloadPage("nightly")).toBe("https://github.com/Combraton/combraton/releases");
+  });
+
   it("parses sha256sum output including binary-mode markers", () => {
     const checksums = parseChecksums(
       [

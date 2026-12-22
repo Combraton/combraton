@@ -371,6 +371,7 @@ const versionArgument = Argument.String("version").pipe(
   Argument.optional,
 );
 
+/** @public Not offered: Combraton has no releases. Kept so that T3 updates merge. */
 export const updateCommand = Command.make("update", {
   ...updateFlags,
   version: versionArgument,

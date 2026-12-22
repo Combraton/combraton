@@ -1,13 +1,24 @@
+import type { ServerConfig } from "@t3tools/contracts";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const branding = vi.hoisted(() => ({ APP_VERSION: "0.0.34" }));
 vi.mock("./branding", () => branding);
-import { manualServerUpdateCommand, resolveVersionMismatch } from "./versionSkew";
+import {
+  manualServerUpdateCommand,
+  resolveServerConfigVersionMismatch,
+  resolveVersionMismatch,
+} from "./versionSkew";
 
 const MISMATCH_HINT =
   "Version mismatch. Try syncing the client and server to the same T3 Code version.";
 
 describe("versionSkew", () => {
+  it("offers no update for a machine that runs an older version", () => {
+    const older = { environment: { serverVersion: "0.0.1" } } as ServerConfig;
+
+    expect(resolveServerConfigVersionMismatch(older)).toBeNull();
+  });
+
   it("updates only the proven install and safely quotes its paths", () => {
     expect(manualServerUpdateCommand("0.0.45", { kind: "npm-global", prefix: "/opt/node" })).toBe(
       "npm install --global --prefix '/opt/node' t3@0.0.45",

@@ -82,11 +82,15 @@ export function resolveVersionMismatch(
   };
 }
 
+/**
+ * Every prompt to update another machine asks this first. Combraton has no releases, so there is
+ * nothing to offer, and the only update T3's buttons could install is T3 Code.
+ */
 export function resolveServerConfigVersionMismatch(
-  serverConfig: Pick<ServerConfig, "environment"> | null | undefined,
-  resolve: MessageResolver = mSource,
+  _serverConfig: Pick<ServerConfig, "environment"> | null | undefined,
+  _resolve: MessageResolver = mSource,
 ): VersionMismatch | null {
-  return resolveVersionMismatch(serverConfig?.environment.serverVersion, APP_VERSION, resolve);
+  return null;
 }
 
 export function resolveServerSelfUpdateCapability(

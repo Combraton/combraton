@@ -250,6 +250,7 @@ const reportInstalled = Effect.fn("cli.install.report")(function* (
   yield* Console.log("Then open a new terminal and run `t3`.");
 });
 
+/** @public Not offered: Combraton has no releases. Kept so that T3 updates merge. */
 export const installCommand = Command.make("install").pipe(
   Command.withDescription("Install this version as the `t3` command."),
   Command.withHandler(() => installCli().pipe(Effect.flatMap(reportInstalled))),
@@ -297,7 +298,7 @@ const isForegroundPs = (output: string) => {
   return tpgid !== undefined && tpgid !== "" && tpgid === pgid;
 };
 
-/**
+/** @public
  * A background job (`npx t3 serve &`) that reads the terminal is stopped by the shell, so only
  * the terminal's foreground process group may prompt. Unknown counts as background.
  */
@@ -404,6 +405,7 @@ export const offerCliInstall = Effect.fn("cli.install.offer")(function* <E, R, E
   return true;
 });
 
+/** @public Not offered: Combraton has no releases. Kept so that T3 updates merge. */
 export const confirmCliInstall = Prompt.run(
   Prompt.Confirm({
     message: "Install the t3 command? Then you can run `t3` directly.",

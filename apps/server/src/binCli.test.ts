@@ -36,25 +36,38 @@ it.effect("root help stubs describe each subcommand like the subcommand itself",
 it.effect("makeCli eagerly loads real subcommands for --wizard=true", () =>
   Effect.gen(function* () {
     const cli = yield* makeCli({ args: ["--wizard=true"] });
-    const serviceSubcommand = cli.subcommands
+    const threadSubcommand = cli.subcommands
       .flatMap((group) => group.commands)
-      .find((command) => command.name === "service");
-    assert.isDefined(serviceSubcommand);
-    const nestedNames = serviceSubcommand.subcommands.flatMap((group) =>
+      .find((command) => command.name === "thread");
+    assert.isDefined(threadSubcommand);
+    const nestedNames = threadSubcommand.subcommands.flatMap((group) =>
       group.commands.map((command) => command.name),
     );
-    assert.include(nestedNames, "status");
-    assert.include(nestedNames, "install");
+    assert.include(nestedNames, "start");
+    assert.include(nestedNames, "send");
   }),
 );
 
-it.effect("runCliWith renders full subcommand help for `t3 --help true service`", () =>
+it.effect("runCliWith renders full subcommand help for `t3 --help true thread`", () =>
   Effect.gen(function* () {
-    yield* runCliWith(["--help", "true", "service"], { version: "0.0.0" });
+    yield* runCliWith(["--help", "true", "thread"], { version: "0.0.0" });
     const output = (yield* TestConsole.logLines).map(String).join("\n");
 
-    assert.include(output, "t3 service");
-    assert.include(output, "install");
-    assert.include(output, "status");
+    assert.include(output, "t3 thread");
+    assert.include(output, "start");
+    assert.include(output, "send");
   }).pipe(Effect.provide(Layer.merge(CliTestLayer, Layer.fresh(TestConsole.layer)))),
+);
+
+it.effect("offers no command that needs a release, which Combraton does not publish", () =>
+  Effect.gen(function* () {
+    const cli = yield* makeCli({ args: [] });
+    const names = cli.subcommands.flatMap((group) => group.commands).map(({ name }) => name);
+    const needRelease = ["install", "update", "uninstall", "service", "up", "status"];
+
+    assert.deepStrictEqual(
+      names.filter((name) => needRelease.includes(name)),
+      [],
+    );
+  }),
 );
