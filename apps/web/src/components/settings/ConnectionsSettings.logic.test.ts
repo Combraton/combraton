@@ -112,6 +112,10 @@ describe("resolveLocalVersionStatusLabel", () => {
     omittedReleaseCount: 0,
   };
 
+  it("says nothing about updates where nothing looks for them", () => {
+    expect(resolveLocalVersionStatusLabel(null)).toBe(null);
+  });
+
   it.each([
     { errorContext: "check", availableVersion: null, expected: "Could not check for updates" },
     { errorContext: "download", availableVersion: null, expected: "Update failed" },
