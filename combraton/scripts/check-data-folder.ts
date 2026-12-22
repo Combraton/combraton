@@ -1,7 +1,7 @@
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch, effecttsgo/global-timers -- A plain script that drives the built server from outside, with no Effect runtime.
 // Starts the built server in a made up home folder that already holds T3 Code's data, uses it,
-// points every command and setting that takes a path at that data, and fails unless each one is
-// refused and the data stays byte for byte the same. Run it after
+// points the ways in `data-folder-attempts.ts`, the worktrees folder and an agent's home at that
+// data, and fails unless each is refused and the data stays byte for byte the same. Run it after
 // `pnpm exec vp run --filter t3 build`.
 import * as NodeAssert from "node:assert/strict";
 import * as NodeChildProcess from "node:child_process";
@@ -108,25 +108,46 @@ async function makePlaces(home: string, env: NodeJS.ProcessEnv): Promise<Places>
   return { theirs, ours, work, hardLink };
 }
 
+/** Saves `settings`, starts a thread with `choices`, and gives the answer and the saved settings. */
+async function startThread(
+  { ours, work }: Places,
+  env: NodeJS.ProcessEnv,
+  settings: object,
+  choices: readonly string[],
+) {
+  const file = NodePath.join(ours, "userdata", "settings.json");
+  await NodeFSP.writeFile(file, `${JSON.stringify(settings)}\n`);
+  let output = "";
+  const start = ["thread", "start", work, "Say hello", "--wait", "--model", "none"];
+  await whileServing(env, async () => {
+    output = (await run([...start, ...choices], env)).output;
+  });
+  const saved = await NodeFSP.readFile(file, "utf8");
+  await NodeFSP.rm(file);
+  return { output, saved };
+}
+
 /** Sets the worktrees folder into T3 Code's and starts a thread that wants a new worktree. */
-async function askForWorktree({ ours, work }: Places, env: NodeJS.ProcessEnv) {
+async function askForWorktree(places: Places, env: NodeJS.ProcessEnv) {
   const identity = ["-c", "user.name=check", "-c", "user.email=check@example.invalid"];
   for (const args of [
     ["init", "--initial-branch", "main"],
     [...identity, "commit", "--allow-empty", "--message", "start"],
   ]) {
-    NodeChildProcess.execFileSync("git", ["-C", work, ...args], { env, stdio: "ignore" });
+    NodeChildProcess.execFileSync("git", ["-C", places.work, ...args], { env, stdio: "ignore" });
   }
-  const settings = NodePath.join(ours, "userdata", "settings.json");
-  await NodeFSP.writeFile(settings, '{"worktreesDirectory":"~/.t3/worktrees"}\n');
-  let output = "";
-  const start = ["thread", "start", work, "Say hello", "--wait"];
-  const choices = ["--provider", "codex", "--model", "none", "--worktree", "main"];
-  await whileServing(env, async () => {
-    output = (await run([...start, ...choices], env)).output;
-  });
-  await NodeFSP.rm(settings);
-  return output;
+  const settings = { worktreesDirectory: "~/.t3/worktrees" };
+  const choices = ["--provider", "codex", "--worktree", "main"];
+  return (await startThread(places, env, settings, choices)).output;
+}
+
+/** Saves an agent whose homes are in T3 Code's folder and starts a thread on it. */
+async function askForAgent(places: Places, env: NodeJS.ProcessEnv) {
+  const homes = { homePath: "~/.t3/codex-work", shadowHomePath: "~/.t3/codex-work-shadow" };
+  const settings = { providerInstances: { work: { driver: "codex", config: homes } } };
+  const answer = await startThread(places, env, settings, ["--provider", "work"]);
+  const kept = Object.values(homes).every((home) => answer.saved.includes(`"${home}"`));
+  return { output: answer.output, kept };
 }
 
 /** Tries everything on T3 Code's folder and gives a line for each way that was not stopped. */
@@ -153,6 +174,11 @@ async function tryEverything(home: string, env: NodeJS.ProcessEnv): Promise<stri
   }
   const answer = await askForWorktree(places, env);
   await judge("the worktrees folder setting", answer, /not in a \.t3 folder/);
+  const agent = await askForAgent(places, env);
+  // The command does not pass the reason on, only that no thread was started. The app shows it.
+  const notStarted = /The operation could not be completed/;
+  await judge("an agent's home in settings.json", agent.output, notStarted);
+  if (!agent.kept) problems.push("The agent's saved homes were changed.");
   return problems;
 }
 

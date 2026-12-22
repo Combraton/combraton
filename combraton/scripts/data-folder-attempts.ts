@@ -27,7 +27,10 @@ export interface Places {
   readonly hardLink: string;
 }
 
-/** Every command, flag and setting that takes a path, pointed at T3 Code's data. */
+/**
+ * The data folder, the service launcher, the trace file, the ssh helper and the database script,
+ * each pointed at T3 Code's data. Other ways are covered by unit tests only.
+ */
 export function attemptsOn({ theirs, ours, work, hardLink }: Places): Attempt[] {
   const database = NodePath.join(theirs, "userdata", "statev2.sqlite");
   const trace = { T3CODE_TRACE_FILE: NodePath.join(theirs, "userdata", "trace.ndjson") };
