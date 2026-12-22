@@ -35,6 +35,7 @@ The checks compare with the `upstream` branch. In a fresh clone run `git fetch o
 - `testkit.ts`: temporary git repositories for the tests.
 - `repository.ts`: what the checks share: our folders, git, and how problems are printed.
 - `import-upstream.sh`: the release import.
+- `.github/workflows/combraton.yml`: how GitHub runs the checks.
 
 ## How to test it
 

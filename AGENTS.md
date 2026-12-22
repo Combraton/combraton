@@ -24,10 +24,11 @@ Do not use the root script `build` (`pnpm build`): it also builds T3's websites 
 ## Check your work
 
 ```sh
-pnpm combraton:check   # seams, direction of imports, READMEs, doc comments and file length
+pnpm combraton:check                    # seams, direction of imports, READMEs, doc comments, file length
+pnpm run check:changed origin/upstream  # format, types, lint, unused code and tests of what we changed
 ```
 
-It runs before every commit and on GitHub. A function of ours has at most 50 lines, and the linter says so. What each check asks for is in `combraton/scripts/README.md`.
+The first one also runs before every commit. GitHub runs both (`.github/workflows/combraton.yml`). A function of ours has at most 50 lines, and the linter says so. What each check asks for is in `combraton/scripts/README.md`.
 
 ## Traps
 
