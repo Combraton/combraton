@@ -25179,20 +25179,6 @@
   "f98a3eced4876b0c": "Rozrywka i życie",
   "99787fcc8906b220": "Emoji",
   "9f218771174cc38d": "Monogram",
-  "99d5c1ebf7b55fa5": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Napisano opinię T3",
-        "declined": "Odrzucono pisanie opinii T3",
-        "failed": "Nie udało się napisać opinii T3",
-        "inProgress": "Pisanie opinii T3",
-        "other": "Pisanie opinii T3",
-        "stopped": "Zatrzymano pisanie opinii T3"
-      }
-    ]
-  ],
   "7691b8f075264bbf": [
     [
       "count",
