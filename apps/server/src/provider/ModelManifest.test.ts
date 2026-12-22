@@ -118,15 +118,17 @@ const INVALID_REMOTE_MANIFESTS: ReadonlyArray<ModelManifest.ModelManifestData> =
   }),
 ];
 
-const layerHttpClient = (handler: () => Response) =>
+const layerHttpClient = (handler: (url: string) => Response) =>
   Layer.succeed(
     HttpClient.HttpClient,
-    HttpClient.make((request) => Effect.succeed(HttpClientResponse.fromWeb(request, handler()))),
+    HttpClient.make((request) =>
+      Effect.succeed(HttpClientResponse.fromWeb(request, handler(request.url))),
+    ),
   );
 
 const layerService = (input: {
   readonly prefix: string;
-  readonly response: () => Response;
+  readonly response: (url: string) => Response;
   readonly settings?: Parameters<typeof ServerSettings.layerTest>[0];
 }) =>
   ServerConfig.layerTest(process.cwd(), { prefix: input.prefix }).pipe(
@@ -246,6 +248,28 @@ describe("ModelManifest service", () => {
       ),
     ),
   );
+
+  it.effect("asks our own repository for the model list, and keeps the bundle without one", () => {
+    const requested: Array<string> = [];
+    return Effect.gen(function* () {
+      const service = yield* ModelManifest.make;
+      assert.deepStrictEqual(yield* service.refresh, ModelManifest.BUNDLED_MODEL_MANIFEST);
+      assert.deepStrictEqual(requested, [
+        "https://raw.githubusercontent.com/Combraton/combraton/main/apps/server/src/provider/model-manifest.json",
+      ]);
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(
+        layerService({
+          prefix: "model-manifest-source-test",
+          response: (url) => {
+            requested.push(url);
+            return new Response("not found", { status: 404 });
+          },
+        }),
+      ),
+    );
+  });
 
   it.effect("does not fetch when provider update checks are disabled", () =>
     Effect.gen(function* () {
