@@ -11,3 +11,6 @@ export const parse = (path: string, text: string) =>
 /** The line of a node, counted from 1 as editors do. */
 export const lineOf = (node: ts.Node) =>
   node.getSourceFile().getLineAndCharacterOfPosition(node.getStart()).line + 1;
+
+/** Nothing imports this. */
+export const nobodyImportsThis = 1;

@@ -34,3 +34,4 @@ This is every T3 Code file that we changed or removed, so that moving to a newer
 | `scripts/check-changed.ts`                 | Has `--only`, so each GitHub job runs one group of its steps.                                  | Merge T3's changes and keep `stepGroup` and the `--only` flag.                                 |
 | `scripts/check-changed.test.ts`            | Tests `stepGroup`.                                                                             | Merge T3's changes and keep that test.                                                         |
 | `.github/workflows/combraton.yml`          | Our checks, instead of T3's workflows.                                                         | Keep ours.                                                                                     |
+| `apps/server/package.json` | A row without a change. | Nothing. |

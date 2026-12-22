@@ -145,3 +145,5 @@ If you want changes outside our scope, you are welcome to fork the MIT-licensed 
 ## Setup
 
 See the [development runbook](docs/operations/00_development.md#first-checkout).
+
+A line that no row in SEAMS.md explains.
