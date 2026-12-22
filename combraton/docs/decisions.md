@@ -11,3 +11,7 @@ T3 Code is an MIT licensed app that already runs coding agents: the chat, the ag
 ## 22 December 2026: Combraton no longer waits for PIO and CBR
 
 The old rule said that building Combraton starts only after PIO and CBR are released. That rule is replaced: we build Combraton now. The old plan is kept in `combraton/docs/archive/`.
+
+## 22 December 2026: our checks read code with the TypeScript 6 parser
+
+`combraton/scripts` depends on `typescript-legacy` (TypeScript 6 under another name), which T3's own scripts already use. TypeScript 7 no longer offers the parser to programs, and reading imports and comments from a real syntax tree is safer than searching the text.

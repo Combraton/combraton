@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { checkBoundaries, findBoundaryProblems } from "./check-boundaries.ts";
+import { temporaryRepository } from "./testkit.ts";
+
+const apps = ["t3", "@t3tools/web"];
+const problemsIn = (path: string, ...lines: ReadonlyArray<string>) =>
+  findBoundaryProblems([{ path, text: lines.join("\n") }], apps);
+const from = (module: string) => `import { thing } from "${module}";`;
+
+describe("findBoundaryProblems", () => {
+  it.each([
+    ["combraton/runner/src/a.ts", "@combraton/drawing"],
+    ["combraton/server/src/a.ts", "@combraton/drawing"],
+    ["combraton/server/src/a.ts", "@combraton/runner"],
+    ["combraton/server/src/a.ts", "@combraton/memory/store"],
+    ["combraton/web/src/a.tsx", "@combraton/drawing"],
+    ["combraton/drawing/src/deep/a.ts", "../../src/own"],
+    ["combraton/drawing/src/a.ts", "@t3tools/contracts"],
+    ["apps/server/src/combraton/a.ts", "@combraton/server"],
+    ["apps/web/src/combraton/a.ts", "../../../../combraton/web/src/panel"],
+    ["apps/server/src/a.ts", "./combraton/bridge"],
+    ["packages/contracts/src/a.ts", "@combraton/drawing"],
+  ])("lets %s import %s", (path, module) => {
+    expect(problemsIn(path, from(module))).toEqual([]);
+  });
+
+  it("names the file, the line and the rule in words", () => {
+    const problems = problemsIn(
+      "combraton/drawing/src/a.ts",
+      'import { one } from "./one";',
+      "",
+      from("@combraton/runner"),
+    );
+
+    expect(problems).toEqual([
+      'combraton/drawing/src/a.ts:3: imports "@combraton/runner", but combraton/drawing may import none of our packages.',
+    ]);
+  });
+
+  it.each([
+    ["combraton/memory/a.ts", "@combraton/drawing", "may import none of our packages"],
+    ["combraton/runner/a.ts", "@combraton/memory", "may import only drawing"],
+    ["combraton/web/a.ts", "@combraton/server", "may import only drawing"],
+    ["combraton/server/a.ts", "@combraton/web", "may import only drawing, runner, memory"],
+    ["combraton/drawing/src/a.ts", "../../runner/src/b", "may import none of our packages"],
+    ["combraton/server/a.ts", "t3", "never imports from apps/"],
+    ["combraton/web/a.ts", "@t3tools/web/thing", "never imports from apps/"],
+    ["combraton/web/a.ts", "~/components/ui/button", "never imports from apps/"],
+    ["combraton/server/src/a.ts", "../../../apps/server/src/ws", "never imports from apps/"],
+    ["combraton/server/a.ts", "../../apps/server/src/combraton/a", "never imports from apps/"],
+    ["apps/server/src/ws.ts", "@combraton/server", "T3's code may not import our packages"],
+    ["apps/web/src/main.tsx", "../../../combraton/web/x", "T3's code may not import our packages"],
+    ["packages/shared/src/a.ts", "@combraton/drawing", "T3's code may not import our packages"],
+    ["packages/contracts/src/a.ts", "@combraton/runner", "may import only drawing"],
+  ])("stops %s from importing %s", (path, module, rule) => {
+    const problems = problemsIn(path, from(module));
+
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain(`${path}:1: imports "${module}"`);
+    expect(problems[0]).toContain(rule);
+  });
+
+  it("sees every way of importing and reports all of them", () => {
+    const problems = problemsIn(
+      "combraton/drawing/a.ts",
+      'export * from "@combraton/runner";',
+      'export { a } from "@combraton/runner";',
+      'const b = await import("@combraton/runner");',
+      'type C = import("@combraton/runner").C;',
+      'const d = require("@combraton/runner");',
+      'import "@combraton/runner";',
+      'import type { E } from "@combraton/runner";',
+      '// import "@combraton/memory";',
+      'const text = "import @combraton/memory";',
+    );
+
+    expect(problems.map((problem) => problem.split(":")[1])).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+    ]);
+  });
+});
+
+describe("checkBoundaries on a repository", () => {
+  it("reads our code and the T3 files that name us, committed or not", () => {
+    const { root, git, write } = temporaryRepository("boundaries");
+    write("apps/web/package.json", '{ "name": "@t3tools/web" }');
+    write("apps/web/src/main.ts", from("@combraton/web"));
+    git("add", "-A");
+    write("combraton/drawing/a.ts", from("@t3tools/web"));
+    write("combraton/drawing/notes.md", from("@t3tools/web"));
+
+    expect(checkBoundaries(root).map((problem) => problem.split(":")[0])).toEqual([
+      "apps/web/src/main.ts",
+      "combraton/drawing/a.ts",
+    ]);
+  });
+
+  it("passes when nothing names us", () => {
+    const { root, write } = temporaryRepository("untouched");
+    write("apps/web/src/main.ts", from("react"));
+
+    expect(checkBoundaries(root)).toEqual([]);
+  });
+});

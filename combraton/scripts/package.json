@@ -6,6 +6,7 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "devDependencies": {
+    "typescript-legacy": "npm:typescript@~6.0.3",
     "vite-plus": "catalog:"
   }
 }

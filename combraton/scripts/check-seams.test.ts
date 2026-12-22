@@ -1,11 +1,10 @@
-// oxlint-disable effecttsgo/node-builtin-import -- builds a small git repository on disk for the check to read
-import * as NodeChildProcess from "node:child_process";
+// oxlint-disable effecttsgo/node-builtin-import -- deletes a file in a temporary repository
 import * as NodeFS from "node:fs";
-import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
-import { afterAll, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { checkSeams, findSeamProblems } from "./check-seams.ts";
+import { temporaryRepository } from "./testkit.ts";
 
 const table = (...paths: ReadonlyArray<string>) =>
   [
@@ -65,49 +64,34 @@ describe("findSeamProblems", () => {
 });
 
 describe("checkSeams on a repository", () => {
-  const temporary = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "check-seams-"));
-  afterAll(() => NodeFS.rmSync(temporary, { recursive: true, force: true }));
-
-  const git = (root: string, ...args: ReadonlyArray<string>) =>
-    NodeChildProcess.execFileSync(
-      "git",
-      ["-c", "user.name=Test", "-c", "user.email=test@example.com", ...args],
-      { cwd: root, encoding: "utf8" },
-    );
-  const write = (root: string, path: string, content: string) => {
-    NodeFS.mkdirSync(NodePath.dirname(NodePath.join(root, path)), { recursive: true });
-    NodeFS.writeFileSync(NodePath.join(root, path), content);
-  };
-
   /** T3's release on `upstream`, our commit on top of it, and a newer release we have not merged. */
   const repository = (name: string) => {
-    const root = NodePath.join(temporary, name);
-    NodeFS.mkdirSync(root);
-    git(root, "init", "--quiet", "--initial-branch=upstream");
-    for (const path of ["committed.ts", "edited.ts", "deleted.ts"]) write(root, path, "t3\n");
-    write(root, "combraton/docs/SEAMS.md", table());
-    git(root, "add", "-A");
-    git(root, "commit", "--quiet", "-m", "release");
-    git(root, "switch", "--quiet", "--create", "work");
-    git(root, "switch", "--quiet", "upstream");
-    write(root, "newer-release.ts", "t3\n");
-    git(root, "add", "-A");
-    git(root, "commit", "--quiet", "-m", "newer release");
-    git(root, "switch", "--quiet", "work");
-    write(root, "committed.ts", "ours\n");
-    git(root, "commit", "--quiet", "-am", "ours");
-    return root;
+    const { root, git, write } = temporaryRepository(name);
+    const commitAll = (message: string) => {
+      git("add", "-A");
+      git("commit", "--quiet", "-m", message);
+    };
+    for (const path of ["committed.ts", "edited.ts", "deleted.ts"]) write(path, "t3\n");
+    write("combraton/docs/SEAMS.md", table());
+    commitAll("release");
+    git("switch", "--quiet", "--create", "work");
+    git("switch", "--quiet", "upstream");
+    write("newer-release.ts", "t3\n");
+    commitAll("newer release");
+    git("switch", "--quiet", "work");
+    write("committed.ts", "ours\n");
+    commitAll("ours");
+    return { root, git, write };
   };
+  const files = (problems: ReadonlyArray<string>) => problems.map((text) => text.split(":")[0]);
 
   it("sees committed, uncommitted and untracked changes since the release we are on", () => {
-    const root = repository("local");
-    write(root, "edited.ts", "ours\n");
+    const { root, write } = repository("local");
+    write("edited.ts", "ours\n");
     NodeFS.rmSync(NodePath.join(root, "deleted.ts"));
-    write(root, "untracked.ts", "ours\n");
+    write("untracked.ts", "ours\n");
 
-    const problems = checkSeams(root);
-
-    expect(problems.map((problem) => problem.split(":")[0])).toEqual([
+    expect(files(checkSeams(root))).toEqual([
       "committed.ts",
       "deleted.ts",
       "edited.ts",
@@ -116,16 +100,16 @@ describe("checkSeams on a repository", () => {
   });
 
   it("uses origin/upstream when there is no local upstream branch", () => {
-    const root = repository("remote-only");
-    git(root, "update-ref", "refs/remotes/origin/upstream", "upstream");
-    git(root, "branch", "--quiet", "-D", "upstream");
+    const { root, git } = repository("remote-only");
+    git("update-ref", "refs/remotes/origin/upstream", "upstream");
+    git("branch", "--quiet", "-D", "upstream");
 
-    expect(checkSeams(root).map((problem) => problem.split(":")[0])).toEqual(["committed.ts"]);
+    expect(files(checkSeams(root))).toEqual(["committed.ts"]);
   });
 
   it("says what to do when neither upstream branch exists", () => {
-    const root = repository("no-upstream");
-    git(root, "branch", "--quiet", "-D", "upstream");
+    const { root, git } = repository("no-upstream");
+    git("branch", "--quiet", "-D", "upstream");
 
     expect(() => checkSeams(root)).toThrow("git fetch origin upstream");
   });
