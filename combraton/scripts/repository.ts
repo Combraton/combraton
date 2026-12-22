@@ -13,9 +13,12 @@ export const glueFolders = ["apps/server/src/combraton/", "apps/web/src/combrato
 export const isOurs = (path: string) =>
   ["combraton/", ...glueFolders].some((folder) => path.startsWith(folder));
 
+// A developer's own settings may ask for colours, which would turn file names into something else.
+const plain = ["-c", "color.ui=false", "-c", "color.grep=false"];
+
 /** Runs git and returns what it printed. Throws git's own message when it fails. */
 export const git = (root: string, ...args: ReadonlyArray<string>) =>
-  NodeChildProcess.execFileSync("git", args, {
+  NodeChildProcess.execFileSync("git", [...plain, ...args], {
     cwd: root,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,

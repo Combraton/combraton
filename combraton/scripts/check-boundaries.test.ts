@@ -103,6 +103,14 @@ describe("checkBoundaries on a repository", () => {
     ]);
   });
 
+  it.each(["color.ui", "color.grep"])("still reads T3 files when git has %s=always", (setting) => {
+    const { root, git, write } = temporaryRepository(setting);
+    git("config", setting, "always");
+    write("apps/web/src/main.ts", from("@combraton/web"));
+
+    expect(checkBoundaries(root)).toHaveLength(1);
+  });
+
   it("passes when nothing names us", () => {
     const { root, write } = temporaryRepository("untouched");
     write("apps/web/src/main.ts", from("react"));
