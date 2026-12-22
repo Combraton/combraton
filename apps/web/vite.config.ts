@@ -15,7 +15,8 @@ import { DEV_PROXIED_PATH_PREFIXES } from "@t3tools/shared/devProxy";
 
 import { cliTestFiles } from "../../scripts/lib/cli-test-files";
 import { loadRepoEnv } from "../../scripts/lib/public-config";
-import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version";
+import { combratonNamePlugin } from "../../combraton/brand/name";
+import { PRODUCT_VERSION } from "../../combraton/brand/product";
 import { thirdPartyLicensesPlugin } from "../../scripts/lib/third-party-licenses";
 import { desktopFrontendPlugin } from "./vite/desktopFrontend";
 import { tailwindPlugins } from "./vite/tailwind";
@@ -412,9 +413,7 @@ export default defineConfig(({ command, mode }) => {
   // manifest version. Only a production build is paired with a packed server.
   const configuredAppVersion =
     process.env.APP_VERSION?.trim() ||
-    (command === "build" && !builtDev
-      ? resolveTaggedSourceVersion(`${import.meta.dirname}/../..`, pkg.version)
-      : pkg.version);
+    (command === "build" && !builtDev ? PRODUCT_VERSION : pkg.version);
   return {
     run: {
       tasks: {},
@@ -446,6 +445,7 @@ export default defineConfig(({ command, mode }) => {
       react({ compiler: true }),
       tailwindPlugins(bundledDev),
       warmBundledDevPlugin(),
+      combratonNamePlugin(),
       bundledDev ? bundledDevStableNamesPlugin() : undefined,
     ],
     optimizeDeps: {
@@ -559,7 +559,7 @@ export default defineConfig(({ command, mode }) => {
         },
       },
     },
-    worker: { format: "es", plugins: () => [wholeCjkFontsOnlyPlugin()] },
+    worker: { format: "es", plugins: () => [wholeCjkFontsOnlyPlugin(), combratonNamePlugin()] },
     test: {
       projects: [
         ...(namesUnitTest === false ? [] : [defineProject(unitTestProject)]),

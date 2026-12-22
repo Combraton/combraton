@@ -19,3 +19,9 @@ The old rule said that building Combraton starts only after PIO and CBR are rele
 ## 22 December 2026: Combraton shares nothing with a T3 Code on the same computer
 
 A person may run both. So our data is in `~/.combraton`, we never read `T3CODE_HOME` and refuse any data folder inside `~/.t3`, and the port (4773), the background service and the sign in cookie have our own names. The other `T3CODE_*` settings keep their names, because renaming them would touch many T3 files and gain little.
+
+## 22 December 2026: the name goes on while the app is built
+
+T3 Code's trademark rules ask a fork to use its own name and logo. About 240 of T3's files and its 11 translation files say "T3 Code". Editing them would make every update of T3 a long merge, so a small build plugin in `combraton/brand/` renames the text while the web app and the server are bundled. Phrases such as "T3 server" and command hints such as `t3 pair` are renamed too: they would point people at another app. The cost is that a dev server still shows T3's name.
+
+The name also goes to providers that ask who is calling. Codex is told the client is Combraton, not T3 Code, which may change the models it offers.

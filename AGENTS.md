@@ -32,6 +32,8 @@ pnpm run check:changed origin/upstream  # format, types, lint, unused code and t
 
 The first one also runs before every commit. GitHub runs both (`.github/workflows/combraton.yml`). A function of ours has at most 50 lines, and the linter says so. What each check asks for is in `combraton/scripts/README.md`.
 
+Two more need a build first: `node combraton/scripts/check-name.ts` fails where the app still says T3 Code, and `node combraton/scripts/check-data-folder.ts` fails if it touches `.t3`.
+
 ## Traps
 
 - Never stop processes by name or pattern (`pkill`, `killall`, `pgrep | kill`). Other servers and agents run on the same machine. Stop only a process whose number you saved when you started it.

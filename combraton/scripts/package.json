@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "vp test run --config ../../vite.config.ts --dir .",
-    "check-data-folder": "node check-data-folder.ts"
+    "check-data-folder": "node check-data-folder.ts",
+    "check-name": "node check-name.ts"
   },
   "devDependencies": {
     "typescript-legacy": "npm:typescript@~6.0.3",
