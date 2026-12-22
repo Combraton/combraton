@@ -1,3 +1,5 @@
+Kept for history. Not the current plan.
+
 # Combraton documentation
 
 Read [repository scope](../README.md), then [baseline](architecture/BASELINE.md), [architecture](architecture/ARCHITECTURE.md), [steering](architecture/STEERING.md), and [UI](architecture/UI.md). These current specs are authoritative for this repository; they are not implemented APIs.
