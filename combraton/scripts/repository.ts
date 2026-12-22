@@ -4,7 +4,7 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 /** The repository these scripts sit in. */
-export const repositoryRoot = NodePath.resolve(import.meta.dirname, "../..");
+const repositoryRoot = NodePath.resolve(import.meta.dirname, "../..");
 
 /** The two folders inside T3's apps where T3's code meets ours. */
 export const glueFolders = ["apps/server/src/combraton/", "apps/web/src/combraton/"];

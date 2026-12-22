@@ -21,6 +21,14 @@ T3CODE_TELEMETRY_ENABLED=false T3CODE_HOME=<new folder> node apps/server/dist/bi
 
 Do not use the root script `build` (`pnpm build`): it also builds T3's websites and other apps, which is more than we ship.
 
+## Check your work
+
+```sh
+pnpm combraton:check   # seams, direction of imports, READMEs, doc comments and file length
+```
+
+It runs before every commit and on GitHub. A function of ours has at most 50 lines, and the linter says so. What each check asks for is in `combraton/scripts/README.md`.
+
 ## Traps
 
 - Never stop processes by name or pattern (`pkill`, `killall`, `pgrep | kill`). Other servers and agents run on the same machine. Stop only a process whose number you saved when you started it.

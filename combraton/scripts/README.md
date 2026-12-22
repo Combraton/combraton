@@ -21,6 +21,7 @@ The checks compare with the `upstream` branch. In a fresh clone run `git fetch o
 - `check-seams`: every T3 file that we change or remove has a row in `combraton/docs/SEAMS.md`, and every row has a file that differs. A row ending in `/` covers removed files only.
 - `check-boundaries`: imports go one way. `drawing` and `memory` import none of our packages. `runner` and `web` may import `drawing`. `server` may import `drawing`, `runner` and `memory`. Nothing in `combraton/` imports from `apps/`. T3's code imports our packages only from the two glue folders, except `packages/contracts`, which may import `drawing`.
 - `check-docs`: a package has a `README.md`. An exported function or type of ours has a `/** ... */` comment, tests aside. A code file of ours (`combraton/` and the glue folders) has at most 300 lines, and an `AGENTS.md` at most 120. Notes and data have no limit.
+- A function of ours has at most 50 lines. The linter checks that (`vite.config.ts`), so there is no script for it.
 - A check reports every problem it finds, in words a new person understands.
 - A check is pure functions that take data, plus a few lines that read the repository.
 

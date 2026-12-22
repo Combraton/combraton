@@ -867,6 +867,12 @@ export default defineConfig({
       },
       untranslatedCopy,
       {
+        // Our own code keeps functions short. The test files of a package are not counted.
+        files: ["combraton/**", "apps/server/src/combraton/**", "apps/web/src/combraton/**"],
+        excludeFiles: ["**/*.test.{ts,tsx}"],
+        rules: { "eslint/max-lines-per-function": ["error", { max: 50 }] },
+      },
+      {
         // React Compiler owns memoization; upstream rules do not ban redundant useMemo/useCallback.
         files: ["apps/web/src/**/*.{ts,tsx}"],
         rules: {
