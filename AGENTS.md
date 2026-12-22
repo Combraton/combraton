@@ -16,12 +16,14 @@ Needs Node 26.14.0 and pnpm 12.26.0.
 ```sh
 pnpm install
 pnpm exec vp run --filter t3 build   # the server, with the web app inside it
-T3CODE_HOME=<new folder> node apps/server/dist/bin.mjs serve --port <free port>
+T3CODE_TELEMETRY_ENABLED=false T3CODE_HOME=<new folder> node apps/server/dist/bin.mjs serve --port <free port>
 ```
+
+Do not use the root script `build` (`pnpm build`): it also builds T3's websites and other apps, which is more than we ship.
 
 ## Traps
 
 - Never stop processes by name or pattern (`pkill`, `killall`, `pgrep | kill`). Other servers and agents run on the same machine. Stop only a process whose number you saved when you started it.
 - Never start a server on `~/.t3`, which holds the real data of an installed T3 Code. Set `T3CODE_HOME` to a new folder. `vp run dev` uses `~/.t3/dev` unless you pass `--home-dir`.
-- The server still sends anonymous usage data to T3. Set `T3CODE_TELEMETRY_ENABLED=false` when you start it.
-- Read `combraton/docs/upstream-AGENTS.md` before changing T3's files. Its paths start at the repository root.
+- The server still sends anonymous usage data to T3. Until we remove that, always start it with `T3CODE_TELEMETRY_ENABLED=false`.
+- Read `combraton/docs/upstream-AGENTS.md` before changing T3's files. Its paths start at the repository root. It mentions `.repos`: we do not carry that folder, so those lines do not apply.

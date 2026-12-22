@@ -6,7 +6,7 @@ T3 Code is an MIT licensed app that already runs coding agents: the chat, the ag
 
 ## 22 December 2026: we import T3 Code without `.repos`
 
-`.repos` holds copies of other projects that T3 keeps as reading material. The server and web app build without it, and in v0.1.17 it is about two thirds of the size of the checked out tree. Each T3 release is one commit on the `upstream` branch, without that folder.
+`.repos` holds copies of other projects that T3 keeps as reading material. The server and web app build without it, and in v0.1.17 it is almost half of the size and over two thirds of the files of the checked out tree. Each T3 release is one commit on the `upstream` branch, without that folder.
 
 ## 22 December 2026: Combraton no longer waits for PIO and CBR
 

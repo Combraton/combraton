@@ -1,6 +1,6 @@
 # Claude Code in Combraton
 
-@AGENTS.md
+@OLD-AGENTS.md
 
 The imported file is this repository's common working agreement. Follow its scope, invariants, verification and handoff requirements; the specification links are reading pointers, not instructions to preload every document.
 

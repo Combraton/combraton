@@ -8,13 +8,19 @@ source_url="https://github.com/pingdotgg/t3code.git"
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 
 # A fresh clone has upstream only on origin, and starting over would lose its history.
+if ! git show-ref --quiet refs/heads/upstream && git show-ref --quiet refs/remotes/origin/upstream; then
+  git branch --quiet --no-track upstream refs/remotes/origin/upstream
+fi
+if git show-ref --quiet refs/remotes/origin/upstream &&
+  ! git merge-base --is-ancestor refs/remotes/origin/upstream refs/heads/upstream; then
+  echo "Stopped: your local upstream branch lacks commits of origin/upstream, so update it first with: git fetch origin upstream:upstream" >&2
+  exit 1
+fi
+
 parent=""
-for branch in refs/heads/upstream refs/remotes/origin/upstream; do
-  if git show-ref --quiet "$branch"; then
-    parent="$branch"
-    break
-  fi
-done
+if git show-ref --quiet refs/heads/upstream; then
+  parent=refs/heads/upstream
+fi
 
 if [ -n "$parent" ] &&
   [ -n "$(git log --fixed-strings --grep="upstream: T3 Code $tag (" --format=%h "$parent")" ]; then

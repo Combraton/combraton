@@ -8,12 +8,12 @@ Combraton keeps the human, agents and running code connected through explicit in
 
 ## System boundaries
 
-| Repository | Responsibility |
-|---|---|
-| [combraton](https://github.com/Combraton/combraton) | Human-steered control plane and desktop application |
-| [pio](https://github.com/Combraton/pio) | Independent native-harness execution and recovery |
-| [cbr](https://github.com/Combraton/cbr) | Independent evidence-backed memory and context |
-| [protocol](https://github.com/Combraton/protocol) | Independent semantic contracts and conformance fixtures |
+| Repository                                          | Responsibility                                          |
+| --------------------------------------------------- | ------------------------------------------------------- |
+| [combraton](https://github.com/Combraton/combraton) | Human-steered control plane and desktop application     |
+| [pio](https://github.com/Combraton/pio)             | Independent native-harness execution and recovery       |
+| [cbr](https://github.com/Combraton/cbr)             | Independent evidence-backed memory and context          |
+| [protocol](https://github.com/Combraton/protocol)   | Independent semantic contracts and conformance fixtures |
 
 Combraton owns selected project direction, workflow readiness, project acceptance and branch adoption. PIO owns execution facts; CBR owns evidence and derived context. They communicate through public protocol profiles, not shared writable tables. Both PIO and CBR are useful without this control plane and can serve other applications.
 
@@ -57,4 +57,4 @@ Architecture boundaries are settled. Concrete schemas, package versions, qualifi
 
 ## Working on this repository
 
-Read [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), [the documentation map](docs/README.md), and [verification](docs/VERIFICATION.md). Use existing native harnesses for development. **Combraton self-development is deferred until usable v0.1 releases of all four projects.** Public visibility does not select a license; no project license has been added yet.
+Read [OLD-AGENTS.md](OLD-AGENTS.md), [OLD-CLAUDE.md](OLD-CLAUDE.md), [the documentation map](docs/README.md), and [verification](docs/VERIFICATION.md). Use existing native harnesses for development. **Combraton self-development is deferred until usable v0.1 releases of all four projects.** Public visibility does not select a license; no project license has been added yet.
