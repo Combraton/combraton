@@ -6,15 +6,15 @@
 
 ## 1. Extension categories
 
-| Participant | What it contributes | What it cannot assume |
-|---|---|---|
-| Harness adapter | Execution through an existing agentic harness | Project acceptance authority |
-| Evidence observer | Git, runtime, CI, browser, security, design, or other observations | That an observation automatically becomes accepted truth |
-| Context provider | Search, retrieval, summaries, bounded context | That it may broaden data visibility |
-| Verifier | Typed property evaluations with evidence | Direct gate mutation |
-| Effect provider | Deployment, issue update, environment management | Permission from merely being installed |
-| Application client | Another UI, CLI, editor, or product consuming operations and views | Private database access |
-| Controller | Another independent workflow owner using PIO/CBR | Concurrent authority over a Comreton-bound scope |
+| Participant        | What it contributes                                                | What it cannot assume                                    |
+| ------------------ | ------------------------------------------------------------------ | -------------------------------------------------------- |
+| Harness adapter    | Execution through an existing agentic harness                      | Project acceptance authority                             |
+| Evidence observer  | Git, runtime, CI, browser, security, design, or other observations | That an observation automatically becomes accepted truth |
+| Context provider   | Search, retrieval, summaries, bounded context                      | That it may broaden data visibility                      |
+| Verifier           | Typed property evaluations with evidence                           | Direct gate mutation                                     |
+| Effect provider    | Deployment, issue update, environment management                   | Permission from merely being installed                   |
+| Application client | Another UI, CLI, editor, or product consuming operations and views | Private database access                                  |
+| Controller         | Another independent workflow owner using PIO/CBR                   | Concurrent authority over a Comreton-bound scope         |
 
 Comreton remains the controller when a participant plugs into a Comreton project. The protocol also permits independent applications outside that profile.
 

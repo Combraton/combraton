@@ -66,20 +66,20 @@ Cross-owner references include owner identity and digest. For offline export or 
 
 ## 5. Crash matrix
 
-| Crash boundary | Durable fact | Recovery action |
-|---|---|---|
-| Before command commit | No accepted command | Caller can retry same ID |
-| After commit, before dispatch | Pending outbox | Dispatch or reconcile same effect ID |
-| After provider accepted, before caller received ack | Provider dedupe/result | Query same ID; no new logical effect |
-| After harness prompt write, before delivery recorded | Submission intent only | Delivery ambiguous; inspect host/native result |
-| During artifact upload | Unsealed staging object | Resume/retry upload; never cite as sealed evidence |
-| After seal, before adoption | Sealed object and pending hold | Reconcile adoption; no partial project truth |
-| After adoption, before provider sees decision | Controller decision exists | Replay decision; preserve hold meanwhile |
-| During branch creation | Atomic branch/head operation | Either committed branch or no branch |
-| During collection | Mark/grace metadata | Recheck roots before delete; record unavailable/tombstoned status |
-| After invocation dispatch right, before outcome is known | Dispatch intent and unresolved liability | Probe/reconcile; no timeout refund or automatic opaque replay |
-| After completion commit, before remote publication | Immutable result receipt and outbox | Publish original receipt; do not launch again |
-| While CBR projections lag | Canonical source frontier and older index watermark | Bounded fallback or explicit incomplete coverage; no false absence |
+| Crash boundary                                           | Durable fact                                        | Recovery action                                                    |
+| -------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------ |
+| Before command commit                                    | No accepted command                                 | Caller can retry same ID                                           |
+| After commit, before dispatch                            | Pending outbox                                      | Dispatch or reconcile same effect ID                               |
+| After provider accepted, before caller received ack      | Provider dedupe/result                              | Query same ID; no new logical effect                               |
+| After harness prompt write, before delivery recorded     | Submission intent only                              | Delivery ambiguous; inspect host/native result                     |
+| During artifact upload                                   | Unsealed staging object                             | Resume/retry upload; never cite as sealed evidence                 |
+| After seal, before adoption                              | Sealed object and pending hold                      | Reconcile adoption; no partial project truth                       |
+| After adoption, before provider sees decision            | Controller decision exists                          | Replay decision; preserve hold meanwhile                           |
+| During branch creation                                   | Atomic branch/head operation                        | Either committed branch or no branch                               |
+| During collection                                        | Mark/grace metadata                                 | Recheck roots before delete; record unavailable/tombstoned status  |
+| After invocation dispatch right, before outcome is known | Dispatch intent and unresolved liability            | Probe/reconcile; no timeout refund or automatic opaque replay      |
+| After completion commit, before remote publication       | Immutable result receipt and outbox                 | Publish original receipt; do not launch again                      |
+| While CBR projections lag                                | Canonical source frontier and older index watermark | Bounded fallback or explicit incomplete coverage; no false absence |
 
 Recovery prioritizes dangerous unknown effects and contested execution ownership. Unrelated projects and paths can continue once their own basis is valid. We do not globally freeze all work because one low-risk metadata source is unavailable.
 

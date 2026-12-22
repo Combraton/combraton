@@ -36,19 +36,19 @@ Routine investigation and repair proceed automatically within agreed scope. Comr
 
 ## 2. Ownership that does not overlap
 
-| Responsibility | Canonical owner | Other systems may do |
-|---|---|---|
-| Product intent, project policy, selected methodology | Comreton, acting for the human | Propose changes and cite existing decisions |
-| Template catalog, instances, executable graph revisions | Comreton | Import/export and propose semantic edits |
-| Workflow readiness, joins, loops, acceptance gates | Comreton | Report evidence and execution facts |
-| Harness launch, process lifetime, delivery, native sessions | PIO | Request bounded execution and observe outcomes |
-| PIO-hosted capacity, workspace write leases, harness quotas | PIO | Request admission and supply project budget references |
-| Evidence ingestion, content identity, derivations, context | CBR | Submit observations, query, request packets |
-| CBR memory-job scheduling, working context, direct model-call accounting | CBR | Supply scope/budget; optionally execute a delegated harness job through PIO |
-| Permission to rely on claims for a project outcome | Explicit acceptance authority, Comreton in the full profile | CBR computes eligibility; verifiers issue scoped verdicts |
-| Code bytes and commits | Repository and Git | Capture anchored observations; request authorized changes |
-| External environment state | The actual provider/environment | Observe, request effects, and record uncertainty |
-| Screen geometry and personal view preferences | Client presentation store | Share/version layout deliberately |
+| Responsibility                                                           | Canonical owner                                             | Other systems may do                                                        |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Product intent, project policy, selected methodology                     | Comreton, acting for the human                              | Propose changes and cite existing decisions                                 |
+| Template catalog, instances, executable graph revisions                  | Comreton                                                    | Import/export and propose semantic edits                                    |
+| Workflow readiness, joins, loops, acceptance gates                       | Comreton                                                    | Report evidence and execution facts                                         |
+| Harness launch, process lifetime, delivery, native sessions              | PIO                                                         | Request bounded execution and observe outcomes                              |
+| PIO-hosted capacity, workspace write leases, harness quotas              | PIO                                                         | Request admission and supply project budget references                      |
+| Evidence ingestion, content identity, derivations, context               | CBR                                                         | Submit observations, query, request packets                                 |
+| CBR memory-job scheduling, working context, direct model-call accounting | CBR                                                         | Supply scope/budget; optionally execute a delegated harness job through PIO |
+| Permission to rely on claims for a project outcome                       | Explicit acceptance authority, Comreton in the full profile | CBR computes eligibility; verifiers issue scoped verdicts                   |
+| Code bytes and commits                                                   | Repository and Git                                          | Capture anchored observations; request authorized changes                   |
+| External environment state                                               | The actual provider/environment                             | Observe, request effects, and record uncertainty                            |
+| Screen geometry and personal view preferences                            | Client presentation store                                   | Share/version layout deliberately                                           |
 
 An evidence producer is authoritative about its own observation record, not automatically about the proposition it describes. PIO can establish that Codex returned “tests passed.” A verified test execution establishes which tests actually passed. Neither record proves product acceptance without the selected contract.
 
@@ -81,12 +81,12 @@ The reducer receives recorded time and generated identities as inputs. Replaying
 
 Trying to fit everything into one DAG makes the model misleading.
 
-| Graph | Meaning | Owner |
-|---|---|---|
-| Workflow graph | Which harness work depends on which handoff, gate, or control region | Comreton |
-| Evidence dependency graph | Which claims, evaluations, and packets depend on which inputs | CBR |
-| Project operation graph | Which decisions and revisions produced each historical branch | Comreton; CBR has its own local object history |
-| Runtime trace graph | What the observed application actually executed | Observer/provider; preserved through CBR |
+| Graph                     | Meaning                                                              | Owner                                          |
+| ------------------------- | -------------------------------------------------------------------- | ---------------------------------------------- |
+| Workflow graph            | Which harness work depends on which handoff, gate, or control region | Comreton                                       |
+| Evidence dependency graph | Which claims, evaluations, and packets depend on which inputs        | CBR                                            |
+| Project operation graph   | Which decisions and revisions produced each historical branch        | Comreton; CBR has its own local object history |
+| Runtime trace graph       | What the observed application actually executed                      | Observer/provider; preserved through CBR       |
 
 The canvas can overlay relationships among these graphs without treating them as equivalent. A trace does not become a workflow edge. A methodology stage does not become a harness. CBR invalidation does not automatically schedule an implementation workflow.
 
@@ -179,13 +179,13 @@ Organization/personal authority, project policy, work-session policy, workflow c
 
 ## 10. Composition and future systems
 
-| Installation | Works without | Additional responsibility |
-|---|---|---|
-| PIO alone | Comreton and CBR | Caller defines the brief and judges the outcome |
-| CBR alone | Comreton and PIO | Local authority defines reliance and read scope; CBR ingests evidence and can investigate through a configured model provider |
-| PIO + CBR | Comreton desktop/core | Host binds context/evidence to attempts; no hidden workflow controller appears |
-| Full Comreton | Any particular harness or indexer | Comreton owns project workflow and reliance decisions |
-| Another control plane | Comreton | Implements the relevant protocol profiles and owns its own decisions |
+| Installation          | Works without                     | Additional responsibility                                                                                                     |
+| --------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| PIO alone             | Comreton and CBR                  | Caller defines the brief and judges the outcome                                                                               |
+| CBR alone             | Comreton and PIO                  | Local authority defines reliance and read scope; CBR ingests evidence and can investigate through a configured model provider |
+| PIO + CBR             | Comreton desktop/core             | Host binds context/evidence to attempts; no hidden workflow controller appears                                                |
+| Full Comreton         | Any particular harness or indexer | Comreton owns project workflow and reliance decisions                                                                         |
+| Another control plane | Comreton                          | Implements the relevant protocol profiles and owns its own decisions                                                          |
 
 Future systems register descriptors, profiles, schema versions, and scoped capabilities. An issue tracker may propose work; a deployment system may perform authorized effects; a code index may provide anchored symbols; another UI may render the same project. None needs private access to PIO or CBR tables. See [extension contracts](EXTENSIONS.md).
 

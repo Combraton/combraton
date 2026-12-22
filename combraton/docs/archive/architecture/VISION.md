@@ -33,12 +33,12 @@ Long-running work continues when the desktop closes. Returning tomorrow reveals 
 
 ## The four independent pieces
 
-| Piece | Plain-language job | Independent usefulness |
-|---|---|---|
-| Comreton | Decide what work may proceed and make the whole project steerable | A control plane with replaceable execution, evidence, and tool providers |
-| PIO | Run and supervise existing harnesses faithfully | A CLI/TUI/service for durable harness execution, workspaces, delivery, and recovery |
-| CBR | Preserve what was observed, distinguish it from interpretation, and assemble useful context | A local evidence and context service for harnesses, CI, or other applications |
-| Protocol | Let these systems exchange typed work, observations, evidence, and decisions | An independently adoptable contract with small optional profiles |
+| Piece    | Plain-language job                                                                          | Independent usefulness                                                              |
+| -------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Comreton | Decide what work may proceed and make the whole project steerable                           | A control plane with replaceable execution, evidence, and tool providers            |
+| PIO      | Run and supervise existing harnesses faithfully                                             | A CLI/TUI/service for durable harness execution, workspaces, delivery, and recovery |
+| CBR      | Preserve what was observed, distinguish it from interpretation, and assemble useful context | A local evidence and context service for harnesses, CI, or other applications       |
+| Protocol | Let these systems exchange typed work, observations, evidence, and decisions                | An independently adoptable contract with small optional profiles                    |
 
 PIO and CBR will be new projects under the Comreton organization. Existing projects supply lessons and possible reference code; their schemas, storage, and runners do not constrain the fresh design. Reuse requires separate technical and license assessment later.
 

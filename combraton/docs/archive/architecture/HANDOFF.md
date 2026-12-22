@@ -19,13 +19,13 @@ Comreton is the human-steered spatial control plane for large greenfield and bro
 
 ## 2. Decision status—do not infer missing selections
 
-| Status | Meaning |
-|---|---|
-| Accepted architecture | [BASELINE](BASELINE.md) and D1–D13 in [DECISIONS](DECISIONS.md); implement these semantics without reopening the whole design |
-| Detailed contracts | Current shared/domain specs elaborate the baseline; conceptual sketches require schema work |
-| Implementation selections | Models, SDKs, schemas, enforcement, renderer and numerical defaults have explicit milestones in BASELINE |
-| Unproven hypotheses | Better outcomes, less context waste, useful anticipation and reduced reconstruction require PLAN's comparisons |
-| Historical evidence | Research, originals, old assessments and snapshots explain rationale and do not override current decisions |
+| Status                    | Meaning                                                                                                                       |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Accepted architecture     | [BASELINE](BASELINE.md) and D1–D13 in [DECISIONS](DECISIONS.md); implement these semantics without reopening the whole design |
+| Detailed contracts        | Current shared/domain specs elaborate the baseline; conceptual sketches require schema work                                   |
+| Implementation selections | Models, SDKs, schemas, enforcement, renderer and numerical defaults have explicit milestones in BASELINE                      |
+| Unproven hypotheses       | Better outcomes, less context waste, useful anticipation and reduced reconstruction require PLAN's comparisons                |
+| Historical evidence       | Research, originals, old assessments and snapshots explain rationale and do not override current decisions                    |
 
 “Finalized” does not mean an installed SDK, approved model, tested security boundary or frozen wire API. An unselected library is not a reason to postpone schema/evidence-kernel work or repeat the entire architecture review.
 

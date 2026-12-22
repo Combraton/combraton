@@ -122,13 +122,13 @@ Exit condition: each addition passes profile fixtures and preserves standalone u
 
 Use the [benchmark methodology](https://github.com/Combraton/benchmarks/blob/main/docs/METHODOLOGY.md). Compare at least these arms with the same harness/model versions, task access, tool availability, effort budget, and acceptance rubric:
 
-| Arm | What it measures |
-|---|---|
-| Native harness with disciplined repository instructions and Git | Strong baseline, not deliberately poor prompting |
-| PIO alone | Value of execution continuity, supervision, workspaces |
-| Native harness with CBR packets | Value and cost of memory/context without PIO |
-| PIO with CBR through its standalone client | Combined execution/memory benefit and interaction effects |
-| Full Comreton | Added value of workflow steering, contracts, history, spatial understanding |
+| Arm                                                             | What it measures                                                            |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Native harness with disciplined repository instructions and Git | Strong baseline, not deliberately poor prompting                            |
+| PIO alone                                                       | Value of execution continuity, supervision, workspaces                      |
+| Native harness with CBR packets                                 | Value and cost of memory/context without PIO                                |
+| PIO with CBR through its standalone client                      | Combined execution/memory benefit and interaction effects                   |
+| Full Comreton                                                   | Added value of workflow steering, contracts, history, spatial understanding |
 
 Use paired equivalent tasks and repeated trials where possible; randomize order to reduce learning effects. Include greenfield feature work, brownfield bug repair, migration/path-selection, multi-session continuation, and failure recovery. Independent reviewers assess outcome quality against a predeclared rubric without knowing the arm where feasible.
 
@@ -146,25 +146,25 @@ Separate basic retrieval, request-time investigation, request-time plus backgrou
 
 ## 13. Release-blocking invariants
 
-| Scenario | Required result | Owner |
-|---|---|---|
-| Duplicate submission and lost ack | Same logical effect or explicit ambiguity | Protocol + PIO |
-| Stale controller/attempt | Cannot mutate successor execution or accept into new run | PIO + Comreton |
-| Unchanged span, changed runtime config | Runtime claim requires reevaluation | CBR |
-| Desired v2, observed v1 | Drift remains visible; required path gate fails | CBR + Comreton |
-| Failed local check with authorized repair | Repair continues; governed outcome/effect remains blocked until conditions hold | All three |
-| Human unavailable for a reserved judgment | Only dependent work waits; independent granted work continues | Comreton + PIO |
-| Steering message delivered, behavior not yet observed | No claim of comprehension or compliance | PIO + CBR + Comreton |
-| Missing instrumentation or model-suggested mismatch | Bounded unknown/hypothesis; no invented causal path or project-wide stop | CBR + Comreton |
-| Required context missing at deadline | Named boundary stays unmet; no invented consent or proof | Caller + CBR + PIO |
-| Preparation needs its consumer’s execution capacity | No waiting reservation cycle; separate preparation/admission | CBR + PIO + caller |
-| Human correction races a derived artifact | Preserve history; old derivation cannot replace current binding | Comreton + CBR |
-| Packet delivered after dependent action | Record late delivery; do not claim prevention | All three |
-| Custom template and direct graph | No mandatory standard stages | Comreton |
-| Restart from old checkpoint | New branch/run; old history retained | All three |
-| Accepted claim's evidence purged | Present proof coverage degrades honestly | CBR + Comreton |
-| Shared-workspace conflict | Admission refuses or explicitly serializes | PIO |
-| Export/import or restored backup | Preserves meaning; reconciles external effects before retry | All three |
-| Third-party executor/context service | Works through supported public profiles | Protocol + Comreton |
+| Scenario                                              | Required result                                                                 | Owner                |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------- |
+| Duplicate submission and lost ack                     | Same logical effect or explicit ambiguity                                       | Protocol + PIO       |
+| Stale controller/attempt                              | Cannot mutate successor execution or accept into new run                        | PIO + Comreton       |
+| Unchanged span, changed runtime config                | Runtime claim requires reevaluation                                             | CBR                  |
+| Desired v2, observed v1                               | Drift remains visible; required path gate fails                                 | CBR + Comreton       |
+| Failed local check with authorized repair             | Repair continues; governed outcome/effect remains blocked until conditions hold | All three            |
+| Human unavailable for a reserved judgment             | Only dependent work waits; independent granted work continues                   | Comreton + PIO       |
+| Steering message delivered, behavior not yet observed | No claim of comprehension or compliance                                         | PIO + CBR + Comreton |
+| Missing instrumentation or model-suggested mismatch   | Bounded unknown/hypothesis; no invented causal path or project-wide stop        | CBR + Comreton       |
+| Required context missing at deadline                  | Named boundary stays unmet; no invented consent or proof                        | Caller + CBR + PIO   |
+| Preparation needs its consumer’s execution capacity   | No waiting reservation cycle; separate preparation/admission                    | CBR + PIO + caller   |
+| Human correction races a derived artifact             | Preserve history; old derivation cannot replace current binding                 | Comreton + CBR       |
+| Packet delivered after dependent action               | Record late delivery; do not claim prevention                                   | All three            |
+| Custom template and direct graph                      | No mandatory standard stages                                                    | Comreton             |
+| Restart from old checkpoint                           | New branch/run; old history retained                                            | All three            |
+| Accepted claim's evidence purged                      | Present proof coverage degrades honestly                                        | CBR + Comreton       |
+| Shared-workspace conflict                             | Admission refuses or explicitly serializes                                      | PIO                  |
+| Export/import or restored backup                      | Preserves meaning; reconciles external effects before retry                     | All three            |
+| Third-party executor/context service                  | Works through supported public profiles                                         | Protocol + Comreton  |
 
 Performance targets such as canvas scene size, event latency, context compile latency, disk budget, and simultaneous attempts must be measured on a named machine and workload. Set initial targets during Phase 1, then record actual results. This plan does not invent capacity guarantees without a prototype.

@@ -8,14 +8,14 @@ Feature/acceptance link, expected outcome, distinguishing negative case and rese
 
 ## Tested combination
 
-| Component | Commit / release | Real, simulated or absent |
-|---|---|---|
-| Protocol | Fill exact revision | |
-| PIO | Fill exact revision | |
-| CBR | Fill exact revision | |
-| Benchmarks / fixture / scorer | Fill exact revision | |
-| Combraton | Absent for standalone gate; otherwise exact revision | |
-| Harness / model / adapter | Fill actual versions | |
+| Component                     | Commit / release                                     | Real, simulated or absent |
+| ----------------------------- | ---------------------------------------------------- | ------------------------- |
+| Protocol                      | Fill exact revision                                  |                           |
+| PIO                           | Fill exact revision                                  |                           |
+| CBR                           | Fill exact revision                                  |                           |
+| Benchmarks / fixture / scorer | Fill exact revision                                  |                           |
+| Combraton                     | Absent for standalone gate; otherwise exact revision |                           |
+| Harness / model / adapter     | Fill actual versions                                 |                           |
 
 ## Reproduction and observations
 

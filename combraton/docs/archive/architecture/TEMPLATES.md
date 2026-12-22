@@ -26,12 +26,12 @@ Stages organize or constrain those workflows. They do not execute and do not cre
 
 ## 2. The owner's example, without making it universal
 
-| Optional template stage | Example actual workflows | Example output bindings |
-|---|---|---|
-| Product | Claude Code explores the goal; Codex challenges assumptions | Journey, acceptance rubric, non-goals |
-| Architecture | Codex proposes alternatives; Claude Code analyzes failures; another workflow checks integration boundaries | Selected architecture, alternatives, failure model, proof plan |
-| Program Design | Codex maps types and runtime paths; Claude Code reviews interface contracts | Component contracts, file/function plan, distinguishing tests |
-| Visible Vertical Slices | Implementation harness, reviewer harness, verification harness in bounded iterations | Thin working changes with journey and runtime evidence |
+| Optional template stage | Example actual workflows                                                                                   | Example output bindings                                        |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Product                 | Claude Code explores the goal; Codex challenges assumptions                                                | Journey, acceptance rubric, non-goals                          |
+| Architecture            | Codex proposes alternatives; Claude Code analyzes failures; another workflow checks integration boundaries | Selected architecture, alternatives, failure model, proof plan |
+| Program Design          | Codex maps types and runtime paths; Claude Code reviews interface contracts                                | Component contracts, file/function plan, distinguishing tests  |
+| Visible Vertical Slices | Implementation harness, reviewer harness, verification harness in bounded iterations                       | Thin working changes with journey and runtime evidence         |
 
 Architecture can contain several workflows whose outputs feed one or more Program Design workflows. The selected instance defines those dependencies. The kernel does not hard-code stage names or infer causality from their visual order.
 
@@ -61,25 +61,25 @@ template_revision:
   template_id: feature-development
   revision: illustrative-r3
   parameters:
-    goal: {type: text, required: true}
-    repository: {type: repository_ref, required: true}
+    goal: { type: text, required: true }
+    repository: { type: repository_ref, required: true }
   roles:
-    designer: {kind: harness, requires: [structured_result]}
-    reviewer: {kind: harness, requires: [structured_result]}
+    designer: { kind: harness, requires: [structured_result] }
+    reviewer: { kind: harness, requires: [structured_result] }
   stages:
     - id: architecture
       name: Architecture
       workflows:
         - blueprint_id: boundary-review
           nodes:
-            - {id: propose, role: designer}
-            - {id: challenge, role: reviewer}
+            - { id: propose, role: designer }
+            - { id: challenge, role: reviewer }
           handoffs:
-            - {from: propose.design, to: challenge.design, requires: produced}
+            - { from: propose.design, to: challenge.design, requires: produced }
           outputs:
-            - {slot: selected_design, from: challenge.design}
+            - { slot: selected_design, from: challenge.design }
       checks:
-        - {slot: selected_design, property: selected_by_authority}
+        - { slot: selected_design, property: selected_by_authority }
   bindings: []
 ```
 
@@ -111,18 +111,18 @@ A selected stage constraint governs its named boundary, not every experiment ins
 
 ## 6. Executable graph semantics
 
-| Object | Executable meaning | User representation |
-|---|---|---|
-| Harness node | Run a bounded brief through a named adapter/role | Harness card |
-| Data handoff | Bind one immutable output into an input port; declare when it can be consumed | Directed labeled edge |
-| Dependency-only edge | Wait for a named outcome without copying an artifact | Distinct dependency edge |
-| Reference association | Point at context without creating readiness dependency | Dashed contextual connection |
-| Gate | Evaluate conditions for a named transition or wait for its explicitly reserved judgment; preserve authorized repair | Edge/boundary badge |
-| Fan-out | Make several eligible branches available | Several outgoing edges |
-| Join | Select `all`, `any verified`, or a declared typed reduction over outcomes | Join marker, not a harness |
-| Loop region | Repeat with explicit feedback inputs, exit predicate, and limits | Bounded region |
-| Retry policy | Create new attempts after specifically classified failures | Node/region policy badge |
-| Budget region | Bound cumulative usage for the enclosed occurrences | Region budget badge |
+| Object                | Executable meaning                                                                                                  | User representation          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Harness node          | Run a bounded brief through a named adapter/role                                                                    | Harness card                 |
+| Data handoff          | Bind one immutable output into an input port; declare when it can be consumed                                       | Directed labeled edge        |
+| Dependency-only edge  | Wait for a named outcome without copying an artifact                                                                | Distinct dependency edge     |
+| Reference association | Point at context without creating readiness dependency                                                              | Dashed contextual connection |
+| Gate                  | Evaluate conditions for a named transition or wait for its explicitly reserved judgment; preserve authorized repair | Edge/boundary badge          |
+| Fan-out               | Make several eligible branches available                                                                            | Several outgoing edges       |
+| Join                  | Select `all`, `any verified`, or a declared typed reduction over outcomes                                           | Join marker, not a harness   |
+| Loop region           | Repeat with explicit feedback inputs, exit predicate, and limits                                                    | Bounded region               |
+| Retry policy          | Create new attempts after specifically classified failures                                                          | Node/region policy badge     |
+| Budget region         | Bound cumulative usage for the enclosed occurrences                                                                 | Region budget badge          |
 
 One run identifies every occurrence by run, node, loop path/iteration, and retry number. This prevents evidence from iteration one opening the gate for iteration two without a reuse decision.
 
@@ -132,16 +132,16 @@ Nested regions are permitted when containment and entry/exit rules are unambiguo
 
 ## 7. Template lifecycle
 
-| Operation | Result |
-|---|---|
-| Create from scratch | New catalog identity and first revision |
-| Copy standard/user template | New identity with source provenance and editable content |
-| Save workflow as blueprint | Strip execution identities and live permissions; retain typed graph/configuration |
-| Add/remove/reorder stages | New template revision; validate affected bindings |
-| Change graph or check | New revision and semantic diff |
-| Import/export | Versioned data bundle with required profile references |
-| Instantiate | Concrete instance and workflow revisions in a session |
-| Archive/unarchive | Change catalog visibility, preserving referenced revisions |
+| Operation                   | Result                                                                            |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| Create from scratch         | New catalog identity and first revision                                           |
+| Copy standard/user template | New identity with source provenance and editable content                          |
+| Save workflow as blueprint  | Strip execution identities and live permissions; retain typed graph/configuration |
+| Add/remove/reorder stages   | New template revision; validate affected bindings                                 |
+| Change graph or check       | New revision and semantic diff                                                    |
+| Import/export               | Versioned data bundle with required profile references                            |
+| Instantiate                 | Concrete instance and workflow revisions in a session                             |
+| Archive/unarchive           | Change catalog visibility, preserving referenced revisions                        |
 
 Export never carries credentials, live process handles, active attempts, approval tokens, or accepted historical outcomes. Example artifacts must be clearly marked samples. A standard template cannot access a private operation unavailable to a user-created equivalent.
 

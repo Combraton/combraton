@@ -6,12 +6,12 @@ We optimize for accepted work, continuity and understandable decisions. More age
 
 ## 1. Four products and separate evaluation infrastructure
 
-| Repository | Owns | Must not become |
-|---|---|---|
-| [Combraton](https://github.com/Combraton/combraton) | Human direction, workflow readiness, acceptance, history adoption, desktop and cross-system integration | A second execution journal or memory database |
-| [PIO](https://github.com/Combraton/pio) | Standalone harness execution, process/workspace identities, receipts and recovery | The authority deciding project direction or whether a claim is true |
-| [CBR](https://github.com/Combraton/cbr) | Standalone evidence, memory revisions, bounded model jobs and exact context packets | An agent that silently approves its own conclusions as project policy |
-| [Protocol](https://github.com/Combraton/protocol) | Independent versioned contracts, compatibility rules and conformance fixtures | A scheduler, a shared writable database or a Combraton-only API |
+| Repository                                          | Owns                                                                                                    | Must not become                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [Combraton](https://github.com/Combraton/combraton) | Human direction, workflow readiness, acceptance, history adoption, desktop and cross-system integration | A second execution journal or memory database                         |
+| [PIO](https://github.com/Combraton/pio)             | Standalone harness execution, process/workspace identities, receipts and recovery                       | The authority deciding project direction or whether a claim is true   |
+| [CBR](https://github.com/Combraton/cbr)             | Standalone evidence, memory revisions, bounded model jobs and exact context packets                     | An agent that silently approves its own conclusions as project policy |
+| [Protocol](https://github.com/Combraton/protocol)   | Independent versioned contracts, compatibility rules and conformance fixtures                           | A scheduler, a shared writable database or a Combraton-only API       |
 
 [Benchmarks](https://github.com/Combraton/benchmarks) owns reproducible cross-product scenarios, comparisons and result manifests. It is a fifth repository, not a fifth runtime service; Protocol still owns normative conformance fixtures. Product-local tests stay with their services.
 
@@ -100,13 +100,13 @@ A machine-readable schema alone does not define delivery, recovery or authority.
 
 ## 6. Parallel sessions and subagents
 
-| Work | Default arrangement | Why |
-|---|---|---|
-| Small local fix | One session, self-check, proportionate review | Coordination would exceed the task |
-| Independent PIO and CBR implementations | Two top-level sessions with separate repositories/worktrees | Each needs durable ownership and a separate lifecycle |
-| Investigation of logs or a dependency | Bounded read-only subagent where supported | Keeps noisy exploration outside the main context |
-| Sensitive recovery or authority change | Implementer plus fresh reviewer; focused adversarial helper if useful | Independent challenge of consequences |
-| Two tasks changing the same contract | Serialize the shared change; parallelize agreed consumers | Worktrees cannot prevent semantic conflict |
+| Work                                    | Default arrangement                                                   | Why                                                   |
+| --------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------- |
+| Small local fix                         | One session, self-check, proportionate review                         | Coordination would exceed the task                    |
+| Independent PIO and CBR implementations | Two top-level sessions with separate repositories/worktrees           | Each needs durable ownership and a separate lifecycle |
+| Investigation of logs or a dependency   | Bounded read-only subagent where supported                            | Keeps noisy exploration outside the main context      |
+| Sensitive recovery or authority change  | Implementer plus fresh reviewer; focused adversarial helper if useful | Independent challenge of consequences                 |
+| Two tasks changing the same contract    | Serialize the shared change; parallelize agreed consumers             | Worktrees cannot prevent semantic conflict            |
 
 Start with at most two implementation owners plus coordination/review as needed. This is a workload default, not a protocol limit. Increase concurrency only after reviews and integration keep up.
 
@@ -190,15 +190,15 @@ Ordinary implementation choices within an accepted scope can proceed. Escalate a
 
 ## 12. Build sequence and remaining selections
 
-| Phase | Practical output | Completion evidence |
-|---|---|---|
-| Development setup | Public repos, canonical specs, instructions and benchmark methodology | Fresh sessions can find sources; documentation checks pass |
-| Protocol release foundation | Agreed standalone surface, concrete schemas and compatibility/conformance suite | Independent callers/providers and positive/negative fixtures |
-| PIO and CBR in parallel | Complete agreed standalone product scopes, including PIO CLI/TUI and intelligent CBR memory | Real adapter/service, recovery, retention and quality acceptance |
-| Combined standalone validation | PIO client optionally uses CBR through public profiles; no Combraton | Pinned three-product combination, fault suite and comparative evidence |
-| Standalone releases accepted | Usable documented Protocol, PIO and CBR releases | All [standalone gates](STANDALONE-RELEASES.md) satisfied against agreed scopes |
-| Thin Combraton, then expansion | Direct API integration, followed by full control-plane scope | Real steering/history journey; versioned upstream feedback |
-| Later dogfooding | Consider Combraton coordinating changes to itself | Separate decision after usable v0.1 of all four products |
+| Phase                          | Practical output                                                                            | Completion evidence                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Development setup              | Public repos, canonical specs, instructions and benchmark methodology                       | Fresh sessions can find sources; documentation checks pass                     |
+| Protocol release foundation    | Agreed standalone surface, concrete schemas and compatibility/conformance suite             | Independent callers/providers and positive/negative fixtures                   |
+| PIO and CBR in parallel        | Complete agreed standalone product scopes, including PIO CLI/TUI and intelligent CBR memory | Real adapter/service, recovery, retention and quality acceptance               |
+| Combined standalone validation | PIO client optionally uses CBR through public profiles; no Combraton                        | Pinned three-product combination, fault suite and comparative evidence         |
+| Standalone releases accepted   | Usable documented Protocol, PIO and CBR releases                                            | All [standalone gates](STANDALONE-RELEASES.md) satisfied against agreed scopes |
+| Thin Combraton, then expansion | Direct API integration, followed by full control-plane scope                                | Real steering/history journey; versioned upstream feedback                     |
+| Later dogfooding               | Consider Combraton coordinating changes to itself                                           | Separate decision after usable v0.1 of all four products                       |
 
 Rust/Tokio, independent SQLite stores and React/TypeScript remain starting preferences from the architecture baseline. Exact schema/framing, supported OS enforcement, adapter versions, CBR provider library/models and numerical budgets still need selection evidence. Desktop shell/renderer selection moves to the later Combraton phase. Do not call these finalized dependencies.
 

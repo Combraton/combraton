@@ -54,17 +54,17 @@ The inspected root license is MIT. That is relevant to reviewing reuse, but we h
 
 ## Adoption matrix
 
-| ECC area | Assessment | Decision for this setup |
-|---|---|---|
-| Contract-first skill | Useful emphasis on one authoritative boundary artifact, compatibility and runtime validation | Adapt into the shared protocol-change workflow |
-| Search-first skill | Useful for new architecture/dependency decisions; disproportionate for trivial edits | Use bounded research when it can change a decision |
-| Verification loop | Useful categories, but generic commands and thresholds need correction | Use real repo-specific commands and concrete failure cases |
-| Structured worktree handoff | Useful separation of task, output and status | Adopt a small versioned handoff template |
-| Installer profiles and hook consent | Better than an opaque all-or-nothing install; still requires review of the chosen path | Keep as an option for a later isolated pilot |
-| Reference Codex configuration | Includes runtime choices, notifications and external tools outside this task's needs | Do not copy into user/global settings |
-| Tmux worktree orchestration | Useful source example; opinionated launcher and extra moving parts | Do not make it a v0.1 development dependency |
-| Continuous learning and session memory | Interesting mechanisms; not a replacement for reviewed project decisions | Do not enable as shared architectural authority |
-| ECC as PIO or CBR substrate | Different responsibilities and proof requirements | No product dependency selected |
+| ECC area                               | Assessment                                                                                   | Decision for this setup                                    |
+| -------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Contract-first skill                   | Useful emphasis on one authoritative boundary artifact, compatibility and runtime validation | Adapt into the shared protocol-change workflow             |
+| Search-first skill                     | Useful for new architecture/dependency decisions; disproportionate for trivial edits         | Use bounded research when it can change a decision         |
+| Verification loop                      | Useful categories, but generic commands and thresholds need correction                       | Use real repo-specific commands and concrete failure cases |
+| Structured worktree handoff            | Useful separation of task, output and status                                                 | Adopt a small versioned handoff template                   |
+| Installer profiles and hook consent    | Better than an opaque all-or-nothing install; still requires review of the chosen path       | Keep as an option for a later isolated pilot               |
+| Reference Codex configuration          | Includes runtime choices, notifications and external tools outside this task's needs         | Do not copy into user/global settings                      |
+| Tmux worktree orchestration            | Useful source example; opinionated launcher and extra moving parts                           | Do not make it a v0.1 development dependency               |
+| Continuous learning and session memory | Interesting mechanisms; not a replacement for reviewed project decisions                     | Do not enable as shared architectural authority            |
+| ECC as PIO or CBR substrate            | Different responsibilities and proof requirements                                            | No product dependency selected                             |
 
 ## Contract-first: keep the principle, adapt rollout
 
@@ -151,24 +151,45 @@ The architecture is sufficiently defined to start bounded foundation work. It is
 Official documentation was retrieved during this review; those pages can change. ECC links below are pinned to the inspected commit.
 
 [^openai-harness]: OpenAI, [Harness engineering](https://openai.com/index/harness-engineering/), 11 February 2026. Primary experience report, not a controlled benchmark.
+
 [^claude-large]: Anthropic, [Working with large codebases](https://code.claude.com/docs/en/large-codebases). Primary product guidance.
+
 [^claude-memory]: Anthropic, [How Claude remembers your project](https://code.claude.com/docs/en/memory), especially imports and `AGENTS.md`.
+
 [^codex-agents]: OpenAI, [Custom instructions with AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md).
+
 [^codex-subagents]: OpenAI, [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
+
 [^claude-subagents]: Anthropic, [Create custom subagents](https://code.claude.com/docs/en/sub-agents).
+
 [^claude-teams]: Anthropic, [Orchestrate teams of Claude Code sessions](https://code.claude.com/docs/en/agent-teams), experimental status and limitations.
+
 [^reddit-one]: r/ClaudeAI, [Tips for developing large projects with Claude Code](https://www.reddit.com/r/ClaudeAI/comments/1ljv2kz/tips_for_developing_large_projects_with_claude/). Community experience.
+
 [^reddit-two]: r/ClaudeAI, [How do you usually get around when starting big projects?](https://www.reddit.com/r/ClaudeAI/comments/1t7ta88/how_do_you_usually_get_around_when_starting_big/). Community experience.
+
 [^git-worktree]: Git, [git-worktree documentation](https://git-scm.com/docs/git-worktree), description and details.
+
 [^ecc-package]: ECC, [package.json](https://github.com/affaan-m/ECC/blob/8321021c54d670126ce3b2969d5deb880b4b0c2a/package.json).
+
 [^ecc-license]: ECC, [LICENSE](https://github.com/affaan-m/ECC/blob/8321021c54d670126ce3b2969d5deb880b4b0c2a/LICENSE).
+
 [^ecc-profiles]: ECC, [install profiles](https://github.com/affaan-m/ECC/blob/8321021c54d670126ce3b2969d5deb880b4b0c2a/manifests/install-profiles.json).
+
 [^ecc-contract]: ECC, [contract-first skill](https://github.com/affaan-m/ECC/blob/8321021c54d670126ce3b2969d5deb880b4b0c2a/skills/contract-first/SKILL.md).
+
 [^ecc-consent]: ECC, [hook consent implementation](https://github.com/affaan-m/ECC/blob/8321021c54d670126ce3b2969d5deb880b4b0c2a/scripts/lib/install/hook-consent.js), capability disclosure and `assertHookConsentReady`.
+
 [^ecc-config]: ECC, [Codex reference configuration](https://github.com/affaan-m/ECC/blob/8321021c54d670126ce3b2969d5deb880b4b0c2a/.codex/config.toml).
+
 [^ecc-sync]: ECC, [legacy Codex sync](https://github.com/affaan-m/ECC/blob/8321021c54d670126ce3b2969d5deb880b4b0c2a/scripts/sync-ecc-to-codex.sh).
+
 [^ecc-worker]: ECC, [Codex worktree worker launcher](https://github.com/affaan-m/ECC/blob/8321021c54d670126ce3b2969d5deb880b4b0c2a/scripts/orchestrate-codex-worker.sh#L80) and [worktree orchestrator](https://github.com/affaan-m/ECC/blob/8321021c54d670126ce3b2969d5deb880b4b0c2a/scripts/lib/tmux-worktree-orchestrator.js).
+
 [^ecc-session]: ECC, [session-start implementation](https://github.com/affaan-m/ECC/blob/8321021c54d670126ce3b2969d5deb880b4b0c2a/scripts/hooks/session-start.js#L277), matching at lines 277–322 and historical guard at lines 684–696.
+
 [^ecc-learning]: ECC, [continuous-learning-v2 skill](https://github.com/affaan-m/ECC/blob/8321021c54d670126ce3b2969d5deb880b4b0c2a/skills/continuous-learning-v2/SKILL.md).
+
 [^ecc-memory]: ECC, [unified-memory skill](https://github.com/affaan-m/ECC/blob/8321021c54d670126ce3b2969d5deb880b4b0c2a/skills/unified-memory/SKILL.md).
+
 [^ecc-verify]: ECC, [verification-loop skill](https://github.com/affaan-m/ECC/blob/8321021c54d670126ce3b2969d5deb880b4b0c2a/skills/verification-loop/SKILL.md).

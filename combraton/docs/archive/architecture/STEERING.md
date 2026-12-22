@@ -14,11 +14,11 @@ Routine work still obeys its resource, access and effect limits. This agreement 
 
 ## 2. Three distinct mechanisms
 
-| Mechanism | Purpose | Example | Does it interrupt? |
-|---|---|---|---|
-| Visibility | Keep the human oriented | The first approach failed; the harness is testing another | Normally no |
-| Steering | Resolve a choice outside delegated discretion | Keep compatibility at higher cost, or change the API? | Hold only work that requires the unresolved choice |
-| Enforcement | Prevent a transition outside its authorization or proof conditions | Apply this migration to the named production database | Deny that action until its conditions are met |
+| Mechanism   | Purpose                                                            | Example                                                   | Does it interrupt?                                 |
+| ----------- | ------------------------------------------------------------------ | --------------------------------------------------------- | -------------------------------------------------- |
+| Visibility  | Keep the human oriented                                            | The first approach failed; the harness is testing another | Normally no                                        |
+| Steering    | Resolve a choice outside delegated discretion                      | Keep compatibility at higher cost, or change the API?     | Hold only work that requires the unresolved choice |
+| Enforcement | Prevent a transition outside its authorization or proof conditions | Apply this migration to the named production database     | Deny that action until its conditions are met      |
 
 An alert is not a gate. Acknowledging an alert is not accepting an outcome. A decision is not automatically a new permission grant. A failed experiment is not automatically a reason to stop a harness. A human approval cannot rewrite a failed observation into a pass.
 
@@ -60,14 +60,14 @@ The transition contract must explain:
 
 These are required meanings, not a frozen public field list. [Verification](VERIFICATION.md), [the domain model](MODEL.md) and [the protocol](https://github.com/Combraton/protocol/blob/main/docs/spec/SPEC.md) carry the corresponding responsibilities.
 
-| Migration situation | Expected behavior |
-|---|---|
-| Local migration fails against disposable data | Continue authorized diagnosis and repair; retain the failed evidence |
-| Two implementations need comparison | Allow experiments within scope and budget; retain separate findings |
-| Preview reaches worker v1 instead of selected v2 | Keep the mismatch visible; repair automatically when within scope |
-| Repair would change the public API | Request the direction decision before adopting or relying on that change |
-| Required production evidence is missing | Deny the production action; continue permitted preparation and repair |
-| The human is away | Continue independent authorized work; retain the dependent decision wait |
+| Migration situation                                          | Expected behavior                                                               |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Local migration fails against disposable data                | Continue authorized diagnosis and repair; retain the failed evidence            |
+| Two implementations need comparison                          | Allow experiments within scope and budget; retain separate findings             |
+| Preview reaches worker v1 instead of selected v2             | Keep the mismatch visible; repair automatically when within scope               |
+| Repair would change the public API                           | Request the direction decision before adopting or relying on that change        |
+| Required production evidence is missing                      | Deny the production action; continue permitted preparation and repair           |
+| The human is away                                            | Continue independent authorized work; retain the dependent decision wait        |
 | Execution budget is exhausted or effect outcome is ambiguous | Apply the relevant limit/recovery rule; human absence does not expand authority |
 
 Comreton evaluates project authorization and the selected transition conditions. PIO and the actual tool/provider/environment enforce effect permissions. Broad iteration can run in a development workspace with disposable services; production access can be a separately authorized provider action. A local command is not automatically harmless merely because it runs in a worktree: credentials, network access and external effects determine its actual scope.
@@ -78,14 +78,14 @@ Do not give a coding process unrestricted production access and claim a canvas b
 
 The human and harness need a persistent, pointable account of the work. The shared view composes existing project revisions, workflow bindings, decisions, CBR artifacts and observed evidence. It is not another independently writable truth store or another containment level.
 
-| Question | View content |
-|---|---|
-| What outcome do we want? | Selected intent and constraints |
-| Which approach did we select, and why? | Architecture/design decision and rationale, with alternatives retained |
-| What should happen? | Expected runtime or data path, where relevant to the task |
-| What happened? | Evidence anchored to code/build, environment, attempt and observation coverage |
-| Where does reality diverge? | Supported mismatch or a clearly bounded unresolved gap |
-| What judgment is pending? | Concrete choice, options, consequences and affected work |
+| Question                               | View content                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------ |
+| What outcome do we want?               | Selected intent and constraints                                                |
+| Which approach did we select, and why? | Architecture/design decision and rationale, with alternatives retained         |
+| What should happen?                    | Expected runtime or data path, where relevant to the task                      |
+| What happened?                         | Evidence anchored to code/build, environment, attempt and observation coverage |
+| Where does reality diverge?            | Supported mismatch or a clearly bounded unresolved gap                         |
+| What judgment is pending?              | Concrete choice, options, consequences and affected work                       |
 
 For a tiny bug, this may be a reproducer, a short code-flow finding, a patch and a focused check. For a migration it may include several diagrams and decisions. Absent or not-requested artifacts are valid; the view cannot manufacture a selected architecture or impose universal template stages.
 

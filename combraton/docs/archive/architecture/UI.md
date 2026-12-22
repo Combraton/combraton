@@ -28,14 +28,14 @@ Use hysteresis around altitude thresholds to prevent accidental bouncing. The ex
 
 ## 3. Drawing becomes typed intent
 
-| Interaction | Immediate result | Commit condition |
-|---|---|---|
-| Place a harness | Draft node with a selected role/adapter | Valid brief and graph revision |
-| Connect ports | Preview typed handoff | Matching port types and dependency semantics |
-| Enclose nodes as loop | Draft control region | Feedback bindings, exit proof, limits, exhaustion action |
-| Add gate badge | Show required property and authority | Valid contract reference |
-| Reorder template stage | Preview stage layout/order | Explicitly show any dependency change separately |
-| Move/color/annotate | Update presentation | No execution meaning unless explicitly converted |
+| Interaction            | Immediate result                        | Commit condition                                         |
+| ---------------------- | --------------------------------------- | -------------------------------------------------------- |
+| Place a harness        | Draft node with a selected role/adapter | Valid brief and graph revision                           |
+| Connect ports          | Preview typed handoff                   | Matching port types and dependency semantics             |
+| Enclose nodes as loop  | Draft control region                    | Feedback bindings, exit proof, limits, exhaustion action |
+| Add gate badge         | Show required property and authority    | Valid contract reference                                 |
+| Reorder template stage | Preview stage layout/order              | Explicitly show any dependency change separately         |
+| Move/color/annotate    | Update presentation                     | No execution meaning unless explicitly converted         |
 
 Invalid semantic edits explain the missing condition inline and preserve the last valid executable revision. They never silently demote an executable loop or gate to decoration. Complex edits show the affected nodes, requirements, budget, and already-running work; routine low-impact edits remain fluid.
 
@@ -61,13 +61,13 @@ An edge can show its exact output binding, gating property, and blocked cause. D
 
 ## 5. Lenses
 
-| Lens | What it answers | Interaction |
-|---|---|---|
-| Work | Who is doing what, and what can proceed? | Draw, pause, steer, inspect |
-| Attention | What decision or uncertainty needs me? | Select grouped cause and act in place |
-| Truth | What is intended, observed, and supported? | Inspect sources; challenge or supersede |
-| Time | How did this state arise? | Scrub semantic checkpoints; compare and branch |
-| Evidence | What did the actual artifact/runtime show? | Open diff, trace, image, test, or source beside its claim |
+| Lens      | What it answers                            | Interaction                                               |
+| --------- | ------------------------------------------ | --------------------------------------------------------- |
+| Work      | Who is doing what, and what can proceed?   | Draw, pause, steer, inspect                               |
+| Attention | What decision or uncertainty needs me?     | Select grouped cause and act in place                     |
+| Truth     | What is intended, observed, and supported? | Inspect sources; challenge or supersede                   |
+| Time      | How did this state arise?                  | Scrub semantic checkpoints; compare and branch            |
+| Evidence  | What did the actual artifact/runtime show? | Open diff, trace, image, test, or source beside its claim |
 
 The same selected node survives lens changes. A user can go from a blocked edge to its failed property, the trace showing the wrong route, and the earlier architecture decision without losing the spatial context.
 

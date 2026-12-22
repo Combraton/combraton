@@ -8,11 +8,7 @@
     "mermaid_rendered": 32,
     "mermaid_errors": 0,
     "source_import_hashes_verified": 29,
-    "checker_negative_fixtures": [
-      "missing link",
-      "unclosed fence",
-      "missing CLAUDE import"
-    ],
+    "checker_negative_fixtures": ["missing link", "unclosed fence", "missing CLAUDE import"],
     "valid_checker_fixture": "passed",
     "git_diff_cached_check": "passed in all four repositories"
   },

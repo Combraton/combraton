@@ -17,22 +17,22 @@ flowchart TD
   I -. groups workflows by stage .-> W
 ```
 
-| Entity | Meaning and identity | Mutable part |
-|---|---|---|
-| Project | Stable project ID with repositories, environments, intent, policy, and work history | Named branch heads and configuration pointers |
-| WorkSession | Long-lived scope of an objective; can span native sessions and days | Current revision/head, through operations |
-| Template | Catalog identity for a reusable methodology | Latest revision and catalog visibility |
-| TemplateRevision | Immutable stages, parameters, blueprints, artifact slots, and checks | None |
-| TemplateInstanceRevision | Immutable resolved parameters, role bindings, stage grouping, and generated workflow mappings for a session | None; edits create another revision |
-| Workflow | Stable lineage for one actual harness graph | Latest revision pointer |
-| WorkflowRevision | Immutable nodes, ports, handoffs, regions, checks, and permissions requested | None |
-| WorkflowRun | Execution of one pinned workflow revision against selected inputs | Derived lifecycle from events |
-| Attempt | One execution of one harness node occurrence, including loop occurrence and retry number | Derived lifecycle; identity and brief stay fixed |
-| NativeSession | A harness-owned conversation ID plus adapter/version/host identity | Harness-specific state, observed through PIO |
-| Workspace | Repository checkout or non-Git directory with isolation and ownership metadata | Observed bytes; controlled write lease |
-| ProjectRevision | Immutable view manifest tying selected plans, decisions, evidence, and code references together | None |
-| Operation | A historical transition with parents, actor, reason, before/after references | None |
-| Branch | Named alternative project direction | Head moves through compare-and-set operations |
+| Entity                   | Meaning and identity                                                                                        | Mutable part                                     |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Project                  | Stable project ID with repositories, environments, intent, policy, and work history                         | Named branch heads and configuration pointers    |
+| WorkSession              | Long-lived scope of an objective; can span native sessions and days                                         | Current revision/head, through operations        |
+| Template                 | Catalog identity for a reusable methodology                                                                 | Latest revision and catalog visibility           |
+| TemplateRevision         | Immutable stages, parameters, blueprints, artifact slots, and checks                                        | None                                             |
+| TemplateInstanceRevision | Immutable resolved parameters, role bindings, stage grouping, and generated workflow mappings for a session | None; edits create another revision              |
+| Workflow                 | Stable lineage for one actual harness graph                                                                 | Latest revision pointer                          |
+| WorkflowRevision         | Immutable nodes, ports, handoffs, regions, checks, and permissions requested                                | None                                             |
+| WorkflowRun              | Execution of one pinned workflow revision against selected inputs                                           | Derived lifecycle from events                    |
+| Attempt                  | One execution of one harness node occurrence, including loop occurrence and retry number                    | Derived lifecycle; identity and brief stay fixed |
+| NativeSession            | A harness-owned conversation ID plus adapter/version/host identity                                          | Harness-specific state, observed through PIO     |
+| Workspace                | Repository checkout or non-Git directory with isolation and ownership metadata                              | Observed bytes; controlled write lease           |
+| ProjectRevision          | Immutable view manifest tying selected plans, decisions, evidence, and code references together             | None                                             |
+| Operation                | A historical transition with parents, actor, reason, before/after references                                | None                                             |
+| Branch                   | Named alternative project direction                                                                         | Head moves through compare-and-set operations    |
 
 A work session can contain multiple template instances and direct workflows. Workflows have stable IDs distinct from revision IDs. A stage name is a string in template data, never a global enum.
 
@@ -99,13 +99,13 @@ Inputs carry a reliance mode: `binding`, `evidence`, `hypothesis`, or `reference
 
 ### CBR memory work identities
 
-| Concept | Identity and meaning | Ownership limit |
-|---|---|---|
-| Memory artifact revision | Reusable explanation, flow, finding or progress record with immutable content, support, scope and derivation | Publishing an interpretation is not accepting a project requirement |
-| Memory view | Selected artifact/claim revisions, authority inputs, source basis and coverage | Distinct from Comreton's broader ProjectRevision; not a simultaneous world snapshot |
-| Context packet | Exact delivered content, target binding, citations, omissions and compiler/job provenance | Distinct from memory artifacts and internal working context |
-| Memory job/checkpoint | Goal, pinned view, permitted tools, progress, source references, unresolved frontier and budgets | CBR-internal work; not a project WorkflowRun or harness node |
-| Model invocation | One observable provider call with input/output records and usage coverage | Re-running a model creates a new derivation; an SDK transcript is not canonical authority |
+| Concept                  | Identity and meaning                                                                                         | Ownership limit                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Memory artifact revision | Reusable explanation, flow, finding or progress record with immutable content, support, scope and derivation | Publishing an interpretation is not accepting a project requirement                       |
+| Memory view              | Selected artifact/claim revisions, authority inputs, source basis and coverage                               | Distinct from Comreton's broader ProjectRevision; not a simultaneous world snapshot       |
+| Context packet           | Exact delivered content, target binding, citations, omissions and compiler/job provenance                    | Distinct from memory artifacts and internal working context                               |
+| Memory job/checkpoint    | Goal, pinned view, permitted tools, progress, source references, unresolved frontier and budgets             | CBR-internal work; not a project WorkflowRun or harness node                              |
+| Model invocation         | One observable provider call with input/output records and usage coverage                                    | Re-running a model creates a new derivation; an SDK transcript is not canonical authority |
 
 These are conceptual record responsibilities; public schema names/fields remain to be frozen. If a memory job delegates an existing harness through PIO, retain the separate PIO execution identity and causal binding. A direct model call does not invent a PIO execution or require a Comreton workflow. Exact artifact prose/model output is retained as an immutable payload; rendered pages and search indexes remain replaceable projections. See [CBR runtime](https://github.com/Combraton/cbr/blob/main/docs/spec/MODEL-RUNTIME.md).
 

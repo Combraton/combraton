@@ -39,19 +39,19 @@ Operation history and Git history have many-to-many relationships. A session can
 
 ## 3. What each action means
 
-| Action | Meaning | External effects |
-|---|---|---|
-| Inspect at checkpoint | Read the recorded view and its evidence | None |
-| Compare | Show semantic, code, contract, and evidence differences | None |
-| Branch from checkpoint | Create a named alternative pointing to selected historical state | None until execution is explicitly started |
-| Correct a claim/decision | Add a scoped successor or challenge with lineage | Re-evaluate dependent work; no automatic code rewrite |
-| Retry node | New attempt with classified retry reason and explicit input bindings | May run again only under effect policy |
-| Restart from checkpoint | New run(s) against restored/rebound inputs and fresh execution identities | Each effect reauthorized or explicitly reusable |
-| Restore selected plan section | New operation selecting earlier template/workflow state | Does not roll back code or deployments |
-| Revert an operation | Apply an inverse semantic patch to current state after conflict checking | Requires a separate compensation for external actions |
-| Adopt another branch | New target view after semantic and code integration review | Code integration and deployment are separate actions |
-| Archive branch | Hide by default while preserving references and retention | None |
-| Prune branch | Remove chosen history payload roots after impact review and grace period | Does not delete another owner's resources implicitly |
+| Action                        | Meaning                                                                   | External effects                                      |
+| ----------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Inspect at checkpoint         | Read the recorded view and its evidence                                   | None                                                  |
+| Compare                       | Show semantic, code, contract, and evidence differences                   | None                                                  |
+| Branch from checkpoint        | Create a named alternative pointing to selected historical state          | None until execution is explicitly started            |
+| Correct a claim/decision      | Add a scoped successor or challenge with lineage                          | Re-evaluate dependent work; no automatic code rewrite |
+| Retry node                    | New attempt with classified retry reason and explicit input bindings      | May run again only under effect policy                |
+| Restart from checkpoint       | New run(s) against restored/rebound inputs and fresh execution identities | Each effect reauthorized or explicitly reusable       |
+| Restore selected plan section | New operation selecting earlier template/workflow state                   | Does not roll back code or deployments                |
+| Revert an operation           | Apply an inverse semantic patch to current state after conflict checking  | Requires a separate compensation for external actions |
+| Adopt another branch          | New target view after semantic and code integration review                | Code integration and deployment are separate actions  |
+| Archive branch                | Hide by default while preserving references and retention                 | None                                                  |
+| Prune branch                  | Remove chosen history payload roots after impact review and grace period  | Does not delete another owner's resources implicitly  |
 
 ## 4. The restart contract
 

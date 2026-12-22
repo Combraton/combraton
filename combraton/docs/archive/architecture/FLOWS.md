@@ -58,14 +58,14 @@ The accepted session record explains the bug, patch, proof, and remaining limita
 
 Suppose a migration adds worker v2, but the deployed configuration still selects v1.
 
-| Step | What happens | What the system records |
-|---|---|---|
-| 1 | Human selects v2 architecture | Normative decision `desired_route=v2` |
-| 2 | Implementation adds v2 code | Code observation at tree T31 |
-| 3 | Unit/integration tests pass | Receipts for those properties and subjects |
-| 4 | Browser journey returns a result | Journey observation at environment E7 |
-| 5 | Correlated runtime trace identifies v1 | Observed route for that request/build/configuration |
-| 6 | Gate compares required v2 path to observation | Failed path property and explicit drift record |
+| Step | What happens                                  | What the system records                             |
+| ---- | --------------------------------------------- | --------------------------------------------------- |
+| 1    | Human selects v2 architecture                 | Normative decision `desired_route=v2`               |
+| 2    | Implementation adds v2 code                   | Code observation at tree T31                        |
+| 3    | Unit/integration tests pass                   | Receipts for those properties and subjects          |
+| 4    | Browser journey returns a result              | Journey observation at environment E7               |
+| 5    | Correlated runtime trace identifies v1        | Observed route for that request/build/configuration |
+| 6    | Gate compares required v2 path to observation | Failed path property and explicit drift record      |
 
 The system neither invalidates the human's intent nor erases passing tests. It explains the missing connection: this journey did not exercise the selected architecture.
 

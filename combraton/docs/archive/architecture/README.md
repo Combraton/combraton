@@ -22,31 +22,31 @@ Then follow one [worked example](FLOWS.md), read [templates and workflows](TEMPL
 
 Finally, review the independent designs for [PIO](https://github.com/Combraton/pio/blob/main/docs/spec/SPEC.md), [CBR](https://github.com/Combraton/cbr/blob/main/docs/spec/SPEC.md), and [the protocol](https://github.com/Combraton/protocol/blob/main/docs/spec/SPEC.md), alongside [verification](VERIFICATION.md), [storage and recovery](STORAGE.md), and [future integrations](EXTENSIONS.md). [The plan](PLAN.md) turns these contracts into a dependency-ordered build and evaluation program from the accepted baseline.
 
-| Document | Question it answers |
-|---|---|
-| [VISION](VISION.md) | What are we building, and which original ideas must survive? |
-| [ARCHITECTURE](ARCHITECTURE.md) | Who owns each responsibility, and how does the whole system work? |
-| [STEERING](STEERING.md) | How do harnesses iterate freely while the human stays informed and consequential transitions remain controlled? |
-| [MODEL](MODEL.md) | What exactly are projects, sessions, templates, revisions, runs, and claims? |
-| [TEMPLATES](TEMPLATES.md) | How does reusable methodology become actual harness graphs? |
-| [HISTORY](HISTORY.md) | How do inspection, branching, correction, reuse, and pruning work? |
-| [FLOWS](FLOWS.md) | What happens step by step in real project scenarios? |
-| [UI](UI.md) | How does the human draw, understand, steer, and revisit the work? |
-| [PIO](https://github.com/Combraton/pio/blob/main/docs/spec/SPEC.md) | How are harnesses controlled and recovered without inventing capabilities? |
-| [CBR](https://github.com/Combraton/cbr/blob/main/docs/spec/SPEC.md) | How are evidence, project knowledge, and context kept useful over time? |
-| [CBR MEMORY ENGINE](https://github.com/Combraton/cbr/blob/main/docs/spec/MEMORY-ENGINE.md) | How does CBR actively investigate, maintain artifacts and serve requests? |
-| [CBR MODEL RUNTIME](https://github.com/Combraton/cbr/blob/main/docs/spec/MODEL-RUNTIME.md) | How are CBR's own context limits handled, and which SDK choices remain open? |
-| [BASELINE](BASELINE.md) | What architecture is finalized, and where are implementation choices resolved? |
-| [HANDOFF](HANDOFF.md) | What is finalized, what requires implementation selection, and what is historical? |
-| [PROTOCOL](https://github.com/Combraton/protocol/blob/main/docs/spec/SPEC.md) | What crosses product boundaries, with which guarantees? |
-| [VERIFICATION](VERIFICATION.md) | What is sufficient proof for a particular outcome? |
-| [STORAGE](STORAGE.md) | What is durable, how is it recovered, and what may be deleted? |
-| [EXTENSIONS](EXTENSIONS.md) | How can independent applications and remote systems participate? |
-| [PLAN](PLAN.md) | In what order should we build, and how will we know it works? |
-| [RESEARCH](RESEARCH.md) | What did we verify, borrow, modify, and reject? |
-| [DECISIONS](DECISIONS.md) | Which architecture decisions are accepted, and what still requires implementation evidence? |
-| [Source audit (historical; not included)](PUBLICATION.md#historical-material) | Was every supplied document accounted for? |
-| [Validation (historical; not included)](PUBLICATION.md#historical-material) | Which documentation checks actually passed? |
+| Document                                                                                   | Question it answers                                                                                             |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| [VISION](VISION.md)                                                                        | What are we building, and which original ideas must survive?                                                    |
+| [ARCHITECTURE](ARCHITECTURE.md)                                                            | Who owns each responsibility, and how does the whole system work?                                               |
+| [STEERING](STEERING.md)                                                                    | How do harnesses iterate freely while the human stays informed and consequential transitions remain controlled? |
+| [MODEL](MODEL.md)                                                                          | What exactly are projects, sessions, templates, revisions, runs, and claims?                                    |
+| [TEMPLATES](TEMPLATES.md)                                                                  | How does reusable methodology become actual harness graphs?                                                     |
+| [HISTORY](HISTORY.md)                                                                      | How do inspection, branching, correction, reuse, and pruning work?                                              |
+| [FLOWS](FLOWS.md)                                                                          | What happens step by step in real project scenarios?                                                            |
+| [UI](UI.md)                                                                                | How does the human draw, understand, steer, and revisit the work?                                               |
+| [PIO](https://github.com/Combraton/pio/blob/main/docs/spec/SPEC.md)                        | How are harnesses controlled and recovered without inventing capabilities?                                      |
+| [CBR](https://github.com/Combraton/cbr/blob/main/docs/spec/SPEC.md)                        | How are evidence, project knowledge, and context kept useful over time?                                         |
+| [CBR MEMORY ENGINE](https://github.com/Combraton/cbr/blob/main/docs/spec/MEMORY-ENGINE.md) | How does CBR actively investigate, maintain artifacts and serve requests?                                       |
+| [CBR MODEL RUNTIME](https://github.com/Combraton/cbr/blob/main/docs/spec/MODEL-RUNTIME.md) | How are CBR's own context limits handled, and which SDK choices remain open?                                    |
+| [BASELINE](BASELINE.md)                                                                    | What architecture is finalized, and where are implementation choices resolved?                                  |
+| [HANDOFF](HANDOFF.md)                                                                      | What is finalized, what requires implementation selection, and what is historical?                              |
+| [PROTOCOL](https://github.com/Combraton/protocol/blob/main/docs/spec/SPEC.md)              | What crosses product boundaries, with which guarantees?                                                         |
+| [VERIFICATION](VERIFICATION.md)                                                            | What is sufficient proof for a particular outcome?                                                              |
+| [STORAGE](STORAGE.md)                                                                      | What is durable, how is it recovered, and what may be deleted?                                                  |
+| [EXTENSIONS](EXTENSIONS.md)                                                                | How can independent applications and remote systems participate?                                                |
+| [PLAN](PLAN.md)                                                                            | In what order should we build, and how will we know it works?                                                   |
+| [RESEARCH](RESEARCH.md)                                                                    | What did we verify, borrow, modify, and reject?                                                                 |
+| [DECISIONS](DECISIONS.md)                                                                  | Which architecture decisions are accepted, and what still requires implementation evidence?                     |
+| [Source audit (historical; not included)](PUBLICATION.md#historical-material)              | Was every supplied document accounted for?                                                                      |
+| [Validation (historical; not included)](PUBLICATION.md#historical-material)                | Which documentation checks actually passed?                                                                     |
 
 ## Authority and preservation
 

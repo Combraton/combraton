@@ -18,14 +18,14 @@ Routine scoped diagnosis, experimentation and repair continue without a new huma
 
 ## 2. The evidence ladder names different questions
 
-| Layer | Question | Example |
-|---|---|---|
-| Static/build | Does the code parse, typecheck, and build? | Compiler output at tree T |
-| Component | Does this unit satisfy a local property? | Parser handles a named malformed input |
-| Integration | Do the relevant components interact correctly? | API and worker pass data using the new schema |
-| Journey | Does the selected user action complete? | Upload a document and generate the expected artifact |
-| Runtime path | Which build, configuration, and route actually served that journey? | Correlated browser request, API, queue, worker evidence |
-| Qualitative/domain | Does the result meet the intended quality? | Human evaluates layout or a domain-specific rubric |
+| Layer              | Question                                                            | Example                                                 |
+| ------------------ | ------------------------------------------------------------------- | ------------------------------------------------------- |
+| Static/build       | Does the code parse, typecheck, and build?                          | Compiler output at tree T                               |
+| Component          | Does this unit satisfy a local property?                            | Parser handles a named malformed input                  |
+| Integration        | Do the relevant components interact correctly?                      | API and worker pass data using the new schema           |
+| Journey            | Does the selected user action complete?                             | Upload a document and generate the expected artifact    |
+| Runtime path       | Which build, configuration, and route actually served that journey? | Correlated browser request, API, queue, worker evidence |
+| Qualitative/domain | Does the result meet the intended quality?                          | Human evaluates layout or a domain-specific rubric      |
 
 Lower-level evidence cannot substitute for a required higher-level property. Equally, a screenshot does not prove data integrity or authorization correctness. The contract names the property and suitable observation method.
 
