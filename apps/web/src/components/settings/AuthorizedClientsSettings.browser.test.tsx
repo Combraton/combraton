@@ -92,6 +92,16 @@ describe("AuthorizedClientsHeaderAction", () => {
     await expect.element(screen.getByRole("button", { name: "Create link" })).toBeDisabled();
   });
 
+  it("offers no way into T3 Connect", async () => {
+    setup([]);
+    await using screen = await renderHeader(localId);
+
+    await expect.element(screen.getByRole("button", { name: "Create link" })).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Use in another app (MCP)" }))
+      .not.toBeInTheDocument();
+  });
+
   it("creates the link when Enter is pressed in the client label field", async () => {
     setup([]);
     state.createPairingCredential.mockReset();

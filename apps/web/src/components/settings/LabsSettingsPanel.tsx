@@ -121,8 +121,8 @@ function LabsSettings() {
         <ThreadGroupTintRow />
         <BroadcastModeRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
-        {/* Clerk is only mounted when this build has T3 Connect. */}
-        {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
+        {/* Guests arrive through T3 Connect, and Clerk is only mounted where this build has it. */}
+        {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : null}
         <WorkflowsRow />
         <WorkflowSkippedRunsRow />
         <BackgroundCompactionRow />
