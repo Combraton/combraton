@@ -14,6 +14,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
 
 import {
+  buildTailscaleHttpsBaseUrl,
   ensureTailscaleServe,
   manageTailscaleServe,
   parseTailscaleServeRootHolders,
@@ -305,6 +306,25 @@ describe("tailscale", () => {
       assert.equal(error.message, "tailscale status exited with code 7.");
       assert.equal(error.stderrDiagnostic, "not-logged-in");
       assertCarriesNoSecret(error, "tskey-auth-secret-token-value");
+    });
+  });
+
+  it.effect("serves on a port T3 Code does not take, so neither replaces the other", () => {
+    const served: Array<ReadonlyArray<string>> = [];
+    const layer = layerMockSpawner((_command, args) => {
+      if (args[0] !== "status") served.push(args);
+      return { stdout: "{}\n" };
+    });
+
+    return Effect.gen(function* () {
+      yield* ensureTailscaleServe({ localPort: 4773 }).pipe(Effect.provide(layer));
+      assert.deepEqual(served.at(-1), ["serve", "--bg", "--https=8443", "http://127.0.0.1:4773"]);
+      const magicDnsName = "box.tailnet.ts.net";
+      assert.equal(buildTailscaleHttpsBaseUrl({ magicDnsName }), `https://${magicDnsName}:8443/`);
+      assert.equal(
+        buildTailscaleHttpsBaseUrl({ magicDnsName, servePort: 443 }),
+        `https://${magicDnsName}/`,
+      );
     });
   });
 

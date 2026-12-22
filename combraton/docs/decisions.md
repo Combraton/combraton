@@ -16,12 +16,22 @@ The old rule said that building Combraton starts only after PIO and CBR are rele
 
 `combraton/scripts` depends on `typescript-legacy` (TypeScript 6 under another name), which T3's own scripts already use, and on `vite-plus`, T3's test runner. TypeScript 7 no longer offers the parser to programs, and reading imports and comments from a real syntax tree is safer than searching the text.
 
-## 22 December 2026: Combraton shares nothing with a T3 Code on the same computer
+## 22 December 2026: Combraton stays out of the way of a T3 Code on the same computer
 
 A person may run both. So our data is in `~/.combraton`, we never read `T3CODE_HOME` and refuse any path into `~/.t3` that a flag or a setting gives us (`packages/shared/src/t3DataFolder.ts` decides; the npm launcher holds a copy), and the port (4773), the background service and the sign in cookie have our own names. A saved setting is never changed: an agent whose home folder is inside `.t3` shows that reason and is not started, and we read nothing from that folder. The other `T3CODE_*` settings keep their names, because renaming them would touch many T3 files and gain little.
+
+Tailscale Serve uses port 8443, because T3 Code uses 443. Two things are still shared. The AppArmor profile that `sudo t3 browser setup` writes holds the same rule in both apps, and two profiles under two names would claim the same program. The managed policy is read from T3 Code's system paths and registry key: Combraton never writes it, and what an administrator forbids T3 Code is then forbidden here too. The desktop app, which we do not build yet, still starts Tailscale Serve on 443.
 
 ## 22 December 2026: the name goes on while the app is built
 
 T3 Code's trademark rules ask a fork to use its own name and logo. About 240 of T3's files and its 11 translation files say "T3 Code". Editing them would make every update of T3 a long merge, so a small build plugin in `combraton/brand/` renames the text while the web app and the server are bundled. Phrases such as "T3 server" and command hints such as `t3 pair` are renamed too: they would point people at another app. The cost is that a dev server still shows T3's name.
 
 The name also goes to providers that ask who is calling. Codex is told the client is Combraton, not T3 Code, which may change the models it offers.
+
+## 23 December 2026: Combraton contacts no server of the T3 team
+
+T3 Code sends usage reports, looks for its updates, takes feedback and offers accounts on its own servers and pages. None of that is ours, so it is switched off where it starts: the analytics layer sends nothing, the install, update, feedback and triage commands are not offered, and T3 Connect is refused by a policy layer of ours (`apps/server/src/combraton/noT3Connect.ts`). Code of T3 that nothing can reach stays, so their releases stay easy to bring in. `combraton/scripts/check-hosts.ts` fails a build that holds one of their addresses. Builds use the local build cache only.
+
+The list of models is still a file on GitHub, now in our repository. While the app is not on the `main` branch there, the file is not found and the copy inside the build is used.
+
+We have no releases, so Combraton installs nothing on another computer.

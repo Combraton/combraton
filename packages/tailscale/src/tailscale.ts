@@ -11,7 +11,8 @@ import * as Stream from "effect/Stream";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-export const DEFAULT_TAILSCALE_SERVE_PORT = 443;
+/** T3 Code serves on 443, so Combraton takes another HTTPS port and neither replaces the other. */
+export const DEFAULT_TAILSCALE_SERVE_PORT = 8443;
 /**
  * Bounds `tailscale status` and `tailscale debug prefs`. Allows the 1.8-2.6 s
  * `tailscale status` has been measured at when T3 Code spawns it on Windows.
@@ -390,9 +391,8 @@ export function buildTailscaleHttpsBaseUrl(input: {
 }): string {
   const url = new URL(`https://${input.magicDnsName}`);
   const servePort = input.servePort ?? DEFAULT_TAILSCALE_SERVE_PORT;
-  if (servePort !== DEFAULT_TAILSCALE_SERVE_PORT) {
-    url.port = String(servePort);
-  }
+  // An https URL leaves 443 out by itself.
+  url.port = String(servePort);
   url.pathname = "/";
   return url.toString();
 }
