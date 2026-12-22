@@ -6752,8 +6752,6 @@
   "abd95723403df0ca": ["Nouveau fil dans ", ["project"]],
   "7ad1ff3a368cfe88": "Nouveau fil dans...",
   "571ffaa4bc0b1432": "Nouveau fil sans projet",
-  "9a9813c9ac981d18": "Trier un ticket",
-  "e11e974339bb75ad": "Un agent examine un problème de T3 Code et vous aide à ouvrir un ticket",
   "f6386ab1adfc0f0a": "Rechercher dans le fil actuel",
   "0a11016604287688": "Rechercher dans la page du navigateur",
   "1e4799a24780496c": "Copier le lien du prompt",
@@ -8976,17 +8974,7 @@
   "80d6f348b2263cd0": "Paramètre enregistré sur certains environnements",
   "e75521c17d51ef09": ["Enregistré sur ", ["environments"], "."],
   "5ddd22b70b76ed3e": "Ouvrir dans le panneau latéral",
-  "8d739f39efade9eb": ["Copie impossible. Saisissez plutôt ", ["command"], "."],
-  "5d3ec9d6b326fe06": "Impossible de lancer le tri",
-  "39c2d2c7b54388eb": [
-    ["description"],
-    " Exécutez plutôt ",
-    ["command"],
-    " dans un terminal sur cette machine."
-  ],
   "540d71acaee1e158": "T3 Code n’a pas pu ouvrir de nouveau fil.",
-  "6e01e12de3f3f856": "Cette machine ne peut pas démarrer de fils sans projet.",
-  "2154e532c4f5d9e7": "Lancement du tri…",
   "73a5d7d37a9886ae": "Actions sur le fil indisponibles",
   "26510fdbb3f18bcb": "Ce fil n’est pas encore chargé.",
   "bc7f37aa902e403d": "Impossible d’archiver tant que le fournisseur est actif.",
@@ -11213,22 +11201,7 @@
   "72c2bd3bc227aba3": "Normale",
   "75cdbffdefbbae3a": "Mode Ultrafast activé",
   "79c3a186139f8c86": "Mode Fast activé",
-  "a772b49a38a3db40": "Qu’est-ce qui n’a pas marché ?",
-  "0cb5a221e9e13a4e": "L’agent lit ici les journaux et le code source de T3 Code, et demande avant d’appliquer un correctif ou de publier quoi que ce soit.",
-  "b29e1856c4aab31f": "Cette machine",
-  "275a97b4af3c6482": "Copier la commande, pour un terminal",
   "e7588632064e0364": "Copié",
-  "b5d49146d29126c6": [
-    "ou exécutez",
-    {
-      "t": "code",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
   "46119b67f9a0235a": ["Reprise ", ["time"]],
   "d476966d0432c477": ["Réinitialisé ", ["time"]],
   "48ccf4190b671dc7": ["Réinitialisation ", ["time"]],
@@ -17626,9 +17599,6 @@
   "30744965b7824336": "Désactivé",
   "67b629d0f2dcabdb": "À ma demande",
   "7649181bd2173f19": "Automatique",
-  "a0027242afc82925": "Les agents n'envoient aucun retour à l'équipe T3.",
-  "a5660eb857f3a3e2": "À votre demande, les agents vous présentent un court rapport sur T3 Code et l'envoient à l'équipe T3 si vous l'approuvez.",
-  "f3bab99c3035d8e4": "Les agents signalent aussi spontanément les problèmes qu'ils rencontrent dans T3 Code, comme un outil T3 qui échoue.",
   "9d32746c0e493ffb": "Bêta",
   "305873990baf4738": "Regroupe les fils de la barre latérale dans des dossiers de projet. Les fils épinglés restent en haut, les fils reportés et clos restent sous les dossiers.",
   "36cb362e5532a52c": "Désactiver la barre latérale classique",
@@ -17659,8 +17629,6 @@
   "a9a30551ce8c448f": "Hôtes d’appareils Simlock",
   "852caba091be79ab": "Sur Mac, clone les nouveaux worktrees depuis une copie en cache dans le dossier T3 home au lieu d’écrire chaque fichier. Utilise le checkout Git normal quand ce n’est pas possible. La désactivation supprime le cache.",
   "eaa192350a5a77de": "Checkout rapide des worktrees",
-  "c883c4e2a030429c": "Les machines sélectionnées utilisent des modes de retour des agents différents.",
-  "81db114dcfa23e26": "Retours des agents",
   "ec7623deed751c05": [
     "Partagez un fil avec un invité qui le suit en direct dans un navigateur et envoie des messages que vous approuvez. Nécessite T3 Connect : connectez-vous et associez cette machine dans",
     " ",
@@ -21426,7 +21394,6 @@
   "52cc0414cbdbfbcf": "prise en main configuration premier lancement démarrer agents importer projets",
   "4a235d1b7925d25e": "OTel OTLP télémétrie export points de terminaison journaux traces métriques Grafana",
   "ed563ada609c0b4a": "journaux traces processus historique des ressources échecs spans cpu mémoire",
-  "6d39b0ef101b8992": "rapport bug problème t3 équipe envoyer retour agents outils automatique à ma demande",
   "5201b8c26ff58c79": "raccourcis clavier touches commandes associations json",
   "fd99201d73f2bd1d": "fenêtre capture capture d’écran",
   "e3a45cb8f4591ace": "Inclure le texte de l’app",
@@ -23676,26 +23643,6 @@
   "f98a3eced4876b0c": "Loisirs et vie",
   "99787fcc8906b220": "Emoji",
   "9f218771174cc38d": "Monogramme",
-  "d181b3bad4079daa": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " rapport de retour T3 rédigé"],
-        "other": [["count"], " rapports de retour T3 rédigés"]
-      }
-    ]
-  ],
-  "e7c9da1231bedb7a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tentative de rédaction de ", ["count"], " rapport de retour T3"],
-        "other": ["Tentative de rédaction de ", ["count"], " rapports de retour T3"]
-      }
-    ]
-  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",

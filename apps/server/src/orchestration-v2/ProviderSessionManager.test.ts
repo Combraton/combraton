@@ -281,6 +281,7 @@ interface TestProviderRuntimeState {
   readonly interruptCount: number;
   readonly resumeCount: number;
   readonly unloadedNativeThreadIds: ReadonlyArray<string>;
+  readonly feedbackModesOfTurns: ReadonlyArray<string | undefined>;
   readonly eventQueues: ReadonlyMap<
     string,
     Queue.Queue<ProviderAdapter.ProviderAdapterEvent, Cause.Done>
@@ -293,6 +294,7 @@ const emptyState: TestProviderRuntimeState = {
   interruptCount: 0,
   resumeCount: 0,
   unloadedNativeThreadIds: [],
+  feedbackModesOfTurns: [],
   eventQueues: new Map(),
 };
 
@@ -603,7 +605,11 @@ const makeProviderAdapter = Effect.fnUntraced(function* (
               ),
               Effect.as(threadInput.providerThread),
             ),
-          startTurn: () => options.startTurn ?? Effect.void,
+          startTurn: (turn) =>
+            Ref.update(state, (current) => ({
+              ...current,
+              feedbackModesOfTurns: [...current.feedbackModesOfTurns, turn.agentFeedback],
+            })).pipe(Effect.andThen(options.startTurn ?? Effect.void)),
           resumeTurn: () => options.startTurn ?? Effect.void,
           compactThread: () => options.startTurn ?? Effect.void,
           ...(options.prepareCompaction === undefined
@@ -1661,7 +1667,19 @@ it.effect(
         });
         assert.equal((yield* startOnReleasedRuntime)._tag, "ProviderAdapterTurnStartError");
         assert.isTrue(yield* release(sibling));
-      }).pipe(Effect.provide(layerTest({ state, idleTimeoutMs: 60 * 60_000 })));
+        // No agent is told to report to the T3 team, even where the old setting is still on.
+        assert.deepStrictEqual((yield* Ref.get(state)).feedbackModesOfTurns, [undefined]);
+      }).pipe(
+        Effect.provide(
+          layerTest({
+            state,
+            idleTimeoutMs: 60 * 60_000,
+            serverSettingsLayer: ServerSettings.layerTest({
+              agentFeedback: { mode: "on-request" },
+            }),
+          }),
+        ),
+      );
     }),
 );
 

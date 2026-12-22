@@ -71,3 +71,15 @@ it.effect("offers no command that needs a release, which Combraton does not publ
     );
   }),
 );
+
+it.effect("offers no command that reports to the T3 team", () =>
+  Effect.gen(function* () {
+    const cli = yield* makeCli({ args: [] });
+    const names = cli.subcommands.flatMap((group) => group.commands).map(({ name }) => name);
+
+    assert.deepStrictEqual(
+      names.filter((name) => ["feedback", "triage"].includes(name)),
+      [],
+    );
+  }),
+);

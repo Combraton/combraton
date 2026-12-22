@@ -1,37 +1,6 @@
-import type { DesktopBridge, DesktopCliCommandState } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { type BootErrorEnvironment, buildErrorReport, resolveTriageCommand } from "./bootError";
-
-const desktopWith = (getState: () => Promise<DesktopCliCommandState>) =>
-  ({ cliCommand: { getState } }) as unknown as DesktopBridge;
-
-const notOnPath = (launcherPath: string | null): DesktopCliCommandState => ({
-  supported: launcherPath !== null,
-  installedPath: null,
-  onPath: false,
-  launcherPath,
-});
-
-describe("resolveTriageCommand", () => {
-  it("prefers t3 on PATH, then the desktop launcher", async () => {
-    const onPath = { ...notOnPath("/home/me/.t3/bin/t3"), onPath: true };
-    await expect(resolveTriageCommand(desktopWith(async () => onPath))).resolves.toBe("t3 triage");
-    await expect(
-      resolveTriageCommand(desktopWith(async () => notOnPath("/home/me/.t3/bin/t3"))),
-    ).resolves.toBe("/home/me/.t3/bin/t3 triage");
-  });
-
-  it("in WSL-only mode runs the Windows launcher whatever the distro's PATH says", async () => {
-    const launcher = "C:\\Users\\me\\.t3\\bin\\t3.cmd";
-    for (const onPath of [false, true]) {
-      const state = { ...notOnPath(launcher), onPath, wslDistro: "Ubuntu" };
-      await expect(resolveTriageCommand(desktopWith(async () => state))).resolves.toBe(
-        `${launcher} triage`,
-      );
-    }
-  });
-});
+import { type BootErrorEnvironment, bootIssueUrl, buildErrorReport } from "./bootError";
 
 const environment: BootErrorEnvironment = {
   version: "0.1.3-nightly.20261026.3707",
@@ -59,5 +28,16 @@ describe("buildErrorReport", () => {
     expect(report).toContain("module: /assets/a.js\n    at /src/main.tsx:10:5");
     expect(report).toContain("Caused by: Error: /ws closed, main-a.js");
     expect(report).toContain("Version: 0.1.3-nightly.20261026.3707");
+  });
+});
+
+describe("bootIssueUrl", () => {
+  it("opens a filled in issue in our own repository", () => {
+    const url = new URL(bootIssueUrl(environment));
+    expect(url.origin + url.pathname).toBe("https://github.com/Combraton/combraton/issues/new");
+    expect(url.searchParams.get("title")).toBe("T3 Code failed to start");
+    expect(url.searchParams.get("body")).toContain(
+      "Version: 0.1.3-nightly.20261026.3707 (nightly)",
+    );
   });
 });
