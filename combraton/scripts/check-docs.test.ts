@@ -4,6 +4,13 @@ import { checkDocs, findDocProblems } from "./check-docs.ts";
 import { temporaryRepository } from "./testkit.ts";
 
 const lines = (count: number) => "//\n".repeat(count);
+const readme = [
+  "## What it is",
+  "## How to use it",
+  "## Rules",
+  "## Where things are",
+  "## How to test it",
+];
 const problemsIn = (path: string, ...code: ReadonlyArray<string>) =>
   findDocProblems([{ path, text: code.join("\n") }]);
 
@@ -11,7 +18,7 @@ describe("findDocProblems", () => {
   it("passes a package with a README, documented exports and short files", () => {
     const files = [
       { path: "combraton/drawing/package.json", text: "{}" },
-      { path: "combraton/drawing/README.md", text: "# Drawing" },
+      { path: "combraton/drawing/README.md", text: ["# Drawing", ...readme].join("\n\n") },
       { path: "combraton/drawing/src/long.ts", text: lines(300) },
       { path: "AGENTS.md", text: "line\n".repeat(120) },
     ];
@@ -32,6 +39,26 @@ describe("findDocProblems", () => {
     'import { l } from "./l.ts";\nexport { l };\nexport default l;',
   ])("needs nothing more for %j", (code) => {
     expect(problemsIn("combraton/drawing/a.ts", code)).toEqual([]);
+  });
+
+  const withReadme = (text: string) =>
+    findDocProblems([
+      { path: "combraton/drawing/package.json", text: "{}" },
+      { path: "combraton/drawing/README.md", text },
+    ]);
+
+  it("takes the five headings of a README in any order", () => {
+    expect(withReadme(readme.toReversed().join("\r\n"))).toEqual([]);
+  });
+
+  it("names the headings a README lacks", () => {
+    expect(withReadme("## Rules\n### What it is\nHow to use it\n## How to test it\n")).toEqual([
+      "combraton/drawing/README.md: lacks these headings: ## What it is, ## How to use it, ## Where things are.",
+    ]);
+  });
+
+  it("does not take an empty README", () => {
+    expect(withReadme("")).toHaveLength(1);
   });
 
   it("asks for no doc comments in tests", () => {

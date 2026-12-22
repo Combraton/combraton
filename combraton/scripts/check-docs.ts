@@ -4,7 +4,7 @@ import ts from "typescript-legacy";
 import { type Check, glueFolders, listFiles, readText, runChecks } from "./repository.ts";
 import { isCode, lineOf, parse } from "./source.ts";
 
-const headings = "What it is, How to use it, Rules, Where things are, How to test it";
+const headings = ["What it is", "How to use it", "Rules", "Where things are", "How to test it"];
 
 /** A file of ours: its path from the repository root and its text. */
 export interface SourceFile {
@@ -12,12 +12,22 @@ export interface SourceFile {
   readonly text: string;
 }
 
-function missingReadmes(files: ReadonlyArray<SourceFile>) {
-  const paths = new Set(files.map((file) => file.path));
-  return [...paths].flatMap((path) => {
+// Every package of ours has a README, and every such README answers the same five questions.
+function readmeProblems(files: ReadonlyArray<SourceFile>) {
+  const texts = new Map(files.map((file) => [file.path, file.text]));
+  return [...texts.keys()].flatMap((path) => {
     const folder = /^(combraton\/[^/]+)\/package\.json$/.exec(path)?.[1];
-    if (!folder || paths.has(`${folder}/README.md`)) return [];
-    return [`${folder}: a package needs a README.md with these headings: ${headings}.`];
+    if (!folder) return [];
+    const readme = texts.get(`${folder}/README.md`);
+    if (readme === undefined) {
+      return [
+        `${folder}: a package needs a README.md with these headings: ${headings.join(", ")}.`,
+      ];
+    }
+    const lines = new Set(readme.split("\n").map((line) => line.trimEnd()));
+    const lacking = headings.map((heading) => `## ${heading}`).filter((line) => !lines.has(line));
+    if (lacking.length === 0) return [];
+    return [`${folder}/README.md: lacks these headings: ${lacking.join(", ")}.`];
   });
 }
 
@@ -120,7 +130,7 @@ function undocumentedExports({ path, text }: SourceFile) {
 
 /** Names every missing README, every undocumented export and every file over its limit. */
 export const findDocProblems = (files: ReadonlyArray<SourceFile>): string[] => [
-  ...missingReadmes(files),
+  ...readmeProblems(files),
   ...files.flatMap((file) => [...undocumentedExports(file), ...tooLong(file)]),
 ];
 
