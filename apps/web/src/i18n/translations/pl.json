@@ -8138,23 +8138,6 @@
   "c65de112b48a66ed": "Dodaj link parowania",
   "bc8ab792af1d656f": "Uruchom na swoim komputerze:",
   "0ba14e4e920cfa00": "Albo pobierz aplikację desktopową",
-  "0e79b7a6508a6286": "Potem",
-  "363b9991fa23d36b": [
-    "Pomiń instalację, jeśli masz już ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "t3"
-    },
-    ". Jeśli",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "t3"
-    },
-    " nie zostanie znalezione po instalacji, dodaj folder wskazany przez instalator do PATH."
-  ],
   "ba27e7c4e7a7e907": "Nie udało się otworzyć pliku skrótów klawiszowych",
   "36c667ef3056f8c7": "Nieznany błąd podczas otwierania pliku.",
   "72a2da9567734e5e": [
@@ -19265,23 +19248,13 @@
   "0be6b2546df12f66": "Zatrzymaj",
   "7dbd7e8943e8931f": "Otwieranie mikrofonu…",
   "efa31f38b611e912": "Nie udało się odtworzyć tego nagrania. Spróbuj nagrać ponownie.",
-  "5e863511e8af63b1": "iPhone i iPad",
-  "9c44d877725e13a7": "Połącz się ze swoim serwerem z telefonu lub tabletu.",
-  "a70037f5ab490816": ["Link ", ["store"]],
-  "cdcdc54a444a3636": "Zeskanuj aparatem telefonu.",
-  "3f2d35c74165d3fb": [
+  "1e2a787f6e71e068": [
     "Nie zalecamy zarządzania wieloma kontami ",
     {
       "i": 1,
       "v": "v"
     },
-    " w aplikacji T3 Code.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Więcej informacji"
-    }
+    " w aplikacji T3 Code."
   ],
   "b98758fde5f1896b": "Alerty systemowe, gdy wątek się zakończy, zakończy się niepowodzeniem albo wymaga danych lub zatwierdzenia. Dotyczy tego urządzenia, gdy T3 Code jest otwarty.",
   "8f3543ce0f2efc8f": "Powiadomienia wymagają obsługiwanej przeglądarki przez HTTPS lub aplikacji pulpitowej. Sam dźwięk nadal jest dostępny.",
@@ -20741,7 +20714,7 @@
     ["organization"],
     ". Niektóre ustawienia i funkcje podlegają jej zasadom."
   ],
-  "f21837892a7c1322": "Zobacz swoje agenty, zaimportuj projekty i skonfiguruj telefon.",
+  "797e1de9bb2deae5": "Zobacz swoje agenty i zaimportuj projekty.",
   "4caaafb5bd6e5556": "Informacje prawne",
   "54519fa37a8ba2b2": "Uwagi o zależnościach, zasobach i opcjonalnych narzędziach używanych przez T3 Code.",
   "e39a57514be028e9": "Przegląd",
@@ -22816,8 +22789,6 @@
   "44d8a71d6a8af6ff": "kanał wydań stable najnowszy nightly przedpremierowy",
   "57e546f4a6e5972e": "komenda t3",
   "53950e7deed2d40e": "cli terminal shell ścieżka instalacja wiersz poleceń",
-  "91b2507cf21becbe": "Aplikacja mobilna",
-  "9fd00997254ee3c0": "telefon tablet iPhone iPad iOS Android App Store Google Play QR",
   "85f5f7c3376675f8": "Strona powitalna",
   "52cc0414cbdbfbcf": "onboarding konfiguracja pierwsze uruchomienie zaczynamy agenci import projekty",
   "4a235d1b7925d25e": "OTel OTLP telemetria eksport punkty końcowe logi trace'y metryki Grafana",
@@ -24176,7 +24147,7 @@
     }
   ],
   "7934a79b6cf5cf3e": "Wróć do listy",
-  "783e616cb0476c17": [
+  "8d0d31a11ee3bc1f": [
     "Workflow wiąże agentów, kod, harmonogramy i pytania do Ciebie w jedno uruchomienie, które przeżywa restarty. Napisz go w",
     " ",
     {
@@ -24184,13 +24155,7 @@
       "i": 1,
       "c": "Definicjach"
     },
-    ", albo poproś agenta.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Przeczytaj przewodnik"
-    }
+    ", albo poproś agenta."
   ],
   "4af0894e3bf41cce": "Wczytywanie uruchomienia…",
   "5d8d278ff828102d": "Wszystkie workflowy",

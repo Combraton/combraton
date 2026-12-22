@@ -2,13 +2,25 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   buildHostedPairingUrl,
+  configuredHostedAppUrl,
   hasHostedPairingRequest,
+  isHostedStaticApp,
   readHostedPairingRequest,
 } from "./hostedPairing";
 
 describe("hostedPairing", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it("makes links that open on this server, not on T3 Code's hosted app", () => {
+    const location = new URL("http://127.0.0.1:4773/settings");
+    vi.stubGlobal("window", { location });
+
+    expect(configuredHostedAppUrl()).toBe("http://127.0.0.1:4773");
+    // The server's own pages are not a hosted app, which has no server behind it.
+    expect(isHostedStaticApp()).toBe(false);
+    vi.unstubAllGlobals();
   });
 
   it("reads hosted pairing host and query token parameters", () => {

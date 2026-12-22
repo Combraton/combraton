@@ -7456,23 +7456,6 @@
   "c65de112b48a66ed": "Kopplungslink hinzufügen",
   "bc8ab792af1d656f": "Auf deinem Computer ausführen:",
   "0ba14e4e920cfa00": "Oder lade die Desktop-App herunter",
-  "0e79b7a6508a6286": "Dann",
-  "363b9991fa23d36b": [
-    "Überspringe die Installation, wenn du ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "t3"
-    },
-    " bereits hast. Wenn",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "t3"
-    },
-    " nach der Installation nicht gefunden wird, füge den Ordner, den das Installationsprogramm nennt, zu deinem PATH hinzu."
-  ],
   "ba27e7c4e7a7e907": "Tastenkürzel-Datei kann nicht geöffnet werden",
   "36c667ef3056f8c7": "Unbekannter Fehler beim Öffnen der Datei.",
   "72a2da9567734e5e": [
@@ -17883,23 +17866,13 @@
   "0be6b2546df12f66": "Stoppen",
   "7dbd7e8943e8931f": "Mikrofon wird geöffnet…",
   "efa31f38b611e912": "Diese Aufnahme konnte nicht abgespielt werden. Versuch erneut aufzunehmen.",
-  "5e863511e8af63b1": "iPhone und iPad",
-  "9c44d877725e13a7": "Verbinde dich von deinem Smartphone oder Tablet mit deinem Server.",
-  "a70037f5ab490816": [["store"], "-Link"],
-  "cdcdc54a444a3636": "Mit der Kamera deines Smartphones scannen.",
-  "3f2d35c74165d3fb": [
+  "1e2a787f6e71e068": [
     "Wir raten davon ab, mehrere ",
     {
       "i": 1,
       "v": "v"
     },
-    "-Konten in T3 Code zu verwalten.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Mehr Infos"
-    }
+    "-Konten in T3 Code zu verwalten."
   ],
   "b98758fde5f1896b": "Systembenachrichtigungen, wenn ein Thread fertig ist, fehlschlägt oder auf Eingabe oder Genehmigung wartet. Gilt für dieses Gerät, solange T3 Code geöffnet ist.",
   "8f3543ce0f2efc8f": "Benachrichtigungen erfordern einen unterstützten Browser über HTTPS oder die Desktop-App. Nur Ton ist weiterhin verfügbar.",
@@ -19325,7 +19298,7 @@
     ["organization"],
     " verwaltet. Einige Einstellungen und Funktionen folgen deren Richtlinie."
   ],
-  "f21837892a7c1322": "Sieh deine Agenten, importiere Projekte und richte dein Smartphone ein.",
+  "797e1de9bb2deae5": "Sieh deine Agenten und importiere Projekte.",
   "4caaafb5bd6e5556": "Rechtliches",
   "54519fa37a8ba2b2": "Hinweise zu Abhängigkeiten, Assets und optionalen Tools, die T3 Code verwendet.",
   "e39a57514be028e9": "Review",
@@ -21350,8 +21323,6 @@
   "44d8a71d6a8af6ff": "release-kanal stabil latest nightly vorabversion",
   "57e546f4a6e5972e": "t3-Befehl",
   "53950e7deed2d40e": "cli terminal shell pfad installieren kommandozeile",
-  "91b2507cf21becbe": "Mobile App",
-  "9fd00997254ee3c0": "telefon tablet iPhone iPad iOS Android App Store Google Play QR",
   "85f5f7c3376675f8": "Willkommensseite",
   "52cc0414cbdbfbcf": "onboarding einrichtung erster start erste schritte agenten import projekte",
   "4a235d1b7925d25e": "OTel OTLP telemetrie export endpunkte logs traces metriken Grafana",
@@ -22581,7 +22552,7 @@
     }
   ],
   "7934a79b6cf5cf3e": "Zurück zur Liste",
-  "783e616cb0476c17": [
+  "8d0d31a11ee3bc1f": [
     "Ein Workflow verbindet Agenten, Code, Zeitpläne und Fragen an dich zu einer Ausführung, die Neustarts übersteht. Schreib einen unter",
     " ",
     {
@@ -22589,13 +22560,7 @@
       "i": 1,
       "c": "Definitionen"
     },
-    ", oder bitte einen Agenten darum.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Anleitung lesen"
-    }
+    ", oder bitte einen Agenten darum."
   ],
   "4af0894e3bf41cce": "Lauf wird geladen…",
   "5d8d278ff828102d": "Alle Workflows",

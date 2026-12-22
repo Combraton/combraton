@@ -7387,23 +7387,6 @@
   "c65de112b48a66ed": "Añadir enlace de emparejamiento",
   "bc8ab792af1d656f": "Ejecuta en tu equipo:",
   "0ba14e4e920cfa00": "O descarga la app de escritorio",
-  "0e79b7a6508a6286": "Después",
-  "363b9991fa23d36b": [
-    "Omite la instalación si ya tienes ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "t3"
-    },
-    ". Si no se encuentra",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "t3"
-    },
-    " después de instalarlo, añade a tu PATH la carpeta que indique el instalador."
-  ],
   "ba27e7c4e7a7e907": "No se puede abrir el archivo de atajos de teclado",
   "36c667ef3056f8c7": "Error desconocido al abrir el archivo.",
   "72a2da9567734e5e": [
@@ -17795,23 +17778,13 @@
   "0be6b2546df12f66": "Detener",
   "7dbd7e8943e8931f": "Abriendo micrófono…",
   "efa31f38b611e912": "No se pudo reproducir esta grabación. Vuelve a grabar.",
-  "5e863511e8af63b1": "iPhone y iPad",
-  "9c44d877725e13a7": "Conéctate a tu servidor desde el teléfono o la tableta.",
-  "a70037f5ab490816": ["Enlace de ", ["store"]],
-  "cdcdc54a444a3636": "Escanéalo con la cámara del teléfono.",
-  "3f2d35c74165d3fb": [
+  "1e2a787f6e71e068": [
     "No recomendamos gestionar varias cuentas de ",
     {
       "i": 1,
       "v": "v"
     },
-    " en T3 Code.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Más información"
-    }
+    " en T3 Code."
   ],
   "b98758fde5f1896b": "Alertas del sistema cuando un hilo termina, falla o necesita una respuesta o aprobación. Se aplica a este dispositivo mientras T3 Code está abierto.",
   "8f3543ce0f2efc8f": "Las notificaciones requieren un navegador compatible con HTTPS, o la app de escritorio. Solo sonido sigue disponible.",
@@ -19255,7 +19228,7 @@
     ["organization"],
     ". Algunos ajustes y funciones siguen su política."
   ],
-  "f21837892a7c1322": "Consulta tus agentes, importa proyectos y configura tu teléfono.",
+  "797e1de9bb2deae5": "Consulta tus agentes e importa proyectos.",
   "4caaafb5bd6e5556": "Legal",
   "54519fa37a8ba2b2": "Avisos de las dependencias, recursos y herramientas opcionales que usa T3 Code.",
   "e39a57514be028e9": "Revisar",
@@ -21257,8 +21230,6 @@
   "44d8a71d6a8af6ff": "canal de versiones estable latest nightly preliminar",
   "57e546f4a6e5972e": "Comando t3",
   "53950e7deed2d40e": "cli terminal shell ruta instalar línea de comandos",
-  "91b2507cf21becbe": "App móvil",
-  "9fd00997254ee3c0": "teléfono tableta iPhone iPad iOS Android App Store Google Play QR",
   "85f5f7c3376675f8": "Página de bienvenida",
   "52cc0414cbdbfbcf": "bienvenida configuración primer inicio primeros pasos agentes importar proyectos",
   "4a235d1b7925d25e": "OTel OTLP telemetría exportar endpoints registros trazas métricas Grafana",
@@ -22493,7 +22464,7 @@
     }
   ],
   "7934a79b6cf5cf3e": "Volver a la lista",
-  "783e616cb0476c17": [
+  "8d0d31a11ee3bc1f": [
     "Un flujo de trabajo une agentes, código, programaciones y preguntas para ti en una sola ejecución que sobrevive a los reinicios. Escribe uno en",
     " ",
     {
@@ -22501,13 +22472,7 @@
       "i": 1,
       "c": "Definiciones"
     },
-    ", o pídeselo a un agente.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Leer la guía"
-    }
+    ", o pídeselo a un agente."
   ],
   "4af0894e3bf41cce": "Cargando la ejecución…",
   "5d8d278ff828102d": "Todos los flujos de trabajo",

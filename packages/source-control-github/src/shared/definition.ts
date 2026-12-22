@@ -51,7 +51,8 @@ function isRepositoryPath(repository: string): boolean {
 export const APP_SIGN_IN: SourceControlAppSignIn = {
   appName: "T3 Code for GitHub",
   hosts: ["github.com"],
-  installUrl: "https://github.com/apps/t3-code-for-github/installations/new",
+  // T3 Code's GitHub App is not ours. The sign-in is off unless a build names its own app.
+  installUrl: "https://github.com/settings/installations",
   revokeUrl: "https://github.com/settings/apps/authorizations",
 };
 

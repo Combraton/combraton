@@ -406,6 +406,9 @@ it.effect("starts a named project as a committed repository, and suffixes a take
           path.join(first.workspaceRoot, "README.md"),
         );
         assert.include(readme, "# Pinball Stats");
+        // Nothing of the T3 team's goes into a person's files.
+        assert.include(readme, "Created in T3 Code.\n");
+        assert.notInclude(readme, "t3.codes");
         assert.include(readme, `src="assets/icon.svg"`);
         const icon = yield* fileSystem.readFileString(
           path.join(first.workspaceRoot, "assets", "icon.svg"),

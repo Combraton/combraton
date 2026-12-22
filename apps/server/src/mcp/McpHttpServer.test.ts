@@ -30,7 +30,14 @@ import * as Stream from "effect/Stream";
 import * as Tracer from "effect/Tracer";
 import { TestClock } from "effect/testing";
 import { McpSchema, McpServer, Tool, Toolkit } from "effect/ai";
-import { HttpBody, HttpClient, HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
+import {
+  HttpBody,
+  HttpClient,
+  HttpClientRequest,
+  HttpRouter,
+  HttpServer,
+  HttpServerRequest,
+} from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 
 import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
@@ -1142,6 +1149,38 @@ it.effect("admits provider and OAuth client credentials and points only clients 
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
+
+it.effect("gives outside MCP clients thread links on this server", () => {
+  const layerAuth = EnvironmentAuth.layer.pipe(
+    Layer.provideMerge(layerEnvironment),
+    Layer.provideMerge(Sqlite.layerMemory),
+    Layer.provide(ServerSecretStore.layer),
+    Layer.provide(ManagedPolicy.layerTest()),
+    Layer.provideMerge(ServerEnvironment.layerIdentity),
+    Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-thread-link-test-" })),
+    Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+  );
+  return Effect.gen(function* () {
+    const auth = yield* EnvironmentAuth.EnvironmentAuth;
+    const clients = yield* McpHttpServer.McpClientAuthenticator;
+    const oauth = yield* auth.issueMcpClientSession({
+      label: "Thread link test",
+      access: "read-only",
+      peerLink: false,
+      client: { deviceType: "bot" },
+    });
+
+    const scope = yield* clients.authenticate(
+      HttpServerRequest.fromWeb(
+        new Request("http://host.example:4773/mcp", {
+          headers: { authorization: `Bearer ${oauth.token}`, host: "host.example:4773" },
+        }),
+      ),
+    );
+
+    expect(scope?.client?.hostedAppUrl).toBe("http://host.example:4773");
+  }).pipe(Effect.provide(McpOAuth.layerMcpClientAuthenticator.pipe(Layer.provideMerge(layerAuth))));
+});
 
 it.effect("accepts case-insensitive MCP bearer schemes and diagnoses rejected credentials", () => {
   const messages: Array<unknown> = [];

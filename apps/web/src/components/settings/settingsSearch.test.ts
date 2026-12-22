@@ -127,6 +127,10 @@ describe("searchSettings", () => {
     ).toEqual(["network-access", "connections-environment"]);
   });
 
+  it("offers no phone app, which only T3 Code has", () => {
+    expect(searchSettings("iPhone").map((item) => item.id)).not.toContain("mobile-app");
+  });
+
   it("hides settings whose controls are unavailable", () => {
     const available = filterAvailableSettingsSearchItems({
       hasCloudPublicConfig: false,

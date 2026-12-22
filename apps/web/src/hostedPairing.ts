@@ -10,8 +10,14 @@ export interface HostedPairingRequest {
 
 export type HostedAppChannel = "latest" | "nightly";
 
+/** The hosted app a build names by hand. Combraton has none, so this is normally empty. */
+export function namedHostedAppUrl(): string {
+  return import.meta.env.VITE_HOSTED_APP_URL?.trim() || "";
+}
+
+/** Where a copied link opens: a named hosted app, else this server, never T3 Code's. */
 export function configuredHostedAppUrl(): string {
-  return import.meta.env.VITE_HOSTED_APP_URL?.trim() || DEFAULT_HOSTED_APP_URL;
+  return namedHostedAppUrl() || globalThis.window?.location?.origin || DEFAULT_HOSTED_APP_URL;
 }
 
 function configuredBackendUrl(): string {
@@ -44,7 +50,7 @@ export function isHostedStaticApp(url?: URL): boolean {
     return false;
   }
 
-  const hostedOrigin = originFromUrl(configuredHostedAppUrl());
+  const hostedOrigin = originFromUrl(namedHostedAppUrl() || DEFAULT_HOSTED_APP_URL);
   return hostedOrigin !== null && (url ?? new URL(window.location.href)).origin === hostedOrigin;
 }
 

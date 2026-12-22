@@ -309,6 +309,8 @@ describe("headlessServeOutput", () => {
       const { text, issued, issuedCredentials } = yield* output(false);
       expect(issued).toBe(1);
       expectIssuedCredentialInOutput(text, "http://127.0.0.1:3773", issuedCredentials);
+      // That link opens T3 Code's phone app.
+      expect(text).not.toContain("App link:");
     }),
   );
 
