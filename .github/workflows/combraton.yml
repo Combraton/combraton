@@ -79,3 +79,17 @@ jobs:
         with:
           save-pnpm-store: "false"
       - run: node scripts/check-changed.ts origin/upstream --only tests
+
+  build:
+    name: Build, name and data folder
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+      - run: vp run --filter t3 build
+      # The built app says T3 Code only in the credit line, and leaves T3 Code's data alone.
+      - run: node combraton/scripts/check-name.ts
+      - run: node combraton/scripts/check-data-folder.ts
