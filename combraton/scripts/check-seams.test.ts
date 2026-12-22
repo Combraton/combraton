@@ -63,6 +63,37 @@ describe("findSeamProblems", () => {
   });
 });
 
+describe("the rows of SEAMS.md", () => {
+  const rows = (...lines: ReadonlyArray<string>) => [table(), ...lines].join("\n");
+
+  it("asks for why a file differs and how to redo it", () => {
+    const changes = [changed("a.ts"), changed("b.ts"), changed("c.ts")];
+    const seams = rows(
+      "| `a.ts` |  | by hand |",
+      "| `b.ts` | because |   |",
+      "| `c.ts` | because |",
+    );
+
+    expect(findSeamProblems(changes, seams)).toEqual([
+      'a.ts: its row in combraton/docs/SEAMS.md has an empty "Why" cell. Fill it in.',
+      'b.ts: its row in combraton/docs/SEAMS.md has an empty "How to redo it" cell. Fill it in.',
+      'c.ts: its row in combraton/docs/SEAMS.md has an empty "How to redo it" cell. Fill it in.',
+    ]);
+  });
+
+  it("reports a path listed twice, once", () => {
+    expect(findSeamProblems([changed("a.ts")], table("a.ts", "a.ts", "a.ts"))).toEqual([
+      "a.ts: is listed more than once in combraton/docs/SEAMS.md. Keep one row.",
+    ]);
+  });
+
+  it("does not take a written pipe as the end of a cell", () => {
+    const seams = rows("| `a.ts` | adds `x \\| y` |  |");
+
+    expect(findSeamProblems([changed("a.ts")], seams)).toHaveLength(1);
+  });
+});
+
 describe("checkSeams on a repository", () => {
   /** T3's release on `upstream`, our commit on top of it, and a newer release we have not merged. */
   const repository = (name: string) => {

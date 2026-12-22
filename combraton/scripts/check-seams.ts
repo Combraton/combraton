@@ -9,13 +9,26 @@ export interface Change {
   readonly removed: boolean;
 }
 
-// The first cell of every table row below the header and its ruler line.
-const listedPaths = (table: string) =>
+// Every table row below the header and its ruler line. `\|` is a pipe inside a cell.
+const tableRows = (table: string) =>
   table
     .split("\n")
     .filter((line) => line.startsWith("|"))
     .slice(2)
-    .map((row) => (row.split("|")[1] ?? "").replaceAll("`", "").trim());
+    .map((line) => {
+      const [, path = "", why = "", redo = ""] = line.split(/(?<!\\)\|/).map((cell) => cell.trim());
+      return { path: path.replaceAll("`", ""), why, redo };
+    });
+
+function emptyCells({ path, why, redo }: ReturnType<typeof tableRows>[number]) {
+  const cells = [
+    ["Why", why],
+    ["How to redo it", redo],
+  ];
+  return cells.flatMap(([column, cell]) =>
+    cell ? [] : [`${path}: its row in ${seamsFile} has an empty "${column}" cell. Fill it in.`],
+  );
+}
 
 function missingRow({ path, removed }: Change, listed: ReadonlyArray<string>) {
   const what = removed ? "removed from" : "differs from";
@@ -41,7 +54,10 @@ function leftoverRow(row: string, changes: ReadonlyArray<Change>) {
  * row is lost silently at the next T3 update; a row without a change sends people looking for nothing.
  */
 export function findSeamProblems(changes: ReadonlyArray<Change>, seamsTable: string): string[] {
-  const listed = listedPaths(seamsTable);
+  const rows = tableRows(seamsTable);
+  const paths = rows.map((row) => row.path);
+  const listed = [...new Set(paths)];
+  const twice = listed.filter((path) => paths.indexOf(path) !== paths.lastIndexOf(path));
   const theirs = changes.filter((change) => !isOurs(change.path));
   const covers = (row: string, change: Change) =>
     row === change.path || (row.endsWith("/") && change.removed && change.path.startsWith(row));
@@ -49,6 +65,8 @@ export function findSeamProblems(changes: ReadonlyArray<Change>, seamsTable: str
   return [
     ...missing.map((change) => missingRow(change, listed)),
     ...listed.flatMap((row) => leftoverRow(row, theirs)),
+    ...rows.flatMap(emptyCells),
+    ...twice.map((path) => `${path}: is listed more than once in ${seamsFile}. Keep one row.`),
   ];
 }
 
