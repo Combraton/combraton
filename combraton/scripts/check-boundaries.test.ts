@@ -17,8 +17,15 @@ describe("findBoundaryProblems", () => {
     ["combraton/web/src/a.tsx", "@combraton/drawing"],
     ["combraton/drawing/src/deep/a.ts", "../../src/own"],
     ["combraton/drawing/src/a.ts", "@t3tools/contracts"],
+    ["apps/server/src/combraton/a.ts", "@combraton/drawing"],
+    ["apps/server/src/combraton/a.ts", "@combraton/runner"],
+    ["apps/server/src/combraton/a.ts", "@combraton/memory"],
     ["apps/server/src/combraton/a.ts", "@combraton/server"],
+    ["apps/server/src/combraton/a.ts", "../ws.ts"],
+    ["apps/server/src/combraton/deep/a.ts", "../own.ts"],
+    ["apps/web/src/combraton/a.ts", "@combraton/drawing"],
     ["apps/web/src/combraton/a.ts", "../../../../combraton/web/src/panel"],
+    ["apps/web/src/combraton/a.ts", "~/combraton/other"],
     ["apps/server/src/a.ts", "./combraton/bridge"],
     ["packages/contracts/src/a.ts", "@combraton/drawing"],
   ])("lets %s import %s", (path, module) => {
@@ -54,6 +61,17 @@ describe("findBoundaryProblems", () => {
     ["packages/shared/src/a.ts", "@combraton/drawing", "T3's code may not import our packages"],
     ["packages/contracts/src/a.ts", "@combraton/runner", "may import only drawing"],
     ["combraton/loose.ts", "t3", "never imports from apps/"],
+    [
+      "apps/server/src/combraton/a.ts",
+      "@combraton/web",
+      "apps/server/src/combraton may import only drawing, runner, memory, server.",
+    ],
+    ["apps/web/src/combraton/a.ts", "@combraton/server", "may import only drawing, web."],
+    ["apps/web/src/combraton/a.ts", "@combraton/runner", "may import only drawing, web."],
+    ["apps/web/src/combraton/a.ts", "@combraton/memory", "may import only drawing, web."],
+    ["apps/server/src/combraton/a.ts", "../../../web/src/combraton/b", "may import only"],
+    ["apps/web/src/combraton/a.ts", "../../../server/src/combraton", "may import only"],
+    ["apps/server/src/combraton/a.ts", "../../../../combraton/web/x", "may import only"],
   ])("stops %s from importing %s", (path, module, rule) => {
     const problems = problemsIn(path, from(module));
 

@@ -6,8 +6,14 @@ import * as NodePath from "node:path";
 /** The repository these scripts sit in. */
 const repositoryRoot = NodePath.resolve(import.meta.dirname, "../..");
 
-/** The two folders inside T3's apps where T3's code meets ours. */
-export const glueFolders = ["apps/server/src/combraton/", "apps/web/src/combraton/"];
+/** The folder in T3's server where T3's code meets ours. */
+export const serverGlue = "apps/server/src/combraton";
+
+/** The folder in T3's web app where T3's code meets ours. */
+export const webGlue = "apps/web/src/combraton";
+
+/** Both of those folders, each ending in `/` so that they match only what lies inside. */
+export const glueFolders = [`${serverGlue}/`, `${webGlue}/`];
 
 /** True for our own code. Everything else in the repository is T3 Code. */
 export const isOurs = (path: string) =>

@@ -8,52 +8,65 @@ import {
   type Check,
   gitFields,
   glueFolders,
+  isOurs,
   listFiles,
   readText,
   runChecks,
+  serverGlue,
+  webGlue,
 } from "./repository.ts";
 import { isCode, lineOf, parse } from "./source.ts";
 
-// Which of our packages each of our packages may import. A package not listed may import none.
+// Which of our packages each part may import. A part is named by its folder and may always import
+// itself. A part of ours that is not listed may import none.
 const allowedImports: Readonly<Record<string, ReadonlyArray<string>>> = {
-  runner: ["drawing"],
-  server: ["drawing", "runner", "memory"],
-  web: ["drawing"],
+  "combraton/runner": ["drawing"],
+  "combraton/server": ["drawing", "runner", "memory"],
+  "combraton/web": ["drawing"],
+  [serverGlue]: ["drawing", "runner", "memory", "server"],
+  [webGlue]: ["drawing", "web"],
+  "packages/contracts": ["drawing"],
 };
 
-type Target = { readonly ours: string } | "app" | "other";
+// The part a path lies in: a package of ours or a listed folder. The rest of T3's code has none.
+const partOf = (path: string) =>
+  /^combraton\/[^/]+/.exec(path)?.[0] ??
+  Object.keys(allowedImports).find((part) => `${path}/`.startsWith(`${part}/`));
 
-// What an import points to: one of our packages, something in apps/, or anything else.
+/** What an import points to: a package or glue folder of ours, and whether it lies in apps/. */
+interface Target {
+  readonly part?: string | undefined;
+  readonly inApps: boolean;
+}
+
 function targetOf(from: string, module: string, apps: ReadonlyArray<string>): Target {
   const named = /^@combraton\/([^/]+)/.exec(module)?.[1];
-  if (named) return { ours: named };
+  if (named) return { part: `combraton/${named}`, inApps: false };
   // "~/" is the web app's own short way to write apps/web/src.
-  if (module.startsWith("~/")) return "app";
-  if (apps.some((app) => module === app || module.startsWith(`${app}/`))) return "app";
-  if (!module.startsWith(".")) return "other";
+  const app = apps.some((name) => module === name || module.startsWith(`${name}/`));
+  if (app || module.startsWith("~/")) return { inApps: true };
+  if (!module.startsWith(".")) return { inApps: false };
   const path = NodePath.posix.join(NodePath.posix.dirname(from), module);
-  if (/^apps(\/|$)/.test(path)) return "app";
-  const folder = /^combraton\/([^/]+)/.exec(path)?.[1];
-  return folder ? { ours: folder } : "other";
+  const part = isOurs(`${path}/`) ? partOf(path) : undefined;
+  return { part, inApps: /^apps(\/|$)/.test(path) };
 }
 
 // The broken rule in words, or nothing when the import is allowed.
-function brokenRule(from: string, target: Target) {
-  if (target === "other" || glueFolders.some((folder) => from.startsWith(folder))) return undefined;
-  const own = /^combraton\/([^/]+)/.exec(from)?.[1];
-  if (target === "app") {
-    return own && "our code in combraton/ never imports from apps/. The apps use our packages.";
+function brokenRule(from: string, { part, inApps }: Target) {
+  if (inApps && from.startsWith("combraton/")) {
+    return "our code in combraton/ never imports from apps/. The apps use our packages.";
   }
-  if (own) {
-    const allowed = allowedImports[own] ?? [];
-    if (target.ours === own || allowed.includes(target.ours)) return undefined;
-    const may = allowed.length > 0 ? `only ${allowed.join(", ")}` : "none of our packages";
-    return `combraton/${own} may import ${may}.`;
+  const own = partOf(from);
+  if (!part || part === own) return undefined;
+  if (!own) {
+    // The glue folders are there for T3's code to use.
+    if (glueFolders.includes(`${part}/`)) return undefined;
+    return `T3's code may not import our packages. Only ${glueFolders.join(" and ")} may.`;
   }
-  if (from.startsWith("packages/contracts/")) {
-    return target.ours === "drawing" ? undefined : "packages/contracts may import only drawing.";
-  }
-  return `T3's code may not import our packages. Only ${glueFolders.join(" and ")} may.`;
+  const allowed = allowedImports[own] ?? [];
+  if (allowed.some((name) => part === `combraton/${name}`)) return undefined;
+  const may = allowed.length > 0 ? `only ${allowed.join(", ")}` : "none of our packages";
+  return `${own} may import ${may}.`;
 }
 
 // The calls whose first argument names a module.
@@ -124,7 +137,7 @@ export function checkBoundaries(root: string): string[] {
 /** The check of the direction of imports, as `pnpm combraton:check` runs it. */
 export const boundariesCheck: Check = {
   name: "boundaries",
-  rule: "imports go one way: drawing and memory import none of our packages, runner and web only drawing, and nothing of ours imports apps/",
+  rule: "imports go one way between our packages, the glue folders and T3's code, and nothing in combraton/ imports apps/",
   find: checkBoundaries,
 };
 
