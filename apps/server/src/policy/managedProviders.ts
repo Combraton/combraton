@@ -188,7 +188,7 @@ export const providerHostEnvironment = (
 };
 
 /** Each driver's home variable, and the settings that rewrite it at launch. */
-const HOME_VARIABLES: ReadonlyMap<
+export const HOME_VARIABLES: ReadonlyMap<
   ProviderDriverKind,
   { readonly variable: string; readonly fields: ReadonlyArray<string> }
 > = new Map([

@@ -1801,6 +1801,42 @@ describe("UsageService", () => {
     }),
   );
 
+  it.effect("neither reads nor asks about an instance whose home is in T3 Code's folder", () =>
+    Effect.gen(function* () {
+      const { settings, home } = yield* setup;
+      const theirs = NodePath.join(home, ".t3", "claude-work");
+      yield* Effect.promise(async () => {
+        await NodeFSP.mkdir(NodePath.join(theirs, "projects", "-a"), { recursive: true });
+        await NodeFSP.writeFile(
+          NodePath.join(theirs, "projects", "-a", "a.jsonl"),
+          claudeLine(1, 5),
+        );
+      });
+      const summary = yield* Effect.gen(function* () {
+        const service = yield* UsageService.make;
+        return yield* service.readSummary(WINDOW);
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          layerService({
+            prefix: "usage-service-t3-home-test",
+            home,
+            settings: {
+              ...settings,
+              providerInstances: {
+                [ProviderInstanceId.make("claudeAgent")]: {
+                  driver: ProviderDriverKind.make("claudeAgent"),
+                  config: { homePath: theirs },
+                },
+              },
+            },
+          }),
+        ),
+      );
+      assert.strictEqual(totalOutputTokens(summary), 0);
+    }),
+  );
+
   it.effect("asks before reading an enabled instance's history and reads it once allowed", () =>
     Effect.gen(function* () {
       const { transcript, settings, home } = yield* setup;

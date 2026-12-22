@@ -1,3 +1,4 @@
+import { t3AgentHomeRefusal } from "../combraton/t3AgentHome.ts";
 import { graphemeSegmenter } from "../utils/graphemePrefix.ts";
 import * as NodeOS from "node:os";
 import * as NodeSqlite from "node:sqlite";
@@ -2039,6 +2040,7 @@ export const make = Effect.gen(function* () {
       const homes: Array<{ homePath: string; providerInstanceId: ProviderInstanceId }> = [];
       const seenHomes = new Set<string>();
       for (const { instanceId, config: instance } of instances) {
+        if ((yield* t3AgentHomeRefusal(instance)) !== undefined) continue;
         const environmentHome = (name: "CLAUDE_CONFIG_DIR" | "CODEX_HOME") => {
           const configured = instance.environment?.findLast(
             (variable) => variable.name === name,

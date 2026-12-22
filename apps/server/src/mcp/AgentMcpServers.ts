@@ -24,6 +24,7 @@ import * as Schema from "effect/Schema";
 import { parse as parseJsonc } from "jsonc-parser";
 import { parse as parseToml } from "smol-toml";
 
+import { t3AgentHomeRefusal } from "../combraton/t3AgentHome.ts";
 import { resolveClaudeHomePath } from "../provider/Drivers/ClaudeHome.ts";
 import { resolveCodexHomeLayout } from "../provider/Drivers/CodexHomeLayout.ts";
 import { deriveProviderInstanceConfigMap } from "../provider/ProviderInstanceRegistryHydration.ts";
@@ -250,6 +251,7 @@ const configFiles = Effect.fn("AgentMcpServers.configFiles")(function* (
   };
   const claudeFiles: Array<string> = [];
   for (const instance of enabledInstances(providerInstances, "claudeAgent")) {
+    if ((yield* t3AgentHomeRefusal(instance)) !== undefined) continue;
     const config = decodeClaudeSettings(instance.config ?? {});
     if (Option.isNone(config)) continue;
     const configDir = variable(instance, "CLAUDE_CONFIG_DIR");
@@ -262,6 +264,7 @@ const configFiles = Effect.fn("AgentMcpServers.configFiles")(function* (
   }
   const codexFiles: Array<string> = [];
   for (const instance of enabledInstances(providerInstances, "codex")) {
+    if ((yield* t3AgentHomeRefusal(instance)) !== undefined) continue;
     const config = decodeCodexSettings(instance.config ?? {});
     if (Option.isNone(config)) continue;
     const codexHome = variable(instance, "CODEX_HOME");

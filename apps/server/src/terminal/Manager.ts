@@ -3,6 +3,7 @@ import * as NodeCrypto from "node:crypto";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- an aborted executable probe must not wait for the child to exit a stalled mount.
 import * as NodeChildProcess from "node:child_process";
 
+import { t3AgentHomeRefusal } from "../combraton/t3AgentHome.ts";
 import { withTerminalLease } from "../workspace/workspaceLease.ts";
 import {
   DEFAULT_TERMINAL_ID,
@@ -2095,6 +2096,10 @@ export const resolveProviderInstanceTerminalEnvironment = Effect.fn(
   const instance = input.deriveProviderInstanceConfigMap(settings)[providerInstanceId];
   if (instance === undefined) {
     return yield* new TerminalProviderInstanceNotFoundError({ providerInstanceId });
+  }
+  const refusal = yield* t3AgentHomeRefusal(instance);
+  if (refusal !== undefined) {
+    return yield* new TerminalProviderEnvironmentError({ providerInstanceId, cause: refusal });
   }
 
   let resolved = yield* mergeProviderInstanceEnvironment(instance.environment, input.env ?? {});

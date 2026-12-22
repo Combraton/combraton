@@ -36,6 +36,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { ATOMIC_WRITE_TEMP_PREFIX, writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import { formatMalformedUsageWarning } from "@t3tools/shared/usageFormat";
+import { t3AgentHomeRefusal } from "../combraton/t3AgentHome.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { BUILT_IN_USAGE_DRIVERS, type BuiltInUsageReadersEnv } from "../provider/builtInDrivers.ts";
@@ -748,8 +749,11 @@ export const make = Effect.gen(function* () {
       entries.push([defaultId, { driver: driver.driverKind }]);
     }
     const decodeConfig = Schema.decodeUnknownOption(driver.configSchema);
+    const ours = yield* Effect.filter(entries, ([, instance]) =>
+      Effect.map(t3AgentHomeRefusal(instance), (refusal) => refusal === undefined),
+    );
     return yield* Effect.forEach(
-      entries.filter(
+      ours.filter(
         ([, instance]) =>
           usageInstanceEnabled(instance) &&
           (access === "allowed"
