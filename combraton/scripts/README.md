@@ -12,6 +12,7 @@ From the repository root:
 pnpm combraton:check                             # all checks, a few seconds
 node combraton/scripts/check-seams.ts            # one check
 node combraton/scripts/check-name.ts             # after a build: the app says Combraton
+node combraton/scripts/check-hosts.ts            # after a build: no address of the T3 team
 node combraton/scripts/check-data-folder.ts      # after a build: T3 Code's data is left alone
 combraton/scripts/import-upstream.sh v0.1.17     # put a T3 release on the upstream branch
 ```
@@ -34,6 +35,8 @@ The checks compare with the `upstream` branch. In a fresh clone run `git fetch o
 - `check-docs.ts`: READMEs, doc comments and file length.
 - `check.ts`: runs all three.
 - `check-name.ts`: fails when a built file still says T3 Code outside the credit line, names `~/.t3`, or holds words the rename would still change. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
+- `check-hosts.ts`: fails when a built file holds an address of the T3 team. An address that stays is on its short list with the reason. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
+- `built-files.ts`: reads the built app for `check-name.ts` and `check-hosts.ts`.
 - `check-data-folder.ts`: in a made up home folder, points these at `.t3`: the data folder, the service launcher, the trace file, the ssh helper, the database script, the worktrees folder and a Codex agent's home. It fails unless each is refused and `.t3` stays byte for byte the same. Other ways a path can reach `.t3` have unit tests only. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
 - `source.ts`: the TypeScript parser the checks read code with.
 - `testkit.ts`: temporary git repositories for the tests.
