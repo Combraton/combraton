@@ -20,6 +20,7 @@ The checks compare with the `upstream` branch. In a fresh clone run `git fetch o
 
 - `check-seams`: every T3 file that we change or remove has a row in `combraton/docs/SEAMS.md`, and every row has a file that differs. A row ending in `/` covers removed files only.
 - `check-boundaries`: imports go one way. `drawing` and `memory` import none of our packages. `runner` and `web` may import `drawing`. `server` may import `drawing`, `runner` and `memory`. Nothing in `combraton/` imports from `apps/`. T3's code imports our packages only from the two glue folders, except `packages/contracts`, which may import `drawing`.
+- `check-docs`: a package has a `README.md`. An exported function or type of ours has a `/** ... */` comment, tests aside. A code file of ours (`combraton/` and the glue folders) has at most 300 lines, and an `AGENTS.md` at most 120. Notes and data have no limit.
 - A check reports every problem it finds, in words a new person understands.
 - A check is pure functions that take data, plus a few lines that read the repository.
 
@@ -27,6 +28,8 @@ The checks compare with the `upstream` branch. In a fresh clone run `git fetch o
 
 - `check-seams.ts`: the SEAMS.md check.
 - `check-boundaries.ts`: the direction of imports.
+- `check-docs.ts`: READMEs, doc comments and file length.
+- `check.ts`: runs all three.
 - `source.ts`: the TypeScript parser the checks read code with.
 - `testkit.ts`: temporary git repositories for the tests.
 - `repository.ts`: what the checks share: our folders, git, and how problems are printed.
