@@ -17,14 +17,18 @@ import {
 } from "./repository.ts";
 import { isCode, lineOf, parse } from "./source.ts";
 
-// Which of our packages each part may import. A part is named by its folder and may always import
+// Which of our packages each part may import. A part is a folder or one file, and may always import
 // itself. A part of ours that is not listed may import none.
 const allowedImports: Readonly<Record<string, ReadonlyArray<string>>> = {
   "combraton/runner": ["drawing"],
   "combraton/server": ["drawing", "runner", "memory"],
   "combraton/web": ["drawing"],
   [serverGlue]: ["drawing", "runner", "memory", "server"],
-  [webGlue]: ["drawing", "web"],
+  [webGlue]: ["drawing", "web", "brand"],
+  // brand holds our name and mark. These bundle the app with them, and check the result.
+  "combraton/scripts": ["brand"],
+  "apps/web/vite.config.ts": ["brand"],
+  "apps/server/vite.config.ts": ["brand"],
   "packages/contracts": ["drawing"],
 };
 

@@ -28,6 +28,10 @@ describe("findBoundaryProblems", () => {
     ["apps/web/src/combraton/a.ts", "~/combraton/other"],
     ["apps/server/src/a.ts", "./combraton/bridge"],
     ["packages/contracts/src/a.ts", "@combraton/drawing"],
+    ["apps/web/src/combraton/a.tsx", "../../../../combraton/brand/mark.svg?raw"],
+    ["combraton/scripts/a.ts", "../brand/credit.ts"],
+    ["apps/web/vite.config.ts", "../../combraton/brand/name"],
+    ["apps/server/vite.config.ts", "../../combraton/brand/product.ts"],
   ])("lets %s import %s", (path, module) => {
     expect(problemsIn(path, from(module))).toEqual([]);
   });
@@ -66,12 +70,19 @@ describe("findBoundaryProblems", () => {
       "@combraton/web",
       "apps/server/src/combraton may import only drawing, runner, memory, server.",
     ],
-    ["apps/web/src/combraton/a.ts", "@combraton/server", "may import only drawing, web."],
-    ["apps/web/src/combraton/a.ts", "@combraton/runner", "may import only drawing, web."],
-    ["apps/web/src/combraton/a.ts", "@combraton/memory", "may import only drawing, web."],
+    ["apps/web/src/combraton/a.ts", "@combraton/server", "may import only drawing, web, brand."],
+    ["apps/web/src/combraton/a.ts", "@combraton/runner", "may import only drawing, web, brand."],
+    ["apps/web/src/combraton/a.ts", "@combraton/memory", "may import only drawing, web, brand."],
     ["apps/server/src/combraton/a.ts", "../../../web/src/combraton/b", "may import only"],
     ["apps/web/src/combraton/a.ts", "../../../server/src/combraton", "may import only"],
     ["apps/server/src/combraton/a.ts", "../../../../combraton/web/x", "may import only"],
+    ["apps/web/src/anything.ts", "../../../combraton/brand/name", "T3's code may not import"],
+    ["combraton/drawing/a.ts", "../brand/product", "may import none of our packages"],
+    ["apps/server/src/combraton/a.ts", "../../../../combraton/brand/product", "may import only"],
+    ["combraton/brand/a.ts", "@combraton/drawing", "may import none of our packages"],
+    ["combraton/scripts/a.ts", "@combraton/runner", "may import only brand."],
+    ["apps/web/vite.config.ts", "@combraton/drawing", "may import only brand."],
+    ["apps/server/vite.config.ts", "@combraton/server", "may import only brand."],
   ])("stops %s from importing %s", (path, module, rule) => {
     const problems = problemsIn(path, from(module));
 
