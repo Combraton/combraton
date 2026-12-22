@@ -11,6 +11,7 @@
 //   vp run check:changed <ref>            compare against the merge base with <ref>
 //   vp run check:changed --compact        only print failing/timed-out step output plus summary
 //   vp run check:changed --format         format changed files before running checks (opt-in)
+//   vp run check:changed --only tests     run one group of steps: lint, tests or other
 //   vp run check:changed --concurrency 1  run the steps one at a time
 //
 // Uncommitted and untracked files count. Affected packages come from
@@ -95,6 +96,14 @@ export const compactStepOutput = (output: string, maxLines = 40): string => {
     `... (${lines.length - maxLines} lines omitted; rerun without --compact for full output)`,
     ...lines.slice(lines.length - tail),
   ].join("\n");
+};
+
+const STEP_GROUPS = ["lint", "tests", "other"] as const;
+
+// CI gives each group its own job. A step added later lands in "other", so none is left out.
+export const stepGroup = (name: string): (typeof STEP_GROUPS)[number] => {
+  if (name === "format" || name === "check") return "lint";
+  return /^(test|node --test|react compiler) \(/.test(name) ? "tests" : "other";
 };
 
 export interface Step<R> {
@@ -344,6 +353,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   readonly timeout: Option.Option<number>;
   readonly compact: boolean;
   readonly format: boolean;
+  readonly only: Option.Option<(typeof STEP_GROUPS)[number]>;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -440,6 +450,8 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     const keyHash = NodeCrypto.createHash("sha256");
     // CI changes test behavior (vite.config.ts rejects .only under CI).
     keyHash.update(`${process.version}\0${base}\0${ci}\0`);
+    // A pass of one group says nothing about the others.
+    keyHash.update(`${Option.getOrElse(input.only, () => "all")}\0`);
     for (const category of Object.keys(INPUT_CATEGORY_LABELS) as ReadonlyArray<InputCategory>) {
       keyHash.update(`${category}:${categories[category]}\0`);
     }
@@ -724,9 +736,13 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
       : []),
   ];
 
+  const chosen = Option.match(input.only, {
+    onNone: () => steps,
+    onSome: (group) => steps.filter((step) => stepGroup(step.name) === group),
+  });
   const results = [
     ...preResults,
-    ...(yield* runSteps(steps, { concurrency, timeoutSeconds, compact: input.compact })),
+    ...(yield* runSteps(chosen, { concurrency, timeoutSeconds, compact: input.compact })),
   ];
 
   const summary = ["check:changed summary"];
@@ -805,6 +821,10 @@ export const checkChangedCommand = Command.make(
         "Format changed files before running checks (opt-in; default is read-only).",
       ),
       Flag.withDefault(false),
+    ),
+    only: Flag.Literals("only", STEP_GROUPS).pipe(
+      Flag.withDescription("Run one group of steps. CI runs each group in its own job."),
+      Flag.optional,
     ),
   },
   (input) =>

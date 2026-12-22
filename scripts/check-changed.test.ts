@@ -14,12 +14,28 @@ import {
   changedInputCategories,
   compactStepOutput,
   runSteps,
+  stepGroup,
   type InputCategoryDigests,
   type Step,
 } from "./check-changed.ts";
 import { decide, readWorkspace } from "../.github/scripts/ci-changes.cjs";
 
 describe("check:changed", () => {
+  it.each([
+    ["format", "lint"],
+    ["check", "lint"],
+    ["test (3 files)", "tests"],
+    ["node --test (1 files)", "tests"],
+    ["react compiler (2 files)", "tests"],
+    ["knip", "other"],
+    ["unused patches", "other"],
+    ["graphql (apps/server)", "other"],
+    ["astro check", "other"],
+    ["a step added later", "other"],
+  ])("puts the step %s into the group %s", (name, group) => {
+    expect(stepGroup(name)).toBe(group);
+  });
+
   it.effect(
     "keeps weighted steps within the budget, in order, and serial steps one at a time",
     () =>
