@@ -7,4 +7,4 @@ It is in early development and not ready to use.
 - [Roadmap](https://github.com/Combraton/combraton/issues/1)
 - Licence: [MIT](LICENSE)
 
-Built on the open source T3 Code project. Not made or endorsed by T3 Tools.
+Based on T3 Code v0.1.17 (MIT licence). Not made or endorsed by T3 Tools.
