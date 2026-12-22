@@ -27,6 +27,7 @@ describe("findDocProblems", () => {
     "function local() {}\ntype Local = string;\nconst e = () => 1;",
     "export const names = ['a'];\nexport const limit = 3;",
     'export { f } from "./f.ts";\nexport * from "./g.ts";',
+    "export const layer = Layer.effect(Tag, Effect.gen(function* () {}));",
   ])("needs nothing more for %j", (code) => {
     expect(problemsIn("combraton/drawing/a.ts", code)).toEqual([]);
   });

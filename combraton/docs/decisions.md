@@ -14,4 +14,4 @@ The old rule said that building Combraton starts only after PIO and CBR are rele
 
 ## 22 December 2026: our checks read code with the TypeScript 6 parser
 
-`combraton/scripts` depends on `typescript-legacy` (TypeScript 6 under another name), which T3's own scripts already use. TypeScript 7 no longer offers the parser to programs, and reading imports and comments from a real syntax tree is safer than searching the text.
+`combraton/scripts` depends on `typescript-legacy` (TypeScript 6 under another name), which T3's own scripts already use, and on `vite-plus`, T3's test runner. TypeScript 7 no longer offers the parser to programs, and reading imports and comments from a real syntax tree is safer than searching the text.

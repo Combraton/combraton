@@ -41,12 +41,13 @@ interface Declaration {
   readonly statement: ts.Statement;
 }
 
-// A function written directly, or made by a call that is given one, such as `Effect.fn`.
-const isFunction = (value: ts.Expression): boolean =>
-  ts.isArrowFunction(value) ||
-  ts.isFunctionExpression(value) ||
-  (ts.isCallExpression(value) &&
-    (value.arguments.some(isFunction) || /^Effect\.fn(Untraced)?\b/.test(value.getText())));
+const isWrittenFunction = (value: ts.Expression) =>
+  ts.isArrowFunction(value) || ts.isFunctionExpression(value);
+
+// A function written directly, or made by a call that is handed one, such as `Effect.fn`.
+const isFunction = (value: ts.Expression) =>
+  isWrittenFunction(value) ||
+  (ts.isCallExpression(value) && value.arguments.some(isWrittenFunction));
 
 function declarationsOf(statement: ts.Statement): Declaration[] {
   if (ts.isVariableStatement(statement)) {

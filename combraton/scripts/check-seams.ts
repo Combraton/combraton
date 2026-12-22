@@ -61,7 +61,14 @@ function releaseCommit(root: string) {
       "Cannot find the upstream branch, which holds T3's releases. Run: git fetch origin upstream",
     );
   }
-  return git(root, "merge-base", branch, "HEAD").trim();
+  try {
+    return git(root, "merge-base", branch, "HEAD").trim();
+  } catch (cause) {
+    throw new Error(
+      `This checkout shares no history with ${branch}. Fetch all of it: git fetch --unshallow`,
+      { cause },
+    );
+  }
 }
 
 // Compares the working tree, not only commits, and counts files that git does not know yet.

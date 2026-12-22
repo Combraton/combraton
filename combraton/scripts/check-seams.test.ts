@@ -107,6 +107,14 @@ describe("checkSeams on a repository", () => {
     expect(files(checkSeams(root))).toEqual(["committed.ts"]);
   });
 
+  it("says what to do when the checkout shares no history with upstream", () => {
+    const { root, git } = repository("no-history");
+    git("switch", "--quiet", "--orphan", "elsewhere");
+    git("commit", "--quiet", "--allow-empty", "-m", "unrelated");
+
+    expect(() => checkSeams(root)).toThrow("git fetch --unshallow");
+  });
+
   it("says what to do when neither upstream branch exists", () => {
     const { root, git } = repository("no-upstream");
     git("branch", "--quiet", "-D", "upstream");

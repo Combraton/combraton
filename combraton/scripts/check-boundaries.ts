@@ -40,7 +40,7 @@ function targetOf(from: string, module: string, apps: ReadonlyArray<string>): Ta
 // The broken rule in words, or nothing when the import is allowed.
 function brokenRule(from: string, target: Target) {
   if (target === "other" || glueFolders.some((folder) => from.startsWith(folder))) return undefined;
-  const own = /^combraton\/([^/]+)\//.exec(from)?.[1];
+  const own = /^combraton\/([^/]+)/.exec(from)?.[1];
   if (target === "app") {
     return own && "our code in combraton/ never imports from apps/. The apps use our packages.";
   }

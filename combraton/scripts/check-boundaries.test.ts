@@ -53,6 +53,7 @@ describe("findBoundaryProblems", () => {
     ["apps/web/src/main.tsx", "../../../combraton/web/x", "T3's code may not import our packages"],
     ["packages/shared/src/a.ts", "@combraton/drawing", "T3's code may not import our packages"],
     ["packages/contracts/src/a.ts", "@combraton/runner", "may import only drawing"],
+    ["combraton/loose.ts", "t3", "never imports from apps/"],
   ])("stops %s from importing %s", (path, module, rule) => {
     const problems = problemsIn(path, from(module));
 
