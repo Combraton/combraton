@@ -34,36 +34,41 @@ function tooLong({ path, text }: SourceFile) {
   return [`${path}: has ${count} lines, and ${rule}`];
 }
 
-/** A named thing at the top level of a file that is a function or a type. */
+/** A name a file declares at its top level, and the statement that holds its doc comment. */
 interface Declaration {
   readonly name: string;
-  readonly kind: "function" | "type" | "value";
   readonly statement: ts.Statement;
 }
 
-const isWrittenFunction = (value: ts.Expression) =>
-  ts.isArrowFunction(value) || ts.isFunctionExpression(value);
+// The names a binding introduces: `a`, or every name taken apart in `{ b, c: [d] }`.
+const boundNames = (binding: ts.BindingName): string[] =>
+  ts.isIdentifier(binding)
+    ? [binding.text]
+    : binding.elements.flatMap((element) =>
+        ts.isBindingElement(element) ? boundNames(element.name) : [],
+      );
 
-// A function written directly, or made by a call that is handed one, such as `Effect.fn`.
-const isFunction = (value: ts.Expression) =>
-  isWrittenFunction(value) ||
-  (ts.isCallExpression(value) && value.arguments.some(isWrittenFunction));
-
-function declarationsOf(statement: ts.Statement): Declaration[] {
+function declaredNames(statement: ts.Statement): string[] {
   if (ts.isVariableStatement(statement)) {
-    return statement.declarationList.declarations.map(({ name, initializer }) => {
-      const kind = initializer && isFunction(initializer) ? "function" : "value";
-      return { name: name.getText(), kind, statement };
-    });
+    return statement.declarationList.declarations.flatMap(({ name }) => boundNames(name));
   }
-  const isType =
-    ts.isClassDeclaration(statement) ||
+  if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) {
+    return [statement.name?.text ?? "default"];
+  }
+  const named =
     ts.isInterfaceDeclaration(statement) ||
     ts.isTypeAliasDeclaration(statement) ||
-    ts.isEnumDeclaration(statement);
-  if (!isType && !ts.isFunctionDeclaration(statement)) return [];
-  const name = statement.name?.text ?? "default";
-  return [{ name, kind: isType ? "type" : "function", statement }];
+    ts.isEnumDeclaration(statement) ||
+    ts.isModuleDeclaration(statement) ||
+    ts.isImportEqualsDeclaration(statement);
+  return named ? [statement.name.text] : [];
+}
+
+// `export default 1` declares nothing by name, so the statement stands for "default".
+function declarationsOf(statement: ts.Statement): Declaration[] {
+  const anonymous = ts.isExportAssignment(statement) && !ts.isIdentifier(statement.expression);
+  const names = anonymous ? ["default"] : declaredNames(statement);
+  return names.map((name) => ({ name, statement }));
 }
 
 // The names a statement makes visible to other files, apart from re-exports.
@@ -78,39 +83,37 @@ function exportedNames(statement: ts.Statement): string[] {
   }
   const modified = ts.canHaveModifiers(statement) ? ts.getModifiers(statement) : undefined;
   if (!modified?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) return [];
-  return declarationsOf(statement).map((declaration) => declaration.name);
+  return declaredNames(statement);
 }
 
-const hasDocComment = (statement: ts.Statement) => {
+// The last block comment above a statement must be a `/**` with words in it and touch it.
+function hasDocComment(statement: ts.Statement) {
   const { text } = statement.getSourceFile();
   const comments = ts.getLeadingCommentRanges(text, statement.getFullStart()) ?? [];
-  return comments.some(({ pos, end }) => text.slice(pos, end).startsWith("/**"));
-};
-
-// `export default () => 1` declares nothing by name, so it stands for itself.
-function declarations(source: ts.SourceFile) {
-  return source.statements.flatMap((statement): Declaration[] => {
-    if (!ts.isExportAssignment(statement) || ts.isIdentifier(statement.expression)) {
-      return declarationsOf(statement);
-    }
-    const kind = isFunction(statement.expression) ? "function" : "value";
-    return [{ name: "default", kind, statement }];
-  });
+  // Line comments between the two are notes for the linter.
+  const last = comments.findLast(
+    (comment) => comment.kind === ts.SyntaxKind.MultiLineCommentTrivia,
+  );
+  if (!last) return false;
+  const comment = text.slice(last.pos, last.end);
+  const words = comment.slice(3, -2).replaceAll("*", "").trim();
+  const apart = /\n[ \t\r]*\n/.test(text.slice(last.end, statement.getStart()));
+  return comment.startsWith("/**") && words !== "" && !apart;
 }
 
 // A name is documented when any of its declarations is: overloads, or a schema and its type.
+// A name without a declaration here comes from another module, which documents it.
 function undocumentedExports({ path, text }: SourceFile) {
   if (!isCode(path) || /\.test\.[cm]?[jt]sx?$/.test(path)) return [];
   const source = parse(path, text);
-  const all = declarations(source);
+  const all = source.statements.flatMap(declarationsOf);
   const exported = new Set(source.statements.flatMap(exportedNames));
   return [...exported].flatMap((name) => {
     const own = all.filter((declaration) => declaration.name === name);
-    const needing = own.find((declaration) => declaration.kind !== "value");
-    if (!needing || own.some((declaration) => hasDocComment(declaration.statement))) return [];
-    const line = lineOf(needing.statement);
+    const [first] = own;
+    if (!first || own.some((declaration) => hasDocComment(declaration.statement))) return [];
     return [
-      `${path}:${line}: exported ${needing.kind} "${name}" has no doc comment. Write /** what it is for and why */ right above it.`,
+      `${path}:${lineOf(first.statement)}: exported "${name}" has no doc comment. Write /** what it is for and why */ right above it.`,
     ];
   });
 }

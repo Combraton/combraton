@@ -22,12 +22,14 @@ describe("findDocProblems", () => {
   it.each([
     "/** Why. */\nexport function a() {}",
     "/** Why. */\n// a note for the linter\nexport const b = () => 1;",
+    "/**\n * Why.\n */\nexport const limit = 3;",
     "/** Why. */\nexport const C = Schema.String;\nexport type C = typeof C.Type;",
     "/** Why. */\nexport function d(a: string): void;\nexport function d() {}",
-    "function local() {}\ntype Local = string;\nconst e = () => 1;",
-    "export const names = ['a'];\nexport const limit = 3;",
-    'export { f } from "./f.ts";\nexport * from "./g.ts";',
-    "export const layer = Layer.effect(Tag, Effect.gen(function* () {}));",
+    "/** Why. */\nexport const { e, f } = make();",
+    "/** What this file is. */\n\n/** Why. */\nexport const g = 1;",
+    "function local() {}\ntype Local = string;\nconst h = () => 1;",
+    'export { i } from "./i.ts";\nexport * from "./j.ts";\nexport * as k from "./k.ts";',
+    'import { l } from "./l.ts";\nexport { l };\nexport default l;',
   ])("needs nothing more for %j", (code) => {
     expect(problemsIn("combraton/drawing/a.ts", code)).toEqual([]);
   });
@@ -38,32 +40,46 @@ describe("findDocProblems", () => {
 
   it("names the file, the line and what to write", () => {
     expect(problemsIn("combraton/drawing/a.ts", "", "export function draw() {}")).toEqual([
-      'combraton/drawing/a.ts:2: exported function "draw" has no doc comment. Write /** what it is for and why */ right above it.',
+      'combraton/drawing/a.ts:2: exported "draw" has no doc comment. Write /** what it is for and why */ right above it.',
     ]);
   });
 
   it.each([
-    ["export async function a() {}", "function"],
-    ["export default function a() {}", "function"],
-    ["export default () => 1;", "function"],
-    ["export const a = () => 1;", "function"],
-    ["export const a = function () {};", "function"],
-    ['export const a = Effect.fn("a")(function* () {});', "function"],
-    ["export const a = memo(() => null);", "function"],
-    ["const a = () => 1;\nexport { a };", "function"],
-    ["function a() {}\nexport default a;", "function"],
-    ["// not a doc comment\nexport function a() {}", "function"],
-    ["/* not one either */\nexport function a() {}", "function"],
-    ["export interface A {}", "type"],
-    ["export type A = string;", "type"],
-    ["export class A {}", "type"],
-    ["export enum A {}", "type"],
-    ["type A = string;\nexport type { A };", "type"],
-  ])("fails %j", (code, kind) => {
+    ["export async function a() {}", "a"],
+    ["export default function a() {}", "a"],
+    ["export default () => 1;", "default"],
+    ["export default (() => 1) as Foo;", "default"],
+    ["export const a = () => 1;", "a"],
+    ["export const a = (() => 1) as Foo;", "a"],
+    ["export const a = memo(forwardRef(() => null));", "a"],
+    ["export const a = ['a'];", "a"],
+    ["const a = () => 1;\nexport { a };", "a"],
+    ["function a() {}\nexport default a;", "a"],
+    ["function a() {}\nexport const b = a;", "b"],
+    ["export interface A {}", "A"],
+    ["export type A = string;", "A"],
+    ["export class A {}", "A"],
+    ["export enum A {}", "A"],
+    ["export namespace A {}", "A"],
+    ["type A = string;\nexport type { A };", "A"],
+    ["// not a doc comment\nexport function a() {}", "a"],
+    ["/* not one either */\nexport function a() {}", "a"],
+    ["/** */\nexport const a = 1;", "a"],
+    ["/**\n *\n */\nexport const a = 1;", "a"],
+    ["/** What this file is. */\n\nexport const a = 1;", "a"],
+    ["/** Why. */\n// a note\n\nexport const a = 1;", "a"],
+    ["/** About something else. */\n/* the last comment counts */\nexport const a = 1;", "a"],
+  ])("fails %j", (code, name) => {
     const problems = problemsIn("apps/web/src/combraton/a.tsx", code);
 
     expect(problems).toHaveLength(1);
-    expect(problems[0]).toContain(`exported ${kind}`);
+    expect(problems[0]).toContain(`exported "${name}" has no doc comment`);
+  });
+
+  it("asks for a comment for every name taken apart from one value", () => {
+    const problems = problemsIn("combraton/drawing/a.ts", "export const { a, b: [c] } = make();");
+
+    expect(problems.map((problem) => problem.split('"')[1])).toEqual(["a", "c"]);
   });
 
   it("reports every problem, not only the first", () => {
@@ -76,8 +92,8 @@ describe("findDocProblems", () => {
 
     expect(findDocProblems(files)).toEqual([
       "combraton/runner: a package needs a README.md with these headings: What it is, How to use it, Rules, Where things are, How to test it.",
-      'combraton/runner/a.ts:1: exported type "A" has no doc comment. Write /** what it is for and why */ right above it.',
-      'combraton/runner/a.ts:2: exported type "B" has no doc comment. Write /** what it is for and why */ right above it.',
+      'combraton/runner/a.ts:1: exported "A" has no doc comment. Write /** what it is for and why */ right above it.',
+      'combraton/runner/a.ts:2: exported "B" has no doc comment. Write /** what it is for and why */ right above it.',
       "combraton/runner/run.sh: has 301 lines, and a code file of ours has at most 300. Split it.",
       "combraton/AGENTS.md: has 121 lines, and an AGENTS.md has at most 120. Move the details into docs.",
     ]);
