@@ -1,0 +1,35 @@
+# @combraton/scripts
+
+## What it is
+
+The checks that keep our code clean, and the script that brings in a new T3 Code release.
+
+## How to use it
+
+From the repository root:
+
+```sh
+pnpm combraton:check                             # all checks, a few seconds
+node combraton/scripts/check-seams.ts            # one check
+combraton/scripts/import-upstream.sh v0.1.17     # put a T3 release on the upstream branch
+```
+
+The checks compare with the `upstream` branch. In a fresh clone run `git fetch origin upstream` first.
+
+## Rules
+
+- `check-seams`: every T3 file that we change or remove has a row in `combraton/docs/SEAMS.md`, and every row has a file that differs. A row ending in `/` covers removed files only.
+- A check reports every problem it finds, in words a new person understands.
+- A check is pure functions that take data, plus a few lines that read the repository.
+
+## Where things are
+
+- `check-seams.ts`: the SEAMS.md check.
+- `repository.ts`: what the checks share: our folders, git, and how problems are printed.
+- `import-upstream.sh`: the release import.
+
+## How to test it
+
+```sh
+pnpm exec vp test run combraton/scripts
+```

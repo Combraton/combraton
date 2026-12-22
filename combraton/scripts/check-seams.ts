@@ -1,0 +1,91 @@
+// Finds T3 files that we changed without noting it, and notes for files that no longer differ.
+import { type Check, git, gitFields, isOurs, readText, runChecks } from "./repository.ts";
+
+const seamsFile = "combraton/docs/SEAMS.md";
+
+/** A file that is not as T3 released it. */
+export interface Change {
+  readonly path: string;
+  readonly removed: boolean;
+}
+
+// The first cell of every table row below the header and its ruler line.
+const listedPaths = (table: string) =>
+  table
+    .split("\n")
+    .filter((line) => line.startsWith("|"))
+    .slice(2)
+    .map((row) => (row.split("|")[1] ?? "").replaceAll("`", "").trim());
+
+function missingRow({ path, removed }: Change, listed: ReadonlyArray<string>) {
+  const what = removed ? "removed from" : "differs from";
+  const folder = listed.find((row) => row.endsWith("/") && path.startsWith(row));
+  const hint = folder ? ` The row for ${folder} only covers removed files.` : "";
+  return `${path}: ${what} T3's code but has no row in ${seamsFile}. Add one that says why and how to redo it.${hint}`;
+}
+
+function leftoverRow(row: string, changes: ReadonlyArray<Change>) {
+  const leftover = (reason: string) =>
+    `${row}: has a row in ${seamsFile} but ${reason}. Remove the row.`;
+  if (isOurs(row)) return leftover("is in one of our own folders");
+  if (row.endsWith("/")) {
+    const used = changes.some((change) => change.removed && change.path.startsWith(row));
+    return used ? [] : leftover("no file under it is removed from T3's code");
+  }
+  const used = changes.some((change) => change.path === row);
+  return used ? [] : leftover("no longer differs from T3's code");
+}
+
+/**
+ * Compares the files that differ from T3's release with the rows of SEAMS.md. A change without a
+ * row is lost silently at the next T3 update; a row without a change sends people looking for nothing.
+ */
+export function findSeamProblems(changes: ReadonlyArray<Change>, seamsTable: string): string[] {
+  const listed = listedPaths(seamsTable);
+  const theirs = changes.filter((change) => !isOurs(change.path));
+  const covers = (row: string, change: Change) =>
+    row === change.path || (row.endsWith("/") && change.removed && change.path.startsWith(row));
+  const missing = theirs.filter((change) => !listed.some((row) => covers(row, change)));
+  return [
+    ...missing.map((change) => missingRow(change, listed)),
+    ...listed.flatMap((row) => leftoverRow(row, theirs)),
+  ];
+}
+
+// The T3 release this checkout stands on. `upstream` may already hold a newer one.
+function releaseCommit(root: string) {
+  const branches = ["refs/heads/upstream", "refs/remotes/origin/upstream"];
+  const [branch] = git(root, "for-each-ref", "--format=%(refname)", ...branches).split("\n");
+  if (!branch) {
+    throw new Error(
+      "Cannot find the upstream branch, which holds T3's releases. Run: git fetch origin upstream",
+    );
+  }
+  return git(root, "merge-base", branch, "HEAD").trim();
+}
+
+// Compares the working tree, not only commits, and counts files that git does not know yet.
+function changesSince(root: string, commit: string): Change[] {
+  const fields = gitFields(root, "diff", "--name-status", "--no-renames", "-z", commit, "--");
+  const known = fields.flatMap((path, index) =>
+    index % 2 ? [{ path, removed: fields[index - 1] === "D" }] : [],
+  );
+  const added = gitFields(root, "ls-files", "-z", "--others", "--exclude-standard").map((path) => ({
+    path,
+    removed: false,
+  }));
+  return [...known, ...added].sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/** Runs the check on the repository at `root`. */
+export const checkSeams = (root: string) =>
+  findSeamProblems(changesSince(root, releaseCommit(root)), readText(root, seamsFile));
+
+/** The check of SEAMS.md, as `pnpm combraton:check` runs it. */
+export const seamsCheck: Check = {
+  name: "seams",
+  rule: `every T3 file that we change or remove has a row in ${seamsFile}`,
+  find: checkSeams,
+};
+
+if (import.meta.main) runChecks([seamsCheck]);
