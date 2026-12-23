@@ -23,7 +23,7 @@ Nothing. You pay your own model/agent providers. Connect is free for up to 3 con
 
 ## Can I fork or redistribute Combraton?
 
-Yes, for the source code. The [MIT License](https://github.com/combraton/combraton/blob/main/LICENSE) covers source code only—not Combraton's trademarks, name, wordmark, logos, or icons. Any public fork or build must use its own branding and clearly state that it is unofficial and not affiliated with Combraton Tools, Inc. See [TRADEMARK.md](https://github.com/combraton/combraton/blob/main/TRADEMARK.md).
+Yes, for the source code. The [MIT License](https://github.com/combraton/combraton/blob/main/LICENSE) covers source code only—not Combraton's trademarks, name, wordmark, logos, or icons. Any public fork or build must use its own branding and clearly state that it is unofficial and not affiliated with Combraton. See [TRADEMARK.md](https://github.com/combraton/combraton/blob/main/TRADEMARK.md).
 
 ## Can I connect more than 3 machines with Connect?
 

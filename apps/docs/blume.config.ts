@@ -45,7 +45,7 @@ export default defineConfig({
   },
   // Mirrors the combraton.invalid footer in apps/marketing/src/layouts/Layout.astro.
   footer: {
-    copyright: `© ${new Date().getFullYear()} Combraton Tools Inc · MIT licensed`,
+    copyright: `© ${new Date().getFullYear()} Combraton · MIT licensed`,
     links: [
       { label: "GitHub", href: "https://github.com/combraton/combraton" },
       { label: "Discord", href: "https://discord.gg/jn4EGJjrvv" },

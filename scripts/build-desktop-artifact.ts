@@ -3082,7 +3082,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       icon: "icons",
       category: "Development",
       synopsis: "Desktop GUI for coding agents",
-      maintainer: "Combraton Tools <hello@combraton.invalid>",
+      maintainer: "Combraton <hello@combraton.invalid>",
       protocols: [
         {
           name: "Combraton",
@@ -4213,7 +4213,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       "Combraton is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
     license: "MIT",
     homepage: "https://combraton.invalid",
-    author: "Combraton Tools",
+    author: "Combraton",
     main: "apps/desktop/dist-electron/boot.cjs",
     build: yield* createBuildConfig(
       options.platform,
