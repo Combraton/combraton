@@ -1,9 +1,10 @@
-import { SourceControlProviderKind } from "@t3tools/contracts";
+import { DEFAULT_SERVER_SETTINGS, SourceControlProviderKind } from "@t3tools/contracts";
 import type { VcsStatusRemoteResult, VcsStatusResult } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   applyGitStatusStreamEvent,
+  buildTemporaryWorktreeBranchName,
   formatGeneratedBranchName,
   isBareGitConfig,
   isTemporaryWorktreeBranch,
@@ -227,6 +228,19 @@ describe("isTemporaryWorktreeBranch", () => {
     expect(isTemporaryWorktreeBranch(`${WORKTREE_BRANCH_PREFIX}/feature/demo`)).toBe(false);
     expect(isTemporaryWorktreeBranch("main")).toBe(false);
     expect(isTemporaryWorktreeBranch(`${WORKTREE_BRANCH_PREFIX}/deadbeef-extra`)).toBe(false);
+  });
+});
+
+describe("branches in a person's repository", () => {
+  it("are named after us, never after T3 Code", () => {
+    expect(buildTemporaryWorktreeBranchName(() => "deadbeef")).toBe("combraton/deadbeef");
+    expect(DEFAULT_SERVER_SETTINGS.branchNamePrefix).toBe("combraton");
+  });
+
+  it("are not taken for ours when T3 Code made them", () => {
+    for (const theirs of ["t3/deadbeef", "t3-deadbeef", "t3code/deadbeef"]) {
+      expect(isTemporaryWorktreeBranch(theirs)).toBe(false);
+    }
   });
 });
 

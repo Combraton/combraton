@@ -1,3 +1,7 @@
+// oxlint-disable effecttsgo/node-builtin-import -- One test reads a T3 file as the build does.
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+
 import { assert, describe, it } from "vite-plus/test";
 
 import { combratonNamePlugin, renameProduct } from "./name.ts";
@@ -13,10 +17,20 @@ describe("renameProduct", () => {
     assert.equal(renameProduct("the T3 home"), "the Combraton home");
     assert.equal(renameProduct("T3's browser is missing"), "Combraton's browser is missing");
     assert.equal(renameProduct('"Listed\\nT3 threads"'), '"Listed\\nCombraton threads"');
+    assert.equal(renameProduct('"T3 system footprint"'), '"Combraton system footprint"');
+    for (const rest of ["process", "operations", "project file", "stops", "could", "requests"]) {
+      assert.equal(renameProduct(`"T3 ${rest}"`), `"Combraton ${rest}"`);
+    }
+  });
+
+  it("renames the name in a link and the badge that is the short name alone", () => {
+    assert.equal(renameProduct('"?connectorName=T3%20Code&"'), '"?connectorName=Combraton&"');
+    assert.equal(renameProduct('{ children: "T3" }'), '{ children: "Combraton" }');
   });
 
   it("keeps the names of T3's other products", () => {
-    const text = "T3 Connect, T3 Chat, T3 Tools, T3 Connect servers and your T3 account";
+    const text =
+      "T3 Connect, T3 Chat, T3 Tools, T3 Connect servers, your T3 account and the T3 team";
     assert.equal(renameProduct(text), text);
   });
 
@@ -71,6 +85,20 @@ describe("renameProduct", () => {
   it("keeps the bare word where it is not our command", () => {
     const text = 'join(versionDir, "t3") owner: "t3" succeed("t3") "t3.cmd" ["t3.cmd", "t3.exe"]';
     assert.equal(renameProduct(text), text);
+  });
+});
+
+describe("T3 Code's hidden instruction block", () => {
+  it("is still recognised after the rename, in T3's spelling and in ours", () => {
+    const file = "../../packages/provider-core/src/server/orchestrationInstructions.ts";
+    const source = NodeFS.readFileSync(NodePath.join(import.meta.dirname, file), "utf8");
+    const built = /const T3_RUNTIME_INSTRUCTIONS =\s*\/(.+)\/;/.exec(renameProduct(source));
+    assert.isNotNull(built);
+    const marker = new RegExp(built[1]!);
+    for (const name of ["T3 Code", "Combraton"]) {
+      const block = `<runtime_info>In case you're asked: you are running in ${name}`;
+      assert.match(block, marker);
+    }
   });
 });
 

@@ -6,12 +6,12 @@ import { PRODUCT_NAME } from "./product.ts";
 
 const COMMAND_NAME = PRODUCT_NAME.toLowerCase();
 
-/** T3's name, also as German and other catalogs join it: `T3-Code-Version`. */
-const FULL_NAME = /T3[ -]Code/g;
+/** T3's name, also in a link, and as German and other catalogs join it: `T3-Code-Version`. */
+const FULL_NAME = /T3(?:[ -]|%20)Code/g;
 
 /** "T3 server" and the like. "T3 Connect", "T3 Chat" and "T3 Tools" are other things and stay. */
 const SHORT_NAME =
-  /(?<=^|\\n|[^\w./@-])T3(?=(?:['’]s)?[ -](?:[Ss]ervers?|home|[Tt]hreads?|environments?|tools?|sessions?|browser|headless)\b)/g;
+  /(?<=^|\\n|[^\w./@-])T3(?=(?:['’]s)?[ -](?:[Ss]ervers?|home|[Tt]hreads?|environments?|tools?|sessions?|browser|headless|system|process|operations|project file|stops|could|requests)\b)/g;
 
 const SUBCOMMANDS =
   "serve|app|pair|auth|environment|mcp|browser|project|thread|feedback|workflow|up|status|service|update|install|uninstall|theme|connect|triage|policy|trace|doctor|command|help|--help";
@@ -21,6 +21,9 @@ const COMMAND = new RegExp(
   String.raw`(?<=^|\\n|[^\w./@-])(?:npx )?t3(?=(?: (?:${SUBCOMMANDS})\b)| \$\{)`,
   "g",
 );
+
+/** A screen element that holds the short name alone, such as the badge of a disk we use. */
+const BADGE = /(?<=children: )"T3"/g;
 
 /** The bare command in a sentence, as in "Same as `t3`." */
 const QUOTED_COMMAND = /(?<=[A-Za-z] \\?`)t3(?=\\?`)/g;
@@ -40,6 +43,7 @@ export function renameProduct(code: string): string {
   return code
     .replace(FULL_NAME, PRODUCT_NAME)
     .replace(SHORT_NAME, PRODUCT_NAME)
+    .replace(BADGE, `"${PRODUCT_NAME}"`)
     .replace(COMMAND, COMMAND_NAME)
     .replace(QUOTED_COMMAND, COMMAND_NAME)
     .replace(HELP_PHRASE, COMMAND_NAME)
