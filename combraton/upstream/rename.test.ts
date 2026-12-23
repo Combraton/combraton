@@ -60,6 +60,16 @@ describe("renameText", () => {
     expect(inCode('join(home, ".t3")')).toBe('join(home, ".combraton")');
   });
 
+  it("keeps T3 Code where our own files speak about it", () => {
+    const words = "// Never T3 Code's folder, which the T3 team's app owns.";
+
+    expect(renameText("apps/web/src/combraton/AboutCredit.tsx", words)).toBe(words);
+    expect(renameText("apps/web/src/combraton/a.ts", "T3CODE_HOME")).toBe("COMBRATON_HOME");
+    expect(renameText("CONTRIBUTING.md", words)).toBe(words);
+    expect(renameText(".agents/skills/run-combraton/SKILL.md", "~/.t3")).toBe("~/.t3");
+    expect(inCode(words)).not.toContain("T3");
+  });
+
   it("changes only the names of packages in our own folder", () => {
     expect(renameText("combraton/a.ts", 'import "@t3tools/contracts"; // T3 Code')).toBe(
       'import "@combraton-base/contracts"; // T3 Code',

@@ -73,12 +73,23 @@ export const EXCEPTIONS: ReadonlyArray<Exception> = [
   { why: "T3's rules for its own name and marks.", path: /^TRADEMARK\.md$/ },
   { why: "Licences of other people's packages.", path: /^third-party-licenses\// },
   { why: "`pnpm install` writes it.", path: /^pnpm-lock\.yaml$/ },
-  { why: "The guide for taking a T3 release.", path: /^\.agents\/skills\/take-a-t3-update\// },
-  { why: "It says what we are built on.", path: /^(?:AGENTS|README)\.md$/ },
+  {
+    why: "Our guides. They say what we are built on, and which folder is T3 Code's.",
+    path: /^(?:(?:AGENTS|CONTRIBUTING|README)\.md$|\.agents\/skills\/(?:run-combraton|take-a-t3-update)\/)/,
+  },
+  {
+    why: "What we wrote for our own GitHub.",
+    path: /^\.github\/(?:pull_request_template\.md|workflows\/combraton\.yml)$/,
+  },
   {
     why: "Our own folder tells what is T3's. Only the names of packages change in it.",
     path: /^combraton\//,
     words: /t3tools\.com|(?<!@)t3|pingdotgg/gi,
+  },
+  {
+    why: "Our own code inside T3's apps, where a comment or a sentence means T3 Code.",
+    path: /^apps\/(?:server|web)\/src\/combraton\//,
+    words: /T3 Code|T3's|T3 team/g,
   },
   {
     why: "The names of the code that keeps us out of T3's folder.",
