@@ -1,0 +1,123 @@
+/** One spelling of T3's name, and our word for it. */
+interface Rule {
+  readonly find: RegExp;
+  readonly ours: string | ((found: string) => string);
+}
+
+/** Folders of T3 that we do not carry. The prepared tree has nothing of them. */
+export const LEFT_OUT = ["apps/marketing/", "apps/mobile-nitro/", "apps/mobile/"];
+
+const inTheirCase = (ours: string) => (found: string) =>
+  found === found.toUpperCase() ? ours.toUpperCase() : ours;
+
+// Where a small `t3` starts a word: not inside one, but after `\n` in code, `%2F` in a link or the
+// colour code of a terminal. `\t3` is a tab and a 3, while `\\t3` is a folder on Windows.
+const START = String.raw`(?:(?<![A-Za-z0-9\\])|(?<=\\\\|\\[nrt]|%[0-9A-F]{2}|\[\d{1,2}m))`;
+const small = (rest: string) => new RegExp(START + rest, "g");
+
+/**
+ * Our word for every spelling, from the longest name to the bare `T3`. Order matters: a rule sees
+ * only what the rules above it left. No word of ours matches a rule, so a second run is a no-op.
+ */
+export const RULES: ReadonlyArray<Rule> = [
+  // Their web addresses. Nobody can register `.invalid`, so nobody can catch what goes there.
+  // In a pattern the dot has a backslash.
+  { find: /(?<![\w-])t3(?=\\?\.codes(?![\w-]))/gi, ours: inTheirCase("combraton") },
+  { find: /(?<=\bcombraton\\?\.)codes(?![\w-])/gi, ours: inTheirCase("invalid") },
+  { find: /(?<![\w-])t3(\\?\.)(chat|gg|tools)(?![\w-])/g, ours: "$2$1combraton$1invalid" },
+  {
+    find: /(?<![\w-])t3(code|coderelay|tools)(\\?\.)com(?![\w-])/g,
+    ours: "$1$2combraton$2invalid",
+  },
+  // Names that OpenCode puts before every tool. With the tool they may have 64 letters, no more.
+  // They are spelled in full, with a sample of a thread, or as the start that a check looks for.
+  {
+    find: small(String.raw`t3-code-(?=[*<[]|\$\{Hex|[0-9a-f]{8}|(?:thread|web)_|/i)`),
+    ours: "own-",
+  },
+  { find: small("t3u-"), ours: "user-" },
+  // Their account on GitHub, so `pingdotgg/t3code` becomes our own `combraton/combraton`.
+  { find: /pingdotgg/g, ours: "combraton" },
+  { find: /pingdotgg/gi, ours: "Combraton" },
+  // The packages. `@combraton/` is for those that we wrote ourselves.
+  { find: /@t3tools(?![\w-])/g, ours: "@combraton-base" },
+  // The theme that is named after their chat service. Its colour is pink.
+  { find: /T3_CHAT(?=_(?:DARK_)?THEME)/g, ours: "PINK" },
+  { find: /(?<=(?<!url: |AccountPage\()["'`])t3-chat(?=(?:-dark)?["'`])/g, ours: "pink" },
+  { find: /(?<=id: "pink",\s+label: ")T3 Chat(?=")/g, ours: "Pink" },
+  // Their two services, in sentences: "Turn on Connect".
+  { find: /(?<!\w)T3(?:-|\s+)(?=(?:Connect|Chat)\b)/g, ours: "" },
+  // A pattern for every way to write `t3-code`. We have one way.
+  { find: /(?<![A-Za-z0-9])t3\[[-_ ]+\]\??code/g, ours: "combraton" },
+  // The product: T3CODE_HOME, T3 Code, T3CodeRelay, t3code, t3_code.
+  { find: /T3_?CODE(?![A-Z0-9])/g, ours: "COMBRATON" },
+  { find: /T3(?:(?:[_-]|%20|\s+)?[Cc]ode|[Tt]ools)(?![a-z0-9])/g, ours: "Combraton" },
+  { find: small("t3(?:[ _-]?code|tools)(?![a-z0-9])"), ours: "combraton" },
+  // The short name, alone or in a longer word: T3_MCP_URL, hasT3Mcp, t3_thread_read, `t3 pair`.
+  { find: /(?<![A-Z0-9])T3(?=_)|(?<=[A-Z]_)T3(?![A-Za-z0-9])/g, ours: "COMBRATON" },
+  { find: /(?<![A-Z0-9])T3(?![a-z0-9])/g, ours: "Combraton" },
+  { find: small("t3(?![a-z0-9])"), ours: "combraton" },
+  // Words that T3 wrote together. A list, because `t3` with more letters is often no name at all.
+  { find: small("t3(?=chat|co|connect|dev|dotgg|env|scoped|template|test)"), ours: "combraton" },
+  { find: /(?<=__)t3(?=[a-z])/g, ours: "combraton" },
+];
+
+/** A place where T3's name stays, and why. */
+interface Exception {
+  readonly why: string;
+  readonly path: RegExp;
+  /** The words that stay. The whole file stays when there are none. */
+  readonly words?: RegExp;
+}
+
+/** Everything that keeps T3's name. A name that is on no line here gets ours. */
+export const EXCEPTIONS: ReadonlyArray<Exception> = [
+  { why: "The MIT licence demands T3's copyright line.", path: /^LICENSE$/ },
+  { why: "T3's rules for its own name and marks.", path: /^TRADEMARK\.md$/ },
+  { why: "Licences of other people's packages.", path: /^third-party-licenses\// },
+  { why: "`pnpm install` writes it.", path: /^pnpm-lock\.yaml$/ },
+  { why: "The guide for taking a T3 release.", path: /^\.agents\/skills\/take-a-t3-update\// },
+  { why: "It says what we are built on.", path: /^(?:AGENTS|README)\.md$/ },
+  {
+    why: "Our own folder tells what is T3's. Only the names of packages change in it.",
+    path: /^combraton\//,
+    words: /t3tools\.com|(?<!@)t3|pingdotgg/gi,
+  },
+  {
+    why: "The names of the code that keeps us out of T3's folder.",
+    path: /./,
+    words: /T3(?=_DATA_FOLDER|DataFolder|AgentHome)|t3(?=DataFolder|AgentHome)/g,
+  },
+  {
+    why: "The same code, where it names the folder or the app it belongs to.",
+    path: /^packages\/shared\/src\/t3DataFolder\.ts$|^apps\/server\/src\/combraton\/(?:dataFolder|refusalSentence|spawnWithoutT3AgentHomes|t3AgentHome)[\w.]*$/,
+    words: /\.t3(?![\w-])|T3 Code/g,
+  },
+  {
+    why: "Lines of ours in T3's files that name the folder we stay out of.",
+    path: /^(?:apps\/server\/src|scripts)\/.*(?:AgentSessionScanner(?:\.test)?|ClaudeMaintenance\.test|UsageService\.test|GitVcsDriverCore|build-npm-launcher\.test|npm-launcher\/(?:t3|combraton))\.m?[jt]s$/,
+    words:
+      /\.t3(?=", (?:"\.combraton|DATA_FOLDER_NAME)| fold|\/claude`)|(?<=theirs = .{1,40}"|COMBRATON_HOME: "~\/|isFalse\(.{1,40}")\.t3/g,
+  },
+  {
+    why: "The terminal's `.wasm` file asks for this name, and the script does not change such files.",
+    path: /./,
+    words: /t3_write_pty/g,
+  },
+  {
+    why: "Speech libraries that T3 built. We download theirs.",
+    path: /./,
+    words: /pingdotgg(?=\/audio\.cpp)/g,
+  },
+  {
+    why: "Versions of other people's packages that T3 changed.",
+    path: /./,
+    words: /(?<=\d-)t3(?=\.\d)/g,
+  },
+  {
+    why: "Short names that a minifier made up. A patch must match its package letter by letter.",
+    path: /^patches\/@cursor__sdk@/,
+    words: /T3|(?<!__)t3/g,
+  },
+  { why: "Pictures inside a text file.", path: /./, words: /(?<=;base64,)[A-Za-z0-9+/=]+/g },
+];

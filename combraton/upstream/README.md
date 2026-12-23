@@ -1,0 +1,59 @@
+# upstream
+
+## What it is
+
+A script that gives a T3 Code release our name before we merge it. A release goes in, and the same files come out
+without `apps/marketing`, `apps/mobile` and `apps/mobile-nitro` and with Combraton where T3's name was: in paths,
+code, texts and translations. Then a merge shows only what T3 changed, not the name.
+
+## How to use it
+
+From the repository root, after `pnpm install`:
+
+```sh
+node combraton/upstream/record-release.ts    # every release that `upstream-renamed` lacks, one commit each
+node combraton/upstream/prepare.ts <commit>  # only print the id of the prepared tree
+```
+
+`upstream` holds T3's releases as they are. `upstream-renamed` holds the same releases after the script. We merge
+`upstream-renamed`, never `upstream`.
+
+Start once, when our own tree gets the new name:
+
+1. Prepare our own commit, and commit that tree on our branch.
+2. Run `record-release.ts`.
+3. Run `git merge -s ours upstream-renamed`. Git now knows that we hold that release already.
+
+After that, for each release: `import-upstream.sh`, then `record-release.ts`, then `git merge upstream-renamed`.
+
+If you change a rule, prepare our own tree again and commit it before the next merge. `record-release.ts` sees that
+the last release would now come out different and adds it once more, so both sides have the same names.
+
+## Rules
+
+- The same commit and rules always give the same tree, and a second run changes nothing.
+- The rules run in order, from the longest name to the bare `T3`. A name on no exception gets ours.
+- A name stays only if it is in `EXCEPTIONS`, with the reason.
+- Nothing of the release is checked out or run. The script reads git's store and writes a new tree there.
+- A changed file is formatted like the rest of T3's code. A file that was not formatted before stays so.
+- A translation is stored under a hash of its English text, so its key moves with the text. The script stops when
+  it cannot tell how a key was made.
+- The script stops when two files would get the same path.
+- It cannot see when T3 gives `t3` and `t3-code` different meanings: both become `combraton`. The tests find that.
+- It does not change pictures and other files that are not text, or the lockfile. Run `pnpm install` after a merge.
+
+## Where things are
+
+- `rules.ts`: the folders we leave out, the rules and the exceptions.
+- `rename.ts`: applies them to a text or a path.
+- `translations.ts`: moves the keys of the translations.
+- `format.ts`: runs the formatter on the changed files.
+- `tree.ts`: reads and writes trees in git.
+- `prepare.ts`: all of it together, for one commit.
+- `record-release.ts`: keeps `upstream-renamed`.
+
+## How to test it
+
+```sh
+pnpm exec vp test run combraton/upstream
+```
