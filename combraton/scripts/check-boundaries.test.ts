@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { checkBoundaries, findBoundaryProblems } from "./check-boundaries.ts";
 import { temporaryRepository } from "./testkit.ts";
 
-const apps = ["t3", "@t3tools/web"];
+const apps = { t3: "apps/server", "@t3tools/web": "apps/web" };
 const problemsIn = (path: string, ...lines: ReadonlyArray<string>) =>
   findBoundaryProblems([{ path, text: lines.join("\n") }], apps);
 const from = (module: string) => `import { thing } from "${module}";`;
@@ -26,6 +26,8 @@ describe("findBoundaryProblems", () => {
     ["apps/web/src/combraton/a.ts", "@combraton/drawing"],
     ["apps/web/src/combraton/a.ts", "../../../../combraton/web/src/panel"],
     ["apps/web/src/combraton/a.ts", "~/combraton/other"],
+    ["apps/server/src/combraton/a.ts", "t3/src/combraton/own"],
+    ["apps/server/src/a.ts", "@t3tools/web/src/combraton/theirs"],
     ["apps/server/src/a.ts", "./combraton/bridge"],
     ["packages/contracts/src/a.ts", "@combraton/drawing"],
     ["apps/web/src/combraton/a.tsx", "../../../../combraton/brand/mark.svg?raw"],
@@ -75,6 +77,9 @@ describe("findBoundaryProblems", () => {
     ["apps/web/src/combraton/a.ts", "@combraton/memory", "may import only drawing, web, brand."],
     ["apps/server/src/combraton/a.ts", "../../../web/src/combraton/b", "may import only"],
     ["apps/web/src/combraton/a.ts", "../../../server/src/combraton", "may import only"],
+    ["apps/web/src/combraton/a.ts", "t3/src/combraton/b", "may import only"],
+    ["apps/server/src/combraton/a.ts", "@t3tools/web/src/combraton/b", "may import only"],
+    ["apps/server/src/combraton/a.ts", "@t3tools/web/combraton/b", "may import only"],
     ["apps/server/src/combraton/a.ts", "../../../../combraton/web/x", "may import only"],
     ["apps/web/src/anything.ts", "../../../combraton/brand/name", "T3's code may not import"],
     ["combraton/drawing/a.ts", "../brand/product", "may import none of our packages"],

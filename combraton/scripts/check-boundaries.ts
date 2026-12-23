@@ -37,22 +37,34 @@ const partOf = (path: string) =>
   /^combraton\/[^/]+/.exec(path)?.[0] ??
   Object.keys(allowedImports).find((part) => `${path}/`.startsWith(`${part}/`));
 
+/** The apps' package names, each with its folder, such as `t3` in `apps/server`. */
+type AppPackages = Readonly<Record<string, string>>;
+
 /** What an import points to: a package or glue folder of ours, and whether it lies in apps/. */
 interface Target {
   readonly part?: string | undefined;
   readonly inApps: boolean;
 }
 
-function targetOf(from: string, module: string, apps: ReadonlyArray<string>): Target {
+const pathTarget = (path: string): Target => ({
+  part: isOurs(`${path}/`) ? partOf(path) : undefined,
+  inApps: /^apps(\/|$)/.test(path),
+});
+
+function targetOf(from: string, module: string, apps: AppPackages): Target {
   const named = /^@combraton\/([^/]+)/.exec(module)?.[1];
   if (named) return { part: `combraton/${named}`, inApps: false };
   // "~/" is the web app's own short way to write apps/web/src.
-  const app = apps.some((name) => module === name || module.startsWith(`${name}/`));
-  if (app || module.startsWith("~/")) return { inApps: true };
+  if (module.startsWith("~/")) return { inApps: true };
+  const app = Object.entries(apps).find(([name]) => `${module}/`.startsWith(`${name}/`));
+  if (app) {
+    // "t3/combraton/x" and "t3/src/combraton/x" both mean the glue folder in the app's source.
+    const [name, folder] = app;
+    const inside = module.slice(name.length + 1).replace(/^src\//, "");
+    return pathTarget(`${folder}/src/${inside}`);
+  }
   if (!module.startsWith(".")) return { inApps: false };
-  const path = NodePath.posix.join(NodePath.posix.dirname(from), module);
-  const part = isOurs(`${path}/`) ? partOf(path) : undefined;
-  return { part, inApps: /^apps(\/|$)/.test(path) };
+  return pathTarget(NodePath.posix.join(NodePath.posix.dirname(from), module));
 }
 
 // The broken rule in words, or nothing when the import is allowed.
@@ -105,7 +117,7 @@ const moduleOf = (name: ts.StringLiteralLike) =>
 /** Names every import that breaks the direction of imports, with its file and line. */
 export function findBoundaryProblems(
   files: ReadonlyArray<{ readonly path: string; readonly text: string }>,
-  appPackages: ReadonlyArray<string>,
+  appPackages: AppPackages,
 ): string[] {
   return files.flatMap(({ path, text }) =>
     moduleNames(parse(path, text)).flatMap((name) => {
@@ -129,10 +141,12 @@ function filesNamingUs(root: string) {
 
 /** Runs the check on the repository at `root`. */
 export function checkBoundaries(root: string): string[] {
-  const appPackages = listFiles(root, "apps/*package.json").flatMap((path) => {
-    const name = /"name":\s*"([^"]+)"/.exec(readText(root, path))?.[1];
-    return name ? [name] : [];
-  });
+  const appPackages = Object.fromEntries(
+    listFiles(root, "apps/*package.json").flatMap((path) => {
+      const name = /"name":\s*"([^"]+)"/.exec(readText(root, path))?.[1];
+      return name ? [[name, NodePath.posix.dirname(path)] as const] : [];
+    }),
+  );
   const paths = new Set([...listFiles(root, "combraton"), ...filesNamingUs(root)].filter(isCode));
   const files = [...paths].sort().map((path) => ({ path, text: readText(root, path) }));
   return findBoundaryProblems(files, appPackages);
