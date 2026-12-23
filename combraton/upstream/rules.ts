@@ -87,14 +87,14 @@ export const EXCEPTIONS: ReadonlyArray<Exception> = [
   },
   {
     why: "The same code, where it names the folder or the app it belongs to.",
-    path: /^packages\/shared\/src\/t3DataFolder\.ts$|^apps\/server\/src\/combraton\/(?:dataFolder|refusalSentence|spawnWithoutT3AgentHomes|t3AgentHome)[\w.]*$/,
+    path: /^packages\/shared\/src\/t3DataFolder\.ts$|^apps\/server\/src\/combraton\/(?:dataFolder|refusalSentence|spawnWithoutT3AgentHomes|t3AgentHome|testHome)[\w.]*$/,
     words: /\.t3(?![\w-])|T3 Code/g,
   },
   {
     why: "Lines of ours in T3's files that name the folder we stay out of.",
     path: /^(?:apps\/server\/src|scripts)\/.*(?:AgentSessionScanner(?:\.test)?|ClaudeMaintenance\.test|UsageService\.test|GitVcsDriverCore|build-npm-launcher\.test|npm-launcher\/(?:t3|combraton))\.m?[jt]s$/,
     words:
-      /\.t3(?=", (?:"\.combraton|DATA_FOLDER_NAME)| fold|\/claude`)|(?<=theirs = .{1,40}"|COMBRATON_HOME: "~\/|isFalse\(.{1,40}")\.t3/g,
+      /\.t3(?=", (?:"\.combraton|"codex"|DATA_FOLDER_NAME)| fold|\/claude`)|(?<=theirs = .{1,40}"|COMBRATON_HOME: "~\/|isFalse\(.{1,40}")\.t3/g,
   },
   {
     why: "The terminal's `.wasm` file asks for this name, and the script does not change such files.",

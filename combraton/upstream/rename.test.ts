@@ -52,6 +52,9 @@ describe("renameText", () => {
 
     expect(renameText("LICENSE", "Copyright T3 Tools Inc")).toBe("Copyright T3 Tools Inc");
     expect(renameText("packages/shared/src/t3DataFolder.ts", guard)).toBe(guard);
+    expect(renameText("apps/server/src/combraton/testHome.ts", guard)).toBe(guard);
+    const home = 'environment: { CODEX_HOME: NodePath.join(home, ".t3", "codex") },';
+    expect(renameText("apps/server/src/usage/UsageService.test.ts", home)).toBe(home);
     expect(inCode('join(home, ".t3")')).toBe('join(home, ".combraton")');
   });
 
