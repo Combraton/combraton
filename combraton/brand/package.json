@@ -3,11 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "make-icons": "node make-icons.ts",
-    "test": "vp test run --config ../../vite.config.ts --dir ."
+    "make-icons": "node make-icons.ts"
   },
   "devDependencies": {
-    "sharp": "0.35.5",
-    "vite-plus": "catalog:"
+    "sharp": "0.35.5"
   }
 }
