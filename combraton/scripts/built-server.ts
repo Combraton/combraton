@@ -46,6 +46,34 @@ async function waitForPage(url: string): Promise<void> {
   NodeAssert.fail(`The server did not answer at ${url}.`);
 }
 
+/** Calls one method over the app's websocket and gives everything the server sent until the end. */
+export function callOverSocket(socketUrl: string, method: string): Promise<string> {
+  const socket = new WebSocket(socketUrl);
+  return new Promise((resolve, reject) => {
+    let received = "";
+    // Nothing here takes long. A call without an answer must fail the check, not hang it.
+    const limit = setTimeout(() => {
+      reject(new Error(`No answer to ${method} after 30 seconds.`));
+      socket.close();
+    }, 30_000);
+    socket.addEventListener("open", () => {
+      const request = { _tag: "Request", id: "1", tag: method, payload: {}, headers: [] };
+      socket.send(JSON.stringify(request));
+    });
+    socket.addEventListener("message", (event) => {
+      received += `${String(event.data)}\n`;
+      // A method that reports progress waits until each part is acknowledged.
+      if (received.includes('"_tag":"Exit"')) socket.close();
+      else socket.send(JSON.stringify({ _tag: "Ack", requestId: "1" }));
+    });
+    socket.addEventListener("close", () => {
+      clearTimeout(limit);
+      resolve(received);
+    });
+    socket.addEventListener("error", () => reject(new Error(`The socket for ${method} failed.`)));
+  });
+}
+
 /** Serves while `use` runs, then stops the server. `use` gets the server's address. */
 export async function whileServing(
   env: NodeJS.ProcessEnv,

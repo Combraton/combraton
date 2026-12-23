@@ -42,7 +42,7 @@ While a merge is open, `check-seams` compares with the newest release that eithe
 - `check-data-folder.ts`: in a made up home folder, points these at `.t3`: the data folder, the service launcher, the trace file, the ssh helper, the database script, the worktrees folder and a Codex agent's home. It fails unless each is refused, without a stack trace from the built app, and `.t3` stays byte for byte the same. It also starts the server with `CODEX_HOME` and `CLAUDE_CONFIG_DIR` inside `.t3` and stand-in agent programs in PATH, which must leave `.t3` as it was. Other ways a path can reach `.t3` have unit tests only. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
 - `data-folder-attempts.ts`: the list of commands `check-data-folder.ts` tries.
 - `check-no-connect.ts`: starts the built server in a made up home folder, with a fake tunnel program, and asks it to link to T3 Connect and to install that program. It fails unless both are refused. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
-- `built-server.ts`: starts the built app for `check-data-folder.ts` and `check-no-connect.ts`.
+- `built-server.ts`: starts and calls the built app for `check-data-folder.ts` and `check-no-connect.ts`. A call without an answer fails after 30 seconds.
 - `source.ts`: the TypeScript parser the checks read code with.
 - `testkit.ts`: temporary git repositories for the tests.
 - `repository.ts`: what the checks share: our folders, git, and how problems are printed.

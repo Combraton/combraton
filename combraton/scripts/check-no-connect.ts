@@ -7,7 +7,7 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
-import { run, whileServing } from "./built-server.ts";
+import { callOverSocket, run, whileServing } from "./built-server.ts";
 
 const REFUSED = /does not allow T3 Connect/;
 
@@ -19,31 +19,6 @@ async function post(url: string, path: string, token: string, body?: object) {
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   return { status: response.status, text: await response.text() };
-}
-
-/** Calls one method over the app's websocket and gives everything the server sent until the end. */
-async function callOverSocket(url: string, token: string, method: string): Promise<string> {
-  const { text } = await post(url, "/api/auth/websocket-ticket", token);
-  const query = new URLSearchParams({
-    orchestrationProtocol: "2",
-    wsTicket: String(JSON.parse(text).ticket),
-  });
-  const socket = new WebSocket(`${url.replace("http", "ws")}/ws?${query}`);
-  return await new Promise((resolve, reject) => {
-    let received = "";
-    socket.addEventListener("open", () => {
-      const request = { _tag: "Request", id: "1", tag: method, payload: {}, headers: [] };
-      socket.send(JSON.stringify(request));
-    });
-    socket.addEventListener("message", (event) => {
-      received += `${String(event.data)}\n`;
-      // A method that reports progress waits until each part is acknowledged.
-      if (received.includes('"_tag":"Exit"')) socket.close();
-      else socket.send(JSON.stringify({ _tag: "Ack", requestId: "1" }));
-    });
-    socket.addEventListener("close", () => resolve(received));
-    socket.addEventListener("error", () => reject(new Error(`The socket to ${url} failed.`)));
-  });
 }
 
 /** Asks a serving app for both, and gives a line for each that was not refused. */
@@ -65,7 +40,13 @@ async function askForConnect(env: NodeJS.ProcessEnv): Promise<string[]> {
     if (link.status !== 403 || !REFUSED.test(link.text)) {
       problems.push(`linking was not refused: ${link.status} ${link.text.slice(0, 300)}`);
     }
-    const install = await callOverSocket(url, token, "cloud.installRelayClient");
+    const { text } = await post(url, "/api/auth/websocket-ticket", token);
+    const query = new URLSearchParams({
+      orchestrationProtocol: "2",
+      wsTicket: String(JSON.parse(text).ticket),
+    });
+    const socket = `${url.replace("http", "ws")}/ws?${query}`;
+    const install = await callOverSocket(socket, "cloud.installRelayClient");
     if (!REFUSED.test(install)) {
       problems.push(`installing the tunnel program was not refused: ${install.slice(-300)}`);
     }
