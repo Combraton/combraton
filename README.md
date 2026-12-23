@@ -33,7 +33,7 @@ The same as single steps:
 
 ```sh
 pnpm install
-pnpm exec vp run --filter t3 build
+pnpm exec vp run --filter combraton build
 node apps/server/dist/bin.mjs
 ```
 

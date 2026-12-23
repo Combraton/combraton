@@ -44,7 +44,7 @@ Needs Node 26.14.0 and pnpm 12.26.0. Run these from the repository root.
 pnpm combraton                            # install, build when a file changed, start on your real data
 pnpm install
 pnpm dev --home-dir <new folder>          # development server, open the pairingUrl it prints
-pnpm exec vp run --filter t3 build        # build what we ship: the server with the web app in it
+pnpm exec vp run --filter combraton build        # build what we ship: the server with the web app in it
 node apps/server/dist/bin.mjs serve --base-dir <new folder> --port <free port>    # start the built app
 pnpm combraton:check                      # our checks, a few seconds
 pnpm run check:changed origin/upstream    # format, types, lint, unused code and tests for what we changed

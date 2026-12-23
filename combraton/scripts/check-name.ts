@@ -1,7 +1,7 @@
 // Fails when the built app still says T3 Code anywhere but in the credit line, names T3 Code's
 // data folder, builds a link into its desktop app, holds anything the rename would still change,
 // or has a language file that calls this app T3.
-// Run it after `pnpm exec vp run --filter t3 build`.
+// Run it after `pnpm exec vp run --filter combraton build`.
 // oxlint-disable effecttsgo/node-builtin-import -- A plain script that reads and imports files.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
@@ -32,7 +32,7 @@ function missedByRename(path: string, text: string): string[] {
 /** Every place in `files` that still has T3's name, in plain words. Empty means the build is clean. */
 export function findNameProblems(files: ReadonlyArray<BuiltFile>): string[] {
   if (files.length === 0) {
-    return ["There is nothing to check. Build first: pnpm exec vp run --filter t3 build"];
+    return ["There is nothing to check. Build first: pnpm exec vp run --filter combraton build"];
   }
   const problems = files.flatMap(({ path, text }) => {
     const rest = text.replaceAll(CREDIT, "");

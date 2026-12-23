@@ -80,7 +80,7 @@ pnpm combraton:check
 pnpm run check:changed upstream
 pnpm exec vp test run apps/server/src/combraton
 pnpm exec vp run --filter './combraton/*' test
-pnpm exec vp run --filter t3 build
+pnpm exec vp run --filter combraton build
 node combraton/scripts/check-name.ts
 node combraton/scripts/check-hosts.ts
 node combraton/scripts/check-data-folder.ts

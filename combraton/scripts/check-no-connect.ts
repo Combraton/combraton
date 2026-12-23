@@ -1,7 +1,7 @@
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch -- A plain script that drives the built server from outside, with no Effect runtime.
 // Starts the built server in a made up home folder and asks it for T3 Connect the way a client
 // does: to link, and to install the tunnel program. Fails unless both are refused. Run it after
-// `pnpm exec vp run --filter t3 build`.
+// `pnpm exec vp run --filter combraton build`.
 import * as NodeAssert from "node:assert/strict";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
@@ -9,7 +9,7 @@ import * as NodePath from "node:path";
 
 import { callOverSocket, run, whileServing } from "./built-server.ts";
 
-const REFUSED = /does not allow T3 Connect/;
+const REFUSED = /does not allow Connect/;
 
 /** Sends `body` to the server's `path` with the access token, and gives the answer. */
 async function post(url: string, path: string, token: string, body?: object) {
@@ -67,8 +67,8 @@ try {
     TMPDIR: NodeOS.tmpdir(),
     SHELL: "/bin/sh",
     PATH: [NodePath.dirname(process.execPath), "/usr/bin", "/bin"].join(NodePath.delimiter),
-    T3CODE_CLOUDFLARED_PATH: tunnelProgram,
-    T3CODE_TELEMETRY_ENABLED: "false",
+    COMBRATON_CLOUDFLARED_PATH: tunnelProgram,
+    COMBRATON_TELEMETRY_ENABLED: "false",
     DO_NOT_TRACK: "1",
   });
   for (const problem of problems) process.stderr.write(`${problem}\n`);

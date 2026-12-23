@@ -33,7 +33,7 @@ export interface Places {
  */
 export function attemptsOn({ theirs, ours, work, hardLink }: Places): Attempt[] {
   const database = NodePath.join(theirs, "userdata", "statev2.sqlite");
-  const trace = { T3CODE_TRACE_FILE: NodePath.join(theirs, "userdata", "trace.ndjson") };
+  const trace = { COMBRATON_TRACE_FILE: NodePath.join(theirs, "userdata", "trace.ndjson") };
   const launcher = "__service-launcher";
   return [
     {

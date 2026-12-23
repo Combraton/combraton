@@ -1,7 +1,7 @@
 // Fails when the built app holds an address of the T3 team: their hosts, their pages on other
 // sites, and the key that names their sign-in server. The one address that stays in every built file
 // is also read in our source, so that no new use of it goes unseen. Run it after
-// `pnpm exec vp run --filter t3 build`.
+// `pnpm exec vp run --filter combraton build`.
 // oxlint-disable effecttsgo/node-builtin-import -- A plain script that finds the repository it is in.
 import * as NodePath from "node:path";
 
@@ -41,7 +41,7 @@ const ALLOWED = new Map([
 /** Every T3 address in `files` that is not on the short list. Empty means the build is clean. */
 export function findHostProblems(files: ReadonlyArray<BuiltFile>): string[] {
   if (files.length === 0) {
-    return ["There is nothing to check. Build first: pnpm exec vp run --filter t3 build"];
+    return ["There is nothing to check. Build first: pnpm exec vp run --filter combraton build"];
   }
   return files.flatMap(({ path, text }) => {
     const found = Array.from(text.matchAll(T3_ADDRESS), ([address]) => address);

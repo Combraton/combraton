@@ -8,7 +8,7 @@ to use its own name and logo. This folder does that without editing the many T3 
 
 ## How to use it
 
-- `pnpm exec vp run --filter t3 build` puts the name on. There is nothing else to run.
+- `pnpm exec vp run --filter combraton build` puts the name on. There is nothing else to run.
 - After changing `mark.svg` or the icon colours, run `node combraton/brand/make-icons.ts` and
   commit the files it writes: in `icons/` for the desktop app, and in `apps/web/public/` and `apps/docs/public/`.
   The pictures `apps/desktop/resources/dmg/*.svg` hold a copy of the mark; change that by hand.
@@ -47,7 +47,7 @@ The plugin is added in `apps/web/vite.config.ts` and `apps/server/vite.config.ts
 
 ```sh
 pnpm exec vp test run combraton/brand combraton/scripts/check-name.test.ts
-pnpm exec vp run --filter t3 build
+pnpm exec vp run --filter combraton build
 node combraton/scripts/check-name.ts
 ```
 

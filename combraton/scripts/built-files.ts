@@ -9,7 +9,7 @@ export interface BuiltFile {
   readonly text: string;
 }
 
-/** Where `vp run --filter t3 build` puts the server and the web app. */
+/** Where `vp run --filter combraton build` puts the server and the web app. */
 export const BUILT_APP = NodePath.join(import.meta.dirname, "../../apps/server/dist");
 
 // Source maps hold T3's own source, `.zst` files are compressed fonts, and the rest hold no words.

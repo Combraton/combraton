@@ -3,7 +3,7 @@
 // points the ways in `data-folder-attempts.ts`, the worktrees folder and an agent's home at that
 // data, and fails unless each is refused and the data stays byte for byte the same. It also starts
 // the server with the agents' home variables in there, which must change nothing either. Run it
-// after `pnpm exec vp run --filter t3 build`.
+// after `pnpm exec vp run --filter combraton build`.
 import * as NodeAssert from "node:assert/strict";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";
@@ -196,7 +196,7 @@ try {
     PATH: [NodePath.dirname(process.execPath), "/usr/bin", "/bin"].join(NodePath.delimiter),
     // A person with T3 Code may have this set. We must not follow it.
     T3CODE_HOME: NodePath.join(home, ".t3"),
-    T3CODE_TELEMETRY_ENABLED: "false",
+    COMBRATON_TELEMETRY_ENABLED: "false",
     DO_NOT_TRACK: "1",
   };
   const problems = await tryEverything(home, env);
