@@ -23,8 +23,9 @@ For each conflict, find the file's row in [SEAMS.md](../../../combraton/docs/SEA
 how to do our change again. A file that we removed and T3 changed stays removed (`git rm`). For
 `pnpm-lock.yaml`, take T3's and then run `pnpm install`.
 
-Then commit the merge with `git commit`. The hook runs our checks there and compares with the new release, so
-a complaint is real.
+If there was a conflict, commit the merge with `git commit`. If there was none, git has already committed it
+without our hook: run `pnpm combraton:check` now. Either way the checks compare with the new release, so a
+complaint is real.
 
 Right after the merge is committed, give it a name. The commands below use it, also after later commits.
 
