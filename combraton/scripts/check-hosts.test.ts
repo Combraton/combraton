@@ -91,7 +91,7 @@ describe("findNewHostedAppUses", () => {
     write("apps/web/src/share.ts", use);
     write("packages/shared/src/invite.ts", 'export const invite = "https://app.t3.codes/invite";');
     write("packages/shared/src/about.ts", "// app.t3.codes is theirs");
-    write("apps/mobile/src/App.tsx", use);
+    write("apps/desktop/src/App.tsx", use);
 
     assert.deepStrictEqual(
       findNewHostedAppUses(root).map((problem) => problem.split(":")[0]),
