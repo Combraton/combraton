@@ -59,7 +59,15 @@ pnpm exec vp run --filter t3 build
 "$run/clean" node apps/server/dist/bin.mjs serve \
   --base-dir "$run/data" --port 4791 > "$run/server.log" 2>&1 &
 echo $! > "$run/server.pid"
+for second in $(seq 90); do
+  grep -qs showcase "$run/data/caches/devReplay.json" && break
+  sleep 1
+done
 ```
+
+The loop waits until the server knows what the test agent offers. A chat started before that fails with
+`Model showcase is not advertised by provider devReplay`. If you see that, read `$run/server.log`, wait ten
+seconds and run the command again.
 
 Use another port if 4791 is taken. `lsof -nP -iTCP:4791 -sTCP:LISTEN` prints nothing when it is free.
 
