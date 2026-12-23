@@ -7,10 +7,11 @@ import {
 import { clerkFrontendApiUrlFromPublishableKey } from "@t3tools/shared/relayAuth";
 
 import { isHostedStaticApp } from "../hostedPairing";
-import { hasCloudPublicConfig, resolveCloudPublicConfig, trimNonEmpty } from "./publicConfig";
+import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./publicConfig";
 
+/** None: T3 Connect is off, so a client id the build was given is not read. */
 function resolveConnectCliOAuthClientId(): string | null {
-  return trimNonEmpty(import.meta.env.VITE_CLERK_CLI_OAUTH_CLIENT_ID as string | undefined);
+  return null;
 }
 
 function hasConnectCliAuthConfig(): boolean {
