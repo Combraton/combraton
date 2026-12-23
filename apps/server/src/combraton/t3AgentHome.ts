@@ -41,8 +41,8 @@ export const t3AgentHomeRefusal = Effect.fn("combraton.t3AgentHomeRefusal")(func
 });
 
 /**
- * `environment` without an agent home variable that leads into T3 Code's folder. For commands
- * that run without an instance's home, such as an install or an update of an agent.
+ * `environment` without an agent home variable that leads into T3 Code's folder. For what runs
+ * without an instance's home: every program the server starts, and reading a settings file.
  */
 export const withoutT3AgentHomes = Effect.fn("combraton.withoutT3AgentHomes")(function* (
   environment: NodeJS.ProcessEnv,

@@ -26,7 +26,6 @@ import { HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import * as NodeUtil from "node:util";
 
-import { withoutT3AgentHomes } from "../combraton/t3AgentHome.ts";
 import * as ModelManifest from "./ModelManifest.ts";
 import * as ProviderInstallationGate from "./ProviderInstallationGate.ts";
 import * as ProviderRegistry from "./ProviderRegistry.ts";
@@ -126,10 +125,10 @@ const runProviderMaintenanceCommandWithSpawner = Effect.fn("ProviderMaintenanceR
       function* () {
         // Native updaters pass no env or a single variable, so the server's AppImage runtime is
         // removed here rather than trusted to the caller.
-        const environment = yield* withoutT3AgentHomes({
+        const environment = {
           ...stripAppImageRuntimeEnv(yield* HostProcess.Environment),
           ...input.env,
-        });
+        };
         if (input.homebrew && environment.HOMEBREW_CURLRC === undefined) {
           // Let curl fail a stalled fetch while Homebrew still owns the install and its locks.
           environment.HOMEBREW_CURLRC = yield* Effect.gen(function* () {

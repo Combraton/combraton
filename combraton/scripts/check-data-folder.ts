@@ -1,8 +1,9 @@
-// oxlint-disable effecttsgo/node-builtin-import -- A plain script that drives the built server from outside, with no Effect runtime.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- A plain script that drives the built server from outside, with no Effect runtime.
 // Starts the built server in a made up home folder that already holds T3 Code's data, uses it,
 // points the ways in `data-folder-attempts.ts`, the worktrees folder and an agent's home at that
-// data, and fails unless each is refused and the data stays byte for byte the same. Run it after
-// `pnpm exec vp run --filter t3 build`.
+// data, and fails unless each is refused and the data stays byte for byte the same. It also starts
+// the server with the agents' home variables in there, which must change nothing either. Run it
+// after `pnpm exec vp run --filter t3 build`.
 import * as NodeAssert from "node:assert/strict";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";
@@ -91,6 +92,40 @@ async function askForAgent(places: Places, env: NodeJS.ProcessEnv) {
   return { output: answer.output, kept };
 }
 
+/**
+ * Starts the server with the agents' home variables in T3 Code's folder, and stand-in agents first
+ * in PATH that write into the folder their variable names. Gives the commands the stand-ins got.
+ */
+async function serveBesideStandIns(home: string, theirs: string, env: NodeJS.ProcessEnv) {
+  const bin = NodePath.join(home, "stand-ins");
+  const ran = NodePath.join(bin, "ran.txt");
+  await NodeFSP.mkdir(bin);
+  await NodeFSP.writeFile(ran, "");
+  for (const [name, variable] of Object.entries({
+    codex: "CODEX_HOME",
+    claude: "CLAUDE_CONFIG_DIR",
+  })) {
+    const script = [
+      "#!/bin/sh",
+      `echo "${name} $*" >> "${ran}"`,
+      `if [ -n "$${variable}" ]; then mkdir -p "$${variable}" && : > "$${variable}/by-${name}"; fi`,
+      'echo "codex-cli 999.0.0"',
+    ];
+    await NodeFSP.writeFile(NodePath.join(bin, name), `${script.join("\n")}\n`, { mode: 0o755 });
+  }
+  const settings = {
+    ...env,
+    PATH: [bin, env.PATH].join(NodePath.delimiter),
+    CODEX_HOME: NodePath.join(theirs, "codex"),
+    CLAUDE_CONFIG_DIR: NodePath.join(theirs, "claude"),
+  };
+  await whileServing(settings, async () => {
+    // The server looks for local agents beside its start, so this gives them time to run.
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
+  });
+  return NodeFSP.readFile(ran, "utf8");
+}
+
 /** Tries everything on T3 Code's folder and gives a line for each way that was not stopped. */
 async function tryEverything(home: string, env: NodeJS.ProcessEnv): Promise<string[]> {
   const places = await makePlaces(home, env);
@@ -99,8 +134,7 @@ async function tryEverything(home: string, env: NodeJS.ProcessEnv): Promise<stri
   const before = await readTree(places.theirs);
   const problems: string[] = [];
 
-  const judge = async (name: string, output: string, refusal: RegExp) => {
-    if (!refusal.test(output)) problems.push(`${name} was not refused: ${output.slice(-300)}`);
+  const unchanged = async (name: string) => {
     if (NodeUtil.isDeepStrictEqual(await readTree(places.theirs), before)) return;
     problems.push(`${name} changed T3 Code's folder.`);
     // Put it back in place, so the hard link stays one and the next way is judged on its own.
@@ -108,6 +142,10 @@ async function tryEverything(home: string, env: NodeJS.ProcessEnv): Promise<stri
     for (const added of Object.keys(await readTree(places.theirs)).filter((n) => !(n in before))) {
       await NodeFSP.rm(NodePath.join(places.theirs, added), { recursive: true, force: true });
     }
+  };
+  const judge = async (name: string, output: string, refusal: RegExp) => {
+    if (!refusal.test(output)) problems.push(`${name} was not refused: ${output.slice(-300)}`);
+    await unchanged(name);
   };
   for (const { name, args, settings, script } of attemptsOn(places)) {
     const { output } = await run(args, { ...env, ...settings }, script);
@@ -124,6 +162,9 @@ async function tryEverything(home: string, env: NodeJS.ProcessEnv): Promise<stri
   const notStarted = /The operation could not be completed/;
   await judge("an agent's home in settings.json", agent.output, notStarted);
   if (!agent.kept) problems.push("The agent's saved homes were changed.");
+  const ran = await serveBesideStandIns(home, places.theirs, env);
+  if (!ran.includes("codex --version")) problems.push("The stand-in for codex did not run.");
+  await unchanged("starting the server with agent homes in T3 Code's folder");
   return problems;
 }
 
