@@ -73,8 +73,9 @@ is what keeps updates from T3 possible.
 
 ## Where a new kind of step goes
 
-A drawing has four kinds of step: an agent, a check (a command), a question to the person, and a review by
-a second agent. **None of them is built yet.** When they are, a fifth kind touches these places:
+A drawing will have four kinds of step: an agent, a check (a command), a question to the person, and a
+review by a second agent. **None of them is built yet,** and there is no code for steps. When there is, a new
+kind of step touches these places:
 
 1. `combraton/drawing/`: the written format and the checker's rules for it.
 2. `combraton/runner/`: how it runs and how it ends.
