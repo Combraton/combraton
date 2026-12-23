@@ -34,6 +34,18 @@ describe("findNameProblems", () => {
     assert.deepEqual(others, []);
   });
 
+  it("fails on a link that hands the ChatGPT sign-in to their desktop app", () => {
+    // What the builder leaves of `${development ? "t3code-dev" : "t3code"}://auth/codex`.
+    const card = {
+      path: "client/card.js",
+      text: "new URL(`${e?`t3code-dev`:`t3code`}://auth/codex`)",
+    };
+    const [problem, ...others] = findNameProblems([about, card]);
+    assert.include(problem, "client/card.js");
+    assert.include(problem, "://auth/codex");
+    assert.deepEqual(others, []);
+  });
+
   it("fails on anything the rename would still change", () => {
     const page = { path: "server.mjs", text: 'run("Then\\nt3 pair")' };
     const [problem, ...others] = findNameProblems([about, page]);

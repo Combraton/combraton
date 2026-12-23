@@ -1,12 +1,12 @@
 // Fails when the built app still says T3 Code anywhere but in the credit line, names T3 Code's
-// data folder, or holds anything the rename would still change. Run it after
-// `pnpm exec vp run --filter t3 build`.
+// data folder, builds a link into its desktop app, or holds anything the rename would still change.
+// Run it after `pnpm exec vp run --filter t3 build`.
 import { CREDIT } from "../brand/credit.ts";
 import { renameProduct } from "../brand/name.ts";
 import { BUILT_APP, type BuiltFile, readBuiltFiles } from "./built-files.ts";
 
-// The name, and T3 Code's data folder as a person writes it.
-const OLD_NAME = /T3[ -]Code|~[/\\]+\.t3\b/g;
+// The name, T3 Code's data folder as a person writes it, and the link that opens its desktop app.
+const OLD_NAME = /T3[ -]Code|~[/\\]+\.t3\b|:\/\/auth\/codex\b/g;
 const WORDS_AROUND = 30;
 
 /** The first place in every line of `text` where the rename would still change something. */
