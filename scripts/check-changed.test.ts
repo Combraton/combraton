@@ -412,6 +412,25 @@ it("--compact omits passing step output, shows failing diagnostics, preserves ex
   expect(cached.stdout).toContain("  cache: hit");
 });
 
+const NODE_TEST_RUN = "exec node --test .github/scripts/ci-changes.test.cjs";
+
+it.each([
+  ["1/2", [NODE_TEST_RUN]],
+  ["2/2", []],
+])("--shard %s runs its part of the test files, and other test steps once", (shard, others) => {
+  using project = launcherFixture();
+  project.write("packages/example/value.test.ts", "export {};\n");
+  project.write(".github/scripts/ci-changes.test.cjs", "");
+
+  const result = project.run("", ["--only", "tests", "--shard", shard]);
+  expect(result.status, result.stdout + result.stderr).toBe(0);
+  const calls = project.calls().map(({ args }) => args.join(" "));
+  expect(calls.toSorted()).toEqual([
+    ...others,
+    `test run --passWithNoTests --shard=${shard} packages/example/value.test.ts`,
+  ]);
+});
+
 it("--format formats changed files before running checks and caches the post-format state", () => {
   using project = launcherFixture();
   project.write(project.source, "export const value = 2;\n");

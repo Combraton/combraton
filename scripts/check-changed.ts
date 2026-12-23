@@ -12,6 +12,7 @@
 //   vp run check:changed --compact        only print failing/timed-out step output plus summary
 //   vp run check:changed --format         format changed files before running checks (opt-in)
 //   vp run check:changed --only tests     run one group of steps: lint, tests or other
+//   vp run check:changed --shard 1/3      run one part of the tests
 //   vp run check:changed --concurrency 1  run the steps one at a time
 //
 // Uncommitted and untracked files count. Affected packages come from
@@ -354,6 +355,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   readonly compact: boolean;
   readonly format: boolean;
   readonly only: Option.Option<(typeof STEP_GROUPS)[number]>;
+  readonly shard: Option.Option<string>;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -452,6 +454,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     keyHash.update(`${process.version}\0${base}\0${ci}\0`);
     // A pass of one group says nothing about the others.
     keyHash.update(`${Option.getOrElse(input.only, () => "all")}\0`);
+    keyHash.update(`${Option.getOrElse(input.shard, () => "whole")}\0`);
     for (const category of Object.keys(INPUT_CATEGORY_LABELS) as ReadonlyArray<InputCategory>) {
       keyHash.update(`${category}:${categories[category]}\0`);
     }
@@ -662,6 +665,12 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
           ...code.filter((file) => !affectedDirs.some((dir) => file.startsWith(`${dir}/`))),
         ];
   const compilerFiles = compilerApps.reduce((count, app) => count + app.names.length, 0);
+  // With --shard, Vitest shares out the test files, and the other test steps run in part 1 only.
+  const shardArgs = Option.toArray(input.shard).map((shard) => `--shard=${shard}`);
+  const firstPart = Option.match(input.shard, {
+    onNone: () => true,
+    onSome: (shard) => shard.startsWith("1/"),
+  });
 
   const steps: Array<Step<never>> = [
     ...(runPatchCheck ? [{ name: "unused patches", run: checkPatches }] : []),
@@ -704,13 +713,14 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
               "test",
               "run",
               "--passWithNoTests",
+              ...shardArgs,
               ...vitestTests,
             ]),
             serial: true,
           },
         ]
       : []),
-    ...(nodeTests.length > 0
+    ...(firstPart && nodeTests.length > 0
       ? [
           command(`node --test (${nodeTests.length} files)`, [
             "exec",
@@ -720,7 +730,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
           ]),
         ]
       : []),
-    ...(compilerApps.length > 0
+    ...(firstPart && compilerApps.length > 0
       ? [
           {
             ...command(`react compiler (${compilerFiles} files)`, [
@@ -824,6 +834,10 @@ export const checkChangedCommand = Command.make(
     ),
     only: Flag.Literals("only", STEP_GROUPS).pipe(
       Flag.withDescription("Run one group of steps. CI runs each group in its own job."),
+      Flag.optional,
+    ),
+    shard: Flag.String("shard").pipe(
+      Flag.withDescription("Run one part of the tests, such as 1/3. CI runs the parts at once."),
       Flag.optional,
     ),
   },
