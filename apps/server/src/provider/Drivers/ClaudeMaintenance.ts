@@ -16,6 +16,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import { withoutT3AgentHomes } from "../../combraton/t3AgentHome.ts";
 import { resolveClaudeHomePath } from "./ClaudeHome.ts";
 
 const NATIVE_RELEASES = "https://downloads.claude.ai/claude-code-releases";
@@ -58,7 +59,10 @@ const readUpdateChannel = Effect.fn("ClaudeMaintenance.readUpdateChannel")(funct
   const dropInDirectory = path.join(managedDirectory, "managed-settings.d");
   const dropIns = yield* fs.readDirectory(dropInDirectory).pipe(Effect.orElseSucceed(() => []));
   // The updater inherits the server's config directory, not the instance's homePath.
-  const configDirectory = yield* resolveClaudeHomePath({ homePath: "" }, environment);
+  const configDirectory = yield* resolveClaudeHomePath(
+    { homePath: "" },
+    yield* withoutT3AgentHomes(environment),
+  );
   const settingsPaths = [
     path.join(configDirectory, "settings.json"),
     path.join(managedDirectory, "managed-settings.json"),

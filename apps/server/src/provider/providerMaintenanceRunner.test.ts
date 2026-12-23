@@ -343,6 +343,37 @@ describe("providerMaintenanceRunner", () => {
     );
   });
 
+  it.effect("gives an update command no agent home that leads into T3 Code's folder", () => {
+    let env: NodeJS.ProcessEnv = {};
+    return Effect.gen(function* () {
+      const { registry } = yield* makeRegistry(baseNativeCliProvider);
+      const updater = yield* makeTestRunner(registry);
+
+      yield* updater.updateProvider(NATIVE_CLI_DRIVER);
+      // Named and empty, so the spawner also drops what it takes over from the server.
+      assert.deepStrictEqual(
+        [Object.hasOwn(env, "CODEX_HOME"), env.CODEX_HOME, env.CLAUDE_CONFIG_DIR],
+        [true, undefined, "/home/someone/claude"],
+      );
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          layerNonWindowsPlatform,
+          layerLatestVersionHttpClient("1.0.0"),
+          Layer.succeed(HostProcess.HomeDirectory, "/home/someone"),
+          Layer.succeed(HostProcess.Environment, {
+            CODEX_HOME: "/home/someone/.t3/codex",
+            CLAUDE_CONFIG_DIR: "/home/someone/claude",
+          }),
+          layerMockSpawner((_command, _args, options) => {
+            env = options.env ?? {};
+            return { stdout: "updated" };
+          }),
+        ),
+      ),
+    );
+  });
+
   it.effect("auto-updates a day-old release when idle and retries a failure once", () => {
     const installed: string[] = [];
     return Effect.gen(function* () {

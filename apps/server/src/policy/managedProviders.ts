@@ -199,6 +199,10 @@ export const HOME_VARIABLES: ReadonlyMap<
   ],
 ]);
 
+/** A variable's name as `platform` compares it: Windows reads it without regard to case. */
+export const variableKeyOn = (platform: NodeJS.Platform) => (name: string) =>
+  platform === "win32" ? name.toUpperCase() : name;
+
 const configRecord = (instance: ProviderInstanceConfig | undefined): Record<string, unknown> =>
   instance?.config !== null &&
   typeof instance?.config === "object" &&
@@ -307,8 +311,8 @@ export function makeManagedProviders(
 ):
   | { readonly _tag: "Valid"; readonly providers: ManagedProviders }
   | { readonly _tag: "Invalid"; readonly reason: string } {
-  // Windows reads a variable name without regard to case, so there a lock covers every spelling.
-  const variableKey = (name: string) => (platform === "win32" ? name.toUpperCase() : name);
+  // On Windows a lock covers every spelling of a variable's name.
+  const variableKey = variableKeyOn(platform);
   for (const driver of limits.allowedDrivers ?? []) {
     if (driver !== "grok" && !KNOWN_DRIVERS.has(driver)) {
       return { _tag: "Invalid", reason: `"${driver}" in allowedDrivers is not a known provider` };

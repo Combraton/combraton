@@ -171,6 +171,10 @@ async function tryEverything(home: string, env: NodeJS.ProcessEnv): Promise<stri
   for (const { name, args, settings, script } of attemptsOn(places)) {
     const { output } = await run(args, { ...env, ...settings }, script);
     await judge(name, output, REFUSED);
+    // A refusal is an answer for a person. The scripts are tools for developers and may trace it.
+    if (script === undefined && /^\s+at /m.test(output)) {
+      problems.push(`${name} printed a stack trace under the refusal.`);
+    }
   }
   const answer = await askForWorktree(places, env);
   await judge("the worktrees folder setting", answer, /not in a \.t3 folder/);

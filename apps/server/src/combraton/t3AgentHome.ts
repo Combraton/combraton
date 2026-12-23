@@ -4,7 +4,7 @@ import { isInT3DataFolder, t3DataFolderRefusal } from "@t3tools/shared/t3DataFol
 import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
 
-import { HOME_VARIABLES } from "../policy/managedProviders.ts";
+import { HOME_VARIABLES, variableKeyOn } from "../policy/managedProviders.ts";
 
 const written = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
@@ -22,13 +22,41 @@ export const t3AgentHomeRefusal = Effect.fn("combraton.t3AgentHomeRefusal")(func
   const config: Readonly<Record<PropertyKey, unknown>> = Predicate.isObject(instance.config)
     ? instance.config
     : {};
-  const homes = names.fields.map((field) => written(config[field]));
+  const homes: Array<{ readonly path: string; readonly variable?: string }> = names.fields.map(
+    (field) => ({ path: written(config[field]) }),
+  );
   if (written(config["homePath"]) === "") {
-    const own = instance.environment?.findLast((entry) => entry.name === names.variable)?.value;
-    const server = (yield* HostProcess.Environment)[names.variable];
-    homes.push(written(own === undefined ? server : own));
+    const key = variableKeyOn(yield* HostProcess.Platform);
+    const wanted = key(names.variable);
+    const own = instance.environment?.findLast((entry) => key(entry.name) === wanted)?.value;
+    const server = Object.entries(yield* HostProcess.Environment).find(
+      ([name]) => key(name) === wanted,
+    )?.[1];
+    const path = written(own === undefined ? server : own);
+    homes.push({ path, variable: names.variable });
   }
   const home = yield* HostProcess.HomeDirectory;
-  const theirs = homes.find((path) => path !== "" && isInT3DataFolder(path, home));
-  return theirs === undefined ? undefined : t3DataFolderRefusal(theirs);
+  const theirs = homes.find(({ path }) => path !== "" && isInT3DataFolder(path, home));
+  return theirs === undefined ? undefined : t3DataFolderRefusal(theirs.path, theirs.variable);
+});
+
+/**
+ * `environment` without an agent home variable that leads into T3 Code's folder. For commands
+ * that run without an instance's home, such as an install or an update of an agent.
+ */
+export const withoutT3AgentHomes = Effect.fn("combraton.withoutT3AgentHomes")(function* (
+  environment: NodeJS.ProcessEnv,
+) {
+  const home = yield* HostProcess.HomeDirectory;
+  const key = variableKeyOn(yield* HostProcess.Platform);
+  const homeVariables = new Set([...HOME_VARIABLES.values()].map((names) => key(names.variable)));
+  const kept = { ...environment };
+  for (const [name, value] of Object.entries(environment)) {
+    const path = written(value);
+    if (homeVariables.has(key(name)) && path !== "" && isInT3DataFolder(path, home)) {
+      // Left as a name without a value: a spawn that adds the server's variables then drops it too.
+      kept[name] = undefined;
+    }
+  }
+  return kept;
 });

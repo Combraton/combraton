@@ -241,6 +241,25 @@ it.layer(NodeServices.layer)("ClaudeMaintenance", (it) => {
     }),
   );
 
+  it.effect("reads no update channel in T3 Code's folder", () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      const theirs = `${f.directory}/.t3/claude`;
+      yield* f.fs.makeDirectory(theirs, { recursive: true });
+      yield* f.fs.writeFileString(`${theirs}/settings.json`, '{"autoUpdatesChannel":"stable"}');
+      yield* f.fs.remove(f.settingsPath.replace(/[\\/]settings\.json$/, ""), { recursive: true });
+      yield* f.fs.symlink(theirs, f.settingsPath.replace(/[\\/]settings\.json$/, ""));
+      const resolve = yield* f.makeResolution.pipe(
+        Effect.provideService(HostProcess.HomeDirectory, f.directory),
+        Effect.provideService(
+          HttpClient.HttpClient,
+          HttpClient.make(() => Effect.die("nothing is looked up here")),
+        ),
+      );
+      expect((yield* resolve()).latestVersionCacheKey).toMatch(/\/latest$/);
+    }),
+  );
+
   it.effect("bounds stalled feed bodies and skips disabled update checks", () =>
     Effect.gen(function* () {
       const f = yield* fixture();

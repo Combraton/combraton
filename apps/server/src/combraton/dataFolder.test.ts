@@ -1,16 +1,22 @@
+import * as NodeModule from "node:module";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
+import { isInT3DataFolder } from "@t3tools/shared/t3DataFolder";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import { vi } from "vite-plus/test";
 
 import { resolveServerConfig } from "../cli/config.ts";
 import { resolveBaseDir } from "../os-jank.ts";
+
+// The object behind `node:fs`, where a spy can sit.
+const fileSystemOfNode = NodeModule.createRequire(import.meta.url)("node:fs");
 
 /** A made up home folder with a T3 Code folder in it, removed after the test. */
 const makeHome = Effect.gen(function* () {
@@ -48,6 +54,25 @@ const baseDirFor = (home: string, env: Record<string, string>) =>
   );
 
 it.layer(NodeServices.layer)("data folder", (it) => {
+  it.effect("looks up each part of a plainly written path only once", () =>
+    Effect.sync(() => {
+      const readLink = vi.spyOn(fileSystemOfNode, "readlinkSync");
+      const stat = vi.spyOn(fileSystemOfNode, "statSync");
+      NodeModule.syncBuiltinESMExports();
+      try {
+        isInT3DataFolder("/work/project", "/home/someone");
+        const asked = (calls: ReadonlyArray<ReadonlyArray<unknown>>) =>
+          calls.map(([path]) => String(path)).filter((path) => path.startsWith("/work"));
+        assert.deepEqual(asked(readLink.mock.calls), ["/work", "/work/project"]);
+        assert.deepEqual(asked(stat.mock.calls), ["/work/project"]);
+      } finally {
+        readLink.mockRestore();
+        stat.mockRestore();
+        NodeModule.syncBuiltinESMExports();
+      }
+    }),
+  );
+
   it.effect("is .combraton in the home folder", () =>
     Effect.gen(function* () {
       const path = yield* Path.Path;

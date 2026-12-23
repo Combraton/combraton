@@ -351,6 +351,29 @@ describe("provider installation routing", () => {
   );
 
   it.effect.each([
+    { kind: "claudeAgent", variable: "CLAUDE_CONFIG_DIR" },
+    { kind: "codex", variable: "CODEX_HOME" },
+  ])("installs $kind with no $variable that leads into T3 Code's folder", ({ kind, variable }) =>
+    Effect.gen(function* () {
+      const id = ProviderInstanceId.make(kind);
+      const harness = yield* makeHarness({
+        instance: instance(ProviderDriverKind.make(kind), id),
+        settings: {
+          providerInstances: {
+            [id]: {
+              driver: ProviderDriverKind.make(kind),
+              config: { homePath: "~/good-home" },
+              environment: [{ name: variable, value: "~/.t3/agent", sensitive: false }],
+            },
+          },
+        },
+      });
+      yield* harness.router.start({ instanceId: id });
+      assert.strictEqual(harness.vendorStarts[0]?.env[variable], undefined);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect.each([
     { operationId: "vendor-1", expected: "vendor-cancel:antigravity" },
     { operationId: "install-1", expected: "cancel" },
   ])("cancels Antigravity operation $operationId through $expected", ({ operationId, expected }) =>

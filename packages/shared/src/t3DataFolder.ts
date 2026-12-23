@@ -45,13 +45,13 @@ function followLinks(file: string): string {
   return current;
 }
 
-const sameFile = (one: string, other: string): boolean => {
+/** Which file on which disk `path` is, so a hard link matches. Nothing when there is none. */
+const fileIdentity = (path: string): string | undefined => {
   try {
-    const first = NodeFS.statSync(one, { bigint: true });
-    const second = NodeFS.statSync(other, { bigint: true });
-    return first.dev === second.dev && first.ino === second.ino;
+    const { dev, ino } = NodeFS.statSync(path, { bigint: true });
+    return `${dev}:${ino}`;
   } catch {
-    return false;
+    return undefined;
   }
 };
 
@@ -63,19 +63,28 @@ export function isInT3DataFolder(written: string, home: string): boolean {
     ? expanded
     : `${process.cwd()}${NodePath.sep}${expanded}`;
   const resolved = NodePath.resolve(expanded);
-  const places = [resolved, followLinks(resolved), followLinks(asWritten)];
+  // Each different path is followed and looked at once: following reads every part of it.
+  const places = [...new Set([resolved, ...[...new Set([resolved, asWritten])].map(followLinks)])];
   const theirs = NodePath.join(home, T3_DATA_FOLDER_NAME);
   // Lower case: the usual macOS and Windows disks treat `.T3` as the same folder.
   const forbidden = [theirs, followLinks(theirs)].map((folder) =>
     `${folder}${NodePath.sep}`.toLowerCase(),
   );
-  return places.some(
-    (place) =>
-      forbidden.some((folder) => `${place}${NodePath.sep}`.toLowerCase().startsWith(folder)) ||
-      DATABASES.some((database) => sameFile(place, NodePath.join(theirs, database))),
-  );
+  return places.some((place) => {
+    if (forbidden.some((folder) => `${place}${NodePath.sep}`.toLowerCase().startsWith(folder))) {
+      return true;
+    }
+    const file = fileIdentity(place);
+    return (
+      file !== undefined &&
+      DATABASES.some((database) => fileIdentity(NodePath.join(theirs, database)) === file)
+    );
+  });
 }
 
-/** What we say when we refuse a path, in the same words everywhere. */
-export const t3DataFolderRefusal = (path: string): string =>
-  `${path} is inside the .t3 folder of another app, so Combraton leaves it alone. Choose another place.`;
+/**
+ * What we say when we refuse a path, in the same words everywhere. `variable` names the
+ * environment variable the path came from, for a person who never typed it.
+ */
+export const t3DataFolderRefusal = (path: string, variable?: string): string =>
+  `${variable === undefined ? path : `${variable} points to ${path}, which`} is inside the .t3 folder of another app, so Combraton leaves it alone. Choose another place.`;

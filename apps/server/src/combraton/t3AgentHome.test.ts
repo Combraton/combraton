@@ -15,6 +15,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { makeProviderInstanceRegistry } from "../provider/ProviderInstanceRegistry.ts";
+import { withoutT3AgentHomes } from "./t3AgentHome.ts";
 import { makeHome } from "./testHome.ts";
 
 const instanceId = ProviderInstanceId.make("work");
@@ -29,6 +30,7 @@ interface Instance {
   readonly config?: Record<string, string>;
   readonly own?: Record<string, string>;
   readonly server?: Record<string, string>;
+  readonly platform?: NodeJS.Platform;
 }
 
 /** Builds one instance as the server would, and tells whether its driver ran or why not. */
@@ -61,6 +63,7 @@ const build = (instance: Instance) =>
       Effect.provide(noSecrets),
       Effect.provideService(HostProcess.HomeDirectory, home),
       Effect.provideService(HostProcess.Environment, instance.server ?? {}),
+      Effect.provideService(HostProcess.Platform, instance.platform ?? "linux"),
     );
     const [unavailable] = yield* registry.listUnavailable;
     return { created, reason: unavailable?.unavailableReason };
@@ -72,17 +75,38 @@ it.layer(NodeServices.layer)("an agent whose home is in T3 Code's folder", (it) 
     ["in its home setting", { config: { homePath: theirs } }],
     ["in its shadow home setting", { config: { shadowHomePath: theirs } }],
     ["behind a space", { config: { homePath: `  ${theirs}` } }],
-    ["in its own variable", { own: { CODEX_HOME: theirs } }],
-    ["in the server's variable", { server: { CODEX_HOME: theirs } }],
-    [
-      "in the server's variable for Claude",
-      { driver: "claudeAgent", server: { CLAUDE_CONFIG_DIR: theirs } },
-    ],
   ])("is not started when the home is %s, and says why", ([, instance]) =>
     Effect.gen(function* () {
       assert.deepEqual(yield* build(instance), {
         created: false,
         reason: t3DataFolderRefusal(theirs),
+      });
+    }),
+  );
+
+  it.effect.each<[string, string, Instance]>([
+    ["its own", "CODEX_HOME", { own: { CODEX_HOME: theirs } }],
+    ["the server's", "CODEX_HOME", { server: { CODEX_HOME: theirs } }],
+    [
+      "the server's, for Claude,",
+      "CLAUDE_CONFIG_DIR",
+      { driver: "claudeAgent", server: { CLAUDE_CONFIG_DIR: theirs } },
+    ],
+    [
+      "its own, in other capitals on Windows,",
+      "CODEX_HOME",
+      { own: { codex_home: theirs }, platform: "win32" },
+    ],
+    [
+      "the server's, in other capitals on Windows,",
+      "CODEX_HOME",
+      { server: { Codex_Home: theirs }, platform: "win32" },
+    ],
+  ])("is not started when %s %s points there, and names it", ([, variable, instance]) =>
+    Effect.gen(function* () {
+      assert.deepEqual(yield* build(instance), {
+        created: false,
+        reason: `${variable} points to ${theirs}, which is inside the .t3 folder of another app, so Combraton leaves it alone. Choose another place.`,
       });
     }),
   );
@@ -97,9 +121,20 @@ it.layer(NodeServices.layer)("an agent whose home is in T3 Code's folder", (it) 
       "has its own variable beside a server variable that points there",
       { own: { CODEX_HOME: "~/codex-work" }, server: { CODEX_HOME: theirs } },
     ],
+    ["has a variable in other capitals where capitals count", { own: { codex_home: theirs } }],
   ])("is started as usual when it %s", ([, instance]) =>
     Effect.gen(function* () {
       assert.deepEqual(yield* build(instance), { created: true, reason: undefined });
+    }),
+  );
+
+  it.effect("takes only agent home variables that lead there out of a command's environment", () =>
+    Effect.gen(function* () {
+      const environment = { codex_home: theirs, CLAUDE_CONFIG_DIR: "~/claude", PATH: theirs };
+      const kept = yield* withoutT3AgentHomes(environment).pipe(
+        Effect.provideService(HostProcess.Platform, "win32"),
+      );
+      assert.deepStrictEqual(kept, { ...environment, codex_home: undefined });
     }),
   );
 });
