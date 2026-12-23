@@ -20,7 +20,8 @@ node combraton/scripts/check-no-connect.ts       # after a build: the server ref
 combraton/scripts/import-upstream.sh v0.1.17     # put a T3 release on the upstream branch
 ```
 
-The checks compare with the `upstream` branch, or with `origin/upstream` when that one is newer. In a fresh clone run `git fetch origin upstream` first.
+The checks compare with the `upstream-renamed` branch, T3's releases with our name, or with
+`origin/upstream-renamed` when that one is newer.
 While a merge is open, `check-seams` compares with the newest release that either side holds.
 
 ## Rules

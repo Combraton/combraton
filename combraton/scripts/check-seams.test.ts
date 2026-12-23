@@ -108,7 +108,7 @@ describe("the rows of SEAMS.md", () => {
   });
 });
 
-/** T3's release on `upstream`, our commit on top of it, and a newer release we have not merged. */
+/** T3's release on `upstream-renamed`, our commit on top of it, and a newer release we have not merged. */
 function repository(name: string) {
   const { root, git, write } = temporaryRepository(name);
   const commitAll = (message: string) => {
@@ -119,7 +119,7 @@ function repository(name: string) {
   write("combraton/docs/SEAMS.md", table());
   commitAll("release");
   git("switch", "--quiet", "--create", "work");
-  git("switch", "--quiet", "upstream");
+  git("switch", "--quiet", "upstream-renamed");
   for (const path of ["committed.ts", "edited.ts", "newer-release.ts"]) write(path, "newer t3\n");
   commitAll("newer release");
   git("switch", "--quiet", "work");
@@ -145,18 +145,18 @@ describe("checkSeams on a repository", () => {
 
   it("uses origin/upstream when there is no local upstream branch", () => {
     const { root, git } = repository("remote-only");
-    git("update-ref", "refs/remotes/origin/upstream", "upstream");
-    git("branch", "--quiet", "-D", "upstream");
+    git("update-ref", "refs/remotes/origin/upstream-renamed", "upstream-renamed");
+    git("branch", "--quiet", "-D", "upstream-renamed");
 
     expect(files(checkSeams(root))).toEqual(["committed.ts"]);
   });
 
   it("compares with the newer release when the local upstream branch is behind", () => {
     const { root, git, write, commitAll } = repository("stale-local");
-    git("update-ref", "refs/remotes/origin/upstream", "upstream");
-    git("branch", "--quiet", "--force", "upstream", "upstream~1");
+    git("update-ref", "refs/remotes/origin/upstream-renamed", "upstream-renamed");
+    git("branch", "--quiet", "--force", "upstream-renamed", "upstream-renamed~1");
     // The newer release is merged, and the merge loses it in one file.
-    expect(() => git("merge", "--quiet", "origin/upstream")).toThrow();
+    expect(() => git("merge", "--quiet", "origin/upstream-renamed")).toThrow();
     write("committed.ts", "ours\n");
     write("edited.ts", "t3\n");
     commitAll("take the newer release");
@@ -166,20 +166,20 @@ describe("checkSeams on a repository", () => {
 
   it("says what to do when the two upstream branches have split and both were merged", () => {
     const { root, git, write, commitAll } = repository("split");
-    git("switch", "--quiet", "--create", "published", "upstream~1");
+    git("switch", "--quiet", "--create", "published", "upstream-renamed~1");
     write("published.ts", "another release\n");
     commitAll("another release");
-    git("update-ref", "refs/remotes/origin/upstream", "published");
+    git("update-ref", "refs/remotes/origin/upstream-renamed", "published");
     git("switch", "--quiet", "work");
     git("merge", "--quiet", "--no-edit", "published");
-    expect(() => git("merge", "--quiet", "upstream")).toThrow();
+    expect(() => git("merge", "--quiet", "upstream-renamed")).toThrow();
     write("committed.ts", "ours\n");
     commitAll("take both");
 
-    expect(() => checkSeams(root)).toThrow("upstream and origin/upstream have split");
+    expect(() => checkSeams(root)).toThrow("upstream-renamed and origin/upstream-renamed have split");
   });
 
-  it("says what to do when the checkout shares no history with upstream", () => {
+  it("says what to do when the checkout shares no history with upstream-renamed", () => {
     const { root, git } = repository("no-history");
     git("switch", "--quiet", "--orphan", "elsewhere");
     git("commit", "--quiet", "--allow-empty", "-m", "unrelated");
@@ -189,9 +189,9 @@ describe("checkSeams on a repository", () => {
 
   it("says what to do when neither upstream branch exists", () => {
     const { root, git } = repository("no-upstream");
-    git("branch", "--quiet", "-D", "upstream");
+    git("branch", "--quiet", "-D", "upstream-renamed");
 
-    expect(() => checkSeams(root)).toThrow("git fetch origin upstream");
+    expect(() => checkSeams(root)).toThrow("git fetch origin upstream-renamed");
   });
 });
 
@@ -205,7 +205,7 @@ describe("checkSeams while a merge is open", () => {
 
   it("compares with the newer release that is being merged", () => {
     const { root, git } = repository("open-merge");
-    mergeKeepingOurs(git, "upstream");
+    mergeKeepingOurs(git, "upstream-renamed");
 
     expect(files(checkSeams(root))).toEqual(["committed.ts"]);
   });
@@ -213,7 +213,7 @@ describe("checkSeams while a merge is open", () => {
   it("does the same when a branch of ours brings the newer release", () => {
     const { root, git } = repository("open-merge-of-ours");
     git("switch", "--quiet", "--create", "newer-main", "work~1");
-    git("merge", "--quiet", "--no-ff", "upstream");
+    git("merge", "--quiet", "--no-ff", "upstream-renamed");
     git("switch", "--quiet", "work");
     mergeKeepingOurs(git, "newer-main");
 
@@ -237,7 +237,7 @@ describe("checkSeams while a merge is open", () => {
     write("deleted.ts", "theirs\n");
     commitAll("theirs");
     git("switch", "--quiet", "work");
-    expect(() => git("merge", "--quiet", "upstream")).toThrow();
+    expect(() => git("merge", "--quiet", "upstream-renamed")).toThrow();
     write("committed.ts", "ours\n");
     commitAll("take the newer release");
     git("merge", "--quiet", "--no-commit", "older");
@@ -248,9 +248,9 @@ describe("checkSeams while a merge is open", () => {
   it("finds the open merge of a linked worktree", () => {
     const { root, git } = repository("open-merge-worktree");
     const worktree = `${root}-linked`;
-    git("switch", "--quiet", "upstream");
+    git("switch", "--quiet", "upstream-renamed");
     git("worktree", "add", "--quiet", worktree, "work");
-    mergeKeepingOurs((...args) => git("-C", worktree, ...args), "upstream");
+    mergeKeepingOurs((...args) => git("-C", worktree, ...args), "upstream-renamed");
 
     expect(files(checkSeams(worktree))).toEqual(["committed.ts"]);
   });

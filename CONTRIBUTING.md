@@ -30,7 +30,7 @@ It is for people as much as for coding agents.
 
 ```sh
 pnpm combraton:check
-pnpm run check:changed origin/upstream
+pnpm run check:changed origin/upstream-renamed
 ```
 
 Some tests of the web app run in a browser. Install it once:

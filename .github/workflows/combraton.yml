@@ -1,5 +1,6 @@
 # Our checks, one job for each kind of problem, so a red job says what is wrong.
-# `check:changed` is T3's script. Comparing with the upstream branch, it covers everything we changed.
+# `check:changed` is T3's script. Comparing with `upstream-renamed`, T3's release with our name, it covers
+# everything we changed.
 name: Combraton
 
 on:
@@ -23,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          # The checks compare with the upstream branch, so they need the whole history.
+          # The checks compare with `upstream-renamed`, so they need the whole history.
           fetch-depth: 0
       - uses: ./.github/actions/setup-ci-deps
         with:
@@ -52,7 +53,7 @@ jobs:
           fetch-depth: 0
       # The only job that saves the package cache for the next run.
       - uses: ./.github/actions/setup-ci-deps
-      - run: node scripts/check-changed.ts origin/upstream --only lint
+      - run: node scripts/check-changed.ts origin/upstream-renamed --only lint
 
   unused-and-generated:
     name: Unused code and generated files
@@ -65,7 +66,7 @@ jobs:
       - uses: ./.github/actions/setup-ci-deps
         with:
           save-pnpm-store: "false"
-      - run: node scripts/check-changed.ts origin/upstream --only other
+      - run: node scripts/check-changed.ts origin/upstream-renamed --only other
 
   # The slowest check, so it runs in parts at the same time. Each test file runs in exactly one part.
   changed-tests:
@@ -103,7 +104,7 @@ jobs:
           if ldd "$browser" | grep '=> not found'; then
             node apps/web/node_modules/playwright/cli.js install-deps chromium
           fi
-      - run: node scripts/check-changed.ts origin/upstream --only tests --shard ${{ matrix.part }}/${{ strategy.job-total }}
+      - run: node scripts/check-changed.ts origin/upstream-renamed --only tests --shard ${{ matrix.part }}/${{ strategy.job-total }}
 
   build:
     name: Build, name and data folder

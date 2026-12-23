@@ -82,14 +82,14 @@ export function findSeamProblems(
   ];
 }
 
-// The T3 release of the state being checked. `upstream` may already hold a newer one.
+// The T3 release of the state being checked. The branch may already hold a newer one.
 function releaseCommit(root: string) {
-  const names = ["refs/heads/upstream", "refs/remotes/origin/upstream"];
+  const names = ["refs/heads/upstream-renamed", "refs/remotes/origin/upstream-renamed"];
   const listed = git(root, "for-each-ref", "--format=%(refname)", ...names);
   const branches = listed.split("\n").filter(Boolean);
   if (branches.length === 0) {
     throw new Error(
-      "Cannot find the upstream branch, which holds T3's releases. Run: git fetch origin upstream",
+      "Cannot find the upstream-renamed branch, which holds T3's releases with our name. Run: git fetch origin upstream-renamed",
     );
   }
   // While a merge is open HEAD is still the old state. git prints nothing here when none is open.
@@ -105,13 +105,13 @@ function releaseCommit(root: string) {
       );
     }
   });
-  // A local `upstream` can be behind the fetched one, so take the newer of what each one gives.
+  // A local branch can be behind the fetched one, so take the newer of what each one gives.
   const [newest = "", other] = git(root, "merge-base", "--independent", ...shared)
     .split("\n")
     .filter(Boolean);
   if (other !== undefined) {
     throw new Error(
-      "upstream and origin/upstream have split, and this checkout holds releases from both. Make them one branch again, then run the check.",
+      "upstream-renamed and origin/upstream-renamed have split, and this checkout holds releases from both. Make them one branch again, then run the check.",
     );
   }
   return newest;

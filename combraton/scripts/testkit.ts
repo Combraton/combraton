@@ -22,6 +22,6 @@ export function temporaryRepository(name: string) {
     NodeFS.mkdirSync(NodePath.dirname(NodePath.join(root, path)), { recursive: true });
     NodeFS.writeFileSync(NodePath.join(root, path), content);
   };
-  git("init", "--quiet", "--initial-branch=upstream");
+  git("init", "--quiet", "--initial-branch=upstream-renamed");
   return { root, git, write };
 }

@@ -47,7 +47,7 @@ pnpm dev --home-dir <new folder>          # development server, open the pairing
 pnpm exec vp run --filter combraton build        # build what we ship: the server with the web app in it
 node apps/server/dist/bin.mjs serve --base-dir <new folder> --port <free port>    # start the built app
 pnpm combraton:check                      # our checks, a few seconds
-pnpm run check:changed origin/upstream    # format, types, lint, unused code and tests for what we changed
+pnpm run check:changed origin/upstream-renamed    # format, types, lint, unused code and tests for what we changed
 pnpm exec vp test run combraton/brand/name.test.ts          # one test file
 pnpm exec vp run --filter './combraton/*' test              # the tests of our packages
 pnpm exec vp test run apps/server/src/combraton             # the tests of our server code

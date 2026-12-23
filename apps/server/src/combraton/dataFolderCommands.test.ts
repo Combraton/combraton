@@ -260,11 +260,7 @@ it.layer(services)("commands that are given a path into T3 Code's folder", (it) 
           Effect.provideService(HostProcess.HomeDirectory, path.join(home, "root")),
           Effect.flip,
         );
-        assert.equal(
-          error._tag,
-          "T3DataFolderRefusedError",
-          Option.getOrElse(chosen, () => ""),
-        );
+        assert.equal(error._tag, "T3DataFolderRefusedError", Option.getOrUndefined(chosen));
       }
     }),
   );
