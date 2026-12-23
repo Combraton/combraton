@@ -1,3 +1,4 @@
+import { OUR_REPOSITORY_URL } from "@t3tools/contracts/ourRepository";
 import { T3CHAT_PLAN_TUNNEL_LIMITS } from "@t3tools/contracts/relay";
 import { TriangleAlertIcon } from "lucide-react";
 import { mSource, msg, T, useGT } from "gt-react";
@@ -14,7 +15,7 @@ import { Skeleton } from "../ui/skeleton";
 const MAX_SEGMENTS = 10;
 
 // Only shown inside T3 Connect, which is off.
-export const T3CHAT_SUBSCRIPTION_URL = "https://github.com/Combraton/combraton";
+export const T3CHAT_SUBSCRIPTION_URL = OUR_REPOSITORY_URL;
 
 /** Components pass `useMessages()` so the copy follows a language switch. */
 export function tunnelUpgradeCopy(

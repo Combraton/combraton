@@ -1,3 +1,4 @@
+import { OUR_REPOSITORY, OUR_REPOSITORY_URL } from "@t3tools/contracts/ourRepository";
 import { presentThreadShell, type EnvironmentProject } from "./state/models.ts";
 import type { EnvironmentThreadShell } from "./state/shell.ts";
 import {
@@ -325,9 +326,9 @@ function previewThread(
       ? [
           {
             host: "github.com",
-            repository: "Combraton/combraton",
+            repository: OUR_REPOSITORY,
             number: spec.pullRequest.number,
-            url: `https://github.com/Combraton/combraton/pull/${spec.pullRequest.number}`,
+            url: `${OUR_REPOSITORY_URL}/pull/${spec.pullRequest.number}`,
             source: "manual",
             linkedAt: iso(now, spec.minutesAgo),
             snapshot: {
@@ -346,10 +347,10 @@ function previewThread(
     issues: Array.from({ length: spec.issues }, (_, issue) => ({
       tracker: IssueTrackerKind.make("github"),
       host: "github.com",
-      scope: "Combraton/combraton",
+      scope: OUR_REPOSITORY,
       key: String(41 + issue),
       projectId: project.id,
-      url: `https://github.com/Combraton/combraton/issues/${41 + issue}`,
+      url: `${OUR_REPOSITORY_URL}/issues/${41 + issue}`,
       source: "manual" as const,
       linkedAt: iso(now, spec.minutesAgo),
       displayKey: `#${41 + issue}`,

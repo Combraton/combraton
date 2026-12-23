@@ -1,3 +1,4 @@
+import { OUR_REPOSITORY_URL } from "@t3tools/contracts/ourRepository";
 import type { DesktopAppBranding } from "@t3tools/contracts";
 import {
   formatAppDisplayName,
@@ -30,6 +31,6 @@ export const APP_DISPLAY_NAME =
   injectedDesktopAppBranding?.displayName ??
   formatAppDisplayName({ baseName: APP_BASE_NAME, stageLabel: APP_STAGE_LABEL });
 export const APP_VERSION = import.meta.env.APP_VERSION || "0.0.0";
-export const DESKTOP_DOWNLOAD_URL = "https://github.com/Combraton/combraton/releases";
+export const DESKTOP_DOWNLOAD_URL = `${OUR_REPOSITORY_URL}/releases`;
 // Only shown where T3 Connect is, which is never. There is no Combraton phone app.
-export const MOBILE_APP_URL = "https://github.com/Combraton/combraton";
+export const MOBILE_APP_URL = OUR_REPOSITORY_URL;

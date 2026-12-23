@@ -1,3 +1,4 @@
+import { OUR_REPOSITORY } from "@t3tools/contracts/ourRepository";
 import {
   ModelCapabilities,
   TrimmedNonEmptyString,
@@ -25,8 +26,7 @@ import {
 } from "./providerCompatibility.ts";
 import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
 
-const MODEL_MANIFEST_URL =
-  "https://raw.githubusercontent.com/Combraton/combraton/main/apps/server/src/provider/model-manifest.json";
+const MODEL_MANIFEST_URL = `https://raw.githubusercontent.com/${OUR_REPOSITORY}/main/apps/server/src/provider/model-manifest.json`;
 
 const MANIFEST_TTL_MS = 60 * 60 * 1000;
 

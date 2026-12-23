@@ -1,3 +1,4 @@
+import { OUR_REPOSITORY_URL } from "./ourRepository.ts";
 import {
   SpeechSynthesisProvider,
   SpeechSynthesisRequest,
@@ -562,7 +563,7 @@ export type T3ConnectTroubleshootingSection = (typeof T3_CONNECT_TROUBLESHOOTING
 
 /** Clients, the CLI, and server logs link here as "More info". */
 export function t3ConnectTroubleshootingUrl(section: T3ConnectTroubleshootingSection): string {
-  return `https://github.com/Combraton/combraton/blob/main/docs/user/t3-connect-troubleshooting.md#${section}`;
+  return `${OUR_REPOSITORY_URL}/blob/main/docs/user/t3-connect-troubleshooting.md#${section}`;
 }
 
 const REACHABILITY_SECTION = {
