@@ -1,6 +1,6 @@
 # Product analytics
 
-> Combraton sends no usage reports and takes no feedback. This page describes Combraton.
+> Combraton sends no usage reports and takes no feedback. This page describes code that is switched off.
 
 The server owns analytics delivery, opt-out, and identity for every connected client. Clients never
 load an analytics browser SDK, and visiting hosted web without an authenticated connection does not

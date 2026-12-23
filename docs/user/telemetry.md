@@ -1,35 +1,8 @@
 # Product usage data and diagnostics
 
-Combraton sends lightweight product usage events and relay connection traces to keep the app reliable and fast. Prompts, responses, file contents, and credentials are never included (unless you explicitly approve an [agent feedback](#agent-feedback) card with conversation text attached).
+Combraton sends no usage events, no crash reports and no feedback. There is nothing to switch off.
 
-## Product usage events
-
-The server sends usage events to `ingest.combraton.invalid` under a hashed random install ID (plus a hashed Connect account ID when signed in, and random client device IDs). Events contain provider, catalog model name (non-catalog models report as custom), reasoning effort, permission mode, turn/request outcome, duration, release channel, and token counts.
-
-## Disable telemetry
-
-- **Server / CLI**: Set `COMBRATON_TELEMETRY_ENABLED=false` or `DO_NOT_TRACK=1` before starting (`DO_NOT_TRACK=1` takes precedence). CI environments (`CI`, `GITHUB_ACTIONS`, `GITLAB_CI`, `JENKINS_URL`) disable telemetry by default unless `COMBRATON_TELEMETRY_ENABLED=true`.
-- **Desktop app**: Export `COMBRATON_TELEMETRY_ENABLED=false` or `DO_NOT_TRACK=1` in your shell profile (macOS/Linux) or user environment variables (Windows) and restart.
-- **Managed policy**: Administrators can set `"telemetry": false` in [managed policy](./managed-policy.md#other-capabilities) for servers and desktop apps.
-- **Mobile app**: Toggle **Send crash reports** and **Send connection traces** separately in **Settings → About Combraton → Diagnostics**.
-
-## Relay connection diagnostics
-
-Connect sends connection timings, request paths, environment/thread IDs, and error types (no addresses, logs, or stack frames) to Axiom. Disabled by the server telemetry opt-outs above or by `COMBRATON_OTEL_SDK_DISABLED` / `OTEL_SDK_DISABLED`.
-
-## Agent feedback
-
-Optional tool for agents to report Combraton bugs or missing capabilities. Configure in **Settings → Labs → Agent feedback**:
-
-- **Off** (default): Feedback tools and `combraton feedback` are disabled.
-- **When I ask**: Agents submit a report only when you ask, shown as an interactive approval card before anything leaves your machine.
-- **Automatic** also lets agents report Combraton problems on their own. These reports can include the problem kind, tool or command name, error code, provider, and model. They exclude report and conversation text. This mode enables `combraton feedback` CLI reporting (up to 10 reports per hour).
-
-Approval cards show exact payloads (expected/actual/workaround, turn outline with no text, and optional **Include the conversation** up to 16 KB). File paths, usernames, hostnames, git remotes, and secret-like strings are scrubbed before saving, and reports use one-off random IDs. Inspect local reports with `combraton feedback list [--json]`.
-
-## Agent activity for mobile notifications
-
-**Settings → Sharing & access → Publish agent activity** sends project/thread titles, model names, and turn status to the Connect relay for mobile notifications and live activities. This is independent of telemetry—turn it off directly on the host if you don't want it.
+Settings that would switch it off, such as `COMBRATON_TELEMETRY_ENABLED=false`, `DO_NOT_TRACK=1` and `"telemetry": false` in a [managed policy](./managed-policy.md#other-capabilities), are still accepted.
 
 ## Export diagnostics to your own OpenTelemetry receiver
 

@@ -20,7 +20,7 @@ Keep `apps/server/` tests grouped by kind and named in `PascalCase` so duplicate
 
 - **Domain behavior & regressions (`apps/server/stories/<Domain>.story.ts`):** One flat folder; specs and `[#NNNN]` regressions live together in the same domain file instead of separate `specs/` and `regressions/` trees.
 - **Recorded provider replays (`apps/server/replays/<Provider>.replay.test.ts`):** Transcript replay suites live here, not inside `testkit/`.
-- **Wire & SQL transfer budgets (`apps/server/benchmarks/`):** Real HTTP/WS/SQLite payload and query-count benchmarks run with `vp run report:wire`. Combraton gates them in its own GitHub workflow, which Combraton does not run.
+- **Wire & SQL transfer budgets (`apps/server/benchmarks/`):** Real HTTP/WS/SQLite payload and query-count benchmarks run with `vp run report:wire`. No GitHub workflow runs them here.
 - **Colocated unit & boundary tests (`apps/server/src/**/<SourceFile>.test.ts`):** Placed beside the source module with exact matching casing. Prefer `Story` in `apps/server/stories/` for multi-step domain behavior rather than adding standalone `*.integration.test.ts` files.
 - **Test infrastructure (`apps/server/testkit/`):** Reusable harnesses, `PascalCase` fixtures, recorded transcript data (`testkit/fixtures/`), and the Story DSL engine (`testkit/story/`). Never put `*.test.ts` files inside `testkit/`.
 

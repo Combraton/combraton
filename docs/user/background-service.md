@@ -4,7 +4,7 @@ Run Combraton as a background user service on Linux, macOS, or Windows so your h
 
 ## Manage the service
 
-Install the `combraton` CLI first ([Command line](./install.md#command-line)), then run these commands on the host machine:
+Combraton has no release yet, and it does not offer these commands until there is one. Then run these commands on the host machine:
 
 | Task                                    | Command                                                                 |
 | --------------------------------------- | ----------------------------------------------------------------------- |
@@ -22,7 +22,7 @@ Install the `combraton` CLI first ([Command line](./install.md#command-line)), t
 
 ## Local network access
 
-New services bind to localhost only. Run `combraton up --lan` (sets `COMBRATON_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `combraton up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `COMBRATON_HOST` overrides `COMBRATON_LAN`. Hosted `app.combraton.invalid` always uses Connect.
+New services bind to localhost only. Run `combraton up --lan` (sets `COMBRATON_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `combraton up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `COMBRATON_HOST` overrides `COMBRATON_LAN`.
 
 ## Configure the service environment
 
@@ -41,8 +41,6 @@ COMBRATON_HOST=127.0.0.1
 - **Linux**: Requires systemd user services with lingering enabled so Combraton starts at boot and survives logout.
 - **macOS**: Starts at login, stops at logout. Keep the Mac logged in and awake for unattended access. If agents can't read Desktop/Documents/Downloads, grant Full Disk Access to the `combraton` path in `~/Library/LaunchAgents/com.combraton.combraton.service.plist`. That path stays the same across updates, so the grant carries over; a service installed by an older version moves to it on its next update and needs the grant once more.
 - **Windows**: Runs windowless via Task Scheduler (`combraton-<domain>-<user>`) while signed in and auto-restarts on exit. Lock the screen instead of signing out for unattended access.
-
-> Note: Signing out of Connect does not stop or uninstall the background service.
 
 ## Keep the server responsive under memory pressure (Linux)
 
@@ -83,8 +81,6 @@ Run `combraton service status` on the host to see the log path and health checks
 | `user-manager-unavailable`             | Run `systemctl --user status` in a login session to verify systemd user support.                                                                  |
 | `service-disabled` / `service-stopped` | Check the log and `systemctl --user status combraton.service`, then run `combraton service install`.                                              |
 | `restart-pending`                      | Run `combraton service restart` to switch to the newly installed version.                                                                         |
-
-For Connect issues, see [Connect troubleshooting](./combraton-connect-troubleshooting.md).
 
 ## Reclaim database space
 

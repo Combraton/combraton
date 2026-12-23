@@ -11,9 +11,9 @@ Links **never** auto-send or change your permission mode, branch, or worktree. T
 - **By hand** (URL-encode the prompt, e.g. with `encodeURIComponent`):
 
 ```text
-https://app.combraton.invalid/new?prompt=Rate%20my%20swearing
-https://app.combraton.invalid/new?prompt=Fix%20the%20build&repo=owner/name&provider=codex&model=gpt-5.5
-https://app.combraton.invalid/new?pr=owner/name/123&prompt=Fix%20the%20failing%20check
+http://localhost:4773/new?prompt=Rate%20my%20swearing
+http://localhost:4773/new?prompt=Fix%20the%20build&repo=owner/name&provider=codex&model=gpt-5.5
+http://localhost:4773/new?pr=owner/name/123&prompt=Fix%20the%20failing%20check
 ```
 
 | Parameter  | Description                                                       |
@@ -26,13 +26,13 @@ https://app.combraton.invalid/new?pr=owner/name/123&prompt=Fix%20the%20failing%2
 
 ## How links open
 
-Opening a link on `app.combraton.invalid` asks whether to use the desktop/mobile app, the current browser, or the download page (**Remember my choice** skips this next time).
+A link opens in the browser, on the server that its address names. A copied link has the address of your own server.
 
 - **No `repo`**: Opens a no-project draft on your last-used machine.
 - **`repo`**: Opens in your most recent project for that repo (or offers **Clone** / **Use without project**).
 - **`provider` / `model`**: Applied if configured; otherwise falls back to your default with a notice.
 - **`pr`**: Opens the thread linked to that PR, or prepares a new worktree draft on the PR branch after you confirm checkout.
-- **Thread prompt link** (`https://app.combraton.invalid/<environment>/<thread>?prompt=…`): Prefills that thread's composer (asks before overwriting an existing draft).
+- **Thread prompt link** (`http://localhost:4773/<environment>/<thread>?prompt=…`): Prefills that thread's composer (asks before overwriting an existing draft).
 
 `repo` and `pr` URLs work on any source control host Combraton supports, such as GitLab or Bitbucket Cloud. Links to other hosts are refused, and a repository off GitHub is always shown with its host.
 
@@ -40,4 +40,4 @@ Combraton strips invisible characters (such as zero-width and hidden tag charact
 
 ## Share a thread
 
-**Copy thread** copies a link (`https://app.combraton.invalid/threads/<environment>/<thread>`) that opens in Combraton on desktop, web, or mobile and pastes into any composer as a thread chip. Only someone connected to the machine running that thread can view it.
+**Copy thread** copies a link (`http://localhost:4773/threads/<environment>/<thread>`) that opens in Combraton and pastes into any composer as a thread chip. Only someone connected to the machine running that thread can view it.

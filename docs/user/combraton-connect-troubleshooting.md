@@ -1,5 +1,7 @@
 # Connect troubleshooting
 
+> Connect is switched off in Combraton. This page stays because messages in the code point to it.
+
 A Connect connection passes through four stages:
 
 1. **This device** reaches Connect over the internet.
@@ -52,8 +54,8 @@ The issue is on the client device's network:
 - **Connect disabled on host**: Turn on **Settings → Sharing & access → Connect** or run `combraton connect`.
 - **Link not yet applied**: Restart Combraton on the host (`combraton service restart` or restart desktop app).
 - **Expired session**: Sign out of Connect and sign back in.
-- **Waiting for device approval**: Approve the displayed code from an existing device or run `combraton auth connect-device approve <code>` on the host ([Approve new devices](./remote-access.md#approve-new-devices)).
-- **Machine limit reached**: Deregister an unused host or [link a paid Chat account](./remote-access.md#more-machines-with-combraton-chat), then restart the host.
+- **Waiting for device approval**: Approve the displayed code from an existing device or run `combraton auth connect-device approve <code>` on the host.
+- **Machine limit reached**: Deregister an unused host, then restart the host.
 
 ## The clock is off
 

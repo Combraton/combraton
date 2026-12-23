@@ -4,13 +4,12 @@
 
 No. A harness turns an LLM into an agent (tools, execution loop, and results)—like Claude Code's Agent SDK or Codex App Server. Combraton drives those harnesses through one fast interface; it does not work without at least one installed agent.
 
-Bring your own: Claude Code, Codex, Grok Build, OpenCode, Google Antigravity, Kiro, Pi, Muse Code, fx, or any [ACP agent](./providers-acp.md). See [Provider setup](./install.md#providers). (Longer read: [What is a harness?](https://gg.combraton.invalid/blog/post/what-is-a-harness))
+Bring your own: Claude Code, Codex, Grok Build, OpenCode, Google Antigravity, Kiro, Pi, Muse Code, fx, or any [ACP agent](./providers-acp.md). See [Provider setup](./install.md#providers).
 
 ## Why use Combraton instead of Claude Code or the Codex app?
 
 - **Bring your own subscription**: Use Claude, Codex, and every other agent you already have installed in one place.
-- **Remote-first**: Run `combraton up` on any box and drive it from anywhere.
-- **Native mobile app**: Approve steps, review PRs, and steer threads from iOS and Android.
+- **Remote**: Run `combraton serve` on another computer and use it from your browser.
 - **Open source (MIT)**: Fork the source code under your own branding if you ever want something different.
 
 ## Can I use Combraton with my Claude Code subscription?
@@ -19,15 +18,11 @@ Yes.
 
 ## How much does Combraton cost?
 
-Nothing. You pay your own model/agent providers. Connect is free for up to 3 connected host machines per account (phones and browsers don't count). You can also self-host or use LAN/Tailscale.
+Nothing. You pay your own model/agent providers. Combraton has no accounts and no paid service.
 
 ## Can I fork or redistribute Combraton?
 
-Yes, for the source code. The [MIT License](https://github.com/combraton/combraton/blob/main/LICENSE) covers source code only—not Combraton's trademarks, name, wordmark, logos, or icons. Any public fork or build must use its own branding and clearly state that it is unofficial and not affiliated with Combraton Tools, Inc. See [TRADEMARK.md](https://github.com/combraton/combraton/blob/main/TRADEMARK.md).
-
-## Can I connect more than 3 machines with Connect?
-
-Yes. Link a paid Chat account from your account menu → **Chat → Link Chat**: Chat Pro raises the limit to 10 machines, and Premier raises it to 100. See [More machines with Chat](./remote-access.md#more-machines-with-combraton-chat).
+Yes, under the [MIT License](../../LICENSE). It covers the source code, not names or logos. See [TRADEMARK.md](../../TRADEMARK.md).
 
 ## Why is my Claude 5-hour limit draining so fast?
 
@@ -35,15 +30,11 @@ Since v0.1.7, Claude in Combraton drains your 5-hour limit at the same rate as C
 
 ## How do I use Combraton remotely?
 
-Your agents run wherever the Combraton server runs (desktop, server, or VPS). Run `combraton up` on that machine and connect via Connect, LAN, Tailscale, or [app.combraton.invalid](https://app.combraton.invalid). See [Remote access](./remote-access.md).
+Your agents run wherever the Combraton server runs (desktop, server, or VPS). Run `combraton serve` on that machine and connect over your LAN or Tailscale. See [Remote access](./remote-access.md).
 
 ## How do I use Combraton on my phone?
 
-Install the [iOS](https://apps.apple.com/us/app/combraton-remote-claude-more/id6787819824) or [Android](https://play.google.com/store/apps/details?id=com.combraton.combraton) app and connect it to your computer with Connect or a pairing link. The phone is a remote control—your host computer runs the agents and must stay on. See [Mobile app](./install.md#mobile-app) and [Remote access](./remote-access.md).
-
-## Why does Connect keep disconnecting?
-
-Open **Settings → Environments**, select the machine, and choose **Details**—the first failed check identifies the cause. See [Connect troubleshooting](./combraton-connect-troubleshooting.md). Tailscale also works great as a direct fallback.
+There is no phone app. Open Combraton in the browser of the phone, with a pairing link. Your computer runs the agents and must stay on. See [Remote access](./remote-access.md).
 
 ## Will I get banned for using my subscription?
 
@@ -63,9 +54,7 @@ No. Combraton focuses on frontier coding agents.
 
 ## Does my code go to Combraton servers?
 
-No. Code and prompts go directly from your machine to your chosen provider. With Connect, traffic travels over a Cloudflare tunnel (`cloudflared` on your machine); Combraton's relay coordinates the link without proxying your HTTP/WebSocket sessions.
-
-Combraton sends basic product usage events (provider, model, token totals—no prompts or file contents). Disable with `COMBRATON_TELEMETRY_ENABLED=false` or `DO_NOT_TRACK=1`. See [Product usage data](./telemetry.md).
+No. There are none. Code and prompts go directly from your machine to your chosen provider, and Combraton sends no usage reports.
 
 ## Worktrees are eating my disk. How do I clean them up?
 
@@ -73,11 +62,11 @@ Enable automatic cleanup or run **Delete now** in **Settings → Worktrees → C
 
 ## Is there voice input?
 
-Yes—on-device speech on iOS, Android, and macOS 26+ desktop, or via a paired environment on web/desktop/mobile. See [Voice input](./voice-input.md).
+Yes—through the computer that runs the server. See [Voice input](./voice-input.md).
 
 ## Does it work on Windows, Mac, and Linux?
 
-Yes, all three (desktop app and CLI). Note: there is no standalone `combraton` binary for Intel Macs (use the desktop app there), and Windows users can also run agents inside WSL. See [Install](./install.md).
+We try it on macOS, and our automatic checks build it on Linux. We have not tried Windows. See [Install](./install.md).
 
 ## Why is my provider not showing up?
 

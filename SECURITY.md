@@ -5,13 +5,12 @@ Report a vulnerability in private, with GitHub's
 Do not put details in a public issue. If that page shows no form, open an issue that only asks
 for a private way to reach us, with no details.
 
-The rest of this file comes from Combraton, which Combraton is built on. Where it says Connect,
-relay or guest link, it does not apply: Combraton switches Connect off, and guest links need it.
-We build and ship only the server and the web app, not the desktop or phone apps. Where it says
+The rest of this file is for agents and maintainers auditing Combraton or triaging reports. Where it
+says Connect, relay or guest link, it does not apply: Connect is switched off, and guest links need it.
+We build and ship only the server and the web app, no desktop or phone app. Where it says
 `combraton <command>`, run `node apps/server/dist/bin.mjs <command>`.
 
-It is for agents and maintainers auditing Combraton or triaging
-reports. It defines who is trusted with what, which boundaries a real finding
+It defines who is trusted with what, which boundaries a real finding
 crosses, and what is intended. The reasoning behind each boundary lives in
 [environment auth](docs/internals/04_environment-auth.md),
 [Connect](docs/internals/06_combraton-connect.md), and
@@ -177,7 +176,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
 - Check the reported commit against `main`. Reports often trail fixes.
 - Prove a finding with a failing test at the lowest layer that shows it, as
   [Verifying](combraton/docs/upstream-AGENTS.md#verifying) describes. Do not run a PoC against
-  `~/.combraton`, `~/.combraton` or any live environment; use a dev server on seeded data.
+  `~/.combraton` or any live environment; use a dev server on seeded data.
 - Treat report attachments as untrusted. Extract them into an empty directory
   outside the worktree and read PoCs before running anything.
 - Fix confirmed findings rather than filing them. Keep advisory details out of

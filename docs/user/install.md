@@ -1,6 +1,6 @@
 # Install Combraton
 
-Combraton runs coding agents on your computer (or server) and lets you control them from the desktop app, web app, or mobile app. Install Combraton on the machine where your agents will run first.
+Combraton runs coding agents on your computer (or server) and lets you control them from a browser. Install Combraton on the machine where your agents will run first.
 
 ## Requirements
 
@@ -8,77 +8,15 @@ You need at least one installed, authenticated coding agent (provider) before st
 
 ## Command line
 
-Install the `combraton` command to `~/.local/bin`:
-
-```bash
-# macOS / Linux
-curl -fsSL https://combraton.invalid/install.sh | sh
-```
-
-```powershell
-# Windows (PowerShell)
-irm https://combraton.invalid/install.ps1 | iex
-```
-
-Set `COMBRATON_CHANNEL=nightly` for nightly builds or `COMBRATON_VERSION=<ver>` to pin a version. To try once without installing, run `npx combraton@latest` (requires Node.js; always runs the latest stable release).
+There is no installer and no release yet, so you build Combraton from this repository, as [Start it](../../README.md#start-it) says. `pnpm combraton` in the repository builds the app and starts it. In the table, `combraton` stands for `node apps/server/dist/bin.mjs`:
 
 | Task                          | Command                                                                        |
 | ----------------------------- | ------------------------------------------------------------------------------ |
 | Start server and open web app | `combraton` (or `combraton ./my-project`)                                      |
 | Start server without browser  | `combraton serve`                                                              |
-| Set up remote access          | `combraton up` ([Remote access](./remote-access.md))                           |
-| Run in the background         | `combraton service install` ([Background service](./background-service.md))    |
-| Update                        | `combraton update`                                                             |
 | Reclaim database space        | `combraton doctor` ([Details](./background-service.md#reclaim-database-space)) |
-| Uninstall                     | `combraton uninstall`                                                          |
 
 If `combraton` reports a server is already running, connect with `combraton pair` or pass a separate `--base-dir`. Run `combraton --help` for all commands.
-
-### Intel Macs
-
-There is no standalone `combraton` binary for Intel Macs—use the desktop app, or build a server from source with `vp` ([development runbook](https://github.com/combraton/combraton/blob/main/docs/operations/00_development.md#first-checkout)):
-
-```bash
-git clone https://github.com/combraton/combraton
-cd combraton && vp i && vp run build:desktop
-node apps/server/dist/bin.mjs
-```
-
-## Desktop app
-
-Choose your installer on the [download page](https://combraton.invalid/download) or install via a package manager:
-
-| Platform                | Command                                                                  |
-| ----------------------- | ------------------------------------------------------------------------ |
-| macOS                   | `brew install --cask combraton`                                          |
-| Windows                 | `winget install Combraton.Combraton` or `scoop install extras/combraton` |
-| Debian / Ubuntu         | `sudo apt install ./Combraton-*.deb`                                     |
-| Arch Linux              | `yay -S combraton-bin` (or `yay -S combraton-nightly-bin`)               |
-| Nix (flakes, Nix 2.30+) | `nix profile add github:NixOS/nixpkgs/nixos-unstable#combraton`          |
-
-If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.
-
-- **Ubuntu and Debian**: Install the `.deb` package. Combraton asks for your password when it installs an update.
-- **Linux AppImage**: Make the file executable and run it directly (`chmod +x ./Combraton-*.AppImage && ./Combraton-*.AppImage`). Extracted copies cannot update themselves. If you already extracted the app, point your shortcut to the original AppImage. On Ubuntu or Debian, you can also install the `.deb` and use its launcher.
-- **Arch Linux**: Update AUR packages with your AUR helper (`yay -Syu`).
-- **NixOS / Home Manager**: Add `pkgs.combraton` to `environment.systemPackages` or `home.packages` (`combraton-desktop` launches the app; `combraton` is included). Update via Nix rather than the in-app updater.
-
-### The `combraton` command
-
-The desktop app bundles `combraton` and sets it up on first launch (manage anytime under **Settings → About → combraton command**). Use **Add to PATH** if needed, then open a new terminal.
-
-- **Open a folder in the running desktop app**: Run `combraton app` (or `combraton app ../my-project`) from a terminal, or drag folders from your file manager onto the desktop sidebar.
-
-### Windows Subsystem for Linux
-
-Select a WSL distro in **Settings → Sharing & access** to run agents and projects inside WSL (install provider CLIs inside that distro). Combraton manages its own server runtime inside WSL automatically. With **WSL only** on, the `combraton` command installs inside that distro, where it uses the same server and data as the app.
-
-## Mobile app
-
-Install from the [App Store](https://apps.apple.com/us/app/combraton-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.combraton.combraton) (QR codes are also in **Settings → About → Mobile app**). The mobile app connects to a server on another machine via [remote access](./remote-access.md).
-
-- Store builds work with both Stable and Nightly servers. Optional Android beta APKs are under [Android beta releases](https://github.com/combraton/combraton/releases?q=android-beta-).
-- If the mobile app crashes on launch, open **Settings → Diagnostics** on the next launch to copy recent startup crash reports.
 
 ## Providers
 

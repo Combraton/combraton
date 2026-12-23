@@ -5,10 +5,8 @@ description: Author, edit, run, and debug durable Combraton workflows (`~/.combr
 
 # Combraton workflows
 
-In Combraton the data folder is `~/.combraton`. Never write into `~/.combraton`. Where this file says `combraton`, run
-`node /full/path/to/combraton/apps/server/dist/bin.mjs`, with the full path of the built Combraton
-repository. Ask the user for that path if you do not know it. Do not run a `combraton` that is on your PATH: it
-belongs to an installed Combraton.
+Where this file says `combraton`, run `node /full/path/to/combraton/apps/server/dist/bin.mjs`, with the full
+path of the built Combraton repository. Ask the user for that path if you do not know it.
 
 A workflow is a TypeScript function the Combraton server runs durably on Effect v4 (`effect/workflow`). Every step's result is stored, so restarts replay to where the run left off and a failing step pauses the run instead of losing it. Runs can sleep for days, wait on signals or pull requests, ask a person a question, and launch agents in ordinary threads.
 

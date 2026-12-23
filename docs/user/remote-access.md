@@ -1,51 +1,17 @@
 # Remote access
 
-Drive Combraton from your phone, browser (`app.combraton.invalid`), or another desktop app while your agents run on a host computer or server. The host must stay awake and running while you work.
-
-## Connect (recommended)
-
-Connect links your host to your other devices without router port-forwarding.
-
-- **Desktop host**: Open **Settings → Sharing & access**, sign in, and turn on **Connect** (note: closing the desktop app's last window stops its local server—use the [background service](./background-service.md) for unattended access).
-- **CLI / headless host**: Run `combraton up` (or `combraton connect` / `combraton up --connect --lan --yes` for non-interactive scripts) and complete the printed sign-in link on any device. Check status with `combraton status [--json]`.
-- **Other devices**: Sign in to the same Connect account. Every environment on the account is added and connects by itself. To leave one out on a device, switch it off or remove it in **Settings → Environments**. A removed environment stays removed on that device until you add it again or sign out.
-
-### Add a machine without signing in on it
-
-On the machine you want to add, run this command with a verified email address on your Combraton account. Check the address carefully. Whoever owns it can approve the request and control this machine.
-
-```sh
-combraton connect --for you@example.com
-```
-
-Save the code the command prints. You can close the terminal. Within 7 days, open your account menu → **Connect** on a signed-in device. Check that the code matches before you approve the machine. The background service connects it automatically.
-
-Run `combraton connect request status` to check progress or `combraton connect request cancel` to withdraw the request. If setup fails after the machine uses your approval, run the command again and approve the new code.
-
-### Name your environments
-
-Environments use their machine's name. To rename one on every device, choose **Rename…** from its menu in **Settings → Environments**, run `combraton environment name "Big Box"` on the host, or set `"environmentName"` in its `userdata/settings.json`. Connected devices show the new name right away.
-
-### Approve new devices
-
-By default, any device signed into your Connect account can connect. Turn on **Require approval for new devices** in **Settings → Sharing & access** on the host so new devices must present a short code (valid 10 minutes) that you approve from an existing device or via `combraton auth connect-device approve <code>`. Revoke devices anytime in **Settings → Sharing & access** or `combraton auth connect-device revoke <code>`.
-
-### More machines with Chat
-
-Free Connect accounts can link up to **3 host machines** (phones and browsers don't count). Link a paid Chat account from your account menu → **Chat → Link Chat** to raise the limit to **10** (Pro) or **100** (Premier).
+Drive Combraton from the browser of your phone or of another computer while your agents run on a host computer or server. The host must stay awake and running while you work.
 
 ## Pair over a LAN or private network
 
 - **Desktop host**: Enable **Settings → Sharing & access → Network access** (restarts desktop) and create a one-time pairing link.
-- **CLI host**: Run `combraton up --lan` (background service) or `combraton serve --lan` (foreground), then run `combraton pair` to generate a QR code / pairing URL (`combraton://pair` opens directly in the desktop app).
-- **Hosted web app (`app.combraton.invalid`)**: Requires an HTTPS endpoint (Connect or Tailscale HTTPS). For plain HTTP on a LAN, open the direct pairing URL in a local browser or pair from the desktop/mobile app. For custom CAs on Android, install the CA certificate in Android security settings.
+- **CLI host**: Run `combraton serve --lan`, then run `combraton pair` to generate a QR code / pairing URL (`combraton://pair` opens directly in the desktop app).
+- **Other device**: Open the pairing address in its browser.
 - **Session lifetime**: Paired devices stay signed in while active; sessions unused for 30 days must re-pair.
 
 ### Reach one machine several ways
 
-A host can have multiple routes (LAN, Tailscale, VPN, public URL, SSH, Connect). Combraton automatically learns LAN and Tailscale routes when network access is enabled, connects over the fastest working route, and switches back to higher-priority routes when you return home. On Android, connections follow the saved order. For example, placing LAN and Tailscale above Connect gives both direct routes time to respond before the app tries the relay. Reorder or add routes in **Settings → Environments** (**Add route**).
-
-Routes Combraton finds for a machine you added through Connect still sign in through Connect, so they stop working if Connect is unreachable. To make one independent, choose **Pair directly** on that route while you are connected through Connect. The button appears only when the machine runs a Combraton version that supports it; update the machine if you don't see it. The host then lists this device under **Sharing & access** like any paired device, and you can revoke it there. Signing out of Connect, or switching accounts, removes these routes from the device.
+A host can have multiple routes (LAN, Tailscale, VPN, public URL, SSH). Combraton automatically learns LAN and Tailscale routes when network access is enabled, connects over the fastest working route, and switches back to higher-priority routes when you return home. On Android, connections follow the saved order. For example, placing LAN and Tailscale above Connect gives both direct routes time to respond before the app tries the relay. Reorder or add routes in **Settings → Environments** (**Add route**).
 
 ### Tailscale HTTPS
 
@@ -139,7 +105,6 @@ Over a link with less than full access, the thread arrives limited the way that 
 Manage pairing links and active client sessions in **Settings → Sharing & access** or via `combraton auth --help`.
 
 - **Scoped tokens**: Pass `--scope <scope>` (repeatable) to `combraton pair`, `combraton auth pairing create`, or `combraton auth session issue` to restrict permissions (e.g. `orchestration:read`, `source-control:write`, `filesystem:read`, `filesystem:write`, `terminal:operate`, `relay:configure`). Re-pair with a fresh link to change an existing client's scopes.
-- **Deregister from Connect**: Open your account menu → **Connect → Deregister** (or `combraton connect unlink` / `combraton connect logout` on CLI hosts). Idle tunnels are automatically cleaned up after 5–10 minutes offline and recreated on reconnect (hosts on older versions offline for 7+ days need an update first).
 - Treat pairing URLs and codes as passwords—never paste them into logs or screenshots.
 
 ## Desktop app as a remote only
@@ -148,4 +113,4 @@ Switch off **Settings → Environments → Local environment** in the desktop ap
 
 ## Troubleshooting
 
-See [Connect troubleshooting](./combraton-connect-troubleshooting.md) for step-by-step connection diagnostics, and [Outside agents](./outside-agents.md) for MCP connections.
+See [Outside agents](./outside-agents.md) for MCP connections.

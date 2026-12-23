@@ -1,8 +1,7 @@
 # Development
 
-> This is Combraton's page. In Combraton: clone `https://github.com/Combraton/combraton.git`, start with
-> `pnpm dev --home-dir <new folder>`, and read `.combraton` where this page says `.combraton`. Never use `~/.combraton`.
-> [AGENTS.md](../../AGENTS.md) has the commands.
+> [AGENTS.md](../../AGENTS.md) comes first and has the commands. Clone `https://github.com/Combraton/combraton.git`
+> and start with `pnpm dev --home-dir <new folder>`. Never use your own `~/.combraton` for a dev server.
 
 ## First checkout
 

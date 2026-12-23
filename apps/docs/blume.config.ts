@@ -33,40 +33,22 @@ export default defineConfig({
   title: "Combraton Docs",
   description:
     "How to install, use, and run Combraton, the open-source control plane for coding agents.",
-  logo: { image: "/logo.svg", text: "Combraton", href: "https://combraton.invalid" },
-  github: { owner: "combraton", repo: "combraton", dir: "apps/docs" },
+  logo: { image: "/logo.svg", text: "Combraton", href: "https://github.com/Combraton/combraton" },
+  github: { owner: "Combraton", repo: "combraton", dir: "apps/docs" },
   theme: { mode: "dark", toggle: false },
   content: { root: DOCS_ROOT },
   navigation: {
     sidebar: sidebarFromReadme(),
-    actions: [{ href: "https://combraton.invalid/download", label: "Download" }],
-    // The footer lists GitHub as a text link, like combraton.invalid.
+    // The footer lists GitHub as a text link.
     repo: false,
   },
-  // Mirrors the combraton.invalid footer in apps/marketing/src/layouts/Layout.astro.
   footer: {
-    copyright: `© ${new Date().getFullYear()} Combraton Tools Inc · MIT licensed`,
-    links: [
-      { label: "GitHub", href: "https://github.com/combraton/combraton" },
-      { label: "Discord", href: "https://discord.gg/jn4EGJjrvv" },
-      { label: "Download", href: "https://combraton.invalid/download" },
-      {
-        label: "iOS app",
-        href: "https://apps.apple.com/us/app/combraton-remote-claude-more/id6787819824",
-      },
-      {
-        label: "Android app",
-        href: "https://play.google.com/store/apps/details?id=com.combraton.combraton",
-      },
-      { label: "Terms", href: "https://combraton.invalid/terms-of-service" },
-      { label: "Privacy", href: "https://combraton.invalid/privacy-policy" },
-      { label: "Security", href: "https://combraton.invalid/security-policy" },
-    ],
+    copyright: "MIT licensed",
+    links: [{ label: "GitHub", href: "https://github.com/Combraton/combraton" }],
   },
   ai: { openInChat: false },
   feedback: false,
-  // apps/marketing serves the site-wide robots.txt.
   seo: { robots: false },
-  // Served from apps/marketing's output at combraton.invalid/docs.
-  deployment: { site: "https://combraton.invalid", base: "/docs" },
+  // No address yet: we do not publish this site.
+  deployment: { base: "/docs" },
 });

@@ -1,11 +1,11 @@
 # Combraton docs
 
-> These are Combraton's pages, kept as Combraton wrote them in most places. For Combraton start at
-> [AGENTS.md](../AGENTS.md). Where a page says `combraton`, run `node apps/server/dist/bin.mjs` from the Combraton
-> repository, after you have built it. Combraton has no `up`, `status`, `service`, `update`, `install`,
-> `uninstall`, `feedback`, `triage`, `app` or `auth connect-device` command. Its port is 4773, not 3773. Read
-> `~/.combraton` where a page says `~/.combraton`. Never change anything in `~/.combraton`: it belongs to an installed Combraton
-> Code. Combraton has no releases, no Connect, and does not run Combraton's GitHub workflows.
+> Most of these pages come from the app that Combraton is built on, so they also describe parts that
+> Combraton does not have: releases, a desktop or phone app, a hosted web app, Connect, and the GitHub
+> workflows. Where a page says `combraton <command>`, run
+> `node apps/server/dist/bin.mjs <command>` in a built copy of this repository. There is no `up`, `status`,
+> `service`, `update`, `install`, `uninstall`, `feedback`, `triage`, `app` or `auth connect-device` command.
+> For work on the code, start at [AGENTS.md](../AGENTS.md).
 
 ## Using Combraton
 
@@ -27,10 +27,10 @@ New to Combraton? Start with the **[User Guide & Index](./user/README.md)** for 
 
 ### Remote, security & operations
 
-- [Remote access](./user/remote-access.md) · [Connect troubleshooting](./user/combraton-connect-troubleshooting.md) · [Guest links](./user/guest-links.md)
+- [Remote access](./user/remote-access.md) · [Connect troubleshooting](./user/combraton-connect-troubleshooting.md)
 - [Outside agents (MCP)](./user/outside-agents.md) · [Secrets](./user/secrets.md) ([1Password service account](./user/secrets-1password-service-account.md) · [1Password Connect](./user/secrets-1password-connect.md))
 - [Background service](./user/background-service.md) · [Updating Combraton](./user/updating.md) · [Usage and limits](./user/usage.md) · [Maintenance & diagnostics](./user/diagnostics.md)
-- [CLI reference (`combraton`)](./user/cli.md) · [Product usage data](./user/telemetry.md) · [Managed policy](./user/managed-policy.md) · [Triage an issue](./user/triage.md) · [V1 migration](./user/thread-migration.md) · [Portable handoffs](./user/portable-handoffs.md) · [Question attachments](./user/question-attachments.md) · [Open source licenses](./user/open-source-licenses.md)
+- [CLI reference (`combraton`)](./user/cli.md) · [Product usage data](./user/telemetry.md) · [Managed policy](./user/managed-policy.md) · [V1 migration](./user/thread-migration.md) · [Portable handoffs](./user/portable-handoffs.md) · [Question attachments](./user/question-attachments.md) · [Open source licenses](./user/open-source-licenses.md)
 
 ### Providers
 

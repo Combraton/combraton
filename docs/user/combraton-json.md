@@ -13,11 +13,8 @@ Settings that `combraton.json` can declare resolve in this order (first non-inhe
 
 ## Schema reference
 
-Add `"$schema": "https://combraton.invalid/schema/combraton.json"` for editor autocomplete and validation:
-
 ```json
 {
-  "$schema": "https://combraton.invalid/schema/combraton.json",
   "iconPath": "assets/logo.svg",
   "defaultThreadEnvMode": "worktree",
   "worktreeSubmodules": "top-level",

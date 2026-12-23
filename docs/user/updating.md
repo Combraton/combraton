@@ -1,5 +1,7 @@
 # Updating Combraton
 
+Combraton has no releases yet. To update, stop the app, run `git pull` in the repository and start `pnpm combraton` again. The parts below about releases, tracks and the desktop app apply once there is one.
+
 Combraton clients and servers can run on different machines and must share a compatible orchestration protocol. When a server or provider is behind, the sidebar update button and **Settings → Environments** handle updates.
 
 ## Update everything at once
@@ -33,7 +35,6 @@ In the desktop app, change **Settings → About → Update track** to switch con
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Background service / desktop server | Click **Update server** in **Settings → Environments** (desktop hosts relaunch automatically).                      |
 | Installed `combraton` CLI           | Run `combraton update <version>` on the host (then `combraton service restart` if you declined the restart prompt). |
-| `npx` server                        | Stop the server and relaunch with `npx combraton@<version>` and your usual flags.                                   |
 | Package manager (Nix, AUR)          | Update via your package manager.                                                                                    |
 
 Each server checks npm/Homebrew/pnpm using its own local registry and proxy settings.
@@ -43,11 +44,6 @@ Each server checks npm/Homebrew/pnpm using its own local registry and proxy sett
 Open **Settings → Providers** and click **Update now** on individual providers or **Update all** across connected environments. Running chats keep using their current CLI until they end; new sessions and model catalogs refresh automatically. (Provider update checks in **Settings → Maintenance** must be enabled to fetch model catalog updates.)
 
 Turn on **Automatically update provider CLIs** in **Settings → Providers → Advanced** to install compatible updates per environment when no agent is working or waiting for your approval. A new release is installed once it has been out for a day, and a failed update is retried once a day later (requires provider update checks).
-
-## Mobile updates
-
-- Update connected environments and providers from **Settings → Environments** on mobile.
-- Update the mobile app via the App Store or Google Play (background over-the-air updates apply on next app switch and preserve drafts/queued messages).
 
 ## Troubleshooting
 
