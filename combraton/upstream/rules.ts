@@ -46,6 +46,8 @@ export const RULES: ReadonlyArray<Rule> = [
   { find: /(?<!\w)T3(?:-|\s+)(?=(?:Connect|Chat)\b)/g, ours: "" },
   // A pattern for every way to write `t3-code`. We have one way.
   { find: /(?<![A-Za-z0-9])t3\[[-_ ]+\]\??code/g, ours: "combraton" },
+  // Their company. A full stop stays where a new sentence follows.
+  { find: /T3 Tools(?:,? Inc(?:\.(?!\s+[A-Z]))?)?(?![a-z])/g, ours: "Combraton" },
   // The product: T3CODE_HOME, T3 Code, T3CodeRelay, t3code, t3_code.
   { find: /T3_?CODE(?![A-Z0-9])/g, ours: "COMBRATON" },
   { find: /T3(?:(?:[_-]|%20|\+|\s+)?[Cc]ode|[Tt]ools)(?![a-z0-9])/g, ours: "Combraton" },
@@ -121,7 +123,7 @@ export const EXCEPTIONS: ReadonlyArray<Exception> = [
   {
     why: "Speech libraries that T3 built. We download theirs.",
     path: /./,
-    words: /pingdotgg(?=\/audio\.cpp)/g,
+    words: /pingdotgg(?=\/audio\.cpp)|T3(?= release` workflow)/g,
   },
   {
     why: "Versions of other people's packages that T3 changed.",
