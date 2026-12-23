@@ -1,5 +1,7 @@
 # Trademark and Branding Policy
 
+This is T3 Tools' policy about its own names and logos, not Combraton's. Combraton is not made or endorsed by T3 Tools.
+
 The [MIT License](./LICENSE) in this repository applies **only to the source code**. It does not grant any rights to T3 Tools, Inc.'s trademarks, service marks, trade names, trade dress, or branding.
 
 ## Protected marks and brand assets
