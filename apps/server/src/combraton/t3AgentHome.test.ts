@@ -14,6 +14,7 @@ import { t3DataFolderRefusal } from "@t3tools/shared/t3DataFolder";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import { makeClaudeEnvironment } from "../provider/Drivers/ClaudeHome.ts";
 import { makeProviderInstanceRegistry } from "../provider/ProviderInstanceRegistry.ts";
 import { withoutT3AgentHomes } from "./t3AgentHome.ts";
 import { makeHome } from "./testHome.ts";
@@ -135,6 +136,17 @@ it.layer(NodeServices.layer)("an agent whose home is in T3 Code's folder", (it) 
         Effect.provideService(HostProcess.Platform, "win32"),
       );
       assert.deepStrictEqual(kept, { ...environment, codex_home: undefined });
+    }),
+  );
+
+  // The Claude SDK starts Claude itself, so the spawner's cleaning does not reach that program.
+  it.effect("takes them out of the environment a Claude is started with", () =>
+    Effect.gen(function* () {
+      const environment = yield* makeClaudeEnvironment(
+        { homePath: "" },
+        { CODEX_HOME: theirs, OWN: "own" },
+      );
+      assert.deepStrictEqual(environment, { CODEX_HOME: undefined, OWN: "own" });
     }),
   );
 });
