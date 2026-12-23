@@ -104,7 +104,7 @@ jobs:
           if ldd "$browser" | grep '=> not found'; then
             node apps/web/node_modules/playwright/cli.js install-deps chromium
           fi
-      - run: node scripts/check-changed.ts origin/upstream --only tests --shard ${{ matrix.part }}/${{ strategy.job-total }}
+      - run: vp test run --shard ${{ matrix.part }}/${{ strategy.job-total }}
 
   build:
     name: Build, addresses and data folder
