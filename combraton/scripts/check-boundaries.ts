@@ -26,7 +26,8 @@ const allowedImports: Readonly<Record<string, ReadonlyArray<string>>> = {
   [serverGlue]: ["drawing", "runner", "memory", "server"],
   [webGlue]: ["drawing", "web", "brand"],
   // brand holds our name and mark. These bundle the app with them, and check the result.
-  "combraton/scripts": ["brand"],
+  // upstream knows what is T3's: the files we leave out and the places that keep T3's name.
+  "combraton/scripts": ["brand", "upstream"],
   "apps/web/vite.config.ts": ["brand"],
   "apps/server/vite.config.ts": ["brand"],
   "packages/contracts": ["drawing"],

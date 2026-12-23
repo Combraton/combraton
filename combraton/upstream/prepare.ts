@@ -1,10 +1,12 @@
 // oxlint-disable effecttsgo/node-builtin-import -- a plain script
 // Prints the tree of a commit without the folders we leave out and with our name.
 // Usage: node combraton/upstream/prepare.ts <commit>
+import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 import { formatRenamed } from "./format.ts";
-import { isLeftOut, renamePath, renameText } from "./rename.ts";
+import { renamePath, renameText } from "./rename.ts";
+import { leftOutBy, readSeams, SEAMS_FILE } from "./seams.ts";
 import { contextsIn, movedKeys, moveKeys } from "./translations.ts";
 import { readTree, type TreeFile, writeTree } from "./tree.ts";
 
@@ -34,9 +36,8 @@ function refuseSamePath(before: ReadonlyArray<TreeFile>, after: ReadonlyArray<Tr
   });
 }
 
-/** T3's files as we want them: without the folders we leave out, and with our name. */
-export function prepareFiles(files: ReadonlyArray<TreeFile>) {
-  const carried = files.filter(({ path }) => !isLeftOut(path));
+/** The files with our name in their paths, texts and translations. */
+export function renameFiles(carried: ReadonlyArray<TreeFile>) {
   const moved = movedByFolder(carried);
   const renamed = carried.map((file) => {
     const path = renamePath(file.path);
@@ -50,7 +51,7 @@ export function prepareFiles(files: ReadonlyArray<TreeFile>) {
 }
 
 /** The same files, with the changed ones formatted as T3 formats its code. */
-function formatFiles(before: ReadonlyArray<TreeFile>, files: ReturnType<typeof prepareFiles>) {
+function formatFiles(before: ReadonlyArray<TreeFile>, files: ReturnType<typeof renameFiles>) {
   const textBefore = new Map(before.map(({ path, text = "" }) => [renamePath(path), text]));
   const changed = files.filter((file) => file.changed);
   const texts = formatRenamed(
@@ -66,14 +67,29 @@ function formatFiles(before: ReadonlyArray<TreeFile>, files: ReturnType<typeof p
 
 const textIfAny = (text: string | undefined) => (text === undefined ? {} : { text });
 
-/** Stores the prepared tree of `commit` in git and returns its id. */
-export function prepareTree(root: string, commit: string): string {
-  const files = readTree(root, commit);
-  return writeTree(root, formatFiles(files, prepareFiles(files)));
+/** What preparing a commit gives. */
+interface Prepared {
+  /** The id of the new tree in git. */
+  readonly tree: string;
+  /** Rows under "Left out" in SEAMS.md that name no file of the commit. */
+  readonly unused: ReadonlyArray<string>;
+}
+
+/** Stores the prepared tree of `commit` in git. What we leave out is read from our own SEAMS.md. */
+export function prepareTree(root: string, commit: string): Prepared {
+  const seams = readSeams(NodeFS.readFileSync(NodePath.join(root, SEAMS_FILE), "utf8"));
+  const rowFor = leftOutBy(seams);
+  const files = readTree(root, commit).map((file) => ({ file, row: rowFor(file.path) }));
+  const used = new Set(files.map(({ row }) => row));
+  const carried = files.filter(({ row }) => row === undefined).map(({ file }) => file);
+  return {
+    tree: writeTree(root, formatFiles(carried, renameFiles(carried))),
+    unused: seams.leftOut.map(({ path }) => path).filter((path) => !used.has(path)),
+  };
 }
 
 if (import.meta.main) {
   const commit = process.argv[2];
   if (!commit) throw new Error("Usage: node combraton/upstream/prepare.ts <commit>");
-  process.stdout.write(`${prepareTree(process.cwd(), commit)}\n`);
+  process.stdout.write(`${prepareTree(process.cwd(), commit).tree}\n`);
 }

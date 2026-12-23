@@ -9,12 +9,20 @@ const BRANCH = "refs/heads/upstream-renamed";
 // The line in a commit that says which commit of `upstream` it was made from.
 const MADE_FROM = "Made-from";
 
+/** What a run did. */
+interface Recorded {
+  /** The subjects of the releases that got a commit. */
+  readonly added: ReadonlyArray<string>;
+  /** Rows of SEAMS.md that leave out nothing of the newest release any more. */
+  readonly unused: ReadonlyArray<string>;
+}
+
 /**
- * Adds a commit for each release that `upstream-renamed` lacks and returns their subjects. When
+ * Adds a commit for each release that `upstream-renamed` lacks. When
  * the rules changed since the last run, the last release comes once more, so that the next merge
  * compares two trees with the same names.
  */
-export function recordReleases(root: string): string[] {
+export function recordReleases(root: string): Recorded {
   const git = (...args: ReadonlyArray<string>) =>
     NodeChildProcess.execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
   const find = (ref: string) => git("for-each-ref", "--format=%(objectname)", ref);
@@ -32,8 +40,11 @@ export function recordReleases(root: string): string[] {
   );
 
   const added: string[] = [];
+  let unused: ReadonlyArray<string> = [];
   for (const release of [last, ...newer.split("\n")].filter(Boolean)) {
-    const tree = prepareTree(root, release);
+    const prepared = prepareTree(root, release);
+    const { tree } = prepared;
+    unused = prepared.unused;
     if (tip && tree === git("rev-parse", `${tip}^{tree}`)) continue;
     const subject = git("log", "-1", "--format=%s", release);
     const message = `${subject}, with our name\n\n${MADE_FROM}: ${release}`;
@@ -41,11 +52,16 @@ export function recordReleases(root: string): string[] {
     git("update-ref", BRANCH, tip);
     added.push(subject);
   }
-  return added;
+  return { added, unused };
 }
 
 if (import.meta.main) {
-  const added = recordReleases(process.cwd());
-  const lines = added.map((subject) => `Added ${subject}`);
-  process.stdout.write(`${lines.join("\n") || "upstream-renamed is up to date."}\n`);
+  const { added, unused } = recordReleases(process.cwd());
+  const lines = [
+    ...(added.length > 0
+      ? added.map((subject) => `Added ${subject}`)
+      : ["upstream-renamed is up to date."]),
+    ...unused.map((path) => `${path}: names nothing in this release. Remove or correct its row.`),
+  ];
+  process.stdout.write(`${lines.join("\n")}\n`);
 }

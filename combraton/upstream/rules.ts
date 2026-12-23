@@ -4,9 +4,6 @@ interface Rule {
   readonly ours: string | ((found: string) => string);
 }
 
-/** Folders of T3 that we do not carry. The prepared tree has nothing of them. */
-export const LEFT_OUT = ["apps/marketing/", "apps/mobile-nitro/", "apps/mobile/"];
-
 const inTheirCase = (ours: string) => (found: string) =>
   found === found.toUpperCase() ? ours.toUpperCase() : ours;
 

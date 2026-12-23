@@ -32,6 +32,7 @@ describe("findBoundaryProblems", () => {
     ["packages/contracts/src/a.ts", "@combraton/drawing"],
     ["apps/web/src/combraton/a.tsx", "../../../../combraton/brand/mark.svg?raw"],
     ["combraton/scripts/a.ts", "../brand/credit.ts"],
+    ["combraton/scripts/a.ts", "../upstream/seams.ts"],
     ["apps/web/vite.config.ts", "../../combraton/brand/name"],
     ["apps/server/vite.config.ts", "../../combraton/brand/product.ts"],
   ])("lets %s import %s", (path, module) => {
@@ -85,7 +86,7 @@ describe("findBoundaryProblems", () => {
     ["combraton/drawing/a.ts", "../brand/product", "may import none of our packages"],
     ["apps/server/src/combraton/a.ts", "../../../../combraton/brand/product", "may import only"],
     ["combraton/brand/a.ts", "@combraton/drawing", "may import none of our packages"],
-    ["combraton/scripts/a.ts", "@combraton/runner", "may import only brand."],
+    ["combraton/scripts/a.ts", "@combraton/runner", "may import only brand, upstream."],
     ["apps/web/vite.config.ts", "@combraton/drawing", "may import only brand."],
     ["apps/server/vite.config.ts", "@combraton/server", "may import only brand."],
   ])("stops %s from importing %s", (path, module, rule) => {

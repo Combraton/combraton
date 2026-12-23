@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { isLeftOut, renamePath, renameText } from "./rename.ts";
+import { renamePath, renameText } from "./rename.ts";
 
 const inCode = (text: string) => renameText("apps/web/src/a.ts", text);
 
@@ -61,16 +61,9 @@ describe("renameText", () => {
   });
 });
 
-describe("paths", () => {
-  it("renames files, apart from those of an exception", () => {
-    expect(renamePath("apps/server/src/t3Mcp.ts")).toBe("apps/server/src/combratonMcp.ts");
-    expect(renamePath("packages/shared/src/t3DataFolder.ts")).toBe(
-      "packages/shared/src/t3DataFolder.ts",
-    );
-  });
-
-  it("leaves out the phone apps and the website, not a folder that only starts like them", () => {
-    expect(isLeftOut("apps/mobile/App.tsx")).toBe(true);
-    expect(isLeftOut("apps/mobile-web/App.tsx")).toBe(false);
-  });
+it("renames paths, apart from those of an exception", () => {
+  expect(renamePath("apps/server/src/t3Mcp.ts")).toBe("apps/server/src/combratonMcp.ts");
+  expect(renamePath("packages/shared/src/t3DataFolder.ts")).toBe(
+    "packages/shared/src/t3DataFolder.ts",
+  );
 });

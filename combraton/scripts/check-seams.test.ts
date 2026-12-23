@@ -6,14 +6,26 @@ import { describe, expect, it } from "vite-plus/test";
 import { checkSeams, findSeamProblems } from "./check-seams.ts";
 import { temporaryRepository } from "./testkit.ts";
 
-const table = (...paths: ReadonlyArray<string>) =>
+const page = (leftOut: ReadonlyArray<string>, changed: ReadonlyArray<string>) =>
   [
     "# Seams",
-    "",
+    "## Left out",
+    "| Path | Why |",
+    "| ---- | --- |",
+    ...leftOut,
+    "## Changed",
     "| Path | Why | How to redo it after an update |",
     "| ---- | --- | ------------------------------ |",
-    ...paths.map((path) => `| \`${path}\` | because | by hand |`),
+    ...changed,
   ].join("\n");
+
+const leaving = (...paths: ReadonlyArray<string>) =>
+  paths.map((path) => `| \`${path}\` | because |`);
+const table = (...paths: ReadonlyArray<string>) =>
+  page(
+    [],
+    paths.map((path) => `| \`${path}\` | because | by hand |`),
+  );
 
 const changed = (path: string) => ({ path, removed: false });
 const removed = (path: string) => ({ path, removed: true });
@@ -22,113 +34,77 @@ const files = (problems: ReadonlyArray<string>) => problems.map((text) => text.s
 describe("findSeamProblems", () => {
   it("passes when every file we touched has its row", () => {
     const changes = [changed("package.json"), removed("docs/a.md"), removed(".github/w/ci.yml")];
+    const seams = page(leaving("docs/a.md", ".github/w/"), ["| `package.json` | why | how |"]);
 
-    expect(findSeamProblems(changes, table("package.json", "docs/a.md", ".github/w/"))).toEqual([]);
+    expect(findSeamProblems(changes, ["package.json"], seams)).toEqual([]);
   });
 
   it("never asks for a row for files in our own folders", () => {
-    const changes = [
-      changed("combraton/runner/a.ts"),
-      changed("apps/server/src/combraton/a.ts"),
-      changed("apps/web/src/combraton/a.ts"),
+    const ours = [
+      "combraton/runner/a.ts",
+      "apps/server/src/combraton/a.ts",
+      "apps/web/src/combraton/a.ts",
     ];
 
-    expect(findSeamProblems(changes, table())).toEqual([]);
+    expect(findSeamProblems(ours.map(changed), ours, table())).toEqual([]);
   });
 
   it("reports every file without a row, not only the first", () => {
-    const problems = findSeamProblems([changed("package.json"), removed("docs/a.md")], table());
+    const changes = [changed("package.json"), removed("docs/a.md")];
 
-    expect(problems).toEqual([
-      "package.json: differs from T3's code but has no row in combraton/docs/SEAMS.md. Add one that says why and how to redo it.",
-      "docs/a.md: removed from T3's code but has no row in combraton/docs/SEAMS.md. Add one that says why and how to redo it.",
+    expect(findSeamProblems(changes, [], table())).toEqual([
+      'package.json: differs from T3\'s code but has no row in combraton/docs/SEAMS.md. Add one under "Changed" that says why and how to redo it.',
+      'docs/a.md: removed from T3\'s code but not named under "Left out" in combraton/docs/SEAMS.md. Add it there.',
     ]);
   });
 
-  it("does not let a folder row cover a file that was changed or added", () => {
-    const changes = [removed("docs/old.md"), changed("docs/new.md")];
+  it("wants a removed file under Left out, because only that table keeps it away", () => {
+    expect(files(findSeamProblems([removed("a.ts")], [], table("a.ts")))).toEqual(["a.ts"]);
+  });
 
-    expect(findSeamProblems(changes, table("docs/"))).toEqual([
-      "docs/new.md: differs from T3's code but has no row in combraton/docs/SEAMS.md. Add one that says why and how to redo it. The row for docs/ only covers removed files.",
+  it("reports a file that is here although we say that we leave it out", () => {
+    const seams = page(leaving("scripts/mobile-*"), ["| `scripts/mobile-ours.ts` | why | how |"]);
+    const here = ["scripts/mobile-e2e.ts", "scripts/mobile-ours.ts", "scripts/dev.ts"];
+
+    expect(findSeamProblems([changed("scripts/mobile-ours.ts")], here, seams)).toEqual([
+      'scripts/mobile-e2e.ts: combraton/docs/SEAMS.md leaves out scripts/mobile-*. Remove the file, or give it a row under "Changed".',
     ]);
   });
 
-  it("lets a `*` in a row stand for part of one name, for removed files", () => {
-    const changes = [
-      removed("scripts/mobile-e2e.ts"),
-      removed("scripts/mobile-audit/diff.ts"),
-      removed("patches/expo-audio@1.patch"),
-    ];
-
-    expect(findSeamProblems(changes, table("scripts/mobile-*", "patches/expo-*"))).toEqual([]);
-  });
-
-  it("still asks for a row for a removed file that no pattern names", () => {
-    const changes = [
-      removed("scripts/mobile-e2e.ts"),
-      removed("scripts/dev-runner.ts"),
-      removed("scripts/lib/mobile-e2e.ts"),
-    ];
-
-    expect(files(findSeamProblems(changes, table("scripts/mobile-*")))).toEqual([
-      "scripts/dev-runner.ts",
-      "scripts/lib/mobile-e2e.ts",
-    ]);
-  });
-
-  it("does not let a pattern cover a file that was changed or added", () => {
-    const changes = [removed("scripts/mobile-old.ts"), changed("scripts/mobile-new.ts")];
-
-    expect(findSeamProblems(changes, table("scripts/mobile-*"))).toEqual([
-      "scripts/mobile-new.ts: differs from T3's code but has no row in combraton/docs/SEAMS.md. Add one that says why and how to redo it. The row for scripts/mobile-* only covers removed files.",
-    ]);
-  });
-
-  it("reports a pattern under which nothing is removed", () => {
-    expect(findSeamProblems([changed("scripts/a.ts")], table("scripts/a.ts", "docs/*"))).toEqual([
-      "docs/*: has a row in combraton/docs/SEAMS.md but no file under it is removed from T3's code. Remove the row.",
-    ]);
-  });
-
-  it("reports rows for files and folders that no longer differ", () => {
-    const problems = findSeamProblems([], table("package.json", "docs/", "combraton/a.ts"));
-
-    expect(problems).toEqual([
+  it("reports rows for files that no longer differ", () => {
+    expect(findSeamProblems([], [], table("package.json", "combraton/a.ts"))).toEqual([
       "package.json: has a row in combraton/docs/SEAMS.md but no longer differs from T3's code. Remove the row.",
-      "docs/: has a row in combraton/docs/SEAMS.md but no file under it is removed from T3's code. Remove the row.",
       "combraton/a.ts: has a row in combraton/docs/SEAMS.md but is in one of our own folders. Remove the row.",
     ]);
   });
 });
 
 describe("the rows of SEAMS.md", () => {
-  const rows = (...lines: ReadonlyArray<string>) => [table(), ...lines].join("\n");
-
   it("asks for why a file differs and how to redo it", () => {
-    const changes = [changed("a.ts"), changed("b.ts"), changed("c.ts")];
-    const seams = rows(
-      "| `a.ts` |  | by hand |",
-      "| `b.ts` | because |   |",
-      "| `c.ts` | because |",
+    const changes = [changed("a.ts"), changed("b.ts"), changed("c.ts"), removed("d.ts")];
+    const seams = page(
+      ["| `d.ts` |  |"],
+      ["| `a.ts` |  | by hand |", "| `b.ts` | because |   |", "| `c.ts` | because |"],
     );
 
-    expect(findSeamProblems(changes, seams)).toEqual([
+    expect(findSeamProblems(changes, [], seams)).toEqual([
       'a.ts: its row in combraton/docs/SEAMS.md has an empty "Why" cell. Fill it in.',
       'b.ts: its row in combraton/docs/SEAMS.md has an empty "How to redo it" cell. Fill it in.',
       'c.ts: its row in combraton/docs/SEAMS.md has an empty "How to redo it" cell. Fill it in.',
+      'd.ts: its row in combraton/docs/SEAMS.md has an empty "Why" cell. Fill it in.',
     ]);
   });
 
   it("reports a path listed twice, once", () => {
-    expect(findSeamProblems([changed("a.ts")], table("a.ts", "a.ts", "a.ts"))).toEqual([
+    expect(findSeamProblems([changed("a.ts")], [], table("a.ts", "a.ts", "a.ts"))).toEqual([
       "a.ts: is listed more than once in combraton/docs/SEAMS.md. Keep one row.",
     ]);
   });
 
   it("does not take a written pipe as the end of a cell", () => {
-    const seams = rows("| `a.ts` | adds `x \\| y` |  |");
+    const seams = page([], ["| `a.ts` | adds `x \\| y` |  |"]);
 
-    expect(findSeamProblems([changed("a.ts")], seams)).toHaveLength(1);
+    expect(findSeamProblems([changed("a.ts")], [], seams)).toHaveLength(1);
   });
 });
 

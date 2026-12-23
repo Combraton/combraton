@@ -1,7 +1,14 @@
 // Finds T3 files that we changed without noting it, and notes for files that no longer differ.
-import { type Check, git, gitFields, isOurs, readText, runChecks } from "./repository.ts";
-
-const seamsFile = "combraton/docs/SEAMS.md";
+import { leftOutBy, readSeams, type Seam, SEAMS_FILE } from "../upstream/seams.ts";
+import {
+  type Check,
+  git,
+  gitFields,
+  isOurs,
+  listFiles,
+  readText,
+  runChecks,
+} from "./repository.ts";
 
 /** A file that is not as T3 released it. */
 export interface Change {
@@ -9,74 +16,69 @@ export interface Change {
   readonly removed: boolean;
 }
 
-// Every table row below the header and its ruler line. `\|` is a pipe inside a cell.
-const tableRows = (table: string) =>
-  table
-    .split("\n")
-    .filter((line) => line.startsWith("|"))
-    .slice(2)
-    .map((line) => {
-      const [, path = "", why = "", redo = ""] = line.split(/(?<!\\)\|/).map((cell) => cell.trim());
-      return { path: path.replaceAll("`", ""), why, redo };
-    });
+const both = [
+  ["Why", "why"],
+  ["How to redo it", "redo"],
+] as const;
 
-function emptyCells({ path, why, redo }: ReturnType<typeof tableRows>[number]) {
-  const cells = [
-    ["Why", why],
-    ["How to redo it", redo],
-  ];
-  return cells.flatMap(([column, cell]) =>
-    cell ? [] : [`${path}: its row in ${seamsFile} has an empty "${column}" cell. Fill it in.`],
+const emptyCells = (row: Seam, columns: ReadonlyArray<(typeof both)[number]>) =>
+  columns.flatMap(([column, cell]) =>
+    row[cell]
+      ? []
+      : [`${row.path}: its row in ${SEAMS_FILE} has an empty "${column}" cell. Fill it in.`],
   );
-}
 
-// A row that ends in `/` or holds a `*` names many removed files; `*` is any part of one name.
-const namesMany = (row: string) => row.endsWith("/") || row.includes("*");
-
-function isAmong(path: string, row: string) {
-  const pattern = row.split("*").map(RegExp.escape).join("[^/]*");
-  // Without a closing `/`, the row names a whole file or a whole folder, never a longer name.
-  return new RegExp(`^${pattern}${row.endsWith("/") ? "" : "(/|$)"}`).test(path);
-}
-
-const covers = (row: string, { path, removed }: Change) =>
-  row === path || (removed && namesMany(row) && isAmong(path, row));
-
-function missingRow({ path, removed }: Change, listed: ReadonlyArray<string>) {
-  const what = removed ? "removed from" : "differs from";
-  const many = listed.find((row) => namesMany(row) && isAmong(path, row));
-  const hint = many ? ` The row for ${many} only covers removed files.` : "";
-  return `${path}: ${what} T3's code but has no row in ${seamsFile}. Add one that says why and how to redo it.${hint}`;
+function missingRow({ path, removed }: Change) {
+  return removed
+    ? `${path}: removed from T3's code but not named under "Left out" in ${SEAMS_FILE}. Add it there.`
+    : `${path}: differs from T3's code but has no row in ${SEAMS_FILE}. Add one under "Changed" that says why and how to redo it.`;
 }
 
 function leftoverRow(row: string, changes: ReadonlyArray<Change>) {
   const leftover = (reason: string) =>
-    `${row}: has a row in ${seamsFile} but ${reason}. Remove the row.`;
+    `${row}: has a row in ${SEAMS_FILE} but ${reason}. Remove the row.`;
   if (isOurs(row)) return leftover("is in one of our own folders");
-  if (namesMany(row)) {
-    const used = changes.some((change) => covers(row, change));
-    return used ? [] : leftover("no file under it is removed from T3's code");
-  }
   const used = changes.some((change) => change.path === row);
   return used ? [] : leftover("no longer differs from T3's code");
 }
 
 /**
- * Compares the files that differ from T3's release with the rows of SEAMS.md. A change without a
- * row is lost silently at the next T3 update; a row without a change sends people looking for nothing.
+ * Compares the files that differ from T3's release with the rows of SEAMS.md, and `files`, all that
+ * we have, with what we say we leave out. A change without a row is lost silently at the next T3
+ * update; a row without a change sends people looking for nothing.
  */
-export function findSeamProblems(changes: ReadonlyArray<Change>, seamsTable: string): string[] {
-  const rows = tableRows(seamsTable);
-  const paths = rows.map((row) => row.path);
-  const listed = [...new Set(paths)];
-  const twice = listed.filter((path) => paths.indexOf(path) !== paths.lastIndexOf(path));
-  const theirs = changes.filter((change) => !isOurs(change.path));
-  const missing = theirs.filter((change) => !listed.some((row) => covers(row, change)));
+export function findSeamProblems(
+  changes: ReadonlyArray<Change>,
+  files: ReadonlyArray<string>,
+  text: string,
+): string[] {
+  const seams = readSeams(text);
+  const leftOut = leftOutBy(seams);
+  const changed = seams.changed.map(({ path }) => path);
+  const paths = [...changed, ...seams.leftOut.map(({ path }) => path)];
+  const theirs = changes.filter(({ path }) => !isOurs(path));
+  const missing = theirs.filter(({ path, removed }) =>
+    removed ? leftOut(path) === undefined : !changed.includes(path),
+  );
+  const back = files
+    .filter((path) => !isOurs(path))
+    .flatMap((path) => {
+      const row = leftOut(path);
+      return row ? [{ path, row }] : [];
+    });
+  const twice = new Set(paths.filter((path, index) => paths.indexOf(path) !== index));
   return [
-    ...missing.map((change) => missingRow(change, listed)),
-    ...listed.flatMap((row) => leftoverRow(row, theirs)),
-    ...rows.flatMap(emptyCells),
-    ...twice.map((path) => `${path}: is listed more than once in ${seamsFile}. Keep one row.`),
+    ...missing.map(missingRow),
+    ...back.map(
+      ({ path, row }) =>
+        `${path}: ${SEAMS_FILE} leaves out ${row}. Remove the file, or give it a row under "Changed".`,
+    ),
+    ...[...new Set(changed)].flatMap((row) => leftoverRow(row, theirs)),
+    ...seams.changed.flatMap((row) => emptyCells(row, both)),
+    ...seams.leftOut.flatMap((row) => emptyCells(row, both.slice(0, 1))),
+    ...[...twice].map(
+      (path) => `${path}: is listed more than once in ${SEAMS_FILE}. Keep one row.`,
+    ),
   ];
 }
 
@@ -130,12 +132,16 @@ function changesSince(root: string, commit: string): Change[] {
 
 /** Runs the check on the repository at `root`. */
 export const checkSeams = (root: string) =>
-  findSeamProblems(changesSince(root, releaseCommit(root)), readText(root, seamsFile));
+  findSeamProblems(
+    changesSince(root, releaseCommit(root)),
+    listFiles(root, "."),
+    readText(root, SEAMS_FILE),
+  );
 
 /** The check of SEAMS.md, as `pnpm combraton:check` runs it. */
 export const seamsCheck: Check = {
   name: "seams",
-  rule: `every T3 file that we change or remove has a row in ${seamsFile}`,
+  rule: `every T3 file that we change or remove has a row in ${SEAMS_FILE}`,
   find: checkSeams,
 };
 

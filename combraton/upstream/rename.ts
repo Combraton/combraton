@@ -1,7 +1,4 @@
-import { EXCEPTIONS, LEFT_OUT, RULES } from "./rules.ts";
-
-/** True for a file in a folder that we do not carry. */
-export const isLeftOut = (path: string) => LEFT_OUT.some((folder) => path.startsWith(folder));
+import { EXCEPTIONS, RULES } from "./rules.ts";
 
 // Characters that no text uses. Between them stands the number of a word that stays.
 const OPEN = "\uE000";

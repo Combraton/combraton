@@ -1,10 +1,9 @@
-# upstream
+# @combraton/upstream
 
 ## What it is
 
 A script that gives a T3 Code release our name before we merge it. A release goes in, and the same files come out
-without `apps/marketing`, `apps/mobile` and `apps/mobile-nitro` and with Combraton where T3's name was: in paths,
-code, texts and translations. Then a merge shows only what T3 changed, not the name.
+without what we leave out and with Combraton where T3's name was: in paths, code, texts and translations. Then a merge shows only what T3 changed, not the name.
 
 ## How to use it
 
@@ -26,12 +25,14 @@ Start once, when our own tree gets the new name:
 
 After that, for each release: `import-upstream.sh`, then `record-release.ts`, then `git merge upstream-renamed`.
 
-If you change a rule, prepare our own tree again and commit it before the next merge. `record-release.ts` sees that
+If you change a rule or leave out more, prepare our own tree again and commit it before the next merge. `record-release.ts` sees that
 the last release would now come out different and adds it once more, so both sides have the same names.
 
 ## Rules
 
-- The same commit and rules always give the same tree, and a second run changes nothing.
+- What we leave out is the table "Left out" in `combraton/docs/SEAMS.md`, and only that. `check-seams` reads the same
+  one. `record-release.ts` names the rows that leave out nothing any more.
+- The same commit, table and rules always give the same tree, and a second run changes nothing.
 - The rules run in order, from the longest name to the bare `T3`. A name on no exception gets ours.
 - A name stays only if it is in `EXCEPTIONS`, with the reason.
 - Nothing of the release is checked out or run. The script reads git's store and writes a new tree there.
@@ -44,7 +45,8 @@ the last release would now come out different and adds it once more, so both sid
 
 ## Where things are
 
-- `rules.ts`: the folders we leave out, the rules and the exceptions.
+- `rules.ts`: the rules and the exceptions.
+- `seams.ts`: reads `SEAMS.md`.
 - `rename.ts`: applies them to a text or a path.
 - `translations.ts`: moves the keys of the translations.
 - `format.ts`: runs the formatter on the changed files.
