@@ -5,9 +5,10 @@ Report a vulnerability in private, with GitHub's
 Do not put details in a public issue. If that page shows no form, open an issue that only asks
 for a private way to reach us, with no details.
 
-The rest of this file comes from T3 Code, which Combraton is built on. Where it says T3 Connect
-or relay, it does not apply: Combraton switches T3 Connect off. We build and ship only the
-server and the web app, not the desktop or phone apps.
+The rest of this file comes from T3 Code, which Combraton is built on. Where it says T3 Connect,
+relay or guest link, it does not apply: Combraton switches T3 Connect off, and guest links need it.
+We build and ship only the server and the web app, not the desktop or phone apps. Where it says
+`combraton <command>`, run `node apps/server/dist/bin.mjs <command>`.
 
 It is for agents and maintainers auditing Combraton or triaging
 reports. It defines who is trusted with what, which boundaries a real finding
@@ -36,7 +37,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
 | Narrow client                                                                                           | Pairing link with explicit scopes                                        | Only the RPCs and routes its scopes allow. Can never widen its own grant.                                                                                                                                                |
 | MCP client (outside agent, subject `mcp-client`)                                                        | OAuth on `/mcp`                                                          | Only `/mcp`, within a read-only grant or a runtime-mode ceiling. Every other route rejects it.                                                                                                                           |
 | Linked environment (peer link)                                                                          | OAuth client `t3code-peer-link`                                          | Work it starts carries its `linkOrigin` and never exceeds the access it was paired with. A thread moved here arrives the same way; only a user of this environment can adopt it, which lifts that limit for that thread. |
-| Agent run by T3                                                                                         | Thread's runtime mode and thread credential                              | Within its runtime mode, managed policy, and the MCP access declared per tool.                                                                                                                                           |
+| Agent run by Combraton                                                                                  | Thread's runtime mode and thread credential                              | Within its runtime mode, managed policy, and the MCP access declared per tool.                                                                                                                                           |
 | Guest link                                                                                              | HMAC token for one share                                                 | Read one thread and propose messages. Never a session; no RPC, WebSocket, or MCP path accepts it.                                                                                                                        |
 | Signed asset URL                                                                                        | Minted with `filesystem:read`                                            | One file, by device and inode identity, until it expires.                                                                                                                                                                |
 | Webhook sender                                                                                          | A task's webhook URL, plus its signing secret when the task requires one | Start that one task's run with content of its choosing. Nothing in the request is trusted beyond the signature check.                                                                                                    |
