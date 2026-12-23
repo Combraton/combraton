@@ -54,6 +54,9 @@ pnpm exec vp test run apps/server/src/combraton             # the tests of our s
 
 Do not use `pnpm build`: it also builds T3's websites and other apps, which we do not ship.
 
+Some checks look at the built app, so `pnpm combraton:check` does not run them. After a build, run each one
+that [combraton/scripts](combraton/scripts/README.md) marks "after a build".
+
 T3's files still call the product `T3 Code` and the command `t3`. A build step (`combraton/brand/name.ts`)
 replaces both, so only a built app says Combraton. The development server still shows T3's name.
 
