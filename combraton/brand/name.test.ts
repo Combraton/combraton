@@ -82,6 +82,23 @@ describe("renameProduct", () => {
     );
   });
 
+  it("names our branch prefix in the example of the settings, in every language", () => {
+    const file = "../../apps/web/src/i18n/translations";
+    const folder = NodePath.join(import.meta.dirname, file);
+    for (const language of NodeFS.readdirSync(folder)) {
+      const texts = NodeFS.readFileSync(NodePath.join(folder, language), "utf8");
+      const example = /^.*t3\/add-search.*$/m.exec(texts)?.[0] ?? "";
+      // "t3 or t3/ produces t3/add-search", however the language orders its words around it.
+      assert.equal(renameProduct(example).match(/combraton/g)?.length, 3, language);
+      assert.notMatch(renameProduct(example), /t3[ /]/, language);
+    }
+    const source = "gt`For example, t3 or t3/ produces t3/add-search.`";
+    assert.equal(
+      renameProduct(source),
+      "gt`For example, combraton or combraton/ produces combraton/add-search.`",
+    );
+  });
+
   it("keeps the bare word where it is not our command", () => {
     const text = 'join(versionDir, "t3") owner: "t3" succeed("t3") "t3.cmd" ["t3.cmd", "t3.exe"]';
     assert.equal(renameProduct(text), text);

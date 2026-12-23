@@ -35,6 +35,9 @@ const QUOTED_COMMAND = /(?<=[A-Za-z] \\?`)t3(?=\\?`)/g;
 const ROOT_COMMAND =
   /(?<=(?:Command\.make|resolveCommandPath)\()"t3"|(?<=commandPath: \[)"t3"|(?<=\[)"t3"(?=, ")|"t3"(?=,\s*"combraton help")/g;
 
+/** "t3 or t3/ produces t3/add-search", the settings' example of a branch prefix. Ours is our name. */
+const BRANCH_EXAMPLE = /(?<![\w./@-])t3(?=\/add-search|[^"'`]{0,40}?t3\/add-search)/g;
+
 /** The two `--help` lines that use the command as the app's name. */
 const HELP_PHRASE = /(?<=(?:a newer|Remove) )t3(?= )/g;
 
@@ -46,6 +49,7 @@ export function renameProduct(code: string): string {
     .replace(BADGE, `"${PRODUCT_NAME}"`)
     .replace(COMMAND, COMMAND_NAME)
     .replace(QUOTED_COMMAND, COMMAND_NAME)
+    .replace(BRANCH_EXAMPLE, COMMAND_NAME)
     .replace(HELP_PHRASE, COMMAND_NAME)
     .replace(ROOT_COMMAND, `"${COMMAND_NAME}"`);
 }
