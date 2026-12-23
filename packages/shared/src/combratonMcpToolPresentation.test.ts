@@ -10,9 +10,8 @@ describe("resolveCombratonMcpToolPresentation", () => {
   it("recognizes every Combraton tool across provider prefixes and completion suffixes", () => {
     for (const tool of COMBRATON_MCP_TOOL_NAMES) {
       const presentation = resolveCombratonMcpToolPresentation(tool);
+      expect(presentation, tool).not.toBeNull();
       for (const prefix of [
-        "mcp__combraton__",
-        "mcp__combraton__",
         "mcp__combraton__",
         "Combraton.",
         "combraton.",

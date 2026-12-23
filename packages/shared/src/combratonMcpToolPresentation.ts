@@ -115,13 +115,7 @@ function tool(
 }
 
 // Codex registers "combraton-direct" for Combraton tools kept out of Code Mode.
-const COMBRATON_MCP_SERVER_ALIASES = new Set([
-  "combraton",
-  "combraton",
-  "combraton",
-  "combraton-direct",
-  "combraton_direct",
-]);
+const COMBRATON_MCP_SERVER_ALIASES = new Set(["combraton", "combraton-direct", "combraton_direct"]);
 
 // `server: null` removes the server, so that call reads as a removal.
 const MCP_SERVER_REMOVE = tool(
@@ -583,17 +577,18 @@ function parseCombratonMcpToolName(value: string): string | null {
       : null;
   }
 
-  const namespaceMatch =
-    /^(?<server>combraton[-_]direct|combraton|combraton|combraton)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
-      label,
-    );
+  const namespaceMatch = /^(?<server>combraton(?:[-_]direct)?)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
+    label,
+  );
   if (namespaceMatch?.groups) {
     return namespaceMatch.groups.tool ?? null;
   }
 
   const prefixed = /^(?:mcp[-_]{1,2})?combraton(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
-  const candidate = prefixed?.groups?.tool ?? label;
-  if (Object.hasOwn(COMBRATON_MCP_TOOLS, candidate)) return candidate;
+  // Some tools begin with the server's name, so the whole label comes first.
+  for (const candidate of [label, prefixed?.groups?.tool]) {
+    if (candidate !== undefined && Object.hasOwn(COMBRATON_MCP_TOOLS, candidate)) return candidate;
+  }
   // OpenCode 2 thread prefixes can contain underscores; choose the longest known tool-name suffix.
   if (!/^own-/i.test(label)) return null;
   let longest: string | null = null;
