@@ -116,7 +116,7 @@ describe("filesystem browse model", () => {
         "op",
       ),
     ).toEqual({ name: "Open", isComplete: false });
-    expect(getFilesystemBrowseTabCompletion([entry("combraton")], "tcd")).toBeNull();
+    expect(getFilesystemBrowseTabCompletion([entry("combraton")], "cbt")).toBeNull();
     // A decomposed and a composed name share their composed prefix.
     expect(
       getFilesystemBrowseTabCompletion([entry("e\u0301clair"), entry("\u00e9cole")], "\u00e9"),
@@ -203,9 +203,9 @@ describe("browse entry filtering", () => {
     filterFilesystemBrowseEntries(entries, query).visibleEntries.map((entry) => entry.name);
 
   it("matches substrings and subsequences, best match first", () => {
-    expect(names("code")).toEqual(["combraton", "Combraton-old", "my-combraton"]);
-    expect(names("t3c")).toEqual(["combraton", "Combraton-old", "my-combraton"]);
-    expect(names("tcd")).toEqual(["combraton", "Combraton-old", "my-combraton"]);
+    expect(names("brat")).toEqual(["combraton", "Combraton-old", "my-combraton"]);
+    expect(names("comb")).toEqual(["combraton", "Combraton-old", "my-combraton"]);
+    expect(names("cbt")).toEqual(["combraton", "Combraton-old", "my-combraton"]);
     expect(names("xyz")).toEqual([]);
   });
 
