@@ -113,6 +113,11 @@ export const EXCEPTIONS: ReadonlyArray<Exception> = [
     words: /t3_write_pty/g,
   },
   {
+    why: "On Ubuntu both apps allow their browser with this file. Two names for one program would clash.",
+    path: /./,
+    words: /t3-chrome-headless-shell/g,
+  },
+  {
     why: "Speech libraries that T3 built. We download theirs.",
     path: /./,
     words: /pingdotgg(?=\/audio\.cpp)/g,

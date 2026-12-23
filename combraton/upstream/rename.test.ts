@@ -41,6 +41,7 @@ describe("renameText", () => {
     ["a tab and a number", String.raw`"\t3 files"`],
     ["a package of someone else that T3 changed", "@pierre/words@0.2.2-t3.8"],
     ["a name that a binary file asks for", "env: { t3_write_pty: write }"],
+    ["the profile that both apps write", "/etc/apparmor.d/t3-chrome-headless-shell"],
     ["a speech library that we download from T3", "github.com/pingdotgg/audio.cpp"],
     ["a picture", "data:image/png;base64,iVBORt3/T3+t3="],
   ])("leaves %s", (_, text) => {
