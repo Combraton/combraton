@@ -1,0 +1,11 @@
+{
+  "name": "@combraton/brand",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "devDependencies": {
+    "vite-plus": "catalog:"
+  }
+}
