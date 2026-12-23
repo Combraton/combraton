@@ -48,7 +48,7 @@ export const RULES: ReadonlyArray<Rule> = [
   { find: /(?<![A-Za-z0-9])t3\[[-_ ]+\]\??code/g, ours: "combraton" },
   // The product: T3CODE_HOME, T3 Code, T3CodeRelay, t3code, t3_code.
   { find: /T3_?CODE(?![A-Z0-9])/g, ours: "COMBRATON" },
-  { find: /T3(?:(?:[_-]|%20|\s+)?[Cc]ode|[Tt]ools)(?![a-z0-9])/g, ours: "Combraton" },
+  { find: /T3(?:(?:[_-]|%20|\+|\s+)?[Cc]ode|[Tt]ools)(?![a-z0-9])/g, ours: "Combraton" },
   { find: small("t3(?:[ _-]?code|tools)(?![a-z0-9])"), ours: "combraton" },
   // The short name, alone or in a longer word: T3_MCP_URL, hasT3Mcp, t3_thread_read, `t3 pair`.
   { find: /(?<![A-Z0-9])T3(?=_)|(?<=[A-Z]_)T3(?![A-Za-z0-9])/g, ours: "COMBRATON" },

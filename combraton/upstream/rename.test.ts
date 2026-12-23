@@ -7,6 +7,7 @@ const inCode = (text: string) => renameText("apps/web/src/a.ts", text);
 describe("renameText", () => {
   it.each([
     ["T3 Code", "Combraton"],
+    ["client_label=T3+Code+Mobile", "client_label=Combraton+Mobile"],
     ["T3CODE_HOME", "COMBRATON_HOME"],
     ["T3_MCP_URL", "COMBRATON_MCP_URL"],
     ["VITE_T3CODE_PORT", "VITE_COMBRATON_PORT"],
