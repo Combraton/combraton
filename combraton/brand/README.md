@@ -19,6 +19,9 @@ to use its own name and logo. This folder does that without editing the many T3 
   command tree. Identifiers, addresses, package names,
   the MCP server `t3-code` and the file `t3.json` stay. So do "T3 Connect", "T3 Chat" and
   "T3 Tools", which are other products.
+- A translation file puts "T3" where its language wants it, so there every "T3" is our name,
+  except before "Code", "Connect" and "Chat", and in texts whose English says "T3 team" or
+  "T3 Tools". T3's translation files stay as they are.
 - The credit line lives in `credit.ts`, the one file the plugin leaves alone. When we move to a
   newer T3 Code, change the version number there.
 - A dev server (`vp run dev`) still shows T3's name. Translations are found by the English text

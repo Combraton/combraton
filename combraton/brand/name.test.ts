@@ -4,7 +4,7 @@ import * as NodePath from "node:path";
 
 import { assert, describe, it } from "vite-plus/test";
 
-import { combratonNamePlugin, renameProduct } from "./name.ts";
+import { combratonNamePlugin, renameCatalog, renameProduct } from "./name.ts";
 
 describe("renameProduct", () => {
   it("renames the app, also where a translation joins the words", () => {
@@ -135,5 +135,57 @@ describe("combratonNamePlugin", () => {
       combratonNamePlugin().transformIndexHtml.handler(html),
       "<title>Combraton</title>",
     );
+  });
+});
+
+describe("renameCatalog", () => {
+  const english = {
+    a: "T3 threads",
+    b: "Feedback for the T3 team",
+    c: ["T3 tools and ", { v: "count" }],
+    d: "Upgrade on T3 Tools",
+  };
+
+  it("renames T3 wherever a language puts it", () => {
+    const german = { a: "T3-Threads", c: ["T3-Tools und ", { v: "count" }] };
+    assert.deepEqual(renameCatalog(german, english), {
+      a: "Combraton-Threads",
+      c: ["Combraton-Tools und ", { v: "count" }],
+    });
+    for (const [theirs, ours] of [
+      ["fils T3", "fils Combraton"],
+      ["T3 スレッド", "Combraton スレッド"],
+      ["hilos de T3.", "hilos de Combraton."],
+      ["T3线程", "Combraton线程"],
+    ]) {
+      assert.deepEqual(renameCatalog({ a: theirs }, english), { a: ours });
+    }
+  });
+
+  it("keeps T3's other products, also with a hyphen, and the full name for its own rule", () => {
+    const kept = "T3 Connect, T3-Connect, T3 Chat, T3-Chat-Konto, T3 Code, T3-Code, T3%20Code";
+    assert.deepEqual(renameCatalog({ a: kept }, english), { a: kept });
+  });
+
+  it("keeps a text whose English means T3 itself or its product T3 Tools", () => {
+    const korean = { b: "T3 팀에 보내는 피드백", d: "T3 Tools 업그레이드" };
+    assert.deepEqual(renameCatalog(korean, english), korean);
+  });
+});
+
+describe("combratonNamePlugin and a translation file", () => {
+  const folder = NodePath.join(import.meta.dirname, "../../apps/web/src/i18n/translations");
+
+  it("gives the bundler the file with our name in it", () => {
+    const loaded = combratonNamePlugin().load.handler(NodePath.join(folder, "de.json"));
+    const rest = /T3(?![ -](?:Code|Connect|Chat|Team))/g;
+    assert.deepEqual(loaded?.match(rest), null);
+    assert.include(loaded, "T3-Team");
+  });
+
+  it("leaves every other file to the bundler", () => {
+    const load = combratonNamePlugin().load.handler;
+    assert.equal(load(NodePath.join(folder, "../index.ts")), undefined);
+    assert.equal(load("/repo/node_modules/left/translations/de.json"), undefined);
   });
 });

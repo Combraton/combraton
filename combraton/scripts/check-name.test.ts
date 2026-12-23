@@ -1,7 +1,7 @@
 import { assert, describe, it } from "vite-plus/test";
 
 import { CREDIT } from "../brand/credit.ts";
-import { findNameProblems } from "./check-name.ts";
+import { findLanguageProblems, findNameProblems } from "./check-name.ts";
 
 const about = { path: "client/about.js", text: `const credit = "${CREDIT}";` };
 
@@ -63,5 +63,30 @@ describe("findNameProblems", () => {
   it("fails when there is nothing to check", () => {
     const [problem] = findNameProblems([]);
     assert.include(problem, "Build first");
+  });
+});
+
+describe("findLanguageProblems", () => {
+  const english = { a: "T3 threads", b: "Feedback for the T3 team" };
+  const german = (texts: Record<string, unknown>) => [{ path: "client/de.js", texts }];
+
+  it("names a text of a language file that still calls this app T3", () => {
+    const [problem, ...others] = findLanguageProblems(
+      german({ a: "T3-Threads", b: "Feedback für das T3-Team" }),
+      english,
+    );
+    assert.include(problem, "client/de.js");
+    assert.include(problem, "T3-Threads");
+    assert.deepEqual(others, []);
+  });
+
+  it("accepts our name and T3's own things", () => {
+    const texts = { a: "Combraton-Threads, T3 Connect", b: "Feedback für das T3-Team" };
+    assert.deepEqual(findLanguageProblems(german(texts), english), []);
+  });
+
+  it("fails when the build holds no language file", () => {
+    const [problem] = findLanguageProblems([], english);
+    assert.include(problem, "no language file");
   });
 });

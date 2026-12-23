@@ -1,5 +1,9 @@
 // Puts our name on T3 Code while it is bundled, so T3's source, tests and translations stay as
 // they are and an update of T3 costs nothing here.
+// oxlint-disable effecttsgo/node-builtin-import -- A build plugin that reads T3's translations.
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+
 import type { Plugin } from "vite-plus";
 
 import { PRODUCT_NAME } from "./product.ts";
@@ -41,6 +45,28 @@ const BRANCH_EXAMPLE = /(?<![\w./@-])t3(?=\/add-search|[^"'`]{0,40}?t3\/add-sear
 /** The two `--help` lines that use the command as the app's name. */
 const HELP_PHRASE = /(?<=(?:a newer|Remove) )t3(?= )/g;
 
+// The web app's translations. Their word order hides our name from the English phrases above.
+const CATALOG = /\/apps\/web\/src\/i18n\/translations\/[\w-]+\.json$/;
+
+/** In a translation every "T3" is our name, wherever the language puts it. Other products stay. */
+const TRANSLATED_NAME = /T3(?!(?:[ -]|%20)(?:Code|Connect|Chat)\b)/g;
+
+// English that speaks of T3 itself or of its product. Its translations keep T3's name.
+const SPEAKS_OF_T3 = /T3 (?:team|Tools)\b/;
+
+/** A translation catalog with our name wherever its text means this app, as `english` tells. */
+export function renameCatalog(
+  catalog: Record<string, unknown>,
+  english: Record<string, unknown>,
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(catalog).map(([key, text]) => {
+      if (SPEAKS_OF_T3.test(JSON.stringify(english[key] ?? ""))) return [key, text];
+      return [key, JSON.parse(JSON.stringify(text).replace(TRANSLATED_NAME, PRODUCT_NAME))];
+    }),
+  );
+}
+
 /** `code` with every visible spelling of T3's name and command replaced by ours. */
 export function renameProduct(code: string): string {
   return code
@@ -53,6 +79,9 @@ export function renameProduct(code: string): string {
     .replace(HELP_PHRASE, COMMAND_NAME)
     .replace(ROOT_COMMAND, `"${COMMAND_NAME}"`);
 }
+
+const readCatalog = (path: string): Record<string, unknown> =>
+  JSON.parse(NodeFS.readFileSync(path, "utf8"));
 
 /** Modules whose words are not ours to change: other people's packages and the credit line. */
 const keepsItsWords = (id: string) =>
@@ -68,6 +97,15 @@ export function combratonNamePlugin() {
     apply: "build",
     // After the translation compiler, which finds a translation by a hash of T3's English.
     enforce: "post",
+    // A translation file is read with our name already in it, text by text.
+    load: {
+      order: "pre",
+      handler(id: string) {
+        if (!CATALOG.test(id)) return undefined;
+        const english = NodePath.join(NodePath.dirname(id), "en.json");
+        return JSON.stringify(renameCatalog(readCatalog(id), readCatalog(english)));
+      },
+    },
     transform: {
       order: "post",
       handler(code: string, id: string) {
