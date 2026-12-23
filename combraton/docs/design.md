@@ -31,8 +31,8 @@ It has failed, even if it runs, when it feels like two products glued together, 
 on something no command checked, or when a person must learn new words before doing anything useful.
 
 **Not in V1:** drawing by hand what then becomes a workflow, a browser debugger, a hosted web version,
-teams, phones, a signed Mac app, more than one extra path per run, and connecting the existing PIO and CBR
-programs.
+teams, phones, a signed Mac app, more than one extra path per run, and connecting two existing programs:
+PIO, which runs agents, and CBR, which keeps memory.
 
 ## How it fits together
 
@@ -42,7 +42,7 @@ programs.
  T3 server ---- our module "combraton"
                    |            |             |
                 drawing       runner        memory
-                (rules)     (T3 now,      (CBR v1 now,
+                (rules)     (T3 in V1,    (CBR v1 in V1,
                              PIO later)    CBR engine later)
 ```
 
@@ -97,8 +97,9 @@ The runner is a fixed set of calls, so that the part behind it can be replaced.
 V1 does this with T3's threads. PIO replaces it one agent type at a time, only when it does something T3
 cannot, and the same tests pass for both.
 
-T3 has what most of this needs, with gaps. These were seen on a newer T3 Code than v0.1.17, and stage 2
-checks them again:
+T3 has what most of this needs, with gaps. On v0.1.17, a saved point holds files that were never committed,
+but not ignored files. The points below were seen on a newer T3 Code than v0.1.17, and stage 2 checks them
+again:
 
 - T3's own workflow engine runs the steps. It is an experimental feature, off by default. It needs two
   small changes: load our built in runner from code, and give steps our folder calls.
@@ -108,7 +109,6 @@ checks them again:
   from the saved point, move the chat there.
 - If an agent crashes, the engine starts it once more by itself. Our runner first puts back the files from
   before the step, so it does not work on half finished edits.
-- A saved point holds files that were never committed, but not ignored files.
 - T3 has no "read only" mode for agents.
 
 ## Memory
@@ -206,16 +206,17 @@ An agent must meet them. For a person's own edits they are only a hint and never
 
 ### What an agent may do inside a step
 
-The app decides order, stops, checks and loop limits. Agents only work inside a step. An agent cannot skip
-a check or approve itself.
+The app will decide order, stops, checks and loop limits. Agents will only work inside a step. An agent will
+not be able to skip a check or approve itself.
 
-The checker reads the commands drawn as checks. It does not control what an agent does inside its own
-step. T3's default permission lets an agent do anything without asking, so every agent step runs in T3's
-"Auto" permission mode. **Auto does not always ask before a risky action.** So pushing is switched off in a
-run's folder, and the checker wants a question to the person before an agent publishes, deploys or deletes.
+The checker will read the commands drawn as checks. It will not control what an agent does inside its own
+step. T3's default permission lets an agent do anything without asking, so every agent step will run in T3's
+"Auto" permission mode. **Auto does not always ask before a risky action.** So pushing will be switched off
+in a run's folder, and the checker will want a question to the person before an agent publishes, deploys or
+deletes.
 
-At any question the person can also send the work back with a note to the step before it. This is not a
-loop in the drawing, because the person is the limit.
+At any question the person will also be able to send the work back with a note to the step before it. This
+is not a loop in the drawing, because the person is the limit.
 
 ### A step, opened
 
@@ -234,7 +235,8 @@ continue, do the step again, or end the run.
 ### Templates and your own rules
 
 A template is a workflow file with a name, "use it when", and blanks to fill in. A person makes one by
-describing it to an agent, from a workflow they ran, or by bringing a file. Every template passes the same
+describing it to an agent, from a workflow they ran, or by bringing a file. "Use your own agent" shows the
+instructions for making a template, to copy into any agent. Every template passes the same
 checker before it can be saved. Shared templates are plain files in the project (`.combraton/workflows/`),
 so a team gets them through git.
 
@@ -251,7 +253,7 @@ asking me".
   is undone and the step says so.
 - A new folder lacks ignored files such as `node_modules` and `.env`. The first time, the app asks once per
   project which command prepares the folder and which ignored files may be copied. Nothing secret is copied
-  without a yes.
+  without a yes. The command runs once for each run folder, not once for each agent.
 - **Merge** puts the difference into your folder. If one of those files changed there meanwhile, nothing is
   touched, the branch is kept, and the app says which files clash.
 
@@ -264,7 +266,7 @@ One mechanism with two buttons:
 
 Both make a new folder from the right saved point, reuse earlier results, and leave the first path as it
 was. A new agent gets the earlier results and your note as text. The conversation itself is copied only
-when the same agent continues. If T3 could not copy it and gave the agent a written history instead, the
+when the same agent continues, which in a plain chat is always so. If T3 could not copy it and gave the agent a written history instead, the
 app says so.
 
 ## Colours
