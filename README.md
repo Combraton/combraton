@@ -22,7 +22,8 @@ pnpm exec vp run --filter t3 build
 node apps/server/dist/bin.mjs
 ```
 
-The terminal prints a line that starts with `pairingUrl:`. Open that address in your browser to sign in.
+The app opens a browser tab that asks for a token. Use the full `pairingUrl:` address from the terminal
+instead. It signs you in.
 The app then helps you set up an agent. You can also sign in first with `claude auth login` or `codex login`.
 Press Ctrl+C in the terminal to stop.
 

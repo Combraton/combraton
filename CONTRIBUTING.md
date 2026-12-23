@@ -33,7 +33,13 @@ pnpm combraton:check
 pnpm run check:changed origin/upstream
 ```
 
-The first also runs before every commit. GitHub runs both on your pull request. If you changed what the app
+Some tests of the web app run in a browser. Install it once:
+
+```sh
+node apps/web/node_modules/playwright/cli.js install --only-shell chromium
+```
+
+The first command above also runs before every commit. GitHub runs both on your pull request. If you changed what the app
 does or shows, also build it and look: [run-combraton](.agents/skills/run-combraton/SKILL.md).
 
 ## Changing T3 Code's files
