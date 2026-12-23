@@ -22,6 +22,7 @@ import {
   threadLinkCandidates,
   threadLinkRefs,
 } from "@t3tools/shared/threadLinks";
+import { ownThreadLinks } from "@t3tools/shared/ownThreadLinks";
 import { hasPendingBackgroundSubagent } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -118,15 +119,17 @@ export const threadNotFound = Effect.fn("OrchestratorMcpService.threadNotFound")
       });
     }
   }
+  // A link to the address this client reached us at is a thread link too.
+  const asLink = ThreadId.make(ownThreadLinks(scope.client?.hostedAppUrl).known(threadId));
   let suggested: ThreadId | null = null;
-  for (const candidate of candidateThreadIds(threadId, scope.environmentId)) {
+  for (const candidate of candidateThreadIds(asLink, scope.environmentId)) {
     const shell = yield* threads.getThreadShell(candidate).pipe(Effect.orElseSucceed(() => null));
     if (shell !== null && shell.deletedAt === null) {
       suggested = candidate;
       break;
     }
   }
-  if (suggested !== null && hasThreadLinks(threadId)) {
+  if (suggested !== null && hasThreadLinks(asLink)) {
     return yield* new OrchestratorMcpFailure({
       code: "thread_not_found",
       message: `\`${threadId}\` is a thread link, not a thread id. Pass \`${suggested}\` instead.`,
