@@ -84,6 +84,7 @@ pnpm exec vp run --filter t3 build
 node combraton/scripts/check-name.ts
 node combraton/scripts/check-hosts.ts
 node combraton/scripts/check-data-folder.ts
+node combraton/scripts/check-no-connect.ts
 ```
 
 ## Look by hand

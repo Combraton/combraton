@@ -7,8 +7,8 @@ slug: index
 
 > These are T3 Code's pages. Where a page says `t3`, run `node apps/server/dist/bin.mjs` from the Combraton
 > repository, after you have built it. Combraton has no `up`, `status`, `service`, `update`, `install`,
-> `uninstall`, `feedback`, `triage` or `app` command. Its port is 4773, not 3773, and its data is in
-> `~/.combraton`. See [what Combraton has](../../README.md).
+> `uninstall`, `feedback`, `triage`, `app` or `auth connect-device` command. Its port is 4773, not 3773, and its
+> data is in `~/.combraton`. See [what Combraton has](../../README.md).
 
 Welcome to T3 Code. This guide explains how T3 Code works, what you need before starting, what to expect, and where to find documentation for every feature.
 

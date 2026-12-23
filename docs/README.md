@@ -3,9 +3,9 @@
 > These are T3 Code's pages, kept as T3 wrote them in most places. For Combraton start at
 > [AGENTS.md](../AGENTS.md). Where a page says `t3`, run `node apps/server/dist/bin.mjs` from the Combraton
 > repository, after you have built it. Combraton has no `up`, `status`, `service`, `update`, `install`,
-> `uninstall`, `feedback`, `triage` or `app` command. Its port is 4773, not 3773. Read `~/.combraton` where
-> a page says `~/.t3`. Never change anything in `~/.t3`: it belongs to an installed T3 Code. Combraton has no
-> releases, no T3 Connect, and does not run T3's GitHub workflows.
+> `uninstall`, `feedback`, `triage`, `app` or `auth connect-device` command. Its port is 4773, not 3773. Read
+> `~/.combraton` where a page says `~/.t3`. Never change anything in `~/.t3`: it belongs to an installed T3
+> Code. Combraton has no releases, no T3 Connect, and does not run T3's GitHub workflows.
 
 ## Using T3 Code
 
