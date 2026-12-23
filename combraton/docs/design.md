@@ -266,8 +266,8 @@ One mechanism with two buttons:
 
 Both make a new folder from the right saved point, reuse earlier results, and leave the first path as it
 was. A new agent gets the earlier results and your note as text. The conversation itself is copied only
-when the same agent continues, which in a plain chat is always so. If T3 could not copy it and gave the agent a written history instead, the
-app says so.
+when the same agent continues, which in a plain chat is always so. If T3 could not copy it and gave the agent
+a written history instead, the app says so.
 
 ## Colours
 

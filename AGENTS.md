@@ -22,7 +22,8 @@ The drawing is for a person to see and understand the work. That decides every c
 
 Planned folders, not there yet: `combraton/drawing/` (what a drawing and its steps are, and the checker),
 `combraton/runner/` (runs the steps), `combraton/memory/`, `combraton/server/` and `combraton/web/` (the screen).
-A new kind of step will start in `combraton/drawing/`. [design.md](combraton/docs/design.md#where-a-new-kind-of-step-goes) says more.
+A new kind of step will start in `combraton/drawing/`.
+[design.md](combraton/docs/design.md#where-a-new-kind-of-step-goes) says more.
 
 ## Three ways to hurt yourself
 

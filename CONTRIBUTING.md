@@ -39,8 +39,9 @@ Some tests of the web app run in a browser. Install it once:
 node apps/web/node_modules/playwright/cli.js install --only-shell chromium
 ```
 
-The first command above also runs before every commit. GitHub runs both on your pull request. If you changed what the app
-does or shows, also build it and look: [run-combraton](.agents/skills/run-combraton/SKILL.md).
+The first command above also runs before every commit. GitHub runs both on your pull request. If you
+changed what the app does or shows, also build it and look:
+[run-combraton](.agents/skills/run-combraton/SKILL.md).
 
 ## Changing T3 Code's files
 
