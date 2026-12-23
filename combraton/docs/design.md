@@ -53,18 +53,18 @@ Our code is in one top folder. Everything outside it is T3 Code, except two smal
 server and web app that only join the two sides. Our packages never import from T3's apps. They say what
 they need, and the joining code provides it.
 
-| Folder                       | What it holds                                                  | Today         |
-| ---------------------------- | -------------------------------------------------------------- | ------------- |
-| `combraton/drawing/`         | What a drawing is, its rules, templates, the text of a receipt | Planned       |
-| `combraton/runner/`          | The runner's calls, and the version that uses T3               | Planned       |
-| `combraton/memory/`          | CBR v1: save, ask, check, show                                 | Planned       |
-| `combraton/server/`          | Joins the three to T3's server                                 | Planned       |
-| `combraton/web/`             | The drawing screen, side panel, compare, receipt, memory       | Planned       |
-| `combraton/brand/`           | Our name and mark                                              | Exists        |
-| `combraton/scripts/`         | Checks and the T3 update script                                | Exists        |
-| `combraton/docs/`            | This design, decisions, glossary, `SEAMS.md`                   | Exists        |
-| `apps/server/src/combraton/` | Gives our code T3's chats, folders and saved points            | Exists, small |
-| `apps/web/src/combraton/`    | Gives our screens T3's chat view and message box               | Exists, small |
+| Folder                       | What it holds                                                  | Today            |
+| ---------------------------- | -------------------------------------------------------------- | ---------------- |
+| `combraton/drawing/`         | What a drawing is, its rules, templates, the text of a receipt | Planned          |
+| `combraton/runner/`          | The runner's calls, and the version that uses T3               | Planned          |
+| `combraton/memory/`          | CBR v1: save, ask, check, show                                 | Planned          |
+| `combraton/server/`          | Joins the three to T3's server                                 | Planned          |
+| `combraton/web/`             | The drawing screen, side panel, compare, receipt, memory       | Planned          |
+| `combraton/brand/`           | Our name and mark                                              | Exists           |
+| `combraton/scripts/`         | Checks and the T3 update script                                | Exists           |
+| `combraton/docs/`            | This design, decisions, glossary, `SEAMS.md`                   | Exists           |
+| `apps/server/src/combraton/` | Will give our code T3's chats, folders and saved points        | Two of our rules |
+| `apps/web/src/combraton/`    | Will give our screens T3's chat view and message box           | Mark and credit  |
 
 Our own data (drawings, branches, memory) will be in our own SQLite file, `combraton.sqlite`, with our own
 database changes. We never add to T3's numbered ones, because the next T3 release would use the same
