@@ -30,10 +30,22 @@ function emptyCells({ path, why, redo }: ReturnType<typeof tableRows>[number]) {
   );
 }
 
+// A row that ends in `/` or holds a `*` names many removed files; `*` is any part of one name.
+const namesMany = (row: string) => row.endsWith("/") || row.includes("*");
+
+function isAmong(path: string, row: string) {
+  const pattern = row.split("*").map(RegExp.escape).join("[^/]*");
+  // Without a closing `/`, the row names a whole file or a whole folder, never a longer name.
+  return new RegExp(`^${pattern}${row.endsWith("/") ? "" : "(/|$)"}`).test(path);
+}
+
+const covers = (row: string, { path, removed }: Change) =>
+  row === path || (removed && namesMany(row) && isAmong(path, row));
+
 function missingRow({ path, removed }: Change, listed: ReadonlyArray<string>) {
   const what = removed ? "removed from" : "differs from";
-  const folder = listed.find((row) => row.endsWith("/") && path.startsWith(row));
-  const hint = folder ? ` The row for ${folder} only covers removed files.` : "";
+  const many = listed.find((row) => namesMany(row) && isAmong(path, row));
+  const hint = many ? ` The row for ${many} only covers removed files.` : "";
   return `${path}: ${what} T3's code but has no row in ${seamsFile}. Add one that says why and how to redo it.${hint}`;
 }
 
@@ -41,8 +53,8 @@ function leftoverRow(row: string, changes: ReadonlyArray<Change>) {
   const leftover = (reason: string) =>
     `${row}: has a row in ${seamsFile} but ${reason}. Remove the row.`;
   if (isOurs(row)) return leftover("is in one of our own folders");
-  if (row.endsWith("/")) {
-    const used = changes.some((change) => change.removed && change.path.startsWith(row));
+  if (namesMany(row)) {
+    const used = changes.some((change) => covers(row, change));
     return used ? [] : leftover("no file under it is removed from T3's code");
   }
   const used = changes.some((change) => change.path === row);
@@ -59,8 +71,6 @@ export function findSeamProblems(changes: ReadonlyArray<Change>, seamsTable: str
   const listed = [...new Set(paths)];
   const twice = listed.filter((path) => paths.indexOf(path) !== paths.lastIndexOf(path));
   const theirs = changes.filter((change) => !isOurs(change.path));
-  const covers = (row: string, change: Change) =>
-    row === change.path || (row.endsWith("/") && change.removed && change.path.startsWith(row));
   const missing = theirs.filter((change) => !listed.some((row) => covers(row, change)));
   return [
     ...missing.map((change) => missingRow(change, listed)),

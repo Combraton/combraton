@@ -1,4 +1,5 @@
 // oxlint-disable effecttsgo/node-builtin-import -- reads and writes a small made up build on disk
+import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import { expect, it } from "vite-plus/test";
@@ -52,4 +53,24 @@ it("builds again after a build that failed", () => {
     built = true;
   });
   expect(built).toBe(true);
+});
+
+it("says that the build failed, without a stack trace of its own", () => {
+  const { root, write } = temporaryRepository("build-app-script");
+  for (const file of ["build-app.ts", "repository.ts"]) {
+    const source = NodeFS.readFileSync(NodePath.join(import.meta.dirname, file), "utf8");
+    write(`combraton/scripts/${file}`, source);
+  }
+  // A stand-in for the build tool that says why and fails.
+  write("stand-ins/vp", "#!/bin/sh\necho 'a type error' >&2\nexit 1\n");
+  NodeFS.chmodSync(NodePath.join(root, "stand-ins/vp"), 0o755);
+
+  const result = NodeChildProcess.spawnSync(process.execPath, ["combraton/scripts/build-app.ts"], {
+    cwd: root,
+    encoding: "utf8",
+    env: { PATH: [NodePath.join(root, "stand-ins"), "/usr/bin", "/bin"].join(NodePath.delimiter) },
+  });
+
+  expect(result.stderr).toBe("a type error\nThe build failed. The reason is above.\n");
+  expect(result.status).toBe(1);
 });

@@ -32,6 +32,12 @@ export function buildWhenChanged(root: string, build: () => void): void {
 
 if (import.meta.main) {
   buildWhenChanged(NodePath.resolve(import.meta.dirname, "../.."), () => {
-    NodeChildProcess.execSync("vp run --filter t3 build", { stdio: "inherit" });
+    try {
+      NodeChildProcess.execSync("vp run --filter t3 build", { stdio: "inherit" });
+    } catch {
+      // The build has said why. A stack trace of this script would only bury that.
+      process.stderr.write("The build failed. The reason is above.\n");
+      process.exit(1);
+    }
   });
 }

@@ -26,7 +26,8 @@ on another port and opens no browser.
 
 To sign in, paste the full `pairingUrl:` address from the terminal into the browser tab that the app opens.
 The app then helps you set up an agent. You can also sign in first with `claude auth login` or `codex login`.
-Press Ctrl+C in the terminal to stop.
+Press Ctrl+C in the terminal to stop. Stop the app before you update it: a build empties the folder that a
+running app reads.
 
 The same as single steps:
 
