@@ -42,6 +42,6 @@ The first way, a build plugin that changed the name while the app was bundled, h
 - A name of T3 stays only where the rules say why, for example in the licence, in the names of speech libraries that T3 built, and where we keep out of `~/.t3`.
 - `pnpm combraton:check` finds T3's name with the same rules, so a release or a change of ours cannot bring it back.
 - Policies of an administrator are read from Combraton's own places. What T3 Code is forbidden is not forbidden here any more.
-- Chats, saved points and settings made before this change have the old names inside. The app does not read them; a separate script outside this repository moves them once.
+- Chats made before this change have the old names inside. They open, and going back to their saved points works, but old quotes and calls of our own tools show in their raw form, and the cleanup does not find old saved points. A separate script outside this repository changes the names once. Settings that the browser keeps start new.
 
 The name also goes to providers that ask who is calling. Codex is told the client is Combraton, not T3 Code, which may change the models it offers.
