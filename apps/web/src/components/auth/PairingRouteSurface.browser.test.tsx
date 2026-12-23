@@ -3,20 +3,20 @@ import { expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../../test/render";
 
-const state = vi.hoisted(() => ({ connect: vi.fn() }));
+const state = vi.hoisted(() => ({ connect: vi.fn(), submit: vi.fn() }));
 
 vi.mock("../../connection/onboarding", () => ({ connectPairing: {} }));
 vi.mock("../../state/use-atom-command", () => ({ useAtomCommand: () => state.connect }));
 vi.mock("../../environments/primary", () => ({
-  peekPairingTokenFromUrl: () => null,
-  stripPairingTokenFromUrl: () => undefined,
-  submitServerAuthCredential: () => Promise.resolve(),
+  peekPairingTokenFromUrl: () => new URLSearchParams(window.location.hash.slice(1)).get("token"),
+  stripPairingTokenFromUrl: () => window.history.replaceState(null, "", window.location.pathname),
+  submitServerAuthCredential: state.submit,
 }));
 vi.mock("../../hostedPairing", () => ({
   readHostedPairingRequest: () => ({ host: "backend.example.com", token: "one-time", label: "" }),
 }));
 
-import { HostedPairingRouteSurface } from "./PairingRouteSurface";
+import { HostedPairingRouteSurface, PairingRouteSurface } from "./PairingRouteSurface";
 
 it("sends a link's pairing token only after the user confirms the backend", async () => {
   state.connect.mockReset();
@@ -33,4 +33,30 @@ it("sends a link's pairing token only after the user confirms the backend", asyn
       pairingCode: "one-time",
     }),
   );
+});
+
+// Pasting the pairing address into the tab that asks for a token changes only the part after "#".
+it("signs in with a pairing address pasted into the open tab", async () => {
+  state.submit.mockReset();
+  state.submit.mockResolvedValue(undefined);
+  const onAuthenticated = vi.fn();
+  await using screen = await render(
+    <PairingRouteSurface
+      auth={{
+        policy: "loopback-browser",
+        bootstrapMethods: ["one-time-token"],
+        sessionMethods: ["browser-session-cookie"],
+        sessionCookieName: "combraton_session",
+      }}
+      onAuthenticated={onAuthenticated}
+    />,
+  );
+  await expect.element(screen.getByLabelText("Pairing token")).toBeVisible();
+  expect(state.submit).not.toHaveBeenCalled();
+
+  window.location.hash = "token=pasted-token";
+
+  await vi.waitFor(() => expect(onAuthenticated).toHaveBeenCalledOnce());
+  expect(state.submit).toHaveBeenCalledExactlyOnceWith("pasted-token");
+  expect(window.location.hash).toBe("");
 });

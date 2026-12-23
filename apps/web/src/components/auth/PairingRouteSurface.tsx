@@ -89,6 +89,21 @@ export function PairingRouteSurface({
     autoSubmit(autoPairToken);
   }, [autoPairToken]);
 
+  // A pairing address pasted into this tab changes only the hash, which does not reload the
+  // page; take the token from it.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hashchange listener submits the token of a pairing address pasted into this tab
+  useEffect(() => {
+    const onHashChange = () => {
+      const token = peekPairingTokenFromUrl();
+      if (!token) return;
+      stripPairingTokenFromUrl();
+      setCredential(token);
+      autoSubmit(token);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
   return (
     <StandalonePage>
       <StandalonePageHeader
