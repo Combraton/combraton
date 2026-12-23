@@ -151,24 +151,25 @@ export function combratonAcpPromptWithInstructions(input: {
   return `<combraton_instructions>\n${instructions.join("\n\n")}\n</combraton_instructions>\n\n<user_request>\n${input.prompt}\n</user_request>`;
 }
 
-const COMBRATON_PROMPT_INSTRUCTIONS_ENVELOPE =
-  /^<combraton(?:_orchestration)?_instructions>[\s\S]*?<\/combraton(?:_orchestration)?_instructions>\s*<user_request>(?:\r?\n([\s\S]*)\r?\n|([\s\S]*))<\/user_request>(?=\s*$|\s*<runtime_info>)/;
+// An agent's own session file may hold a prompt from before we changed the name of the app, so these
+// patterns accept any name.
+const PROMPT_INSTRUCTIONS_ENVELOPE =
+  /^<([a-z0-9]+(?:_[a-z0-9]+)*_instructions)>[\s\S]*?<\/\1>\s*<user_request>(?:\r?\n([\s\S]*)\r?\n|([\s\S]*))<\/user_request>(?=\s*$|\s*<runtime_info>)/;
 // buildRuntimeInstructions' block always opens with this and is always the prompt's last block.
-// The build renames the second spelling to ours. The first keeps Combraton's, for its sessions.
-const COMBRATON_RUNTIME_INSTRUCTIONS =
-  /^\s*<runtime_info>In case you're asked: you are running in (?:Combraton\sCode|Combraton)/;
+const RUNTIME_INSTRUCTIONS =
+  /^\s*<runtime_info>In case you're asked: you are running in [^<\n]{1,40}? through the /;
 
 /** Whether text opens like Combraton's prompt envelope, before its end has been seen. */
 export function startsWithCombratonPromptInstructions(text: string): boolean {
-  return /^<combraton(?:_orchestration)?_instructions>/.test(text);
+  return /^<[a-z0-9]+(?:_[a-z0-9]+)*_instructions>/.test(text);
 }
 
 /** Unwraps Combraton's prompt envelope and drops its runtime block when a provider echoes or replays a user prompt. */
 export function stripCombratonPromptInstructions(text: string): string {
-  if (COMBRATON_RUNTIME_INSTRUCTIONS.test(text)) return "";
-  const match = COMBRATON_PROMPT_INSTRUCTIONS_ENVELOPE.exec(text);
+  if (RUNTIME_INSTRUCTIONS.test(text)) return "";
+  const match = PROMPT_INSTRUCTIONS_ENVELOPE.exec(text);
   if (match === null) return text;
-  return match[1] ?? match[2] ?? "";
+  return match[2] ?? match[3] ?? "";
 }
 
 const orchestrationInstructions = (hasDeviceTools: boolean, hasBrowserTools: boolean) =>

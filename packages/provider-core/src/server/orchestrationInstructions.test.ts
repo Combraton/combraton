@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 
 import {
+  startsWithCombratonPromptInstructions,
   stripCombratonPromptInstructions,
   COMBRATON_BROWSER_TOOL_INSTRUCTIONS,
   COMBRATON_DEVICE_TOOL_INSTRUCTIONS,
@@ -181,5 +182,16 @@ describe("Combraton device instructions", () => {
 
     const prose = "Why does <combraton_instructions> show up in chat?";
     assert.equal(stripCombratonPromptInstructions(prose), prose);
+  });
+
+  it("strips the block of a session from before the app had its name", () => {
+    const runtimeBlock = buildRuntimeInstructions({ harness: "acpRegistry", model: "default" });
+    const earlier = (text: string) =>
+      text.replaceAll("combraton_", "old_name_").replaceAll("Combraton", "Old Name");
+    const wrapped =
+      "<combraton_instructions>\nUse Combraton.\n</combraton_instructions>\n\n<user_request>\nHi.\n</user_request>";
+    assert.equal(stripCombratonPromptInstructions(earlier(`${wrapped}\n${runtimeBlock}`)), "Hi.");
+    assert.equal(stripCombratonPromptInstructions(earlier(runtimeBlock)), "");
+    assert.isTrue(startsWithCombratonPromptInstructions(earlier(wrapped)));
   });
 });
