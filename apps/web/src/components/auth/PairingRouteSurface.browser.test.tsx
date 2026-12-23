@@ -1,22 +1,43 @@
+import {
+  AuthOrchestrationReadScope,
+  AuthStandardClientScopes,
+  authScopeResponse,
+} from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../../test/render";
 
-const state = vi.hoisted(() => ({ connect: vi.fn(), submit: vi.fn(), session: vi.fn() }));
+const state = vi.hoisted(() => ({
+  connect: vi.fn(),
+  submit: vi.fn(),
+  session: vi.fn(),
+  submitForReal: vi.fn(),
+}));
 
 vi.mock("../../connection/onboarding", () => ({ connectPairing: {} }));
 vi.mock("../../state/use-atom-command", () => ({ useAtomCommand: () => state.connect }));
-vi.mock("../../environments/primary", () => ({
-  peekPairingTokenFromUrl: () => new URLSearchParams(window.location.hash.slice(1)).get("token"),
-  stripPairingTokenFromUrl: () => window.history.replaceState(null, "", window.location.pathname),
-  submitServerAuthCredential: state.submit,
-  fetchSessionState: state.session,
-}));
+vi.mock("../../environments/primary", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../environments/primary")>();
+  state.submitForReal.mockImplementation(actual.submitServerAuthCredential);
+  return {
+    ...actual,
+    peekPairingTokenFromUrl: () => new URLSearchParams(window.location.hash.slice(1)).get("token"),
+    stripPairingTokenFromUrl: () => window.history.replaceState(null, "", window.location.pathname),
+    submitServerAuthCredential: state.submit,
+    fetchSessionState: state.session,
+  };
+});
 vi.mock("../../hostedPairing", () => ({
+  // The real sign-in module asks this when it is loaded.
+  isHostedStaticApp: () => false,
   readHostedPairingRequest: () => ({ host: "backend.example.com", token: "one-time", label: "" }),
 }));
 
+import {
+  PrimaryEnvironmentPairingCredentialRejectedError,
+  PrimaryEnvironmentRequestError,
+} from "../../environments/primary";
 import { HostedPairingRouteSurface, PairingRouteSurface } from "./PairingRouteSurface";
 
 it("sends a link's pairing token only after the user confirms the backend", async () => {
@@ -62,15 +83,43 @@ it("signs in with a pairing address pasted into the open tab", async () => {
   expect(window.location.hash).toBe("");
 });
 
-// A pairing address works once, so pasted again it holds a wrong token.
+const usedToken = new PrimaryEnvironmentPairingCredentialRejectedError({
+  providedLength: 10,
+  cause: null,
+});
+const serverError = new PrimaryEnvironmentRequestError({
+  operation: "exchange-bootstrap-credential",
+  status: 500,
+  cause: null,
+});
+const signedIn = (...scopes: Parameters<typeof authScopeResponse>[0]) => ({
+  authenticated: true,
+  ...authScopeResponse(scopes),
+});
+const fullAccess = signedIn(...AuthStandardClientScopes);
+
+// A pairing address works once, so pasted again it holds a used token.
 it.each([
-  { browser: "a signed-in browser goes into the app", authenticated: true },
-  { browser: "a browser without a session says why it failed", authenticated: false },
-])("after a wrong pairing token, $browser", async ({ authenticated }) => {
+  { when: "a used token and full access", failure: usedToken, session: fullAccess, opens: true },
+  {
+    when: "a used token and limited access",
+    failure: usedToken,
+    session: signedIn(AuthOrchestrationReadScope),
+  },
+  { when: "a used token and no session", failure: usedToken, session: { authenticated: false } },
+  { when: "a used token and an unreadable session", failure: usedToken, session: null },
+  { when: "a server error", failure: serverError, session: fullAccess, asks: false },
+  { when: "an empty field", failure: null, session: fullAccess, asks: false },
+])("after $when", async ({ failure, session, opens = false, asks = true }) => {
   state.submit.mockReset();
-  state.submit.mockRejectedValue(new Error("Invalid pairing token"));
+  // Without a failure to fake, the real function refuses the empty field before any request.
+  state.submit.mockImplementation((token) =>
+    failure ? Promise.reject(failure) : state.submitForReal(token),
+  );
   state.session.mockReset();
-  state.session.mockResolvedValue({ authenticated });
+  state.session.mockImplementation(() =>
+    session ? Promise.resolve(session) : Promise.reject(serverError),
+  );
   const onAuthenticated = vi.fn();
   await using screen = await render(
     <PairingRouteSurface
@@ -83,14 +132,15 @@ it.each([
       onAuthenticated={onAuthenticated}
     />,
   );
-  await screen.getByLabelText("Pairing token").fill("used-token");
+  if (failure) await screen.getByLabelText("Pairing token").fill("used-token");
   await screen.getByRole("button", { name: "Continue" }).click();
 
-  if (authenticated) {
+  if (opens) {
     await vi.waitFor(() => expect(onAuthenticated).toHaveBeenCalledOnce());
-    await expect.element(screen.getByText("Invalid pairing token")).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("alert")).not.toBeInTheDocument();
   } else {
-    await expect.element(screen.getByText("Invalid pairing token")).toBeVisible();
+    await expect.element(screen.getByRole("alert")).toBeVisible();
     expect(onAuthenticated).not.toHaveBeenCalled();
   }
+  expect(state.session).toHaveBeenCalledTimes(asks ? 1 : 0);
 });
