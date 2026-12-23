@@ -92,6 +92,9 @@ async function askForAgent(places: Places, env: NodeJS.ProcessEnv) {
   return { output: answer.output, kept };
 }
 
+// What the stand-in for codex notes when the server asks for its version.
+const CODEX_RAN = "codex --version";
+
 /**
  * Starts the server with the agents' home variables in T3 Code's folder, and stand-in agents first
  * in PATH that write into the folder their variable names. Gives the commands the stand-ins got.
@@ -107,8 +110,9 @@ async function serveBesideStandIns(home: string, theirs: string, env: NodeJS.Pro
   })) {
     const script = [
       "#!/bin/sh",
-      `echo "${name} $*" >> "${ran}"`,
       `if [ -n "$${variable}" ]; then mkdir -p "$${variable}" && : > "$${variable}/by-${name}"; fi`,
+      // Last, so that a run seen here has already written what it writes.
+      `echo "${name} $*" >> "${ran}"`,
       'echo "codex-cli 999.0.0"',
     ];
     await NodeFSP.writeFile(NodePath.join(bin, name), `${script.join("\n")}\n`, { mode: 0o755 });
@@ -120,8 +124,11 @@ async function serveBesideStandIns(home: string, theirs: string, env: NodeJS.Pro
     CLAUDE_CONFIG_DIR: NodePath.join(theirs, "claude"),
   };
   await whileServing(settings, async () => {
-    // The server looks for local agents beside its start, so this gives them time to run.
-    await new Promise((resolve) => setTimeout(resolve, 5_000));
+    // The server looks for local agents beside its start. Wait 30 seconds at most for that.
+    for (let attempt = 0; attempt < 300; attempt++) {
+      if ((await NodeFSP.readFile(ran, "utf8")).includes(CODEX_RAN)) return;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
   });
   return NodeFSP.readFile(ran, "utf8");
 }
@@ -163,7 +170,7 @@ async function tryEverything(home: string, env: NodeJS.ProcessEnv): Promise<stri
   await judge("an agent's home in settings.json", agent.output, notStarted);
   if (!agent.kept) problems.push("The agent's saved homes were changed.");
   const ran = await serveBesideStandIns(home, places.theirs, env);
-  if (!ran.includes("codex --version")) problems.push("The stand-in for codex did not run.");
+  if (!ran.includes(CODEX_RAN)) problems.push("The stand-in for codex did not run.");
   await unchanged("starting the server with agent homes in T3 Code's folder");
   return problems;
 }
