@@ -15,7 +15,6 @@ import { DEV_PROXIED_PATH_PREFIXES } from "@combraton-base/shared/devProxy";
 
 import { cliTestFiles } from "../../scripts/lib/cli-test-files";
 import { loadRepoEnv } from "../../scripts/lib/public-config";
-import { combratonNamePlugin } from "../../combraton/brand/name";
 import { PRODUCT_VERSION } from "../../combraton/brand/product";
 import { thirdPartyLicensesPlugin } from "../../scripts/lib/third-party-licenses";
 import { desktopFrontendPlugin } from "./vite/desktopFrontend";
@@ -438,7 +437,6 @@ export default defineConfig(({ command, mode }) => {
       react({ compiler: true }),
       tailwindPlugins(bundledDev),
       warmBundledDevPlugin(),
-      combratonNamePlugin(),
       bundledDev ? bundledDevStableNamesPlugin() : undefined,
     ],
     optimizeDeps: {
@@ -549,7 +547,7 @@ export default defineConfig(({ command, mode }) => {
         },
       },
     },
-    worker: { format: "es", plugins: () => [wholeCjkFontsOnlyPlugin(), combratonNamePlugin()] },
+    worker: { format: "es", plugins: () => [wholeCjkFontsOnlyPlugin()] },
     test: {
       projects: [
         ...(namesUnitTest === false ? [] : [defineProject(unitTestProject)]),

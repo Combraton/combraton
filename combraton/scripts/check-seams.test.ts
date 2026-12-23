@@ -176,7 +176,9 @@ describe("checkSeams on a repository", () => {
     write("committed.ts", "ours\n");
     commitAll("take both");
 
-    expect(() => checkSeams(root)).toThrow("upstream-renamed and origin/upstream-renamed have split");
+    expect(() => checkSeams(root)).toThrow(
+      "upstream-renamed and origin/upstream-renamed have split",
+    );
   });
 
   it("says what to do when the checkout shares no history with upstream-renamed", () => {

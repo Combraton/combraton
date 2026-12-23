@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Seams, imports and docs
+    name: Seams, name, imports and docs
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -107,7 +107,7 @@ jobs:
       - run: node scripts/check-changed.ts origin/upstream-renamed --only tests --shard ${{ matrix.part }}/${{ strategy.job-total }}
 
   build:
-    name: Build, name and data folder
+    name: Build, addresses and data folder
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -115,10 +115,8 @@ jobs:
       - uses: ./.github/actions/setup-ci-deps
         with:
           save-pnpm-store: "false"
-      - run: vp run --filter t3 build
-      # The built app says T3 Code only in the credit line, holds no address of the T3 team,
-      # leaves T3 Code's data alone and refuses T3 Connect.
-      - run: node combraton/scripts/check-name.ts
+      - run: vp run --filter combraton build
+      # The built app holds no address of the T3 team, leaves T3 Code's data alone and refuses Connect.
       - run: node combraton/scripts/check-hosts.ts
       - run: node combraton/scripts/check-data-folder.ts
       - run: node combraton/scripts/check-no-connect.ts

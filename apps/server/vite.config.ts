@@ -4,7 +4,6 @@ import * as NodePath from "node:path";
 import { defineConfig, mergeConfig } from "vite-plus";
 
 import baseConfig from "../../vite.config.ts";
-import { combratonNamePlugin } from "../../combraton/brand/name.ts";
 import { PRODUCT_VERSION } from "../../combraton/brand/product.ts";
 import rootPackageJson from "../../package.json" with { type: "json" };
 import packageJson from "./package.json" with { type: "json" };
@@ -87,7 +86,6 @@ export default mergeConfig(
     },
     pack: {
       plugins: [
-        combratonNamePlugin(),
         {
           // Every server module reads its version from this manifest import.
           name: "combraton:build-version",

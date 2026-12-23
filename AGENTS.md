@@ -11,7 +11,8 @@ The drawing is for a person to see and understand the work. That decides every c
 
 | Path                         | What it holds                                                                        |
 | ---------------------------- | ------------------------------------------------------------------------------------ |
-| `combraton/brand/`           | Our name, mark and credit line, and the build step that puts them on                 |
+| `combraton/brand/`           | Our mark, version and credit line                                                    |
+| `combraton/upstream/`        | Gives a T3 release our name before we merge it                                       |
 | `combraton/scripts/`         | Our checks, and the script that brings in a T3 release                               |
 | `combraton/docs/`            | Design, glossary, decisions and `SEAMS.md`. `archive/` holds old plans that are void |
 | `apps/server/src/combraton/` | Our code inside T3's server                                                          |
@@ -48,7 +49,7 @@ pnpm exec vp run --filter combraton build        # build what we ship: the serve
 node apps/server/dist/bin.mjs serve --base-dir <new folder> --port <free port>    # start the built app
 pnpm combraton:check                      # our checks, a few seconds
 pnpm run check:changed origin/upstream-renamed    # format, types, lint, unused code and tests for what we changed
-pnpm exec vp test run combraton/brand/name.test.ts          # one test file
+pnpm exec vp test run combraton/upstream/rename.test.ts     # one test file
 pnpm exec vp run --filter './combraton/*' test              # the tests of our packages
 pnpm exec vp test run apps/server/src/combraton             # the tests of our server code
 ```
@@ -58,8 +59,9 @@ Do not use `pnpm build`: it also builds T3's websites and other apps, which we d
 Some checks look at the built app, so `pnpm combraton:check` does not run them. After a build, run each one
 that [combraton/scripts](combraton/scripts/README.md) marks "after a build".
 
-T3's files still call the product `T3 Code` and the command `t3`. A build step (`combraton/brand/name.ts`)
-replaces both, so only a built app says Combraton. The development server still shows T3's name.
+T3's files carry our name: `combraton/upstream/` renames each release before we merge it, so `T3CODE_HOME` is
+`COMBRATON_HOME` and `@t3tools/shared` is `@combraton-base/shared`. Write our name in them too. In a comment there,
+call T3 Code "upstream". `pnpm combraton:check` fails on T3's name outside our own folders and guides.
 
 ## Rules that no check can test
 
@@ -78,4 +80,5 @@ Where T3's rules differ from this file, this file wins. In T3's rules read `.com
 needs `.repos` (we do not carry it), and use `run-combraton` for the test skills they name.
 
 Push or open a pull request only when you are asked. Never push to `main` and never force a push.
-`upstream` is T3 Code as released: only `combraton/scripts/import-upstream.sh` changes it.
+`upstream` is T3 Code as released: only `combraton/scripts/import-upstream.sh` changes it. `upstream-renamed` is the
+same with our name: only `combraton/upstream/record-release.ts` changes it.

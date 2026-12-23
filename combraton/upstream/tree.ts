@@ -18,7 +18,8 @@ function git(root: string, args: ReadonlyArray<string>, input: string | Buffer =
   return NodeChildProcess.execFileSync("git", args, { cwd: root, input, env, maxBuffer: 2 ** 31 });
 }
 
-function textOf(body: Buffer): { text?: string } {
+/** The text of a file, or nothing for a picture and other files that are not text. */
+export function textOf(body: Buffer): { text?: string } {
   return body.includes(0) || !NodeBuffer.isUtf8(body) ? {} : { text: body.toString("utf8") };
 }
 

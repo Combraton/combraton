@@ -33,7 +33,7 @@ describe("findBoundaryProblems", () => {
     ["apps/web/src/combraton/a.tsx", "../../../../combraton/brand/mark.svg?raw"],
     ["combraton/scripts/a.ts", "../brand/credit.ts"],
     ["combraton/scripts/a.ts", "../upstream/seams.ts"],
-    ["apps/web/vite.config.ts", "../../combraton/brand/name"],
+    ["apps/web/vite.config.ts", "../../combraton/brand/product"],
     ["apps/server/vite.config.ts", "../../combraton/brand/product.ts"],
   ])("lets %s import %s", (path, module) => {
     expect(problemsIn(path, from(module))).toEqual([]);
@@ -82,7 +82,7 @@ describe("findBoundaryProblems", () => {
     ["apps/server/src/combraton/a.ts", "@combraton-base/web/src/combraton/b", "may import only"],
     ["apps/server/src/combraton/a.ts", "@combraton-base/web/combraton/b", "may import only"],
     ["apps/server/src/combraton/a.ts", "../../../../combraton/web/x", "may import only"],
-    ["apps/web/src/anything.ts", "../../../combraton/brand/name", "T3's code may not import"],
+    ["apps/web/src/anything.ts", "../../../combraton/brand/product", "T3's code may not import"],
     ["combraton/drawing/a.ts", "../brand/product", "may import none of our packages"],
     ["apps/server/src/combraton/a.ts", "../../../../combraton/brand/product", "may import only"],
     ["combraton/brand/a.ts", "@combraton/drawing", "may import none of our packages"],

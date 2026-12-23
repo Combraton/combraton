@@ -13,10 +13,9 @@ From the repository root:
 pnpm combraton                                   # install, build when a file changed, start
 pnpm combraton:check                             # all checks, a few seconds
 node combraton/scripts/check-seams.ts            # one check
-node combraton/scripts/check-name.ts             # after a build: the app says Combraton
 node combraton/scripts/check-hosts.ts            # after a build: no address of the T3 team
 node combraton/scripts/check-data-folder.ts      # after a build: T3 Code's data is left alone
-node combraton/scripts/check-no-connect.ts       # after a build: the server refuses T3 Connect
+node combraton/scripts/check-no-connect.ts       # after a build: the server refuses Connect
 combraton/scripts/import-upstream.sh v0.1.17     # put a T3 release on the upstream branch
 ```
 
@@ -38,11 +37,11 @@ While a merge is open, `check-seams` compares with the newest release that eithe
 - `check-seams.ts`: the SEAMS.md check.
 - `check-boundaries.ts`: the direction of imports.
 - `check-docs.ts`: READMEs, doc comments and file length.
-- `check.ts`: runs all three.
+- `check.ts`: runs `check-seams`, `check-name`, `check-boundaries` and `check-docs`.
 - `build-app.ts`: the build step of `pnpm combraton`. It builds only when a file that git has or would add changed since the last build, or the built app is gone.
-- `check-name.ts`: fails when a built file still says T3 Code outside the credit line, names `~/.t3`, builds a link into T3 Code's desktop app, holds words the rename would still change, or has a language file that calls the app T3. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
-- `check-hosts.ts`: fails when a built file holds an address of the T3 team. An address that stays is on its short list with the reason. It also reads our source and fails when a file newly uses the address of T3's hosted app, which stays in every build. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
-- `built-files.ts`: reads the built app for `check-name.ts` and `check-hosts.ts`.
+- `check-name.ts`: finds T3's name in a text, a path or a package name. The rules and exceptions of `combraton/upstream/` say what counts.
+- `check-hosts.ts`: fails when a built file holds an address of the T3 team. An address that stays is on its short list with the reason. It also covers the packages of other people that the build holds, which `check-name.ts` does not read. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
+- `built-files.ts`: reads the built app for `check-hosts.ts`.
 - `check-data-folder.ts`: in a made up home folder, points these at `.t3`: the data folder, the service launcher, the trace file, the ssh helper, the database script, the worktrees folder and a Codex agent's home. It fails unless each is refused, without a stack trace from the built app, and `.t3` stays byte for byte the same. It also starts the server with `CODEX_HOME` and `CLAUDE_CONFIG_DIR` inside `.t3` and stand-in agent programs in PATH, which write into every folder those variables name and must leave `.t3` as it was. The server does not start a Claude whose home would be the variable's, so the check sets up a second Claude with a home of its own. It sets up Muse too, whose library starts `muse` itself. The check fails when a stand-in never ran. Other ways a path can reach `.t3` have unit tests only. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
 - `data-folder-attempts.ts`: the list of commands `check-data-folder.ts` tries.
 - `check-no-connect.ts`: starts the built server in a made up home folder, with a fake tunnel program, and asks it to link to T3 Connect and to install that program. It fails unless both are refused. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.

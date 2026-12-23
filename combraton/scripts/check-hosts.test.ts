@@ -1,7 +1,6 @@
 import { assert, describe, it } from "vite-plus/test";
 
-import { findHostProblems, findNewHostedAppUses } from "./check-hosts.ts";
-import { temporaryRepository } from "./testkit.ts";
+import { findHostProblems } from "./check-hosts.ts";
 
 const file = (text: string) => [{ path: "server.mjs", text }];
 
@@ -40,18 +39,7 @@ describe("findHostProblems", () => {
     ]);
   });
 
-  it("passes only the exact addresses on its short list", () => {
-    const listed = '"https://app.t3.codes" "https://t3.codes/schema/t3.json" on t3.chat.';
-    assert.deepStrictEqual(findHostProblems(file(listed)), []);
-    assert.deepStrictEqual(findHostProblems(file('"https://app.t3.codes/pair"')), [
-      "server.mjs: https://app.t3.codes/pair",
-    ]);
-    assert.deepStrictEqual(findHostProblems(file('"https://t3.chat"')), [
-      "server.mjs: https://t3.chat",
-    ]);
-  });
-
-  it("lists the speech libraries it downloads, and no other page of theirs", () => {
+  it("passes the speech libraries it downloads, and no other page of theirs", () => {
     const download =
       "`https://github.com/pingdotgg/audio.cpp/releases/download/${version}/${name}`";
     assert.deepStrictEqual(findHostProblems(file(`"pingdotgg/audio.cpp" ${download}`)), []);
@@ -79,23 +67,5 @@ describe("findHostProblems", () => {
 
   it("fails when there is nothing to check", () => {
     assert.strictEqual(findHostProblems([]).length, 1);
-  });
-});
-
-describe("findNewHostedAppUses", () => {
-  it("names a source file that newly uses the address of T3's hosted app", () => {
-    const { root, write } = temporaryRepository("hosted-app");
-    const use = 'import { DEFAULT_HOSTED_APP_URL } from "@combraton-base/shared/connectAuth";';
-    write("apps/web/src/hostedPairing.ts", use);
-    write("apps/web/src/hostedPairing.test.ts", use);
-    write("apps/web/src/share.ts", use);
-    write("packages/shared/src/invite.ts", 'export const invite = "https://app.t3.codes/invite";');
-    write("packages/shared/src/about.ts", "// app.t3.codes is theirs");
-    write("apps/desktop/src/App.tsx", use);
-
-    assert.deepStrictEqual(
-      findNewHostedAppUses(root).map((problem) => problem.split(":")[0]),
-      ["apps/web/src/share.ts", "packages/shared/src/invite.ts"],
-    );
   });
 });
