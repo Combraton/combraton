@@ -94,7 +94,15 @@ function releaseCommit(root: string) {
     }
   });
   // A local `upstream` can be behind the fetched one, so take the newer of what each one gives.
-  return git(root, "merge-base", "--independent", ...shared).trim();
+  const [newest = "", other] = git(root, "merge-base", "--independent", ...shared)
+    .split("\n")
+    .filter(Boolean);
+  if (other !== undefined) {
+    throw new Error(
+      "upstream and origin/upstream have split, and this checkout holds releases from both. Make them one branch again, then run the check.",
+    );
+  }
+  return newest;
 }
 
 // Compares the working tree, not only commits, and counts files that git does not know yet.

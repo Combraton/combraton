@@ -152,6 +152,21 @@ describe("checkSeams on a repository", () => {
     expect(files(checkSeams(root))).toEqual(["committed.ts", "edited.ts"]);
   });
 
+  it("says what to do when the two upstream branches have split and both were merged", () => {
+    const { root, git, write, commitAll } = repository("split");
+    git("switch", "--quiet", "--create", "published", "upstream~1");
+    write("published.ts", "another release\n");
+    commitAll("another release");
+    git("update-ref", "refs/remotes/origin/upstream", "published");
+    git("switch", "--quiet", "work");
+    git("merge", "--quiet", "--no-edit", "published");
+    expect(() => git("merge", "--quiet", "upstream")).toThrow();
+    write("committed.ts", "ours\n");
+    commitAll("take both");
+
+    expect(() => checkSeams(root)).toThrow("upstream and origin/upstream have split");
+  });
+
   it("says what to do when the checkout shares no history with upstream", () => {
     const { root, git } = repository("no-history");
     git("switch", "--quiet", "--orphan", "elsewhere");
