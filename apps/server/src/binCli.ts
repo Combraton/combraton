@@ -244,8 +244,7 @@ function makeSubcommandEntries(
     },
     {
       name: "doctor",
-      description:
-        "Inspect this T3 Code data directory and repair it. Pauses and restarts the background service as needed.",
+      description: "Inspect this T3 Code data directory and repair it.",
       load: () => import("./cli/doctor.ts").then((m) => m.doctorCommand),
     },
     {

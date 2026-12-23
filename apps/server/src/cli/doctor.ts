@@ -102,7 +102,7 @@ export const runDoctor = Effect.fn("runDoctor")(function* (
               incrementalVacuumEnabled
                 ? "Returns unused space to disk."
                 : "Returns unused space to disk and turns on automatic shrinking."
-            }\n  Rewrites the whole ${formatBytes(status.databaseBytes)} database, which can take more than an hour on a large database or slow disk.\n  Pauses the background service, if installed, while it runs and may need temporary disk space.`,
+            }\n  Rewrites the whole ${formatBytes(status.databaseBytes)} database, which can take more than an hour on a large database or slow disk.\n  Stop the server first. May need temporary disk space.`,
             recommended:
               !incrementalVacuumEnabled ||
               status.reclaimableBytes >= DATABASE_COMPACTION_RECOMMENDED_BYTES,
@@ -212,9 +212,7 @@ export const doctorCommand = Command.make("doctor", {
     Flag.withDefault(false),
   ),
 }).pipe(
-  Command.withDescription(
-    "Inspect this T3 Code data directory and repair it. Pauses and restarts the background service as needed.",
-  ),
+  Command.withDescription("Inspect this T3 Code data directory and repair it."),
   Command.withHandler((flags) =>
     Effect.gen(function* () {
       const logLevel = yield* GlobalFlag.LogLevel;
