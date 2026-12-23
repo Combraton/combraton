@@ -234,7 +234,7 @@ describe("isTemporaryWorktreeBranch", () => {
 });
 
 describe("branches in a person's repository", () => {
-  it("are named after us, never after Combraton", () => {
+  it("are named after us", () => {
     expect(buildTemporaryWorktreeBranchName(() => "deadbeef")).toBe("combraton/deadbeef");
     expect(DEFAULT_SERVER_SETTINGS.branchNamePrefix).toBe("combraton");
   });
@@ -245,16 +245,7 @@ describe("branches in a person's repository", () => {
     for (const name of ["combraton/pr-42/main", "combraton-pr-42-main"]) {
       expect(isPullRequestBranchName(name)).toBe(true);
     }
-    // Combraton's checkouts still show their pull request. We make none under that name.
-    expect(isPullRequestBranchName("combraton/pr-42/main")).toBe(true);
-    expect(isPullRequestBranchName("combraton-pr-42-main")).toBe(true);
     expect(isPullRequestBranchName("feature/pr-42/main")).toBe(false);
-  });
-
-  it("are not taken for ours when Combraton made them", () => {
-    for (const theirs of ["combraton/deadbeef", "combraton-deadbeef", "combraton/deadbeef"]) {
-      expect(isTemporaryWorktreeBranch(theirs)).toBe(false);
-    }
   });
 });
 

@@ -14,7 +14,6 @@ import { foldLatinDiacritics } from "./path.ts";
 
 export const WORKTREE_BRANCH_PREFIX = "combraton";
 const TEMP_WORKTREE_HEX_TOKEN = "[0-9a-f]{8}";
-// `combraton/` and `combraton/` branches belong to Combraton, so they are not ours to rename.
 const TEMP_WORKTREE_BRANCH_PATTERN = new RegExp(
   `^${WORKTREE_BRANCH_PREFIX}[-/]${TEMP_WORKTREE_HEX_TOKEN}$`,
 );
@@ -24,11 +23,7 @@ export function pullRequestBranchName(number: number, head: string, separator: "
   return [WORKTREE_BRANCH_PREFIX, `pr-${number}`, head.replaceAll("/", separator)].join(separator);
 }
 
-// We make only our own name. Combraton's is read too, so that its checkouts still show their request.
-const PULL_REQUEST_BRANCH_PATTERN = new RegExp(
-  `^(?:${WORKTREE_BRANCH_PREFIX}|combraton)[/-]pr-\\d+[/-]`,
-  "u",
-);
+const PULL_REQUEST_BRANCH_PATTERN = new RegExp(`^${WORKTREE_BRANCH_PREFIX}[/-]pr-\\d+[/-]`, "u");
 
 /** Whether a branch was made to check out a fork's pull request. */
 export function isPullRequestBranchName(branch: string): boolean {
