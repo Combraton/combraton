@@ -1,0 +1,46 @@
+import {
+  COMBRATON_PROJECT_FILE_NAME,
+  type EnvironmentId,
+  type CombratonProjectFile,
+  type CombratonProjectFileScript,
+} from "@combraton-base/contracts";
+import { parseCombratonProjectFile } from "@combraton-base/shared/combratonProjectFile";
+
+import { useProjectFileQuery } from "~/components/files/projectFilesQueryState";
+
+const NO_SCRIPTS: ReadonlyArray<CombratonProjectFileScript> = [];
+
+export interface CombratonProjectFileState {
+  status: "loading" | "missing" | "invalid" | "valid";
+  file: CombratonProjectFile | null;
+  scripts: ReadonlyArray<CombratonProjectFileScript>;
+  refresh: () => void;
+}
+
+export function useCombratonProjectFileState(
+  environmentId: EnvironmentId,
+  cwd: string | null,
+): CombratonProjectFileState {
+  const query = useProjectFileQuery(
+    environmentId,
+    cwd ?? "",
+    COMBRATON_PROJECT_FILE_NAME,
+    cwd !== null,
+  );
+  const contents = query.data && !query.data.truncated ? query.data.contents : null;
+  const isPending = query.isPending;
+  const refresh = query.refresh;
+  if (contents === null) {
+    return {
+      status: isPending ? "loading" : "missing",
+      file: null,
+      scripts: NO_SCRIPTS,
+      refresh,
+    } as const;
+  }
+  const file = parseCombratonProjectFile(contents);
+  if (file === null) {
+    return { status: "invalid", file: null, scripts: NO_SCRIPTS, refresh } as const;
+  }
+  return { status: "valid", file, scripts: file.scripts ?? NO_SCRIPTS, refresh } as const;
+}
