@@ -12,7 +12,7 @@ one of our changes.
 
 ```sh
 git fetch origin
-git switch -c t3-<version> origin/main
+git switch --no-track -c t3-<version> origin/main
 git fetch origin upstream:upstream               # our local upstream branch, up to date
 combraton/scripts/import-upstream.sh v<version>  # one commit on upstream, without .repos
 git log --oneline -2 upstream
@@ -23,24 +23,32 @@ For each conflict, find the file's row in [SEAMS.md](../../../combraton/docs/SEA
 how to do our change again. A file that we removed and T3 changed stays removed (`git rm`). For
 `pnpm-lock.yaml`, take T3's and then run `pnpm install`.
 
-## Delete what T3 added
-
-New files of T3 merge in without a conflict and no check names them. After the merge is committed, list
-them, and remove any that serve only the T3 team:
+Right after the merge is committed, give it a name. The commands below use it, also after later commits.
 
 ```sh
-git diff --name-only --diff-filter=A HEAD^1 HEAD -- .github .agents .cursor .macroscope skills packaging
+git tag --force t3-merge
 ```
 
-A new file in `.github/workflows/` would run on our GitHub. Delete it.
+## Delete what T3 added
+
+New files of T3 merge in without a conflict and no check names them. List them, and remove any that serve
+only the T3 team:
+
+```sh
+git diff --name-only --diff-filter=A t3-merge^1 t3-merge -- .github .agents .cursor .macroscope skills packaging \
+  apps/server/src/triage apps/server/src/feedback apps/server/src/mcp/toolkits/feedback scripts
+```
+
+A new file in `.github/workflows/` would run on our GitHub. Delete it. Each file that you delete needs a row
+in `SEAMS.md`, unless the row of its folder covers it.
 
 ## Go through SEAMS.md row by row
 
 Not only the files with conflicts. For each row ask: does T3 now do this in a second place? Look for:
 
 ```sh
-git diff HEAD^1 HEAD -- apps packages scripts | grep -n -E "t3\.codes|t3\.chat|pingdotgg|T3CODE_HOME|\.t3\b"
-git diff HEAD^1 HEAD -- apps/server/src/binCli.ts apps/server/src/cli   # new commands
+git diff t3-merge^1 t3-merge -- apps packages scripts | grep -n -E "t3\.codes|t3\.chat|pingdotgg|T3CODE_HOME|\.t3\b"
+git diff t3-merge^1 t3-merge -- apps/server/src/binCli.ts apps/server/src/cli   # new commands
 ```
 
 A new address of the T3 team, a new path into `~/.t3`, a new command that needs a release or a new place
@@ -52,7 +60,7 @@ Search for the old version number and change it, for example in `combraton/brand
 `AGENTS.md` and `combraton/docs/design.md`.
 
 ```sh
-git grep -n "<old version>" -- . ':!pnpm-lock.yaml' ':!combraton/docs/archive'
+git grep -nIF "<old version>" -- . ':!pnpm-lock.yaml' ':!combraton/docs/archive'
 ```
 
 Copy T3's new `AGENTS.md` over `combraton/docs/upstream-AGENTS.md` with
@@ -87,3 +95,10 @@ Start the built app as [run-combraton](../run-combraton/SKILL.md) says. Check:
 
 The pull request needs the `upstream` branch on GitHub, because the checks compare with it. Push it with a
 normal `git push origin upstream`, never with force, and only when you were asked to publish your work.
+
+Merge the pull request with a merge commit. Never squash or rebase it: git must remember which T3 release we
+hold. When the update is merged, remove the name:
+
+```sh
+git tag --delete t3-merge
+```
