@@ -94,28 +94,29 @@ describe("the rows of SEAMS.md", () => {
   });
 });
 
-describe("checkSeams on a repository", () => {
-  /** T3's release on `upstream`, our commit on top of it, and a newer release we have not merged. */
-  const repository = (name: string) => {
-    const { root, git, write } = temporaryRepository(name);
-    const commitAll = (message: string) => {
-      git("add", "-A");
-      git("commit", "--quiet", "-m", message);
-    };
-    for (const path of ["committed.ts", "edited.ts", "deleted.ts"]) write(path, "t3\n");
-    write("combraton/docs/SEAMS.md", table());
-    commitAll("release");
-    git("switch", "--quiet", "--create", "work");
-    git("switch", "--quiet", "upstream");
-    write("newer-release.ts", "t3\n");
-    commitAll("newer release");
-    git("switch", "--quiet", "work");
-    write("committed.ts", "ours\n");
-    commitAll("ours");
-    return { root, git, write };
+/** T3's release on `upstream`, our commit on top of it, and a newer release we have not merged. */
+function repository(name: string) {
+  const { root, git, write } = temporaryRepository(name);
+  const commitAll = (message: string) => {
+    git("add", "-A");
+    git("commit", "--quiet", "-m", message);
   };
-  const files = (problems: ReadonlyArray<string>) => problems.map((text) => text.split(":")[0]);
+  for (const path of ["committed.ts", "edited.ts", "deleted.ts"]) write(path, "t3\n");
+  write("combraton/docs/SEAMS.md", table());
+  commitAll("release");
+  git("switch", "--quiet", "--create", "work");
+  git("switch", "--quiet", "upstream");
+  for (const path of ["committed.ts", "edited.ts", "newer-release.ts"]) write(path, "newer t3\n");
+  commitAll("newer release");
+  git("switch", "--quiet", "work");
+  write("committed.ts", "ours\n");
+  commitAll("ours");
+  return { root, git, write, commitAll };
+}
 
+const files = (problems: ReadonlyArray<string>) => problems.map((text) => text.split(":")[0]);
+
+describe("checkSeams on a repository", () => {
   it("sees committed, uncommitted and untracked changes since the release we are on", () => {
     const { root, write } = repository("local");
     write("edited.ts", "ours\n");
@@ -151,5 +152,66 @@ describe("checkSeams on a repository", () => {
     git("branch", "--quiet", "-D", "upstream");
 
     expect(() => checkSeams(root)).toThrow("git fetch origin upstream");
+  });
+});
+
+describe("checkSeams while a merge is open", () => {
+  /** Merges `branch`, which clashes with our file, keeps our side and stops before the commit. */
+  const mergeKeepingOurs = (git: (...args: string[]) => string, branch: string) => {
+    expect(() => git("merge", "--no-commit", branch)).toThrow();
+    git("checkout", "--ours", "committed.ts");
+    git("add", "-A");
+  };
+
+  it("compares with the newer release that is being merged", () => {
+    const { root, git } = repository("open-merge");
+    mergeKeepingOurs(git, "upstream");
+
+    expect(files(checkSeams(root))).toEqual(["committed.ts"]);
+  });
+
+  it("does the same when a branch of ours brings the newer release", () => {
+    const { root, git } = repository("open-merge-of-ours");
+    git("switch", "--quiet", "--create", "newer-main", "work~1");
+    git("merge", "--quiet", "--no-ff", "upstream");
+    git("switch", "--quiet", "work");
+    mergeKeepingOurs(git, "newer-main");
+
+    expect(files(checkSeams(root))).toEqual(["committed.ts"]);
+  });
+
+  it("keeps our release when the merged branch is on the same one", () => {
+    const { root, git, write, commitAll } = repository("open-merge-same");
+    git("switch", "--quiet", "--create", "other", "work~1");
+    write("edited.ts", "theirs\n");
+    commitAll("theirs");
+    git("switch", "--quiet", "work");
+    git("merge", "--quiet", "--no-commit", "other");
+
+    expect(files(checkSeams(root))).toEqual(["committed.ts", "edited.ts"]);
+  });
+
+  it("keeps our release when the merged branch is on an older one", () => {
+    const { root, git, write, commitAll } = repository("open-merge-older");
+    git("switch", "--quiet", "--create", "older", "work~1");
+    write("deleted.ts", "theirs\n");
+    commitAll("theirs");
+    git("switch", "--quiet", "work");
+    expect(() => git("merge", "--quiet", "upstream")).toThrow();
+    write("committed.ts", "ours\n");
+    commitAll("take the newer release");
+    git("merge", "--quiet", "--no-commit", "older");
+
+    expect(files(checkSeams(root))).toEqual(["committed.ts", "deleted.ts"]);
+  });
+
+  it("finds the open merge of a linked worktree", () => {
+    const { root, git } = repository("open-merge-worktree");
+    const worktree = `${root}-linked`;
+    git("switch", "--quiet", "upstream");
+    git("worktree", "add", "--quiet", worktree, "work");
+    mergeKeepingOurs((...args) => git("-C", worktree, ...args), "upstream");
+
+    expect(files(checkSeams(worktree))).toEqual(["committed.ts"]);
   });
 });

@@ -18,6 +18,7 @@ combraton/scripts/import-upstream.sh v0.1.17     # put a T3 release on the upstr
 ```
 
 The checks compare with the `upstream` branch. In a fresh clone run `git fetch origin upstream` first.
+While a merge is open, `check-seams` compares with the newest release that either side holds.
 
 ## Rules
 
