@@ -72,4 +72,5 @@ replaces both, so only a built app says Combraton. The development server still 
 Where T3's rules differ from this file, this file wins. In T3's rules read `.combraton` for `.t3`, skip what
 needs `.repos` (we do not carry it), and use `run-combraton` for the test skills they name.
 
-The `upstream` branch is T3 Code as released. Never commit to it by hand.
+Push or open a pull request only when you are asked. Never push to `main` and never force a push.
+`upstream` is T3 Code as released: only `combraton/scripts/import-upstream.sh` changes it.
