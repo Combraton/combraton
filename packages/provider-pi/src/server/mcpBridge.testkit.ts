@@ -13,12 +13,6 @@ interface RegisteredTool {
   readonly exposure?: string;
   readonly promptSnippet?: string;
   readonly promptGuidelines?: ReadonlyArray<string>;
-  readonly prepareLoadout?: (loadout: {
-    readonly declared: ReadonlyArray<RegisteredTool>;
-    readonly callable: ReadonlyArray<RegisteredTool>;
-    readonly registered: ReadonlyArray<RegisteredTool>;
-    readonly getExposure: (name: string) => string;
-  }) => { readonly hiddenDeclarations?: ReadonlyArray<string> } | undefined;
   readonly execute: (
     id: string,
     args: Record<string, unknown>,
@@ -47,9 +41,7 @@ type AgentStartHook = (
 ) => Promise<{ systemPrompt: string } | undefined>;
 
 function activatesOnRegistration(tool: RegisteredTool) {
-  return (
-    tool.exposure === undefined || tool.exposure === "direct" || tool.exposure === "model-only"
-  );
+  return tool.exposure === undefined || tool.exposure === "direct";
 }
 
 export async function loadMcpBridge(
@@ -59,7 +51,7 @@ export async function loadMcpBridge(
     readonly result?: unknown;
     readonly toolSearchAvailable?: boolean;
     readonly toolSearchDisabled?: boolean;
-    // Pi activates direct and model-only tools when they are registered.
+    // Pi activates direct tools when they are registered.
     readonly activatesOnRegistration?: boolean;
     readonly allowsTool?: (name: string) => boolean;
     readonly runtimeMode?: string;
@@ -185,45 +177,10 @@ export async function loadMcpBridge(
   // Pi resolves model tool calls against the active, non-hidden tools only.
   const modelTools = () =>
     tools.filter((tool) => activeTools.includes(tool.name) && exposureOf(tool.name) !== "hidden");
-  // Pi's ctx.executeTool() catalog, which codemode scripts search and list.
-  const callableTools = () =>
-    tools.filter(
-      (tool) =>
-        ["codemode", "deferred"].includes(exposureOf(tool.name)) ||
-        (exposureOf(tool.name) === "direct" && activeTools.includes(tool.name)),
-    );
-  const projectDeclarations = (names: readonly string[]) => {
-    const active = modelTools();
-    const loadout = {
-      declared: active,
-      callable: callableTools(),
-      registered: tools,
-      getExposure: exposureOf,
-    };
-    const hidden = new Set(
-      active.flatMap((tool) => tool.prepareLoadout?.(loadout)?.hiddenDeclarations ?? []),
-    );
-    return names.filter((name) => !hidden.has(name));
-  };
   return {
     handlers,
     tools,
-    declaredTools: () => projectDeclarations(modelTools().map((tool) => tool.name)),
-    projectDeclarations,
-    callableTools: () => callableTools().map((tool) => tool.name),
-    callModelTool: async (requestedName: string, args: Record<string, unknown>) => {
-      // Pi executes the tool calls of the message its message_end handlers return.
-      const message = { role: "assistant", content: [{ type: "toolCall", name: requestedName }] };
-      const messageEnd = handlers.get("message_end") as unknown as
-        | ((event: { message: typeof message }) => { message?: typeof message } | undefined)
-        | undefined;
-      const name = messageEnd?.({ message })?.message?.content[0]?.name ?? message.content[0]!.name;
-      const tool = modelTools().find((candidate) => candidate.name === name);
-      if (tool === undefined) {
-        return { content: [{ type: "text", text: `Tool ${name} not found` }], isError: true };
-      }
-      return tool.execute("model-call", args);
-    },
+    declaredTools: () => modelTools().map((tool) => tool.name),
     setBridgeSourcePath: (path: string) => {
       bridgeSourcePath = path;
     },

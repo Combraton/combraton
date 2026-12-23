@@ -252,41 +252,21 @@ describe("Pi MCP tool exposure", () => {
     const prompt = await start!({ systemPrompt: "Pi system prompt" }, discoveryContext);
     assert.include(prompt?.systemPrompt ?? "", "orchestrator_capabilities");
     assert.equal(bridge.servers.length, 0);
-    assert.equal(bridge.tools.length, 8);
-    const aliases = [
-      "mcp__combraton__orchestrator_capabilities",
-      "mcp__combraton__delegate_task",
-      "mcp__combraton__task_status",
-      "mcp__combraton__preview_snapshot",
-    ];
     const publicDirect = [
       "mcp__combraton__orchestrator_capabilities",
       "mcp__combraton__delegate_task",
       "mcp__combraton__task_status",
     ];
-    assert.sameMembers(bridge.getActiveTools(), [
-      "read",
-      "tool_search",
-      ...publicDirect,
-      "mcp__combraton__preview_snapshot",
-    ]);
+    assert.sameMembers(bridge.getActiveTools(), ["read", "tool_search", ...publicDirect]);
     assert.deepEqual(bridge.declaredTools(), publicDirect);
     assert.deepEqual(
-      bridge.tools
-        .filter((tool) => tool.name.startsWith("mcp__combraton__"))
-        .map((tool) => [tool.name, tool.exposure]),
+      bridge.tools.map((tool) => [tool.name, tool.exposure]),
       [
         ["mcp__combraton__orchestrator_capabilities", "direct"],
         ["mcp__combraton__delegate_task", "direct"],
         ["mcp__combraton__task_status", "direct"],
         ["mcp__combraton__preview_snapshot", "deferred"],
       ],
-    );
-    assert.deepEqual(
-      bridge.tools
-        .filter((tool) => tool.name.startsWith("mcp__combraton__"))
-        .map((tool) => [tool.name, tool.exposure]),
-      aliases.map((name) => [name, "model-only"]),
     );
     const result = await bridge.tools
       .find((tool) => tool.name === "mcp__combraton__preview_snapshot")!
@@ -309,14 +289,7 @@ describe("Pi MCP tool exposure", () => {
     await bridge.handlers.get("before_agent_start")!(event, discoveryContext);
     assert.notInclude(bridge.declaredTools(), "mcp__combraton__preview_snapshot");
     assert.notInclude(bridge.getActiveTools(), "mcp__combraton__delegate_task");
-    const alias = "mcp__combraton__preview_snapshot";
-    assert.include(bridge.getActiveTools(), alias);
     await bridge.handlers.get("model_select")!(event, gatewayContext);
-    assert.notInclude(bridge.getActiveTools(), alias);
-    // Pi projects historical additions and removals through the current loadout.
-    assert.deepEqual(bridge.projectDeclarations([alias, "mcp__combraton__preview_snapshot"]), [
-      "mcp__combraton__preview_snapshot",
-    ]);
     bridge.restoreActiveTools(["read", "mcp__combraton__task_status"]);
     await bridge.handlers.get("session_tree")!(event, gatewayContext);
     assert.deepEqual(bridge.getActiveTools(), [
@@ -332,74 +305,6 @@ describe("Pi MCP tool exposure", () => {
       "deferred",
     );
     assert.include(bridge.getActiveTools(), "mcp__combraton__preview_snapshot");
-  });
-
-  it("keeps Pi's canonical MCP tool names callable by the model without declaring them twice", async () => {
-    const bridge = await loadMcpBridge({
-      modern: true,
-      toolSearchAvailable: true,
-      activatesOnRegistration: true,
-    });
-    const canonicalNames = [
-      "mcp__combraton__orchestrator_capabilities",
-      "mcp__combraton__delegate_task",
-      "mcp__combraton__task_status",
-      "mcp__combraton__preview_snapshot",
-    ];
-    const unreachableCanonicalNames = async () => {
-      const unreachable: string[] = [];
-      for (const name of canonicalNames) {
-        const result = await bridge.callModelTool(name, {});
-        if (result.isError === true) unreachable.push(name);
-      }
-      return unreachable;
-    };
-    const declaredCanonicalNames = () =>
-      bridge.declaredTools().filter((name) => name.startsWith("mcp__combraton__"));
-    const event = { systemPrompt: "" };
-
-    await bridge.handlers.get("session_start")!(event, discoveryContext);
-    assert.deepEqual(
-      await unreachableCanonicalNames(),
-      [],
-      "model calls to these names fail with Tool not found after session start",
-    );
-    assert.deepEqual(declaredCanonicalNames(), [], "declared twice after session start");
-    assert.equal(bridge.requests.at(-1)?.method, "tools/call");
-
-    bridge.restoreActiveTools([
-      "read",
-      "mcp__combraton__orchestrator_capabilities",
-      "mcp__combraton__delegate_task",
-      "mcp__combraton__task_status",
-    ]);
-    await bridge.handlers.get("session_tree")!(event, discoveryContext);
-    assert.deepEqual(
-      await unreachableCanonicalNames(),
-      [],
-      "model calls to these names fail with Tool not found after an older tree loadout",
-    );
-    assert.deepEqual(declaredCanonicalNames(), [], "declared twice after an older tree loadout");
-    assert.isFalse(
-      bridge.callableTools().some((name) => name.startsWith("mcp__combraton__")),
-      "aliases duplicate the codemode catalog",
-    );
-
-    const requestCount = bridge.requests.length;
-    bridge.restoreActiveTools(
-      bridge.getActiveTools().filter((name) => name !== "mcp__combraton__delegate_task"),
-    );
-    const late = await bridge.callModelTool("mcp__combraton__delegate_task", {});
-    assert.isTrue(late.isError, "an alias runs after its public tool was switched off");
-    assert.equal(bridge.requests.length, requestCount);
-
-    bridge.restoreActiveTools(["read", "mcp__combraton__task_status"]);
-    await bridge.handlers.get("session_tree")!(event, discoveryContext);
-    assert.deepEqual(
-      await unreachableCanonicalNames(),
-      ["mcp__combraton__orchestrator_capabilities", "mcp__combraton__delegate_task"],
-      "an alias stays callable while its direct public tool is off",
-    );
   });
 
   it.each(["legacy Pi", "disabled tool search"])(
@@ -418,12 +323,6 @@ describe("Pi MCP tool exposure", () => {
       assert.equal(publicTools.length, 4);
       assert.isTrue(
         publicTools.every((tool) => tool.exposure === undefined || tool.exposure === "direct"),
-      );
-      assert.deepEqual(
-        bridge.tools
-          .filter((tool) => tool.name.startsWith("mcp__combraton__"))
-          .map((tool) => tool.exposure),
-        mode === "legacy Pi" ? [] : ["model-only", "model-only", "model-only", "model-only"],
       );
       const tool = bridge.tools.find((tool) => tool.name === "mcp__combraton__preview_snapshot");
       assert.isDefined(tool);
@@ -456,37 +355,6 @@ describe("Pi MCP tool schemas", () => {
       }
     },
   );
-
-  it("records each Combraton schema once on Pi, which keeps hidden alias declarations in the transcript", async () => {
-    const inputSchema = {
-      type: "object",
-      properties: { depth: { type: "number", description: "Snapshot depth" } },
-      required: ["depth"],
-    };
-    const bridge = await loadMcpBridge({
-      modern: true,
-      inputSchema,
-      activatesOnRegistration: true,
-    });
-    await bridge.handlers.get("session_start")!(
-      { systemPrompt: "" },
-      { model: { api: "openai-completions" }, ui: { notify: assert.fail } },
-    );
-    const aliases = bridge.tools.filter((tool) => tool.name.startsWith("mcp__combraton__"));
-    assert.isAbove(aliases.length, 0);
-    for (const alias of aliases) {
-      const label = alias.name.slice("mcp__combraton__".length);
-      const publicTool = bridge.tools.find((tool) => tool.name === "mcp__combraton__" + label)!;
-      assert.deepEqual(publicTool.parameters, inputSchema);
-      assert.deepEqual(alias.parameters, { type: "object", properties: {} });
-      assert.equal(alias.description, "Same as mcp__combraton__" + label + ".");
-    }
-    await bridge.callModelTool("mcp__combraton__preview_snapshot", { depth: 2 });
-    assert.deepEqual(JSON.parse(JSON.stringify(bridge.requests.at(-1))).params, {
-      name: "preview_snapshot",
-      arguments: { depth: 2 },
-    });
-  });
 });
 
 describe("Pi tool discovery permissions", () => {
@@ -564,20 +432,18 @@ describe("Pi tool discovery permissions", () => {
           },
         },
       };
-      for (const prefix of ["mcp__combraton__", "mcp__combraton__"]) {
-        assert.isUndefined(
-          await hook({ toolName: prefix + "orchestrator_capabilities", input: {} }, ctx),
-        );
-        assert.equal(
-          (await hook({ toolName: prefix + "delegate_task", input: {} }, ctx))?.block,
-          true,
-        );
-        assert.equal(
-          (await hook({ toolName: prefix + "task_status", input: {} }, ctx))?.block,
-          true,
-        );
-      }
-      assert.equal(confirmations.length, 4);
+      assert.isUndefined(
+        await hook({ toolName: "mcp__combraton__orchestrator_capabilities", input: {} }, ctx),
+      );
+      assert.equal(
+        (await hook({ toolName: "mcp__combraton__delegate_task", input: {} }, ctx))?.block,
+        true,
+      );
+      assert.equal(
+        (await hook({ toolName: "mcp__combraton__task_status", input: {} }, ctx))?.block,
+        true,
+      );
+      assert.equal(confirmations.length, 2);
       bridge.setBridgeSourcePath("/user/extensions/replacement.ts");
       assert.equal(
         (await hook({ toolName: "mcp__combraton__orchestrator_capabilities", input: {} }, ctx))
@@ -588,7 +454,7 @@ describe("Pi tool discovery permissions", () => {
         (await hook({ toolName: "mcp__other__orchestrator_capabilities", input: {} }, ctx))?.block,
         true,
       );
-      assert.equal(confirmations.length, 6);
+      assert.equal(confirmations.length, 4);
     },
   );
 
