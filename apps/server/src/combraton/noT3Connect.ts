@@ -1,6 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import * as ManagedLimits from "../policy/managedLimits.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 
 /**
@@ -21,3 +22,9 @@ export const layerNoT3Connect = Layer.effect(
     }),
   ),
 );
+
+/** Whether a server of this build may use T3 Connect. Commands ask the switch the server uses. */
+export const connectAllowed = Effect.map(
+  ManagedPolicy.ManagedPolicy,
+  ManagedLimits.allowsConnect,
+).pipe(Effect.provide(layerNoT3Connect.pipe(Layer.provide(ManagedPolicy.layer))));

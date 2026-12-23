@@ -52,6 +52,7 @@ import {
 } from "../cloud/config.ts";
 import { relayUrlConfig } from "../cloud/publicConfig.ts";
 import * as RelayTracing from "../cloud/relayTracing.ts";
+import { connectAllowed } from "../combraton/noT3Connect.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ExternalLauncher from "../process/externalLauncher.ts";
@@ -737,15 +738,16 @@ const mcpUrlCommand = Command.make("url", {
           Effect.provide(ServerSecretStore.layer.pipe(Layer.provide(ServerConfig.layer(config)))),
         ));
       const loopback = isLocalLoopbackHost(local.hostname);
+      const offer = (advice: string) => Effect.map(connectAllowed, (yes) => (yes ? advice : ""));
       if (!connect && local.protocol !== "https:" && !loopback) {
         return yield* new CliError.UserError({
           cause: "no-mcp-url",
-          userMessage: "MCP sign-in requires HTTPS or localhost. Turn on T3 Connect and retry.",
+          userMessage: `MCP sign-in requires HTTPS or localhost.${yield* offer(" Turn on T3 Connect and retry.")}`,
         });
       }
       if (!connect && loopback) {
         yield* Console.error(
-          "Only agents on this machine can reach this URL. Turn on T3 Connect for hosted agents.",
+          `Only agents on this machine can reach this URL.${yield* offer(" Turn on T3 Connect for hosted agents.")}`,
         );
       } else if (connect && connectTunnel.unreachable) {
         yield* Console.error("T3 Connect is unreachable. This URL will work when it recovers.");
