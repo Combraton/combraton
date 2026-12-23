@@ -1,6 +1,6 @@
 ---
 name: take-a-t3-update
-description: Move Combraton to a newer T3 Code release. Import it on the upstream branch, merge it, go through SEAMS.md row by row, run the checks and look at the app. Use when asked to update or upgrade T3 Code.
+description: Move Combraton to a newer T3 Code release. Import it, give it our name, merge it, go through SEAMS.md row by row, run the checks and look at the app. Use when asked to update or upgrade T3 Code.
 ---
 
 # Take a T3 Code update
@@ -13,14 +13,29 @@ one of our changes.
 ```sh
 git fetch origin
 git switch --no-track -c t3-<version> origin/main
-git fetch origin upstream:upstream               # our local upstream branch, up to date
-combraton/scripts/import-upstream.sh v<version>  # one commit on upstream, without .repos
-git log --oneline -2 upstream
-git merge upstream
+git fetch origin upstream:upstream upstream-renamed:upstream-renamed   # our local copies, up to date
+combraton/scripts/import-upstream.sh v<version>    # one commit on upstream, without .repos
+node combraton/upstream/record-release.ts          # the same release with our name, on upstream-renamed
+git log --oneline -2 upstream-renamed
+git merge upstream-renamed
 ```
 
-For each conflict, find the file's row in [SEAMS.md](../../../combraton/docs/SEAMS.md). Its last column says
-how to do our change again. A file that we removed and T3 changed stays removed (`git rm`). For
+Never merge `upstream`: T3's name is still in it. If `record-release.ts` stops, it says which text or file its
+rules cannot handle. [Its README](../../../combraton/upstream/README.md) says how to change a rule. If it names a
+row that leaves out nothing any more, correct that row in `SEAMS.md`.
+
+Most conflicts are in the translations. Take T3's files whole and put our few sentences back:
+
+```sh
+git checkout upstream-renamed -- apps/web/src/i18n/translations apps/desktop/src/i18n/translations
+```
+
+After the other conflicts are solved, run `pnpm run i18n:generate` in `apps/web` and in `apps/desktop`, then
+`pnpm exec vp fmt apps/*/src/i18n/translations`. `git diff HEAD` shows which of our sentences are English again
+in the other languages. Copy those translations from `git show HEAD:<file>`.
+
+For each other conflict, find the file's row in [SEAMS.md](../../../combraton/docs/SEAMS.md). Its last column
+says how to do our change again. A file that we removed and T3 changed stays removed (`git rm`). For
 `pnpm-lock.yaml`, take T3's and then run `pnpm install`.
 
 If there was a conflict, commit the merge with `git commit`. If there was none, git has already committed it
@@ -35,28 +50,32 @@ git tag --force t3-merge
 
 ## Delete what T3 added
 
-New files of T3 merge in without a conflict and no check names them. List them, and remove any that serve
-only the T3 team:
+What the table "Left out" in `SEAMS.md` names never arrives. A new file that no row covers does. List them, and
+remove any that serve only the T3 team or a phone app. Look at each new picture too: a mark of T3 in it is
+something no check can see.
 
 ```sh
 git diff --name-only --diff-filter=A t3-merge^1 t3-merge -- .github .agents .cursor .macroscope skills packaging \
-  apps/server/src/triage apps/server/src/feedback apps/server/src/mcp/toolkits/feedback scripts
+  apps/server/src/triage apps/server/src/feedback apps/server/src/mcp/toolkits/feedback scripts assets
 ```
 
 A new file in `.github/workflows/` would run on our GitHub. Delete it. Each file that you delete needs a row
-in `SEAMS.md`, unless the row of its folder covers it.
+under "Left out", unless the row of its folder covers it.
 
 ## Go through SEAMS.md row by row
 
 Not only the files with conflicts. For each row ask: does T3 now do this in a second place? Look for:
 
 ```sh
-git diff t3-merge^1 t3-merge -- apps packages scripts | grep -n -E "t3\.codes|t3\.chat|pingdotgg|T3CODE_HOME|\.t3\b"
+git diff t3-merge^1 t3-merge -- apps packages scripts | grep -n -E "combraton\.invalid|npx combraton|~/\.combraton"
 git diff t3-merge^1 t3-merge -- apps/server/src/binCli.ts apps/server/src/cli   # new commands
 ```
 
-A new address of the T3 team, a new path into `~/.t3`, a new command that needs a release or a new place
-that reports to T3 needs the same answer as the old ones. See [decisions.md](../../../combraton/docs/decisions.md).
+The rename turned T3's addresses into `*.combraton.invalid`, which lead nowhere. A new one of them, a new command that needs a release or a new place
+that reports to its makers needs the same answer as the old ones. See [decisions.md](../../../combraton/docs/decisions.md).
+
+Read the new sentences on screen once. With our name in them, some may be untrue, for example about a price, a
+company, a phone app or a service of T3.
 
 ## Write down the new release
 
@@ -77,11 +96,10 @@ Copy T3's new `AGENTS.md` over `combraton/docs/upstream-AGENTS.md` with
 ```sh
 pnpm install
 pnpm combraton:check
-pnpm run check:changed upstream
+pnpm run check:changed upstream-renamed
 pnpm exec vp test run apps/server/src/combraton
 pnpm exec vp run --filter './combraton/*' test
 pnpm exec vp run --filter combraton build
-node combraton/scripts/check-name.ts
 node combraton/scripts/check-hosts.ts
 node combraton/scripts/check-data-folder.ts
 node combraton/scripts/check-no-connect.ts
@@ -99,8 +117,8 @@ Start the built app as [run-combraton](../run-combraton/SKILL.md) says. Check:
 
 ## Hand it over
 
-The pull request needs the `upstream` branch on GitHub, because the checks compare with it. Push it with a
-normal `git push origin upstream`, never with force, and only when you were asked to publish your work.
+The pull request needs `upstream-renamed` on GitHub, because the checks compare with it. Push both branches with
+a normal `git push origin upstream upstream-renamed`, never with force, and only when you were asked to publish your work.
 
 Merge the pull request with a merge commit. Never squash or rebase it: git must remember which T3 release we
 hold. When the update is merged, remove the name:

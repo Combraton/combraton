@@ -54,7 +54,7 @@ pnpm exec vp run --filter './combraton/*' test              # the tests of our p
 pnpm exec vp test run apps/server/src/combraton             # the tests of our server code
 ```
 
-Do not use `pnpm build`: it also builds T3's websites and other apps, which we do not ship.
+Do not use `pnpm build`: it also builds other apps, which we do not ship.
 
 Some checks look at the built app, so `pnpm combraton:check` does not run them. After a build, run each one
 that [combraton/scripts](combraton/scripts/README.md) marks "after a build".
@@ -76,8 +76,9 @@ call T3 Code "upstream". `pnpm combraton:check` fails on T3's name outside our o
 - Before you change a T3 file, read [upstream-AGENTS.md](combraton/docs/upstream-AGENTS.md), T3's own rules.
   Add the file's row to [SEAMS.md](combraton/docs/SEAMS.md) in the same commit.
 
-Where T3's rules differ from this file, this file wins. In T3's rules read `.combraton` for `.t3`, skip what
-needs `.repos` (we do not carry it), and use `run-combraton` for the test skills they name.
+Where T3's rules differ from this file, this file wins. That file still has T3's names: read `.combraton` for
+`.t3` and `COMBRATON_` for `T3CODE_`. Skip what needs `.repos` (we do not carry it), and use `run-combraton` for
+the test skills it names.
 
 Push or open a pull request only when you are asked. Never push to `main` and never force a push.
 `upstream` is T3 Code as released: only `combraton/scripts/import-upstream.sh` changes it. `upstream-renamed` is the

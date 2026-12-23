@@ -55,7 +55,7 @@ Its models are recordings: `showcase`, `todo-list` and `approval`.
 
 ```sh
 pnpm install
-pnpm exec vp run --filter t3 build
+pnpm exec vp run --filter combraton build
 "$run/clean" node apps/server/dist/bin.mjs serve \
   --base-dir "$run/data" --port 4791 > "$run/server.log" 2>&1 &
 echo $! > "$run/server.pid"
@@ -115,7 +115,7 @@ echo $! > "$run/dev.pid"
 ```
 
 Open the `pairingUrl` from `$run/dev.log`, which can take a minute to appear. This server already has the
-test agent, and it shows T3's name instead of ours. Always give `--home-dir`: without it, a git worktree
+test agent. Always give `--home-dir`: without it, a git worktree
 copies the chats of `~/.combraton` into its own folder on the first start. Never set `VITE_HTTP_URL` or
 `VITE_WS_URL`. Stop it with `kill "$(cat "$run/dev.pid")"`.
 

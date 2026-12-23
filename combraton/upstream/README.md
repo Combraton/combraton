@@ -21,12 +21,14 @@ Start once, when our own tree gets the new name:
 
 1. Prepare our own commit, and commit that tree on our branch.
 2. Run `record-release.ts`.
-3. Run `git merge -s ours upstream-renamed`. Git now knows that we hold that release already.
+3. Run `git merge -s ours --allow-unrelated-histories upstream-renamed`. Git now knows that we hold that release
+   already. The two branches have no commit in common before that.
 
 After that, for each release: `import-upstream.sh`, then `record-release.ts`, then `git merge upstream-renamed`.
 
-If you change a rule or leave out more, prepare our own tree again and commit it before the next merge. `record-release.ts` sees that
-the last release would now come out different and adds it once more, so both sides have the same names.
+If you change a rule or leave out more, prepare our own tree again and commit it. Then run `record-release.ts`: it
+sees that the last release now comes out different and adds it once more. Merge that before the next release, so
+both sides have the same names.
 
 ## Rules
 
@@ -41,6 +43,10 @@ the last release would now come out different and adds it once more, so both sid
   it cannot tell how a key was made.
 - The script stops when two files would get the same path.
 - It cannot see when T3 gives `t3` and `t3-code` different meanings: both become `combraton`. The tests find that.
+- When our longer name makes the formatter break a line inside a sentence of the web app, the key of that sentence
+  changes and its translations are lost. `pnpm run i18n:check` finds it: give the old translations the new key.
+- `scripts/fixtures/desktop-launch/statev2.sqlite`, a database for a test of the desktop app, keeps T3's name
+  inside. It is an old snapshot on purpose, and T3 asks never to make it again.
 - It does not change pictures and other files that are not text, or the lockfile. Run `pnpm install` after a merge.
 
 ## Where things are

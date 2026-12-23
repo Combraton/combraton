@@ -45,7 +45,7 @@ changed what the app does or shows, also build it and look:
 
 ## Changing T3 Code's files
 
-Most of this repository is T3 Code. Keep your change in `combraton/` when you can. Every T3 file that you
+Most of this repository is T3 Code, with our name in it. Write our name in those files too. Keep your change in `combraton/` when you can. Every T3 file that you
 change or remove needs a row in [SEAMS.md](combraton/docs/SEAMS.md): the path, why, and how to do it again
 after a newer T3 release.
 
