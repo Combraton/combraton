@@ -3,7 +3,7 @@ import {
   AuthRevokePairingLinkInput,
   AuthSessionId,
   AuthStandardClientScopes,
-} from "@t3tools/contracts";
+} from "@combraton-base/contracts";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -193,9 +193,7 @@ const connectDeviceListCommand = Command.make("list", {
   ...authLocationFlags,
   json: jsonFlag,
 }).pipe(
-  Command.withDescription(
-    "List T3 Connect devices waiting for approval and those already trusted.",
-  ),
+  Command.withDescription("List Connect devices waiting for approval and those already trusted."),
   Command.withHandler((flags) =>
     runWithEnvironmentAuth(
       flags,
@@ -220,7 +218,7 @@ const connectDeviceApproveCommand = Command.make("approve", {
   ...authLocationFlags,
   code: verificationCodeArgument,
 }).pipe(
-  Command.withDescription("Approve the waiting T3 Connect device that shows this code."),
+  Command.withDescription("Approve the waiting Connect device that shows this code."),
   Command.withHandler((flags) =>
     runWithEnvironmentAuth(flags, (environmentAuth) =>
       Effect.gen(function* () {
@@ -252,7 +250,7 @@ const connectDeviceRevokeCommand = Command.make("revoke", {
   ...authLocationFlags,
   code: verificationCodeArgument,
 }).pipe(
-  Command.withDescription("Stop trusting a T3 Connect device and end its sessions."),
+  Command.withDescription("Stop trusting a Connect device and end its sessions."),
   Command.withHandler((flags) =>
     runWithEnvironmentAuth(flags, (environmentAuth) =>
       Effect.gen(function* () {
@@ -281,9 +279,9 @@ const connectDeviceRevokeCommand = Command.make("revoke", {
   ),
 );
 
-/** @public Not offered: T3 Connect is off, so no device can come through it. T3's code stays. */
+/** @public Not offered: Connect is off, so no device can come through it. Combraton's code stays. */
 export const connectDeviceCommand = Command.make("connect-device").pipe(
-  Command.withDescription("Approve and revoke devices that reach this host through T3 Connect."),
+  Command.withDescription("Approve and revoke devices that reach this host through Connect."),
   Command.withSubcommands([
     connectDeviceListCommand,
     connectDeviceApproveCommand,
@@ -354,7 +352,7 @@ const sessionRevokeCommand = Command.make("revoke", {
   ),
 }).pipe(
   Command.withDescription(
-    "Revoke an active session. A T3 Connect device's session takes the device's trust and other sessions with it; if approval for new devices is off, the device can connect again on its own.",
+    "Revoke an active session. A Connect device's session takes the device's trust and other sessions with it; if approval for new devices is off, the device can connect again on its own.",
   ),
   Command.withHandler((flags) =>
     runWithEnvironmentAuth(flags, (environmentAuth) =>

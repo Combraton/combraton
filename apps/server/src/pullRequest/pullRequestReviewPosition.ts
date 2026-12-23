@@ -1,4 +1,4 @@
-import type { PullRequestReviewPosition } from "@t3tools/contracts";
+import type { PullRequestReviewPosition } from "@combraton-base/contracts";
 
 import { HUNK_HEADER, headerPath } from "./pullRequestReviewGuideNormalize.ts";
 

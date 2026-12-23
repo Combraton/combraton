@@ -9,7 +9,7 @@ afterEach(() => {
 
 const connectConfig = {
   clerkPublishableKey: `pk_live_${btoa("clerk.example.com$")}`,
-  clerkJwtTemplate: "t3-relay",
+  clerkJwtTemplate: "combraton-relay",
   relayUrl: "https://relay.example.test",
 };
 const nothing = {
@@ -27,7 +27,7 @@ describe("hasCloudPublicConfig", () => {
 
     vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", connectConfig.clerkPublishableKey);
     vi.stubEnv("VITE_CLERK_JWT_TEMPLATE", connectConfig.clerkJwtTemplate);
-    vi.stubEnv("VITE_T3CODE_RELAY_URL", connectConfig.relayUrl);
+    vi.stubEnv("VITE_COMBRATON_RELAY_URL", connectConfig.relayUrl);
     vi.stubEnv("VITE_RELAY_OTLP_TRACES_URL", "https://traces.example.test/v1/traces");
     vi.stubEnv("VITE_RELAY_OTLP_TRACES_DATASET", "relay-test");
     vi.stubEnv("VITE_RELAY_OTLP_TRACES_TOKEN", "test-token");

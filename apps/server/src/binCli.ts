@@ -1,7 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as NetService from "@t3tools/shared/Net";
+import * as NetService from "@combraton-base/shared/Net";
 import * as Cause from "effect/Cause";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
@@ -45,7 +45,7 @@ const layerCliRuntime = Layer.mergeAll(
 );
 
 const connectPublicConfigMissingMessage =
-  "T3 Connect commands are unavailable: this build is missing T3 Connect public configuration.";
+  "Connect commands are unavailable: this build is missing Connect public configuration.";
 
 class ConnectPublicConfigMissingError extends CliError.UserError {
   override get message() {
@@ -56,12 +56,12 @@ class ConnectPublicConfigMissingError extends CliError.UserError {
 const connectUnavailableCommand = Command.make("connect", {
   command: Argument.String("command").pipe(Argument.variadic),
 }).pipe(
-  Command.withDescription("T3 Connect is unavailable in builds without public configuration."),
+  Command.withDescription("Connect is unavailable in builds without public configuration."),
   Command.unlisted,
   Command.withHandler(() =>
     Effect.fail(
       new CliError.ShowHelp({
-        commandPath: ["t3", "connect"],
+        commandPath: ["combraton", "connect"],
         errors: [new ConnectPublicConfigMissingError({ cause: connectPublicConfigMissingMessage })],
       }),
     ),
@@ -71,7 +71,7 @@ const connectUnavailableCommand = Command.make("connect", {
 const helpCommand = Command.make("help").pipe(
   Command.withDescription("Show command help."),
   Command.withHandler(() =>
-    Effect.fail(new CliError.ShowHelp({ commandPath: ["t3"], errors: [] })),
+    Effect.fail(new CliError.ShowHelp({ commandPath: ["combraton"], errors: [] })),
   ),
 );
 
@@ -147,32 +147,32 @@ function makeSubcommandEntries(
     helpCommand,
     {
       name: "acp-mcp-bridge",
-      description: "Bridge T3 Code's MCP endpoint to stdio for ACP agents.",
+      description: "Bridge Combraton's MCP endpoint to stdio for ACP agents.",
       unlisted: true,
       load: () => import("./cli/acpMcpBridge.ts").then((m) => m.acpMcpBridgeCommand),
     },
     {
       name: "acp-mcp-call",
-      description: "Call one T3 Code MCP tool from an ACP agent terminal.",
+      description: "Call one Combraton MCP tool from an ACP agent terminal.",
       unlisted: true,
       load: () => import("./cli/acpMcpBridge.ts").then((m) => m.acpMcpCallCommand),
     },
     {
       name: "start",
-      description: "Same as `t3`.",
+      description: "Same as `combraton`.",
       unlisted: true,
       load: () => import("./cli/serverCommand.ts").then((m) => m.startCommand),
     },
     {
       name: "serve",
-      shortDescription: "Run T3 Code in this terminal, with no browser.",
+      shortDescription: "Run Combraton in this terminal, with no browser.",
       description:
-        "Run T3 Code in this terminal without opening a browser, and print pairing details.",
+        "Run Combraton in this terminal without opening a browser, and print pairing details.",
       load: () => import("./cli/serverCommand.ts").then((m) => m.serveCommand),
     },
     {
       name: "pair",
-      description: "Mint a pairing token for a running T3 Code server and print it as a QR code.",
+      description: "Mint a pairing token for a running Combraton server and print it as a QR code.",
       load: () => import("./cli/pair.ts").then((m) => m.pairCommand),
     },
     {
@@ -183,7 +183,7 @@ function makeSubcommandEntries(
     {
       name: "environment",
       description:
-        "Name this environment, or link other T3 Code environments so agents here can work there.",
+        "Name this environment, or link other Combraton environments so agents here can work there.",
       load: () => import("./cli/environment.ts").then((m) => m.environmentCommand),
     },
     {
@@ -193,7 +193,7 @@ function makeSubcommandEntries(
     },
     {
       name: "browser",
-      description: "Open pages in T3's browser and set it up on this host.",
+      description: "Open pages in Combraton's browser and set it up on this host.",
       load: () => import("./cli/browser.ts").then((m) => m.browserCommand),
     },
     {
@@ -244,7 +244,7 @@ function makeSubcommandEntries(
     },
     {
       name: "doctor",
-      description: "Inspect this T3 Code data directory and repair it.",
+      description: "Inspect this Combraton data directory and repair it.",
       load: () => import("./cli/doctor.ts").then((m) => m.doctorCommand),
     },
     {
@@ -256,7 +256,7 @@ function makeSubcommandEntries(
       ? {
           name: "connect",
           description:
-            "Set up T3 Connect for this machine. Same as `t3 up --connect`. With --for, ask a signed-in device to add it instead of signing in here.",
+            "Set up Connect for this machine. Same as `combraton up --connect`. With --for, ask a signed-in device to add it instead of signing in here.",
           load: () => import("./cli/up.ts").then((m) => m.connectCommand),
         }
       : connectUnavailableCommand,
@@ -302,8 +302,8 @@ async function buildCli({
     }),
   );
 
-  return Command.make("t3", { ...sharedServerCommandFlags }).pipe(
-    Command.withDescription("Run T3 Code in this terminal and open it in your browser."),
+  return Command.make("combraton", { ...sharedServerCommandFlags }).pipe(
+    Command.withDescription("Run Combraton in this terminal and open it in your browser."),
     Command.withHandler((flags) =>
       Effect.promise(() => import("./cli/serverCommand.ts")).pipe(
         Effect.flatMap(({ runDefaultServerCommand }) => runDefaultServerCommand(flags)),

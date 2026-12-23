@@ -2,17 +2,17 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 
-import { T3_HOME } from "../e2e.config.ts";
-import { rpcClient, runPromise, test, WEB } from "./t3.ts";
+import { COMBRATON_HOME } from "../e2e.config.ts";
+import { rpcClient, runPromise, test, WEB } from "./combraton.ts";
 
 test(
   "Quoted thread search excludes title words with a following Hindi vowel sign",
   WEB,
-  async ({ t3, app, screen }) => {
-    const project = await t3.project("demo");
+  async ({ combraton, app, screen }) => {
+    const project = await combraton.project("demo");
     await runPromise(
       Effect.gen(function* () {
-        const client = yield* rpcClient(T3_HOME, app.baseUrl);
+        const client = yield* rpcClient(COMBRATON_HOME, app.baseUrl);
         yield* client.subscribeServerConfig({}).pipe(
           Stream.filter((event) => {
             const providers =
@@ -33,9 +33,9 @@ test(
     );
 
     const longer = "Open किताबें";
-    await t3.thread({ project, title: longer, messages: ["Start"] });
-    const thread = await t3.thread({ project, title: "Open किताब", messages: ["Start"] });
-    await t3.open(thread);
+    await combraton.thread({ project, title: longer, messages: ["Start"] });
+    const thread = await combraton.thread({ project, title: "Open किताब", messages: ["Start"] });
+    await combraton.open(thread);
 
     await screen.getByRole("combobox", "Search threads").fill('"open किताब"');
     const results = screen.getByRole("listbox", "Thread search results");

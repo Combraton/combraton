@@ -2,7 +2,7 @@ import {
   AuthOrchestrationReadScope,
   AuthStandardClientScopes,
   authScopeResponse,
-} from "@t3tools/contracts";
+} from "@combraton-base/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 

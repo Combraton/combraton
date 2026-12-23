@@ -1,5 +1,5 @@
 {
-  "name": "@t3tools/provider-core",
+  "name": "@combraton-base/provider-core",
   "private": true,
   "type": "module",
   "exports": {
@@ -204,8 +204,8 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@t3tools/contracts": "workspace:*",
-    "@t3tools/shared": "workspace:*",
+    "@combraton-base/contracts": "workspace:*",
+    "@combraton-base/shared": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

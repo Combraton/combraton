@@ -1,20 +1,20 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
-import { createEnvironmentProjectAtoms } from "@t3tools/client-runtime/state/projects";
-import { createProjectEnvironmentAtoms } from "@t3tools/client-runtime/state/projects";
-import { createEnvironmentRpcQueryAtomFamily } from "@t3tools/client-runtime/state/runtime";
+import type { EnvironmentProject } from "@combraton-base/client-runtime/state/models";
+import { createEnvironmentProjectAtoms } from "@combraton-base/client-runtime/state/projects";
+import { createProjectEnvironmentAtoms } from "@combraton-base/client-runtime/state/projects";
+import { createEnvironmentRpcQueryAtomFamily } from "@combraton-base/client-runtime/state/runtime";
 import {
   buildProjectGroups,
   memberIconFallbacks,
   type ProjectGroupingSettings,
-} from "@t3tools/client-runtime/state/project-grouping";
-import { WS_METHODS } from "@t3tools/contracts";
+} from "@combraton-base/client-runtime/state/project-grouping";
+import { WS_METHODS } from "@combraton-base/contracts";
 
 import { environmentCatalog } from "../connection/catalog";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { environmentShell, environmentSnapshotAtom, expectsPrimaryEnvironment } from "./shell";
-import { parseScopedProjectKey } from "@t3tools/client-runtime/environment";
-import { AVAILABLE_CONNECTION_STATE } from "@t3tools/client-runtime/connection";
+import { parseScopedProjectKey } from "@combraton-base/client-runtime/environment";
+import { AVAILABLE_CONNECTION_STATE } from "@combraton-base/client-runtime/connection";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { primaryEnvironmentIdAtom } from "./primaryEnvironment";
 import { serverEnvironment } from "./server";

@@ -1,5 +1,8 @@
-import { type OrchestrationV2UserInputQuestion, TrimmedNonEmptyString } from "@t3tools/contracts";
-import type { AcpAdapterFlavor } from "@t3tools/provider-acp/server/adapter";
+import {
+  type OrchestrationV2UserInputQuestion,
+  TrimmedNonEmptyString,
+} from "@combraton-base/contracts";
+import type { AcpAdapterFlavor } from "@combraton-base/provider-acp/server/adapter";
 import * as Schema from "effect/Schema";
 
 const isForm = Schema.is(

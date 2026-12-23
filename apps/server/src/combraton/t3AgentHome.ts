@@ -2,9 +2,9 @@ import type {
   ProviderDriverKind,
   ProviderInstanceEnvironment,
   ResolvedProviderInstanceEnvironment,
-} from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { isInT3DataFolder, t3DataFolderRefusal } from "@t3tools/shared/t3DataFolder";
+} from "@combraton-base/contracts";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
+import { isInT3DataFolder, t3DataFolderRefusal } from "@combraton-base/shared/t3DataFolder";
 import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
 

@@ -1,7 +1,7 @@
 import {
   clerkFrontendApiHostnameFromPublishableKey,
   relayClerkTokenOptions,
-} from "@t3tools/shared/relayAuth";
+} from "@combraton-base/shared/relayAuth";
 import * as Schema from "effect/Schema";
 
 import { isHostedStaticApp } from "../hostedPairing";
@@ -9,7 +9,7 @@ import { isHostedStaticApp } from "../hostedPairing";
 export class CloudPublicConfigMissingError extends Schema.TaggedError<CloudPublicConfigMissingError>()(
   "CloudPublicConfigMissingError",
   {
-    key: Schema.Literal("T3CODE_CLERK_JWT_TEMPLATE"),
+    key: Schema.Literal("COMBRATON_CLERK_JWT_TEMPLATE"),
   },
 ) {
   override get message(): string {
@@ -33,7 +33,7 @@ export function trimNonEmpty(value: string | undefined): string | null {
 }
 
 /**
- * T3 Connect is off in Combraton. This reads nothing, so no variable, `.env` file, build setting
+ * Connect is off in Combraton. This reads nothing, so no variable, `.env` file, build setting
  * or desktop app can name a Clerk account or a relay, and every reader of it stays off.
  */
 export function resolveCloudPublicConfig(): CloudPublicConfig {
@@ -110,7 +110,7 @@ export function hasCloudPublicConfig(config = resolveCloudPublicConfig()): boole
 export function resolveRelayClerkTokenOptions() {
   const { clerkJwtTemplate } = resolveCloudPublicConfig();
   if (!clerkJwtTemplate) {
-    throw new CloudPublicConfigMissingError({ key: "T3CODE_CLERK_JWT_TEMPLATE" });
+    throw new CloudPublicConfigMissingError({ key: "COMBRATON_CLERK_JWT_TEMPLATE" });
   }
   return relayClerkTokenOptions(clerkJwtTemplate);
 }

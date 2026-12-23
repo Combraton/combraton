@@ -1,8 +1,8 @@
-import { DESKTOP_UPDATE_RESTART_MARKER_FILE } from "@t3tools/contracts";
+import { DESKTOP_UPDATE_RESTART_MARKER_FILE } from "@combraton-base/contracts";
 import * as NodeSqlite from "node:sqlite";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Duration from "effect/Duration";
@@ -41,7 +41,7 @@ const windowsTaskOptions = {
 };
 
 it.each([
-  ["a unit", "/home/theo/T3 Data/100%$x", BootService.renderBootServiceUnit],
+  ["a unit", "/home/theo/Combraton Data/100%$x", BootService.renderBootServiceUnit],
   [
     "a plist",
     "/Users/theo/a&b <c>",
@@ -50,12 +50,12 @@ it.each([
   ],
   [
     "a task",
-    "C:\\Users\\theo\\T3 a&b <c>",
+    "C:\\Users\\theo\\Combraton a&b <c>",
     (plan: BootService.BootServicePlan) =>
       BootService.renderBootServiceTask(plan, windowsTaskOptions),
   ],
 ] as const)("reads the launcher back out of %s", (_, baseDir, render) => {
-  const program = `${baseDir}/runtime/versions/1.2.3/t3`;
+  const program = `${baseDir}/runtime/versions/1.2.3/combraton`;
   expect(
     BootService.bootServiceProgramOf(
       render({ program: [program, "__service-launcher"], baseDir, logPath: "/log", unitPath: "" }),
@@ -75,7 +75,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-boot-service-test-" });
+  const home = yield* fs.makeTempDirectoryScoped({ prefix: "combraton-boot-service-test-" });
   const managerUnitDir = path.join(
     managerXdgConfigHome !== undefined && path.isAbsolute(managerXdgConfigHome)
       ? managerXdgConfigHome
@@ -83,7 +83,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
     "systemd",
     "user",
   );
-  const baseDir = path.join(home, ".t3");
+  const baseDir = path.join(home, ".combraton");
   const statePath = path.join(baseDir, "runtime", "service-state.json");
   const runtime = pinnedRuntimePaths(path, baseDir, "1.2.3", platform);
   yield* fs.makeDirectory(path.dirname(runtime.entryPath), { recursive: true });
@@ -257,7 +257,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
     cliVersion = "1.2.3",
     serviceBaseDir = baseDir,
     insideService = false,
-    hostExecPath = "/usr/bin/t3",
+    hostExecPath = "/usr/bin/combraton",
     underSudo = false,
   ) =>
     Effect.gen(function* () {
@@ -298,7 +298,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
                   : { PATH: environmentPath }),
                 ...(insideService
                   ? {
-                      T3_BOOT_SERVICE_UNIT:
+                      COMBRATON_BOOT_SERVICE_UNIT:
                         platform === "win32" ? "combraton-task.xml" : "combraton.service",
                     }
                   : {}),
@@ -484,7 +484,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
     Effect.gen(function* () {
       const path = yield* Path.Path;
       const fs = yield* FileSystem.FileSystem;
-      const configRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t3-xdg-config-" });
+      const configRoot = yield* fs.makeTempDirectoryScoped({ prefix: "combraton-xdg-config-" });
       const xdgConfigHome = {
         unset: undefined,
         empty: "",
@@ -525,7 +525,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
       });
       expect(plan.program).toEqual([runtime.entryPath, "__service-launcher"]);
       const unit = yield* fs.readFileString(plan.unitPath);
-      expect(unit).not.toContain("T3CODE_INSTALL_BIN_DIR");
+      expect(unit).not.toContain("COMBRATON_INSTALL_BIN_DIR");
       expect(unit).toContain(`ExecStart=${runtime.entryPath} __service-launcher`);
       expect(unit).not.toContain("ManagedOOMPreference=");
       expect(yield* service.status).toMatchObject({
@@ -664,7 +664,9 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
 
       expect(error).toMatchObject({
         _tag: "BootServiceUpdatePendingError",
-        recoveryCommand: expect.stringContaining("/runtime/versions/1.2.3/t3' __service-launcher"),
+        recoveryCommand: expect.stringContaining(
+          "/runtime/versions/1.2.3/combraton' __service-launcher",
+        ),
       });
       expect(yield* fs.readFileString(statePath)).toBe(pendingState);
     }),
@@ -707,7 +709,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
         const path = yield* Path.Path;
         const envPath = path.join(baseDir, SERVICE_ENV_FILE);
         const envBytes = new TextEncoder().encode(
-          '# user configuration\r\nT3CODE_TOKEN="literal $HOME # token"',
+          '# user configuration\r\nCOMBRATON_TOKEN="literal $HOME # token"',
         );
         yield* fs.writeFile(envPath, envBytes);
         yield* service.install();
@@ -724,7 +726,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
           protocol: SERVICE_LAUNCHER_PROTOCOL,
           activeVersion: "1.2.4",
         });
-        expect(yield* fs.readFileString(plan.unitPath)).toContain("versions/1.2.4/t3");
+        expect(yield* fs.readFileString(plan.unitPath)).toContain("versions/1.2.4/combraton");
         expect(
           commands.filter(
             (command) => command.startsWith("systemctl ") && !command.includes("show-environment"),
@@ -745,7 +747,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
           protocol: SERVICE_LAUNCHER_PROTOCOL,
           activeVersion: "1.2.5",
         });
-        expect(yield* fs.readFileString(plan.unitPath)).toContain("versions/1.2.5/t3");
+        expect(yield* fs.readFileString(plan.unitPath)).toContain("versions/1.2.5/combraton");
         expect((yield* latest.status).current).toBe(true);
         expect(
           yield* fs.exists(path.join(path.dirname(statePath), SERVICE_RESTART_PENDING_FILE)),
@@ -807,7 +809,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
       control.active = true;
 
       const fs = yield* FileSystem.FileSystem;
-      const otherHome = yield* fs.makeTempDirectoryScoped({ prefix: "t3-doctor-other-" });
+      const otherHome = yield* fs.makeTempDirectoryScoped({ prefix: "combraton-doctor-other-" });
       const other = yield* makeService(undefined, "1.2.3", otherHome);
       commands.length = 0;
       expect(yield* other.withStopped(Effect.sync(() => control.active))).toBe(true);
@@ -815,15 +817,15 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
     }),
   );
 
-  it.effect("restart and install leave a service that serves another T3 home alone", () =>
+  it.effect("restart and install leave a service that serves another Combraton home alone", () =>
     Effect.gen(function* () {
       const { service, fs, baseDir, commands, makeService } = yield* makeHarness();
       const plan = yield* service.install();
       const unit = yield* fs.readFileString(plan.unitPath);
       const path = yield* Path.Path;
-      const otherHome = yield* fs.makeTempDirectoryScoped({ prefix: "t3-other-home-" });
+      const otherHome = yield* fs.makeTempDirectoryScoped({ prefix: "combraton-other-home-" });
 
-      const other = yield* makeService(undefined, "1.2.3", path.join(otherHome, ".t3"));
+      const other = yield* makeService(undefined, "1.2.3", path.join(otherHome, ".combraton"));
       commands.length = 0;
       expect(yield* other.restart).toBe("skipped");
       const refused = yield* other.install().pipe(Effect.flip);
@@ -834,7 +836,11 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
       expect(commands).toEqual([]);
       expect((yield* other.status).otherBaseDir).toBe(baseDir);
 
-      const quoted = yield* makeService(undefined, "1.2.3", path.join(otherHome, 'T3 "Data"'));
+      const quoted = yield* makeService(
+        undefined,
+        "1.2.3",
+        path.join(otherHome, 'Combraton "Data"'),
+      );
       commands.length = 0;
       const unloadable = yield* quoted.install().pipe(Effect.flip);
       expect(unloadable._tag).toBe("BootServiceBaseDirUnsupportedError");
@@ -848,8 +854,8 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
     Effect.gen(function* () {
       const { fs, commands, invocations, control, makeService } = yield* makeHarness();
       const path = yield* Path.Path;
-      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-handoff-" });
-      const baseDir = path.join(home, "T3 Data 100%", "${UNSET}", "$literal");
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "combraton-handoff-" });
+      const baseDir = path.join(home, "Combraton Data 100%", "${UNSET}", "$literal");
       const outside = yield* makeService(undefined, "1.2.3", baseDir);
       const plan = yield* outside.install();
       const statePath = path.join(baseDir, "runtime", "service-state.json");
@@ -873,12 +879,12 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
         "--quiet",
         `--property=StandardOutput=append:${plan.logPath}`,
         `--property=StandardError=append:${plan.logPath}`,
-        "--setenv=T3_BOOT_SERVICE_UNIT=",
+        "--setenv=COMBRATON_BOOT_SERVICE_UNIT=",
         pinnedRuntimePaths(path, baseDir, "1.2.4", "linux").entryPath,
         "service",
         "install",
         "--base-dir",
-        path.join(home, "T3 Data 100%", "$${UNSET}", "$$literal"),
+        path.join(home, "Combraton Data 100%", "$${UNSET}", "$$literal"),
         "--allow-downgrade",
       ]);
 
@@ -1013,7 +1019,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
         activeVersion: "1.2.3",
       });
       expect(yield* fs.readFileString(plan.unitPath)).toContain(
-        `    <string>${path.join(launcherDir, "t3")}</string>\n    <string>__service-launcher</string>`,
+        `    <string>${path.join(launcherDir, "combraton")}</string>\n    <string>__service-launcher</string>`,
       );
       expect(yield* service.status).toMatchObject({
         current: true,
@@ -1057,7 +1063,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
       const running = yield* fs.open(program ?? "", { flag: "r" });
 
       const newer = yield* makeService(undefined, "1.2.4");
-      const newerEntry = path.join(plan.baseDir, "runtime", "versions", "1.2.4", "t3");
+      const newerEntry = path.join(plan.baseDir, "runtime", "versions", "1.2.4", "combraton");
       yield* fs.writeFileString(newerEntry, "#!/bin/sh\n# 1.2.4\n");
       yield* newer.install();
 
@@ -1253,11 +1259,11 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
     }),
   );
 
-  it.effect("puts the runtime an update installs on PATH through a symlinked T3 home", () =>
+  it.effect("puts the runtime an update installs on PATH through a symlinked Combraton home", () =>
     Effect.gen(function* () {
       const { makeService, fs, home, baseDir, runtime } = yield* makeHarness("darwin");
       const path = yield* Path.Path;
-      const linkedBaseDir = path.join(home, "t3-link");
+      const linkedBaseDir = path.join(home, "combraton-link");
       yield* fs.symlink(baseDir, linkedBaseDir);
       const installed = pinnedRuntimePaths(path, linkedBaseDir, "1.2.4", "darwin").versionDir;
       // The update runs through the link while PATH still names 1.2.3 by its physical path.
@@ -1325,7 +1331,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-boot-service-project-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "combraton-boot-service-project-" });
       const project = path.join(root, "project");
       const linked = path.join(root, "linked");
       yield* fs.makeDirectory(path.join(project, ".git"), { recursive: true });

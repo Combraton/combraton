@@ -12,8 +12,8 @@ import {
   type OrchestrationV2ThreadHistoryPage,
   type OrchestrationV2TurnItem,
   type ThreadGuestMessage,
-} from "@t3tools/contracts";
-import { imageMimeType } from "@t3tools/shared/image";
+} from "@combraton-base/contracts";
+import { imageMimeType } from "@combraton-base/shared/image";
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "~/i18n/messages";
@@ -22,7 +22,7 @@ import {
   applyThreadStreamItem,
   initialThreadStreamState,
   type ThreadStreamState,
-} from "@t3tools/client-runtime/state/thread-stream";
+} from "@combraton-base/client-runtime/state/thread-stream";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 

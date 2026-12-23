@@ -2,14 +2,14 @@ import {
   assistantCitationsToPlainText,
   collectAssistantCitations,
   splitsSurrogatePair,
-} from "@t3tools/shared/assistantCitations";
-import { GITHUB_ALERT_MARKER } from "@t3tools/shared/markdownGithubAlerts";
-import { scriptNumber } from "@t3tools/shared/markdownClipboard";
-import { parseThreadLinkHref } from "@t3tools/shared/threadLinks";
+} from "@combraton-base/shared/assistantCitations";
+import { GITHUB_ALERT_MARKER } from "@combraton-base/shared/markdownGithubAlerts";
+import { scriptNumber } from "@combraton-base/shared/markdownClipboard";
+import { parseThreadLinkHref } from "@combraton-base/shared/threadLinks";
 import {
   isAttachmentOnlyBootstrapPrompt,
   replaceComposerContextReferences,
-} from "@t3tools/shared/composerContextReferences";
+} from "@combraton-base/shared/composerContextReferences";
 import type { Nodes } from "hast";
 
 import { renderCodexDirectivesForCopy } from "~/markdown/markdownText";

@@ -1,11 +1,11 @@
-import type { ManagedPolicySummary } from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import type { ManagedPolicySummary } from "@combraton-base/contracts";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
 import {
   nodeProcessRuntimeAttributes,
   processServiceInstanceId,
-} from "@t3tools/shared/observability";
-import { isRelayTracingEnabled } from "@t3tools/shared/otelEnvironment";
-import * as RelayTracing from "@t3tools/shared/relayTracing";
+} from "@combraton-base/shared/observability";
+import { isRelayTracingEnabled } from "@combraton-base/shared/otelEnvironment";
+import * as RelayTracing from "@combraton-base/shared/relayTracing";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -23,10 +23,10 @@ export const allowedFor = (
   policy: ManagedPolicySummary | undefined,
 ) =>
   policy?.limits?.telemetry !== false &&
-  env.T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING !== "1" &&
+  env.COMBRATON_DESKTOP_SHELL_DISCOVERY_PENDING !== "1" &&
   isRelayTracingEnabled(env);
 
-/** Relay traces leave the machine for T3 Connect, so a policy with `telemetry: false` stops them. */
+/** Relay traces leave the machine for Connect, so a policy with `telemetry: false` stops them. */
 export const relayLayer = (
   resource: Omit<RelayTracing.RelayClientTracingResource, "serviceInstanceId">,
   tracingConfig = relayClientTracingConfig,
@@ -46,14 +46,14 @@ export const relayLayer = (
   );
 
 export const layerHeadlessRelayClient = relayLayer({
-  serviceName: "t3code-server",
+  serviceName: "combraton-server",
   runtime: "node",
   attributes: nodeProcessRuntimeAttributes(),
   client: "headless-cli",
 });
 
 export const layerServerRelayBroker = relayLayer({
-  serviceName: "t3code-server",
+  serviceName: "combraton-server",
   runtime: "node",
   attributes: nodeProcessRuntimeAttributes(),
   client: "environment-server",

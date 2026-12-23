@@ -7,8 +7,8 @@ import {
   type McpServerTransport,
   type ProjectId,
   type ServerSettings,
-} from "@t3tools/contracts";
-import { fileDisplayName } from "@t3tools/shared/path";
+} from "@combraton-base/contracts";
+import { fileDisplayName } from "@combraton-base/shared/path";
 
 const MCP_SERVER_GROUPS = ["signed-in", "needs-sign-in", "other"] as const;
 export type McpServerGroup = (typeof MCP_SERVER_GROUPS)[number];
@@ -58,7 +58,7 @@ export function projectMcpServerConfigs(
 }
 
 /**
- * The Labs gateway being off is stated once for the section, so rows still group by whether T3
+ * The Labs gateway being off is stated once for the section, so rows still group by whether Combraton
  * holds a sign-in or can sign in once the gateway is on.
  */
 export function classifyMcpServerGroup(server: McpGatewayServer): McpServerGroup {
@@ -209,11 +209,11 @@ function sameVariables(found: McpServerTransport, saved: McpServerTransport): bo
 }
 
 /**
- * Added when T3 has the server at the same address and variables under the agent's name, or the
+ * Added when Combraton has the server at the same address and variables under the agent's name, or the
  * `-<n>` name an import picks when that one is taken; a different server sharing the name is still
  * offered.
  */
-export function isAgentMcpServerInT3(
+export function isAgentMcpServerInCombraton(
   server: AgentMcpServer,
   configs: Readonly<Record<string, McpServerConfig>>,
 ): boolean {
@@ -233,7 +233,7 @@ export function sortAgentMcpServers(
 ): ReadonlyArray<AgentMcpServer> {
   const rank = (server: AgentMcpServer) => {
     if (server.transport === undefined) return 2;
-    return isAgentMcpServerInT3(server, configs) ? 1 : 0;
+    return isAgentMcpServerInCombraton(server, configs) ? 1 : 0;
   };
   return servers.toSorted(
     (left, right) => rank(left) - rank(right) || left.name.localeCompare(right.name),

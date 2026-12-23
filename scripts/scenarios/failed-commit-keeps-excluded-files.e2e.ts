@@ -3,14 +3,18 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
 import { run } from "./shell.ts";
-import { runPromise, test, WEB } from "./t3.ts";
+import { runPromise, test, WEB } from "./combraton.ts";
 
 test(
   "A failed partial commit keeps excluded files out of the retry",
   WEB,
-  async ({ t3, app, screen }) => {
-    const project = await t3.project("demo");
-    const thread = await t3.thread({ project, title: "Partial commit", messages: ["Start"] });
+  async ({ combraton, app, screen }) => {
+    const project = await combraton.project("demo");
+    const thread = await combraton.thread({
+      project,
+      title: "Partial commit",
+      messages: ["Start"],
+    });
 
     await runPromise(
       Effect.gen(function* () {
@@ -26,7 +30,7 @@ test(
       }),
     );
 
-    await t3.open(thread, { threadDetailsItems: { gitActions: true } });
+    await combraton.open(thread, { threadDetailsItems: { gitActions: true } });
     const openCommit = async () => {
       await screen.getByRole("button", "Git action options").tap();
       await screen.getByRole("menuitem", "Commit", { exact: true }).tap();

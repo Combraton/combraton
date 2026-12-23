@@ -1,8 +1,8 @@
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import * as HttpObservability from "@t3tools/shared/httpObservability";
-import { makeLocalFileTracer, makeTraceSink } from "@t3tools/shared/observability";
-import * as SharedObservability from "@t3tools/shared/observability";
-import * as OtelEnvironment from "@t3tools/shared/otelEnvironment";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
+import * as HttpObservability from "@combraton-base/shared/httpObservability";
+import { makeLocalFileTracer, makeTraceSink } from "@combraton-base/shared/observability";
+import * as SharedObservability from "@combraton-base/shared/observability";
+import * as OtelEnvironment from "@combraton-base/shared/otelEnvironment";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as References from "effect/References";

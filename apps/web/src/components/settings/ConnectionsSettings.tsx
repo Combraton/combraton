@@ -1,6 +1,6 @@
-import { errorDisplayMessage, thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage, thrownErrorMessage } from "@combraton-base/client-runtime/errors";
 
-import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
+import { managedCapabilityDenial } from "@combraton-base/client-runtime/contract-labels";
 import { SessionPermissions } from "./SessionPermissions";
 import { useSearch } from "@tanstack/react-router";
 import { ChevronRightIcon, EllipsisIcon, PencilIcon, PinIcon, PinOffIcon } from "lucide-react";
@@ -23,13 +23,13 @@ import {
   type DesktopWslState,
   EnvironmentId,
   resolveEnvironmentMachineKind,
-} from "@t3tools/contracts";
-import { orderPinnedEnvironmentsFirst } from "@t3tools/client-runtime/state/presentation";
+} from "@combraton-base/contracts";
+import { orderPinnedEnvironmentsFirst } from "@combraton-base/client-runtime/state/presentation";
 import {
   isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@combraton-base/client-runtime/state/runtime";
 import * as Cause from "effect/Cause";
 
 import { isPinnedSectionBoundary } from "../../hooks/useEnvironmentPin";
@@ -100,7 +100,7 @@ import {
   supportsDesktopAppUpdate,
 } from "~/versionSkew";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
-import { RemoveT3ConnectEnvironmentDialog } from "../clerk/RemoveT3ConnectEnvironmentDialog";
+import { RemoveCombratonConnectEnvironmentDialog } from "../clerk/RemoveCombratonConnectEnvironmentDialog";
 import { authEnvironment } from "~/state/auth";
 import { environmentCatalog } from "~/connection/catalog";
 import {
@@ -163,7 +163,7 @@ import {
   RevokeConnectDeviceDialog,
 } from "./RevokeConnectDeviceDialog";
 
-// Sessions T3 Connect minted for a device signed in to the linked account.
+// Sessions Connect minted for a device signed in to the linked account.
 const CLOUD_CONNECT_SESSION_SUBJECT = "cloud-connect";
 const DEFAULT_TAILSCALE_SERVE_PORT = 8443;
 const EMPTY_ADVERTISED_ENDPOINTS: ReadonlyArray<AdvertisedEndpoint> = [];
@@ -789,13 +789,13 @@ function ConnectionsSettingsContent({
     }
   };
 
-  // Removing a T3 Connect route preserves account registration; use a separate dialog pointing to
+  // Removing a Connect route preserves account registration; use a separate dialog pointing to
   // deregistration.
-  const [pendingT3ConnectRemoval, setPendingT3ConnectRemoval] =
+  const [pendingCombratonConnectRemoval, setPendingCombratonConnectRemoval] =
     useState<EnvironmentPresentation | null>(null);
   const handleRemoveSavedBackend = async (environment: EnvironmentPresentation) => {
     if (environment.relayManaged && hasCloudPublicConfig()) {
-      setPendingT3ConnectRemoval(environment);
+      setPendingCombratonConnectRemoval(environment);
       return;
     }
     const confirmed = await requestConfirmDialog(
@@ -806,7 +806,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
     if (confirmed === true) await removeSavedBackend(environment);
   };
 
-  // T3 Connect devices waiting for approval have their own list.
+  // Connect devices waiting for approval have their own list.
   const visibleDesktopPairingLinks = desktopPairingLinks.filter(
     (pairingLink) => pairingLink.connectDeviceRequest === undefined,
   );
@@ -821,7 +821,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
   const updateAccessSettings = useUpdateEnvironmentSettings(accessEnvironmentId);
   const [pendingConnectRevoke, setPendingConnectRevoke] =
     useState<ConnectDeviceRevokeRequest | null>(null);
-  // With approval off a revoked T3 Connect device signs straight back in, so offer to turn it
+  // With approval off a revoked Connect device signs straight back in, so offer to turn it
   // on. Older servers have no such setting, and revoking there goes ahead as before.
   const connectApprovalOff =
     accessEnvironment?.serverConfig?.settings.requireConnectDeviceApproval === false;
@@ -1140,7 +1140,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
         {desktopWslState.enabled ? (
           <SettingsRow
             title={gt`WSL only`}
-            description={gt`Run only the WSL backend. T3 Code restarts when this changes.`}
+            description={gt`Run only the WSL backend. Combraton restarts when this changes.`}
             className="bg-muted/20 pl-7 sm:pl-8"
             control={
               <Switch
@@ -1572,8 +1572,8 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 </AlertDialogTitle>
                 <AlertDialogDescription>
                   {pendingDesktopServerExposureMode === "network-accessible"
-                    ? gt`Let your other devices connect to T3 Code over the network. Pair devices to give them access. T3 Code will restart.`
-                    : gt`Devices connected over your local network will disconnect. Existing tunnels, such as T3 Connect or Tailscale HTTPS, keep working. T3 Code will restart.`}
+                    ? gt`Let your other devices connect to Combraton over the network. Pair devices to give them access. Combraton will restart.`
+                    : gt`Devices connected over your local network will disconnect. Existing tunnels, such as Connect or Tailscale HTTPS, keep working. Combraton will restart.`}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -1631,15 +1631,15 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 <AlertDialogDescription>
                   {pendingWslChange?.kind === "disable"
                     ? pendingWslChange.wasWslOnly
-                      ? gt`T3 Code will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.`
-                      : gt`The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in T3 Code until you re-enable WSL.`
+                      ? gt`Combraton will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.`
+                      : gt`The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in Combraton until you re-enable WSL.`
                     : pendingWslChange?.kind === "distro"
-                      ? gt`T3 Code will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.`
+                      ? gt`Combraton will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.`
                       : pendingWslChange?.kind === "enable"
                         ? gt`Run the WSL backend alongside the Windows one, or stop the Windows backend and use only WSL? You can change this later from Settings.`
                         : pendingWslChange?.nextValue
-                          ? gt`T3 Code will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.`
-                          : gt`T3 Code will restart and bring the Windows backend back up alongside WSL.`}
+                          ? gt`Combraton will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.`
+                          : gt`Combraton will restart and bring the Windows backend back up alongside WSL.`}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -1727,7 +1727,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                   <T>Disable Tailscale HTTPS?</T>
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  <T>T3 Code will restart the local backend without Tailscale Serve.</T>
+                  <T>Combraton will restart the local backend without Tailscale Serve.</T>
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -1768,7 +1768,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 </DialogTitle>
                 <DialogDescription>
                   <T>
-                    T3 Code will restart the local backend with Tailscale Serve enabled and ask
+                    Combraton will restart the local backend with Tailscale Serve enabled and ask
                     Tailscale to proxy HTTPS traffic to this backend.
                   </T>
                 </DialogDescription>
@@ -1964,14 +1964,14 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
         )}
       </SettingsSection>
       {hasCloudPublicConfig() ? (
-        <RemoveT3ConnectEnvironmentDialog
-          environmentLabel={pendingT3ConnectRemoval?.label ?? null}
-          environmentId={pendingT3ConnectRemoval?.environmentId ?? null}
-          onCancel={() => setPendingT3ConnectRemoval(null)}
+        <RemoveCombratonConnectEnvironmentDialog
+          environmentLabel={pendingCombratonConnectRemoval?.label ?? null}
+          environmentId={pendingCombratonConnectRemoval?.environmentId ?? null}
+          onCancel={() => setPendingCombratonConnectRemoval(null)}
           onConfirm={() => {
-            if (!pendingT3ConnectRemoval) return;
-            setPendingT3ConnectRemoval(null);
-            void removeSavedBackend(pendingT3ConnectRemoval);
+            if (!pendingCombratonConnectRemoval) return;
+            setPendingCombratonConnectRemoval(null);
+            void removeSavedBackend(pendingCombratonConnectRemoval);
           }}
         />
       ) : null}

@@ -1,6 +1,9 @@
-import type { ThreadStructure, ThreadStructureRuntime } from "@t3tools/client-runtime/state/shell";
+import type {
+  ThreadStructure,
+  ThreadStructureRuntime,
+} from "@combraton-base/client-runtime/state/shell";
 import { mSource, msg, plural, part } from "gt-react";
-import { resolveThreadWorkingStartedAt } from "@t3tools/client-runtime/state/models";
+import { resolveThreadWorkingStartedAt } from "@combraton-base/client-runtime/state/models";
 import {
   type AssetResource,
   type OrchestrationV2Checkpoint,
@@ -16,35 +19,41 @@ import {
   type ThreadId,
   type TurnItemId,
   type OrchestrationV2RunStatus,
-} from "@t3tools/contracts";
-import { extractToolActivityPresentation } from "@t3tools/client-runtime/work-log/tool-presentation";
-import { classifyToolActivity, collectToolFilePaths } from "@t3tools/shared/toolActivity";
-import { formatReadToolLabel, formatSearchToolLabel } from "@t3tools/shared/toolActivityCopy";
-import type { HtmlRenderReference } from "@t3tools/shared/htmlRender";
-import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
-import type { McpAppReference } from "@t3tools/shared/mcpApp";
+} from "@combraton-base/contracts";
+import { extractToolActivityPresentation } from "@combraton-base/client-runtime/work-log/tool-presentation";
+import { classifyToolActivity, collectToolFilePaths } from "@combraton-base/shared/toolActivity";
+import {
+  formatReadToolLabel,
+  formatSearchToolLabel,
+} from "@combraton-base/shared/toolActivityCopy";
+import type { HtmlRenderReference } from "@combraton-base/shared/htmlRender";
+import { turnItemDetailRevision } from "@combraton-base/client-runtime/work-log/item-detail";
+import type { McpAppReference } from "@combraton-base/shared/mcpApp";
 import {
   homeWidgetIdFromToolItem,
   htmlRenderFromToolItem,
   mcpAppFromToolItem,
   sentMessageFromToolItem,
-} from "@t3tools/shared/toolOutput";
+} from "@combraton-base/shared/toolOutput";
 import {
   contextCompactionLabel,
   workEntryIndicatesToolFailure,
-} from "@t3tools/client-runtime/work-log/presentation";
-import type { ThreadCheckpointSummary } from "@t3tools/client-runtime/state/thread-checkpoints";
-import type { ThreadHistoryGapSeam } from "@t3tools/client-runtime/state/threads";
+} from "@combraton-base/client-runtime/work-log/presentation";
+import type { ThreadCheckpointSummary } from "@combraton-base/client-runtime/state/thread-checkpoints";
+import type { ThreadHistoryGapSeam } from "@combraton-base/client-runtime/state/threads";
 import type {
   ThreadPendingApproval,
   ThreadPendingUserInput,
-} from "@t3tools/client-runtime/state/thread-requests";
-import type { ThreadRunSummary, ThreadRuntimeSummary } from "@t3tools/client-runtime/state/shell";
-import { threadRuntimeHasInterruptibleRun } from "@t3tools/client-runtime/state/thread-execution";
+} from "@combraton-base/client-runtime/state/thread-requests";
+import type {
+  ThreadRunSummary,
+  ThreadRuntimeSummary,
+} from "@combraton-base/client-runtime/state/shell";
+import { threadRuntimeHasInterruptibleRun } from "@combraton-base/client-runtime/state/thread-execution";
 import {
   turnItemIsWithdrawnReply,
   turnItemIsWorkspacePreparation,
-} from "@t3tools/client-runtime/state/turn-item-presentation";
+} from "@combraton-base/client-runtime/state/turn-item-presentation";
 
 import {
   isImageAttachment,
@@ -59,7 +68,7 @@ import * as DateTime from "effect/DateTime";
 import * as Equal from "effect/Equal";
 import { shallow } from "zustand/vanilla/shallow";
 
-export { workEntryDisplayIndicatesToolFailure } from "@t3tools/client-runtime/work-log/presentation";
+export { workEntryDisplayIndicatesToolFailure } from "@combraton-base/client-runtime/work-log/presentation";
 
 export type WorkLogToolLifecycleStatus =
   | "idle"
@@ -70,7 +79,7 @@ export type WorkLogToolLifecycleStatus =
   | "stopped";
 
 export interface WorkLogEntry {
-  readonly questionAnswer?: import("@t3tools/contracts").UserInputAttachmentAnswerPayload;
+  readonly questionAnswer?: import("@combraton-base/contracts").UserInputAttachmentAnswerPayload;
   readonly id: string;
   readonly createdAt: string;
   readonly runId?: RunId | null;
@@ -663,7 +672,7 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
     const { item } = row;
     if (turnItemIsWorkspacePreparation(item) && !item.deferredWork) continue;
     if (item.type === "checkpoint") continue;
-    // A report that still waits would offer "Send", and nothing sends reports to the T3 team.
+    // A report that still waits would offer "Send", and nothing sends reports to the Combraton team.
     if (item.type === "feedback_request" && item.feedbackStatus === "pending") continue;
     if (turnItemIsWithdrawnReply(item)) continue;
     if (

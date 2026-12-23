@@ -1,5 +1,5 @@
 import * as Effect from "effect/Effect";
-import { MarkedText, translatableMessage } from "@t3tools/client-runtime/errors";
+import { MarkedText, translatableMessage } from "@combraton-base/client-runtime/errors";
 import { type M, getMessages, msg, type Msg } from "gt-react";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -17,15 +17,18 @@ import {
   EnvironmentHttpUnauthorizedError,
   EnvironmentId,
   WS_METHODS,
-} from "@t3tools/contracts";
+} from "@combraton-base/contracts";
 import {
   type RelayEnvironmentLinkResponse,
   type RelayManagedEndpointProviderKind,
-} from "@t3tools/contracts/relay";
-import { EnvironmentRegistry, EnvironmentSupervisor } from "@t3tools/client-runtime/connection";
-import { request, runStream } from "@t3tools/client-runtime/rpc";
-import { ManagedRelay, relayRequestFailureDetail } from "@t3tools/client-runtime/relay";
-import { executeConnectedEnvironmentHttpRequest } from "@t3tools/client-runtime/state/environmentHttpAuth";
+} from "@combraton-base/contracts/relay";
+import {
+  EnvironmentRegistry,
+  EnvironmentSupervisor,
+} from "@combraton-base/client-runtime/connection";
+import { request, runStream } from "@combraton-base/client-runtime/rpc";
+import { ManagedRelay, relayRequestFailureDetail } from "@combraton-base/client-runtime/relay";
+import { executeConnectedEnvironmentHttpRequest } from "@combraton-base/client-runtime/state/environmentHttpAuth";
 
 import { resolveCloudPublicConfig } from "./publicConfig";
 import {
@@ -71,7 +74,7 @@ const ensureRelayClientAvailable = Effect.fn("linkEnvironment.ensureRelayClientA
     if (status.status === "unsupported") {
       return yield* new CloudEnvironmentLinkError({
         message: m(
-          msg`T3 Code cannot install the relay client automatically on ${{ platform: status.platform }}-${{ arch: status.arch }}.`,
+          msg`Combraton cannot install the relay client automatically on ${{ platform: status.platform }}-${{ arch: status.arch }}.`,
         ),
       });
     }
@@ -109,7 +112,7 @@ const ensureRelayClientAvailable = Effect.fn("linkEnvironment.ensureRelayClientA
         message:
           installedStatus.status === "unsupported"
             ? m(
-                msg`T3 Code cannot install the relay client automatically on ${{ platform: installedStatus.platform }}-${{ arch: installedStatus.arch }}.`,
+                msg`Combraton cannot install the relay client automatically on ${{ platform: installedStatus.platform }}-${{ arch: installedStatus.arch }}.`,
               )
             : m(msg("The relay client is still unavailable after installation.")),
       });
@@ -286,7 +289,7 @@ export const readCloudLinkState: (input: {
     );
   });
 
-/** Runs the environment's T3 Connect reachability check now; the link state then reports it. */
+/** Runs the environment's Connect reachability check now; the link state then reports it. */
 export const checkCloudReachability: (input: {
   readonly target: CloudLinkTarget;
 }) => Effect.Effect<EnvironmentConnectReachability, CloudEnvironmentLinkError, CloudLinkServices> =
@@ -301,9 +304,8 @@ export const checkCloudReachability: (input: {
         request: ({ client, headers }) => client.checkReachability({ headers }),
       },
       {
-        message: msg("Could not check T3 Connect."),
-        withDetail: ({ detail }: { detail: string }) =>
-          msg`Could not check T3 Connect: ${{ detail }}`,
+        message: msg("Could not check Connect."),
+        withDetail: ({ detail }: { detail: string }) => msg`Could not check Connect: ${{ detail }}`,
       },
     );
   });
@@ -372,11 +374,7 @@ export const unlinkEnvironmentFromCloud: (input: {
       .pipe(
         Effect.mapError(
           decodedRelayClientError(
-            m(
-              msg(
-                "Disconnected locally, but T3 Connect did not confirm it removed this environment",
-              ),
-            ),
+            m(msg("Disconnected locally, but Connect did not confirm it removed this environment")),
             m,
           ),
         ),
@@ -405,7 +403,7 @@ export const linkEnvironmentToCloud: (input: {
   const configuredRelayUrl = relayUrl();
   if (!configuredRelayUrl) {
     return yield* new CloudEnvironmentLinkError({
-      message: m(msg`${{ name: "T3CODE_RELAY_URL" }} is not configured.`),
+      message: m(msg`${{ name: "COMBRATON_RELAY_URL" }} is not configured.`),
     });
   }
   const managedTunnelsEnabled = (input.mode ?? "managed") === "managed";

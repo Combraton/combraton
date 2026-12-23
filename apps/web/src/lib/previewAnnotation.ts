@@ -1,4 +1,4 @@
-import type { PreviewAnnotationPayload } from "@t3tools/contracts";
+import type { PreviewAnnotationPayload } from "@combraton-base/contracts";
 
 import { dataUrlToFile } from "./imageCompression";
 

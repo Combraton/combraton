@@ -1,11 +1,11 @@
-import { changeRequestReferenceAutolinker } from "@t3tools/client-runtime/pull-request-references";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { changeRequestReferenceAutolinker } from "@combraton-base/client-runtime/pull-request-references";
+import { sourceControlClients } from "@combraton-base/client-runtime/source-control-clients";
 import type { Nodes } from "hast";
 
 import {
   splitPullRequestBody as splitBody,
   type PullRequestBodySegment as BodySegment,
-} from "@t3tools/client-runtime/pull-request-markdown";
+} from "@combraton-base/client-runtime/pull-request-markdown";
 import {
   markdownFootnoteCitations,
   markdownFootnoteLabels,
@@ -13,7 +13,7 @@ import {
   wordsHast,
   type MarkdownExtensions,
 } from "~/markdown/wordsHast";
-import { scriptNumber } from "@t3tools/shared/markdownClipboard";
+import { scriptNumber } from "@combraton-base/shared/markdownClipboard";
 
 type FootnoteMode = NonNullable<MarkdownExtensions["footnotes"]>;
 

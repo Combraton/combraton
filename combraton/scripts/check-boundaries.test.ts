@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { checkBoundaries, findBoundaryProblems } from "./check-boundaries.ts";
 import { temporaryRepository } from "./testkit.ts";
 
-const apps = { t3: "apps/server", "@t3tools/web": "apps/web" };
+const apps = { t3: "apps/server", "@combraton-base/web": "apps/web" };
 const problemsIn = (path: string, ...lines: ReadonlyArray<string>) =>
   findBoundaryProblems([{ path, text: lines.join("\n") }], apps);
 const from = (module: string) => `import { thing } from "${module}";`;
@@ -16,7 +16,7 @@ describe("findBoundaryProblems", () => {
     ["combraton/server/src/a.ts", "@combraton/memory/store"],
     ["combraton/web/src/a.tsx", "@combraton/drawing"],
     ["combraton/drawing/src/deep/a.ts", "../../src/own"],
-    ["combraton/drawing/src/a.ts", "@t3tools/contracts"],
+    ["combraton/drawing/src/a.ts", "@combraton-base/contracts"],
     ["apps/server/src/combraton/a.ts", "@combraton/drawing"],
     ["apps/server/src/combraton/a.ts", "@combraton/runner"],
     ["apps/server/src/combraton/a.ts", "@combraton/memory"],
@@ -27,7 +27,7 @@ describe("findBoundaryProblems", () => {
     ["apps/web/src/combraton/a.ts", "../../../../combraton/web/src/panel"],
     ["apps/web/src/combraton/a.ts", "~/combraton/other"],
     ["apps/server/src/combraton/a.ts", "t3/src/combraton/own"],
-    ["apps/server/src/a.ts", "@t3tools/web/src/combraton/theirs"],
+    ["apps/server/src/a.ts", "@combraton-base/web/src/combraton/theirs"],
     ["apps/server/src/a.ts", "./combraton/bridge"],
     ["packages/contracts/src/a.ts", "@combraton/drawing"],
     ["apps/web/src/combraton/a.tsx", "../../../../combraton/brand/mark.svg?raw"],
@@ -59,7 +59,7 @@ describe("findBoundaryProblems", () => {
     ["combraton/server/a.ts", "@combraton/web", "may import only drawing, runner, memory"],
     ["combraton/drawing/src/a.ts", "../../runner/src/b", "may import none of our packages"],
     ["combraton/server/a.ts", "t3", "never imports from apps/"],
-    ["combraton/web/a.ts", "@t3tools/web/thing", "never imports from apps/"],
+    ["combraton/web/a.ts", "@combraton-base/web/thing", "never imports from apps/"],
     ["combraton/web/a.ts", "~/components/ui/button", "never imports from apps/"],
     ["combraton/server/src/a.ts", "../../../apps/server/src/ws", "never imports from apps/"],
     ["combraton/server/a.ts", "../../apps/server/src/combraton/a", "never imports from apps/"],
@@ -79,8 +79,8 @@ describe("findBoundaryProblems", () => {
     ["apps/server/src/combraton/a.ts", "../../../web/src/combraton/b", "may import only"],
     ["apps/web/src/combraton/a.ts", "../../../server/src/combraton", "may import only"],
     ["apps/web/src/combraton/a.ts", "t3/src/combraton/b", "may import only"],
-    ["apps/server/src/combraton/a.ts", "@t3tools/web/src/combraton/b", "may import only"],
-    ["apps/server/src/combraton/a.ts", "@t3tools/web/combraton/b", "may import only"],
+    ["apps/server/src/combraton/a.ts", "@combraton-base/web/src/combraton/b", "may import only"],
+    ["apps/server/src/combraton/a.ts", "@combraton-base/web/combraton/b", "may import only"],
     ["apps/server/src/combraton/a.ts", "../../../../combraton/web/x", "may import only"],
     ["apps/web/src/anything.ts", "../../../combraton/brand/name", "T3's code may not import"],
     ["combraton/drawing/a.ts", "../brand/product", "may import none of our packages"],
@@ -147,11 +147,11 @@ describe("paths and names that are not imports", () => {
 describe("checkBoundaries on a repository", () => {
   it("reads our code and the T3 files that name us, committed or not", () => {
     const { root, git, write } = temporaryRepository("boundaries");
-    write("apps/web/package.json", '{ "name": "@t3tools/web" }');
+    write("apps/web/package.json", '{ "name": "@combraton-base/web" }');
     write("apps/web/src/main.ts", from("@combraton/web"));
     git("add", "-A");
-    write("combraton/drawing/a.ts", from("@t3tools/web"));
-    write("combraton/drawing/notes.md", from("@t3tools/web"));
+    write("combraton/drawing/a.ts", from("@combraton-base/web"));
+    write("combraton/drawing/notes.md", from("@combraton-base/web"));
 
     expect(checkBoundaries(root).map((problem) => problem.split(":")[0])).toEqual([
       "apps/web/src/main.ts",

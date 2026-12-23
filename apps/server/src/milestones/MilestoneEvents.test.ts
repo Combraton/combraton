@@ -10,7 +10,7 @@ import {
   ProviderInstanceId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@combraton-base/contracts";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Mac from "effect/crypto/Mac";
 import * as Base64 from "effect/encoding/Base64";
@@ -326,7 +326,9 @@ const layerSessionStore = SessionStore.layer.pipe(
       getEnvironmentId: Effect.succeed(environmentId),
     }),
   ),
-  Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-milestone-events-test-" })),
+  Layer.provide(
+    ServerConfig.layerTest(process.cwd(), { prefix: "combraton-milestone-events-test-" }),
+  ),
   Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
 );
 

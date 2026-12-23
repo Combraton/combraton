@@ -30,43 +30,43 @@ function sidebarFromReadme() {
 }
 
 export default defineConfig({
-  title: "T3 Code Docs",
+  title: "Combraton Docs",
   description:
-    "How to install, use, and run T3 Code, the open-source control plane for coding agents.",
-  logo: { image: "/logo.svg", text: "Combraton", href: "https://t3.codes" },
-  github: { owner: "pingdotgg", repo: "t3code", dir: "apps/docs" },
+    "How to install, use, and run Combraton, the open-source control plane for coding agents.",
+  logo: { image: "/logo.svg", text: "Combraton", href: "https://combraton.invalid" },
+  github: { owner: "combraton", repo: "combraton", dir: "apps/docs" },
   theme: { mode: "dark", toggle: false },
   content: { root: DOCS_ROOT },
   navigation: {
     sidebar: sidebarFromReadme(),
-    actions: [{ href: "https://t3.codes/download", label: "Download" }],
-    // The footer lists GitHub as a text link, like t3.codes.
+    actions: [{ href: "https://combraton.invalid/download", label: "Download" }],
+    // The footer lists GitHub as a text link, like combraton.invalid.
     repo: false,
   },
-  // Mirrors the t3.codes footer in apps/marketing/src/layouts/Layout.astro.
+  // Mirrors the combraton.invalid footer in apps/marketing/src/layouts/Layout.astro.
   footer: {
-    copyright: `© ${new Date().getFullYear()} T3 Tools Inc · MIT licensed`,
+    copyright: `© ${new Date().getFullYear()} Combraton Tools Inc · MIT licensed`,
     links: [
-      { label: "GitHub", href: "https://github.com/pingdotgg/t3code" },
+      { label: "GitHub", href: "https://github.com/combraton/combraton" },
       { label: "Discord", href: "https://discord.gg/jn4EGJjrvv" },
-      { label: "Download", href: "https://t3.codes/download" },
+      { label: "Download", href: "https://combraton.invalid/download" },
       {
         label: "iOS app",
-        href: "https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824",
+        href: "https://apps.apple.com/us/app/combraton-remote-claude-more/id6787819824",
       },
       {
         label: "Android app",
-        href: "https://play.google.com/store/apps/details?id=com.t3tools.t3code",
+        href: "https://play.google.com/store/apps/details?id=com.combraton.combraton",
       },
-      { label: "Terms", href: "https://t3.codes/terms-of-service" },
-      { label: "Privacy", href: "https://t3.codes/privacy-policy" },
-      { label: "Security", href: "https://t3.codes/security-policy" },
+      { label: "Terms", href: "https://combraton.invalid/terms-of-service" },
+      { label: "Privacy", href: "https://combraton.invalid/privacy-policy" },
+      { label: "Security", href: "https://combraton.invalid/security-policy" },
     ],
   },
   ai: { openInChat: false },
   feedback: false,
   // apps/marketing serves the site-wide robots.txt.
   seo: { robots: false },
-  // Served from apps/marketing's output at t3.codes/docs.
-  deployment: { site: "https://t3.codes", base: "/docs" },
+  // Served from apps/marketing's output at combraton.invalid/docs.
+  deployment: { site: "https://combraton.invalid", base: "/docs" },
 });

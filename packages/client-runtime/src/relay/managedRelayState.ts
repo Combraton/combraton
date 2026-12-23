@@ -1,9 +1,9 @@
 import { msg } from "gt-i18n";
 import { MarkedText, messageFromError, translatableMessage } from "../errors/translatable.ts";
-import type { EnvironmentId } from "@t3tools/contracts";
-import type { RelayHostRequest } from "@t3tools/contracts/relay";
-import { hostKeyThumbprint, hostRequestCode } from "@t3tools/shared/hostRequest";
-import { decodeRelayJwt } from "@t3tools/shared/relayJwt";
+import type { EnvironmentId } from "@combraton-base/contracts";
+import type { RelayHostRequest } from "@combraton-base/contracts/relay";
+import { hostKeyThumbprint, hostRequestCode } from "@combraton-base/shared/hostRequest";
+import { decodeRelayJwt } from "@combraton-base/shared/relayJwt";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -55,7 +55,7 @@ export interface ManagedRelaySnapshotState<A> {
 }
 
 export interface ManagedRelayQueryEvent {
-  readonly operation: "environments" | "devices" | "t3chat-link" | "host-requests";
+  readonly operation: "environments" | "devices" | "combratonchat-link" | "host-requests";
   readonly stage: "clerk-token" | "relay-request";
   readonly phase: "start" | "success" | "failure";
   readonly accountId: string;
@@ -140,14 +140,14 @@ export function createManagedRelaySession(input: ManagedRelaySessionInput): Mana
           try: () => readCachedClerkToken(nowMillis),
           catch: (cause) =>
             new ManagedRelaySessionError({
-              ...translatableMessage(msg("Could not obtain the T3 Connect session token.")),
+              ...translatableMessage(msg("Could not obtain the Connect session token.")),
               cause,
             }),
         }).pipe(Effect.timeoutOption(CLERK_TOKEN_READ_TIMEOUT_MS));
         if (Option.isSome(token)) return token.value;
       }
       return yield* new ManagedRelaySessionError(
-        translatableMessage(msg("Timed out obtaining the T3 Connect session token.")),
+        translatableMessage(msg("Timed out obtaining the Connect session token.")),
       );
     }),
   };
@@ -202,17 +202,17 @@ function readSessionClerkToken(
       (token): token is string => Boolean(token),
       () =>
         new ManagedRelaySessionError(
-          translatableMessage(msg("The T3 Connect session token is unavailable.")),
+          translatableMessage(msg("The Connect session token is unavailable.")),
         ),
     ),
   );
 }
 
 const SIGN_IN_BEFORE = {
-  deregister: msg("Sign in to T3 Connect before deregistering an environment."),
-  "link-t3chat": msg("Sign in to T3 Connect before linking T3 Chat."),
-  "unlink-t3chat": msg("Sign in to T3 Connect before unlinking T3 Chat."),
-  "decide-host-request": msg("Sign in to T3 Connect before adding or rejecting a machine."),
+  deregister: msg("Sign in to Connect before deregistering an environment."),
+  "link-combratonchat": msg("Sign in to Connect before linking Chat."),
+  "unlink-combratonchat": msg("Sign in to Connect before unlinking Chat."),
+  "decide-host-request": msg("Sign in to Connect before adding or rejecting a machine."),
 };
 
 function requireSessionClerkToken(
@@ -238,22 +238,30 @@ export const deregisterManagedRelayEnvironment = Effect.fn(
   yield* relay.unlinkEnvironment({ clerkToken, environmentId: input.environmentId });
 });
 
-/** Returns the T3 Chat page URL where the signed-in user confirms the link. */
-export const createManagedRelayT3ChatLinkRequest = Effect.fn(
-  "clientRuntime.managedRelaySession.createT3ChatLinkRequest",
+/** Returns the Chat page URL where the signed-in user confirms the link. */
+export const createManagedRelayCombratonChatLinkRequest = Effect.fn(
+  "clientRuntime.managedRelaySession.createCombratonChatLinkRequest",
 )(function* (registry: AtomRegistry.AtomRegistry, input: { readonly accountId: string }) {
-  const clerkToken = yield* requireSessionClerkToken(registry, input.accountId, "link-t3chat");
+  const clerkToken = yield* requireSessionClerkToken(
+    registry,
+    input.accountId,
+    "link-combratonchat",
+  );
   const relay = yield* ManagedRelay.ManagedRelayClient;
-  return (yield* relay.createT3ChatLinkRequest({ clerkToken })).url;
+  return (yield* relay.createCombratonChatLinkRequest({ clerkToken })).url;
 });
 
-export const unlinkManagedRelayT3Chat = Effect.fn("clientRuntime.managedRelaySession.unlinkT3Chat")(
-  function* (registry: AtomRegistry.AtomRegistry, input: { readonly accountId: string }) {
-    const clerkToken = yield* requireSessionClerkToken(registry, input.accountId, "unlink-t3chat");
-    const relay = yield* ManagedRelay.ManagedRelayClient;
-    yield* relay.unlinkT3Chat({ clerkToken });
-  },
-);
+export const unlinkManagedRelayCombratonChat = Effect.fn(
+  "clientRuntime.managedRelaySession.unlinkCombratonChat",
+)(function* (registry: AtomRegistry.AtomRegistry, input: { readonly accountId: string }) {
+  const clerkToken = yield* requireSessionClerkToken(
+    registry,
+    input.accountId,
+    "unlink-combratonchat",
+  );
+  const relay = yield* ManagedRelay.ManagedRelayClient;
+  yield* relay.unlinkCombratonChat({ clerkToken });
+});
 
 export type HostRequestDecision = "approve" | "reject";
 
@@ -282,7 +290,7 @@ function requireClerkToken(
   if (!session || session.accountId !== accountId) {
     return Effect.fail(
       new ManagedRelaySessionError(
-        translatableMessage(msg("Sign in to T3 Connect before loading relay data.")),
+        translatableMessage(msg("Sign in to Connect before loading relay data.")),
       ),
     );
   }
@@ -301,7 +309,7 @@ function describeManagedRelayFailure(cause: Cause.Cause<unknown>): {
   }
   return error instanceof Error
     ? { ...messageFromError(error), traceId }
-    : { ...translatableMessage(msg("Could not load T3 Connect data.")), traceId };
+    : { ...translatableMessage(msg("Could not load Connect data.")), traceId };
 }
 
 export function readManagedRelaySnapshotState<A>(
@@ -326,7 +334,7 @@ const logListingFailure =
       Effect.tapCause((cause) => {
         if (Cause.hasInterruptsOnly(cause)) return Effect.void;
         const { message, traceId } = describeManagedRelayFailure(cause);
-        return Effect.logError(`[t3-cloud] Relay ${label} listing failed`).pipe(
+        return Effect.logError(`[combraton-cloud] Relay ${label} listing failed`).pipe(
           Effect.annotateLogs({ message, traceId }),
         );
       }),
@@ -414,11 +422,11 @@ export function createManagedRelayQueryManager(
       ),
   );
 
-  const t3ChatLinkAtom = Atom.family((accountId: string) =>
+  const combratonChatLinkAtom = Atom.family((accountId: string) =>
     runtime
       .atom((get) =>
         Effect.gen(function* () {
-          const base = { operation: "t3chat-link" as const, accountId };
+          const base = { operation: "combratonchat-link" as const, accountId };
           const clerkToken = yield* observe(
             { ...base, stage: "clerk-token" },
             requireClerkToken(get, accountId),
@@ -426,14 +434,14 @@ export function createManagedRelayQueryManager(
           const relay = yield* ManagedRelay.ManagedRelayClient;
           return yield* observe(
             { ...base, stage: "relay-request" },
-            relay.getT3ChatLink({ clerkToken }),
+            relay.getCombratonChatLink({ clerkToken }),
           );
         }),
       )
       .pipe(
         Atom.swr({ staleTime, revalidateOnMount: true }),
         Atom.setIdleTTL(idleTtl),
-        Atom.withLabel(`managed-relay:t3chat-link:${accountId}`),
+        Atom.withLabel(`managed-relay:combratonchat-link:${accountId}`),
       ),
   );
 
@@ -522,7 +530,7 @@ export function createManagedRelayQueryManager(
   return {
     environmentsAtom,
     devicesAtom,
-    t3ChatLinkAtom,
+    combratonChatLinkAtom,
     hostRequestsAtom,
     decideHostRequest,
     refreshHostRequests(registry: AtomRegistry.AtomRegistry, accountId: string): void {
@@ -534,8 +542,8 @@ export function createManagedRelayQueryManager(
     refreshDevices(registry: AtomRegistry.AtomRegistry, accountId: string): void {
       registry.refresh(devicesAtom(accountId));
     },
-    refreshT3ChatLink(registry: AtomRegistry.AtomRegistry, accountId: string): void {
-      registry.refresh(t3ChatLinkAtom(accountId));
+    refreshCombratonChatLink(registry: AtomRegistry.AtomRegistry, accountId: string): void {
+      registry.refresh(combratonChatLinkAtom(accountId));
     },
   };
 }

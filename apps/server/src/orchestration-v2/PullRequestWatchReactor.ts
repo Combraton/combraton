@@ -10,9 +10,12 @@ import {
   type ThreadPullRequestLink,
   type ThreadId,
   type ThreadPullRequestWatch,
-} from "@t3tools/contracts";
-import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
-import { commandIndicatesFailure, compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
+} from "@combraton-base/contracts";
+import { resolveCombratonMcpToolId } from "@combraton-base/shared/combratonMcpToolPresentation";
+import {
+  commandIndicatesFailure,
+  compactDynamicToolOutput,
+} from "@combraton-base/shared/toolOutput";
 import {
   changeRequestsClosedBy,
   isChangeRequestCloseCommand,
@@ -43,7 +46,7 @@ import {
   type ProviderChangeRequestWatchFingerprint,
   type ProviderRemarkCursor,
   PullRequestProviderError,
-} from "@t3tools/source-control-core/server/PullRequestProvider";
+} from "@combraton-base/source-control-core/server/PullRequestProvider";
 import * as PullRequestService from "../pullRequest/PullRequestService.ts";
 import { forkParked } from "../serverActivation.ts";
 import * as Orchestrator from "./Orchestrator.ts";
@@ -65,7 +68,7 @@ const changeRequestsMergedByTool = (
   toolName: string | null,
   input: unknown,
 ): ReadonlySet<number> | "any" | undefined => {
-  if (resolveT3McpToolId(toolName) !== "pull_request_merge") return undefined;
+  if (resolveCombratonMcpToolId(toolName) !== "pull_request_merge") return undefined;
   const fields = Predicate.isObject(input)
     ? Predicate.isObject(input.args)
       ? input.args
@@ -290,7 +293,7 @@ export class PullRequestWatchReactor extends Context.Service<
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
     readonly sweep: Effect.Effect<void>;
   }
->()("t3/orchestration-v2/PullRequestWatchReactor") {}
+>()("combraton/orchestration-v2/PullRequestWatchReactor") {}
 
 export class PullRequestWatchSource extends Context.Service<
   PullRequestWatchSource,
@@ -306,7 +309,7 @@ export class PullRequestWatchSource extends Context.Service<
     | "changes"
     | "withSharedProjectReads"
   >
->()("t3/orchestration-v2/PullRequestWatchReactor/PullRequestWatchSource") {}
+>()("combraton/orchestration-v2/PullRequestWatchReactor/PullRequestWatchSource") {}
 
 /** @public */
 export const makeWithSource = Effect.fn("PullRequestWatchReactor.makeWithSource")(function* (
@@ -435,8 +438,8 @@ export const makeWithSource = Effect.fn("PullRequestWatchReactor.makeWithSource"
     return record(target, null, {
       text:
         unusable === null
-          ? `T3 Code stopped watching pull request #${target.link.number} (${target.link.url}) because it failed to read it from the host ${READ_FAILURE_LIMIT} times in a row. Check it yourself, and call watch_pull_request only if it is still open.`
-          : `T3 Code stopped watching pull request #${target.link.number} (${target.link.url}) because the T3 Code server cannot use the host: ${unusable} Fix that on the server, then call watch_pull_request only if it is still open.`,
+          ? `Combraton stopped watching pull request #${target.link.number} (${target.link.url}) because it failed to read it from the host ${READ_FAILURE_LIMIT} times in a row. Check it yourself, and call watch_pull_request only if it is still open.`
+          : `Combraton stopped watching pull request #${target.link.number} (${target.link.url}) because the Combraton server cannot use the host: ${unusable} Fix that on the server, then call watch_pull_request only if it is still open.`,
       notification: {
         source: { kind: "monitor" },
         outcome: "failed",

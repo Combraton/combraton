@@ -20,26 +20,31 @@ const RUNS_EVERYTHING = [
 // Includes cross-package reads absent from package.json dependencies.
 const EXTRA_OWNERS = [
   // Vite configs and tsconfigs of these apps import scripts/lib directly.
-  [/^scripts\/lib\//, ["@t3tools/desktop", "@t3tools/web", "t3"]],
+  [/^scripts\/lib\//, ["@combraton-base/desktop", "@combraton-base/web", "combraton"]],
   // scripts/build-desktop-artifact.ts reads the GNOME extension manifest.
-  [/^apps\/desktop\/gnome-extension\//, ["@t3tools/scripts"]],
-  [/^native\/browser-secret\//, ["@t3tools/desktop"]],
-  [/^native\/kde-snap-shot\//, ["@t3tools/desktop"]],
-  [/^native\/libghostty-vt\//, ["@t3tools/web"]],
+  [/^apps\/desktop\/gnome-extension\//, ["@combraton-base/scripts"]],
+  [/^native\/browser-secret\//, ["@combraton-base/desktop"]],
+  [/^native\/kde-snap-shot\//, ["@combraton-base/desktop"]],
+  [/^native\/libghostty-vt\//, ["@combraton-base/web"]],
   // apps/server/src/cloud/ConnectReachability.test.ts checks the guide's headings.
-  [/^docs\/user\/t3-connect-troubleshooting\.md$/, ["t3"]],
+  [/^docs\/user\/combraton-connect-troubleshooting\.md$/, ["combraton"]],
 ];
 const RUST = /^native\/(resource-monitor|kde-snap-shot|hyprland-snap-shot)\//;
 
 // These tests read other packages without declaring dependencies.
 const TEST_ONLY_DEPS = {
   // Evals import the server's source to test its real model-facing text.
-  "@t3tools/evals": ["t3"],
-  "@t3tools/provider-pi": ["@t3tools/client-runtime"],
-  "@t3tools/scripts": ["@t3tools/desktop", "@t3tools/web", "t3", "@t3tools/provider-cursor"],
+  "@combraton-base/evals": ["combraton"],
+  "@combraton-base/provider-pi": ["@combraton-base/client-runtime"],
+  "@combraton-base/scripts": [
+    "@combraton-base/desktop",
+    "@combraton-base/web",
+    "combraton",
+    "@combraton-base/provider-cursor",
+  ],
 };
 // The server bundles the web build without importing it.
-const BUILD_ONLY_DEPS = { t3: ["@t3tools/web"] };
+const BUILD_ONLY_DEPS = { combraton: ["@combraton-base/web"] };
 
 // Startup, migration, settlement, and sidebar paths that decide whether an upgraded user's
 // threads show after launch. Build runs scripts/smoke-desktop-app.ts for them, so they do not
@@ -56,7 +61,7 @@ const DESKTOP_LAUNCH = [
   /^scripts\/(smoke-desktop-app\.ts|fixtures\/desktop-launch\/)/,
 ];
 
-const OWN_TEST_JOB = new Set(["t3", "@t3tools/web", "@t3tools/monorepo"]);
+const OWN_TEST_JOB = new Set(["combraton", "@combraton-base/web", "@combraton-base/monorepo"]);
 
 function readWorkspace() {
   const patterns = [];
@@ -105,7 +110,7 @@ function ownersOf(file, roots) {
   if (path.posix.basename(file) === "package.json") return null;
   if (RUNS_EVERYTHING.some((pattern) => pattern.test(file))) return null;
   // scripts/build-desktop-artifact.test.ts reads the crates' sources.
-  if (RUST.test(file)) return ["@t3tools/scripts", ...extra];
+  if (RUST.test(file)) return ["@combraton-base/scripts", ...extra];
 
   let end = file.lastIndexOf("/");
   while (end > 0) {
@@ -149,7 +154,7 @@ function decide(files, packages, full) {
         }
       }
     }
-    scriptsChanged = affected.has("@t3tools/scripts");
+    scriptsChanged = affected.has("@combraton-base/scripts");
     for (const [name, deps] of Object.entries(TEST_ONLY_DEPS)) {
       if (deps.some((dep) => affected.has(dep))) affected.add(name);
     }
@@ -168,13 +173,17 @@ function decide(files, packages, full) {
   return {
     affected: [...affected].sort(),
     outputs: {
-      build: has("@t3tools/desktop") || has("t3") || has("@t3tools/web") || desktopLaunch,
+      build:
+        has("@combraton-base/desktop") ||
+        has("combraton") ||
+        has("@combraton-base/web") ||
+        desktopLaunch,
       desktop_launch: desktopLaunch,
       test: tested.length > 0,
       // Empty means every package the Test job covers.
       test_packages: everything ? "" : tested.map((pkg) => pkg.name).join(" "),
-      test_web: has("@t3tools/web"),
-      test_server: has("t3"),
+      test_web: has("@combraton-base/web"),
+      test_server: has("combraton"),
       rust: everything || rust,
       release_smoke: scriptsChanged,
     },

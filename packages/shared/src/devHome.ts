@@ -9,10 +9,10 @@ import * as Schema from "effect/Schema";
 import * as HostProcess from "./HostProcess.ts";
 import { isInT3DataFolder, t3DataFolderRefusal } from "./t3DataFolder.ts";
 
-/** Our data folder, in the home folder or a worktree. Not T3 Code's, so both apps can run. */
+/** Our data folder, in the home folder or a worktree. Not Combraton's, so both apps can run. */
 export const DATA_FOLDER_NAME = ".combraton";
 
-/** The data folder asked for lies in T3 Code's, which would let us change that app's data. */
+/** The data folder asked for lies in Combraton's, which would let us change that app's data. */
 export class T3DataFolderRefusedError extends Schema.TaggedError<T3DataFolderRefusedError>()(
   "T3DataFolderRefusedError",
   { folder: Schema.String },
@@ -22,7 +22,7 @@ export class T3DataFolderRefusedError extends Schema.TaggedError<T3DataFolderRef
   }
 }
 
-/** Gives `path` back, or fails when it reaches T3 Code's data folder. */
+/** Gives `path` back, or fails when it reaches Combraton's data folder. */
 export const refuseT3DataFolder = Effect.fn("devHome.refuseT3DataFolder")(function* (path: string) {
   if (isInT3DataFolder(path, yield* HostProcess.HomeDirectory)) {
     return yield* new T3DataFolderRefusedError({ folder: path });
@@ -79,13 +79,15 @@ export const resolveGitWorktreePath = Effect.fn("devHome.resolveGitWorktreePath"
  * Deliberately does not require the directory to exist yet: falling back
  * because it is missing would send callers at the shared home.
  */
-export const resolveWorktreeT3Home = Effect.fn("devHome.resolveWorktreeT3Home")(function* (
-  cwd: string,
-): Effect.fn.Return<string | undefined, never, FileSystem.FileSystem | Path.Path> {
-  const worktreePath = yield* resolveGitWorktreePath(cwd);
-  if (worktreePath === undefined) {
-    return undefined;
-  }
-  const path = yield* Path.Path;
-  return path.join(worktreePath, DATA_FOLDER_NAME);
-});
+export const resolveWorktreeCombratonHome = Effect.fn("devHome.resolveWorktreeCombratonHome")(
+  function* (
+    cwd: string,
+  ): Effect.fn.Return<string | undefined, never, FileSystem.FileSystem | Path.Path> {
+    const worktreePath = yield* resolveGitWorktreePath(cwd);
+    if (worktreePath === undefined) {
+      return undefined;
+    }
+    const path = yield* Path.Path;
+    return path.join(worktreePath, DATA_FOLDER_NAME);
+  },
+);

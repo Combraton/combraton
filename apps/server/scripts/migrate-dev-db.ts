@@ -9,8 +9,8 @@ import * as NodeURL from "node:url";
 import {
   DATA_FOLDER_NAME,
   refuseT3DataFolder,
-  resolveWorktreeT3Home,
-} from "@t3tools/shared/devHome";
+  resolveWorktreeCombratonHome,
+} from "@combraton-base/shared/devHome";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -24,8 +24,8 @@ import { Command, Flag } from "effect/cli";
 import * as ProjectionStore from "../src/orchestration-v2/ProjectionStore.ts";
 import { rebuildMessageSearch } from "../src/orchestration-v2/messageSearchIndex.ts";
 import { runMigrations } from "../src/persistence/Migrations.ts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
+import * as NodeSqliteClient from "@combraton-base/shared/nodeSqliteClient";
 
 export class MigrateDevDbNotInWorktreeError extends Schema.TaggedError<MigrateDevDbNotInWorktreeError>()(
   "MigrateDevDbNotInWorktreeError",
@@ -75,7 +75,7 @@ export class MigrateDevDbLegacySourceError extends Schema.TaggedError<MigrateDev
   },
 ) {
   override get message(): string {
-    return `Source database '${this.sourcePath}' holds ${this.legacyThreads} legacy threads the server has not imported into V2 yet, which this command cannot carry over. Start a server once on a T3 home holding a copy of it so it imports them, then pass the userdata/statev2.sqlite that server leaves behind as --source.`;
+    return `Source database '${this.sourcePath}' holds ${this.legacyThreads} legacy threads the server has not imported into V2 yet, which this command cannot carry over. Start a server once on a Combraton home holding a copy of it so it imports them, then pass the userdata/statev2.sqlite that server leaves behind as --source.`;
   }
 }
 
@@ -87,7 +87,7 @@ export class MigrateDevDbServerRunningError extends Schema.TaggedError<MigrateDe
   },
 ) {
   override get message(): string {
-    return `Dev database at '${this.databasePath}' is open by a running server (pid ${this.pid} per server-runtime.json). Stop that server first; if that pid is not actually a T3 server (stale descriptor, reused pid), delete the server-runtime.json next to the database and retry.`;
+    return `Dev database at '${this.databasePath}' is open by a running server (pid ${this.pid} per server-runtime.json). Stop that server first; if that pid is not actually a Combraton server (stale descriptor, reused pid), delete the server-runtime.json next to the database and retry.`;
   }
 }
 
@@ -390,7 +390,7 @@ export const dropResumableFamilies = Effect.fn("dropResumableDevDbFamilies")(fun
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const platform = yield* HostProcess.Platform;
-  // T3 Code's data first, by any path or hard link. Then our own live database, the same way.
+  // Combraton's data first, by any path or hard link. Then our own live database, the same way.
   yield* refuseT3DataFolder(databasePath);
   // A symlink, `..` or another letter case can name the live database; compare where they lead.
   const resolve = (file: string) =>
@@ -649,7 +649,7 @@ export const runMigrateDevDb = Effect.fn("runMigrateDevDb")(function* (
   const baseDir =
     input.baseDir !== undefined
       ? path.resolve(input.baseDir)
-      : yield* resolveWorktreeT3Home(process.cwd());
+      : yield* resolveWorktreeCombratonHome(process.cwd());
   if (baseDir === undefined) {
     return yield* new MigrateDevDbNotInWorktreeError();
   }
@@ -659,7 +659,7 @@ export const runMigrateDevDb = Effect.fn("runMigrateDevDb")(function* (
   const databasePath = path.join(stateDir, "statev2.sqlite");
   const snapshotPath = `${databasePath}.migrate-dev-db-tmp`;
   const lockPath = path.join(stateDir, "migrate-dev-db-lock.sqlite");
-  // The folder can be fine while what is inside it is a link into T3 Code's.
+  // The folder can be fine while what is inside it is a link into Combraton's.
   for (const destination of [databasePath, snapshotPath, lockPath]) {
     yield* refuseT3DataFolder(destination);
   }

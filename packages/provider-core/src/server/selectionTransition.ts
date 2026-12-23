@@ -1,4 +1,7 @@
-import type { ModelSelection, OrchestrationV2ProviderCapabilities } from "@t3tools/contracts";
+import type {
+  ModelSelection,
+  OrchestrationV2ProviderCapabilities,
+} from "@combraton-base/contracts";
 
 export interface ProviderSelectionTransitionInput {
   readonly current: ModelSelection;

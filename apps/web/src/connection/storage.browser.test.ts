@@ -1,6 +1,6 @@
-import { Persistence } from "@t3tools/client-runtime/platform";
-import { EnvironmentQueryStore } from "@t3tools/client-runtime/state/query-persistence";
-import { EnvironmentId } from "@t3tools/contracts";
+import { Persistence } from "@combraton-base/client-runtime/platform";
+import { EnvironmentQueryStore } from "@combraton-base/client-runtime/state/query-persistence";
+import { EnvironmentId } from "@combraton-base/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

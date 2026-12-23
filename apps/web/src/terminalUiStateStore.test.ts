@@ -1,5 +1,5 @@
-import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { ThreadId } from "@t3tools/contracts";
+import { scopeThreadRef, scopedThreadKey } from "@combraton-base/client-runtime/environment";
+import { ThreadId } from "@combraton-base/contracts";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "./terminalUiStateStore";

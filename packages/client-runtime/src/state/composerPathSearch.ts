@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@combraton-base/contracts";
 
 export interface ComposerPathSearchEntry {
   readonly path: string;

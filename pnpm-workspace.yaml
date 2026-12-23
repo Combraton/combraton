@@ -3,7 +3,7 @@ packages:
   - combraton/*
   - evals
   - infra/*
-  - oxlint-plugin-t3code
+  - oxlint-plugin-combraton
   - packages/*
   - scripts
 

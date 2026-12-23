@@ -1,6 +1,6 @@
 /** Shared ranking keeps command palettes and MCP thread search consistent across surfaces. */
 
-import type { OrchestrationV2ThreadOpens } from "@t3tools/contracts";
+import type { OrchestrationV2ThreadOpens } from "@combraton-base/contracts";
 
 import { WORKTREE_BRANCH_PREFIX } from "./git.ts";
 import { graphemeCutIndex } from "./String.ts";
@@ -740,7 +740,7 @@ function matchToken(
         // A token that opens with punctuation (".ts") brings its own boundary, as in messages.
         if (wordStarts[index] === 1 || token.ownBoundary) {
           // Whole when the match ends where a word ends: "t3c" is a prefix of
-          // "t3code", ".ts" whole in "index.ts" but a prefix in "parser.tsx".
+          // "combraton", ".ts" whole in "index.ts" but a prefix in "parser.tsx".
           const whole =
             end >= textLen ||
             (!marksContinueWord(text, end) &&
@@ -831,7 +831,7 @@ function plainWordLength(field: SearchField, start: number, end: number): number
 
 /**
  * Short words followed by a short prefix are noise inside a title ("inth" in "in thread").
- * Allow them at its start ("t3co"), before three letters ("gomod"), or a whole word ("vscode").
+ * Allow them at its start ("combratonco"), before three letters ("gomod"), or a whole word ("vscode").
  */
 function matchJoinedWords(field: SearchField, token: PreparedToken): number {
   const text = field.text;
@@ -2258,10 +2258,10 @@ export interface SearchMatchHint {
 
 // Most threads' branches start with the app's own worktree prefix ("combraton/",
 // "combraton-<hex>" when a "combraton" branch blocks nested refs), so
-// "combraton connect" would match nearly every thread. T3 Code's old "t3code/" goes too.
+// "combraton connect" would match nearly every thread. Combraton's old "combraton/" goes too.
 // Only before more text, so typing "combraton/" does not empty the list for a keystroke.
 const WORKTREE_BRANCH_PREFIX_PATTERN = new RegExp(
-  `^(?:(?:${WORKTREE_BRANCH_PREFIX}|t3code)/(?=\\S)|${WORKTREE_BRANCH_PREFIX}-(?=[0-9a-f]{8}$))`,
+  `^(?:(?:${WORKTREE_BRANCH_PREFIX}|combraton)/(?=\\S)|${WORKTREE_BRANCH_PREFIX}-(?=[0-9a-f]{8}$))`,
 );
 
 // The flat prefix anywhere in a query, while its hex is still being typed, so

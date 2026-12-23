@@ -4,9 +4,9 @@ import {
   editIssueCommentDraft,
   finishIssueCommentPost,
   issueCommentDraftAtom,
-} from "@t3tools/client-runtime/state/issues";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, IssueCommentAudience, IssueRef } from "@t3tools/contracts";
+} from "@combraton-base/client-runtime/state/issues";
+import { squashAtomCommandFailure } from "@combraton-base/client-runtime/state/runtime";
+import type { EnvironmentId, IssueCommentAudience, IssueRef } from "@combraton-base/contracts";
 import { useMessages, msg, useGT } from "gt-react";
 import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
 import { useContext, useRef } from "react";

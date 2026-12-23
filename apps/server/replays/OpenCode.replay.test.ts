@@ -10,10 +10,10 @@ import {
   ProviderInstanceId,
   type ProviderReplayEntry,
   ThreadId,
-} from "@t3tools/contracts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import { readProviderReplayTranscript } from "@t3tools/provider-testing/replayTranscript";
-import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
+} from "@combraton-base/contracts";
+import * as IdAllocator from "@combraton-base/provider-core/server/IdAllocator";
+import { readProviderReplayTranscript } from "@combraton-base/provider-testing/replayTranscript";
+import { checkpointWorkspace } from "@combraton-base/provider-testing/replayWorkspace";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 

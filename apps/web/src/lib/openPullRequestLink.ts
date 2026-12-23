@@ -1,7 +1,7 @@
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { parsePullRequestAnchor } from "@t3tools/shared/pullRequestAnchor";
-import type { EnvironmentId, ProjectId, ScopedThreadRef } from "@t3tools/contracts";
+import { scopedThreadKey } from "@combraton-base/client-runtime/environment";
+import { thrownErrorMessage } from "@combraton-base/client-runtime/errors";
+import { parsePullRequestAnchor } from "@combraton-base/shared/pullRequestAnchor";
+import type { EnvironmentId, ProjectId, ScopedThreadRef } from "@combraton-base/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { type MouseEvent } from "react";
@@ -10,9 +10,9 @@ import { useMessages, msg } from "gt-react";
 import {
   resolveChangeRequestLinkTarget,
   resolvePullRequestPreviewTarget,
-} from "@t3tools/client-runtime/change-request-links";
+} from "@combraton-base/client-runtime/change-request-links";
 
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { sourceControlClients } from "@combraton-base/client-runtime/source-control-clients";
 
 import { canOpenLinksInApp } from "../browser/browserLinkTarget";
 import { useOpenLink } from "../browser/useOpenLink";

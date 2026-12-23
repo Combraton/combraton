@@ -1,4 +1,4 @@
-import { T3DataFolderRefusedError } from "@t3tools/shared/devHome";
+import { T3DataFolderRefusedError } from "@combraton-base/shared/devHome";
 import * as Cause from "effect/Cause";
 import { assert, it } from "vite-plus/test";
 

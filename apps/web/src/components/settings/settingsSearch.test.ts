@@ -127,7 +127,7 @@ describe("searchSettings", () => {
     ).toEqual(["network-access", "connections-environment"]);
   });
 
-  it("offers no phone app, which only T3 Code has", () => {
+  it("offers no phone app, which only Combraton has", () => {
     expect(searchSettings("iPhone").map((item) => item.id)).not.toContain("mobile-app");
   });
 
@@ -151,7 +151,7 @@ describe("searchSettings", () => {
       "review-guide-model",
       "review-guide-instructions",
       "source-control-writing-style",
-      "t3-connect",
+      "combraton-connect",
       "hold-webhooks-while-offline",
       "tailscale-https",
       "wsl-backend",

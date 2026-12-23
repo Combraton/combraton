@@ -1,10 +1,10 @@
 import { pipe } from "effect/Function";
-import { IMAGE_DIMENSIONS_HEADER_BYTES } from "@t3tools/shared/imageDimensions";
+import { IMAGE_DIMENSIONS_HEADER_BYTES } from "@combraton-base/shared/imageDimensions";
 import {
   notebookOutputGroups,
   notebookPlainText,
   notebookStreamText,
-} from "@t3tools/shared/notebookOutput";
+} from "@combraton-base/shared/notebookOutput";
 import { decodeHTMLAttribute } from "entities";
 import type JSZip from "jszip";
 
@@ -855,7 +855,7 @@ const RTF_CHARACTERS = new Map([
   ["-", "\u00ad"],
   ["tab", "\t"],
   ["endash", "–"],
-  // oxlint-disable-next-line t3code/no-em-dash-copy -- Preserve the RTF document's punctuation.
+  // oxlint-disable-next-line combraton/no-em-dash-copy -- Preserve the RTF document's punctuation.
   ["emdash", "—"],
   ["bullet", "•"],
   ["lquote", "‘"],

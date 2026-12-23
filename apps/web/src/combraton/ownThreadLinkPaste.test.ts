@@ -1,6 +1,6 @@
-import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
+import { threadChipCopyTarget } from "@combraton-base/client-runtime/thread-reference";
+import { EnvironmentId, ThreadId } from "@combraton-base/contracts";
+import { threadContextRecord } from "@combraton-base/shared/composerContextReferences";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -13,7 +13,7 @@ const thread = {
   threadId: ThreadId.make("thread-1"),
 };
 const chip = (title: string) =>
-  `[${title}](t3-context://v1/thread/${threadContextRecord(thread, title).contextId})`;
+  `[${title}](combraton-context://v1/thread/${threadContextRecord(thread, title).contextId})`;
 
 /** Pastes plain text, as another app or a note gives it, into a composer that can read every thread. */
 const paste = (text: string) =>
@@ -59,7 +59,7 @@ describe("pasting a link to this server as plain text", () => {
   it("leaves every link it makes no chip of exactly as it was", () => {
     openPageAt("http://localhost:4773");
     const ours = "http://localhost:4773/threads/env-1/thread-1";
-    const theirs = "https://app.t3.codes/threads/env-1/thread-1";
+    const theirs = "https://app.combraton.invalid/threads/env-1/thread-1";
     const kept = [
       `\`${ours}\``,
       `\`\`\`\n${ours}\n${theirs}\n\`\`\``,

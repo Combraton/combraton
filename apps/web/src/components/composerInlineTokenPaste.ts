@@ -1,23 +1,23 @@
-import { ComposerContextId } from "@t3tools/contracts";
+import { ComposerContextId } from "@combraton-base/contracts";
 import type {
   ComposerContextClipboardFragment,
   ComposerContextRecord,
   ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@combraton-base/contracts";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   decodeComposerContextFragment,
   decodeComposerContextClipboardHtml,
-} from "@t3tools/shared/composerContextClipboard";
+} from "@combraton-base/shared/composerContextClipboard";
 import {
   collectComposerContextReferences,
   formatComposerContextReference,
   replaceComposerContextReferences,
   threadLinkContextReferences,
-} from "@t3tools/shared/composerContextReferences";
+} from "@combraton-base/shared/composerContextReferences";
 
-import { restorePastedMarkdownLinks } from "@t3tools/shared/markdownClipboard";
-import { ownThreadLinks } from "@t3tools/shared/ownThreadLinks";
+import { restorePastedMarkdownLinks } from "@combraton-base/shared/markdownClipboard";
+import { ownThreadLinks } from "@combraton-base/shared/ownThreadLinks";
 import { configuredHostedAppUrl } from "~/hostedPairing";
 import { readThreadShell } from "~/state/entities";
 

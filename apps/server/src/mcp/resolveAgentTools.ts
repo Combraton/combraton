@@ -9,15 +9,15 @@ import {
   type ServerProvider,
   type ServerSettings,
   type ThreadToolOverrides,
-} from "@t3tools/contracts";
+} from "@combraton-base/contracts";
 import {
   applyThreadToolOverrides,
   isSkillDisabled,
-  isT3McpServer,
-} from "@t3tools/shared/agentTools";
-import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+  isCombratonMcpServer,
+} from "@combraton-base/shared/agentTools";
+import { resolveProjectSettings } from "@combraton-base/shared/projectSettings";
 
-import type { McpProviderSessionTools } from "@t3tools/provider-core/server/mcpSession";
+import type { McpProviderSessionTools } from "@combraton-base/provider-core/server/mcpSession";
 
 /**
  * A thread's tools from secret-materialized settings: project overrides, then
@@ -37,9 +37,9 @@ export function resolveAgentTools(
     .filter(([, server]) => server.enabled)
     .map(([name, server]) => ({ name, transport: server.transport }))
     .toSorted((left, right) => left.name.localeCompare(right.name));
-  // A server T3 itself gives the agent has its own switch; the list only reaches the agent's own.
+  // A server Combraton itself gives the agent has its own switch; the list only reaches the agent's own.
   const agentServersOff = settings.disabledAgentMcpServers.filter(
-    (name) => !isT3McpServer(settings, name),
+    (name) => !isCombratonMcpServer(settings, name),
   );
   return agentTools(servers, effective.disabledSkills, agentServersOff);
 }
@@ -69,7 +69,7 @@ const byName = (left: { readonly name: string }, right: { readonly name: string 
 /**
  * What a thread's sessions get, for a client to show. Skills come from the
  * providers' own scans; one a provider's config already turns off is left out,
- * since T3 can only add "off" rules.
+ * since Combraton can only add "off" rules.
  */
 export function listAgentTools(input: {
   readonly settings: ServerSettings;

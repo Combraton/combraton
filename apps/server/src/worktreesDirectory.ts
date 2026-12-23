@@ -1,15 +1,15 @@
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { isInT3DataFolder } from "@t3tools/shared/t3DataFolder";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
+import { isInT3DataFolder } from "@combraton-base/shared/t3DataFolder";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+import { expandHomePath } from "@combraton-base/provider-core/server/pathExpansion";
 
 import * as ServerConfig from "./config.ts";
 import * as ServerSettings from "./serverSettings.ts";
 
-/** Null for filesystem roots, T3 Code's folder, or settings not absolute on this host, including synced foreign paths. */
+/** Null for filesystem roots, Combraton's folder, or settings not absolute on this host, including synced foreign paths. */
 export function resolveWorktreesDirectory(
   setting: string,
   defaultDir: string,

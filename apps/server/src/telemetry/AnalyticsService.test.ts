@@ -1,7 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -14,10 +14,10 @@ import * as AnalyticsService from "./AnalyticsService.ts";
 
 // Everything a person, a script or an old install could set to ask for usage reports.
 const EVERYTHING_ON = {
-  T3CODE_TELEMETRY_ENABLED: "true",
-  T3CODE_TELEMETRY_KEY: "a-key",
-  T3CODE_TELEMETRY_HOST: "https://telemetry.example.test",
-  T3CODE_TELEMETRY_FLUSH_BATCH_SIZE: "1",
+  COMBRATON_TELEMETRY_ENABLED: "true",
+  COMBRATON_TELEMETRY_KEY: "a-key",
+  COMBRATON_TELEMETRY_HOST: "https://telemetry.example.test",
+  COMBRATON_TELEMETRY_FLUSH_BATCH_SIZE: "1",
   DO_NOT_TRACK: "0",
   CI: "0",
 };

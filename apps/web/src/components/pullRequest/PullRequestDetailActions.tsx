@@ -4,8 +4,8 @@ import type {
   PullRequestMergeMethod,
   PullRequestRef,
   PullRequestUpdateMethod,
-} from "@t3tools/contracts";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+} from "@combraton-base/contracts";
+import { squashAtomCommandFailure } from "@combraton-base/client-runtime/state/runtime";
 import {
   CheckIcon,
   ChevronDownIcon,

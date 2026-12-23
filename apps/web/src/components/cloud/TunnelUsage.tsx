@@ -1,5 +1,5 @@
-import { OUR_REPOSITORY_URL } from "@t3tools/contracts/ourRepository";
-import { T3CHAT_PLAN_TUNNEL_LIMITS } from "@t3tools/contracts/relay";
+import { OUR_REPOSITORY_URL } from "@combraton-base/contracts/ourRepository";
+import { CombratonCHAT_PLAN_TUNNEL_LIMITS } from "@combraton-base/contracts/relay";
 import { TriangleAlertIcon } from "lucide-react";
 import { mSource, msg, T, useGT } from "gt-react";
 import type { ReactNode } from "react";
@@ -14,26 +14,26 @@ import { Skeleton } from "../ui/skeleton";
 // Above this, one slot per tunnel is too thin to read, so the bar fills instead.
 const MAX_SEGMENTS = 10;
 
-// Only shown inside T3 Connect, which is off.
-export const T3CHAT_SUBSCRIPTION_URL = OUR_REPOSITORY_URL;
+// Only shown inside Connect, which is off.
+export const CombratonCHAT_SUBSCRIPTION_URL = OUR_REPOSITORY_URL;
 
 /** Components pass `useMessages()` so the copy follows a language switch. */
 export function tunnelUpgradeCopy(
   upgrade: Exclude<ManagedTunnelUpgrade, null>,
   resolve: MessageResolver = mSource,
 ): string {
-  const { pro, premier } = T3CHAT_PLAN_TUNNEL_LIMITS;
+  const { pro, premier } = CombratonCHAT_PLAN_TUNNEL_LIMITS;
   switch (upgrade) {
     case "link":
       return resolve(
-        msg`Link T3 Chat Pro for up to ${{ pro }} tunnels, or Premier for up to ${{ premier }}.`,
+        msg`Link Chat Pro for up to ${{ pro }} tunnels, or Premier for up to ${{ premier }}.`,
       );
     case "pro":
       return resolve(
-        msg`Upgrade to T3 Chat Pro for up to ${{ pro }} tunnels, or Premier for up to ${{ premier }}.`,
+        msg`Upgrade to Chat Pro for up to ${{ pro }} tunnels, or Premier for up to ${{ premier }}.`,
       );
     case "premier":
-      return resolve(msg`Upgrade to T3 Chat Premier for up to ${{ premier }} tunnels.`);
+      return resolve(msg`Upgrade to Chat Premier for up to ${{ premier }} tunnels.`);
   }
 }
 
@@ -74,7 +74,7 @@ export function TunnelUsageMeter({
       </div>
       <div
         role="meter"
-        aria-label={gt`T3 Connect tunnels in use`}
+        aria-label={gt`Connect tunnels in use`}
         aria-valuemin={0}
         aria-valuemax={limit}
         aria-valuenow={used}
@@ -103,25 +103,27 @@ export function TunnelUsageMeter({
 /** Shown when the relay refuses a new tunnel because the account is at its cap. */
 export function TunnelLimitAlert({
   upgrade,
-  onLinkT3Chat,
+  onLinkCombratonChat,
   onManageTunnels,
 }: {
   readonly upgrade: ManagedTunnelUpgrade;
-  readonly onLinkT3Chat: (() => void) | null;
+  readonly onLinkCombratonChat: (() => void) | null;
   readonly onManageTunnels: (() => void) | null;
 }) {
   const gt = useGT();
   const action =
-    upgrade === "link" && onLinkT3Chat ? (
-      <Button size="sm" onClick={onLinkT3Chat}>
-        <T>Link T3 Chat</T>
+    upgrade === "link" && onLinkCombratonChat ? (
+      <Button size="sm" onClick={onLinkCombratonChat}>
+        <T>Link Chat</T>
       </Button>
     ) : upgrade === "pro" || upgrade === "premier" ? (
       <Button
         size="sm"
-        render={<a href={T3CHAT_SUBSCRIPTION_URL} target="_blank" rel="noopener noreferrer" />}
+        render={
+          <a href={CombratonCHAT_SUBSCRIPTION_URL} target="_blank" rel="noopener noreferrer" />
+        }
       >
-        <T>Upgrade on T3 Chat</T>
+        <T>Upgrade on Chat</T>
       </Button>
     ) : onManageTunnels ? (
       <Button size="sm" variant="outline" onClick={onManageTunnels}>
@@ -136,9 +138,9 @@ export function TunnelLimitAlert({
       </AlertTitle>
       <AlertDescription>
         {upgrade === "link"
-          ? gt`Switch to Tailscale or get more tunnels by linking your T3 Chat sub (sorry!)`
+          ? gt`Switch to Tailscale or get more tunnels by linking your Chat sub (sorry!)`
           : upgrade
-            ? gt`Switch to Tailscale or get more tunnels by upgrading your T3 Chat sub (sorry!)`
+            ? gt`Switch to Tailscale or get more tunnels by upgrading your Chat sub (sorry!)`
             : gt`Switch to Tailscale or deregister an environment you no longer use (sorry!)`}
       </AlertDescription>
       {action ? <AlertAction>{action}</AlertAction> : null}

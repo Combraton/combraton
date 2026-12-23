@@ -2,8 +2,8 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import * as NetService from "@t3tools/shared/Net";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
+import * as NetService from "@combraton-base/shared/Net";
 import * as NodeChildProcess from "node:child_process";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -14,7 +14,7 @@ import { Command } from "effect/cli";
 import { vi } from "vite-plus/test";
 
 import { dropResumableFamilies, runMigrateDevDb } from "../../scripts/migrate-dev-db.ts";
-import { runSqliteState } from "../../scripts/t3-sqlite-state.ts";
+import { runSqliteState } from "../../scripts/combraton-sqlite-state.ts";
 import { setupBaseDir } from "../cli/browser.ts";
 import { installCli } from "../cli/install.ts";
 import { policyCommand } from "../cli/policy.ts";
@@ -223,11 +223,11 @@ it.layer(services)("commands that are given a path into T3 Code's folder", (it) 
         Effect.provideService(HostProcess.Platform, "linux"),
         Effect.provideService(
           HostProcess.ExecutablePath,
-          path.join(runtime, "versions", "1.0.0", "t3"),
+          path.join(runtime, "versions", "1.0.0", "combraton"),
         ),
         Effect.provideService(HostProcess.Environment, {
           PATH: "/usr/bin",
-          T3CODE_INSTALL_BIN_DIR: path.join(theirs, "bin"),
+          COMBRATON_INSTALL_BIN_DIR: path.join(theirs, "bin"),
         }),
         Effect.flip,
       );
@@ -276,7 +276,10 @@ it.layer(services)("commands that are given a path into T3 Code's folder", (it) 
       const { home, theirs } = yield* makeHome;
       yield* fs.symlink(path.join(theirs, "later"), path.join(home, "dangling"));
       yield* fs.symlink(path.join(theirs, "userdata"), path.join(home, "link"));
-      const launcher = path.resolve(import.meta.dirname, "../../../../scripts/npm-launcher/t3.mjs");
+      const launcher = path.resolve(
+        import.meta.dirname,
+        "../../../../scripts/npm-launcher/combraton.mjs",
+      );
       for (const folder of [
         theirs,
         path.join(home, "dangling"),
@@ -287,7 +290,7 @@ it.layer(services)("commands that are given a path into T3 Code's folder", (it) 
           USERPROFILE: home,
           COMBRATON_HOME: folder,
           // Nothing is downloaded: nothing listens there.
-          T3CODE_RELEASE_BASE_URL: "http://127.0.0.1:1",
+          COMBRATON_RELEASE_BASE_URL: "http://127.0.0.1:1",
         };
         const run = NodeChildProcess.spawnSync(process.execPath, [launcher], {
           env,

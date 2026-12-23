@@ -3,7 +3,7 @@ import {
   applyTerminalAttachStreamEvent,
   INITIAL_TERMINAL_OUTPUT_CURSOR,
   nextTerminalAttachSeedState,
-} from "@t3tools/client-runtime/state/terminal";
+} from "@combraton-base/client-runtime/state/terminal";
 import { synchronizeTerminalSession } from "../../components/ThreadTerminalDrawer";
 import { webGhosttyHost } from "./host";
 
@@ -11,7 +11,7 @@ import {
   GhosttyTerminalCore,
   type GhosttyCell,
   type GhosttyRow,
-} from "@t3tools/terminal-ghostty/core";
+} from "@combraton-base/terminal-ghostty/core";
 import {
   advanceTerminalSelectionClickSequence,
   applyTerminalCopyEvent,
@@ -21,14 +21,18 @@ import {
   terminalWheelDeltaRows,
   GhosttyTerminalSurface,
   type GhosttyTerminalSurfaceOptions,
-} from "@t3tools/terminal-ghostty/surface";
+} from "@combraton-base/terminal-ghostty/surface";
 
-vi.mock("@t3tools/terminal-ghostty/vendor/ghostty-vt.wasm?url", async () => ({
-  default: (await import("@t3tools/terminal-ghostty/vendor/ghostty-vt.wasm?inline")).default,
+vi.mock("@combraton-base/terminal-ghostty/vendor/ghostty-vt.wasm?url", async () => ({
+  default: (await import("@combraton-base/terminal-ghostty/vendor/ghostty-vt.wasm?inline")).default,
 }));
-vi.mock("@t3tools/terminal-ghostty/vendor/ghostty-write-pty.wasm?url&no-inline", async () => ({
-  default: (await import("@t3tools/terminal-ghostty/vendor/ghostty-write-pty.wasm?inline")).default,
-}));
+vi.mock(
+  "@combraton-base/terminal-ghostty/vendor/ghostty-write-pty.wasm?url&no-inline",
+  async () => ({
+    default: (await import("@combraton-base/terminal-ghostty/vendor/ghostty-write-pty.wasm?inline"))
+      .default,
+  }),
+);
 
 describe("GhosttyTerminalSurface visibility", () => {
   const surfaces = new Set<GhosttyTerminalSurface>();
@@ -828,7 +832,7 @@ describe("GhosttyTerminalSurface visibility", () => {
   it("reuses an OSC 8 hover range until output changes the viewport", async () => {
     const harness = createHarness();
     const surface = await harness.create();
-    const link = (label: string) => `\x1b]8;;https://t3.codes\x1b\\${label}\x1b]8;;\x1b\\`;
+    const link = (label: string) => `\x1b]8;;https://combraton.invalid\x1b\\${label}\x1b]8;;\x1b\\`;
     surface.write(link("terminal link"));
     harness.flushFrame();
     const lookup = vi.spyOn(GhosttyTerminalCore.prototype, "hyperlinkAt");

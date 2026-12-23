@@ -1,9 +1,9 @@
 import * as NodeModule from "node:module";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import * as NetService from "@t3tools/shared/Net";
-import { isInT3DataFolder } from "@t3tools/shared/t3DataFolder";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
+import * as NetService from "@combraton-base/shared/Net";
+import { isInT3DataFolder } from "@combraton-base/shared/t3DataFolder";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -145,7 +145,7 @@ it.layer(NodeServices.layer)("data folder", (it) => {
     Effect.gen(function* () {
       const path = yield* Path.Path;
       const home = yield* makeHome;
-      const chosen = path.join(home, ".t3-old");
+      const chosen = path.join(home, ".combraton-old");
       const folder = yield* resolveBaseDir(chosen).pipe(
         Effect.provideService(HostProcess.HomeDirectory, home),
       );

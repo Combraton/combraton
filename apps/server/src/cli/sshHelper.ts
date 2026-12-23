@@ -5,7 +5,7 @@ import * as NodeFS from "node:fs";
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
 
-import { refuseT3DataFolder } from "@t3tools/shared/devHome";
+import { refuseT3DataFolder } from "@combraton-base/shared/devHome";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

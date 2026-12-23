@@ -1,4 +1,4 @@
-import type { TerminalSummary } from "@t3tools/contracts";
+import type { TerminalSummary } from "@combraton-base/contracts";
 import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 

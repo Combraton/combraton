@@ -4,16 +4,19 @@ import {
   CodexSettings,
   isProviderDriverKind,
   ProviderDriverKind,
-} from "@t3tools/contracts";
-import { acpRegistryClient } from "@t3tools/provider-acp-registry/client";
-import { makeProviderClientRegistry, type ProviderIcon } from "@t3tools/provider-core/client";
-import { modelShortName } from "@t3tools/provider-core/modelShortName";
-import { cursorClient } from "@t3tools/provider-cursor/client";
-import { fxClient } from "@t3tools/provider-fx/client";
-import { kiroClient } from "@t3tools/provider-kiro/client";
-import { museClient } from "@t3tools/provider-muse/client";
-import { openCodeClient } from "@t3tools/provider-opencode/client";
-import { piClient } from "@t3tools/provider-pi/client";
+} from "@combraton-base/contracts";
+import { acpRegistryClient } from "@combraton-base/provider-acp-registry/client";
+import {
+  makeProviderClientRegistry,
+  type ProviderIcon,
+} from "@combraton-base/provider-core/client";
+import { modelShortName } from "@combraton-base/provider-core/modelShortName";
+import { cursorClient } from "@combraton-base/provider-cursor/client";
+import { fxClient } from "@combraton-base/provider-fx/client";
+import { kiroClient } from "@combraton-base/provider-kiro/client";
+import { museClient } from "@combraton-base/provider-muse/client";
+import { openCodeClient } from "@combraton-base/provider-opencode/client";
+import { piClient } from "@combraton-base/provider-pi/client";
 
 // OpenRouter's Ink and Cloud glyphs from https://openrouter.ai/brand.
 export const openRouterIcon: ProviderIcon = {

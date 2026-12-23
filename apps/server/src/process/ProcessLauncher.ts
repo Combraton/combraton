@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
 
 import { layerSpawnWithoutT3AgentHomes } from "../combraton/spawnWithoutT3AgentHomes.ts";
 import * as NonBlockingSpawner from "./NonBlockingSpawner.ts";
@@ -16,7 +16,7 @@ import * as NonBlockingSpawner from "./NonBlockingSpawner.ts";
  */
 export class ProcessLauncher extends Context.Reference<{
   readonly currentPid: Effect.Effect<number | undefined>;
-}>("t3/process/ProcessLauncher", {
+}>("combraton/process/ProcessLauncher", {
   defaultValue: () => ({ currentPid: Effect.undefined }),
 }) {}
 

@@ -1,13 +1,13 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./combraton.ts";
 
 test(
   "Branch picker shortcut closes open popups before opening",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    await t3.project("demo");
-    await t3.open("/");
+  async ({ combraton, app, browser, screen }) => {
+    await combraton.project("demo");
+    await combraton.open("/");
 
     const branchTrigger = browser
       .locator('[data-slot="combobox-trigger"][aria-label^="Branch:"]:visible')

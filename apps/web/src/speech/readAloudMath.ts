@@ -1,5 +1,5 @@
-import { markdownMathRanges } from "@t3tools/shared/markdownMath";
-import { speakTex, type SpeakMath } from "@t3tools/shared/read-aloud";
+import { markdownMathRanges } from "@combraton-base/shared/markdownMath";
+import { speakTex, type SpeakMath } from "@combraton-base/shared/read-aloud";
 import { getClientSettings } from "../hooks/useSettings";
 import { getLocale } from "gt-react";
 

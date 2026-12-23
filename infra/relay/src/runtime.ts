@@ -12,7 +12,7 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpApiScalar from "effect/http-api/HttpApiScalar";
 
-import { RelayApi } from "@t3tools/contracts/relay";
+import { RelayApi } from "@combraton-base/contracts/relay";
 
 import * as AccountDeletion from "./accounts/AccountDeletion.ts";
 import * as AgentActivityPublisher from "./agentActivity/AgentActivityPublisher.ts";
@@ -48,7 +48,7 @@ import * as HookForwarder from "./hooks/HookForwarder.ts";
 import * as RelayHttpApi from "./http/Api.ts";
 import * as MobileTelemetry from "./mobileTelemetry/MobileTelemetry.ts";
 import * as Observability from "./observability.ts";
-import * as T3ChatAccounts from "./t3chat/T3ChatAccounts.ts";
+import * as CombratonChatAccounts from "./combratonchat/CombratonChatAccounts.ts";
 import * as WebCrypto from "./WebCrypto.ts";
 
 export const layerWebcrypto = Layer.mergeAll(
@@ -133,7 +133,7 @@ export const layerRelayRuntime = Layer.empty.pipe(
       ManagedTunnelLimits.layer,
     ),
   ),
-  Layer.provideMerge(Layer.mergeAll(LiveActivities.layer, T3ChatAccounts.layer)),
+  Layer.provideMerge(Layer.mergeAll(LiveActivities.layer, CombratonChatAccounts.layer)),
   Layer.provideMerge(DeliveryAttempts.layer),
   Layer.provideMerge(RelayTokens.layer.pipe(Layer.provideMerge(CloudMintSigner.layer))),
   Layer.provideMerge(RelayDb.RelayTransactions.layer),

@@ -1,4 +1,4 @@
-import { isIntermediateCheckpointBaseline } from "@t3tools/contracts";
+import { isIntermediateCheckpointBaseline } from "@combraton-base/contracts";
 import type {
   CheckpointId,
   MessageId,
@@ -14,19 +14,19 @@ import type {
   OrchestrationV2ThreadStreamItem,
   OrchestrationV2TurnItem,
   OrchestrationV2TurnItemStatus,
-} from "@t3tools/contracts";
+} from "@combraton-base/contracts";
 import {
   dedupeSubagentBodies,
   dedupeTurnItemBodies,
-} from "@t3tools/shared/orchestrationV2DedupedBodies";
+} from "@combraton-base/shared/orchestrationV2DedupedBodies";
 import * as Predicate from "effect/Predicate";
-import { MCP_APP_OUTPUT_KEY, readMcpAppReference } from "@t3tools/shared/mcpApp";
+import { MCP_APP_OUTPUT_KEY, readMcpAppReference } from "@combraton-base/shared/mcpApp";
 import {
   commandIndicatesFailure,
   compactDynamicToolOutput,
   omitToolOutputImageData,
   toolOutputImages,
-} from "@t3tools/shared/toolOutput";
+} from "@combraton-base/shared/toolOutput";
 
 import { graphemePrefix } from "../utils/graphemePrefix.ts";
 

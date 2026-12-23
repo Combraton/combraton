@@ -3,7 +3,7 @@ import {
   ProjectId,
   SourceControlProviderKind,
   type PullRequestListEntry,
-} from "@t3tools/contracts";
+} from "@combraton-base/contracts";
 
 import {
   DEFAULT_PR_LIST_CONTROLS,
@@ -22,10 +22,10 @@ function entry(
     host: "github.com",
     projectId: ProjectId.make("project"),
     projectTitle: "code",
-    repository: "t3/code",
+    repository: "combraton/code",
     number,
     title: `PR ${number}`,
-    url: `https://github.com/t3/code/pull/${number}`,
+    url: `https://github.com/combraton/code/pull/${number}`,
     author: null,
     headBranch: "feature",
     baseBranch: "main",

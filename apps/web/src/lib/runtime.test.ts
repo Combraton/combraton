@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "@effect/vitest";
-import { withRelayClientTracing } from "@t3tools/shared/relayTracing";
+import { withRelayClientTracing } from "@combraton-base/shared/relayTracing";
 import * as Effect from "effect/Effect";
 import * as Tracer from "effect/Tracer";
 // Load the runtime's module graph once at collection, outside the per-test timeout;
@@ -16,7 +16,7 @@ const answers = (...values: Array<boolean | null>) => {
   return () => values[Math.min(call++, values.length - 1)] ?? null;
 };
 
-// T3 Connect is off, so a build given a trace address still sends nothing anywhere.
+// Connect is off, so a build given a trace address still sends nothing anywhere.
 describe("web runtime relay telemetry", () => {
   it.each([
     {
@@ -43,8 +43,8 @@ describe("web runtime relay telemetry", () => {
   ])("sends no relay span: $surface", async (surface) => {
     const { desktopBridge } = surface;
     vi.resetModules();
-    vi.stubEnv("T3CODE_TELEMETRY_ENABLED", "false");
-    vi.stubEnv("T3CODE_OTEL_SDK_DISABLED", "true");
+    vi.stubEnv("COMBRATON_TELEMETRY_ENABLED", "false");
+    vi.stubEnv("COMBRATON_OTEL_SDK_DISABLED", "true");
     vi.stubEnv("OTEL_SDK_DISABLED", "true");
     vi.stubEnv("VITE_RELAY_OTLP_TRACES_URL", "https://telemetry.example.test/v1/traces");
     vi.stubEnv("VITE_RELAY_OTLP_TRACES_DATASET", "relay-test");

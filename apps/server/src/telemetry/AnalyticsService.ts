@@ -1,4 +1,4 @@
-// Combraton sends no usage reports. T3's service stays, so the code that records events is
+// Combraton sends no usage reports. Combraton's service stays, so the code that records events is
 // unchanged, and every event is dropped.
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -28,7 +28,7 @@ export class AnalyticsService extends Context.Service<
       observedBy: "server" | "client",
     ) => Effect.Effect<void>;
   }
->()("t3/telemetry/AnalyticsService") {}
+>()("combraton/telemetry/AnalyticsService") {}
 
 /** Takes every event and drops it. No environment variable or setting changes that. */
 export const layer = Layer.succeed(AnalyticsService, {

@@ -1,12 +1,12 @@
 import { useAtomSet } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { AuthProvidersManageScope, PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts";
+import { thrownErrorMessage } from "@combraton-base/client-runtime/errors";
+import { AuthProvidersManageScope, PROVIDER_DISPLAY_NAMES } from "@combraton-base/contracts";
 import {
   isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@combraton-base/client-runtime/state/runtime";
 import { useRef, useState } from "react";
 import { useMessages, T, useGT } from "gt-react";
 

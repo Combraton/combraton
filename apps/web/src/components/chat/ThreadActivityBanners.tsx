@@ -5,21 +5,24 @@ import type {
   OrchestrationV2ProviderSession,
   ProviderDriverKind,
   ThreadId,
-} from "@t3tools/contracts";
-import type { EnvironmentThreadShell, ThreadStructure } from "@t3tools/client-runtime/state/shell";
+} from "@combraton-base/contracts";
+import type {
+  EnvironmentThreadShell,
+  ThreadStructure,
+} from "@combraton-base/client-runtime/state/shell";
 import {
   sideThreadOpenIntentOf,
   type SideThreadOpenIntent,
-} from "@t3tools/client-runtime/side-thread";
+} from "@combraton-base/client-runtime/side-thread";
 import {
   compactBackgroundWorkLabels,
   presentPendingBackgroundWork,
   presentProviderGoal,
   providerGoalControls,
   type RunStopPresentation,
-} from "@t3tools/client-runtime/state/thread-execution";
-import { childThreadInputsTitle } from "@t3tools/client-runtime/state/threads";
-import { commandDisplayText } from "@t3tools/client-runtime/work-log/command-label";
+} from "@combraton-base/client-runtime/state/thread-execution";
+import { childThreadInputsTitle } from "@combraton-base/client-runtime/state/threads";
+import { commandDisplayText } from "@combraton-base/client-runtime/work-log/command-label";
 import * as DateTime from "effect/DateTime";
 import { mSource, msg, T, Var } from "gt-react";
 import {

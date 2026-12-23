@@ -1,5 +1,5 @@
 {
-  "name": "@t3tools/shared",
+  "name": "@combraton-base/shared",
   "private": true,
   "type": "module",
   "exports": {
@@ -266,9 +266,9 @@
       "types": "./src/projectSettings.ts",
       "import": "./src/projectSettings.ts"
     },
-    "./t3ProjectFile": {
-      "types": "./src/t3ProjectFile.ts",
-      "import": "./src/t3ProjectFile.ts"
+    "./combratonProjectFile": {
+      "types": "./src/combratonProjectFile.ts",
+      "import": "./src/combratonProjectFile.ts"
     },
     "./orchestrationTiming": {
       "types": "./src/orchestrationTiming.ts",
@@ -570,13 +570,13 @@
       "types": "./src/orchestrationV2Timeline.ts",
       "import": "./src/orchestrationV2Timeline.ts"
     },
-    "./t3McpToolPresentation": {
-      "types": "./src/t3McpToolPresentation.ts",
-      "import": "./src/t3McpToolPresentation.ts"
+    "./combratonMcpToolPresentation": {
+      "types": "./src/combratonMcpToolPresentation.ts",
+      "import": "./src/combratonMcpToolPresentation.ts"
     },
-    "./t3McpToolPresentationCopy": {
-      "types": "./src/t3McpToolPresentationCopy.ts",
-      "import": "./src/t3McpToolPresentationCopy.ts"
+    "./combratonMcpToolPresentationCopy": {
+      "types": "./src/combratonMcpToolPresentationCopy.ts",
+      "import": "./src/combratonMcpToolPresentationCopy.ts"
     },
     "./Array": {
       "types": "./src/Array.ts",
@@ -815,9 +815,9 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
+    "@combraton-base/contracts": "workspace:*",
     "@noble/curves": "catalog:",
     "@noble/hashes": "catalog:",
-    "@t3tools/contracts": "workspace:*",
     "culori": "catalog:",
     "effect": "catalog:",
     "ffi-rs": "1.3.2",

@@ -20,10 +20,10 @@ import {
   type RuntimeMode,
   type ProviderInteractionMode,
   ThreadId,
-} from "@t3tools/contracts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+} from "@combraton-base/contracts";
+import * as IdAllocator from "@combraton-base/provider-core/server/IdAllocator";
+import * as McpProviderSessions from "@combraton-base/provider-core/server/McpProviderSessions";
+import * as ProviderAdapter from "@combraton-base/provider-core/server/ProviderAdapter";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";

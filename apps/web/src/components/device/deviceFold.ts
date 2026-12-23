@@ -1,9 +1,9 @@
-import type { DeviceHubAccess } from "@t3tools/client-runtime/state/deviceHubAccess";
-import { withDeviceHubQuery } from "@t3tools/client-runtime/state/deviceHubAccess";
+import type { DeviceHubAccess } from "@combraton-base/client-runtime/state/deviceHubAccess";
+import { withDeviceHubQuery } from "@combraton-base/client-runtime/state/deviceHubAccess";
 import * as Schema from "effect/Schema";
 import { getMessages, msg } from "gt-react";
 
-import { translatableError } from "@t3tools/client-runtime/errors";
+import { translatableError } from "@combraton-base/client-runtime/errors";
 
 export type AndroidFoldPosture = "closed" | "opened";
 

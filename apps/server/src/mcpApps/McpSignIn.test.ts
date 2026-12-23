@@ -17,11 +17,11 @@ import {
   RunAttemptId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+} from "@combraton-base/contracts";
+import * as IdAllocator from "@combraton-base/provider-core/server/IdAllocator";
+import * as McpProviderSessions from "@combraton-base/provider-core/server/McpProviderSessions";
+import type * as ProviderAdapter from "@combraton-base/provider-core/server/ProviderAdapter";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -215,9 +215,9 @@ const seedThread = Effect.fn("seedSignInThread")(function* (options: {
 const withHarness = <A, E>(
   options: {
     readonly enabled: boolean;
-    /** T3's discovery finds no OAuth sign-in for the server. */
-    readonly t3CantSignIn?: boolean;
-    /** T3 refused where the server sends its sign-in. */
+    /** Combraton's discovery finds no OAuth sign-in for the server. */
+    readonly combratonCantSignIn?: boolean;
+    /** Combraton refused where the server sends its sign-in. */
     readonly untrusted?: boolean;
     /** Settings no longer have the server the route was recorded for. */
     readonly removed?: boolean;
@@ -233,7 +233,7 @@ const withHarness = <A, E>(
   body: (input: {
     readonly service: McpSignIn.McpSignIn["Service"];
     readonly calls: {
-      readonly t3Completed: Array<string>;
+      readonly combratonCompleted: Array<string>;
       readonly native: Array<string>;
       readonly released: () => number;
       readonly reconnected: Array<string>;
@@ -243,7 +243,7 @@ const withHarness = <A, E>(
   let releasedCount = 0;
   let holdsToken = options.routed === true;
   const calls = {
-    t3Completed: [] as Array<string>,
+    combratonCompleted: [] as Array<string>,
     native: [] as Array<string>,
     released: () => releasedCount,
     reconnected: [] as Array<string>,
@@ -295,7 +295,7 @@ const withHarness = <A, E>(
     McpClientOAuth.McpClientOAuth,
     McpClientOAuth.McpClientOAuth.of({
       start: (server) =>
-        options.t3CantSignIn || options.untrusted
+        options.combratonCantSignIn || options.untrusted
           ? Effect.fail(
               new McpClientOAuth.McpClientOAuthError({
                 server: server.name,
@@ -309,7 +309,7 @@ const withHarness = <A, E>(
       complete: (_server, callbackUrl) =>
         Effect.sync(() => {
           holdsToken = true;
-          calls.t3Completed.push(callbackUrl);
+          calls.combratonCompleted.push(callbackUrl);
         }),
       status: () => Effect.succeed("signedOut"),
       accessToken: () => Effect.undefined,
@@ -394,53 +394,57 @@ const withHarness = <A, E>(
 
 const callbackUrl = "http://127.0.0.1:4000/callback?code=c";
 
-it.effect("signs a gateway server in through T3, then reopens the idle agent through it", () =>
-  Effect.gen(function* () {
-    // Routed when the session started, or added after it and so not routed yet.
-    for (const unrouted of [false, true]) {
-      yield* withHarness({ enabled: true, unrouted }, ({ service, calls }) =>
-        Effect.gen(function* () {
-          const started = yield* service.start(input);
-          assert.strictEqual(started.authorizationUrl, "https://logs.example/authorize");
-          yield* service.complete({ ...input, callbackUrl });
-          assert.deepStrictEqual(calls.t3Completed, [callbackUrl]);
-          assert.deepStrictEqual(calls.native, []);
-          assert.strictEqual(calls.released(), 1);
-        }),
-      );
-    }
-  }),
+it.effect(
+  "signs a gateway server in through Combraton, then reopens the idle agent through it",
+  () =>
+    Effect.gen(function* () {
+      // Routed when the session started, or added after it and so not routed yet.
+      for (const unrouted of [false, true]) {
+        yield* withHarness({ enabled: true, unrouted }, ({ service, calls }) =>
+          Effect.gen(function* () {
+            const started = yield* service.start(input);
+            assert.strictEqual(started.authorizationUrl, "https://logs.example/authorize");
+            yield* service.complete({ ...input, callbackUrl });
+            assert.deepStrictEqual(calls.combratonCompleted, [callbackUrl]);
+            assert.deepStrictEqual(calls.native, []);
+            assert.strictEqual(calls.released(), 1);
+          }),
+        );
+      }
+    }),
 );
 
-it.effect("keeps the agent's own sign-in when Labs is off or T3 can't sign the server in", () =>
-  Effect.gen(function* () {
-    for (const options of [{ enabled: false }, { enabled: true, t3CantSignIn: true }]) {
-      yield* withHarness(options, ({ service, calls }) =>
-        Effect.gen(function* () {
-          const started = yield* service.start(input);
-          assert.strictEqual(started.authorizationUrl, "https://agent.example/authorize");
-          yield* service.complete({ ...input, callbackUrl });
-          assert.deepStrictEqual(calls.native, ["start", "complete"]);
-          assert.deepStrictEqual(calls.t3Completed, []);
-          assert.strictEqual(calls.released(), 0);
-        }),
-      );
-    }
-  }),
+it.effect(
+  "keeps the agent's own sign-in when Labs is off or Combraton can't sign the server in",
+  () =>
+    Effect.gen(function* () {
+      for (const options of [{ enabled: false }, { enabled: true, combratonCantSignIn: true }]) {
+        yield* withHarness(options, ({ service, calls }) =>
+          Effect.gen(function* () {
+            const started = yield* service.start(input);
+            assert.strictEqual(started.authorizationUrl, "https://agent.example/authorize");
+            yield* service.complete({ ...input, callbackUrl });
+            assert.deepStrictEqual(calls.native, ["start", "complete"]);
+            assert.deepStrictEqual(calls.combratonCompleted, []);
+            assert.strictEqual(calls.released(), 0);
+          }),
+        );
+      }
+    }),
 );
 
 it.effect("finishes a sign-in only with the owner that started it", () =>
-  // Without a T3 start, a pasted address goes to the agent, never to T3's OAuth.
+  // Without a Combraton start, a pasted address goes to the agent, never to Combraton's OAuth.
   withHarness({ enabled: true }, ({ service, calls }) =>
     Effect.gen(function* () {
       yield* service.complete({ ...input, callbackUrl });
-      assert.deepStrictEqual(calls.t3Completed, []);
+      assert.deepStrictEqual(calls.combratonCompleted, []);
       assert.deepStrictEqual(calls.native, ["complete"]);
     }),
   ),
 );
 
-it.effect("never falls back to the agent when T3 refused to trust the sign-in server", () =>
+it.effect("never falls back to the agent when Combraton refused to trust the sign-in server", () =>
   withHarness({ enabled: true, untrusted: true }, ({ service, calls }) =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(service.start(input));
@@ -452,7 +456,7 @@ it.effect("never falls back to the agent when T3 refused to trust the sign-in se
 
 it.effect("checks the server against current settings, and spares a session already routed", () =>
   Effect.gen(function* () {
-    // Removed since the route was recorded: T3 no longer signs it in; the agent's own card does.
+    // Removed since the route was recorded: Combraton no longer signs it in; the agent's own card does.
     yield* withHarness({ enabled: true, removed: true }, ({ service }) =>
       Effect.gen(function* () {
         const started = yield* service.start(input);
@@ -465,7 +469,7 @@ it.effect("checks the server against current settings, and spares a session alre
       Effect.gen(function* () {
         yield* service.start(input);
         yield* service.complete({ ...input, callbackUrl });
-        assert.deepStrictEqual(calls.t3Completed, [callbackUrl]);
+        assert.deepStrictEqual(calls.combratonCompleted, [callbackUrl]);
         assert.deepStrictEqual(calls.reconnected, ["logs"]);
         assert.strictEqual(calls.released(), 0);
       }),
@@ -487,7 +491,7 @@ it.effect("keeps a provider session another thread still works on", () =>
     Effect.gen(function* () {
       yield* service.start(input);
       yield* service.complete({ ...input, callbackUrl });
-      assert.deepStrictEqual(calls.t3Completed, [callbackUrl]);
+      assert.deepStrictEqual(calls.combratonCompleted, [callbackUrl]);
       assert.strictEqual(calls.released(), 0);
     }),
   ),
@@ -513,7 +517,7 @@ const withToolsHarness = <A, E, R = never>(
     readonly readNotices: Effect.Effect<ReadonlyArray<string>>;
   }) => Effect.Effect<A, E, R>,
 ) => {
-  // `old` is switched off in settings but still holds T3's sign-in.
+  // `old` is switched off in settings but still holds Combraton's sign-in.
   // Grants by server name and configured client, as the real store matches them.
   const grantOf = (server: ResolvedMcpServer) =>
     `${server.name}\n${server.transport.type === "http" ? (server.transport.oauth?.clientId ?? "") : ""}`;
@@ -698,7 +702,7 @@ it.effect("lists the environment's servers for the gateway without a secret", ()
   ),
 );
 
-it.effect("signs a server in and out from Settings, and only while T3 can serve it", () =>
+it.effect("signs a server in and out from Settings, and only while Combraton can serve it", () =>
   Effect.gen(function* () {
     const logs = { server: McpServerName.make("logs") };
     yield* withToolsHarness(true, {}, ({ service, calls }) =>
@@ -799,7 +803,7 @@ it.effect("lists a server's saved address, never one its variables expanded", ()
           enabled: true,
           transport: {
             type: "http",
-            url: "https://keyed.example/mcp?key=${T3_TEST_MCP_KEY}",
+            url: "https://keyed.example/mcp?key=${COMBRATON_TEST_MCP_KEY}",
             headers: [],
           },
         },
@@ -807,11 +811,16 @@ it.effect("lists a server's saved address, never one its variables expanded", ()
     },
     ({ service }) =>
       Effect.gen(function* () {
-        const listed = yield* service
-          .gatewayServers({})
-          .pipe(Effect.provideService(HostProcess.Environment, { T3_TEST_MCP_KEY: "key-secret" }));
+        const listed = yield* service.gatewayServers({}).pipe(
+          Effect.provideService(HostProcess.Environment, {
+            COMBRATON_TEST_MCP_KEY: "key-secret",
+          }),
+        );
         const keyed = listed.servers.find((server) => server.name === "keyed");
-        assert.strictEqual(keyed?.summary, "https://keyed.example/mcp?key=${T3_TEST_MCP_KEY}");
+        assert.strictEqual(
+          keyed?.summary,
+          "https://keyed.example/mcp?key=${COMBRATON_TEST_MCP_KEY}",
+        );
         assert.notInclude(JSON.stringify(listed), "key-secret");
       }),
   ),
@@ -936,7 +945,7 @@ it.effect(
             mcpServers: {
               shared: {
                 enabled: true,
-                transport: { type: "http", url: "${T3_TEST_SHARED_URL}", headers: [] },
+                transport: { type: "http", url: "${COMBRATON_TEST_SHARED_URL}", headers: [] },
               },
             },
           },
@@ -953,7 +962,7 @@ it.effect(
             (s) => s.name === "shared",
           );
           assert.strictEqual(listed?.signIn, "signed-in");
-        }).pipe(Effect.provideService(HostProcess.Environment, { T3_TEST_SHARED_URL: url })),
+        }).pipe(Effect.provideService(HostProcess.Environment, { COMBRATON_TEST_SHARED_URL: url })),
     );
   },
 );
@@ -971,12 +980,12 @@ it.effect("keeps the sign-in when a server's address is saved as the variable na
         name,
         config: {
           enabled: true,
-          transport: { type: "http", url: "${T3_TEST_NAMED_URL}", headers: [] },
+          transport: { type: "http", url: "${COMBRATON_TEST_NAMED_URL}", headers: [] },
         },
       });
       const listed = (yield* service.gatewayServers({})).servers.find((s) => s.name === "named");
       assert.strictEqual(listed?.signIn, "signed-in");
-    }).pipe(Effect.provideService(HostProcess.Environment, { T3_TEST_NAMED_URL: url })),
+    }).pipe(Effect.provideService(HostProcess.Environment, { COMBRATON_TEST_NAMED_URL: url })),
   );
 });
 

@@ -1,7 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import * as NetService from "@t3tools/shared/Net";
+import * as NetService from "@combraton-base/shared/Net";
 import * as Effect from "effect/Effect";
 import type { Command } from "effect/cli";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -48,12 +48,12 @@ it.effect("makeCli eagerly loads real subcommands for --wizard=true", () =>
   }),
 );
 
-it.effect("runCliWith renders full subcommand help for `t3 --help true thread`", () =>
+it.effect("runCliWith renders full subcommand help for `combraton --help true thread`", () =>
   Effect.gen(function* () {
     yield* runCliWith(["--help", "true", "thread"], { version: "0.0.0" });
     const output = (yield* TestConsole.logLines).map(String).join("\n");
 
-    assert.include(output, "t3 thread");
+    assert.include(output, "combraton thread");
     assert.include(output, "start");
     assert.include(output, "send");
   }).pipe(Effect.provide(Layer.merge(CliTestLayer, Layer.fresh(TestConsole.layer)))),
@@ -72,7 +72,7 @@ it.effect("offers no command that needs a release, which Combraton does not publ
   }),
 );
 
-it.effect("offers no command that reports to the T3 team", () =>
+it.effect("offers no command that reports to the Combraton team", () =>
   Effect.gen(function* () {
     const cli = yield* makeCli({ args: [] });
     const names = cli.subcommands.flatMap((group) => group.commands).map(({ name }) => name);
@@ -84,7 +84,7 @@ it.effect("offers no command that reports to the T3 team", () =>
   }),
 );
 
-it.effect("offers no command for T3 Connect devices, which cannot reach Combraton", () =>
+it.effect("offers no command for Connect devices, which cannot reach Combraton", () =>
   Effect.gen(function* () {
     const cli = yield* makeCli({ args: ["auth"] });
     const auth = cli.subcommands

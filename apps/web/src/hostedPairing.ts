@@ -1,6 +1,6 @@
-import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
+import { DEFAULT_HOSTED_APP_URL } from "@combraton-base/shared/connectAuth";
 
-import { getPairingTokenFromUrl, setPairingTokenOnUrl } from "@t3tools/shared/remote";
+import { getPairingTokenFromUrl, setPairingTokenOnUrl } from "@combraton-base/shared/remote";
 
 export interface HostedPairingRequest {
   readonly host: string;
@@ -15,7 +15,7 @@ export function namedHostedAppUrl(): string {
   return import.meta.env.VITE_HOSTED_APP_URL?.trim() || "";
 }
 
-/** Where a copied link opens: a named hosted app, else this server, never T3 Code's. */
+/** Where a copied link opens: a named hosted app, else this server, never Combraton's. */
 export function configuredHostedAppUrl(): string {
   return namedHostedAppUrl() || globalThis.window?.location?.origin || DEFAULT_HOSTED_APP_URL;
 }
@@ -93,7 +93,7 @@ export function buildHostedPairingUrl(input: {
 export function buildHostedChannelSelectionUrl(input: {
   readonly channel: HostedAppChannel;
 }): string {
-  const url = new URL("/__t3code/channel", configuredHostedAppUrl());
+  const url = new URL("/__combraton/channel", configuredHostedAppUrl());
   url.searchParams.set("channel", input.channel);
   return url.toString();
 }

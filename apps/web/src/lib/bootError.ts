@@ -1,8 +1,8 @@
-import { OUR_REPOSITORY_URL } from "@t3tools/contracts/ourRepository";
-import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
+import { OUR_REPOSITORY_URL } from "@combraton-base/contracts/ourRepository";
+import type { DesktopBridge, DesktopUpdateState } from "@combraton-base/contracts";
 
 const ISSUE_URL = `${OUR_REPOSITORY_URL}/issues/new`;
-const LAST_FAILURE_KEY = "t3code:boot-failed-at";
+const LAST_FAILURE_KEY = "combraton:boot-failed-at";
 const REPEAT_FAILURE_MS = 5 * 60_000;
 const MAX_CAUSES = 3;
 const MAX_ERROR_CHARS = 6_000;
@@ -119,7 +119,7 @@ function readEnvironment(bridge: DesktopBridge | undefined): BootErrorEnvironmen
 /** A new issue on our own page. The person pastes the error details, so nothing is sent unseen. */
 export function bootIssueUrl(environment: BootErrorEnvironment) {
   const issue = new URL(ISSUE_URL);
-  issue.searchParams.set("title", "T3 Code failed to start");
+  issue.searchParams.set("title", "Combraton failed to start");
   issue.searchParams.set(
     "body",
     [
@@ -220,7 +220,7 @@ function mountUpdateButton(
           : undefined;
     run?.then(
       (result) => render(result.state),
-      (error: unknown) => console.warn("Could not update T3 Code.", error),
+      (error: unknown) => console.warn("Could not update Combraton.", error),
     );
   });
   // A pushed state is newer than the initial read, so the read must not overwrite it.
@@ -240,7 +240,7 @@ function mountUpdateButton(
 }
 
 export function showBootError(error: unknown) {
-  console.error("T3 Code failed to start.", error);
+  console.error("Combraton failed to start.", error);
   const bootShell = document.getElementById("boot-shell");
   if (!bootShell) return;
 
@@ -259,7 +259,7 @@ export function showBootError(error: unknown) {
   };
 
   const message = element("div", {}, [
-    element("h1", { textContent: "T3 Code failed to start" }),
+    element("h1", { textContent: "Combraton failed to start" }),
     element("p", {
       textContent: offline
         ? "This browser appears to be offline. Check the connection, then reload."
@@ -291,7 +291,7 @@ export function showBootError(error: unknown) {
       details,
       () => {
         copyDetails.textContent = "Copied";
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
+        // oxlint-disable-next-line combraton/no-untranslated-copy -- boot failure page renders before the i18n runtime loads
         announce("Copied to clipboard.");
       },
       (hint) => {

@@ -1,6 +1,6 @@
 # Performance regression checks
 
-> Combraton does not run T3's GitHub workflows, so the checks marked CI below do not run on their own here.
+> Combraton does not run Combraton's GitHub workflows, so the checks marked CI below do not run on their own here.
 
 One benchmark per surface, a CI gate on wire size, and a startup profiler:
 

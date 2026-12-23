@@ -1,9 +1,13 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { enrichProviderSnapshotWithVersionAdvisory } from "@t3tools/provider-core/server/maintenanceResolver";
-import * as ProviderLatestVersions from "@t3tools/provider-core/server/ProviderLatestVersions";
+import {
+  ProviderDriverKind,
+  ProviderInstanceId,
+  type ServerProvider,
+} from "@combraton-base/contracts";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
+import { enrichProviderSnapshotWithVersionAdvisory } from "@combraton-base/provider-core/server/maintenanceResolver";
+import * as ProviderLatestVersions from "@combraton-base/provider-core/server/ProviderLatestVersions";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
@@ -241,7 +245,7 @@ it.layer(NodeServices.layer)("ClaudeMaintenance", (it) => {
     }),
   );
 
-  it.effect("reads no update channel in T3 Code's folder", () =>
+  it.effect("reads no update channel in Combraton's folder", () =>
     Effect.gen(function* () {
       const f = yield* fixture();
       const theirs = `${f.directory}/.t3/claude`;

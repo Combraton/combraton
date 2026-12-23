@@ -6,11 +6,14 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   type ProviderInstanceEnvironment,
-} from "@t3tools/contracts";
-import type { AnyProviderDriver, ProviderInstance } from "@t3tools/provider-core/server/driver";
-import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { t3DataFolderRefusal } from "@t3tools/shared/t3DataFolder";
+} from "@combraton-base/contracts";
+import type {
+  AnyProviderDriver,
+  ProviderInstance,
+} from "@combraton-base/provider-core/server/driver";
+import * as SecretResolver from "@combraton-base/secret-provider-core/server/SecretResolver";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
+import { t3DataFolderRefusal } from "@combraton-base/shared/t3DataFolder";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 

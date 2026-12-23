@@ -1,9 +1,9 @@
 import { useAtomMount } from "@effect/atom-react";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
-import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
-import { createThreadVisitTracker } from "@t3tools/client-runtime/state/thread-visits";
-import { type ScopedThreadRef } from "@t3tools/contracts";
+import { scopedThreadKey } from "@combraton-base/client-runtime/environment";
+import { parseThreadKey, threadKey } from "@combraton-base/client-runtime/state/entities";
+import { threadWokeAt } from "@combraton-base/client-runtime/state/thread-settled";
+import { createThreadVisitTracker } from "@combraton-base/client-runtime/state/thread-visits";
+import { type ScopedThreadRef } from "@combraton-base/contracts";
 import { Atom } from "effect/reactivity";
 
 import { environmentCatalog } from "../../connection/catalog";

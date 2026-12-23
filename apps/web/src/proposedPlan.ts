@@ -1,10 +1,10 @@
-import { foldSearchText } from "@t3tools/shared/path";
+import { foldSearchText } from "@combraton-base/shared/path";
 import {
   displayedPlanMarkdown,
   planCodeFenceOpenAfterLine,
   proposedPlanTitle,
   proposedPlanTitleMarkdown,
-} from "@t3tools/shared/proposedPlanText";
+} from "@combraton-base/shared/proposedPlanText";
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "./i18n/messages";

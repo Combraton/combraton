@@ -8,7 +8,7 @@ import {
   TurnItemId,
   type OrchestrationV2Run,
   type OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
+} from "@combraton-base/contracts";
 import * as DateTime from "effect/DateTime";
 
 import {

@@ -1,10 +1,10 @@
-import { translatableError, thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { translatableError, thrownErrorMessage } from "@combraton-base/client-runtime/errors";
 import {
   type DeviceHostSummary,
   type DevicePlatformAvailability,
   type EnvironmentId,
   SshDeviceHostConfig,
-} from "@t3tools/contracts";
+} from "@combraton-base/contracts";
 import * as Schema from "effect/Schema";
 import { getMessages, msg } from "gt-react";
 

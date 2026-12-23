@@ -19,14 +19,17 @@ import type {
   ProviderTurnId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts";
-import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
-import { runRanAfter } from "@t3tools/shared/orchestrationV2ThreadError";
+} from "@combraton-base/contracts";
+import { backgroundWorkHoldsCompletion } from "@combraton-base/shared/orchestrationV2PendingBackgroundWork";
+import { runRanAfter } from "@combraton-base/shared/orchestrationV2ThreadError";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
 import { derive } from "./IdAllocator.ts";
-import { isOrchestrationV2WorkActive, latestProviderTurnForAttempt } from "@t3tools/contracts";
+import {
+  isOrchestrationV2WorkActive,
+  latestProviderTurnForAttempt,
+} from "@combraton-base/contracts";
 
 function trimmed(value: string | null | undefined): string | undefined {
   const result = value?.trim();

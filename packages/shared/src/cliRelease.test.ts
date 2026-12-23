@@ -9,7 +9,7 @@ import {
 } from "./cliRelease.ts";
 
 describe("cliRelease", () => {
-  it("looks for releases only in our own repository, never in T3 Code's", () => {
+  it("looks for releases only in our own repository, never in Combraton's", () => {
     expect(cliReleaseDownloadBaseUrl("1.0.0", undefined)).toBe(
       "https://github.com/Combraton/combraton/releases/download/v1.0.0",
     );
@@ -19,14 +19,14 @@ describe("cliRelease", () => {
   it("parses sha256sum output including binary-mode markers", () => {
     const checksums = parseChecksums(
       [
-        `${"a".repeat(64)}  t3-1.2.3-linux-x64.tar.gz`,
-        `${"B".repeat(64)} *t3-1.2.3-win32-x64.zip`,
+        `${"a".repeat(64)}  combraton-1.2.3-linux-x64.tar.gz`,
+        `${"B".repeat(64)} *combraton-1.2.3-win32-x64.zip`,
         "not a checksum line",
         "",
       ].join("\n"),
     );
-    expect(checksums.get("t3-1.2.3-linux-x64.tar.gz")).toBe("a".repeat(64));
-    expect(checksums.get("t3-1.2.3-win32-x64.zip")).toBe("b".repeat(64));
+    expect(checksums.get("combraton-1.2.3-linux-x64.tar.gz")).toBe("a".repeat(64));
+    expect(checksums.get("combraton-1.2.3-win32-x64.zip")).toBe("b".repeat(64));
     expect(checksums.size).toBe(2);
   });
 

@@ -1,4 +1,4 @@
-import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts";
+import type { OrchestrationV2ProjectedTurnItem } from "@combraton-base/contracts";
 import * as DateTime from "effect/DateTime";
 import { assert, it } from "vite-plus/test";
 

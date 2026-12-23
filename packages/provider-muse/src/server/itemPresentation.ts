@@ -1,5 +1,8 @@
-import type { OrchestrationV2TurnItem, OrchestrationV2TurnItemStatus } from "@t3tools/contracts";
-import { commandDescription } from "@t3tools/shared/toolActivity";
+import type {
+  OrchestrationV2TurnItem,
+  OrchestrationV2TurnItemStatus,
+} from "@combraton-base/contracts";
+import { commandDescription } from "@combraton-base/shared/toolActivity";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 

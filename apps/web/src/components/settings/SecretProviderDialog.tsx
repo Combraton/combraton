@@ -1,4 +1,8 @@
-import type { EnvironmentId, SecretProviderConfig, SecretProviderId } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  SecretProviderConfig,
+  SecretProviderId,
+} from "@combraton-base/contracts";
 import * as Result from "effect/Result";
 import { useState } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";

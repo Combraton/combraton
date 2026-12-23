@@ -1,4 +1,8 @@
-import { ProjectId, SourceControlProviderKind, type RepositoryIdentity } from "@t3tools/contracts";
+import {
+  ProjectId,
+  SourceControlProviderKind,
+  type RepositoryIdentity,
+} from "@combraton-base/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { pullRequestSyncKey } from "./pullRequestSyncKey.ts";

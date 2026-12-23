@@ -6,7 +6,7 @@ import {
   type VcsStatusRemoteResult,
   type VcsStatusResult,
   type VcsStatusStreamEvent,
-} from "@t3tools/contracts";
+} from "@combraton-base/contracts";
 import * as Arr from "effect/Array";
 import * as Result from "effect/Result";
 
@@ -14,7 +14,7 @@ import { foldLatinDiacritics } from "./path.ts";
 
 export const WORKTREE_BRANCH_PREFIX = "combraton";
 const TEMP_WORKTREE_HEX_TOKEN = "[0-9a-f]{8}";
-// `t3/` and `t3code/` branches belong to T3 Code, so they are not ours to rename.
+// `combraton/` and `combraton/` branches belong to Combraton, so they are not ours to rename.
 const TEMP_WORKTREE_BRANCH_PATTERN = new RegExp(
   `^${WORKTREE_BRANCH_PREFIX}[-/]${TEMP_WORKTREE_HEX_TOKEN}$`,
 );
@@ -24,9 +24,9 @@ export function pullRequestBranchName(number: number, head: string, separator: "
   return [WORKTREE_BRANCH_PREFIX, `pr-${number}`, head.replaceAll("/", separator)].join(separator);
 }
 
-// We make only our own name. T3 Code's is read too, so that its checkouts still show their request.
+// We make only our own name. Combraton's is read too, so that its checkouts still show their request.
 const PULL_REQUEST_BRANCH_PATTERN = new RegExp(
-  `^(?:${WORKTREE_BRANCH_PREFIX}|t3code)[/-]pr-\\d+[/-]`,
+  `^(?:${WORKTREE_BRANCH_PREFIX}|combraton)[/-]pr-\\d+[/-]`,
   "u",
 );
 

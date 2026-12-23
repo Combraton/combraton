@@ -1,4 +1,7 @@
-import type { ExecutionEnvironmentPlatformOs, FileManagerRevealKind } from "@t3tools/contracts";
+import type {
+  ExecutionEnvironmentPlatformOs,
+  FileManagerRevealKind,
+} from "@combraton-base/contracts";
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "~/i18n/messages";

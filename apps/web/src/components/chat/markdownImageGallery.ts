@@ -1,5 +1,5 @@
-import { mediaKindFromPath } from "@t3tools/shared/mediaPreview";
-import { mediaUrlReference } from "@t3tools/client-runtime/media-reference";
+import { mediaKindFromPath } from "@combraton-base/shared/mediaPreview";
+import { mediaUrlReference } from "@combraton-base/client-runtime/media-reference";
 import type { ExpandedImageItem, ExpandedImagePreview } from "./ExpandedImagePreview";
 import { resolveExternalWebLinkHost } from "./externalLinkContextMenu";
 import { resolveProtocolRelativeMediaUrl } from "../media/mediaContent";

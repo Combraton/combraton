@@ -1,4 +1,4 @@
-import { parseKeybindingShortcut } from "@t3tools/shared/keybindings";
+import { parseKeybindingShortcut } from "@combraton-base/shared/keybindings";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

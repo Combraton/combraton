@@ -1,6 +1,10 @@
 import { assert, it } from "@effect/vitest";
-import { EnvironmentId, type OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
-import { hostedThreadLink } from "@t3tools/shared/threadLinks";
+import {
+  EnvironmentId,
+  type OrchestrationV2ThreadShell,
+  ThreadId,
+} from "@combraton-base/contracts";
+import { hostedThreadLink } from "@combraton-base/shared/threadLinks";
 import * as Effect from "effect/Effect";
 
 import type * as McpInvocationContext from "../mcp/McpInvocationContext.ts";

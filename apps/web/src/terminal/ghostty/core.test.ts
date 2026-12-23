@@ -7,23 +7,27 @@ import {
   readTerminalOutputUpdate,
   terminalOutputText,
   type TerminalBufferState,
-} from "@t3tools/client-runtime/state/terminal";
+} from "@combraton-base/client-runtime/state/terminal";
 
 import {
   terminalPromptNavigationData,
   writeTerminalOutputUpdate,
 } from "../../components/ThreadTerminalDrawer";
-import { GHOSTTY_CELL_WIDE, GhosttyTerminalCore } from "@t3tools/terminal-ghostty/core";
-import { loadGhosttyRuntime } from "@t3tools/terminal-ghostty/runtime";
+import { GHOSTTY_CELL_WIDE, GhosttyTerminalCore } from "@combraton-base/terminal-ghostty/core";
+import { loadGhosttyRuntime } from "@combraton-base/terminal-ghostty/runtime";
 import { terminalNavigationShortcutData } from "../../keybindings";
-import { trackKeyboardLayout } from "@t3tools/shared/keyboardLayout";
+import { trackKeyboardLayout } from "@combraton-base/shared/keyboardLayout";
 
-vi.mock("@t3tools/terminal-ghostty/vendor/ghostty-vt.wasm?url", async () => ({
-  default: (await import("@t3tools/terminal-ghostty/vendor/ghostty-vt.wasm?inline")).default,
+vi.mock("@combraton-base/terminal-ghostty/vendor/ghostty-vt.wasm?url", async () => ({
+  default: (await import("@combraton-base/terminal-ghostty/vendor/ghostty-vt.wasm?inline")).default,
 }));
-vi.mock("@t3tools/terminal-ghostty/vendor/ghostty-write-pty.wasm?url&no-inline", async () => ({
-  default: (await import("@t3tools/terminal-ghostty/vendor/ghostty-write-pty.wasm?inline")).default,
-}));
+vi.mock(
+  "@combraton-base/terminal-ghostty/vendor/ghostty-write-pty.wasm?url&no-inline",
+  async () => ({
+    default: (await import("@combraton-base/terminal-ghostty/vendor/ghostty-write-pty.wasm?inline"))
+      .default,
+  }),
+);
 
 describe("GhosttyTerminalCore snapshots", () => {
   const cores = new Set<GhosttyTerminalCore>();
@@ -476,7 +480,7 @@ describe("GhosttyTerminalCore snapshots", () => {
       "\u0301界🙂",
       "\x1b[0",
       "m\r\n",
-      "\x1b]8;;https://t3.codes\x1b",
+      "\x1b]8;;https://combraton.invalid\x1b",
       "\\link",
       "\x1b]8;;\x1b",
       "\\\x1b[?1049h",

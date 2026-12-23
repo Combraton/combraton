@@ -1,6 +1,6 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./combraton.ts";
 
 const CHAPTERS = String.raw`{\rtf1\ansi\pard Introduction\par
 {\pagebb Chapter opening\par}
@@ -9,9 +9,9 @@ Closing note\par}`;
 test(
   "An RTF page break stays inside the paragraph formatting group",
   WEB,
-  async ({ t3, app, screen, browser }) => {
-    await t3.project("demo", { "chapters.rtf": CHAPTERS });
-    await t3.open();
+  async ({ combraton, app, screen, browser }) => {
+    await combraton.project("demo", { "chapters.rtf": CHAPTERS });
+    await combraton.open();
     await screen.getByRole("button", "New thread in demo", { exact: true }).tap();
     await browser.keyboard.press("Control+p");
     await screen.getByPlaceholder("Search files…").fill("chapters.rtf");

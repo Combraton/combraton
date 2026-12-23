@@ -1,7 +1,7 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect's Crypto has no generateKeyPairSync.
 import * as NodeCrypto from "node:crypto";
-import { EnvironmentId } from "@t3tools/contracts";
-import { RELAY_MINT_REQUEST_TYP, signRelayJwt } from "@t3tools/shared/relayJwt";
+import { EnvironmentId } from "@combraton-base/contracts";
+import { RELAY_MINT_REQUEST_TYP, signRelayJwt } from "@combraton-base/shared/relayJwt";
 import { assert, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -133,7 +133,7 @@ const withService = <A, E>(
     const connectCredentialRequests: Array<
       Parameters<EnvironmentAuth.EnvironmentAuth["Service"]["issueConnectCredential"]>[0]
     > = [];
-    const layerBase = makeBaseLayer("t3-cloud-link-");
+    const layerBase = makeBaseLayer("combraton-cloud-link-");
     const layerRealSecrets = ServerSecretStore.layer.pipe(
       Layer.tap((context) => {
         const store = Context.get(context, ServerSecretStore.ServerSecretStore);
@@ -300,7 +300,7 @@ it.effect("keeps both settings unchanged when the relay refuses the hold change"
   ),
 );
 
-it.effect("mints a T3 Connect credential under the host's device approval setting", () =>
+it.effect("mints a Connect credential under the host's device approval setting", () =>
   withService({}, ({ mintCredential, connectCredentialRequests, listSecretNames }) =>
     Effect.gen(function* () {
       const before = new Set(yield* listSecretNames());
@@ -309,7 +309,7 @@ it.effect("mints a T3 Connect credential under the host's device approval settin
         typ: RELAY_MINT_REQUEST_TYP,
         payload: {
           iss: "https://relay.test",
-          aud: "t3-env:environment-1",
+          aud: "combraton-env:environment-1",
           sub: "cloud-user-1",
           // Longer than a file name can be, and not one: the marker is named by a digest.
           jti: "../mint-jti-1".padEnd(300, "x"),
@@ -344,7 +344,7 @@ const startWithConnectOff = (hadLink: boolean) =>
     const appliedConfigs: Array<unknown> = [];
     const askedUrls: Array<string> = [];
     const layerBase = makeBaseLayer(
-      "t3-cloud-link-policy-",
+      "combraton-cloud-link-policy-",
       ManagedPolicy.layerTest({
         schemaVersion: 1,
         organization: "Example Corp",
@@ -426,10 +426,10 @@ const startWithConnectOff = (hadLink: boolean) =>
         })
         .pipe(Effect.flip);
       const mintError = yield* link.mintCredential({ proof: "unused-proof" }).pipe(Effect.flip);
-      assert.equal(applyError.message, "Example Corp's policy does not allow T3 Connect.");
+      assert.equal(applyError.message, "Example Corp's policy does not allow Connect.");
       assert.equal(mintError._tag, "ManagedPolicyRefusedError");
       assert.equal(
-        logged.includes("T3 Connect is off by managed policy; unlinked."),
+        logged.includes("Connect is off by managed policy; unlinked."),
         hadLink,
         "says that it unlinked only when there was a link",
       );
@@ -460,7 +460,7 @@ it.effect("clears and cancels pending host enrollment on unlink and skips stale 
         Effect.gen(function* () {
           seenUrls.push(url);
           if (url.endsWith("/link")) {
-            // Simulate CLI `t3 connect unlink` removing the request while `/link` is in flight.
+            // Simulate CLI `combraton connect unlink` removing the request while `/link` is in flight.
             yield* secrets.remove(CLOUD_HOST_REQUEST_SECRET);
             return Response.json({
               ok: true,
@@ -473,7 +473,7 @@ it.effect("clears and cancels pending host enrollment on unlink and skips stale 
               },
               endpointRuntime: null,
               relayIssuer: "https://relay.test",
-              environmentCredential: "t3env_new_credential",
+              environmentCredential: "combratonenv_new_credential",
               cloudMintPublicKey: cloudMintKeys.publicKey,
             });
           }
@@ -550,7 +550,7 @@ it.effect("keeps a new link retryable when the tunnel config cannot be saved", (
       const error = yield* applyRelayConfig({
         relayUrl: "https://relay.test",
         cloudUserId: "cloud-user-2",
-        environmentCredential: "t3env_new_credential",
+        environmentCredential: "combratonenv_new_credential",
         cloudMintPublicKey: cloudMintKeys.publicKey,
         endpointRuntime: { providerKind: "cloudflare_tunnel", connectorToken: "test-token" },
       }).pipe(Effect.flip);

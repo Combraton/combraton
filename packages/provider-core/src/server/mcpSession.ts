@@ -4,7 +4,7 @@ import type {
   ProviderInstanceId,
   ResolvedMcpServer,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@combraton-base/contracts";
 import type * as Effect from "effect/Effect";
 
 /**
@@ -13,12 +13,15 @@ import type * as Effect from "effect/Effect";
  * keeps a fixed core set plus `tool_search` (with schemas) and `tool_call` (for clients that
  * freeze their toolbox per turn).
  */
-export const MCP_TOOL_EXPOSURE_HEADER = "t3-tool-exposure";
+export const MCP_TOOL_EXPOSURE_HEADER = "combraton-tool-exposure";
 /** Sent on Codex's direct-only MCP registration so `tools/list` returns only its direct pair. */
-export const MCP_DIRECT_TOOLS_HEADER = "t3-direct-tools";
-export const CODEX_DIRECT_ONLY_T3_TOOLS = ["t3_thread_wait", "delegate_task"] as const;
-export const CODEX_DIRECT_ONLY_T3_TOOL_SET: ReadonlySet<string> = new Set(
-  CODEX_DIRECT_ONLY_T3_TOOLS,
+export const MCP_DIRECT_TOOLS_HEADER = "combraton-direct-tools";
+export const CODEX_DIRECT_ONLY_COMBRATON_TOOLS = [
+  "combraton_thread_wait",
+  "delegate_task",
+] as const;
+export const CODEX_DIRECT_ONLY_COMBRATON_TOOL_SET: ReadonlySet<string> = new Set(
+  CODEX_DIRECT_ONLY_COMBRATON_TOOLS,
 );
 
 export type McpToolExposureMode = "deferred" | "deferred-proxy";
@@ -32,7 +35,7 @@ export function parseMcpToolExposureMode(
 
 /**
  * The user's tools for one thread, resolved from settings and the thread's overrides when the
- * session is prepared. Adapters add the servers next to `t3-code` and hide
+ * session is prepared. Adapters add the servers next to `combraton` and hide
  * the skills where their provider can.
  */
 export interface McpProviderSessionTools {
@@ -75,7 +78,7 @@ export interface McpProviderSessionConfig {
     | { readonly id: ProjectId; readonly servers: ReadonlySet<string> }
     | undefined;
   /**
-   * Labs MCP gateway: whether T3 must sign this routed server in again before it can serve it.
+   * Labs MCP gateway: whether Combraton must sign this routed server in again before it can serve it.
    * Only then should Settings offer sign-in for a failed startup.
    */
   readonly gatewaySignInRequired?: (server: string) => Effect.Effect<boolean>;

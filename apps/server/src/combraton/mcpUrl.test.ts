@@ -4,8 +4,8 @@ import * as NodeHttp from "node:http";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import { ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts";
-import * as NetService from "@t3tools/shared/Net";
+import { ORCHESTRATION_PROTOCOL_VERSION } from "@combraton-base/contracts";
+import * as NetService from "@combraton-base/shared/Net";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -80,17 +80,17 @@ const mcpUrl = (host: string) =>
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))(
   "mcp url",
   (it) => {
-    it.effect("does not tell people to turn on T3 Connect, which is off", () =>
+    it.effect("does not tell people to turn on Connect, which is off", () =>
       Effect.gen(function* () {
         const local = yield* mcpUrl("127.0.0.1");
         assert.include(local.printed, `http://127.0.0.1:${local.port}/mcp`);
         assert.include(local.said, "Only agents on this machine can reach this URL.");
-        assert.notInclude(local.said, "T3 Connect");
+        assert.notInclude(local.said, "Connect");
 
         // Every address of this machine, so not one that sign-in accepts.
         const open = yield* mcpUrl("0.0.0.0");
         assert.include(open.said, "MCP sign-in requires HTTPS or localhost.");
-        assert.notInclude(open.said, "T3 Connect");
+        assert.notInclude(open.said, "Connect");
       }),
     );
   },

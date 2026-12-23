@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@combraton-base/contracts";
 import {
   RelayAccessTokenType,
   type RelayAgentActivityState,
@@ -10,9 +10,9 @@ import {
   RelayMobileClientId,
   RelayMobileRegistrationScope,
   type RelayPublicClientId,
-  type RelayT3ChatLink,
-} from "@t3tools/contracts/relay";
-import { hostKeyThumbprint } from "@t3tools/shared/hostRequest";
+  type RelayCombratonChatLink,
+} from "@combraton-base/contracts/relay";
+import { hostKeyThumbprint } from "@combraton-base/shared/hostRequest";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -365,7 +365,7 @@ export const User = {
       readonly endpoint?: {
         readonly httpBaseUrl: string;
         readonly wsBaseUrl: string;
-        readonly providerKind: "manual" | "cloudflare_tunnel" | "t3_relay";
+        readonly providerKind: "manual" | "cloudflare_tunnel" | "combraton_relay";
       };
       readonly registerResponder?: boolean;
     },
@@ -433,7 +433,7 @@ export const User = {
       readonly endpoint?: {
         readonly httpBaseUrl: string;
         readonly wsBaseUrl: string;
-        readonly providerKind: "manual" | "cloudflare_tunnel" | "t3_relay";
+        readonly providerKind: "manual" | "cloudflare_tunnel" | "combraton_relay";
       };
       readonly registerResponder?: boolean;
     },
@@ -690,31 +690,31 @@ export const User = {
       }),
     ),
 
-  createT3ChatLinkUrl: (user: Runner.UserRef): Runner.StoryStep =>
-    step("user", `${user.userId} creates T3 Chat link URL`, (state) =>
+  createCombratonChatLinkUrl: (user: Runner.UserRef): Runner.StoryStep =>
+    step("user", `${user.userId} creates Chat link URL`, (state) =>
       Effect.gen(function* () {
         const identity = state.ensureUser(user);
-        yield* state.http("POST", "/v1/client/t3chat-link-requests", {
+        yield* state.http("POST", "/v1/client/combratonchat-link-requests", {
           headers: { authorization: `Bearer ${identity.sessionToken}` },
         });
       }),
     ),
 
-  getT3ChatLink: (user: Runner.UserRef): Runner.StoryStep =>
-    step("user", `${user.userId} reads T3 Chat link`, (state) =>
+  getCombratonChatLink: (user: Runner.UserRef): Runner.StoryStep =>
+    step("user", `${user.userId} reads Chat link`, (state) =>
       Effect.gen(function* () {
         const identity = state.ensureUser(user);
-        yield* state.http("GET", "/v1/client/t3chat-link", {
+        yield* state.http("GET", "/v1/client/combratonchat-link", {
           headers: { authorization: `Bearer ${identity.sessionToken}` },
         });
       }),
     ),
 
-  unlinkT3Chat: (user: Runner.UserRef): Runner.StoryStep =>
-    step("user", `${user.userId} unlinks T3 Chat`, (state) =>
+  unlinkCombratonChat: (user: Runner.UserRef): Runner.StoryStep =>
+    step("user", `${user.userId} unlinks Chat`, (state) =>
       Effect.gen(function* () {
         const identity = state.ensureUser(user);
-        yield* state.http("DELETE", "/v1/client/t3chat-link", {
+        yield* state.http("DELETE", "/v1/client/combratonchat-link", {
           headers: { authorization: `Bearer ${identity.sessionToken}` },
         });
       }),
@@ -1282,7 +1282,7 @@ export const Cloudflare = {
   ): Runner.StoryStep =>
     step("cloudflare", label ?? `seed ${specs.length} managed tunnels`, (state) =>
       Effect.gen(function* () {
-        const prefix = `t3coderelay-managedendpoint-${Crypto.TEST_NAMESPACE}-`;
+        const prefix = `combratoncoderelay-managedendpoint-${Crypto.TEST_NAMESPACE}-`;
         const nowIso = DateTime.formatIso(yield* DateTime.now);
         const linkRows: Array<typeof RelaySchema.relayEnvironmentLinks.$inferInsert> = [];
         const allocationRows: Array<
@@ -1350,10 +1350,13 @@ export const Cloudflare = {
 };
 
 export const External = {
-  setT3ChatLink: (user: Runner.UserRef, link: RelayT3ChatLink | null): Runner.StoryStep =>
-    step("external", `set T3 Chat link for ${user.userId}`, (state) =>
+  setCombratonChatLink: (
+    user: Runner.UserRef,
+    link: RelayCombratonChatLink | null,
+  ): Runner.StoryStep =>
+    step("external", `set Chat link for ${user.userId}`, (state) =>
       Effect.sync(() => {
-        state.ctx.http.t3ChatLinks.set(user.userId, link);
+        state.ctx.http.combratonChatLinks.set(user.userId, link);
       }),
     ),
 

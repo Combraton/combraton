@@ -1,29 +1,29 @@
-import { normalizeSecureRelayUrl } from "@t3tools/shared/relayUrl";
+import { normalizeSecureRelayUrl } from "@combraton-base/shared/relayUrl";
 
-declare const __T3CODE_BUILD_RELAY_URL__: string | undefined;
-declare const __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: string | undefined;
-declare const __T3CODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__: string | undefined;
+declare const __COMBRATON_BUILD_RELAY_URL__: string | undefined;
+declare const __COMBRATON_BUILD_CLERK_PUBLISHABLE_KEY__: string | undefined;
+declare const __COMBRATON_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__: string | undefined;
 
 export function readBuildTimeValue(value: string | undefined): string {
   return typeof value === "undefined" ? "" : value.trim();
 }
 
 export const buildTimeRelayUrl =
-  typeof __T3CODE_BUILD_RELAY_URL__ === "undefined"
+  typeof __COMBRATON_BUILD_RELAY_URL__ === "undefined"
     ? ""
-    : (normalizeSecureRelayUrl(__T3CODE_BUILD_RELAY_URL__) ?? "");
+    : (normalizeSecureRelayUrl(__COMBRATON_BUILD_RELAY_URL__) ?? "");
 
 export const buildTimeClerkPublishableKey = readBuildTimeValue(
-  typeof __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__ === "undefined"
+  typeof __COMBRATON_BUILD_CLERK_PUBLISHABLE_KEY__ === "undefined"
     ? undefined
-    : __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__,
+    : __COMBRATON_BUILD_CLERK_PUBLISHABLE_KEY__,
 );
 
 export const buildTimeClerkCliOAuthClientId = readBuildTimeValue(
-  typeof __T3CODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__ === "undefined"
+  typeof __COMBRATON_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__ === "undefined"
     ? undefined
-    : __T3CODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__,
+    : __COMBRATON_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__,
 );
 
-/** Always off: T3 Connect is the T3 team's service, so Combraton never offers it. */
+/** Always off: Connect is the Combraton team's service, so Combraton never offers it. */
 export const hasCloudPublicConfig: boolean = false;

@@ -1,4 +1,4 @@
-import { OUR_REPOSITORY, OUR_REPOSITORY_URL } from "@t3tools/contracts/ourRepository";
+import { OUR_REPOSITORY, OUR_REPOSITORY_URL } from "@combraton-base/contracts/ourRepository";
 import { presentThreadShell, type EnvironmentProject } from "./state/models.ts";
 import type { EnvironmentThreadShell } from "./state/shell.ts";
 import {
@@ -10,7 +10,7 @@ import {
   RunId,
   RuntimeRequestId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@combraton-base/contracts";
 import * as DateTime from "effect/DateTime";
 import { mSource, msg, type M } from "gt-i18n";
 
@@ -66,7 +66,7 @@ const TITLES = [
 ] as const;
 
 const BRANCHES = [
-  "t3/mobile-workflows",
+  "combraton/mobile-workflows",
   "fix/deploy-check",
   "feature/settings-rename",
   "perf/build-cache",
@@ -245,7 +245,7 @@ function previewProjects(
       updatedAt: "2026-01-01T00:00:00.000Z",
     }) satisfies EnvironmentProject;
   return [
-    project("preview-project-app", "t3code", "T3", "blue"),
+    project("preview-project-app", "combraton", "Combraton", "blue"),
     project("preview-project-site", "website", "WS", "emerald"),
   ];
 }

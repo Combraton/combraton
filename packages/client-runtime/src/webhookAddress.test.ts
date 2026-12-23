@@ -5,7 +5,7 @@ import { webhookAddress } from "./webhookAddress.ts";
 const endpoint = { path: "/hooks/task/token", url: null, hasSecret: false };
 
 describe("webhookAddress", () => {
-  it("never sends the person to T3 Connect for a public address", () => {
+  it("never sends the person to Connect for a public address", () => {
     const notes = [null, "http://localhost:3773", "https://computer.example.ts.net"].map(
       (httpBaseUrl) => webhookAddress(endpoint, httpBaseUrl).note,
     );

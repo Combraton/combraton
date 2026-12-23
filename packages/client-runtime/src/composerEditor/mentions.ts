@@ -1,13 +1,13 @@
-import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
-import { pastedSecretReferenceFiles } from "@t3tools/client-runtime/secret-request";
-import type { AssistantCitation } from "@t3tools/contracts";
-import { collectAssistantCitations } from "@t3tools/shared/assistantCitations";
-import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
+import { collectComposerModelMentions } from "@combraton-base/client-runtime/composer-model-mentions";
+import { pastedSecretReferenceFiles } from "@combraton-base/client-runtime/secret-request";
+import type { AssistantCitation } from "@combraton-base/contracts";
+import { collectAssistantCitations } from "@combraton-base/shared/assistantCitations";
+import { collectComposerContextReferences } from "@combraton-base/shared/composerContextReferences";
 import {
   collectComposerInlineTokens,
   composerMathRanges,
   type ComposerInlineToken,
-} from "@t3tools/shared/composerInlineTokens";
+} from "@combraton-base/shared/composerInlineTokens";
 import { markdownMathRanges } from "./markdownMath.ts";
 
 export type ComposerPromptSegment =

@@ -9,13 +9,16 @@ import {
   type SecretReference,
   SettingsSecretValue,
   type ServerProvider,
-} from "@t3tools/contracts";
-import type { AnyProviderDriver, ProviderInstance } from "@t3tools/provider-core/server/driver";
-import { makeManualOnlyProviderMaintenanceCapabilities } from "@t3tools/provider-core/server/maintenanceResolver";
-import * as ProviderLatestVersions from "@t3tools/provider-core/server/ProviderLatestVersions";
-import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
-import { defineSecretProviderDriver } from "@t3tools/secret-provider-core/server/driver";
-import { defineSecretProvider } from "@t3tools/secret-provider-core/shared/definition";
+} from "@combraton-base/contracts";
+import type {
+  AnyProviderDriver,
+  ProviderInstance,
+} from "@combraton-base/provider-core/server/driver";
+import { makeManualOnlyProviderMaintenanceCapabilities } from "@combraton-base/provider-core/server/maintenanceResolver";
+import * as ProviderLatestVersions from "@combraton-base/provider-core/server/ProviderLatestVersions";
+import * as SecretResolver from "@combraton-base/secret-provider-core/server/SecretResolver";
+import { defineSecretProviderDriver } from "@combraton-base/secret-provider-core/server/driver";
+import { defineSecretProvider } from "@combraton-base/secret-provider-core/shared/definition";
 import * as Effect from "effect/Effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import * as Layer from "effect/Layer";
@@ -186,7 +189,7 @@ const setup = Effect.fn("SecretCheckTest.setup")(function* (
 });
 
 const layerTest = Layer.mergeAll(
-  ServerConfig.layerTest(process.cwd(), { prefix: "t3-secret-check-" }),
+  ServerConfig.layerTest(process.cwd(), { prefix: "combraton-secret-check-" }),
   ModelManifest.layerTest,
   ProviderLatestVersions.layer,
   ServerSettings.layerTest(),

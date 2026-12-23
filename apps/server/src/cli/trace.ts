@@ -1,5 +1,5 @@
-import { PositiveInt } from "@t3tools/contracts";
-import { refuseT3DataFolder } from "@t3tools/shared/devHome";
+import { PositiveInt } from "@combraton-base/contracts";
+import { refuseT3DataFolder } from "@combraton-base/shared/devHome";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";

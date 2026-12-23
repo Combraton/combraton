@@ -36,7 +36,7 @@ describe("renameProduct", () => {
 
   it("keeps identifiers, addresses and file formats", () => {
     const text =
-      'import "@t3tools/shared"; "t3-code" "t3.json" T3CODE_HOME T3Wordmark ' +
+      'import "@combraton-base/shared"; "t3-code" "t3.json" T3CODE_HOME T3Wordmark ' +
       '"t3code:theme" "https://t3.codes" "/bin/t3 serve" "tools/t3 pair" x.t3 status';
     assert.equal(renameProduct(text), text);
   });

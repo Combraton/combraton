@@ -1,6 +1,6 @@
 import { deviceToolMaintenanceScript } from "./deviceToolMaintenance.ts";
 import { AGENT_DEVICE_VERSION, DEVICE_HUB_VERSION } from "./DeviceToolchain.ts";
-import { DATA_FOLDER_NAME } from "@t3tools/shared/devHome";
+import { DATA_FOLDER_NAME } from "@combraton-base/shared/devHome";
 
 export const quoteRemoteArg = (value: string) => `'${value.replaceAll("'", "'\"'\"'")}'`;
 

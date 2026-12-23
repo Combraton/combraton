@@ -85,7 +85,7 @@ describe("findHostProblems", () => {
 describe("findNewHostedAppUses", () => {
   it("names a source file that newly uses the address of T3's hosted app", () => {
     const { root, write } = temporaryRepository("hosted-app");
-    const use = 'import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";';
+    const use = 'import { DEFAULT_HOSTED_APP_URL } from "@combraton-base/shared/connectAuth";';
     write("apps/web/src/hostedPairing.ts", use);
     write("apps/web/src/hostedPairing.test.ts", use);
     write("apps/web/src/share.ts", use);

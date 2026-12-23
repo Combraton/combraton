@@ -15,7 +15,7 @@ build/
 .logs/
 release/
 release-mock/
-.t3
+.combraton
 .combraton
 .idea/
 apps/web/.playwright

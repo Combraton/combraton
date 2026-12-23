@@ -35,7 +35,7 @@ describe("bootIssueUrl", () => {
   it("opens a filled in issue in our own repository", () => {
     const url = new URL(bootIssueUrl(environment));
     expect(url.origin + url.pathname).toBe("https://github.com/Combraton/combraton/issues/new");
-    expect(url.searchParams.get("title")).toBe("T3 Code failed to start");
+    expect(url.searchParams.get("title")).toBe("Combraton failed to start");
     expect(url.searchParams.get("body")).toContain(
       "Version: 0.1.3-nightly.20261026.3707 (nightly)",
     );

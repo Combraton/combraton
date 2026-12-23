@@ -1,5 +1,5 @@
-import { DEFAULT_SERVER_SETTINGS, SourceControlProviderKind } from "@t3tools/contracts";
-import type { VcsStatusRemoteResult, VcsStatusResult } from "@t3tools/contracts";
+import { DEFAULT_SERVER_SETTINGS, SourceControlProviderKind } from "@combraton-base/contracts";
+import type { VcsStatusRemoteResult, VcsStatusResult } from "@combraton-base/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -21,20 +21,20 @@ import {
 
 describe("normalizeGitRemoteUrl", () => {
   it("canonicalizes equivalent GitHub remotes across protocol variants", () => {
-    expect(normalizeGitRemoteUrl("git@github.com:T3Tools/T3Code.git")).toBe(
-      "github.com/t3tools/t3code",
+    expect(normalizeGitRemoteUrl("git@github.com:Combraton/Combraton.git")).toBe(
+      "github.com/combraton/combraton",
     );
-    expect(normalizeGitRemoteUrl("https://github.com/T3Tools/T3Code.git")).toBe(
-      "github.com/t3tools/t3code",
+    expect(normalizeGitRemoteUrl("https://github.com/Combraton/Combraton.git")).toBe(
+      "github.com/combraton/combraton",
     );
-    expect(normalizeGitRemoteUrl("ssh://git@github.com/T3Tools/T3Code")).toBe(
-      "github.com/t3tools/t3code",
+    expect(normalizeGitRemoteUrl("ssh://git@github.com/Combraton/Combraton")).toBe(
+      "github.com/combraton/combraton",
     );
-    expect(normalizeGitRemoteUrl("https://github.com/T3Tools/T3Code.git?view=compact")).toBe(
-      "github.com/t3tools/t3code",
+    expect(normalizeGitRemoteUrl("https://github.com/Combraton/Combraton.git?view=compact")).toBe(
+      "github.com/combraton/combraton",
     );
-    expect(normalizeGitRemoteUrl("https://github.com/T3Tools/T3Code.git#section")).toBe(
-      "github.com/t3tools/t3code",
+    expect(normalizeGitRemoteUrl("https://github.com/Combraton/Combraton.git#section")).toBe(
+      "github.com/combraton/combraton",
     );
     expect(normalizeGitRemoteUrl("https://code.example.test/team/%C3%84pp.git")).toBe(
       normalizeGitRemoteUrl("git@code.example.test:team/Äpp.git"),
@@ -48,11 +48,11 @@ describe("normalizeGitRemoteUrl", () => {
   });
 
   it("preserves nested group paths for providers like GitLab", () => {
-    expect(normalizeGitRemoteUrl("git@gitlab.com:T3Tools/platform/T3Code.git")).toBe(
-      "gitlab.com/t3tools/platform/t3code",
+    expect(normalizeGitRemoteUrl("git@gitlab.com:Combraton/platform/Combraton.git")).toBe(
+      "gitlab.com/combraton/platform/combraton",
     );
-    expect(normalizeGitRemoteUrl("https://gitlab.com/T3Tools/platform/T3Code.git")).toBe(
-      "gitlab.com/t3tools/platform/t3code",
+    expect(normalizeGitRemoteUrl("https://gitlab.com/Combraton/platform/Combraton.git")).toBe(
+      "gitlab.com/combraton/platform/combraton",
     );
   });
 
@@ -160,12 +160,12 @@ describe("parseOriginUrlFromGitConfig", () => {
       '[remote "upstream"]',
       "\turl = https://github.com/other/repo.git",
       '[remote "origin"]',
-      "\turl = git@github.com:pingdotgg/t3code.git",
+      "\turl = git@github.com:combraton/combraton.git",
       "\tfetch = +refs/heads/*:refs/remotes/origin/*",
       '[branch "main"]',
       "\tremote = origin",
     ].join("\n");
-    expect(parseOriginUrlFromGitConfig(config)).toBe("git@github.com:pingdotgg/t3code.git");
+    expect(parseOriginUrlFromGitConfig(config)).toBe("git@github.com:combraton/combraton.git");
   });
 
   it("forgets only the remote whose URL list Git resets", () => {
@@ -234,7 +234,7 @@ describe("isTemporaryWorktreeBranch", () => {
 });
 
 describe("branches in a person's repository", () => {
-  it("are named after us, never after T3 Code", () => {
+  it("are named after us, never after Combraton", () => {
     expect(buildTemporaryWorktreeBranchName(() => "deadbeef")).toBe("combraton/deadbeef");
     expect(DEFAULT_SERVER_SETTINGS.branchNamePrefix).toBe("combraton");
   });
@@ -245,14 +245,14 @@ describe("branches in a person's repository", () => {
     for (const name of ["combraton/pr-42/main", "combraton-pr-42-main"]) {
       expect(isPullRequestBranchName(name)).toBe(true);
     }
-    // T3 Code's checkouts still show their pull request. We make none under that name.
-    expect(isPullRequestBranchName("t3code/pr-42/main")).toBe(true);
-    expect(isPullRequestBranchName("t3code-pr-42-main")).toBe(true);
+    // Combraton's checkouts still show their pull request. We make none under that name.
+    expect(isPullRequestBranchName("combraton/pr-42/main")).toBe(true);
+    expect(isPullRequestBranchName("combraton-pr-42-main")).toBe(true);
     expect(isPullRequestBranchName("feature/pr-42/main")).toBe(false);
   });
 
-  it("are not taken for ours when T3 Code made them", () => {
-    for (const theirs of ["t3/deadbeef", "t3-deadbeef", "t3code/deadbeef"]) {
+  it("are not taken for ours when Combraton made them", () => {
+    for (const theirs of ["combraton/deadbeef", "combraton-deadbeef", "combraton/deadbeef"]) {
       expect(isTemporaryWorktreeBranch(theirs)).toBe(false);
     }
   });
@@ -347,7 +347,7 @@ describe("formatGeneratedBranchName", () => {
     expect(
       formatGeneratedBranchName("feat/Add Search", {
         mode: "semantic",
-        prefix: "t3code",
+        prefix: "combraton",
         instructions: "",
       }),
     ).toBe("feat/add-search");

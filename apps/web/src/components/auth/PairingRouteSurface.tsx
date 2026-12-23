@@ -3,10 +3,10 @@ import {
   AuthStandardClientScopes,
   type AuthSessionState,
   sessionGrantsScope,
-} from "@t3tools/contracts";
+} from "@combraton-base/contracts";
 import * as Schema from "effect/Schema";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { squashAtomCommandFailure } from "@combraton-base/client-runtime/state/runtime";
+import { errorDisplayMessage } from "@combraton-base/client-runtime/errors";
 import { type M, msg, T, useGT, useMessages, Var } from "gt-react";
 import React, { startTransition, useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -19,7 +19,7 @@ import {
   submitServerAuthCredential,
 } from "../../environments/primary";
 import { readHostedPairingRequest } from "../../hostedPairing";
-import { resolveRemotePairingTarget } from "@t3tools/shared/remote";
+import { resolveRemotePairingTarget } from "@combraton-base/shared/remote";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { StandalonePage, StandalonePageHeader } from "../ui/standalone-page";
@@ -100,7 +100,7 @@ export function PairingRouteSurface({
     void submitCredential(token);
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- strips the pairing token from the URL and submits it once when the route carries one
+  // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- strips the pairing token from the URL and submits it once when the route carries one
   useEffect(() => {
     if (!autoPairToken || autoSubmitAttemptedRef.current) {
       return;
@@ -113,7 +113,7 @@ export function PairingRouteSurface({
 
   // A pairing address pasted into this tab changes only the hash, which does not reload the
   // page; take the token from it.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hashchange listener submits the token of a pairing address pasted into this tab
+  // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- hashchange listener submits the token of a pairing address pasted into this tab
   useEffect(() => {
     const onHashChange = () => {
       const token = peekPairingTokenFromUrl();

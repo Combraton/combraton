@@ -120,14 +120,14 @@ export const layer = Api.make(
         (value) => Redacted.value(value).trim().length > 0,
       ),
     );
-    const t3ChatLinkSecret = Option.getOrUndefined(
+    const combratonChatLinkSecret = Option.getOrUndefined(
       Option.filter(
-        yield* Config.option(Config.Redacted("T3CHAT_LINK_SECRET")),
+        yield* Config.option(Config.Redacted("CombratonCHAT_LINK_SECRET")),
         (value) => Redacted.value(value).trim().length > 0,
       ),
     );
-    const t3ChatBaseUrl = yield* Config.String("T3CHAT_URL").pipe(
-      Config.withDefault("https://t3.chat"),
+    const combratonChatBaseUrl = yield* Config.String("CombratonCHAT_URL").pipe(
+      Config.withDefault("https://chat.combraton.invalid"),
     );
 
     const cloudMintPrivateKey = yield* cloudMintKeyPair.privateKey;
@@ -253,8 +253,10 @@ export const layer = Api.make(
         managedEndpointCleanupMode,
         legacyManagedEndpointCleanupMode,
         ...(legacyTunnelGraceMinutes === undefined ? {} : { legacyTunnelGraceMinutes }),
-        ...(t3ChatLinkSecret
-          ? { t3Chat: { baseUrl: t3ChatBaseUrl, linkSecret: t3ChatLinkSecret } }
+        ...(combratonChatLinkSecret
+          ? {
+              combratonChat: { baseUrl: combratonChatBaseUrl, linkSecret: combratonChatLinkSecret },
+            }
           : {}),
       });
     });
@@ -592,7 +594,7 @@ export const layer = Api.make(
           Layer.unwrap(
             Effect.map(RelayObservability, (observability) =>
               Axiom.Telemetry({
-                serviceName: "t3code-relay",
+                serviceName: "combraton-relay",
                 token: observability.workerIngestToken,
                 traces: observability.traces,
               }),

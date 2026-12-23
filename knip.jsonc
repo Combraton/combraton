@@ -4,7 +4,7 @@
   "rules": { "types": "off", "nsTypes": "off" },
   // These executables are supplied by the OS or installed separately from npm.
   "ignoreBinaries": ["eas", "file", "mkfifo", "pkill", "pkg-config", "plutil", "sips"],
-  // Only T3's phone apps used some exports of these files. The code stays until it is removed
+  // Only Combraton's phone apps used some exports of these files. The code stays until it is removed
   // together with what else only the phone used.
   "ignoreIssues": {
     "packages/client-runtime/src/connection/routes.ts": ["exports"],
@@ -84,7 +84,7 @@
     "packages/shared/src/promptLinksCopy.ts": ["exports"],
     "packages/shared/src/remote.ts": ["exports"],
     "packages/shared/src/reviewCommentFormat.ts": ["exports"],
-    "packages/shared/src/t3ProjectFile.ts": ["exports"],
+    "packages/shared/src/combratonProjectFile.ts": ["exports"],
     "packages/shared/src/textDirection.ts": ["exports"],
     "packages/shared/src/themePreview.ts": ["exports"],
     "packages/shared/src/thirdPartyLicenses.ts": ["exports"],
@@ -105,7 +105,7 @@
     },
     "scripts": {
       // Knip loads its preprocessor through a CLI option; native verification and
-      // worktree setup (from t3.json) run directly. release-desktop.yml bundles the
+      // worktree setup (from combraton.json) run directly. release-desktop.yml bundles the
       // Windows verify script with esbuild through a path knip does not trace,
       // electron-builder loads the macOS signer and the macOS and Linux afterPack hooks by path.
       // release-desktop.yml runs the desktop launch check through xvfb-run, which knip
@@ -125,11 +125,11 @@
         "prepare-server-compile-cache.cjs",
         "smoke-desktop-app.ts",
         "verify-windows-desktop-artifact.ts",
-        // Only T3's release workflows ran these two. We removed the workflows and kept T3's files.
+        // Only Combraton's release workflows ran these two. We removed the workflows and kept Combraton's files.
         "resolve-nightly-release.ts",
         "smoke-cli-archive.ts",
       ],
-      // The `t3` npm package's files: copied into the package, never imported.
+      // The `combraton` npm package's files: copied into the package, never imported.
       "ignore": ["npm-launcher/**"],
     },
     "apps/server": {
@@ -149,7 +149,7 @@
       // The generated operations export every selection's class.
       "ignoreIssues": {
         "**/*.graphql.ts": ["exports", "types", "namespaceMembers"],
-        // Only `t3 feedback`, which Combraton removed, read settings from disk.
+        // Only `combraton feedback`, which Combraton removed, read settings from disk.
         "src/serverSettings.ts": ["exports"],
       },
       // Keep the transitive Effect runtime pinned for standalone npm installs.
@@ -158,7 +158,7 @@
       // CLI archive and desktop sidecar stage them from this manifest.
       "ignoreDependencies": [
         "@effect/platform-node-shared",
-        "@t3tools/web",
+        "@combraton-base/web",
         "ffi-rs",
         "koffi",
         "speech-rule-engine",
@@ -197,7 +197,7 @@
         "src/epubPreviewMain.tsx!",
         "scripts/warm-dep-cache.ts",
         "test/fixtures/**/*.mjs",
-        // Only T3's CI ran these two. We removed it and kept T3's files.
+        // Only Combraton's CI ran these two. We removed it and kept Combraton's files.
         "scripts/verify-built-boot.ts",
         "scripts/verify-eager-chunks.ts",
       ],

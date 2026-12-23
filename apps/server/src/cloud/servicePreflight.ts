@@ -1,4 +1,4 @@
-import { isInT3DataFolder, t3DataFolderRefusal } from "@t3tools/shared/t3DataFolder";
+import { isInT3DataFolder, t3DataFolderRefusal } from "@combraton-base/shared/t3DataFolder";
 import * as NodeOS from "node:os";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -52,7 +52,7 @@ export function runServicePreflight(input: {
     return {
       status: "blocked",
       version,
-      reason: `The installed service launcher speaks protocol ${launcherProtocol}, but t3@${version} requires protocol ${SERVICE_LAUNCHER_PROTOCOL}. Combraton has no releases yet, so no newer launcher can be installed.`,
+      reason: `The installed service launcher speaks protocol ${launcherProtocol}, but combraton@${version} requires protocol ${SERVICE_LAUNCHER_PROTOCOL}. Combraton has no releases yet, so no newer launcher can be installed.`,
     };
   }
 
@@ -61,7 +61,7 @@ export function runServicePreflight(input: {
     return {
       status: "blocked",
       version,
-      reason: `Could not read this database to confirm t3@${version} supports it.`,
+      reason: `Could not read this database to confirm combraton@${version} supports it.`,
     };
   }
   if ("message" in recorded) return { status: "blocked", version, reason: recorded.message };

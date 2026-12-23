@@ -2,15 +2,15 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import type * as Cloudflare from "@alchemy.run/cloudflare";
-import type { RelayT3ChatLink } from "@t3tools/contracts/relay";
-import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import type { RelayCombratonChatLink } from "@combraton-base/contracts/relay";
+import * as NodeSqliteClient from "@combraton-base/shared/nodeSqliteClient";
 import {
   RELAY_HEALTH_REQUEST_TYP,
   RELAY_HEALTH_RESPONSE_TYP,
   RELAY_MINT_REQUEST_TYP,
   RELAY_MINT_RESPONSE_TYP,
   verifyRelayJwt,
-} from "@t3tools/shared/relayJwt";
+} from "@combraton-base/shared/relayJwt";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -555,8 +555,8 @@ const makeFakeExternalHttp = (
   const fcmRequests: Array<RecordedExternalRequest> = [];
   const axiomRequests: Array<RecordedExternalRequest> = [];
   const hostHookRequests = new Map<string, Array<RecordedExternalRequest>>();
-  const t3ChatUnlinks: Array<string> = [];
-  const t3ChatLinks = new Map<string, RelayT3ChatLink | null>();
+  const combratonChatUnlinks: Array<string> = [];
+  const combratonChatLinks = new Map<string, RelayCombratonChatLink | null>();
   const hostResponders = new Map<
     string,
     (
@@ -604,13 +604,13 @@ const makeFakeExternalHttp = (
           serverVersion: "0.0.0-story",
           capabilities: { repositoryIdentity: true },
         };
-        if (parsed.pathname === "/api/t3-connect/health") {
+        if (parsed.pathname === "/api/combraton-connect/health") {
           const verified = yield* verifyRelayJwt(HostRelayHealthClaims, {
             token: proofToken,
             publicKey: cloudMintPublicKey,
             typ: RELAY_HEALTH_REQUEST_TYP,
             issuer: Crypto.TEST_RELAY_ISSUER,
-            audience: `t3-env:${host.environmentId}`,
+            audience: `combraton-env:${host.environmentId}`,
           }).pipe(Effect.provide(RelayRuntime.layerWebcrypto), Effect.result);
           if (Result.isFailure(verified)) {
             return jsonResponse({ error: "invalid_relay_jwt" }, 401);
@@ -623,7 +623,7 @@ const makeFakeExternalHttp = (
             checkedAt,
             proof: yield* signer.signJwt(
               {
-                iss: `t3-env:${host.environmentId}`,
+                iss: `combraton-env:${host.environmentId}`,
                 sub: host.environmentId,
                 aud: Crypto.TEST_RELAY_ISSUER,
                 jti: NodeCrypto.randomUUID(),
@@ -640,13 +640,13 @@ const makeFakeExternalHttp = (
           };
           return jsonResponse(body);
         }
-        if (parsed.pathname === "/api/t3-connect/mint-credential") {
+        if (parsed.pathname === "/api/combraton-connect/mint-credential") {
           const verified = yield* verifyRelayJwt(HostRelayMintClaims, {
             token: proofToken,
             publicKey: cloudMintPublicKey,
             typ: RELAY_MINT_REQUEST_TYP,
             issuer: Crypto.TEST_RELAY_ISSUER,
-            audience: `t3-env:${host.environmentId}`,
+            audience: `combraton-env:${host.environmentId}`,
           }).pipe(Effect.provide(RelayRuntime.layerWebcrypto), Effect.result);
           if (Result.isFailure(verified)) {
             return jsonResponse({ error: "invalid_relay_jwt" }, 401);
@@ -659,7 +659,7 @@ const makeFakeExternalHttp = (
             expiresAt,
             proof: yield* signer.signJwt(
               {
-                iss: `t3-env:${host.environmentId}`,
+                iss: `combraton-env:${host.environmentId}`,
                 sub: host.environmentId,
                 aud: Crypto.TEST_RELAY_ISSUER,
                 jti: NodeCrypto.randomUUID(),
@@ -729,17 +729,17 @@ const makeFakeExternalHttp = (
               : reply;
         return HttpClientResponse.fromWeb(request, res);
       }
-      if (parsed.hostname === "t3.chat") {
-        logBoundaryCall(`t3chat ${request.method} ${parsed.pathname}`);
+      if (parsed.hostname === "chat.combraton.invalid") {
+        logBoundaryCall(`combratonchat ${request.method} ${parsed.pathname}`);
         const parsedBody = decodeJsonOrText(bodyText || "{}") as { readonly clerkUserId?: string };
-        if (parsed.pathname === "/api/t3code/link") {
+        if (parsed.pathname === "/api/combraton/link") {
           const link = parsedBody.clerkUserId
-            ? (t3ChatLinks.get(parsedBody.clerkUserId) ?? null)
+            ? (combratonChatLinks.get(parsedBody.clerkUserId) ?? null)
             : null;
           return HttpClientResponse.fromWeb(request, jsonResponse({ link }));
         }
-        if (parsed.pathname === "/api/t3code/unlink") {
-          if (parsedBody.clerkUserId) t3ChatUnlinks.push(parsedBody.clerkUserId);
+        if (parsed.pathname === "/api/combraton/unlink") {
+          if (parsedBody.clerkUserId) combratonChatUnlinks.push(parsedBody.clerkUserId);
           return HttpClientResponse.fromWeb(request, jsonResponse({ ok: true }));
         }
       }
@@ -770,8 +770,8 @@ const makeFakeExternalHttp = (
     fcmRequests,
     axiomRequests,
     hostHookRequests,
-    t3ChatLinks,
-    t3ChatUnlinks,
+    combratonChatLinks,
+    combratonChatUnlinks,
     hostResponders,
     registerHost,
     setApnsResponder: (fn: typeof apnsResponder) => {
@@ -880,7 +880,7 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
       teamId: "TESTTEAM12",
       keyId: "TESTKEY123",
       privateKey: Redacted.make(keys.apnsPrivateKey),
-      bundleId: "com.t3tools.t3code.dev",
+      bundleId: "com.combraton.combraton.dev",
       environment: "sandbox",
     },
     fcmServiceAccount: Redacted.make(keys.fcmServiceAccountJson),
@@ -895,9 +895,9 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
     managedEndpointNamespace: Crypto.TEST_NAMESPACE,
     managedEndpointCleanupMode: "enabled",
     legacyManagedEndpointCleanupMode: "off",
-    t3Chat: {
-      baseUrl: Crypto.TEST_T3CHAT_BASE_URL,
-      linkSecret: Redacted.make(Crypto.TEST_T3CHAT_SECRET),
+    combratonChat: {
+      baseUrl: Crypto.TEST_CombratonCHAT_BASE_URL,
+      linkSecret: Redacted.make(Crypto.TEST_CombratonCHAT_SECRET),
     },
     ...options.config,
   };

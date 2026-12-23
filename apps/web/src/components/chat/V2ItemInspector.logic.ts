@@ -1,7 +1,10 @@
-import type { OrchestrationV2FileChangeDetail, OrchestrationV2TurnItem } from "@t3tools/contracts";
-import { turnItemHasDetail } from "@t3tools/client-runtime/work-log/item-detail";
-import { isHostPath, resolveWorkspaceFilePath } from "@t3tools/shared/path";
-import { collectToolFilePaths } from "@t3tools/shared/toolActivity";
+import type {
+  OrchestrationV2FileChangeDetail,
+  OrchestrationV2TurnItem,
+} from "@combraton-base/contracts";
+import { turnItemHasDetail } from "@combraton-base/client-runtime/work-log/item-detail";
+import { isHostPath, resolveWorkspaceFilePath } from "@combraton-base/shared/path";
+import { collectToolFilePaths } from "@combraton-base/shared/toolActivity";
 
 export function fileReadNotFoundText(
   item: OrchestrationV2TurnItem,

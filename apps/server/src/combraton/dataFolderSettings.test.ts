@@ -1,8 +1,8 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import { refuseT3DataFolder } from "@t3tools/shared/devHome";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import * as NetService from "@t3tools/shared/Net";
+import { refuseT3DataFolder } from "@combraton-base/shared/devHome";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
+import * as NetService from "@combraton-base/shared/Net";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -112,7 +112,7 @@ it.layer(NodeServices.layer)("settings that lead into T3 Code's folder", (it) =>
     Effect.gen(function* () {
       const path = yield* Path.Path;
       const { home, theirs } = yield* makeHome;
-      const env = { T3CODE_TRACE_FILE: path.join(theirs, "traces", "server.ndjson") };
+      const env = { COMBRATON_TRACE_FILE: path.join(theirs, "traces", "server.ndjson") };
       const before = yield* readTree(theirs);
 
       const serving = yield* resolveServerConfig(noFlags, Option.none()).pipe(

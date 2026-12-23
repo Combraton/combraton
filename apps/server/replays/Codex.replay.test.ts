@@ -4,8 +4,8 @@ import * as Tracer from "effect/Tracer";
 import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
 
-import type { ProviderReplayTranscript } from "@t3tools/contracts";
-import { materializeReplayTranscriptWorkspace } from "@t3tools/provider-testing/replayTranscript";
+import type { ProviderReplayTranscript } from "@combraton-base/contracts";
+import { materializeReplayTranscriptWorkspace } from "@combraton-base/provider-testing/replayTranscript";
 import { CodexOrchestratorReplayHarness } from "../src/orchestration-v2/Adapters/CodexAdapter.testkit.ts";
 import {
   findReplayFixture,

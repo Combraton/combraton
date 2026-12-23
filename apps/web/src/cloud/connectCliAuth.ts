@@ -3,13 +3,13 @@ import {
   connectLoopbackRedirectUri,
   CONNECT_OAUTH_SCOPES,
   type ConnectAuthorizeRequest,
-} from "@t3tools/shared/connectAuth";
-import { clerkFrontendApiUrlFromPublishableKey } from "@t3tools/shared/relayAuth";
+} from "@combraton-base/shared/connectAuth";
+import { clerkFrontendApiUrlFromPublishableKey } from "@combraton-base/shared/relayAuth";
 
 import { isHostedStaticApp } from "../hostedPairing";
 import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./publicConfig";
 
-/** None: T3 Connect is off, so a client id the build was given is not read. */
+/** None: Connect is off, so a client id the build was given is not read. */
 function resolveConnectCliOAuthClientId(): string | null {
   return null;
 }

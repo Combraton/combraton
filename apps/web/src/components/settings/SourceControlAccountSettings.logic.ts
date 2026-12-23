@@ -2,12 +2,12 @@ import type {
   RepositoryIdentity,
   SourceControlProviderAuth,
   SourceControlProviderKind,
-} from "@t3tools/contracts";
+} from "@combraton-base/contracts";
 import {
   type HostCredentialSettings,
   hostAccountsFor,
   sourceControlClients,
-} from "@t3tools/client-runtime/source-control-clients";
+} from "@combraton-base/client-runtime/source-control-clients";
 
 export type DiscoveredAccount = NonNullable<SourceControlProviderAuth["accounts"]>[number];
 
