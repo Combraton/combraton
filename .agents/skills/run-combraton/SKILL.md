@@ -15,10 +15,16 @@ run="$(mktemp -d "${TMPDIR:-/tmp}/combraton.XXXXXX")"
 mkdir -p "$run/home" "$run/data/userdata" "$run/project"
 git -C "$run/project" init -q
 git -C "$run/project" -c user.name=test -c user.email=test@example.invalid commit -q --allow-empty -m start
+cat > "$run/clean" <<EOF
+#!/bin/sh
+exec env -i HOME="$run/home" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" "\$@"
+EOF
+chmod +x "$run/clean"
 echo "$run"
 ```
 
-If your tool starts a new shell for each command, note the folder. A new shell does not remember `$run`.
+`"$run/clean" <command>` runs a command with the made up home and none of your other settings. If your tool
+starts a new shell for each command, note the folder. A new shell does not remember `$run`.
 
 ## Add the free test agent
 
@@ -50,7 +56,7 @@ Its models are recordings: `showcase`, `todo-list` and `approval`.
 ```sh
 pnpm install
 pnpm exec vp run --filter t3 build
-env -i HOME="$run/home" PATH="$PATH" node apps/server/dist/bin.mjs serve \
+"$run/clean" node apps/server/dist/bin.mjs serve \
   --base-dir "$run/data" --port 4791 > "$run/server.log" 2>&1 &
 echo $! > "$run/server.pid"
 ```
@@ -63,15 +69,15 @@ Open the `Pairing URL` from `$run/server.log` in a browser or your browser tool.
 another one:
 
 ```sh
-env -i HOME="$run/home" PATH="$PATH" node apps/server/dist/bin.mjs pair --base-dir "$run/data"
+"$run/clean" node apps/server/dist/bin.mjs pair --base-dir "$run/data"
 ```
 
 Add the test project and run one turn, then look at it in the browser:
 
 ```sh
-env -i HOME="$run/home" PATH="$PATH" node apps/server/dist/bin.mjs \
+"$run/clean" node apps/server/dist/bin.mjs \
   project add "$run/project" --base-dir "$run/data"
-env -i HOME="$run/home" PATH="$PATH" node apps/server/dist/bin.mjs \
+"$run/clean" node apps/server/dist/bin.mjs \
   thread start "$run/project" "Show me a short tour" --provider devReplay --model showcase \
   --base-dir "$run/data" --wait
 ```
@@ -82,7 +88,7 @@ palette when your change can reach them.
 Before you take a picture for a pull request, hide the computer's name, which the chat list shows:
 
 ```sh
-env -i HOME="$run/home" PATH="$PATH" node apps/server/dist/bin.mjs \
+"$run/clean" node apps/server/dist/bin.mjs \
   environment name "Demo computer" --base-dir "$run/data"
 ```
 
@@ -95,13 +101,14 @@ kill "$(cat "$run/server.pid")"
 ## The development server, for work on the web app
 
 ```sh
-env -i HOME="$run/home" PATH="$PATH" pnpm dev --home-dir "$run/dev" > "$run/dev.log" 2>&1 &
+"$run/clean" env PATH="$PWD/node_modules/.bin:$PATH" \
+  node scripts/dev-runner.ts dev --home-dir "$run/dev" > "$run/dev.log" 2>&1 &
 echo $! > "$run/dev.pid"
 ```
 
-Open the `pairingUrl` from `$run/dev.log`. It already has the test agent, and it shows T3's name instead of
-ours. Always give `--home-dir`: without it, a git worktree copies the chats of `~/.combraton` into its own
-folder on the first start. Never set `VITE_HTTP_URL` or `VITE_WS_URL`. Stop it with
-`kill "$(cat "$run/dev.pid")"`.
+Open the `pairingUrl` from `$run/dev.log`, which can take a minute to appear. This server already has the
+test agent, and it shows T3's name instead of ours. Always give `--home-dir`: without it, a git worktree
+copies the chats of `~/.combraton` into its own folder on the first start. Never set `VITE_HTTP_URL` or
+`VITE_WS_URL`. Stop it with `kill "$(cat "$run/dev.pid")"`.
 
 To put unusual data on screen, read [the database notes](references/sqlite-fixtures.md).
