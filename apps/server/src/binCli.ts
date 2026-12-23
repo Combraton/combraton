@@ -167,7 +167,7 @@ function makeSubcommandEntries(
       name: "serve",
       shortDescription: "Run T3 Code in this terminal, with no browser.",
       description:
-        "Run T3 Code in this terminal without opening a browser, and print pairing details. The background service runs this too, without printing them: pair with `t3 pair`.",
+        "Run T3 Code in this terminal without opening a browser, and print pairing details.",
       load: () => import("./cli/serverCommand.ts").then((m) => m.serveCommand),
     },
     {

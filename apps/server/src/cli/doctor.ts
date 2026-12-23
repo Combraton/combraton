@@ -46,10 +46,7 @@ const lockServerHome = Effect.fn("runDoctor.lockServerHome")(function* (paths: {
         return yield* new DatabaseMaintenance.DatabaseInUseError({
           path: paths.dbPath,
           cause,
-          ...(Option.isSome(owner) && {
-            pid: owner.value.pid,
-            serviceManaged: owner.value.serviceManaged === true,
-          }),
+          ...(Option.isSome(owner) && { pid: owner.value.pid }),
         });
       }),
     }),
