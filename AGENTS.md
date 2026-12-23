@@ -1,42 +1,74 @@
 # Combraton
 
-Combraton is an app for running coding agents where you can see the work: a normal agent chat, and the same work as a simple drawing. It is built on T3 Code (MIT). It is early: today this repository is T3 Code v0.1.17 plus our first changes, and the drawing does not exist yet.
+Combraton is an app for running coding agents: a normal agent chat, and the same work as an easy drawing.
+It is built on T3 Code v0.1.17 (MIT licence), which is copied into this repository.
+Today it is T3 Code under our name, with its own data folder and no contact with the T3 team.
+The drawing does not exist yet. [design.md](combraton/docs/design.md) says what it will be.
+The drawing is for a person to see and understand the work. That decides every choice about it.
 
-## Where things live
+## Where things are
 
-- Everything of ours lives in `combraton/`. The rest is T3 Code.
-- A T3 file that we change or remove needs a row in `combraton/docs/SEAMS.md`, in the same commit.
-- Why we decided things: `combraton/docs/decisions.md`. Old plans that no longer apply: `combraton/docs/archive/`.
-- The `upstream` branch is T3 Code as released, without `.repos`. Do not commit to it by hand. Use `combraton/scripts/import-upstream.sh <tag>`.
+| Path                         | What it holds                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| `combraton/brand/`           | Our name, mark and credit line, and the build step that puts them on                 |
+| `combraton/scripts/`         | Our checks, and the script that brings in a T3 release                               |
+| `combraton/docs/`            | Design, glossary, decisions and `SEAMS.md`. `archive/` holds old plans that are void |
+| `apps/server/src/combraton/` | Our code inside T3's server                                                          |
+| `apps/web/src/combraton/`    | Our code inside T3's web app                                                         |
+| `apps/`, `packages/`         | T3 Code. We build and ship only `apps/server` and `apps/web`                         |
+| `docs/`, `skills/`           | T3 Code's own pages and skill                                                        |
+| `.agents/skills/`            | How to run the app, and how to take a newer T3 release                               |
 
-## Install and build
+Planned folders, not there yet: `combraton/drawing/` (what a drawing and its steps are, and the checker),
+`combraton/runner/` (runs the steps), `combraton/memory/`, `combraton/server/` and `combraton/web/` (the screen).
+A new kind of step will start in `combraton/drawing/`. [design.md](combraton/docs/design.md#where-a-new-kind-of-step-goes) says more.
 
-Needs Node 26.14.0 and pnpm 12.26.0.
+## Three ways to hurt yourself
+
+1. **Stopping processes by name or pattern.** Never `pkill`, `killall`, `pgrep | kill`, or `kill` of a number
+   you found by searching for a name or path. Other servers and agents run on the same machine. Stop only a
+   process whose number you saved when you started it.
+2. **Starting a server on real data.** `~/.combraton` holds a person's real Combraton data, and `~/.t3` holds
+   an installed T3 Code's. Give every test server a new folder with `--base-dir`, `--home-dir` or
+   `COMBRATON_HOME`. Never use `~/.t3` for anything.
+3. **Setting `VITE_HTTP_URL` or `VITE_WS_URL` for development.** The dev server has one address and passes
+   requests on to the server. These variables build your own address into the web app and break other browsers.
+
+## Commands
+
+Needs Node 26.14.0 and pnpm 12.26.0. Run these from the repository root.
 
 ```sh
 pnpm install
-pnpm exec vp run --filter t3 build   # the server, with the web app inside it
-T3CODE_TELEMETRY_ENABLED=false COMBRATON_HOME=<new folder> node apps/server/dist/bin.mjs serve --port <free port>
+pnpm dev --home-dir <new folder>          # development server, open the pairingUrl it prints
+pnpm exec vp run --filter t3 build        # build what we ship: the server with the web app in it
+node apps/server/dist/bin.mjs serve --base-dir <new folder> --port <free port>    # start the built app
+pnpm combraton:check                      # our checks, a few seconds
+pnpm run check:changed origin/upstream    # format, types, lint, unused code and tests for what we changed
+pnpm exec vp test run combraton/brand/name.test.ts          # one test file
+pnpm exec vp run --filter './combraton/*' test              # the tests of our packages
+pnpm exec vp test run apps/server/src/combraton             # the tests of our server code
 ```
 
-Do not use the root script `build` (`pnpm build`): it also builds T3's websites and other apps, which is more than we ship.
+Do not use `pnpm build`: it also builds T3's websites and other apps, which we do not ship.
 
-Combraton keeps its data in `~/.combraton` and serves on port 4773. `COMBRATON_HOME` or `--base-dir` moves the data. It never reads `T3CODE_HOME` and it refuses any folder inside `~/.t3`, so it can run beside an installed T3 Code. Other settings keep T3's names, such as `T3CODE_PORT`.
+T3's files still call the product `T3 Code` and the command `t3`. A build step (`combraton/brand/name.ts`)
+replaces both, so only a built app says Combraton. The development server still shows T3's name.
 
-## Check your work
+## Rules that no check can test
 
-```sh
-pnpm combraton:check                    # seams, direction of imports, READMEs, doc comments, file length
-pnpm run check:changed origin/upstream  # format, types, lint, unused code and tests of what we changed
-```
+- Words on screen are plain English. Use the same word on screen, in code and in documents:
+  [glossary.md](combraton/docs/glossary.md).
+- Green only means a command passed. An agent's approval is not proof.
+- When a change makes the drawing harder to read, the change is wrong.
+- One idea has one place. Look for an existing helper first, in T3's code too.
+- When you replace something, remove the old thing in the same commit.
+- Names are whole words.
+- Before you change a package, read its `README.md`. Keep it true.
+- Before you change a T3 file, read [upstream-AGENTS.md](combraton/docs/upstream-AGENTS.md), T3's own rules.
+  Add the file's row to [SEAMS.md](combraton/docs/SEAMS.md) in the same commit.
 
-The first one also runs before every commit. GitHub runs both (`.github/workflows/combraton.yml`). A function of ours has at most 50 lines, and the linter says so. What each check asks for is in `combraton/scripts/README.md`.
+Where T3's rules differ from this file, this file wins. In T3's rules read `.combraton` for `.t3`, skip what
+needs `.repos` (we do not carry it), and use `run-combraton` for the test skills they name.
 
-Two more need a build first: `node combraton/scripts/check-name.ts` fails where the app still says T3 Code, and `node combraton/scripts/check-data-folder.ts` fails if anything it tries reaches `.t3`.
-
-## Traps
-
-- Never stop processes by name or pattern (`pkill`, `killall`, `pgrep | kill`). Other servers and agents run on the same machine. Stop only a process whose number you saved when you started it.
-- Never touch `~/.t3`, which holds the real data of an installed T3 Code. For tests set `COMBRATON_HOME` to a new folder, so `~/.combraton` stays clean too. `vp run dev` uses the worktree's own `.combraton`, or `~/.combraton/dev` outside a worktree.
-- The server still sends anonymous usage data to T3. Until we remove that, always start it with `T3CODE_TELEMETRY_ENABLED=false`.
-- Read `combraton/docs/upstream-AGENTS.md` before changing T3's files. Its paths start at the repository root. It mentions `.repos`: we do not carry that folder, so those lines do not apply.
+The `upstream` branch is T3 Code as released. Never commit to it by hand.

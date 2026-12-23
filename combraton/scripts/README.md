@@ -38,6 +38,7 @@ The checks compare with the `upstream` branch. In a fresh clone run `git fetch o
 - `check-hosts.ts`: fails when a built file holds an address of the T3 team. An address that stays is on its short list with the reason. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
 - `built-files.ts`: reads the built app for `check-name.ts` and `check-hosts.ts`.
 - `check-data-folder.ts`: in a made up home folder, points these at `.t3`: the data folder, the service launcher, the trace file, the ssh helper, the database script, the worktrees folder and a Codex agent's home. It fails unless each is refused and `.t3` stays byte for byte the same. Other ways a path can reach `.t3` have unit tests only. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
+- `data-folder-attempts.ts`: the list of commands `check-data-folder.ts` tries.
 - `source.ts`: the TypeScript parser the checks read code with.
 - `testkit.ts`: temporary git repositories for the tests.
 - `repository.ts`: what the checks share: our folders, git, and how problems are printed.

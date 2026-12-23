@@ -35,3 +35,7 @@ T3 Code sends usage reports, looks for its updates, takes feedback and offers ac
 The list of models is still a file on GitHub, now in our repository. While the app is not on the `main` branch there, the file is not found and the copy inside the build is used.
 
 We have no releases, so Combraton installs nothing on another computer.
+
+## 23 December 2026: our own rules, two skills, and notes on T3's pages
+
+`AGENTS.md`, the root documents and the skills in `.agents/skills/` describe Combraton. We keep two skills, to run the app and to take a T3 release. T3's five skills are removed: they served the T3 team, the phone apps or a data folder that is not ours. T3's pages in `docs/` stay, so that updates stay easy. A note at the top of their index and of the pages that would mislead says what differs.
