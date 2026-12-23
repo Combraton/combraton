@@ -1,5 +1,7 @@
 # Release Runbook
 
+> Combraton has no releases. This page is how the T3 team releases T3 Code. Do not follow it here.
+
 Unified release workflow: `.github/workflows/release.yml`. Beta is a product label, not a release channel—channels remain `stable` and `nightly` (plus `preview` for maintainer test builds).
 
 ## Channels and triggers

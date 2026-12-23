@@ -1,5 +1,9 @@
 # Development
 
+> This is T3 Code's page. In Combraton: clone `https://github.com/Combraton/combraton.git`, start with
+> `pnpm dev --home-dir <new folder>`, and read `.combraton` where this page says `.t3`. Never use `~/.t3`.
+> [AGENTS.md](../../AGENTS.md) has the commands.
+
 ## First checkout
 
 Install [Vite+](https://viteplus.dev/guide/) (`vp` provides the pinned Node version from `package.json`):

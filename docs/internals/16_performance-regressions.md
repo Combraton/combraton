@@ -1,5 +1,7 @@
 # Performance regression checks
 
+> Combraton does not run T3's GitHub workflows, so the checks marked CI below do not run on their own here.
+
 One benchmark per surface, a CI gate on wire size, and a startup profiler:
 
 | Checks                 | Run                               | Source                                                                                     |
@@ -35,7 +37,7 @@ and client-side subscription, prefetch, Ack, and refetch efficiency is enforced 
 `vp run report:wire run --out <path>` and `vp run report:wire compare <before> <after>` locally
 whenever changing wire schemas, RPC streaming, compression, config/settings/shell sync, or client
 query/subscription wiring; CI publishes all three measurements in the single PR comment managed by
-[`thread-transfer-report.yml`](../../.github/workflows/thread-transfer-report.yml).
+`thread-transfer-report.yml`.
 
 Core wire invariants:
 

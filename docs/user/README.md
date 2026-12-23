@@ -5,6 +5,9 @@ slug: index
 
 # T3 Code User Guide
 
+> These are T3 Code's pages. In Combraton the command is `combraton` and the data is in `~/.combraton`.
+> See [what Combraton has](../../README.md).
+
 Welcome to T3 Code. This guide explains how T3 Code works, what you need before starting, what to expect, and where to find documentation for every feature.
 
 ## How T3 Code works

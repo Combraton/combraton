@@ -1,5 +1,10 @@
 # T3 Code docs
 
+> These are T3 Code's pages, kept as T3 wrote them in most places. For Combraton start at
+> [AGENTS.md](../AGENTS.md). Read `combraton` where a page says `t3`, and `~/.combraton` where it says
+> `~/.t3`. Never change anything in `~/.t3`: it belongs to an installed T3 Code. Combraton has no releases,
+> no T3 Connect, and does not run T3's GitHub workflows.
+
 ## Using T3 Code
 
 New to T3 Code? Start with the **[User Guide & Index](./user/README.md)** for how T3 Code works, prerequisites, expectations, and the complete directory of feature guides.
@@ -38,7 +43,7 @@ Start with the [development runbook](./operations/00_development.md),
 
 Internal docs preserve architectural decisions, trust boundaries, conventions, and cross-cutting
 traps that the source alone does not explain. Most code changes do not need an internal
-documentation update. Follow the [documentation rules](../AGENTS.md#documentation) before adding
+documentation update. Follow the [documentation rules](../combraton/docs/upstream-AGENTS.md#documentation) before adding
 anything.
 
 ### Internals (in reading order)

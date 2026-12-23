@@ -1,5 +1,7 @@
 # Product analytics
 
+> Combraton sends no usage reports and takes no feedback. This page describes T3 Code.
+
 The server owns analytics delivery, opt-out, and identity for every connected client. Clients never
 load an analytics browser SDK, and visiting hosted web without an authenticated connection does not
 count as product use.
@@ -34,7 +36,7 @@ count as product use.
   model list report their catalog slug, with aliases and routed IDs mapped to it. Any other model
   ID can name a user, a deployment, or a local file, so it reports only `custom:<driver>`.
 - The sole exception is opt-in `agent.feedback`, which
-  [`FeedbackService`](../../apps/server/src/feedback/FeedbackService.ts) scrubs of paths, private
+  `FeedbackService` scrubs of paths, private
   values, and secret-shaped strings, and only attaches bounded conversation traces when the user
   explicitly previews and sends them. Each report is sent under its own id without `installId` or
   host properties, in a request of its own, so it links to no install or other report; reports sent
