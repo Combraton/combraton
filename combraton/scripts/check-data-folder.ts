@@ -92,8 +92,9 @@ async function askForAgent(places: Places, env: NodeJS.ProcessEnv) {
   return { output: answer.output, kept };
 }
 
-// What the stand-ins note when the server asks for their versions.
-const ASKED = ["codex --version", "claude --version"];
+// What the stand-ins note when the server asks who they are.
+// Muse's library starts `muse serve` itself, so that line is seen only past the spawner.
+const ASKED = ["codex --version", "claude --version", "muse serve"];
 
 /**
  * Starts the server with the agents' home variables in T3 Code's folder, and stand-in agents first
@@ -105,7 +106,7 @@ async function serveBesideStandIns({ theirs, ours }: Places, home: string, env: 
   await NodeFSP.mkdir(bin);
   await NodeFSP.writeFile(ran, "");
   const writes = ["CODEX_HOME", "CLAUDE_CONFIG_DIR"];
-  for (const name of ["codex", "claude"]) {
+  for (const name of ["codex", "claude", "muse"]) {
     const script = [
       "#!/bin/sh",
       ...writes.map(
@@ -121,7 +122,8 @@ async function serveBesideStandIns({ theirs, ours }: Places, home: string, env: 
   // its own is, so the server does start Claude here.
   const own = { driver: "claudeAgent", config: { homePath: NodePath.join(home, "claude-own") } };
   const file = NodePath.join(ours, "userdata", "settings.json");
-  await NodeFSP.writeFile(file, `${JSON.stringify({ providerInstances: { own } })}\n`);
+  const muse = { driver: "muse", enabled: true };
+  await NodeFSP.writeFile(file, `${JSON.stringify({ providerInstances: { own, muse } })}\n`);
   const settings = {
     ...env,
     PATH: [bin, env.PATH].join(NodePath.delimiter),
