@@ -1,7 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { T3DataFolderRefusedError } from "@t3tools/shared/devHome";
 import * as NetService from "@t3tools/shared/Net";
 import * as Cause from "effect/Cause";
 import * as Console from "effect/Console";
@@ -9,12 +8,12 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as References from "effect/References";
 import * as Runtime from "effect/Runtime";
-import * as Schema from "effect/Schema";
 import { Argument, Command } from "effect/cli";
 import * as CliError from "effect/cli/CliError";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 
 import packageJson from "../package.json" with { type: "json" };
+import { refusalSentence } from "./combraton/refusalSentence.ts";
 import type { acpMcpBridgeCommand, acpMcpCallCommand } from "./cli/acpMcpBridge.ts";
 import type { authCommand } from "./cli/auth.ts";
 import type { browserCommand } from "./cli/browser.ts";
@@ -44,8 +43,6 @@ const layerCliRuntime = Layer.mergeAll(
   NetService.layer,
   FetchHttpClient.layer,
 );
-
-const isRefusedFolder = Schema.is(T3DataFolderRefusedError);
 
 const connectPublicConfigMissingMessage =
   "T3 Connect commands are unavailable: this build is missing T3 Connect public configuration.";
@@ -349,7 +346,8 @@ export function runCli() {
       const error = Cause.squash(cause);
       if (Cause.hasInterruptsOnly(cause) || !Runtime.getErrorReported(error)) return Effect.void;
       // A refused folder is an answer, not a fault: the sentence alone, without a stack trace.
-      if (isRefusedFolder(error)) return Console.error(error.message);
+      const sentence = refusalSentence(cause);
+      if (sentence !== undefined) return Console.error(sentence);
       return Effect.logError(cause).pipe(Effect.provideService(References.LogToStderr, true));
     }),
     NodeRuntime.runMain({ disableErrorReporting: true }),
