@@ -7,6 +7,7 @@ import React, { startTransition, useEffect, useEffectEvent, useRef, useState } f
 
 import { connectPairing } from "../../connection/onboarding";
 import {
+  fetchSessionState,
   peekPairingTokenFromUrl,
   stripPairingTokenFromUrl,
   submitServerAuthCredential,
@@ -54,7 +55,11 @@ export function PairingRouteSurface({
 
     const submitError = await submitServerAuthCredential(nextCredential).then(
       () => null,
-      (error) => errorMessageFromUnknown(error, messages),
+      async (error) => {
+        // A pairing address pasted again holds a used token. A signed-in browser needs none.
+        const session = await fetchSessionState().catch(() => null);
+        return session?.authenticated ? null : errorMessageFromUnknown(error, messages);
+      },
     );
 
     setIsSubmitting(false);
