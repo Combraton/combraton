@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "make-icons": "node make-icons.ts",
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "devDependencies": {
