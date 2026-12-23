@@ -14,10 +14,12 @@ import * as NetService from "@t3tools/shared/Net";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import { Command } from "effect/cli";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import { describe, expect } from "vite-plus/test";
 
 import { runCliWith } from "../binCli.ts";
+import { appCommand } from "./app.ts";
 
 // Node reads this variable itself, so the test must set the real process environment.
 const setProcessEnv = (name: string, value: string) => {
@@ -29,18 +31,23 @@ const setProcessEnv = (name: string, value: string) => {
   };
 };
 
-const runCli = (args: ReadonlyArray<string>, env: Record<string, string> = {}) =>
-  runCliWith(args, { version: "0.0.0" }).pipe(
-    Effect.provide(
-      Layer.mergeAll(
-        NodeServices.layer,
-        NodeCrypto.layer,
-        NetService.layer,
-        FetchHttpClient.layer,
-        ConfigProvider.layer(ConfigProvider.fromEnv({ env })),
-      ),
-    ),
+const cliLayer = (env: Record<string, string>) =>
+  Layer.mergeAll(
+    NodeServices.layer,
+    NodeCrypto.layer,
+    NetService.layer,
+    FetchHttpClient.layer,
+    ConfigProvider.layer(ConfigProvider.fromEnv({ env })),
   );
+
+const runCli = (args: ReadonlyArray<string>) =>
+  runCliWith(args, { version: "0.0.0" }).pipe(Effect.provide(cliLayer({})));
+
+// Combraton does not offer `app`, so its tests give it a command tree of its own.
+const runApp = (args: ReadonlyArray<string>, env: Record<string, string> = {}) =>
+  Command.runWith(Command.make("t3").pipe(Command.withSubcommands([appCommand])), {
+    version: "0.0.0",
+  })(args).pipe(Effect.provide(cliLayer(env)));
 
 const pathExists = (path: string) =>
   Effect.promise(() =>
@@ -192,7 +199,7 @@ describe("t3 app", () => {
                 yield* Effect.promise(() => NodeFSP.rename(directory, moved));
                 yield* Effect.promise(() => NodeFSP.symlink(moved, directory));
               }
-              const result = yield* runCli(["app"]).pipe(
+              const result = yield* runApp(["app"]).pipe(
                 Effect.provideService(HostProcess.HomeDirectory, root),
                 Effect.provideService(HostProcess.UserId, expectedUserId),
                 Effect.result,
@@ -217,8 +224,8 @@ describe("t3 app", () => {
         const workingDirectory = yield* HostProcess.WorkingDirectory;
         const desktop = yield* fakeDesktop({ baseDir });
 
-        yield* runCli(["app"], { COMBRATON_HOME: baseDir });
-        yield* runCli(["app", explicitPath, "--base-dir", baseDir]);
+        yield* runApp(["app"], { COMBRATON_HOME: baseDir });
+        yield* runApp(["app", explicitPath, "--base-dir", baseDir]);
 
         expect(desktop.received.map((request) => request.workspaceRoot)).toEqual([
           workingDirectory,

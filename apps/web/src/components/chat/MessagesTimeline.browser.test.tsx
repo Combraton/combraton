@@ -963,6 +963,30 @@ describe("MessagesTimeline work rows", () => {
     expect(consoleError).not.toHaveBeenCalled();
   });
 
+  it("shows no card for a feedback report that still waits to be sent", async () => {
+    setup();
+    await using screen = await renderTimeline(
+      deriveTimelineEntriesFromVisibleTurnItems({
+        visibleTurnItems: [
+          v2Item("feedback_request", {
+            feedbackStatus: "pending",
+            updatedAt: DateTime.makeUnsafe(CREATED_AT),
+            preview: {
+              kind: "bug",
+              subject: "Sample subject",
+              expected: "",
+              actual: "",
+              workaround: "",
+              trace: null,
+            },
+          }),
+        ],
+        optimisticMessages: [],
+      }),
+    );
+    expect(screen.container.textContent).not.toMatch(/Feedback for the T3 team|Send/);
+  });
+
   it("shows empty answers to a question in the row and its details", async () => {
     setup();
     await using screen = await renderTimeline(

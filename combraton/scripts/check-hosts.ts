@@ -3,12 +3,12 @@
 // `pnpm exec vp run --filter t3 build`.
 import { BUILT_APP, type BuiltFile, readBuiltFiles } from "./built-files.ts";
 
-// Their hosts with any subdomain and path, their GitHub pages and store listings, then their
-// Clerk key, which holds `clerk.t3.codes` in base64.
+// Their hosts with any subdomain and path, their GitHub account and repositories on any host,
+// their GitHub app and store listings, then their Clerk key, which holds `clerk.t3.codes` in base64.
 const T3_ADDRESS = new RegExp(
   [
     /(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[\w-]+\.)*(?:t3\.codes|t3\.chat|t3code\.com|t3tools\.com|pinglabs\.[\w-]+(?:\.[\w-]+)*)(?![\w-])(?:\/[\w./?=&%#-]*[\w/=&%#-])?/,
-    /(?:github(?:usercontent)?\.com\/)?pingdotgg\/[\w-]+(?:\.[\w-]+)*(?:\/[\w./?=&%#-]*[\w/=&%#-])?/,
+    /(?:(?:[\w-]+\.)+[a-z]+\/(?:[\w.-]+\/)*pingdotgg(?![\w-])|pingdotgg(?=\/[\w-]))(?:\/[\w./?=&%#-]*[\w/=&%#-])?/,
     /github\.com\/apps\/t3-code(?:[\w./-]*[\w/-])?/,
     /(?:apps\.apple\.com|play\.google\.com)\/[\w./?=-]*(?:t3-code|t3tools)(?:[\w./?=-]*[\w/=-])?/,
     /(?:pk_(?:live|test)_)?Y2xlcmsudDMuY29kZXM[\w=]*/,

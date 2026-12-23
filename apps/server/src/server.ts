@@ -404,7 +404,7 @@ const layerRelayClient = Layer.unwrap(
       }),
     ).pipe(Layer.provide(layerCloudflared));
   }),
-).pipe(Layer.provide(ManagedPolicy.layer));
+).pipe(Layer.provide(layerNoT3Connect), Layer.provide(ManagedPolicy.layer));
 
 // NodeServices and NodeHttpServer each output Node's own spawner and file system, so each is
 // followed by these.

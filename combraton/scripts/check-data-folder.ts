@@ -1,22 +1,18 @@
-// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch, effecttsgo/global-timers -- A plain script that drives the built server from outside, with no Effect runtime.
+// oxlint-disable effecttsgo/node-builtin-import -- A plain script that drives the built server from outside, with no Effect runtime.
 // Starts the built server in a made up home folder that already holds T3 Code's data, uses it,
 // points the ways in `data-folder-attempts.ts`, the worktrees folder and an agent's home at that
 // data, and fails unless each is refused and the data stays byte for byte the same. Run it after
 // `pnpm exec vp run --filter t3 build`.
 import * as NodeAssert from "node:assert/strict";
 import * as NodeChildProcess from "node:child_process";
-import * as NodeEvents from "node:events";
 import * as NodeFSP from "node:fs/promises";
-import * as NodeNet from "node:net";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeSqlite from "node:sqlite";
 import * as NodeUtil from "node:util";
 
+import { run, whileServing } from "./built-server.ts";
 import { attemptsOn, REFUSED, type Places } from "./data-folder-attempts.ts";
-
-// The built program, run as a person would run it. Nothing of the app is imported.
-const server = NodePath.join(import.meta.dirname, "../../apps/server/dist/bin.mjs");
 
 /** Every file and folder under `folder` with its contents, to compare before and after. */
 async function readTree(folder: string): Promise<Record<string, string>> {
@@ -27,61 +23,6 @@ async function readTree(folder: string): Promise<Record<string, string>> {
     return [NodePath.relative(folder, path), contents] as const;
   });
   return Object.fromEntries((await Promise.all(read)).sort(([a], [b]) => a.localeCompare(b)));
-}
-
-/** A port nothing else listens on. */
-async function findFreePort(): Promise<number> {
-  const probe = NodeNet.createServer().listen(0, "127.0.0.1");
-  await NodeEvents.EventEmitter.once(probe, "listening");
-  const address = probe.address();
-  probe.close();
-  NodeAssert.ok(typeof address === "object" && address !== null);
-  return address.port;
-}
-
-/** Runs the built command, or a script, to its end: its exit code and everything it printed. */
-async function run(args: ReadonlyArray<string>, env: NodeJS.ProcessEnv, script = server) {
-  const child = NodeChildProcess.spawn(process.execPath, [script, ...args], {
-    env,
-    // Nothing here takes long. This only keeps a mistake from hanging the check.
-    timeout: 30_000,
-  });
-  let output = "";
-  child.stdout.on("data", (chunk) => (output += String(chunk)));
-  child.stderr.on("data", (chunk) => (output += String(chunk)));
-  const [code] = await NodeEvents.EventEmitter.once(child, "close");
-  return { code: Number(code), output };
-}
-
-/** Waits until the server answers its page, which takes a moment after the start. */
-async function waitForPage(url: string): Promise<void> {
-  for (let attempt = 0; attempt < 300; attempt++) {
-    const status = await fetch(url).then(
-      (response) => response.status,
-      () => 0,
-    );
-    if (status === 200) return;
-    await new Promise((resolve) => setTimeout(resolve, 200));
-  }
-  NodeAssert.fail(`The server did not answer at ${url}.`);
-}
-
-/** Serves while `use` runs, then stops the server. */
-async function whileServing(env: NodeJS.ProcessEnv, use: () => Promise<void>): Promise<void> {
-  const port = await findFreePort();
-  const args = ["serve", "--host", "127.0.0.1", "--port", String(port)];
-  const running = NodeChildProcess.spawn(process.execPath, [server, ...args], {
-    env,
-    stdio: "ignore",
-  });
-  const exited = NodeEvents.EventEmitter.once(running, "exit");
-  try {
-    await waitForPage(`http://127.0.0.1:${port}/`);
-    await use();
-  } finally {
-    running.kill("SIGTERM");
-    await exited;
-  }
 }
 
 /** Uses the app once, then gives T3 Code a real database and makes a hard link to it. */

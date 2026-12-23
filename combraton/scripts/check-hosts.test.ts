@@ -60,6 +60,16 @@ describe("findHostProblems", () => {
     );
   });
 
+  it("finds their page without a repository, and the speech libraries on another host", () => {
+    assert.deepStrictEqual(findHostProblems(file('"https://github.com/pingdotgg"')), [
+      "server.mjs: github.com/pingdotgg",
+    ]);
+    assert.deepStrictEqual(
+      findHostProblems(file('"https://api.github.com/repos/pingdotgg/audio.cpp"')),
+      ["server.mjs: api.github.com/repos/pingdotgg/audio.cpp"],
+    );
+  });
+
   it("leaves our own and other makers' addresses alone", () => {
     const text =
       "https://github.com/Combraton/combraton com.t3tools.t3code t3code.command about.codes";

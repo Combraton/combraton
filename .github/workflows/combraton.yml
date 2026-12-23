@@ -111,7 +111,8 @@ jobs:
           save-pnpm-store: "false"
       - run: vp run --filter t3 build
       # The built app says T3 Code only in the credit line, holds no address of the T3 team,
-      # and leaves T3 Code's data alone.
+      # leaves T3 Code's data alone and refuses T3 Connect.
       - run: node combraton/scripts/check-name.ts
       - run: node combraton/scripts/check-hosts.ts
       - run: node combraton/scripts/check-data-folder.ts
+      - run: node combraton/scripts/check-no-connect.ts

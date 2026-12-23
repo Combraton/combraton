@@ -14,6 +14,7 @@ node combraton/scripts/check-seams.ts            # one check
 node combraton/scripts/check-name.ts             # after a build: the app says Combraton
 node combraton/scripts/check-hosts.ts            # after a build: no address of the T3 team
 node combraton/scripts/check-data-folder.ts      # after a build: T3 Code's data is left alone
+node combraton/scripts/check-no-connect.ts       # after a build: the server refuses T3 Connect
 combraton/scripts/import-upstream.sh v0.1.17     # put a T3 release on the upstream branch
 ```
 
@@ -40,6 +41,8 @@ While a merge is open, `check-seams` compares with the newest release that eithe
 - `built-files.ts`: reads the built app for `check-name.ts` and `check-hosts.ts`.
 - `check-data-folder.ts`: in a made up home folder, points these at `.t3`: the data folder, the service launcher, the trace file, the ssh helper, the database script, the worktrees folder and a Codex agent's home. It fails unless each is refused, without a stack trace from the built app, and `.t3` stays byte for byte the same. Other ways a path can reach `.t3` have unit tests only. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
 - `data-folder-attempts.ts`: the list of commands `check-data-folder.ts` tries.
+- `check-no-connect.ts`: starts the built server in a made up home folder, with a fake tunnel program, and asks it to link to T3 Connect and to install that program. It fails unless both are refused. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
+- `built-server.ts`: starts the built app for `check-data-folder.ts` and `check-no-connect.ts`.
 - `source.ts`: the TypeScript parser the checks read code with.
 - `testkit.ts`: temporary git repositories for the tests.
 - `repository.ts`: what the checks share: our folders, git, and how problems are printed.

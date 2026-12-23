@@ -336,6 +336,7 @@ it.effect("mints a T3 Connect credential under the host's device approval settin
 it.effect("unlinks on startup and refuses to link when the policy turns Connect off", () =>
   Effect.gen(function* () {
     const appliedConfigs: Array<unknown> = [];
+    const askedUrls: Array<string> = [];
     const layerBase = makeBaseLayer(
       "t3-cloud-link-policy-",
       ManagedPolicy.layerTest({
@@ -350,6 +351,20 @@ it.effect("unlinks on startup and refuses to link when the policy turns Connect 
         return Effect.all([
           store.set(CLOUD_LINKED_USER_ID, encode("user-1")),
           store.set(RELAY_URL_SECRET, encode("https://relay.test")),
+          store.set(
+            CLOUD_HOST_REQUEST_SECRET,
+            encode(
+              JSON.stringify({
+                requestId: "hr_pending_1",
+                relayUrl: "https://relay.test",
+                hostKeyThumbprint: "thumbprint",
+                maskedAddress: "t***@example.com",
+                status: "approved",
+                expiresAt: "2026-12-12T00:00:00.000Z",
+                lastError: null,
+              }),
+            ),
+          ),
         ]);
       }),
       Layer.provide(layerBase),
@@ -362,7 +377,10 @@ it.effect("unlinks on startup and refuses to link when the policy turns Connect 
     );
     const layerHttpClient = Layer.succeed(
       HttpClient.HttpClient,
-      HttpClient.make(() => Effect.die("unused")),
+      HttpClient.make((request) => {
+        askedUrls.push(request.url);
+        return Effect.die("unused");
+      }),
     );
     const layerDependencies = Layer.mergeAll(
       layerBase,
@@ -387,6 +405,9 @@ it.effect("unlinks on startup and refuses to link when the policy turns Connect 
       const secrets = yield* ServerSecretStore.ServerSecretStore;
       assert.isTrue(Option.isNone(yield* secrets.get(CLOUD_LINKED_USER_ID)));
       assert.deepEqual(appliedConfigs, [null]);
+      // Leaving the old link asks the stored relay for nothing, not even to drop a request.
+      assert.isTrue(Option.isNone(yield* secrets.get(CLOUD_HOST_REQUEST_SECRET)));
+      assert.deepEqual(askedUrls, []);
 
       const applyError = yield* link
         .applyRelayConfig({
