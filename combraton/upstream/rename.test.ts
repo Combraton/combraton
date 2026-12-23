@@ -16,6 +16,7 @@ describe("renameText", () => {
     ["t3McpApp", "combratonMcpApp"],
     ["mcp__t3-code__t3_thread_read", "mcp__combraton__combraton_thread_read"],
     ["npx t3 pair", "npx combraton pair"],
+    ["Kör T3 Codes CLI", "Kör Combratons CLI"],
     ["© 2026 T3 Tools Inc · MIT", "© 2026 Combraton · MIT"],
     ["Not affiliated with T3 Tools, Inc. See", "Not affiliated with Combraton. See"],
     ["t3.json", "combraton.json"],

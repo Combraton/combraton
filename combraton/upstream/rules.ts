@@ -48,6 +48,8 @@ export const RULES: ReadonlyArray<Rule> = [
   { find: /(?<![A-Za-z0-9])t3\[[-_ ]+\]\??code/g, ours: "combraton" },
   // Their company. A full stop stays where a new sentence follows.
   { find: /T3 Tools(?:,? Inc(?:\.(?!\s+[A-Z]))?)?(?![a-z])/g, ours: "Combraton" },
+  // The Swedish "T3 Code's".
+  { find: /T3 Codes(?![a-z])/g, ours: "Combratons" },
   // The product: T3CODE_HOME, T3 Code, T3CodeRelay, t3code, t3_code.
   { find: /T3_?CODE(?![A-Z0-9])/g, ours: "COMBRATON" },
   { find: /T3(?:(?:[_-]|%20|\+|\s+)?[Cc]ode|[Tt]ools)(?![a-z0-9])/g, ours: "Combraton" },

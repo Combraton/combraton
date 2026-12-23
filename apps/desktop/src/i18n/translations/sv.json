@@ -51,7 +51,7 @@
   "632cd8e048f27953": "Faller tillbaka på Windows-backend så att Combraton kan öppnas. Aktivera WSL-backend igen i Inställningar > Delning och åtkomst när WSL-distributionen är åtgärdad.",
   "433b7d39b50aafc0": "En annan Combraton-server använder den här datamappen. Stoppa den och öppna sedan Combraton igen. För att köra båda anger du en annan mapp i COMBRATON_HOME för en av dem.",
   "e47076a4c285ebe1": [
-    "Combraton Codes bakgrundstjänst använder den här Combraton-hemkatalogen (PID ",
+    "Combratons bakgrundstjänst använder den här Combraton-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -62,7 +62,7 @@
     "` och öppna Combraton igen. Du kan också ange en separat COMBRATON_HOME och parkoppla med servern som körs."
   ],
   "f158d8fec1db0776": [
-    "Combraton Codes bakgrundstjänst använder den här Combraton-hemkatalogen (PID ",
+    "Combratons bakgrundstjänst använder den här Combraton-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],

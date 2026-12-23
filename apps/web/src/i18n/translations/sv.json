@@ -16120,10 +16120,10 @@
   "6021678e902b3c0c": [
     "En annan combraton i ",
     ["path"],
-    " körs först i en ny terminal. Ta bort den för att använda Combraton Codes."
+    " körs först i en ny terminal. Ta bort den för att använda Combratons."
   ],
   "fb24664645e71699": [
-    "Kör Combraton Codes CLI som `combraton` från valfri terminal i WSL (",
+    "Kör Combratons CLI som `combraton` från valfri terminal i WSL (",
     ["distro"],
     ")."
   ],
@@ -16141,7 +16141,7 @@
     ["path"],
     ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `combraton`."
   ],
-  "034d6a8232defa52": "Kör Combraton Codes CLI som `combraton` från valfri terminal.",
+  "034d6a8232defa52": "Kör Combratons CLI som `combraton` från valfri terminal.",
   "497204e7b2dfae2d": ["Installerad i ", ["path"], ". Öppna en ny terminal för att använda den."],
   "08a21c563e58a6e1": [
     "Installerad i ",
@@ -19543,7 +19543,7 @@
   "0cc7fef8947a1735": "Försök installera om fångsthjälpen och kontrollera sedan igen.",
   "09b4a36d585552d2": "Uppdatera fångsthjälpen",
   "b360e6afc4560223": "Tillåt ögonblicksbilder",
-  "169156c1c76a15bc": "Med Combraton Codes fångsthjälp kan du fånga andra appar och återgå till ditt utkast. Den ingår i Combraton.",
+  "169156c1c76a15bc": "Med Combratons fångsthjälp kan du fånga andra appar och återgå till ditt utkast. Den ingår i Combraton.",
   "1c17416799e52ded": "Välj ett fönster varje gång",
   "83c414f0c86928ae": "Ditt skrivbord stöder inte automatisk fångst. Du väljer i stället vilket fönster som ska fångas.",
   "f23678ed61f02362": "Ditt skrivbord kan be om behörighet första gången du fångar.",
