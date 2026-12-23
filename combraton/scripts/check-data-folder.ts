@@ -92,31 +92,36 @@ async function askForAgent(places: Places, env: NodeJS.ProcessEnv) {
   return { output: answer.output, kept };
 }
 
-// What the stand-in for codex notes when the server asks for its version.
-const CODEX_RAN = "codex --version";
+// What the stand-ins note when the server asks for their versions.
+const ASKED = ["codex --version", "claude --version"];
 
 /**
  * Starts the server with the agents' home variables in T3 Code's folder, and stand-in agents first
- * in PATH that write into the folder their variable names. Gives the commands the stand-ins got.
+ * in PATH that write into every folder those variables name. Gives the commands the stand-ins got.
  */
-async function serveBesideStandIns(home: string, theirs: string, env: NodeJS.ProcessEnv) {
+async function serveBesideStandIns({ theirs, ours }: Places, home: string, env: NodeJS.ProcessEnv) {
   const bin = NodePath.join(home, "stand-ins");
   const ran = NodePath.join(bin, "ran.txt");
   await NodeFSP.mkdir(bin);
   await NodeFSP.writeFile(ran, "");
-  for (const [name, variable] of Object.entries({
-    codex: "CODEX_HOME",
-    claude: "CLAUDE_CONFIG_DIR",
-  })) {
+  const writes = ["CODEX_HOME", "CLAUDE_CONFIG_DIR"];
+  for (const name of ["codex", "claude"]) {
     const script = [
       "#!/bin/sh",
-      `if [ -n "$${variable}" ]; then mkdir -p "$${variable}" && : > "$${variable}/by-${name}"; fi`,
+      ...writes.map(
+        (to) => `if [ -n "$${to}" ]; then mkdir -p "$${to}" && : > "$${to}/by-${name}"; fi`,
+      ),
       // Last, so that a run seen here has already written what it writes.
       `echo "${name} $*" >> "${ran}"`,
       'echo "codex-cli 999.0.0"',
     ];
     await NodeFSP.writeFile(NodePath.join(bin, name), `${script.join("\n")}\n`, { mode: 0o755 });
   }
+  // A Claude whose home would be the variable's is refused and never started. One with a home of
+  // its own is, so the server does start Claude here.
+  const own = { driver: "claudeAgent", config: { homePath: NodePath.join(home, "claude-own") } };
+  const file = NodePath.join(ours, "userdata", "settings.json");
+  await NodeFSP.writeFile(file, `${JSON.stringify({ providerInstances: { own } })}\n`);
   const settings = {
     ...env,
     PATH: [bin, env.PATH].join(NodePath.delimiter),
@@ -126,10 +131,12 @@ async function serveBesideStandIns(home: string, theirs: string, env: NodeJS.Pro
   await whileServing(settings, async () => {
     // The server looks for local agents beside its start. Wait 30 seconds at most for that.
     for (let attempt = 0; attempt < 300; attempt++) {
-      if ((await NodeFSP.readFile(ran, "utf8")).includes(CODEX_RAN)) return;
+      const noted = await NodeFSP.readFile(ran, "utf8");
+      if (ASKED.every((asked) => noted.includes(asked))) return;
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
   });
+  await NodeFSP.rm(file);
   return NodeFSP.readFile(ran, "utf8");
 }
 
@@ -169,8 +176,10 @@ async function tryEverything(home: string, env: NodeJS.ProcessEnv): Promise<stri
   const notStarted = /The operation could not be completed/;
   await judge("an agent's home in settings.json", agent.output, notStarted);
   if (!agent.kept) problems.push("The agent's saved homes were changed.");
-  const ran = await serveBesideStandIns(home, places.theirs, env);
-  if (!ran.includes(CODEX_RAN)) problems.push("The stand-in for codex did not run.");
+  const ran = await serveBesideStandIns(places, home, env);
+  for (const asked of ASKED.filter((line) => !ran.includes(line))) {
+    problems.push(`The server never ran the stand-in with \`${asked}\`.`);
+  }
   await unchanged("starting the server with agent homes in T3 Code's folder");
   return problems;
 }
