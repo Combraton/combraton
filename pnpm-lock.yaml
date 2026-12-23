@@ -385,24 +385,24 @@ overrides:
 
 packageExtensionsChecksum: sha256-+v8ntounVLrYFu5whiqOiF5wsCM8sIM8cT3HaXVONag=
 
-pnpmfileChecksum: sha256-Ye/5yMBuyBwYJ3vlvFnxwjtM/4GJsR5lMFXKCbt5IbE=
+pnpmfileChecksum: sha256-OpbDi5Ue33nZChPMZSLxsR9Cq0SyONTwgBGzSXyghok=
 
 patchedDependencies:
   '@alchemy.run/test@2.0.0-beta.88': 29c0539ea71d9cc372f0b16558640599beb9bc609605feb2a493da268d72713e
-  '@cursor/sdk@1.5.5': 555fbe36fdc91b00f3d97ea9b4815b4b72a60a627e5d338c001ebdf6d2b872f9
+  '@cursor/sdk@1.5.5': 67b9c8f71b5d3a592a7de137a112221092b281f3cced0e4e31dc3e7a02999e87
   '@effect/platform-node-shared@4.2.0': 393050df0c8016bd28dd54bd330bd658ad48bc1a7b0fc25c007d772fc430f987
   '@effect/vitest@4.2.0': ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0
   '@exodus/bytes@1.15.1': ceab67463db8cb74dcb2ced48eff4cc8ae9de925ae4cd2173a59a0dfba667bd8
-  '@ff-labs/fff-node@0.11.0': 93f62a76399b435a76588b2bef237db0a1e85880c1ac0d0759c416e9cc579252
-  '@legendapp/list@3.9.0': 3dc242f478d91f79c29691d2ef19f55dc74b0744fa2a56080a9af166ef0f886c
+  '@ff-labs/fff-node@0.11.0': 6d822f631b3807f08976bc76c50abd6f692d877fcf0759efea7efc40069bf050
+  '@legendapp/list@3.9.0': ed3984a88b6aa5e8b8fb52b88e71705a15a8c9245b91edcfe1726e4fc6e7e3e9
   '@muse-code/sdk@1.4.6': e77dbb28105a39fad317279d9f89343903dcdd4e7048dfc6733338cdb9c234f9
   '@opencode-ai/sdk@1.15.13': 8baa895f1aa22188d41ec6b96e3cbce8d43af74e7e8f57ea497341df40bc1fe4
   '@pierre/diffs@1.7.0-beta.4': 5eae399aa4f300d5c757e3bb1a3d17bb2425f338aafcd71f21cfe34cb5e63389
   '@pierre/trees@1.0.0': fccf9082148350770770aeeff5bea37630c15a2509a71fa1067b1255c53a2eb8
   '@vitest/browser@5.1.2': 92f36cbf5b1f90691fa696db358eaaf7be96c34fb051b218348437998005cf36
   '@zip.js/zip.js@2.25.0': 62b608aaa02ac3c9e1307c4980f1544b74574da22b26fbca9c29ef8724a6911d
-  app-builder-lib@26.16.1: d903220821135ea7603c2e0c6f317884910f1501a3605050867d1c38148b4dcb
-  dbus-next@0.10.2: cfff57561b0ee59b5addb3b2e6c6f20906e967507a530ab67e8db8108e520ba4
+  app-builder-lib@26.16.1: 933d577d5a79f02d08d733ceda927d320436819c0e3d4106e7af9cf78b99c139
+  dbus-next@0.10.2: 0d3c7c0afe94aa8d1b00ec68d4b6bc8bf5873ae548c0ce1156c5472a90da745b
   effect@4.2.0: 15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca
   electron-updater@6.8.9: 1155dbd933faab74ff909296e2f5c7fcddd1aa1d150c42683260e7502a3e9293
   knip@6.53.0: a9a009edfd3012c3b03d723c66f16009a24835d9558fafdcd8d0817b97e224a7
@@ -443,6 +443,21 @@ importers:
       '@clerk/electron-passkeys':
         specifier: 0.0.3
         version: 0.0.3
+      '@combraton-base/client-runtime':
+        specifier: workspace:*
+        version: link:../../packages/client-runtime
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@combraton-base/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@combraton-base/ssh':
+        specifier: workspace:*
+        version: link:../../packages/ssh
+      '@combraton-base/tailscale':
+        specifier: workspace:*
+        version: link:../../packages/tailscale
       '@crowecawcaw/xa11y':
         specifier: 0.15.4
         version: 0.15.4
@@ -452,24 +467,9 @@ importers:
       '@napi-rs/keyring':
         specifier: ^1.3.0
         version: 1.3.0
-      '@t3tools/client-runtime':
-        specifier: workspace:*
-        version: link:../../packages/client-runtime
-      '@t3tools/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@t3tools/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
-      '@t3tools/ssh':
-        specifier: workspace:*
-        version: link:../../packages/ssh
-      '@t3tools/tailscale':
-        specifier: workspace:*
-        version: link:../../packages/tailscale
       dbus-next:
         specifier: 0.10.2
-        version: 0.10.2(patch_hash=cfff57561b0ee59b5addb3b2e6c6f20906e967507a530ab67e8db8108e520ba4)
+        version: 0.10.2(patch_hash=0d3c7c0afe94aa8d1b00ec68d4b6bc8bf5873ae548c0ce1156c5472a90da745b)
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
@@ -546,9 +546,72 @@ importers:
       '@breezystack/lamejs':
         specifier: 1.2.7
         version: 1.2.7
+      '@combraton-base/issue-tracker-jira':
+        specifier: workspace:*
+        version: link:../../packages/issue-tracker-jira
+      '@combraton-base/issue-tracker-linear':
+        specifier: workspace:*
+        version: link:../../packages/issue-tracker-linear
+      '@combraton-base/provider-acp':
+        specifier: workspace:*
+        version: link:../../packages/provider-acp
+      '@combraton-base/provider-acp-registry':
+        specifier: workspace:*
+        version: link:../../packages/provider-acp-registry
+      '@combraton-base/provider-core':
+        specifier: workspace:*
+        version: link:../../packages/provider-core
+      '@combraton-base/provider-cursor':
+        specifier: workspace:*
+        version: link:../../packages/provider-cursor
+      '@combraton-base/provider-fx':
+        specifier: workspace:*
+        version: link:../../packages/provider-fx
+      '@combraton-base/provider-kiro':
+        specifier: workspace:*
+        version: link:../../packages/provider-kiro
+      '@combraton-base/provider-muse':
+        specifier: workspace:*
+        version: link:../../packages/provider-muse
+      '@combraton-base/provider-opencode':
+        specifier: workspace:*
+        version: link:../../packages/provider-opencode
+      '@combraton-base/provider-pi':
+        specifier: workspace:*
+        version: link:../../packages/provider-pi
+      '@combraton-base/source-control-azure-devops':
+        specifier: workspace:*
+        version: link:../../packages/source-control-azure-devops
+      '@combraton-base/source-control-bitbucket':
+        specifier: workspace:*
+        version: link:../../packages/source-control-bitbucket
+      '@combraton-base/source-control-core':
+        specifier: workspace:*
+        version: link:../../packages/source-control-core
+      '@combraton-base/source-control-cursor-origin':
+        specifier: workspace:*
+        version: link:../../packages/source-control-cursor-origin
+      '@combraton-base/source-control-definitions':
+        specifier: workspace:*
+        version: link:../../packages/source-control-definitions
+      '@combraton-base/source-control-forgejo':
+        specifier: workspace:*
+        version: link:../../packages/source-control-forgejo
+      '@combraton-base/source-control-gitcafe':
+        specifier: workspace:*
+        version: link:../../packages/source-control-gitcafe
+      '@combraton-base/source-control-github':
+        specifier: workspace:*
+        version: link:../../packages/source-control-github
+      '@combraton-base/source-control-gitlab':
+        specifier: workspace:*
+        version: link:../../packages/source-control-gitlab
+      '@combraton-base/source-control-tanstack-source':
+        specifier: workspace:*
+        version: link:../../packages/source-control-tanstack-source
       '@cursor/sdk':
         specifier: 1.5.5
-        version: 1.5.5(patch_hash=555fbe36fdc91b00f3d97ea9b4815b4b72a60a627e5d338c001ebdf6d2b872f9)(zod@4.6.7)
+        version: 1.5.5(patch_hash=67b9c8f71b5d3a592a7de137a112221092b281f3cced0e4e31dc3e7a02999e87)(zod@4.6.7)
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1)
@@ -557,73 +620,10 @@ importers:
         version: 4.2.0(patch_hash=393050df0c8016bd28dd54bd330bd658ad48bc1a7b0fc25c007d772fc430f987)(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))
       '@ff-labs/fff-node':
         specifier: 0.11.0
-        version: 0.11.0(patch_hash=93f62a76399b435a76588b2bef237db0a1e85880c1ac0d0759c416e9cc579252)
+        version: 0.11.0(patch_hash=6d822f631b3807f08976bc76c50abd6f692d877fcf0759efea7efc40069bf050)
       '@muse-code/sdk':
         specifier: 1.4.6
         version: 1.4.6(patch_hash=e77dbb28105a39fad317279d9f89343903dcdd4e7048dfc6733338cdb9c234f9)(@types/node@24.12.4)
-      '@t3tools/issue-tracker-jira':
-        specifier: workspace:*
-        version: link:../../packages/issue-tracker-jira
-      '@t3tools/issue-tracker-linear':
-        specifier: workspace:*
-        version: link:../../packages/issue-tracker-linear
-      '@t3tools/provider-acp':
-        specifier: workspace:*
-        version: link:../../packages/provider-acp
-      '@t3tools/provider-acp-registry':
-        specifier: workspace:*
-        version: link:../../packages/provider-acp-registry
-      '@t3tools/provider-core':
-        specifier: workspace:*
-        version: link:../../packages/provider-core
-      '@t3tools/provider-cursor':
-        specifier: workspace:*
-        version: link:../../packages/provider-cursor
-      '@t3tools/provider-fx':
-        specifier: workspace:*
-        version: link:../../packages/provider-fx
-      '@t3tools/provider-kiro':
-        specifier: workspace:*
-        version: link:../../packages/provider-kiro
-      '@t3tools/provider-muse':
-        specifier: workspace:*
-        version: link:../../packages/provider-muse
-      '@t3tools/provider-opencode':
-        specifier: workspace:*
-        version: link:../../packages/provider-opencode
-      '@t3tools/provider-pi':
-        specifier: workspace:*
-        version: link:../../packages/provider-pi
-      '@t3tools/source-control-azure-devops':
-        specifier: workspace:*
-        version: link:../../packages/source-control-azure-devops
-      '@t3tools/source-control-bitbucket':
-        specifier: workspace:*
-        version: link:../../packages/source-control-bitbucket
-      '@t3tools/source-control-core':
-        specifier: workspace:*
-        version: link:../../packages/source-control-core
-      '@t3tools/source-control-cursor-origin':
-        specifier: workspace:*
-        version: link:../../packages/source-control-cursor-origin
-      '@t3tools/source-control-definitions':
-        specifier: workspace:*
-        version: link:../../packages/source-control-definitions
-      '@t3tools/source-control-forgejo':
-        specifier: workspace:*
-        version: link:../../packages/source-control-forgejo
-      '@t3tools/source-control-gitcafe':
-        specifier: workspace:*
-        version: link:../../packages/source-control-gitcafe
-      '@t3tools/source-control-github':
-        specifier: workspace:*
-        version: link:../../packages/source-control-github
-      '@t3tools/source-control-gitlab':
-        specifier: workspace:*
-        version: link:../../packages/source-control-gitlab
-      '@t3tools/source-control-tanstack-source':
-        specifier: workspace:*
-        version: link:../../packages/source-control-tanstack-source
       character-entities:
         specifier: 2.0.2
         version: 2.0.2
@@ -697,6 +697,39 @@ importers:
         specifier: ^4.6.5
         version: 4.6.7
     devDependencies:
+      '@combraton-base/audio-cpp':
+        specifier: workspace:*
+        version: link:../../packages/audio-cpp
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@combraton-base/provider-testing':
+        specifier: workspace:*
+        version: link:../../packages/provider-testing
+      '@combraton-base/secret-provider-core':
+        specifier: workspace:*
+        version: link:../../packages/secret-provider-core
+      '@combraton-base/secret-provider-definitions':
+        specifier: workspace:*
+        version: link:../../packages/secret-provider-definitions
+      '@combraton-base/secret-provider-onepassword':
+        specifier: workspace:*
+        version: link:../../packages/secret-provider-onepassword
+      '@combraton-base/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@combraton-base/source-control-testing':
+        specifier: workspace:*
+        version: link:../../packages/source-control-testing
+      '@combraton-base/ssh':
+        specifier: workspace:*
+        version: link:../../packages/ssh
+      '@combraton-base/tailscale':
+        specifier: workspace:*
+        version: link:../../packages/tailscale
+      '@combraton-base/web':
+        specifier: workspace:*
+        version: link:../web
       '@effect/graphql-generator':
         specifier: 'catalog:'
         version: 4.2.0(@effect/platform-node@4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1))(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))
@@ -709,39 +742,6 @@ importers:
       '@opencode-ai/sdk':
         specifier: 1.15.13
         version: 1.15.13(patch_hash=8baa895f1aa22188d41ec6b96e3cbce8d43af74e7e8f57ea497341df40bc1fe4)
-      '@t3tools/audio-cpp':
-        specifier: workspace:*
-        version: link:../../packages/audio-cpp
-      '@t3tools/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@t3tools/provider-testing':
-        specifier: workspace:*
-        version: link:../../packages/provider-testing
-      '@t3tools/secret-provider-core':
-        specifier: workspace:*
-        version: link:../../packages/secret-provider-core
-      '@t3tools/secret-provider-definitions':
-        specifier: workspace:*
-        version: link:../../packages/secret-provider-definitions
-      '@t3tools/secret-provider-onepassword':
-        specifier: workspace:*
-        version: link:../../packages/secret-provider-onepassword
-      '@t3tools/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
-      '@t3tools/source-control-testing':
-        specifier: workspace:*
-        version: link:../../packages/source-control-testing
-      '@t3tools/ssh':
-        specifier: workspace:*
-        version: link:../../packages/ssh
-      '@t3tools/tailscale':
-        specifier: workspace:*
-        version: link:../../packages/tailscale
-      '@t3tools/web':
-        specifier: workspace:*
-        version: link:../web
       '@types/node':
         specifier: 24.12.4
         version: 24.12.4
@@ -793,6 +793,27 @@ importers:
       '@clerk/react':
         specifier: 6.22.1
         version: 6.22.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@combraton-base/client-runtime':
+        specifier: workspace:*
+        version: link:../../packages/client-runtime
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@combraton-base/provider-core':
+        specifier: workspace:*
+        version: link:../../packages/provider-core
+      '@combraton-base/secret-provider-definitions':
+        specifier: workspace:*
+        version: link:../../packages/secret-provider-definitions
+      '@combraton-base/secret-provider-onepassword':
+        specifier: workspace:*
+        version: link:../../packages/secret-provider-onepassword
+      '@combraton-base/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@combraton-base/terminal-ghostty':
+        specifier: workspace:*
+        version: link:../../packages/terminal-ghostty
       '@daypicker/react':
         specifier: ^10.0.1
         version: 10.0.1(@types/react@19.3.0)(react@19.3.0)
@@ -816,7 +837,7 @@ importers:
         version: 5.3.0
       '@legendapp/list':
         specifier: 3.9.0
-        version: 3.9.0(patch_hash=3dc242f478d91f79c29691d2ef19f55dc74b0744fa2a56080a9af166ef0f886c)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        version: 3.9.0(patch_hash=ed3984a88b6aa5e8b8fb52b88e71705a15a8c9245b91edcfe1726e4fc6e7e3e9)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@noble/ciphers':
         specifier: 2.4.0
         version: 2.4.0
@@ -832,27 +853,6 @@ importers:
       '@pierre/words':
         specifier: file:deps/pierre-words-0.2.2-t3.8-5c62bf54.tgz
         version: file:apps/web/deps/pierre-words-0.2.2-t3.8-5c62bf54.tgz(@pierre/highlights@0.5.1)(react@19.3.0)
-      '@t3tools/client-runtime':
-        specifier: workspace:*
-        version: link:../../packages/client-runtime
-      '@t3tools/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@t3tools/provider-core':
-        specifier: workspace:*
-        version: link:../../packages/provider-core
-      '@t3tools/secret-provider-definitions':
-        specifier: workspace:*
-        version: link:../../packages/secret-provider-definitions
-      '@t3tools/secret-provider-onepassword':
-        specifier: workspace:*
-        version: link:../../packages/secret-provider-onepassword
-      '@t3tools/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
-      '@t3tools/terminal-ghostty':
-        specifier: workspace:*
-        version: link:../../packages/terminal-ghostty
       '@tanstack/react-pacer':
         specifier: ^0.19.4
         version: 0.19.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -1058,18 +1058,18 @@ importers:
 
   evals:
     dependencies:
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../packages/contracts
+      '@combraton-base/provider-core':
+        specifier: workspace:*
+        version: link:../packages/provider-core
+      '@combraton-base/shared':
+        specifier: workspace:*
+        version: link:../packages/shared
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1)
-      '@t3tools/contracts':
-        specifier: workspace:*
-        version: link:../packages/contracts
-      '@t3tools/provider-core':
-        specifier: workspace:*
-        version: link:../packages/provider-core
-      '@t3tools/shared':
-        specifier: workspace:*
-        version: link:../packages/shared
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
@@ -1104,6 +1104,15 @@ importers:
       '@clerk/backend':
         specifier: 3.39.0
         version: 3.39.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@combraton-base/client-runtime':
+        specifier: workspace:*
+        version: link:../../packages/client-runtime
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@combraton-base/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@distilled.cloud/axiom':
         specifier: 'catalog:'
         version: 1.0.0-rc.23(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))
@@ -1122,15 +1131,6 @@ importers:
       '@noble/hashes':
         specifier: 'catalog:'
         version: 1.8.0
-      '@t3tools/client-runtime':
-        specifier: workspace:*
-        version: link:../../packages/client-runtime
-      '@t3tools/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@t3tools/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       alchemy:
         specifier: 2.0.0-beta.88
         version: 2.0.0-beta.88(@effect/platform-bun@4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)))(@effect/platform-node@4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@24.12.4)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsrs@7.1.0-beta.tsrs7)(typescript@6.0.3)(yaml@2.9.0))(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(ws@8.22.0)
@@ -1231,7 +1231,7 @@ importers:
         specifier: 1.9.0
         version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(typescript@6.0.3)(yaml@2.9.0)
 
-  oxlint-plugin-t3code:
+  oxlint-plugin-combraton:
     dependencies:
       '@oxlint/plugins':
         specifier: ^1.63.0
@@ -1261,51 +1261,51 @@ importers:
 
   packages/client-runtime:
     dependencies:
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@combraton-base/issue-tracker-linear':
+        specifier: workspace:*
+        version: link:../issue-tracker-linear
+      '@combraton-base/provider-acp-registry':
+        specifier: workspace:*
+        version: link:../provider-acp-registry
+      '@combraton-base/provider-core':
+        specifier: workspace:*
+        version: link:../provider-core
+      '@combraton-base/provider-cursor':
+        specifier: workspace:*
+        version: link:../provider-cursor
+      '@combraton-base/provider-fx':
+        specifier: workspace:*
+        version: link:../provider-fx
+      '@combraton-base/provider-kiro':
+        specifier: workspace:*
+        version: link:../provider-kiro
+      '@combraton-base/provider-muse':
+        specifier: workspace:*
+        version: link:../provider-muse
+      '@combraton-base/provider-opencode':
+        specifier: workspace:*
+        version: link:../provider-opencode
+      '@combraton-base/provider-pi':
+        specifier: workspace:*
+        version: link:../provider-pi
+      '@combraton-base/secret-provider-definitions':
+        specifier: workspace:*
+        version: link:../secret-provider-definitions
+      '@combraton-base/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@combraton-base/source-control-core':
+        specifier: workspace:*
+        version: link:../source-control-core
+      '@combraton-base/source-control-definitions':
+        specifier: workspace:*
+        version: link:../source-control-definitions
       '@pierre/diffs':
         specifier: 1.7.0-beta.4
         version: 1.7.0-beta.4(patch_hash=5eae399aa4f300d5c757e3bb1a3d17bb2425f338aafcd71f21cfe34cb5e63389)(@shikijs/themes@4.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@t3tools/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@t3tools/issue-tracker-linear':
-        specifier: workspace:*
-        version: link:../issue-tracker-linear
-      '@t3tools/provider-acp-registry':
-        specifier: workspace:*
-        version: link:../provider-acp-registry
-      '@t3tools/provider-core':
-        specifier: workspace:*
-        version: link:../provider-core
-      '@t3tools/provider-cursor':
-        specifier: workspace:*
-        version: link:../provider-cursor
-      '@t3tools/provider-fx':
-        specifier: workspace:*
-        version: link:../provider-fx
-      '@t3tools/provider-kiro':
-        specifier: workspace:*
-        version: link:../provider-kiro
-      '@t3tools/provider-muse':
-        specifier: workspace:*
-        version: link:../provider-muse
-      '@t3tools/provider-opencode':
-        specifier: workspace:*
-        version: link:../provider-opencode
-      '@t3tools/provider-pi':
-        specifier: workspace:*
-        version: link:../provider-pi
-      '@t3tools/secret-provider-definitions':
-        specifier: workspace:*
-        version: link:../secret-provider-definitions
-      '@t3tools/shared':
-        specifier: workspace:*
-        version: link:../shared
-      '@t3tools/source-control-core':
-        specifier: workspace:*
-        version: link:../source-control-core
-      '@t3tools/source-control-definitions':
-        specifier: workspace:*
-        version: link:../source-control-definitions
       '@tiptap/core':
         specifier: ^3.31.3
         version: 3.31.3(@tiptap/pm@3.31.3)
@@ -1454,10 +1454,10 @@ importers:
 
   packages/issue-tracker-jira:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/source-control-core':
+      '@combraton-base/source-control-core':
         specifier: workspace:*
         version: link:../source-control-core
       effect:
@@ -1485,10 +1485,10 @@ importers:
 
   packages/issue-tracker-linear:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/source-control-core':
+      '@combraton-base/source-control-core':
         specifier: workspace:*
         version: link:../source-control-core
       effect:
@@ -1510,13 +1510,13 @@ importers:
 
   packages/provider-acp:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/provider-core':
+      '@combraton-base/provider-core':
         specifier: workspace:*
         version: link:../provider-core
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
       diff:
@@ -1544,34 +1544,34 @@ importers:
 
   packages/provider-acp-registry:
     dependencies:
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@combraton-base/provider-acp':
+        specifier: workspace:*
+        version: link:../provider-acp
+      '@combraton-base/provider-core':
+        specifier: workspace:*
+        version: link:../provider-core
+      '@combraton-base/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@noble/hashes':
         specifier: 'catalog:'
         version: 1.8.0
-      '@t3tools/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@t3tools/provider-acp':
-        specifier: workspace:*
-        version: link:../provider-acp
-      '@t3tools/provider-core':
-        specifier: workspace:*
-        version: link:../provider-core
-      '@t3tools/shared':
-        specifier: workspace:*
-        version: link:../shared
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
     devDependencies:
+      '@combraton-base/provider-testing':
+        specifier: workspace:*
+        version: link:../provider-testing
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1)
       '@effect/vitest':
         specifier: 4.2.0
         version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(typescript@6.0.3)(yaml@2.9.0)
-      '@t3tools/provider-testing':
-        specifier: workspace:*
-        version: link:../provider-testing
       '@types/node':
         specifier: 24.12.4
         version: 24.12.4
@@ -1584,10 +1584,10 @@ importers:
 
   packages/provider-core:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
       effect:
@@ -1609,18 +1609,18 @@ importers:
 
   packages/provider-cursor:
     dependencies:
-      '@cursor/sdk':
-        specifier: 1.5.5
-        version: 1.5.5(patch_hash=555fbe36fdc91b00f3d97ea9b4815b4b72a60a627e5d338c001ebdf6d2b872f9)(zod@4.6.7)
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/provider-core':
+      '@combraton-base/provider-core':
         specifier: workspace:*
         version: link:../provider-core
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
+      '@cursor/sdk':
+        specifier: 1.5.5
+        version: 1.5.5(patch_hash=67b9c8f71b5d3a592a7de137a112221092b281f3cced0e4e31dc3e7a02999e87)(zod@4.6.7)
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
@@ -1631,15 +1631,15 @@ importers:
         specifier: ^2.9.0
         version: 2.9.0
     devDependencies:
+      '@combraton-base/provider-testing':
+        specifier: workspace:*
+        version: link:../provider-testing
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1)
       '@effect/vitest':
         specifier: 4.2.0
         version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(typescript@6.0.3)(yaml@2.9.0)
-      '@t3tools/provider-testing':
-        specifier: workspace:*
-        version: link:../provider-testing
       '@types/node':
         specifier: 24.12.4
         version: 24.12.4
@@ -1649,16 +1649,16 @@ importers:
 
   packages/provider-fx:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/provider-acp':
+      '@combraton-base/provider-acp':
         specifier: workspace:*
         version: link:../provider-acp
-      '@t3tools/provider-core':
+      '@combraton-base/provider-core':
         specifier: workspace:*
         version: link:../provider-core
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
       effect:
@@ -1683,16 +1683,16 @@ importers:
 
   packages/provider-kiro:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/provider-acp':
+      '@combraton-base/provider-acp':
         specifier: workspace:*
         version: link:../provider-acp
-      '@t3tools/provider-core':
+      '@combraton-base/provider-core':
         specifier: workspace:*
         version: link:../provider-core
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
       effect:
@@ -1714,31 +1714,31 @@ importers:
 
   packages/provider-muse:
     dependencies:
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@combraton-base/provider-core':
+        specifier: workspace:*
+        version: link:../provider-core
+      '@combraton-base/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@muse-code/sdk':
         specifier: 1.4.6
         version: 1.4.6(patch_hash=e77dbb28105a39fad317279d9f89343903dcdd4e7048dfc6733338cdb9c234f9)(@types/node@24.12.4)
-      '@t3tools/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@t3tools/provider-core':
-        specifier: workspace:*
-        version: link:../provider-core
-      '@t3tools/shared':
-        specifier: workspace:*
-        version: link:../shared
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
     devDependencies:
+      '@combraton-base/provider-testing':
+        specifier: workspace:*
+        version: link:../provider-testing
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1)
       '@effect/vitest':
         specifier: 4.2.0
         version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(typescript@6.0.3)(yaml@2.9.0)
-      '@t3tools/provider-testing':
-        specifier: workspace:*
-        version: link:../provider-testing
       '@types/node':
         specifier: 24.12.4
         version: 24.12.4
@@ -1748,6 +1748,15 @@ importers:
 
   packages/provider-opencode:
     dependencies:
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@combraton-base/provider-core':
+        specifier: workspace:*
+        version: link:../provider-core
+      '@combraton-base/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@opencode-ai/sdk':
         specifier: 1.15.13
         version: 1.15.13(patch_hash=8baa895f1aa22188d41ec6b96e3cbce8d43af74e7e8f57ea497341df40bc1fe4)
@@ -1760,28 +1769,19 @@ importers:
       '@opencode/schema':
         specifier: 2.0.28
         version: 2.0.28
-      '@t3tools/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@t3tools/provider-core':
-        specifier: workspace:*
-        version: link:../provider-core
-      '@t3tools/shared':
-        specifier: workspace:*
-        version: link:../shared
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
     devDependencies:
+      '@combraton-base/provider-testing':
+        specifier: workspace:*
+        version: link:../provider-testing
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1)
       '@effect/vitest':
         specifier: 4.2.0
         version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(typescript@6.0.3)(yaml@2.9.0)
-      '@t3tools/provider-testing':
-        specifier: workspace:*
-        version: link:../provider-testing
       '@types/node':
         specifier: 24.12.4
         version: 24.12.4
@@ -1791,28 +1791,28 @@ importers:
 
   packages/provider-pi:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/provider-core':
+      '@combraton-base/provider-core':
         specifier: workspace:*
         version: link:../provider-core
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
     devDependencies:
+      '@combraton-base/provider-testing':
+        specifier: workspace:*
+        version: link:../provider-testing
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1)
       '@effect/vitest':
         specifier: 4.2.0
         version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(typescript@6.0.3)(yaml@2.9.0)
-      '@t3tools/provider-testing':
-        specifier: workspace:*
-        version: link:../provider-testing
       '@types/node':
         specifier: 24.12.4
         version: 24.12.4
@@ -1822,18 +1822,18 @@ importers:
 
   packages/provider-testing:
     dependencies:
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@combraton-base/provider-core':
+        specifier: workspace:*
+        version: link:../provider-core
+      '@combraton-base/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1)
-      '@t3tools/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@t3tools/provider-core':
-        specifier: workspace:*
-        version: link:../provider-core
-      '@t3tools/shared':
-        specifier: workspace:*
-        version: link:../shared
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
@@ -1850,7 +1850,7 @@ importers:
 
   packages/secret-provider-core:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
       effect:
@@ -1872,25 +1872,25 @@ importers:
 
   packages/secret-provider-definitions:
     dependencies:
-      '@t3tools/secret-provider-core':
+      '@combraton-base/secret-provider-core':
         specifier: workspace:*
         version: link:../secret-provider-core
-      '@t3tools/secret-provider-onepassword':
+      '@combraton-base/secret-provider-onepassword':
         specifier: workspace:*
         version: link:../secret-provider-onepassword
 
   packages/secret-provider-onepassword:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/provider-core':
+      '@combraton-base/provider-core':
         specifier: workspace:*
         version: link:../provider-core
-      '@t3tools/secret-provider-core':
+      '@combraton-base/secret-provider-core':
         specifier: workspace:*
         version: link:../secret-provider-core
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
       effect:
@@ -1912,15 +1912,15 @@ importers:
 
   packages/shared:
     dependencies:
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@noble/curves':
         specifier: 'catalog:'
         version: 1.9.1
       '@noble/hashes':
         specifier: 'catalog:'
         version: 1.8.0
-      '@t3tools/contracts':
-        specifier: workspace:*
-        version: link:../contracts
       culori:
         specifier: 'catalog:'
         version: 4.0.2
@@ -2033,13 +2033,13 @@ importers:
 
   packages/source-control-azure-devops:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
-      '@t3tools/source-control-core':
+      '@combraton-base/source-control-core':
         specifier: workspace:*
         version: link:../source-control-core
       diff:
@@ -2049,15 +2049,15 @@ importers:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
     devDependencies:
+      '@combraton-base/source-control-testing':
+        specifier: workspace:*
+        version: link:../source-control-testing
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1)
       '@effect/vitest':
         specifier: 4.2.0
         version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(typescript@6.0.3)(yaml@2.9.0)
-      '@t3tools/source-control-testing':
-        specifier: workspace:*
-        version: link:../source-control-testing
       '@types/node':
         specifier: 24.12.4
         version: 24.12.4
@@ -2067,31 +2067,31 @@ importers:
 
   packages/source-control-bitbucket:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/provider-core':
+      '@combraton-base/provider-core':
         specifier: workspace:*
         version: link:../provider-core
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
-      '@t3tools/source-control-core':
+      '@combraton-base/source-control-core':
         specifier: workspace:*
         version: link:../source-control-core
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
     devDependencies:
+      '@combraton-base/source-control-testing':
+        specifier: workspace:*
+        version: link:../source-control-testing
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1)
       '@effect/vitest':
         specifier: 4.2.0
         version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(typescript@6.0.3)(yaml@2.9.0)
-      '@t3tools/source-control-testing':
-        specifier: workspace:*
-        version: link:../source-control-testing
       '@types/node':
         specifier: 24.12.4
         version: 24.12.4
@@ -2101,10 +2101,10 @@ importers:
 
   packages/source-control-core:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
       effect:
@@ -2123,21 +2123,21 @@ importers:
 
   packages/source-control-cursor-origin:
     dependencies:
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@combraton-base/provider-core':
+        specifier: workspace:*
+        version: link:../provider-core
+      '@combraton-base/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@combraton-base/source-control-core':
+        specifier: workspace:*
+        version: link:../source-control-core
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1)
-      '@t3tools/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@t3tools/provider-core':
-        specifier: workspace:*
-        version: link:../provider-core
-      '@t3tools/shared':
-        specifier: workspace:*
-        version: link:../shared
-      '@t3tools/source-control-core':
-        specifier: workspace:*
-        version: link:../source-control-core
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
@@ -2154,61 +2154,61 @@ importers:
 
   packages/source-control-definitions:
     dependencies:
-      '@t3tools/source-control-azure-devops':
+      '@combraton-base/source-control-azure-devops':
         specifier: workspace:*
         version: link:../source-control-azure-devops
-      '@t3tools/source-control-bitbucket':
+      '@combraton-base/source-control-bitbucket':
         specifier: workspace:*
         version: link:../source-control-bitbucket
-      '@t3tools/source-control-core':
+      '@combraton-base/source-control-core':
         specifier: workspace:*
         version: link:../source-control-core
-      '@t3tools/source-control-cursor-origin':
+      '@combraton-base/source-control-cursor-origin':
         specifier: workspace:*
         version: link:../source-control-cursor-origin
-      '@t3tools/source-control-forgejo':
+      '@combraton-base/source-control-forgejo':
         specifier: workspace:*
         version: link:../source-control-forgejo
-      '@t3tools/source-control-gitcafe':
+      '@combraton-base/source-control-gitcafe':
         specifier: workspace:*
         version: link:../source-control-gitcafe
-      '@t3tools/source-control-github':
+      '@combraton-base/source-control-github':
         specifier: workspace:*
         version: link:../source-control-github
-      '@t3tools/source-control-gitlab':
+      '@combraton-base/source-control-gitlab':
         specifier: workspace:*
         version: link:../source-control-gitlab
-      '@t3tools/source-control-tanstack-source':
+      '@combraton-base/source-control-tanstack-source':
         specifier: workspace:*
         version: link:../source-control-tanstack-source
 
   packages/source-control-forgejo:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/provider-core':
+      '@combraton-base/provider-core':
         specifier: workspace:*
         version: link:../provider-core
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
-      '@t3tools/source-control-core':
+      '@combraton-base/source-control-core':
         specifier: workspace:*
         version: link:../source-control-core
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
     devDependencies:
+      '@combraton-base/source-control-testing':
+        specifier: workspace:*
+        version: link:../source-control-testing
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1)
       '@effect/vitest':
         specifier: 4.2.0
         version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(typescript@6.0.3)(yaml@2.9.0)
-      '@t3tools/source-control-testing':
-        specifier: workspace:*
-        version: link:../source-control-testing
       '@types/node':
         specifier: 24.12.4
         version: 24.12.4
@@ -2218,28 +2218,28 @@ importers:
 
   packages/source-control-gitcafe:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/provider-core':
+      '@combraton-base/provider-core':
         specifier: workspace:*
         version: link:../provider-core
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
-      '@t3tools/source-control-core':
+      '@combraton-base/source-control-core':
         specifier: workspace:*
         version: link:../source-control-core
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
     devDependencies:
+      '@combraton-base/source-control-testing':
+        specifier: workspace:*
+        version: link:../source-control-testing
       '@effect/vitest':
         specifier: 4.2.0
         version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(typescript@6.0.3)(yaml@2.9.0)
-      '@t3tools/source-control-testing':
-        specifier: workspace:*
-        version: link:../source-control-testing
       '@types/node':
         specifier: 24.12.4
         version: 24.12.4
@@ -2249,21 +2249,21 @@ importers:
 
   packages/source-control-github:
     dependencies:
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@combraton-base/provider-core':
+        specifier: workspace:*
+        version: link:../provider-core
+      '@combraton-base/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@combraton-base/source-control-core':
+        specifier: workspace:*
+        version: link:../source-control-core
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1)
-      '@t3tools/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@t3tools/provider-core':
-        specifier: workspace:*
-        version: link:../provider-core
-      '@t3tools/shared':
-        specifier: workspace:*
-        version: link:../shared
-      '@t3tools/source-control-core':
-        specifier: workspace:*
-        version: link:../source-control-core
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
@@ -2271,15 +2271,15 @@ importers:
         specifier: ^2.9.0
         version: 2.9.0
     devDependencies:
+      '@combraton-base/source-control-testing':
+        specifier: workspace:*
+        version: link:../source-control-testing
       '@effect/graphql-generator':
         specifier: 'catalog:'
         version: 4.2.0(@effect/platform-node@4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1))(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))
       '@effect/vitest':
         specifier: 4.2.0
         version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(typescript@6.0.3)(yaml@2.9.0)
-      '@t3tools/source-control-testing':
-        specifier: workspace:*
-        version: link:../source-control-testing
       '@types/node':
         specifier: 24.12.4
         version: 24.12.4
@@ -2289,28 +2289,28 @@ importers:
 
   packages/source-control-gitlab:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
-      '@t3tools/source-control-core':
+      '@combraton-base/source-control-core':
         specifier: workspace:*
         version: link:../source-control-core
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
     devDependencies:
+      '@combraton-base/source-control-testing':
+        specifier: workspace:*
+        version: link:../source-control-testing
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1)
       '@effect/vitest':
         specifier: 4.2.0
         version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(typescript@6.0.3)(yaml@2.9.0)
-      '@t3tools/source-control-testing':
-        specifier: workspace:*
-        version: link:../source-control-testing
       '@types/node':
         specifier: 24.12.4
         version: 24.12.4
@@ -2320,25 +2320,25 @@ importers:
 
   packages/source-control-tanstack-source:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
-      '@t3tools/source-control-core':
+      '@combraton-base/source-control-core':
         specifier: workspace:*
         version: link:../source-control-core
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
     devDependencies:
+      '@combraton-base/source-control-testing':
+        specifier: workspace:*
+        version: link:../source-control-testing
       '@effect/vitest':
         specifier: 4.2.0
         version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(typescript@6.0.3)(yaml@2.9.0)
-      '@t3tools/source-control-testing':
-        specifier: workspace:*
-        version: link:../source-control-testing
       '@types/node':
         specifier: 24.12.4
         version: 24.12.4
@@ -2348,18 +2348,18 @@ importers:
 
   packages/source-control-testing:
     dependencies:
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@combraton-base/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@combraton-base/source-control-core':
+        specifier: workspace:*
+        version: link:../source-control-core
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca))(redis@6.2.1)
-      '@t3tools/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@t3tools/shared':
-        specifier: workspace:*
-        version: link:../shared
-      '@t3tools/source-control-core':
-        specifier: workspace:*
-        version: link:../source-control-core
       effect:
         specifier: 4.2.0
         version: 4.2.0(patch_hash=15c9b2ba13f36064f7632ed935b162b6be2d9ac11b85ad81bcd5cef3b667e8ca)
@@ -2370,10 +2370,10 @@ importers:
 
   packages/ssh:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
       effect:
@@ -2395,10 +2395,10 @@ importers:
 
   packages/tailscale:
     dependencies:
-      '@t3tools/contracts':
+      '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
       effect:
@@ -2417,12 +2417,24 @@ importers:
 
   packages/terminal-ghostty:
     dependencies:
-      '@t3tools/shared':
+      '@combraton-base/shared':
         specifier: workspace:*
         version: link:../shared
 
   scripts:
     dependencies:
+      '@combraton-base/contracts':
+        specifier: workspace:*
+        version: link:../packages/contracts
+      '@combraton-base/provider-testing':
+        specifier: workspace:*
+        version: link:../packages/provider-testing
+      '@combraton-base/shared':
+        specifier: workspace:*
+        version: link:../packages/shared
+      '@combraton-base/tailscale':
+        specifier: workspace:*
+        version: link:../packages/tailscale
       '@e2e-dev/web':
         specifier: 0.15.5
         version: 0.15.5(e2e@0.24.0(ai@7.0.187(zod@4.6.7)))
@@ -2435,18 +2447,6 @@ importers:
       '@electron/osx-sign':
         specifier: 2.7.0
         version: 2.7.0(supports-color@7.2.0)
-      '@t3tools/contracts':
-        specifier: workspace:*
-        version: link:../packages/contracts
-      '@t3tools/provider-testing':
-        specifier: workspace:*
-        version: link:../packages/provider-testing
-      '@t3tools/shared':
-        specifier: workspace:*
-        version: link:../packages/shared
-      '@t3tools/tailscale':
-        specifier: workspace:*
-        version: link:../packages/tailscale
       e2e:
         specifier: 0.24.0
         version: 0.24.0(ai@7.0.187(zod@4.6.7))
@@ -13298,7 +13298,7 @@ snapshots:
   '@cursor/sdk-win32-x64@1.5.5':
     optional: true
 
-  '@cursor/sdk@1.5.5(patch_hash=555fbe36fdc91b00f3d97ea9b4815b4b72a60a627e5d338c001ebdf6d2b872f9)(zod@4.6.7)':
+  '@cursor/sdk@1.5.5(patch_hash=67b9c8f71b5d3a592a7de137a112221092b281f3cced0e4e31dc3e7a02999e87)(zod@4.6.7)':
     dependencies:
       '@statsig/js-client': 3.31.0
       zod: 4.6.7
@@ -13864,7 +13864,7 @@ snapshots:
   '@ff-labs/fff-bin-win32-x64@0.11.0':
     optional: true
 
-  '@ff-labs/fff-node@0.11.0(patch_hash=93f62a76399b435a76588b2bef237db0a1e85880c1ac0d0759c416e9cc579252)':
+  '@ff-labs/fff-node@0.11.0(patch_hash=6d822f631b3807f08976bc76c50abd6f692d877fcf0759efea7efc40069bf050)':
     dependencies:
       ffi-rs: 1.3.2
     optionalDependencies:
@@ -14209,7 +14209,7 @@ snapshots:
   '@koromix/koffi-win32-x64@3.3.6':
     optional: true
 
-  '@legendapp/list@3.9.0(patch_hash=3dc242f478d91f79c29691d2ef19f55dc74b0744fa2a56080a9af166ef0f886c)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@legendapp/list@3.9.0(patch_hash=ed3984a88b6aa5e8b8fb52b88e71705a15a8c9245b91edcfe1726e4fc6e7e3e9)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       react: 19.3.0
       use-sync-external-store: 1.7.0(react@19.3.0)
@@ -16723,7 +16723,7 @@ snapshots:
 
   anynum@1.0.1: {}
 
-  app-builder-lib@26.16.1(patch_hash=d903220821135ea7603c2e0c6f317884910f1501a3605050867d1c38148b4dcb)(dmg-builder@26.16.1)(electron-builder-squirrel-windows@26.16.1)(supports-color@7.2.0):
+  app-builder-lib@26.16.1(patch_hash=933d577d5a79f02d08d733ceda927d320436819c0e3d4106e7af9cf78b99c139)(dmg-builder@26.16.1)(electron-builder-squirrel-windows@26.16.1)(supports-color@7.2.0):
     dependencies:
       '@electron/asar': 3.4.1
       '@electron/fuses': 1.8.0
@@ -17659,7 +17659,7 @@ snapshots:
 
   dayjs@1.11.23: {}
 
-  dbus-next@0.10.2(patch_hash=cfff57561b0ee59b5addb3b2e6c6f20906e967507a530ab67e8db8108e520ba4):
+  dbus-next@0.10.2(patch_hash=0d3c7c0afe94aa8d1b00ec68d4b6bc8bf5873ae548c0ce1156c5472a90da745b):
     dependencies:
       '@nornagon/put': 0.0.8
       event-stream: 3.3.4
@@ -17758,7 +17758,7 @@ snapshots:
 
   dmg-builder@26.16.1(electron-builder-squirrel-windows@26.16.1)(supports-color@7.2.0):
     dependencies:
-      app-builder-lib: 26.16.1(patch_hash=d903220821135ea7603c2e0c6f317884910f1501a3605050867d1c38148b4dcb)(dmg-builder@26.16.1)(electron-builder-squirrel-windows@26.16.1)(supports-color@7.2.0)
+      app-builder-lib: 26.16.1(patch_hash=933d577d5a79f02d08d733ceda927d320436819c0e3d4106e7af9cf78b99c139)(dmg-builder@26.16.1)(electron-builder-squirrel-windows@26.16.1)(supports-color@7.2.0)
       builder-util: 26.16.0(supports-color@7.2.0)
       fs-extra: 10.1.0
       js-yaml: 4.3.2
@@ -17883,7 +17883,7 @@ snapshots:
 
   electron-builder-squirrel-windows@26.16.1(dmg-builder@26.16.1)(supports-color@7.2.0):
     dependencies:
-      app-builder-lib: 26.16.1(patch_hash=d903220821135ea7603c2e0c6f317884910f1501a3605050867d1c38148b4dcb)(dmg-builder@26.16.1)(electron-builder-squirrel-windows@26.16.1)(supports-color@7.2.0)
+      app-builder-lib: 26.16.1(patch_hash=933d577d5a79f02d08d733ceda927d320436819c0e3d4106e7af9cf78b99c139)(dmg-builder@26.16.1)(electron-builder-squirrel-windows@26.16.1)(supports-color@7.2.0)
       builder-util: 26.16.0(supports-color@7.2.0)
       electron-winstaller: 5.4.0(supports-color@7.2.0)
     transitivePeerDependencies:
@@ -17892,7 +17892,7 @@ snapshots:
 
   electron-builder@26.16.1(electron-builder-squirrel-windows@26.16.1)(supports-color@7.2.0):
     dependencies:
-      app-builder-lib: 26.16.1(patch_hash=d903220821135ea7603c2e0c6f317884910f1501a3605050867d1c38148b4dcb)(dmg-builder@26.16.1)(electron-builder-squirrel-windows@26.16.1)(supports-color@7.2.0)
+      app-builder-lib: 26.16.1(patch_hash=933d577d5a79f02d08d733ceda927d320436819c0e3d4106e7af9cf78b99c139)(dmg-builder@26.16.1)(electron-builder-squirrel-windows@26.16.1)(supports-color@7.2.0)
       builder-util: 26.16.0(supports-color@7.2.0)
       builder-util-runtime: 9.7.0(supports-color@7.2.0)
       chalk: 4.1.2
