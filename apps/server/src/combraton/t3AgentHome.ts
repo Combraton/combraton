@@ -1,4 +1,8 @@
-import type { ProviderDriverKind, ProviderInstanceEnvironment } from "@t3tools/contracts";
+import type {
+  ProviderDriverKind,
+  ProviderInstanceEnvironment,
+  ResolvedProviderInstanceEnvironment,
+} from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { isInT3DataFolder, t3DataFolderRefusal } from "@t3tools/shared/t3DataFolder";
 import * as Effect from "effect/Effect";
@@ -60,3 +64,20 @@ export const withoutT3AgentHomes = Effect.fn("combraton.withoutT3AgentHomes")(fu
   }
   return kept;
 });
+
+/** An instance's own variables, without an agent home that leads into T3 Code's folder. */
+export const withoutT3AgentHomeVariables = (variables: ResolvedProviderInstanceEnvironment) =>
+  Effect.filter(variables, ({ name, value }) =>
+    Effect.map(withoutT3AgentHomes({ [name]: value }), (kept) => kept[name] === value),
+  );
+
+/**
+ * `effect` with no agent home in T3 Code's folder among the server's variables. For a driver: the
+ * Claude and Muse libraries start their programs past the spawner, which would take it out.
+ */
+export const withoutT3AgentHomesFromServer = Effect.fn("combraton.withoutT3AgentHomesFromServer")(
+  function* <A, E, R>(effect: Effect.Effect<A, E, R>) {
+    const environment = yield* withoutT3AgentHomes(yield* HostProcess.Environment);
+    return yield* Effect.provideService(effect, HostProcess.Environment, environment);
+  },
+);

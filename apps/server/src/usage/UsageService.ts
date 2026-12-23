@@ -36,7 +36,11 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { ATOMIC_WRITE_TEMP_PREFIX, writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import { formatMalformedUsageWarning } from "@t3tools/shared/usageFormat";
-import { t3AgentHomeRefusal } from "../combraton/t3AgentHome.ts";
+import {
+  t3AgentHomeRefusal,
+  withoutT3AgentHomes,
+  withoutT3AgentHomesFromServer,
+} from "../combraton/t3AgentHome.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { BUILT_IN_USAGE_DRIVERS, type BuiltInUsageReadersEnv } from "../provider/builtInDrivers.ts";
@@ -764,9 +768,8 @@ export const make = Effect.gen(function* () {
         const instanceConfig: ProviderUsageInstance<Config> = {
           instanceId: ProviderInstanceId.make(id),
           config: Option.getOrUndefined(decodeConfig(instance.config ?? {})),
-          environment: yield* mergeProviderInstanceEnvironment(
-            instance.environment,
-            hostEnvironment,
+          environment: yield* withoutT3AgentHomes(
+            yield* mergeProviderInstanceEnvironment(instance.environment, hostEnvironment),
           ),
           configured: Object.hasOwn(settings.providerInstances, id),
         };
@@ -786,9 +789,9 @@ export const make = Effect.gen(function* () {
       for (const instance of yield* usageInstances(driver, settings, "unasked")) {
         const paths =
           reader.kind === "transcripts"
-            ? (yield* reader.directories(instance, { awaitRefresh: false })).flatMap((entry) =>
-                entry.refreshing ? [] : (entry.transcriptDirs ?? [entry.dir]),
-              )
+            ? (yield* withoutT3AgentHomesFromServer(
+                reader.directories(instance, { awaitRefresh: false }),
+              )).flatMap((entry) => (entry.refreshing ? [] : (entry.transcriptDirs ?? [entry.dir])))
             : [];
         requests.push({
           instanceId: instance.instanceId,
@@ -827,7 +830,8 @@ export const make = Effect.gen(function* () {
       Effect.gen(function* () {
         const directories = yield* Effect.forEach(
           yield* usageInstances(driver, settings),
-          (instance) => reader.directories(instance, { awaitRefresh }),
+          (instance) =>
+            withoutT3AgentHomesFromServer(reader.directories(instance, { awaitRefresh })),
         );
         return {
           provider: reader.provider,

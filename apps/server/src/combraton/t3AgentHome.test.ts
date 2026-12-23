@@ -14,7 +14,6 @@ import { t3DataFolderRefusal } from "@t3tools/shared/t3DataFolder";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { makeClaudeEnvironment } from "../provider/Drivers/ClaudeHome.ts";
 import { makeProviderInstanceRegistry } from "../provider/ProviderInstanceRegistry.ts";
 import { withoutT3AgentHomes } from "./t3AgentHome.ts";
 import { makeHome } from "./testHome.ts";
@@ -27,11 +26,18 @@ const noSecrets = Layer.succeed(SecretResolver.SecretResolver, {
 });
 
 interface Instance {
-  readonly driver?: "codex" | "claudeAgent";
+  readonly driver?: "codex" | "claudeAgent" | "muse";
   readonly config?: Record<string, string>;
   readonly own?: Record<string, string>;
   readonly server?: Record<string, string>;
   readonly platform?: NodeJS.Platform;
+  readonly given?: Array<Given>;
+}
+
+/** What a driver got: the instance's own variables and the server's. */
+interface Given {
+  readonly own: Record<string, string>;
+  readonly server: NodeJS.ProcessEnv;
 }
 
 /** Builds one instance as the server would, and tells whether its driver ran or why not. */
@@ -46,8 +52,12 @@ const build = (instance: Instance) =>
       configSchema: instance.driver === "claudeAgent" ? ClaudeSettings : CodexSettings,
       defaultConfig: () => ({}),
       create: (input) =>
-        Effect.sync(() => {
+        Effect.gen(function* () {
           created = true;
+          instance.given?.push({
+            own: Object.fromEntries(input.environment.map(({ name, value }) => [name, value])),
+            server: yield* HostProcess.Environment,
+          });
           // Only the id and the switch are read by the registry.
           return { instanceId: input.instanceId, enabled: input.enabled } as ProviderInstance;
         }),
@@ -139,14 +149,19 @@ it.layer(NodeServices.layer)("an agent whose home is in T3 Code's folder", (it) 
     }),
   );
 
-  // The Claude SDK starts Claude itself, so the spawner's cleaning does not reach that program.
-  it.effect("takes them out of the environment a Claude is started with", () =>
+  // The Claude and Muse libraries start their programs themselves, past the spawner.
+  it.effect("gives a driver no agent home that leads into T3 Code's folder", () =>
     Effect.gen(function* () {
-      const environment = yield* makeClaudeEnvironment(
-        { homePath: "" },
-        { CODEX_HOME: theirs, OWN: "own" },
-      );
-      assert.deepStrictEqual(environment, { CODEX_HOME: undefined, OWN: "own" });
+      const given: Array<Given> = [];
+      yield* build({
+        driver: "muse",
+        own: { CODEX_HOME: theirs, OWN: "own" },
+        server: { CLAUDE_CONFIG_DIR: theirs, SHARED: "shared" },
+        given,
+      });
+      assert.deepStrictEqual(given, [
+        { own: { OWN: "own" }, server: { CLAUDE_CONFIG_DIR: undefined, SHARED: "shared" } },
+      ]);
     }),
   );
 });

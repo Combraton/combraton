@@ -1,5 +1,10 @@
 import { Alert, AlertDescription } from "../ui/alert";
-import type { AuthSessionState } from "@t3tools/contracts";
+import {
+  AuthStandardClientScopes,
+  type AuthSessionState,
+  sessionGrantsScope,
+} from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { type M, msg, T, useGT, useMessages, Var } from "gt-react";
@@ -9,6 +14,7 @@ import { connectPairing } from "../../connection/onboarding";
 import {
   fetchSessionState,
   peekPairingTokenFromUrl,
+  PrimaryEnvironmentPairingCredentialRejectedError,
   stripPairingTokenFromUrl,
   submitServerAuthCredential,
 } from "../../environments/primary";
@@ -29,6 +35,17 @@ export function PairingPendingSurface() {
         description={gt`Validating the pairing link and preparing your session.`}
       />
     </StandalonePage>
+  );
+}
+
+const isRejectedCredential = Schema.is(PrimaryEnvironmentPairingCredentialRejectedError);
+
+/** Whether this browser is already signed in with everything a paired browser gets. */
+async function hasStandardAccess() {
+  const session = await fetchSessionState().catch(() => null);
+  return (
+    session !== null &&
+    AuthStandardClientScopes.every((scope) => sessionGrantsScope(session, scope))
   );
 }
 
@@ -55,11 +72,11 @@ export function PairingRouteSurface({
 
     const submitError = await submitServerAuthCredential(nextCredential).then(
       () => null,
-      async (error) => {
-        // A pairing address pasted again holds a used token. A signed-in browser needs none.
-        const session = await fetchSessionState().catch(() => null);
-        return session?.authenticated ? null : errorMessageFromUnknown(error, messages);
-      },
+      async (error) =>
+        // A pairing address pasted again holds a used token. With full access nothing is missing.
+        isRejectedCredential(error) && (await hasStandardAccess())
+          ? null
+          : errorMessageFromUnknown(error, messages),
     );
 
     setIsSubmitting(false);

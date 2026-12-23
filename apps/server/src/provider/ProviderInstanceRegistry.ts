@@ -29,7 +29,11 @@ import * as Stream from "effect/Stream";
 
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 
-import { t3AgentHomeRefusal } from "../combraton/t3AgentHome.ts";
+import {
+  t3AgentHomeRefusal,
+  withoutT3AgentHomesFromServer,
+  withoutT3AgentHomeVariables,
+} from "../combraton/t3AgentHome.ts";
 import { buildUnavailableProviderSnapshot } from "./unavailableProviderSnapshot.ts";
 import * as ProviderInstanceRegistryMutator from "./ProviderInstanceRegistryMutator.ts";
 import type { AnyProviderDriver, ProviderInstance } from "@t3tools/provider-core/server/driver";
@@ -426,7 +430,7 @@ const buildEntry = Effect.fn("ProviderInstanceRegistry.buildEntry")(function* <R
       instanceId,
       displayName: entry.displayName,
       accentColor: entry.accentColor,
-      environment: secrets.environment,
+      environment: yield* withoutT3AgentHomeVariables(secrets.environment),
       enabled,
       usageAccess: Effect.sync(() => usageAccess),
       config:
@@ -434,7 +438,11 @@ const buildEntry = Effect.fn("ProviderInstanceRegistry.buildEntry")(function* <R
           ? typedConfig
           : withSettingsSecrets(typedConfig, secrets.config),
     })
-    .pipe(Effect.provideService(Scope.Scope, childScope), Effect.result);
+    .pipe(
+      withoutT3AgentHomesFromServer,
+      Effect.provideService(Scope.Scope, childScope),
+      Effect.result,
+    );
   if (createResult._tag === "Failure") {
     yield* Effect.logError("Failed to create provider instance", {
       instanceId: rawInstanceId,

@@ -1291,6 +1291,42 @@ describe("UsageService", () => {
       }),
   );
 
+  // The Muse library starts `muse` itself to ask where its home is, past the spawner.
+  it.effect("asks for the Muse home without an agent home inside T3 Code's folder", () =>
+    Effect.gen(function* () {
+      const { settings, home } = yield* setup;
+      const asked: Array<string | undefined> = [];
+      yield* Effect.gen(function* () {
+        const service = yield* UsageService.make;
+        yield* service.readSummary(WINDOW);
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          layerService({
+            prefix: "usage-muse-theirs",
+            home,
+            environment: { CODEX_HOME: NodePath.join(home, ".t3", "codex") },
+            museUsageHome: MuseUsageHome.MuseUsageHome.of({
+              resolve: ({ environment }) =>
+                Effect.sync(() => {
+                  asked.push(environment.CODEX_HOME);
+                  return Option.some(undefined);
+                }),
+            }),
+            settings: {
+              ...settings,
+              providerInstances: {
+                ...settings.providerInstances,
+                [ProviderInstanceId.make("muse")]: { driver: ProviderDriverKind.make("muse") },
+              },
+            },
+          }),
+        ),
+      );
+      assert.deepStrictEqual(new Set(asked), new Set([undefined]));
+    }),
+  );
+
   it.effect("returns other providers' usage while Muse home discovery is still pending", () =>
     Effect.gen(function* () {
       const { transcript, settings, home } = yield* setup;
