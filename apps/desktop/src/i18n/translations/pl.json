@@ -45,12 +45,7 @@
   "6f91e9d414a6c90f": "Przy tym uruchomieniu Combraton użyje backendu Windows i spróbuje ponownie z WSL przy następnym starcie aplikacji.",
   "1d2cdba7f33a334f": "Nie udało się uruchomić backendu WSL",
   "632cd8e048f27953": "Przechodzimy na backend Windows, aby Combraton mógł się otworzyć. Po naprawieniu dystrybucji WSL włącz ponownie backend WSL w Ustawienia > Udostępnianie i dostęp.",
-  "cb5b0a9cad1f0a6c": "Inny serwer Combraton, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `combraton update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `combraton service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `combraton service install` z aktualnego interfejsu CLI. Użyj `npx combraton@latest`, jeśli polecenie `combraton` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `--base-dir` z katalogiem domowym Combraton usługi. Następnie otwórz Combraton ponownie. Możesz też ustawić oddzielne COMBRATON_HOME i sparować się z uruchomionym serwerem.",
-  "08dd37ee534a7547": [
-    "Inny serwer Combraton, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `combraton update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `combraton service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `combraton service install` z aktualnego interfejsu CLI. Użyj `npx combraton@latest`, jeśli polecenie `combraton` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `",
-    ["flag"],
-    "`. Następnie otwórz Combraton ponownie. Możesz też ustawić oddzielne COMBRATON_HOME i sparować się z uruchomionym serwerem."
-  ],
+  "433b7d39b50aafc0": "Inny serwer Combraton używa tego folderu danych. Zatrzymaj go, a potem ponownie otwórz Combraton. Aby uruchomić oba, ustaw dla jednego z nich inny folder w COMBRATON_HOME.",
   "e47076a4c285ebe1": [
     "Usługa w tle Combraton korzysta z tego katalogu domowego Combraton (PID ",
     ["pid"],
@@ -216,8 +211,6 @@
   "d0e24bc088b596e9": "Przeglądaj…",
   "823f1de841139edb": "Używaj tylko zaufanego kodu.",
   "bcc8af7701664bbc": "Ten interfejs i jego przyszłe wersje mogą uzyskiwać dostęp do połączonych środowisk i uruchamiać polecenia z Twoimi uprawnieniami.",
-  "f8bebb42dbcdcc3c": "Używasz na własne ryzyko. Odpowiedzialność Combraton Tools jest ograniczona.",
-  "5b9857a9cd0e7a6f": "Warunki korzystania z usługi",
   "da5fddb339325f89": "Przewodnik po własnych interfejsach",
   "cb27bf7770f47446": "Zaufaj i użyj",
   "0b5b18ce5695dd0c": "Zmieniła się tożsamość serwera interfejsu",

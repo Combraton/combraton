@@ -292,7 +292,7 @@ export const layer = Layer.effect(
               Effect.map((owner) => DesktopHomeOwner.homeOwnedMessage(owner, environment.baseDir)),
               Effect.provideContext(homeOwnerContext),
             )
-          : Effect.succeed(DesktopHomeOwner.unknownHomeOwnerMessage(run.wslCombratonHome ?? null))
+          : Effect.succeed(DesktopHomeOwner.unknownHomeOwnerMessage())
         ).pipe(
           Effect.flatMap((message) =>
             electronDialog.showErrorBox(m(msg("This Combraton home is unavailable")), message),

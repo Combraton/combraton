@@ -45,12 +45,7 @@
   "6f91e9d414a6c90f": "O Combraton vai usar o backend do Windows nesta execução e tentar o WSL de novo na próxima vez que o app iniciar.",
   "1d2cdba7f33a334f": "O backend do WSL não pôde iniciar",
   "632cd8e048f27953": "Usando o backend do Windows para que o Combraton possa abrir. Reative o backend do WSL em Configurações > Compartilhamento e acesso quando a distro do WSL for corrigida.",
-  "cb5b0a9cad1f0a6c": "Outro servidor do Combraton, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `combraton update`. Se o inicializador mais antigo não conseguir atualizar, execute `combraton service uninstall` e, se quiser, reinstale com `combraton service install` a partir de uma CLI atual. Use `npx combraton@latest` se o `combraton` estiver ausente ou desatualizado e passe `--base-dir` com o Combraton home do serviço em cada comando. Depois, reabra o Combraton. Você também pode definir um COMBRATON_HOME separado e parear com o servidor em execução.",
-  "08dd37ee534a7547": [
-    "Outro servidor do Combraton, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `combraton update`. Se o inicializador mais antigo não conseguir atualizar, execute `combraton service uninstall` e, se quiser, reinstale com `combraton service install` a partir de uma CLI atual. Use `npx combraton@latest` se o `combraton` estiver ausente ou desatualizado e passe `",
-    ["flag"],
-    "` em cada comando. Depois, reabra o Combraton. Você também pode definir um COMBRATON_HOME separado e parear com o servidor em execução."
-  ],
+  "433b7d39b50aafc0": "Outro servidor do Combraton está usando esta pasta de dados. Pare-o e abra o Combraton novamente. Para usar os dois, defina outra pasta em COMBRATON_HOME para um deles.",
   "e47076a4c285ebe1": [
     "O serviço em segundo plano do Combraton está usando este Combraton home (PID ",
     ["pid"],
@@ -219,8 +214,6 @@
   "d0e24bc088b596e9": "Procurar…",
   "823f1de841139edb": "Use apenas código em que você confia.",
   "bcc8af7701664bbc": "Esta interface e futuras alterações podem acessar seus ambientes conectados e executar comandos com suas permissões.",
-  "f8bebb42dbcdcc3c": "Use por sua conta e risco. A responsabilidade da Combraton Tools é limitada.",
-  "5b9857a9cd0e7a6f": "Termos de Serviço",
   "da5fddb339325f89": "Guia de interfaces personalizadas",
   "cb27bf7770f47446": "Confiar e usar",
   "0b5b18ce5695dd0c": "A identidade do servidor da interface mudou",

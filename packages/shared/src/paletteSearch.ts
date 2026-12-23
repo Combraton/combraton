@@ -2256,9 +2256,9 @@ export interface SearchMatchHint {
   readonly ranges: ReadonlyArray<SearchRange>;
 }
 
-// Most threads' branches start with the app's own worktree prefix ("combraton/",
-// "combraton-<hex>" when a "combraton" branch blocks nested refs), so
-// "combraton connect" would match nearly every thread. Combraton's old "combraton/" goes too.
+// Most threads' branches start with the app's own worktree prefix ("combraton/", and
+// "combraton/" before it, "combraton-<hex>" when a "combraton" branch blocks nested refs), so
+// "combraton connect" would match nearly every thread.
 // Only before more text, so typing "combraton/" does not empty the list for a keystroke.
 const WORKTREE_BRANCH_PREFIX_PATTERN = new RegExp(
   `^(?:(?:${WORKTREE_BRANCH_PREFIX}|combraton)/(?=\\S)|${WORKTREE_BRANCH_PREFIX}-(?=[0-9a-f]{8}$))`,

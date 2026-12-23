@@ -127,7 +127,7 @@ describe("searchSettings", () => {
     ).toEqual(["network-access", "connections-environment"]);
   });
 
-  it("offers no phone app, which only Combraton has", () => {
+  it("offers no phone app, which only upstream has", () => {
     expect(searchSettings("iPhone").map((item) => item.id)).not.toContain("mobile-app");
   });
 

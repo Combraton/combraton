@@ -32,7 +32,7 @@ Your devices: uninstalling Combraton doesn't remove its data from your computer.
 
 Didn't delete your account, or have a question? Reply to this email or write to ${ACCOUNT_EMAIL_REPLY_TO}.
 
-Combraton Tools, Inc. · https://combraton.invalid`;
+Combraton · https://combraton.invalid`;
 
 // Hosted by the marketing site; email clients don't render SVG or inline images reliably.
 const BRAND_ICON_URL = "https://combraton.invalid/apple-touch-icon.png";
@@ -95,7 +95,7 @@ const deletionNoticeHtml = `<!doctype html>
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #1d1d20;">
                   <tr>
                     <td style="padding:20px 0 0;font-size:13px;line-height:1.6;color:#8e8e93;">
-                      <a href="https://combraton.invalid" style="color:#8e8e93;text-decoration:none;"><img src="${BRAND_ICON_URL}" width="16" height="16" alt="" style="display:inline-block;width:16px;height:16px;border:0;border-radius:4px;vertical-align:-3px;margin-right:8px;" />Combraton Tools Inc</a>
+                      <a href="https://combraton.invalid" style="color:#8e8e93;text-decoration:none;"><img src="${BRAND_ICON_URL}" width="16" height="16" alt="" style="display:inline-block;width:16px;height:16px;border:0;border-radius:4px;vertical-align:-3px;margin-right:8px;" />Combraton</a>
                     </td>
                     <td align="right" style="padding:20px 0 0;font-size:13px;line-height:1.6;white-space:nowrap;">
                       <a href="https://combraton.invalid/privacy-policy" style="color:#8e8e93;text-decoration:none;">Privacy</a><span style="color:#3f3f46;">&nbsp;&nbsp;&middot;&nbsp;&nbsp;</span><a href="https://combraton.invalid/terms-of-service" style="color:#8e8e93;text-decoration:none;">Terms</a>

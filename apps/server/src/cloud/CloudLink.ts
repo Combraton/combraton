@@ -1467,7 +1467,7 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
           };
         }),
       );
-      // Without Connect nothing goes to the stored relay, which the Combraton team may run.
+      // Without Connect nothing goes to the stored relay, which the upstream team may run.
       if (
         ManagedLimits.allowsConnect(managedPolicy) &&
         result.hostRequest !== null &&

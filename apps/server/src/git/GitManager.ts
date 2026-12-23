@@ -55,9 +55,7 @@ import {
   resolveProjectSettings,
 } from "@combraton-base/shared/projectSettings";
 import {
-  isPullRequestBranchName,
   mergeGitStatusParts,
-  pullRequestBranchName,
   resolveAutoFeatureBranchName,
   sanitizeBranchFragment,
   sanitizeFeatureBranchName,
@@ -466,6 +464,11 @@ function resolveHeadRepositoryNameWithOwner(pullRequest: PullRequestHeadRemoteIn
   return normalizeOptionalString(pullRequest.headRepositoryNameWithOwner);
 }
 
+// Both names `resolvePullRequestWorktreeLocalBranchName` gives a fork pull request's branch.
+function isPullRequestWorktreeLocalBranchName(branch: string): boolean {
+  return /^combraton[/-]pr-\d+[/-]/u.test(branch);
+}
+
 const isCommitSha = (value: string) => /^[0-9a-f]{7,64}$/i.test(value);
 
 function resolvePullRequestWorktreeLocalBranchName(
@@ -485,11 +488,11 @@ function resolvePullRequestWorktreeLocalBranchName(
       .slice(0, -1)
       .some((_, index, segments) => localBranches.has(segments.slice(0, index + 1).join("/"))) &&
     ![...localBranches].some((branch) => branch.startsWith(`${name}/`));
-  const preferred = pullRequestBranchName(pullRequest.number, suffix);
+  const preferred = `combraton/pr-${pullRequest.number}/${suffix}`;
   if (isCreatable(preferred)) {
     return preferred;
   }
-  const flat = pullRequestBranchName(pullRequest.number, suffix, "-");
+  const flat = `combraton-pr-${pullRequest.number}-${suffix.replaceAll("/", "-")}`;
   for (let attempt = 1; ; attempt++) {
     const candidate = attempt === 1 ? flat : `${flat}-${attempt}`;
     if (isCreatable(candidate)) {
@@ -2494,14 +2497,14 @@ export const make = Effect.gen(function* () {
     // branches start, so only a branch made for a pull request takes it as its head.
     const tracksForkHead =
       headContext.isCrossRepository &&
-      (headContext.remoteName !== "origin" || isPullRequestBranchName(details.branch));
+      (headContext.remoteName !== "origin" || isPullRequestWorktreeLocalBranchName(details.branch));
     if (headContext.headBranch === details.branch || tracksForkHead) {
       return { headContext, lookup: true };
     }
     // A push publishes any other branch under its own name, so a differently named upstream is the
     // base it was cut from, and that base's own pull requests are not this branch's.
     const upstreamIsOwnHead =
-      isPullRequestBranchName(details.branch) ||
+      isPullRequestWorktreeLocalBranchName(details.branch) ||
       isAliasOfUpstreamHead(details.branch, headContext.headBranch, details.upstreamRef ?? "");
     const upstreamHeadIsBase =
       !upstreamIsOwnHead ||

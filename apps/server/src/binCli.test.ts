@@ -72,7 +72,7 @@ it.effect("offers no command that needs a release, which Combraton does not publ
   }),
 );
 
-it.effect("offers no command that reports to the Combraton team", () =>
+it.effect("offers no command that reports to the upstream team", () =>
   Effect.gen(function* () {
     const cli = yield* makeCli({ args: [] });
     const names = cli.subcommands.flatMap((group) => group.commands).map(({ name }) => name);

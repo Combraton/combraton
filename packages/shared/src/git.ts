@@ -14,21 +14,11 @@ import { foldLatinDiacritics } from "./path.ts";
 
 export const WORKTREE_BRANCH_PREFIX = "combraton";
 const TEMP_WORKTREE_HEX_TOKEN = "[0-9a-f]{8}";
+const TEMP_WORKTREE_UUID_V4_TOKEN =
+  "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
 const TEMP_WORKTREE_BRANCH_PATTERN = new RegExp(
-  `^${WORKTREE_BRANCH_PREFIX}[-/]${TEMP_WORKTREE_HEX_TOKEN}$`,
+  `^(?:${WORKTREE_BRANCH_PREFIX}[-/]${TEMP_WORKTREE_HEX_TOKEN}|combraton(?:[-/]${TEMP_WORKTREE_HEX_TOKEN}|\\/${TEMP_WORKTREE_UUID_V4_TOKEN}))$`,
 );
-
-/** The local branch for a fork's pull request. `-` where a folder of that name is in the way. */
-export function pullRequestBranchName(number: number, head: string, separator: "/" | "-" = "/") {
-  return [WORKTREE_BRANCH_PREFIX, `pr-${number}`, head.replaceAll("/", separator)].join(separator);
-}
-
-const PULL_REQUEST_BRANCH_PATTERN = new RegExp(`^${WORKTREE_BRANCH_PREFIX}[/-]pr-\\d+[/-]`, "u");
-
-/** Whether a branch was made to check out a fork's pull request. */
-export function isPullRequestBranchName(branch: string): boolean {
-  return PULL_REQUEST_BRANCH_PATTERN.test(branch);
-}
 
 export function sanitizeBranchFragment(raw: string): string {
   const normalized = foldLatinDiacritics(raw)
@@ -128,7 +118,7 @@ export function buildTemporaryWorktreeBranchName(
   return `${WORKTREE_BRANCH_PREFIX}/${token}`;
 }
 
-/** Flatten temporary combraton/<hex> refs: an existing combraton branch blocks nested refs. */
+/** Flatten temporary combraton/<hex> refs because an existing combraton branch blocks nested refs. */
 export function flattenTemporaryWorktreeBranchName(refName: string): string {
   const normalized = refName.trim().toLowerCase();
   const tokenStart = normalized.search(/[-/]/) + 1;

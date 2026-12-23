@@ -84,7 +84,7 @@ export function resolveVersionMismatch(
 
 /**
  * Every prompt to update another machine asks this first. Combraton has no releases, so there is
- * nothing to offer, and the only update Combraton's buttons could install is Combraton.
+ * nothing to offer, and the only update upstream's buttons could install is upstream's app.
  */
 export function resolveServerConfigVersionMismatch(
   _serverConfig: Pick<ServerConfig, "environment"> | null | undefined,

@@ -25,5 +25,5 @@ export const buildTimeClerkCliOAuthClientId = readBuildTimeValue(
     : __COMBRATON_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__,
 );
 
-/** Always off: Connect is the Combraton team's service, so Combraton never offers it. */
+/** Always off: Connect is the upstream team's service, so Combraton never offers it. */
 export const hasCloudPublicConfig: boolean = false;

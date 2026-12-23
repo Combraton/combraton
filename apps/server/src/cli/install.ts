@@ -252,7 +252,7 @@ const reportInstalled = Effect.fn("cli.install.report")(function* (
   yield* Console.log("Then open a new terminal and run `combraton`.");
 });
 
-/** @public Not offered: Combraton has no releases. Kept so that Combraton updates merge. */
+/** @public Not offered: Combraton has no releases. Kept so that upstream updates merge. */
 export const installCommand = Command.make("install").pipe(
   Command.withDescription("Install this version as the `combraton` command."),
   Command.withHandler(() => installCli().pipe(Effect.flatMap(reportInstalled))),
@@ -407,7 +407,7 @@ export const offerCliInstall = Effect.fn("cli.install.offer")(function* <E, R, E
   return true;
 });
 
-/** @public Not offered: Combraton has no releases. Kept so that Combraton updates merge. */
+/** @public Not offered: Combraton has no releases. Kept so that upstream updates merge. */
 export const confirmCliInstall = Prompt.run(
   Prompt.Confirm({
     message: "Install the combraton command? Then you can run `combraton` directly.",

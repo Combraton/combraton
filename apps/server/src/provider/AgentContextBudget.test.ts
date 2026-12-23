@@ -354,7 +354,7 @@ it.layer(layerAdvertisedTools)("AgentContextBudget", (it) => {
       }),
   );
 
-  it.effect("serves no tool that reports to the Combraton team", () =>
+  it.effect("serves no tool that reports to the upstream team", () =>
     Effect.gen(function* () {
       const mcp = yield* McpServer.McpServer;
       expect(

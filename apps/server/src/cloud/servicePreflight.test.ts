@@ -24,7 +24,7 @@ it.each([1])("blocks legacy launcher protocol %i with exact recovery steps", (la
   const reason = result.status === "blocked" ? result.reason : "";
   expect(reason).toMatch(new RegExp(`\\b${launcherProtocol}\\b`));
   expect(reason).toMatch(new RegExp(`\\b${SERVICE_LAUNCHER_PROTOCOL}\\b`));
-  // Never a command that would install Combraton's program.
+  // Never a command that would install upstream's program.
   expect(reason).not.toContain("combraton.invalid");
   expect(reason).toContain("Combraton has no releases yet");
 });

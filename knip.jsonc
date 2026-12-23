@@ -4,7 +4,7 @@
   "rules": { "types": "off", "nsTypes": "off" },
   // These executables are supplied by the OS or installed separately from npm.
   "ignoreBinaries": ["eas", "file", "mkfifo", "pkill", "pkg-config", "plutil", "sips"],
-  // Only Combraton's phone apps used some exports of these files. The code stays until it is removed
+  // Only upstream's phone apps used some exports of these files. The code stays until it is removed
   // together with what else only the phone used.
   "ignoreIssues": {
     "packages/client-runtime/src/connection/routes.ts": ["exports"],
@@ -125,7 +125,7 @@
         "prepare-server-compile-cache.cjs",
         "smoke-desktop-app.ts",
         "verify-windows-desktop-artifact.ts",
-        // Only Combraton's release workflows ran these two. We removed the workflows and kept Combraton's files.
+        // Only upstream's release workflows ran these two. We removed the workflows and kept upstream's files.
         "resolve-nightly-release.ts",
         "smoke-cli-archive.ts",
       ],
@@ -197,7 +197,7 @@
         "src/epubPreviewMain.tsx!",
         "scripts/warm-dep-cache.ts",
         "test/fixtures/**/*.mjs",
-        // Only Combraton's CI ran these two. We removed it and kept Combraton's files.
+        // Only upstream's CI ran these two. We removed it and kept upstream's files.
         "scripts/verify-built-boot.ts",
         "scripts/verify-eager-chunks.ts",
       ],

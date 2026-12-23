@@ -390,7 +390,7 @@ export const dropResumableFamilies = Effect.fn("dropResumableDevDbFamilies")(fun
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const platform = yield* HostProcess.Platform;
-  // Combraton's data first, by any path or hard link. Then our own live database, the same way.
+  // Upstream's data first, by any path or hard link. Then our own live database, the same way.
   yield* refuseT3DataFolder(databasePath);
   // A symlink, `..` or another letter case can name the live database; compare where they lead.
   const resolve = (file: string) =>
@@ -659,7 +659,7 @@ export const runMigrateDevDb = Effect.fn("runMigrateDevDb")(function* (
   const databasePath = path.join(stateDir, "statev2.sqlite");
   const snapshotPath = `${databasePath}.migrate-dev-db-tmp`;
   const lockPath = path.join(stateDir, "migrate-dev-db-lock.sqlite");
-  // The folder can be fine while what is inside it is a link into Combraton's.
+  // The folder can be fine while what is inside it is a link into upstream's.
   for (const destination of [databasePath, snapshotPath, lockPath]) {
     yield* refuseT3DataFolder(destination);
   }

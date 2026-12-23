@@ -9,10 +9,10 @@ import * as Schema from "effect/Schema";
 import * as HostProcess from "./HostProcess.ts";
 import { isInT3DataFolder, t3DataFolderRefusal } from "./t3DataFolder.ts";
 
-/** Our data folder, in the home folder or a worktree. Not Combraton's, so both apps can run. */
+/** Our data folder, in the home folder or a worktree. Not upstream's, so both apps can run. */
 export const DATA_FOLDER_NAME = ".combraton";
 
-/** The data folder asked for lies in Combraton's, which would let us change that app's data. */
+/** The data folder asked for lies in upstream's, which would let us change that app's data. */
 export class T3DataFolderRefusedError extends Schema.TaggedError<T3DataFolderRefusedError>()(
   "T3DataFolderRefusedError",
   { folder: Schema.String },
@@ -22,7 +22,7 @@ export class T3DataFolderRefusedError extends Schema.TaggedError<T3DataFolderRef
   }
 }
 
-/** Gives `path` back, or fails when it reaches Combraton's data folder. */
+/** Gives `path` back, or fails when it reaches upstream's data folder. */
 export const refuseT3DataFolder = Effect.fn("devHome.refuseT3DataFolder")(function* (path: string) {
   if (isInT3DataFolder(path, yield* HostProcess.HomeDirectory)) {
     return yield* new T3DataFolderRefusedError({ folder: path });

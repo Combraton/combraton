@@ -49,7 +49,7 @@ function followLinks(file) {
   return current;
 }
 
-/** Combraton's own folder is never ours to write to. */
+/** Upstream's own folder is never ours to write to. */
 function combratonHome() {
   const folder = dataFolder();
   const written = (process.env.COMBRATON_HOME || "").trim();

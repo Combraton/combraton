@@ -279,7 +279,7 @@ const connectDeviceRevokeCommand = Command.make("revoke", {
   ),
 );
 
-/** @public Not offered: Connect is off, so no device can come through it. Combraton's code stays. */
+/** @public Not offered: Connect is off, so no device can come through it. Upstream's code stays. */
 export const connectDeviceCommand = Command.make("connect-device").pipe(
   Command.withDescription("Approve and revoke devices that reach this host through Connect."),
   Command.withSubcommands([

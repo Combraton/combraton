@@ -1,4 +1,4 @@
-/** Our repository on GitHub, as `owner/name`. Never Combraton's. */
+/** Our repository on GitHub, as `owner/name`. Never upstream's. */
 export const OUR_REPOSITORY = "Combraton/combraton";
 
 /** Its address, for what the app links to, asks or downloads. */

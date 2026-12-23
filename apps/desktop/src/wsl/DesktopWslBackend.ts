@@ -128,7 +128,7 @@ export const layer = Layer.effect(
             failure.kind === "incompatible-database" ? recordRefusal(failure.reason) : Effect.void,
           onStateDirOwned: () =>
             recordRefusal(
-              "Another Combraton server is using this distro's Combraton home, or an older background service is set up for it. Stop that server or pair with it, or try `combraton update` in the distro. If the older launcher cannot update, run `combraton service uninstall` and optionally reinstall with `combraton service install` from a current CLI in the distro. Use `npx combraton@latest` if `combraton` is missing or outdated, and pass `--base-dir` with the service's Combraton home to each command.",
+              "Another Combraton server is using this distro's Combraton data folder. Stop that server or pair with it.",
             ),
           onReady: () =>
             Ref.set(refusedInstanceRef, Option.none()).pipe(

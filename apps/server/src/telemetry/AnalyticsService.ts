@@ -1,4 +1,4 @@
-// Combraton sends no usage reports. Combraton's service stays, so the code that records events is
+// Combraton sends no usage reports. Upstream's service stays, so the code that records events is
 // unchanged, and every event is dropped.
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

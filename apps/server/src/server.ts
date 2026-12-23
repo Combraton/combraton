@@ -154,7 +154,7 @@ import { hasCloudPublicConfig } from "./cloud/publicConfig.ts";
 import * as ServerSettings from "./serverSettings.ts";
 import * as ManagedLimits from "./policy/managedLimits.ts";
 import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
-import { layerNoCombratonConnect } from "./combraton/noCombratonConnect.ts";
+import { layerNoConnect } from "./combraton/noConnect.ts";
 import * as ProjectEnrichmentService from "./project/ProjectEnrichmentService.ts";
 import * as NativeAppIconResolver from "./assets/NativeAppIconResolver.ts";
 import * as AntigravityInstallation from "./provider/AntigravityInstallation.ts";
@@ -404,7 +404,7 @@ const layerRelayClient = Layer.unwrap(
       }),
     ).pipe(Layer.provide(layerCloudflared));
   }),
-).pipe(Layer.provide(layerNoCombratonConnect), Layer.provide(ManagedPolicy.layer));
+).pipe(Layer.provide(layerNoConnect), Layer.provide(ManagedPolicy.layer));
 
 // NodeServices and NodeHttpServer each output Node's own spawner and file system, so each is
 // followed by these.
@@ -1468,7 +1468,7 @@ const layerMakeServer = Layer.unwrap(
       Layer.provide(
         CloudLink.layer.pipe(
           Layer.provideMerge(ConnectReachability.layer),
-          Layer.provide(layerNoCombratonConnect),
+          Layer.provide(layerNoConnect),
         ),
       ),
       Layer.provideMerge(layerRuntimeServices),

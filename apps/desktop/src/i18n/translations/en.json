@@ -44,12 +44,7 @@
   "6f91e9d414a6c90f": "Combraton will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "WSL backend couldn't start",
   "632cd8e048f27953": "Falling back to the Windows backend so Combraton can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.",
-  "cb5b0a9cad1f0a6c": "Another Combraton server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `combraton update`. If the older launcher cannot update, run `combraton service uninstall` and optionally reinstall with `combraton service install` from a current CLI. Use `npx combraton@latest` if `combraton` is missing or outdated, and pass `--base-dir` with the service's Combraton home to each command. Then reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server.",
-  "08dd37ee534a7547": [
-    "Another Combraton server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `combraton update`. If the older launcher cannot update, run `combraton service uninstall` and optionally reinstall with `combraton service install` from a current CLI. Use `npx combraton@latest` if `combraton` is missing or outdated, and pass `",
-    ["flag"],
-    "` to each command. Then reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server."
-  ],
+  "433b7d39b50aafc0": "Another Combraton server is using this data folder. Stop it, then open Combraton again. To run both, set another folder as COMBRATON_HOME for one of them.",
   "e47076a4c285ebe1": [
     "The Combraton background service is using this Combraton home (PID ",
     ["pid"],
@@ -215,8 +210,6 @@
   "d0e24bc088b596e9": "Browse…",
   "823f1de841139edb": "Only use code you trust.",
   "bcc8af7701664bbc": "This frontend and future edits can access your connected environments and run commands with your permissions.",
-  "f8bebb42dbcdcc3c": "Use at your own risk. Combraton Tools’ liability is limited.",
-  "5b9857a9cd0e7a6f": "Terms of Service",
   "da5fddb339325f89": "Custom frontend guide",
   "cb27bf7770f47446": "Trust and Use",
   "0b5b18ce5695dd0c": "The frontend server identity has changed",

@@ -7,7 +7,6 @@ import {
 } from "@combraton-base/contracts";
 import { runSshCommand, baseSshArgs, resolveSshCommand } from "@combraton-base/ssh/command";
 import { SshCommandError } from "@combraton-base/ssh/errors";
-import { DATA_FOLDER_NAME } from "@combraton-base/shared/devHome";
 import * as NetService from "@combraton-base/shared/Net";
 import { waitForHttpReady } from "@combraton-base/shared/httpReadiness";
 import * as Digest from "effect/crypto/Digest";
@@ -307,7 +306,7 @@ export const make = Effect.fn("SshDeviceHost.make")(function* (
         preHostArgs: identityArgs(config),
         // Match the hub cwd so relative executables and PATH entries resolve identically.
         remoteCommandArgs: commandArgs(
-          `cd "$HOME/${DATA_FOLDER_NAME}/device/hosts/${owner}" && exec ${[command, ...args].map(quoteRemoteArg).join(" ")}`,
+          `cd "$HOME/.combraton/device/hosts/${owner}" && exec ${[command, ...args].map(quoteRemoteArg).join(" ")}`,
         ),
         keepErrorOutputTail: true,
         ...(options?.stdin === undefined ? {} : { stdin: options.stdin }),

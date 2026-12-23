@@ -223,26 +223,19 @@ export const awaitHomeAvailable = Effect.fn("DesktopHomeOwner.awaitHomeAvailable
   return true;
 });
 
-/**
- * For a home whose owner is unknown. `baseDir` is the Combraton home itself (not its `userdata`), or null
- * when the backend's home is not known here, as for a WSL distro without an absolute COMBRATON_HOME.
- */
-export const unknownHomeOwnerMessage = (baseDir: string | null): string =>
-  baseDir === null
-    ? m(
-        msg(
-          "Another Combraton server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `combraton update`. If the older launcher cannot update, run `combraton service uninstall` and optionally reinstall with `combraton service install` from a current CLI. Use `npx combraton@latest` if `combraton` is missing or outdated, and pass `--base-dir` with the service's Combraton home to each command. Then reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server.",
-        ),
-      )
-    : m(
-        msg`Another Combraton server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`combraton update\`. If the older launcher cannot update, run \`combraton service uninstall\` and optionally reinstall with \`combraton service install\` from a current CLI. Use \`npx combraton@latest\` if \`combraton\` is missing or outdated, and pass \`${{ flag: `--base-dir "${baseDir}"` }}\` to each command. Then reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server.`,
-      );
+/** For a home whose owner is unknown. */
+export const unknownHomeOwnerMessage = (): string =>
+  m(
+    msg(
+      "Another Combraton server is using this data folder. Stop it, then open Combraton again. To run both, set another folder as COMBRATON_HOME for one of them.",
+    ),
+  );
 
 /** `baseDir` is the Combraton home itself, not its `userdata` state directory. */
 export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: string): string => {
   const uninstallCommand = `combraton service uninstall --base-dir "${baseDir}"`;
   return Option.match(owner, {
-    onNone: () => unknownHomeOwnerMessage(baseDir),
+    onNone: unknownHomeOwnerMessage,
     onSome: (owner) => {
       const variables = {
         pid: String(owner.pid),

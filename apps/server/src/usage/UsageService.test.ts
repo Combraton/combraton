@@ -1292,7 +1292,7 @@ describe("UsageService", () => {
   );
 
   // The Muse library starts `muse` itself to ask where its home is, past the spawner.
-  it.effect("asks for the Muse home without an agent home inside Combraton's folder", () =>
+  it.effect("asks for the Muse home without an agent home inside upstream's folder", () =>
     Effect.gen(function* () {
       const { settings, home } = yield* setup;
       const asked: Array<string | undefined> = [];
@@ -1839,7 +1839,7 @@ describe("UsageService", () => {
     }),
   );
 
-  it.effect("neither reads nor asks about an instance whose home is in Combraton's folder", () =>
+  it.effect("neither reads nor asks about an instance whose home is in upstream's folder", () =>
     Effect.gen(function* () {
       const { settings, home } = yield* setup;
       const theirs = NodePath.join(home, ".t3", "claude-work");

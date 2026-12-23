@@ -245,7 +245,7 @@ it.layer(NodeServices.layer)("ClaudeMaintenance", (it) => {
     }),
   );
 
-  it.effect("reads no update channel in Combraton's folder", () =>
+  it.effect("reads no update channel in upstream's folder", () =>
     Effect.gen(function* () {
       const f = yield* fixture();
       const theirs = `${f.directory}/.t3/claude`;

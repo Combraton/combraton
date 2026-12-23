@@ -672,7 +672,7 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
     const { item } = row;
     if (turnItemIsWorkspacePreparation(item) && !item.deferredWork) continue;
     if (item.type === "checkpoint") continue;
-    // A report that still waits would offer "Send", and nothing sends reports to the Combraton team.
+    // A report that still waits would offer "Send", and nothing sends reports to the upstream team.
     if (item.type === "feedback_request" && item.feedbackStatus === "pending") continue;
     if (turnItemIsWithdrawnReply(item)) continue;
     if (

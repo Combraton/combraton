@@ -6,12 +6,12 @@ import { vi } from "vite-plus/test";
 
 import * as ManagedLimits from "../policy/managedLimits.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
-import { layerNoCombratonConnect } from "./noCombratonConnect.ts";
+import { layerNoConnect } from "./noConnect.ts";
 
-const policyUnderNoCombratonConnect = (document?: Parameters<typeof ManagedPolicy.layerTest>[0]) =>
+const policyUnderNoConnect = (document?: Parameters<typeof ManagedPolicy.layerTest>[0]) =>
   ManagedPolicy.ManagedPolicy.pipe(
     Effect.provide(
-      layerNoCombratonConnect.pipe(
+      layerNoConnect.pipe(
         Layer.provide(ManagedPolicy.layerTest(document)),
         Layer.provide(NodeServices.layer),
       ),
@@ -20,7 +20,7 @@ const policyUnderNoCombratonConnect = (document?: Parameters<typeof ManagedPolic
 
 it.effect("refuses Connect where no managed policy says anything", () =>
   Effect.gen(function* () {
-    const policy = yield* policyUnderNoCombratonConnect();
+    const policy = yield* policyUnderNoConnect();
 
     assert.isFalse(ManagedLimits.allowsConnect(policy));
     assert.strictEqual(
@@ -32,7 +32,7 @@ it.effect("refuses Connect where no managed policy says anything", () =>
 
 it.effect("keeps what a managed policy already says", () =>
   Effect.gen(function* () {
-    const policy = yield* policyUnderNoCombratonConnect({
+    const policy = yield* policyUnderNoConnect({
       schemaVersion: 1,
       organization: "Example Corp",
       limits: { connect: true, maxRuntimeMode: "approval-required" },

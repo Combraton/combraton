@@ -13,7 +13,7 @@ describe("hostedPairing", () => {
     vi.unstubAllEnvs();
   });
 
-  it("makes links that open on this server, not on Combraton's hosted app", () => {
+  it("makes links that open on this server, not on upstream's hosted app", () => {
     const location = new URL("http://127.0.0.1:4773/settings");
     vi.stubGlobal("window", { location });
 

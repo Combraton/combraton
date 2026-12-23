@@ -311,7 +311,7 @@ describe("tailscale", () => {
     });
   });
 
-  it.effect("serves on a port Combraton does not take, so neither replaces the other", () => {
+  it.effect("serves on a port upstream does not take, so neither replaces the other", () => {
     const served: Array<ReadonlyArray<string>> = [];
     const layer = layerMockSpawner((_command, args) => {
       if (args[0] !== "status") served.push(args);

@@ -9,7 +9,7 @@ import { expandHomePath } from "@combraton-base/provider-core/server/pathExpansi
 import * as ServerConfig from "./config.ts";
 import * as ServerSettings from "./serverSettings.ts";
 
-/** Null for filesystem roots, Combraton's folder, or settings not absolute on this host, including synced foreign paths. */
+/** Null for filesystem roots, upstream's folder, or settings not absolute on this host, including synced foreign paths. */
 export function resolveWorktreesDirectory(
   setting: string,
   defaultDir: string,

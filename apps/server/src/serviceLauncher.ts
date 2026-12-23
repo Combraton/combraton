@@ -2147,8 +2147,8 @@ export class Launcher {
   }
 }
 
-/** Throws for a path that reaches Combraton's data, before the launcher opens or changes it. */
-function refuseCombratonPaths(paths: ReadonlyArray<string | undefined>): void {
+/** Throws for a path that reaches upstream's data, before the launcher opens or changes it. */
+function refuseT3DataFolderPaths(paths: ReadonlyArray<string | undefined>): void {
   for (const path of paths) {
     if (path !== undefined && isInT3DataFolder(path, NodeOS.homedir())) {
       throw new Error(t3DataFolderRefusal(path));
@@ -2169,7 +2169,7 @@ export async function main(options: LauncherOptions = {}): Promise<void> {
     throw new Error("COMBRATON_HOME is required by the Combraton service launcher.");
   }
   // The folders and the database may be links, so each is followed on its own.
-  refuseCombratonPaths([
+  refuseT3DataFolderPaths([
     baseDir,
     NodePath.join(baseDir, "runtime"),
     NodePath.join(baseDir, "userdata", "statev2.sqlite"),
@@ -2195,7 +2195,7 @@ export async function main(options: LauncherOptions = {}): Promise<void> {
     const statePath = NodePath.join(baseDir, "runtime", SERVICE_STATE_FILE);
     const serviceUnit = await serviceUnitFromEnvironment(managerEnvironment);
     // The unit names the log that is cut back, and a saved update names the database.
-    refuseCombratonPaths([serviceUnit?.path, await serviceLogPath(options, serviceUnit)]);
+    refuseT3DataFolderPaths([serviceUnit?.path, await serviceLogPath(options, serviceUnit)]);
     const contents =
       (await readStateContents(statePath)) ??
       (await recoverServiceState(baseDir, statePath, serviceUnit));
@@ -2209,7 +2209,7 @@ export async function main(options: LauncherOptions = {}): Promise<void> {
         );
       }
     }
-    if (state.update?.status === "pending") refuseCombratonPaths([state.update.dbPath]);
+    if (state.update?.status === "pending") refuseT3DataFolderPaths([state.update.dbPath]);
     const logPath = await serviceLogPath(options, serviceUnit);
     if (logPath !== undefined) {
       await boundServiceLog(logPath);

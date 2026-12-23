@@ -408,7 +408,7 @@ it.effect("starts a named project as a committed repository, and suffixes a take
           path.join(first.workspaceRoot, "README.md"),
         );
         assert.include(readme, "# Pinball Stats");
-        // Nothing of the Combraton team's goes into a person's files.
+        // Nothing of the upstream team's goes into a person's files.
         assert.include(readme, "Created in Combraton.\n");
         assert.notInclude(readme, "combraton.invalid");
         assert.include(readme, `src="assets/icon.svg"`);

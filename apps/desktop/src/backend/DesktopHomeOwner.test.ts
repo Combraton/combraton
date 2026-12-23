@@ -206,11 +206,9 @@ describe("DesktopHomeOwner.homeOwnedMessage", () => {
     assert.include(message, 'combraton service uninstall --base-dir "C:\\Users\\me\\.combraton"');
   });
 
-  it("names a known home when no owner is recorded, and stays generic when the home is unknown", () => {
-    assert.include(
-      DesktopHomeOwner.unknownHomeOwnerMessage("/home/me/.combraton"),
-      '`--base-dir "/home/me/.combraton"`',
-    );
-    assert.notInclude(DesktopHomeOwner.unknownHomeOwnerMessage(null), '--base-dir "');
+  it("names no command that we do not have when no owner is recorded", () => {
+    const message = DesktopHomeOwner.unknownHomeOwnerMessage();
+    assert.include(message, "COMBRATON_HOME");
+    assert.notMatch(message, /`combraton |npx/);
   });
 });

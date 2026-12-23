@@ -52,7 +52,7 @@ import {
 } from "../cloud/config.ts";
 import { relayUrlConfig } from "../cloud/publicConfig.ts";
 import * as RelayTracing from "../cloud/relayTracing.ts";
-import { connectAllowed } from "../combraton/noCombratonConnect.ts";
+import { connectAllowed } from "../combraton/noConnect.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ExternalLauncher from "../process/externalLauncher.ts";

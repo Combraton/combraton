@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema";
 
 import { compareSemverVersions } from "./semver.ts";
 
-// Ours, which has no releases yet. Nothing here may ever download Combraton.
+// Ours, which has no releases yet. Nothing here may ever download upstream's app.
 const CLI_RELEASE_REPOSITORY = OUR_REPOSITORY;
 export const CLI_RELEASES_PAGE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases`;
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";

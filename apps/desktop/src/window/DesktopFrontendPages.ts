@@ -1,11 +1,11 @@
+import { OUR_REPOSITORY_URL } from "@combraton-base/contracts/ourRepository";
 import { getLocale, msg } from "gt-i18n";
 
 import type { CustomFrontendSource } from "../app/DesktopCustomFrontend.ts";
 import { m } from "../i18n/messages.ts";
 
 export const PICKER_ORIGIN = "https://frontend-picker.invalid";
-export const GUIDE = "https://combraton.invalid/docs/custom-frontends";
-export const TERMS = "https://combraton.invalid/terms-of-service#liability";
+export const GUIDE = `${OUR_REPOSITORY_URL}/blob/main/docs/user/custom-frontends.md`;
 
 const escapeHtml = (value: string) =>
   value.replace(
@@ -98,7 +98,6 @@ ${error ? `<p class="error" id="error" role="alert">${escapeHtml(error)}</p>` : 
 <div>
 <strong>${escapeHtml(m(msg("Only use code you trust.")))}</strong>
 <p>${escapeHtml(m(msg("This frontend and future edits can access your connected environments and run commands with your permissions.")))}</p>
-<p>${escapeHtml(m(msg("Use at your own risk. Combraton Tools’ liability is limited.")))} <a href="${TERMS}">${escapeHtml(m(msg("Terms of Service")))}</a></p>
 </div>
 </aside>
 <footer>

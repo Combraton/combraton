@@ -379,7 +379,7 @@ const versionArgument = Argument.String("version").pipe(
   Argument.optional,
 );
 
-/** @public Not offered: Combraton has no releases. Kept so that Combraton updates merge. */
+/** @public Not offered: Combraton has no releases. Kept so that upstream updates merge. */
 export const updateCommand = Command.make("update", {
   ...updateFlags,
   version: versionArgument,

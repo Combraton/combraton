@@ -51,7 +51,7 @@ function isRepositoryPath(repository: string): boolean {
 export const APP_SIGN_IN: SourceControlAppSignIn = {
   appName: "Combraton for GitHub",
   hosts: ["github.com"],
-  // Combraton's GitHub App is not ours. The sign-in is off unless a build names its own app.
+  // Upstream's GitHub App is not ours. The sign-in is off unless a build names its own app.
   installUrl: "https://github.com/settings/installations",
   revokeUrl: "https://github.com/settings/apps/authorizations",
 };

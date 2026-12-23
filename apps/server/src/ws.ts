@@ -4368,7 +4368,7 @@ const layerWsRpc = (
           [WS_METHODS.serverRefreshUsageRates]: (_input) => usage.refreshRates,
           [WS_METHODS.serverCheckOtlpEndpoint]: (input) => otlpEndpointCheck.check(input),
           [WS_METHODS.serverListTextGeneratorModels]: (input) => textGenerators.listModels(input),
-          // Triage sessions are not offered: their playbook reports to the Combraton team.
+          // Triage sessions are not offered: their playbook reports to the upstream team.
           [WS_METHODS.serverPrepareTriage]: () => Effect.fail(new ServerPrepareTriageError({})),
           [WS_METHODS.serverSignalProcess]: (input) => processDiagnostics.signal(input),
           [WS_METHODS.cloudGetRelayClientStatus]: (_input) => relayClient.resolve,

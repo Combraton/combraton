@@ -11,7 +11,7 @@ import * as Stream from "effect/Stream";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-/** Combraton serves on 443, so Combraton takes another HTTPS port and neither replaces the other. */
+/** Upstream serves on 443, so Combraton takes another HTTPS port and neither replaces the other. */
 export const DEFAULT_TAILSCALE_SERVE_PORT = 8443;
 /**
  * Bounds `tailscale status` and `tailscale debug prefs`. Allows the 1.8-2.6 s

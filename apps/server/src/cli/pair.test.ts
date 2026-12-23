@@ -303,7 +303,7 @@ describe("combraton pair", () => {
 
         const token = /#token=([A-Z2-9]+)/.exec(output)?.[1];
         assert.isString(token);
-        // That link opens Combraton's phone app.
+        // That link opens upstream's phone app.
         assert.notInclude(output, "App link:");
 
         const listed = yield* captureStdout(
@@ -485,7 +485,7 @@ describe("combraton pair", () => {
               message,
               "Run `pair` from the copy of Combraton that started that server.",
             );
-            // Never Combraton's own package from npm.
+            // Never upstream's own package from npm.
             assert.notInclude(message, "npx");
           }
         }),

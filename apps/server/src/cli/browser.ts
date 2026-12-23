@@ -62,7 +62,7 @@ const runStep = Effect.fn("browserSetup.runStep")(function* (
   }
 });
 
-/** Under sudo, an unspecified home uses the invoking user's ~/.combraton, never their ~/.combraton. */
+/** Under sudo, an unspecified home uses the invoking user's ~/.combraton, never upstream's folder. */
 export const setupBaseDir = Effect.fn("browserSetup.baseDir")(function* (
   explicit: Option.Option<string>,
 ) {
@@ -79,7 +79,7 @@ export const setupBaseDir = Effect.fn("browserSetup.baseDir")(function* (
   const path = yield* Path.Path;
   if (!home) return yield* resolveBaseDir(raw);
   const folder = raw === undefined ? path.join(home, DATA_FOLDER_NAME) : yield* resolveBaseDir(raw);
-  // Combraton's folder is in that person's home, which is not the home of this process.
+  // Upstream's folder is in that person's home, which is not the home of this process.
   return yield* refuseT3DataFolder(folder).pipe(
     Effect.provideService(HostProcess.HomeDirectory, home),
   );

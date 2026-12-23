@@ -1,18 +1,15 @@
-import { DEFAULT_SERVER_SETTINGS, SourceControlProviderKind } from "@combraton-base/contracts";
+import { SourceControlProviderKind } from "@combraton-base/contracts";
 import type { VcsStatusRemoteResult, VcsStatusResult } from "@combraton-base/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   applyGitStatusStreamEvent,
-  buildTemporaryWorktreeBranchName,
   formatGeneratedBranchName,
   isBareGitConfig,
-  isPullRequestBranchName,
   isTemporaryWorktreeBranch,
   normalizeGitRemoteUrl,
   parseGitRemoteRepository,
   parseOriginUrlFromGitConfig,
-  pullRequestBranchName,
   refSearchMatches,
   resolveAutoFeatureBranchName,
   sanitizeFeatureBranchName,
@@ -230,22 +227,6 @@ describe("isTemporaryWorktreeBranch", () => {
     expect(isTemporaryWorktreeBranch(`${WORKTREE_BRANCH_PREFIX}/feature/demo`)).toBe(false);
     expect(isTemporaryWorktreeBranch("main")).toBe(false);
     expect(isTemporaryWorktreeBranch(`${WORKTREE_BRANCH_PREFIX}/deadbeef-extra`)).toBe(false);
-  });
-});
-
-describe("branches in a person's repository", () => {
-  it("are named after us", () => {
-    expect(buildTemporaryWorktreeBranchName(() => "deadbeef")).toBe("combraton/deadbeef");
-    expect(DEFAULT_SERVER_SETTINGS.branchNamePrefix).toBe("combraton");
-  });
-
-  it("are named after us for a fork's pull request, and found again", () => {
-    expect(pullRequestBranchName(42, "feature/fix")).toBe("combraton/pr-42/feature/fix");
-    expect(pullRequestBranchName(42, "feature/fix", "-")).toBe("combraton-pr-42-feature-fix");
-    for (const name of ["combraton/pr-42/main", "combraton-pr-42-main"]) {
-      expect(isPullRequestBranchName(name)).toBe(true);
-    }
-    expect(isPullRequestBranchName("feature/pr-42/main")).toBe(false);
   });
 });
 

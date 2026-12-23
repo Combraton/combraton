@@ -24,7 +24,7 @@ import {
   type SourceControlRepositoryVisibility,
 } from "@combraton-base/contracts";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-import { pullRequestBranchName, sanitizeBranchFragment } from "@combraton-base/shared/git";
+import { sanitizeBranchFragment } from "@combraton-base/shared/git";
 import { isSshRemoteUrl } from "@combraton-base/shared/sourceControl";
 import { recognizeRemoteWith } from "@combraton-base/source-control-core/shared/definition";
 import { definition } from "../shared/definition.ts";
@@ -567,7 +567,7 @@ function checkoutBranchName(input: {
     return input.headBranch;
   }
 
-  return pullRequestBranchName(input.pullRequestId, sanitizeBranchFragment(input.headBranch));
+  return `combraton/pr-${input.pullRequestId}/${sanitizeBranchFragment(input.headBranch)}`;
 }
 
 function repositoryNameWithOwner(

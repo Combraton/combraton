@@ -4,7 +4,7 @@ import { CommandBlock } from "./CommandBlock";
 
 /**
  * The command to run on another computer. Combraton has no releases yet, so no install command
- * is shown: the only one there is would install Combraton.
+ * is shown: the only one there is would install upstream's app.
  */
 export function InstallCombratonCommands({
   command,

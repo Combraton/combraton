@@ -372,7 +372,7 @@ fs.readFileSync = (file, ...rest) => {
           [],
         );
 
-        // Combraton's folder is refused before anything is written there.
+        // Upstream's folder is refused before anything is written there.
         const refused = yield* run(process.execPath, [launcher, "--version"], {
           cwd: root,
           env: { ...env, HOME: root, COMBRATON_HOME: "~/.t3" },

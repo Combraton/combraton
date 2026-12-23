@@ -628,7 +628,7 @@ export const layerMcpClientAuthenticator = Layer.effect(
     return McpHttpServer.McpClientAuthenticator.of({
       authenticate: Effect.fn("McpHttpServer.McpClientAuthenticator.authenticate")(
         function (request) {
-          // Thread links open where the client reached this server, never on Combraton's hosted app.
+          // Thread links open where the client reached this server, never on upstream's hosted app.
           const hostedAppUrl = requestUrls(request).issuer;
           return environmentAuth.authenticateMcpClient(request).pipe(
             Effect.zipWith(

@@ -15,7 +15,7 @@ export function namedHostedAppUrl(): string {
   return import.meta.env.VITE_HOSTED_APP_URL?.trim() || "";
 }
 
-/** Where a copied link opens: a named hosted app, else this server, never Combraton's. */
+/** Where a copied link opens: a named hosted app, else this server, never upstream's. */
 export function configuredHostedAppUrl(): string {
   return namedHostedAppUrl() || globalThis.window?.location?.origin || DEFAULT_HOSTED_APP_URL;
 }

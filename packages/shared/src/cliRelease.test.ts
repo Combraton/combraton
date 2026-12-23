@@ -9,7 +9,7 @@ import {
 } from "./cliRelease.ts";
 
 describe("cliRelease", () => {
-  it("looks for releases only in our own repository, never in Combraton's", () => {
+  it("looks for releases only in our own repository, never in upstream's", () => {
     expect(cliReleaseDownloadBaseUrl("1.0.0", undefined)).toBe(
       "https://github.com/Combraton/combraton/releases/download/v1.0.0",
     );

@@ -185,7 +185,7 @@ export const deriveServerPaths = Effect.fn(function* (
     serverRuntimeStatePath: join(stateDir, "server-runtime.json"),
     secretsDir: join(stateDir, "secrets"),
   };
-  // Each command takes its files from here. A folder inside ours can be a link into Combraton's.
+  // Each command takes its files from here. A folder inside ours can be a link into upstream's.
   for (const path of Object.values(paths)) yield* refuseT3DataFolder(path);
   return paths;
 });
@@ -245,7 +245,7 @@ const makeTest = Effect.fn("ServerConfig.makeTest")(function* (
       : // macOS temp dirs live under the /var -> /private/var symlink; storage cleanup's
         // symlink guards compare resolved paths, so generated test dirs must be real paths.
         yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: baseDirOrPrefix.prefix }));
-  // Test folders are never Combraton's, so tests keep their old types.
+  // Test folders are never upstream's, so tests keep their old types.
   const derivedPaths = yield* deriveServerPaths(baseDir, devUrl).pipe(Effect.orDie);
   yield* ensureServerDirectories(derivedPaths);
 

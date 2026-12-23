@@ -1669,7 +1669,7 @@ it.effect(
         });
         assert.equal((yield* startOnReleasedRuntime)._tag, "ProviderAdapterTurnStartError");
         assert.isTrue(yield* release(sibling));
-        // No agent is told to report to the Combraton team, even where the old setting is still on.
+        // No agent is told to report to the upstream team, even where the old setting is still on.
         assert.deepStrictEqual((yield* Ref.get(state)).feedbackModesOfTurns, [undefined]);
       }).pipe(
         Effect.provide(
