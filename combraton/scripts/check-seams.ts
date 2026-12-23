@@ -72,24 +72,29 @@ export function findSeamProblems(changes: ReadonlyArray<Change>, seamsTable: str
 
 // The T3 release of the state being checked. `upstream` may already hold a newer one.
 function releaseCommit(root: string) {
-  const branches = ["refs/heads/upstream", "refs/remotes/origin/upstream"];
-  const [branch] = git(root, "for-each-ref", "--format=%(refname)", ...branches).split("\n");
-  if (!branch) {
+  const names = ["refs/heads/upstream", "refs/remotes/origin/upstream"];
+  const listed = git(root, "for-each-ref", "--format=%(refname)", ...names);
+  const branches = listed.split("\n").filter(Boolean);
+  if (branches.length === 0) {
     throw new Error(
       "Cannot find the upstream branch, which holds T3's releases. Run: git fetch origin upstream",
     );
   }
   // While a merge is open HEAD is still the old state. git prints nothing here when none is open.
   const merging = git(root, "rev-parse", "--revs-only", "MERGE_HEAD").split("\n").filter(Boolean);
-  try {
-    // Given more than one commit after the branch, git finds what their merge would share with it.
-    return git(root, "merge-base", branch, "HEAD", ...merging).trim();
-  } catch (cause) {
-    throw new Error(
-      `This checkout shares no history with ${branch}. Fetch all of it: git fetch --unshallow`,
-      { cause },
-    );
-  }
+  // Given more than one commit after the branch, git finds what their merge would share with it.
+  const shared = branches.map((branch) => {
+    try {
+      return git(root, "merge-base", branch, "HEAD", ...merging).trim();
+    } catch (cause) {
+      throw new Error(
+        `This checkout shares no history with ${branch}. Fetch all of it: git fetch --unshallow`,
+        { cause },
+      );
+    }
+  });
+  // A local `upstream` can be behind the fetched one, so take the newer of what each one gives.
+  return git(root, "merge-base", "--independent", ...shared).trim();
 }
 
 // Compares the working tree, not only commits, and counts files that git does not know yet.

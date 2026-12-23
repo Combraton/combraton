@@ -139,6 +139,19 @@ describe("checkSeams on a repository", () => {
     expect(files(checkSeams(root))).toEqual(["committed.ts"]);
   });
 
+  it("compares with the newer release when the local upstream branch is behind", () => {
+    const { root, git, write, commitAll } = repository("stale-local");
+    git("update-ref", "refs/remotes/origin/upstream", "upstream");
+    git("branch", "--quiet", "--force", "upstream", "upstream~1");
+    // The newer release is merged, and the merge loses it in one file.
+    expect(() => git("merge", "--quiet", "origin/upstream")).toThrow();
+    write("committed.ts", "ours\n");
+    write("edited.ts", "t3\n");
+    commitAll("take the newer release");
+
+    expect(files(checkSeams(root))).toEqual(["committed.ts", "edited.ts"]);
+  });
+
   it("says what to do when the checkout shares no history with upstream", () => {
     const { root, git } = repository("no-history");
     git("switch", "--quiet", "--orphan", "elsewhere");
