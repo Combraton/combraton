@@ -1,7 +1,8 @@
 # Combraton
 
 Combraton is an app for running coding agents, built on T3 Code v0.1.17 (MIT licence), which is copied here.
-Today it is a normal agent chat: T3 Code under our name, with its own data folder and no contact with the T3 team.
+It runs on your computer and opens in the browser. Today it is a normal agent chat: T3 Code under our name,
+with its own data folder and no contact with the T3 team.
 The plan is to show the same work as an easy drawing. **The drawing does not exist yet.**
 [design.md](combraton/docs/design.md) says what it will be.
 The drawing is for a person to see and understand the work. That decides every choice about it.
