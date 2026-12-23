@@ -84,6 +84,18 @@ it.effect("offers no command that reports to the T3 team", () =>
   }),
 );
 
+it.effect("offers no command for T3 Connect devices, which cannot reach Combraton", () =>
+  Effect.gen(function* () {
+    const cli = yield* makeCli({ args: ["auth"] });
+    const auth = cli.subcommands
+      .flatMap((group) => group.commands)
+      .find(({ name }) => name === "auth");
+    const names = auth?.subcommands.flatMap((group) => group.commands).map(({ name }) => name);
+
+    assert.deepStrictEqual(names, ["pairing", "session"]);
+  }),
+);
+
 it.effect("offers no command that needs a desktop app, which Combraton does not ship", () =>
   Effect.gen(function* () {
     const cli = yield* makeCli({ args: [] });

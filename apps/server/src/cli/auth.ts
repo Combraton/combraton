@@ -281,7 +281,8 @@ const connectDeviceRevokeCommand = Command.make("revoke", {
   ),
 );
 
-const connectDeviceCommand = Command.make("connect-device").pipe(
+/** @public Not offered: T3 Connect is off, so no device can come through it. T3's code stays. */
+export const connectDeviceCommand = Command.make("connect-device").pipe(
   Command.withDescription("Approve and revoke devices that reach this host through T3 Connect."),
   Command.withSubcommands([
     connectDeviceListCommand,
@@ -382,5 +383,5 @@ const sessionCommand = Command.make("session").pipe(
 
 export const authCommand = Command.make("auth").pipe(
   Command.withDescription("Manage the local auth control plane for headless deployments."),
-  Command.withSubcommands([pairingCommand, sessionCommand, connectDeviceCommand]),
+  Command.withSubcommands([pairingCommand, sessionCommand]),
 );
