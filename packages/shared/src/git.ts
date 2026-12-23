@@ -19,6 +19,22 @@ const TEMP_WORKTREE_BRANCH_PATTERN = new RegExp(
   `^${WORKTREE_BRANCH_PREFIX}[-/]${TEMP_WORKTREE_HEX_TOKEN}$`,
 );
 
+/** The local branch for a fork's pull request. `-` where a folder of that name is in the way. */
+export function pullRequestBranchName(number: number, head: string, separator: "/" | "-" = "/") {
+  return [WORKTREE_BRANCH_PREFIX, `pr-${number}`, head.replaceAll("/", separator)].join(separator);
+}
+
+// We make only our own name. T3 Code's is read too, so that its checkouts still show their request.
+const PULL_REQUEST_BRANCH_PATTERN = new RegExp(
+  `^(?:${WORKTREE_BRANCH_PREFIX}|t3code)[/-]pr-\\d+[/-]`,
+  "u",
+);
+
+/** Whether a branch was made to check out a fork's pull request. */
+export function isPullRequestBranchName(branch: string): boolean {
+  return PULL_REQUEST_BRANCH_PATTERN.test(branch);
+}
+
 export function sanitizeBranchFragment(raw: string): string {
   const normalized = foldLatinDiacritics(raw)
     .trim()

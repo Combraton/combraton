@@ -7,10 +7,12 @@ import {
   buildTemporaryWorktreeBranchName,
   formatGeneratedBranchName,
   isBareGitConfig,
+  isPullRequestBranchName,
   isTemporaryWorktreeBranch,
   normalizeGitRemoteUrl,
   parseGitRemoteRepository,
   parseOriginUrlFromGitConfig,
+  pullRequestBranchName,
   refSearchMatches,
   resolveAutoFeatureBranchName,
   sanitizeFeatureBranchName,
@@ -235,6 +237,18 @@ describe("branches in a person's repository", () => {
   it("are named after us, never after T3 Code", () => {
     expect(buildTemporaryWorktreeBranchName(() => "deadbeef")).toBe("combraton/deadbeef");
     expect(DEFAULT_SERVER_SETTINGS.branchNamePrefix).toBe("combraton");
+  });
+
+  it("are named after us for a fork's pull request, and found again", () => {
+    expect(pullRequestBranchName(42, "feature/fix")).toBe("combraton/pr-42/feature/fix");
+    expect(pullRequestBranchName(42, "feature/fix", "-")).toBe("combraton-pr-42-feature-fix");
+    for (const name of ["combraton/pr-42/main", "combraton-pr-42-main"]) {
+      expect(isPullRequestBranchName(name)).toBe(true);
+    }
+    // T3 Code's checkouts still show their pull request. We make none under that name.
+    expect(isPullRequestBranchName("t3code/pr-42/main")).toBe(true);
+    expect(isPullRequestBranchName("t3code-pr-42-main")).toBe(true);
+    expect(isPullRequestBranchName("feature/pr-42/main")).toBe(false);
   });
 
   it("are not taken for ours when T3 Code made them", () => {
