@@ -984,7 +984,9 @@ describe("MessagesTimeline work rows", () => {
         optimisticMessages: [],
       }),
     );
-    expect(screen.container.textContent).not.toMatch(/Feedback for the T3 team|Send/);
+    // No row at all, not an empty one: the timeline shows what an empty conversation shows.
+    expect(screen.container.textContent).toContain("No messages yet");
+    expect(screen.container.textContent).not.toContain("Feedback for the T3 team");
   });
 
   it("shows empty answers to a question in the row and its details", async () => {

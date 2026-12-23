@@ -59,8 +59,6 @@ export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
     );
   }
   if (item.type === "feedback_request") {
-    // One that still waits would offer "Send", and nothing sends reports to the T3 team.
-    if (item.feedbackStatus === "pending") return null;
     return (
       <FeedbackRequestCard
         environmentId={ctx.activeThreadEnvironmentId}
