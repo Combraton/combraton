@@ -71,6 +71,11 @@ describe("renameText", () => {
     expect(inCode(words)).not.toContain("T3");
   });
 
+  it("leaves its own rules alone, which must know T3's names", () => {
+    const rule = "{ find: /@t3tools/g }";
+    expect(renameText("combraton/upstream/rules.ts", rule)).toBe(rule);
+  });
+
   it("changes only the names of packages in our own folder", () => {
     expect(renameText("combraton/a.ts", 'import "@t3tools/contracts"; // T3 Code')).toBe(
       'import "@combraton-base/contracts"; // T3 Code',

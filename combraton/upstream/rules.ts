@@ -81,6 +81,7 @@ export const EXCEPTIONS: ReadonlyArray<Exception> = [
     why: "What we wrote for our own GitHub.",
     path: /^\.github\/(?:pull_request_template\.md|workflows\/combraton\.yml)$/,
   },
+  { why: "These rules must know T3's names.", path: /^combraton\/upstream\// },
   {
     why: "Our own folder tells what is T3's. Only the names of packages change in it.",
     path: /^combraton\//,
