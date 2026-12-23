@@ -7,6 +7,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 import { HttpClient, HttpClientResponse, HttpServer } from "effect/http";
@@ -333,8 +334,13 @@ it.effect("mints a T3 Connect credential under the host's device approval settin
   ),
 );
 
-it.effect("unlinks on startup and refuses to link when the policy turns Connect off", () =>
+/** Starts the service with Connect off, with or without a link left over from before. */
+const startWithConnectOff = (hadLink: boolean) =>
   Effect.gen(function* () {
+    const logged: Array<string> = [];
+    const logger = Logger.make(({ message }) => {
+      logged.push(String(message));
+    });
     const appliedConfigs: Array<unknown> = [];
     const askedUrls: Array<string> = [];
     const layerBase = makeBaseLayer(
@@ -348,6 +354,7 @@ it.effect("unlinks on startup and refuses to link when the policy turns Connect 
     const layerSecrets = ServerSecretStore.layer.pipe(
       Layer.tap((context) => {
         const store = Context.get(context, ServerSecretStore.ServerSecretStore);
+        if (!hadLink) return Effect.void;
         return Effect.all([
           store.set(CLOUD_LINKED_USER_ID, encode("user-1")),
           store.set(RELAY_URL_SECRET, encode("https://relay.test")),
@@ -421,15 +428,28 @@ it.effect("unlinks on startup and refuses to link when the policy turns Connect 
       const mintError = yield* link.mintCredential({ proof: "unused-proof" }).pipe(Effect.flip);
       assert.equal(applyError.message, "Example Corp's policy does not allow T3 Connect.");
       assert.equal(mintError._tag, "ManagedPolicyRefusedError");
+      assert.equal(
+        logged.includes("T3 Connect is off by managed policy; unlinked."),
+        hadLink,
+        "says that it unlinked only when there was a link",
+      );
     }).pipe(
       Effect.provide(
         CloudLink.layerWithAwarenessCatchUp().pipe(
           Layer.provideMerge(EnvironmentKeys.layer),
           Layer.provideMerge(layerDependencies),
+          Layer.provideMerge(Logger.layer([logger], { mergeWithExisting: false })),
         ),
       ),
     );
-  }),
+  });
+
+it.effect("unlinks on startup and refuses to link when the policy turns Connect off", () =>
+  startWithConnectOff(true),
+);
+
+it.effect("says nothing about unlinking when Connect is off and there was no link", () =>
+  startWithConnectOff(false),
 );
 
 it.effect("clears and cancels pending host enrollment on unlink and skips stale host links", () => {

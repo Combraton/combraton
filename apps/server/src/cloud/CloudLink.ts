@@ -1803,8 +1803,13 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
 
   if (!ManagedLimits.allowsConnect(managedPolicy)) {
     // Reading state and unlinking stay available so clients can show and leave the old link.
+    const hadLink = Option.isSome(
+      yield* secrets.get(CLOUD_LINKED_USER_ID).pipe(Effect.orElseSucceed(() => Option.none())),
+    );
     yield* unlink().pipe(
-      Effect.tap(() => Effect.logInfo("T3 Connect is off by managed policy; unlinked.")),
+      Effect.tap(() =>
+        hadLink ? Effect.logInfo("T3 Connect is off by managed policy; unlinked.") : Effect.void,
+      ),
       Effect.catch((cause) =>
         Effect.logWarning("Failed to unlink T3 Connect turned off by managed policy", { cause }),
       ),
