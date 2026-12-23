@@ -1,7 +1,13 @@
 // Fails when the built app holds an address of the T3 team: their hosts, their pages on other
-// sites, and the key that names their sign-in server. Run it after
+// sites, and the key that names their sign-in server. The one address that stays in every built file
+// is also read in our source, so that no new use of it goes unseen. Run it after
 // `pnpm exec vp run --filter t3 build`.
+// oxlint-disable effecttsgo/node-builtin-import -- A plain script that finds the repository it is in.
+import * as NodePath from "node:path";
+
 import { BUILT_APP, type BuiltFile, readBuiltFiles } from "./built-files.ts";
+import { listFiles, readText } from "./repository.ts";
+import { isCode } from "./source.ts";
 
 // Their hosts with any subdomain and path, their GitHub account and repositories on any host,
 // their GitHub app and store listings, then their Clerk key, which holds `clerk.t3.codes` in base64.
@@ -45,8 +51,36 @@ export function findHostProblems(files: ReadonlyArray<BuiltFile>): string[] {
   });
 }
 
+// The address above, by T3's constant for it or written out, and the files that used it when this
+// was written. All of them read pasted links or write none unless a build names a hosted app.
+const HOSTED_APP = /DEFAULT_HOSTED_APP_URL|https:\/\/app\.t3\.codes/;
+const USES_THE_HOSTED_APP = new Set([
+  "apps/server/src/auth/mcpOAuthHttp.ts",
+  "apps/server/src/cloud/publicConfig.ts",
+  "apps/web/src/hostedPairing.ts",
+  "packages/shared/src/connectAuth.ts",
+  "packages/shared/src/ownThreadLinks.ts",
+  "packages/shared/src/promptLinks.ts",
+  "packages/shared/src/providerAuthReturnUrl.ts",
+  "packages/shared/src/threadLinks.ts",
+]);
+
+/** Every source file of the app that newly uses the address of T3's hosted app. */
+export function findNewHostedAppUses(root: string): string[] {
+  return listFiles(root, "apps/server/src", "apps/web/src", "packages")
+    .filter((path) => isCode(path) && !path.includes(".test.") && !USES_THE_HOSTED_APP.has(path))
+    .filter((path) => HOSTED_APP.test(readText(root, path)))
+    .map(
+      (path) =>
+        `${path}: newly uses the address of T3's hosted app. Use our own address, or add the file to the list in check-hosts.ts when nothing leads a person there.`,
+    );
+}
+
 if (import.meta.main) {
-  const problems = findHostProblems(await readBuiltFiles(BUILT_APP));
+  const problems = [
+    ...findHostProblems(await readBuiltFiles(BUILT_APP)),
+    ...findNewHostedAppUses(NodePath.resolve(import.meta.dirname, "../..")),
+  ];
   for (const problem of problems) process.stderr.write(`${problem}\n`);
   process.stderr.write(`check-hosts: ${problems.length} problem(s)\n`);
   process.exitCode = problems.length === 0 ? 0 : 1;
