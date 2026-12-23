@@ -5,7 +5,10 @@ description: Author, edit, run, and debug durable T3 Code workflows (`~/.combrat
 
 # T3 Code workflows
 
-In Combraton the command is `combraton`, not `t3`, and the data folder is `~/.combraton`. Never write into `~/.t3`.
+In Combraton the data folder is `~/.combraton`. Never write into `~/.t3`. Where this file says `t3`, run
+`node /full/path/to/combraton/apps/server/dist/bin.mjs`, with the full path of the built Combraton
+repository. Ask the user for that path if you do not know it. Do not run a `t3` that is on your PATH: it
+belongs to an installed T3 Code.
 
 A workflow is a TypeScript function the T3 Code server runs durably on Effect v4 (`effect/workflow`). Every step's result is stored, so restarts replay to where the run left off and a failing step pauses the run instead of losing it. Runs can sleep for days, wait on signals or pull requests, ask a person a question, and launch agents in ordinary threads.
 

@@ -5,8 +5,10 @@ slug: index
 
 # T3 Code User Guide
 
-> These are T3 Code's pages. In Combraton the command is `combraton` and the data is in `~/.combraton`.
-> See [what Combraton has](../../README.md).
+> These are T3 Code's pages. Where a page says `t3`, run `node apps/server/dist/bin.mjs` from the Combraton
+> repository, after you have built it. Combraton has no `up`, `status`, `service`, `update`, `install`,
+> `uninstall`, `feedback`, `triage` or `app` command. Its port is 4773, not 3773, and its data is in
+> `~/.combraton`. See [what Combraton has](../../README.md).
 
 Welcome to T3 Code. This guide explains how T3 Code works, what you need before starting, what to expect, and where to find documentation for every feature.
 
@@ -34,6 +36,8 @@ T3 Code is an open-source control plane for coding agents. It gives the coding a
 - **Device vs. server settings**: Appearance, keybinding preferences, and saved PR views live per device; provider configs, thread rules, worktree cleanup, and scheduled tasks live on each server environment (with per-project overrides).
 
 ## Quickstart
+
+> These steps are for T3 Code. To start Combraton, follow [Start it](../../README.md#start-it) instead.
 
 1. **Install T3 Code** on the machine where your agents will run ([Install T3 Code](./install.md)).
 2. **Set up at least one agent** via the [Welcome page](./welcome-page.md) or **Settings → Providers** (for example, `claude auth login` or `codex login`).
