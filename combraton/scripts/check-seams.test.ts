@@ -17,6 +17,7 @@ const table = (...paths: ReadonlyArray<string>) =>
 
 const changed = (path: string) => ({ path, removed: false });
 const removed = (path: string) => ({ path, removed: true });
+const files = (problems: ReadonlyArray<string>) => problems.map((text) => text.split(":")[0]);
 
 describe("findSeamProblems", () => {
   it("passes when every file we touched has its row", () => {
@@ -49,6 +50,43 @@ describe("findSeamProblems", () => {
 
     expect(findSeamProblems(changes, table("docs/"))).toEqual([
       "docs/new.md: differs from T3's code but has no row in combraton/docs/SEAMS.md. Add one that says why and how to redo it. The row for docs/ only covers removed files.",
+    ]);
+  });
+
+  it("lets a `*` in a row stand for part of one name, for removed files", () => {
+    const changes = [
+      removed("scripts/mobile-e2e.ts"),
+      removed("scripts/mobile-audit/diff.ts"),
+      removed("patches/expo-audio@1.patch"),
+    ];
+
+    expect(findSeamProblems(changes, table("scripts/mobile-*", "patches/expo-*"))).toEqual([]);
+  });
+
+  it("still asks for a row for a removed file that no pattern names", () => {
+    const changes = [
+      removed("scripts/mobile-e2e.ts"),
+      removed("scripts/dev-runner.ts"),
+      removed("scripts/lib/mobile-e2e.ts"),
+    ];
+
+    expect(files(findSeamProblems(changes, table("scripts/mobile-*")))).toEqual([
+      "scripts/dev-runner.ts",
+      "scripts/lib/mobile-e2e.ts",
+    ]);
+  });
+
+  it("does not let a pattern cover a file that was changed or added", () => {
+    const changes = [removed("scripts/mobile-old.ts"), changed("scripts/mobile-new.ts")];
+
+    expect(findSeamProblems(changes, table("scripts/mobile-*"))).toEqual([
+      "scripts/mobile-new.ts: differs from T3's code but has no row in combraton/docs/SEAMS.md. Add one that says why and how to redo it. The row for scripts/mobile-* only covers removed files.",
+    ]);
+  });
+
+  it("reports a pattern under which nothing is removed", () => {
+    expect(findSeamProblems([changed("scripts/a.ts")], table("scripts/a.ts", "docs/*"))).toEqual([
+      "docs/*: has a row in combraton/docs/SEAMS.md but no file under it is removed from T3's code. Remove the row.",
     ]);
   });
 
@@ -113,8 +151,6 @@ function repository(name: string) {
   commitAll("ours");
   return { root, git, write, commitAll };
 }
-
-const files = (problems: ReadonlyArray<string>) => problems.map((text) => text.split(":")[0]);
 
 describe("checkSeams on a repository", () => {
   it("sees committed, uncommitted and untracked changes since the release we are on", () => {
