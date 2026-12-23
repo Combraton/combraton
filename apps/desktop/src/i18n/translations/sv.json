@@ -56,7 +56,7 @@
     "` till varje kommando. Öppna sedan Combraton igen. Du kan också ange en separat COMBRATON_HOME och parkoppla med servern som körs."
   ],
   "e47076a4c285ebe1": [
-    "Combraton Codes bakgrundstjänst använder den här Combraton-hemkatalogen (PID ",
+    "Combratons bakgrundstjänst använder den här Combraton-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -67,7 +67,7 @@
     "` och öppna Combraton igen. Du kan också ange en separat COMBRATON_HOME och parkoppla med servern som körs."
   ],
   "f158d8fec1db0776": [
-    "Combraton Codes bakgrundstjänst använder den här Combraton-hemkatalogen (PID ",
+    "Combratons bakgrundstjänst använder den här Combraton-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
