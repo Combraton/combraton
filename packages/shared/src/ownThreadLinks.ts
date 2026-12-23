@@ -9,7 +9,11 @@ const KNOWN_FORM = `${DEFAULT_HOSTED_APP_URL}/threads/%09`;
  * in the form it knows, and `written` turns those it left alone back into what a person wrote.
  */
 export function ownThreadLinks(address: string | undefined) {
-  const ours = address === undefined ? undefined : new URL("/threads/", address).toString();
+  // A setting or a page's origin can hold what is no address, such as "null".
+  const ours =
+    address !== undefined && URL.canParse("/threads/", address)
+      ? new URL("/threads/", address).toString()
+      : undefined;
   return {
     known: (text: string) => (ours === undefined ? text : text.replaceAll(ours, KNOWN_FORM)),
     written: (text: string) => (ours === undefined ? text : text.replaceAll(KNOWN_FORM, ours)),

@@ -41,6 +41,15 @@ describe("pasting a link to this server as plain text", () => {
     },
   );
 
+  it("names the chip with our address as it was written, not in the reader's form", () => {
+    openPageAt("http://localhost:4773");
+    const ours = "http://localhost:4773/threads/env-1/thread-1";
+    const { context } = readPastedComposerClipboard({
+      getData: (type) => (type === "text/plain" ? `[${ours}](${ours})` : ""),
+    });
+    expect(context?.records).toMatchObject([{ label: ours, title: ours }]);
+  });
+
   it("leaves a link to another server as it was", () => {
     openPageAt("http://localhost:4773");
     const text = "[Login](http://localhost:5000/threads/env-1/thread-1)";

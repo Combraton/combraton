@@ -27,7 +27,13 @@ const threadTitle = (ref: ScopedThreadRef) => readThreadShell(ref)?.title;
 const pastedThreadLinks: typeof threadLinkContextReferences = (text, copied, title, accept) => {
   const links = ownThreadLinks(configuredHostedAppUrl());
   const found = threadLinkContextReferences(links.known(text), copied, title, accept);
-  return { ...found, text: links.written(found.text) };
+  // A link's own label can be our address too, and it names the chip.
+  const records = found.records.map((record) => ({
+    ...record,
+    label: links.written(record.label),
+    title: links.written(record.title),
+  }));
+  return { text: links.written(found.text), records };
 };
 
 // Matches ProseMirror's default clipboard parser, which a custom handlePaste bypasses. A leading
