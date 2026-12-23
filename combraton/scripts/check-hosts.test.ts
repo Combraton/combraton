@@ -16,6 +16,9 @@ describe("findHostProblems", () => {
       "https://github.com/apps/t3-code-for-github/installations/new",
       "https://apps.apple.com/us/app/t3-code-remote/id1",
       "https://play.google.com/store/apps/details?id=com.t3tools.t3code",
+      'const key = "pk_live_Y2xlcmsudDMuY29kZXMk";',
+      "https://t3code.com/download and hello@t3tools.com",
+      "https://github.com/pingdotgg/uploadthing",
     ].join("\n");
 
     assert.deepStrictEqual(findHostProblems(file(text)), [
@@ -29,6 +32,10 @@ describe("findHostProblems", () => {
       "server.mjs: github.com/apps/t3-code-for-github/installations/new",
       "server.mjs: apps.apple.com/us/app/t3-code-remote/id1",
       "server.mjs: play.google.com/store/apps/details?id=com.t3tools.t3code",
+      "server.mjs: pk_live_Y2xlcmsudDMuY29kZXMk",
+      "server.mjs: https://t3code.com/download",
+      "server.mjs: t3tools.com",
+      "server.mjs: github.com/pingdotgg/uploadthing",
     ]);
   });
 
@@ -43,9 +50,19 @@ describe("findHostProblems", () => {
     ]);
   });
 
+  it("lists the speech libraries it downloads, and no other page of theirs", () => {
+    const download =
+      "`https://github.com/pingdotgg/audio.cpp/releases/download/${version}/${name}`";
+    assert.deepStrictEqual(findHostProblems(file(`"pingdotgg/audio.cpp" ${download}`)), []);
+    assert.deepStrictEqual(
+      findHostProblems(file("https://github.com/pingdotgg/audio.cpp/issues")),
+      ["server.mjs: github.com/pingdotgg/audio.cpp/issues"],
+    );
+  });
+
   it("leaves our own and other makers' addresses alone", () => {
     const text =
-      "https://github.com/Combraton/combraton https://github.com/pingdotgg/audio.cpp/releases about.codes";
+      "https://github.com/Combraton/combraton com.t3tools.t3code t3code.command about.codes";
     assert.deepStrictEqual(findHostProblems(file(text)), []);
   });
 

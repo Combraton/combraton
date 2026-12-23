@@ -1,21 +1,24 @@
-// Fails when the built app holds an address of the T3 team: their hosts, and their pages on
-// other sites. Run it after `pnpm exec vp run --filter t3 build`.
+// Fails when the built app holds an address of the T3 team: their hosts, their pages on other
+// sites, and the key that names their sign-in server. Run it after
+// `pnpm exec vp run --filter t3 build`.
 import { BUILT_APP, type BuiltFile, readBuiltFiles } from "./built-files.ts";
 
-// Their hosts with any subdomain and path, then their GitHub pages and store listings.
+// Their hosts with any subdomain and path, their GitHub pages and store listings, then their
+// Clerk key, which holds `clerk.t3.codes` in base64.
 const T3_ADDRESS = new RegExp(
   [
-    /(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[\w-]+\.)*(?:t3\.codes|t3\.chat|pinglabs\.[\w-]+(?:\.[\w-]+)*)(?![\w-])(?:\/[\w./?=&%#-]*[\w/=&%#-])?/,
-    /(?:github(?:usercontent)?\.com\/)?pingdotgg\/t3code(?:\/[\w./?=&%#-]*[\w/=&%#-])?/,
+    /(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[\w-]+\.)*(?:t3\.codes|t3\.chat|t3code\.com|t3tools\.com|pinglabs\.[\w-]+(?:\.[\w-]+)*)(?![\w-])(?:\/[\w./?=&%#-]*[\w/=&%#-])?/,
+    /(?:github(?:usercontent)?\.com\/)?pingdotgg\/[\w-]+(?:\.[\w-]+)*(?:\/[\w./?=&%#-]*[\w/=&%#-])?/,
     /github\.com\/apps\/t3-code(?:[\w./-]*[\w/-])?/,
     /(?:apps\.apple\.com|play\.google\.com)\/[\w./?=-]*(?:t3-code|t3tools)(?:[\w./?=-]*[\w/=-])?/,
+    /(?:pk_(?:live|test)_)?Y2xlcmsudDMuY29kZXM[\w=]*/,
   ]
     .map((pattern) => pattern.source)
     .join("|"),
   "gi",
 );
 
-// An address stays only when nothing in the app opens or calls it. Each one needs its reason.
+// An address stays only for a reason, written here.
 const ALLOWED = new Map([
   // T3 Code writes thread links with this. The app reads them and writes its own address.
   ["https://app.t3.codes", "read in pasted thread links"],
@@ -23,6 +26,10 @@ const ALLOWED = new Map([
   ["https://t3.codes/schema/t3.json", "the name of a file format"],
   // A product name in translated sentences of the T3 Connect screens, which never open.
   ["t3.chat", "a name in sentences"],
+  // Their build of the speech libraries, downloaded when a person turns local speech on. We
+  // have no build of our own yet.
+  ["pingdotgg/audio.cpp", "the speech libraries' name"],
+  ["github.com/pingdotgg/audio.cpp/releases/download/", "the speech libraries' download"],
 ]);
 
 /** Every T3 address in `files` that is not on the short list. Empty means the build is clean. */
