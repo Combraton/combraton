@@ -41,6 +41,7 @@ A new kind of step will start in `combraton/drawing/`.
 Needs Node 26.14.0 and pnpm 12.26.0. Run these from the repository root.
 
 ```sh
+pnpm combraton                            # install, build when a file changed, start on your real data
 pnpm install
 pnpm dev --home-dir <new folder>          # development server, open the pairingUrl it prints
 pnpm exec vp run --filter t3 build        # build what we ship: the server with the web app in it

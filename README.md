@@ -17,18 +17,30 @@ We have not tried Windows.
 ```sh
 git clone https://github.com/Combraton/combraton.git
 cd combraton
+pnpm combraton
+```
+
+`pnpm combraton` installs what the app needs, builds it and starts it. The next time it builds only when a
+file changed. Words after it reach the app, for example `pnpm combraton serve --port 4800`, which starts it
+on another port and opens no browser.
+
+To sign in, paste the full `pairingUrl:` address from the terminal into the browser tab that the app opens.
+The app then helps you set up an agent. You can also sign in first with `claude auth login` or `codex login`.
+Press Ctrl+C in the terminal to stop.
+
+The same as single steps:
+
+```sh
 pnpm install
 pnpm exec vp run --filter t3 build
 node apps/server/dist/bin.mjs
 ```
 
-The app opens a browser tab that asks for a token. Use the full `pairingUrl:` address from the terminal
-instead. It signs you in.
-The app then helps you set up an agent. You can also sign in first with `claude auth login` or `codex login`.
-Press Ctrl+C in the terminal to stop.
+Where the app says `combraton <command>`, run `node apps/server/dist/bin.mjs <command>` in this folder.
 
 Your data is in `~/.combraton` and the app uses port 4773. To keep the data somewhere else, set
-`COMBRATON_HOME` to a folder. Combraton never opens T3 Code's folder `~/.t3`, so both can be installed.
+`COMBRATON_HOME` to a folder. Combraton itself never opens `~/.t3`. A command that you type in its terminal
+can. `~/.t3` is T3 Code's folder, so both can be installed.
 
 ## What works today
 

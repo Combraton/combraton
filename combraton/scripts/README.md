@@ -2,13 +2,15 @@
 
 ## What it is
 
-The checks that keep our code clean, and the script that brings in a new T3 Code release.
+The checks that keep our code clean, the build step of the start command, and the script that brings in a
+new T3 Code release.
 
 ## How to use it
 
 From the repository root:
 
 ```sh
+pnpm combraton                                   # install, build when a file changed, start
 pnpm combraton:check                             # all checks, a few seconds
 node combraton/scripts/check-seams.ts            # one check
 node combraton/scripts/check-name.ts             # after a build: the app says Combraton
@@ -36,6 +38,7 @@ While a merge is open, `check-seams` compares with the newest release that eithe
 - `check-boundaries.ts`: the direction of imports.
 - `check-docs.ts`: READMEs, doc comments and file length.
 - `check.ts`: runs all three.
+- `build-app.ts`: the build step of `pnpm combraton`. It builds only when a file that git has or would add changed since the last build, or the built app is gone.
 - `check-name.ts`: fails when a built file still says T3 Code outside the credit line, names `~/.t3`, builds a link into T3 Code's desktop app, holds words the rename would still change, or has a language file that calls the app T3. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
 - `check-hosts.ts`: fails when a built file holds an address of the T3 team. An address that stays is on its short list with the reason. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
 - `built-files.ts`: reads the built app for `check-name.ts` and `check-hosts.ts`.
