@@ -195,7 +195,6 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
         className={cn("h-[1cap] w-auto shrink-0", onBackdrop ? "text-white" : "text-primary")}
       />
       <span className="truncate font-bold [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1">
-        {/* oxlint-disable-next-line combraton/no-untranslated-copy -- product wordmark */}
         {"Combraton"}
       </span>
     </span>
