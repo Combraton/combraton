@@ -231,9 +231,9 @@ describe("scoreThreadSearch", () => {
           branch: "combraton/diagnose-connect",
           projectTitle: "combraton",
         }),
-        thread("Connect Tunnel Lifecycle Review", { projectTitle: "combraton" }),
+        thread("Combraton Connect Tunnel Lifecycle Review", { projectTitle: "combraton" }),
       ])[0],
-    ).toBe("Connect Tunnel Lifecycle Review");
+    ).toBe("Combraton Connect Tunnel Lifecycle Review");
     expect(
       rankTitles("combraton", [
         thread("Fix sidebar lag", {

@@ -315,8 +315,8 @@ describe("server ownership", () => {
           assert.equal(result.failure._tag, "OlderBootServiceError");
           assert.equal(Runtime.getErrorExitCode(result.failure), 78);
           assert.include(result.failure.message, combratonHome);
-          assert.include(result.failure.message, "combraton update");
-          assert.include(result.failure.message, "combraton service restart");
+          // It names no command that we do not have.
+          assert.notMatch(result.failure.message, /`combraton |npx/);
           assert.include(result.failure.message, "No server was stopped");
         }
       }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
