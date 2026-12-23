@@ -88,7 +88,7 @@ export const EXCEPTIONS: ReadonlyArray<Exception> = [
   {
     why: "The same code, where it names the folder or the app it belongs to.",
     path: /^packages\/shared\/src\/t3DataFolder\.ts$|^apps\/server\/src\/combraton\/(?:dataFolder|refusalSentence|spawnWithoutT3AgentHomes|t3AgentHome|testHome)[\w.]*$/,
-    words: /\.t3(?![\w-])|T3 Code/g,
+    words: /\.t3(?![\w-])|T3 Code|T3CODE_HOME/gi,
   },
   {
     why: "Lines of ours in T3's files that name the folder we stay out of.",
