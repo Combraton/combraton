@@ -10,7 +10,7 @@ import { FetchHttpClient } from "effect/http";
 
 import { agentNow, nameOfInstance, readyAgents, signInFirst } from "./agents.ts";
 import { startFakeMiniMax } from "./agentsFakeMiniMax.ts";
-import { checkMiniMax, endOfMiniMax, miniMaxTroubles } from "./agentsMiniMax.ts";
+import { asMiniMax, checkMiniMax, endOfMiniMax, miniMaxTroubles } from "./agentsMiniMax.ts";
 
 const key = "made-up-minimax-key-9f3c";
 
@@ -94,6 +94,10 @@ describe("what the settings say about MiniMax", () => {
       ]);
     }),
   );
+
+  it("offers no Claude model before the key was checked", () => {
+    expect(asMiniMax(claude()).models.map(({ slug }) => slug)).not.toContain("claude-opus-5-5");
+  });
 
   it.live("says it when the key is wrong", () =>
     Effect.gen(function* () {

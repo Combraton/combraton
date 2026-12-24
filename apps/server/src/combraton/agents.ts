@@ -12,8 +12,7 @@ const names: Readonly<Record<AgentId, string>> = {
 };
 const agentIds: readonly AgentId[] = ["claude", "codex", "minimax", "gemini"];
 
-/** The agent that works in this set-up agent of the app. */
-export const agentOfInstance = (instanceId: string): AgentId | undefined =>
+const agentOfInstance = (instanceId: string): AgentId | undefined =>
   agentIds.find((agent) => instanceOfAgent[agent] === instanceId);
 
 /** What the person calls the agent that works in this set-up agent of the app. */

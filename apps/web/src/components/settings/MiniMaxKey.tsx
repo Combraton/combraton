@@ -29,7 +29,7 @@ export function miniMaxFolderBeside(settingsFile: string | undefined): string | 
 }
 
 /** The field for the MiniMax key with its button. `save` gives a sentence when it did not work. */
-export function MiniMaxKeyField({
+function MiniMaxKeyField({
   has,
   button,
   save,

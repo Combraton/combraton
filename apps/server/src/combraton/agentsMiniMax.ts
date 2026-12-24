@@ -35,8 +35,7 @@ const signs: readonly (readonly [MiniMaxTrouble, RegExp])[] = [
   ["theirFault", /API Error: 5\d\d|overloaded/i],
 ];
 
-/** What is wrong, read from the error text of a step that MiniMax did. */
-export const miniMaxTroubleOf = (errorText: string): MiniMaxTrouble | undefined =>
+const miniMaxTroubleOf = (errorText: string): MiniMaxTrouble | undefined =>
   signs.find(([, sign]) => sign.test(errorText))?.[0];
 
 const readModels = Schema.decodeUnknownOption(
