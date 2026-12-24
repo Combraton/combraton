@@ -24,6 +24,7 @@ import { connectionAtomRuntime } from "../connection/runtime";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentPresentations } from "../state/presentation";
 import { problemOfAsk, problemOfWatch } from "./callProblem";
+import { firstConnection } from "./firstConnection";
 
 function ask<Name extends AskName>(environmentId: EnvironmentId, name: Name): Ask<Name> {
   const command = createEnvironmentRpcCommand(connectionAtomRuntime, {
@@ -31,6 +32,10 @@ function ask<Name extends AskName>(environmentId: EnvironmentId, name: Name): As
     tag: `combraton.${name}`,
   });
   return async (input) => {
+    await firstConnection(
+      appAtomRegistry,
+      environmentPresentations.connectionPhaseAtom(environmentId),
+    );
     const result = await runAtomCommand(
       appAtomRegistry,
       command,
