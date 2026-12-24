@@ -1,4 +1,4 @@
-import { isChatCard, type Loop, type Step } from "@combraton/drawing";
+import { isChatCard, type Loop, type Step, givesUp } from "@combraton/drawing";
 import type { Trouble } from "@combraton/drawing/views";
 
 import { type Finished, loopKey, type RunHistory, type StepHistory } from "./history.ts";
@@ -129,7 +129,7 @@ const endsTheRun = (place: Place, step: Step) => {
   const { finished } = historyOf(place, step);
   if (step.kind !== "question" || finished?.kind !== "question") return false;
   const { answer } = finished;
-  return answer.kind === "choose" && step.answers[answer.index]?.then === "end";
+  return answer.kind === "choose" && givesUp(step.answers, step.answers[answer.index]);
 };
 
 const startNext = (place: Place): Move => {

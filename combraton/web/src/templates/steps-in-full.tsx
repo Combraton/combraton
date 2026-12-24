@@ -1,4 +1,4 @@
-import type { Step, Workflow } from "@combraton/drawing";
+import { type Step, type Workflow, givesUp } from "@combraton/drawing";
 
 import { filled } from "../drawing/words.ts";
 import { CommandBox } from "../parts/command-box.tsx";
@@ -10,9 +10,11 @@ function Said({ step, fill }: { readonly step: Step; readonly fill: (text: strin
     return <CommandBox>{fill(step.command)}</CommandBox>;
   }
   if (step.kind === "question") {
-    const answers = step.answers.map(
-      ({ say, then }) => `${fill(say)} (${then === "end" ? "the work ends" : "the work goes on"})`,
-    );
+    const answers = step.answers.map((answer) => {
+      if (givesUp(step.answers, answer)) return `${fill(answer.say)} (the work ends)`;
+      // Where no answer goes on, there is nothing to tell them apart by.
+      return `${fill(answer.say)}${answer.then === "end" ? "" : " (the work goes on)"}`;
+    });
     return (
       <>
         <p className="whitespace-pre-wrap">{fill(step.question)}</p>

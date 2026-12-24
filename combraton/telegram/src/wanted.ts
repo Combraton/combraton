@@ -1,5 +1,5 @@
 // What a piece of work has to tell the person right now, with the buttons that decide it.
-import { commandLimit, goingOn } from "@combraton/drawing";
+import { commandLimit, goingOn, givesUp } from "@combraton/drawing";
 import type {
   CallInput,
   OpenRequest,
@@ -104,8 +104,9 @@ const withNote = "Or reply to this message, and your words go back with it as a 
 // What stands below the question, and the label of each answer. There are no labels when not every
 // answer fits, because nobody may pick a number whose words they cannot read.
 function offer({ answers, canSendBack }: Question) {
-  const full = answers.map(({ say, then }) => {
-    const ends = then === "end" ? " (ends the work)" : "";
+  const full = answers.map((answer) => {
+    const { say } = answer;
+    const ends = givesUp(answers, answer) ? " (ends the work)" : "";
     return { label: `${say}${ends}`, listed: `${clip(say, 300)}${ends}` };
   });
   const reply = canSendBack ? `\n\n${withNote}` : "";

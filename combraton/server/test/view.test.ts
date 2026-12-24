@@ -246,3 +246,19 @@ it("puts no full stop after a name that ends its sentence itself", () => {
     "Waiting for your answer: Keep it?",
   ]);
 });
+
+describe("a last question whose answers all end", () => {
+  const decisions = workflow.steps.map((step) =>
+    step.kind === "question"
+      ? { ...step, answers: step.answers.map(({ say }) => ({ say, then: "end" as const })) }
+      : step,
+  );
+  const { plan } = runRecord();
+  const drawn = { plan: { ...plan, workflow: { ...workflow, steps: decisions } } };
+
+  it("is finished by either of them, not given up", () => {
+    const events = [...proved, started("decide"), asks, answers(1), { type: "finished" } as const];
+    const view = viewOf(events, drawn);
+    expect([view.state, view.now]).toEqual(["done", 'Finished. "Login tests" passed.']);
+  });
+});

@@ -124,14 +124,14 @@ describe("a question", () => {
   it("has no buttons when not every answer fits into the text", () => {
     const answers = Array.from({ length: 10 }, (_, index) => ({
       say: `Option ${index + 1} ${"x".repeat(320)}`,
-      then: "end",
+      then: index === 0 ? "continue" : "end",
     }));
     const { shown, buttons } = only({ ...question, answers } as OpenRequest);
     expect(buttons).toEqual([]);
     expect(shown.text).toContain("The answers are too long for a message. Pick one in the app.");
     const three = only({ ...question, answers: answers.slice(0, 3) } as OpenRequest);
     expect(three.buttons).toHaveLength(3);
-    expect(three.shown.text.match(/^\d\. Option .*… \(ends the work\)$/gm)).toHaveLength(3);
+    expect(three.shown.text.match(/^\d\. Option .*… \(ends the work\)$/gm)).toHaveLength(2);
   });
 
   it("lists long answers in the text and numbers their buttons", () => {
@@ -143,6 +143,14 @@ describe("a question", () => {
     const request = { ...question, answers } as OpenRequest;
     expect(labels(request)).toEqual(["1", "2"]);
     expect(only(request).shown.text).toContain(`1. ${say}\n2. No (ends the work)`);
+  });
+
+  it("says of no answer that it ends the work when none goes on", () => {
+    const answers = [
+      { say: "Keep CSV", then: "end" },
+      { say: "Move on", then: "end" },
+    ] as const;
+    expect(labels({ ...question, answers } as OpenRequest)).toEqual(["Keep CSV", "Move on"]);
   });
 
   it("is cut when it is long, and says where the rest is", () => {

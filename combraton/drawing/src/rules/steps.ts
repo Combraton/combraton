@@ -58,7 +58,7 @@ export const unique: Rule = {
 export const realQuestions: Rule = {
   number: 10,
   sentence:
-    'A question has at least two answers. "then" is "continue" or "end". At least one answer continues, unless the question is the last step. The person can always send the work back with a note, so do not add an answer for that.',
+    'A question has at least two answers. "then" is "continue" or "end". At least one answer continues, unless the question is the last step. There "continue" keeps the work and "end" gives it up. The person can always send the work back with a note, so do not add an answer for that.',
   check: ({ steps }) =>
     steps.flatMap((step) => {
       if (step.kind !== "question") return [];

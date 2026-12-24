@@ -115,8 +115,8 @@ const testFiles = [
 ];
 
 /**
- * Names the tests among files that were there before and that a run changed or removed: a command
- * that runs them says less about the work then. A new test is not named.
+ * Names the tests among files that were there before and that a run removed or rewrote lines of: a
+ * command that runs them says less about the work then. `olderIn` picks those files.
  */
 export const testsChanged = (files: readonly string[]): readonly string[] => {
   const tests = files.filter((file) => testFiles.some((usual) => usual.test(file)));

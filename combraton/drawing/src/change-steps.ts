@@ -10,7 +10,7 @@ import {
 } from "./change-words.ts";
 import { stepsBefore } from "./order.ts";
 import { agentNames, quoted } from "./words.ts";
-import type { Step, Workflow } from "./workflow.ts";
+import { type Step, type Workflow, givesUp } from "./workflow.ts";
 
 // Where a question stands: before the step that waits for it, or at the end.
 function whenAsked(step: Step, workflow: Workflow): string {
@@ -105,8 +105,9 @@ function questionChanges([old, step]: Pair): readonly Said[] {
   }
   for (const answer of step.answers) {
     const same = old.answers.filter((other) => other.say === answer.say);
-    if (same.length === 0 || same.some(({ then }) => then === answer.then)) continue;
-    const does = answer.then === "end" ? "ends the work" : "lets the work go on";
+    const ends = givesUp(step.answers, answer);
+    if (same.length === 0 || same.some((other) => givesUp(old.answers, other) === ends)) continue;
+    const does = ends ? "ends the work" : "lets the work go on";
     said.push(say(58, `At ${quoted(step.name)}, ${quoted(answer.say)} now ${does}`));
   }
   const words = ({ answers }: typeof step) => answers.map((answer) => answer.say).join("\n");

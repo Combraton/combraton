@@ -86,9 +86,29 @@ export function receiptOf(
 export const namesIn = ({ changes }: Pick<Look, "changes">) =>
   changes.files.map(({ path }) => path);
 
-/** Of the files that a run changed, those that were there before it: changed or removed. */
-export const olderIn = ({ changes }: Pick<Look, "changes">) =>
-  namesIn({ changes: { ...changes, files: changes.files.filter(({ how }) => how !== "added") } });
+// Whether git's patch of a file takes an old line away. The names of the files stand before "@@".
+function losesALine(patch: string): boolean {
+  const lines = patch.split("\n");
+  const first = lines.findIndex((line) => line.startsWith("@@"));
+  if (first === -1) return false;
+  return lines.slice(first).some((line, at, body) => {
+    if (!line.startsWith("-")) return false;
+    // A last line that only got its line end is written as taken away and added again.
+    const again = `+${line.slice(1)}`;
+    return !(body[at + 1]?.startsWith("\\") && body.includes(again, at + 2));
+  });
+}
+
+/**
+ * Of the files that were there before a run, those it removed or took an old line out of. One that
+ * only got new lines is left out. Without a patch nobody knows, so the file is among them.
+ */
+export const olderIn = ({ changes }: Pick<Look, "changes">) => {
+  const files = changes.files.filter(
+    ({ how, patch }) => how === "removed" || (how === "changed" && (!patch || losesALine(patch))),
+  );
+  return namesIn({ changes: { ...changes, files } });
+};
 
 /** The run as it is now. Without its folder, what the agents said they changed is the best there is. */
 const makeReceipt = Effect.fnUntraced(function* (run: RunRecord) {

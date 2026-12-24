@@ -74,4 +74,13 @@ describe("the words of a card", () => {
       ]),
     ).toBe('The work goes on with "Small" or "Large". "Neither" or "Stop" ends the work.');
   });
+
+  it("promise no end that gives up where no answer goes on", () => {
+    expect(
+      answersSentence([
+        { say: "Keep it", then: "end" },
+        { say: "Stop here", then: "end" },
+      ]),
+    ).toBe('The work finishes with "Keep it" or "Stop here".');
+  });
 });

@@ -28,15 +28,54 @@ describe("what is not proved when a run changed tests", () => {
     expect(testsChanged(others)).toEqual([]);
   });
 
-  it("counts a test that was changed or removed, and not a new one", () => {
-    const files = (["added", "changed", "removed"] as const).map((how) => ({
-      path: `test/${how}.test.ts`,
-      how,
-      patch: null,
-    }));
-    expect(testsChanged(olderIn({ changes: { state: "", files } }))).toEqual([
-      `${said}: test/changed.test.ts, test/removed.test.ts.`,
-    ]);
+  // As git writes it: the names of the two files first, then the lines after "@@".
+  const patch = (...lines: readonly string[]) =>
+    [
+      "diff --git a/test/a.test.ts b/test/a.test.ts",
+      "index 1111111..2222222 100644",
+      "--- a/test/a.test.ts",
+      "+++ b/test/a.test.ts",
+      ...lines,
+      "",
+    ].join("\n");
+  const namedAfter = (how: "added" | "changed" | "removed", text: string | null) => {
+    const files = [{ path: "test/a.test.ts", how, patch: text }];
+    return testsChanged(olderIn({ changes: { state: "", files } }));
+  };
+  const named = [`${said}: test/a.test.ts.`];
+  const noLineEnd = "\\ No newline at end of file";
+
+  it.each([
+    ["a line went away", patch("@@ -1,2 +1 @@", " one", "-two")],
+    ["a line was rewritten", patch("@@ -1 +1 @@", "-equal(a, 1)", "+equal(a, 2)")],
+    ["a line that begins with two dashes went away", patch("@@ -1,2 +1 @@", " one", "--- note")],
+    [
+      "the last line was rewritten and got its line end",
+      patch("@@ -1 +1 @@", "-two", noLineEnd, "+three"),
+    ],
+    ["git showed no lines", null],
+  ])("names a test that was there before when %s", (_case, text) => {
+    expect(namedAfter("changed", text)).toEqual(named);
+  });
+
+  it.each([
+    ["only got new lines", patch("@@ -1 +1,2 @@", " one", "+two")],
+    [
+      "only got new lines after a last line without a line end",
+      patch("@@ -1 +1,2 @@", "-one", noLineEnd, "+one", "+two"),
+    ],
+    [
+      "got new lines before and after such a last line",
+      patch("@@ -1 +1,3 @@", "-one", noLineEnd, "+new", "+one", "+two", noLineEnd),
+    ],
+    ["only got another mode", "diff --git a/a b/a\nold mode 100644\nnew mode 100755\n"],
+  ])("does not name one that %s", (_case, text) => {
+    expect(namedAfter("changed", text)).toEqual([]);
+  });
+
+  it("names a removed test, and never a new one", () => {
+    expect(namedAfter("removed", "diff --git a/a b/a\ndeleted file mode 100644\n")).toEqual(named);
+    expect(namedAfter("added", null)).toEqual([]);
   });
 
   it("says nothing where only the names of the files are known", () => {
