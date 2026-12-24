@@ -1,0 +1,159 @@
+import type { RequestAnswer } from "@combraton/drawing/views";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import { flow } from "effect/Function";
+import * as Layer from "effect/Layer";
+import * as Schedule from "effect/Schedule";
+import * as Semaphore from "effect/Semaphore";
+
+import { RunnerError } from "./errors.ts";
+import type { NumberedRunEvent, RunEvent } from "./run-events.ts";
+import { RunLog } from "./run-log.ts";
+import { agentAtWork, stepsAtWork } from "./run-step.ts";
+import { RunWork } from "./run-work.ts";
+import { DrawingRuns, type RunInput } from "./runs.ts";
+import { StepRunner } from "./slot.ts";
+
+/** Keeps runs going over a restart of the app. It calls `runDrawing` for each of them. */
+export class RunEngine extends Context.Service<
+  RunEngine,
+  {
+    /** The same runId starts once. For a run that is there already it does nothing. */
+    readonly start: (input: RunInput) => Effect.Effect<void, RunnerError>;
+    /** The person decided something, so a sleeping run looks what to do. */
+    readonly wake: (runId: string) => Effect.Effect<void, RunnerError>;
+  }
+>()("@combraton/runner/drawing-runs/RunEngine") {}
+
+const LOOK_AGAIN = Schedule.spaced("200 millis");
+
+const refuse = (why: "notFound" | "notNow", message: string) => new RunnerError({ why, message });
+
+type Asked = Extract<RunEvent, { type: "asked" | "permissionAsked" | "agentAsked" }>;
+
+/** The request with this id, when it still waits for an answer. */
+const openRequest = Effect.fnUntraced(function* (
+  events: readonly NumberedRunEvent[],
+  requestId: string,
+) {
+  const about = events
+    .map(({ event }) => event)
+    .filter((event) => "requestId" in event && event.requestId === requestId);
+  const asked = about.find((event): event is Asked => event.type.toLowerCase().endsWith("asked"));
+  if (asked === undefined) return yield* refuse("notFound", "Nobody asks this in this run.");
+  if (about.length > 1) return yield* refuse("notNow", "This was answered already.");
+  return asked;
+});
+
+/** The events of a run that is not over. */
+const openRun = Effect.fnUntraced(function* (runId: string) {
+  const events = yield* (yield* RunLog).read(runId);
+  const last = events.at(-1)?.event.type;
+  if (last === undefined) return yield* refuse("notFound", "This run did not start.");
+  if (last !== "finished" && last !== "ended") return events;
+  return yield* refuse("notNow", "This run is over.");
+});
+
+const answerPermission = Effect.fnUntraced(function* (
+  runId: string,
+  asked: Extract<Asked, { type: "permissionAsked" }>,
+  allowed: boolean,
+  events: readonly NumberedRunEvent[],
+) {
+  const { requestId, stepId } = asked;
+  const step = agentAtWork(runId, stepId, events);
+  if (step === null) return yield* refuse("notNow", "The agent does not wait for this any more.");
+  yield* (yield* StepRunner).answerRequest({ step, requestId, allowed });
+  yield* (yield* RunLog).append(runId, [{ type: "permissionAnswered", requestId, allowed }]);
+});
+
+const answer = Effect.fn("DrawingRuns.answer")(function* (to: {
+  readonly runId: string;
+  readonly requestId: string;
+  readonly answer: RequestAnswer;
+}) {
+  const { runId, requestId, answer: given } = to;
+  const events = yield* openRun(runId);
+  const asked = yield* openRequest(events, requestId);
+  const permits = given.kind === "allow" || given.kind === "refuse";
+  if (asked.type === "permissionAsked" && permits) {
+    return yield* answerPermission(runId, asked, given.kind === "allow", events);
+  }
+  if (asked.type !== "asked" || permits) {
+    return yield* refuse("notFound", "This answer does not fit the question.");
+  }
+  const { stepId } = asked;
+  yield* (yield* RunLog).append(runId, [{ type: "answered", requestId, stepId, answer: given }]);
+  yield* (yield* RunEngine).wake(runId);
+});
+
+const continueRun = Effect.fn("DrawingRuns.continueRun")(function* (how: {
+  readonly runId: string;
+  readonly redo: boolean;
+  readonly note: string;
+}) {
+  const { runId, redo, note } = how;
+  const events = yield* openRun(runId);
+  const last = events.findLast(({ event }) => ["paused", "continued"].includes(event.type));
+  if (last?.event.type !== "paused") return yield* refuse("notNow", "This run is not paused.");
+  const { stepId } = last.event;
+  yield* (yield* RunLog).append(runId, [{ type: "continued", stepId, redo, note }]);
+  yield* (yield* RunEngine).wake(runId);
+});
+
+const stopAtWork = Effect.fnUntraced(function* (runId: string) {
+  const work = yield* RunWork;
+  const stepIds = stepsAtWork(yield* (yield* RunLog).read(runId));
+  yield* Effect.forEach(stepIds, (stepId) => Effect.ignore(work.stop({ runId, stepId })), {
+    concurrency: "unbounded",
+    discard: true,
+  });
+});
+
+const endRun = Effect.fn("DrawingRuns.endRun")(function* (runId: string) {
+  const log = yield* RunLog;
+  yield* openRun(runId);
+  yield* stopAtWork(runId);
+  // After "ended" nothing is saved, so wait a moment for the end of what was stopped.
+  const isQuiet = Effect.map(log.read(runId), (events) => stepsAtWork(events).length === 0);
+  yield* isQuiet.pipe(Effect.repeat({ until: (quiet) => quiet, times: 50, schedule: LOOK_AGAIN }));
+  yield* log.append(runId, [{ type: "ended" }]);
+  // One may have started in between, and it must stop too.
+  yield* stopAtWork(runId);
+  yield* (yield* RunEngine).wake(runId);
+});
+
+const start = Effect.fn("DrawingRuns.start")(function* (input: RunInput) {
+  const engine = yield* RunEngine;
+  yield* engine.start(input);
+  // An answer may have been saved just before the app stopped, and nobody was woken for it.
+  yield* engine.wake(input.runId);
+});
+
+const stopStep = Effect.fn("DrawingRuns.stopStep")(function* (step: {
+  readonly runId: string;
+  readonly stepId: string;
+}) {
+  yield* openRun(step.runId);
+  yield* (yield* RunWork).stop(step);
+});
+
+/** Runs whole drawings on any engine, with any runner behind the slot. */
+export const layerDrawingRuns = Layer.effect(
+  DrawingRuns,
+  Effect.gen(function* () {
+    type Needs = RunLog | RunWork | RunEngine | StepRunner;
+    const here = Effect.provideContext(yield* Effect.context<Needs>());
+    // Two clicks at the same moment must not both count.
+    const oneByOne = Semaphore.makeUnsafe(1).withPermits(1);
+    const { follow } = yield* RunLog;
+    return DrawingRuns.of({
+      start: flow(start, here),
+      answer: flow(answer, here, oneByOne),
+      stopStep: flow(stopStep, here),
+      continueRun: flow(continueRun, here, oneByOne),
+      endRun: flow(endRun, here, oneByOne),
+      events: follow,
+    });
+  }),
+);
