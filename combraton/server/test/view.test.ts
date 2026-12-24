@@ -71,6 +71,13 @@ const cases: readonly Case[] = [
     cards: [["working", "Working"], waits.review, waits.tests, waits.decide],
   },
   {
+    name: "a question has begun and is not asked yet",
+    events: [started("decide")],
+    state: "running",
+    now: "Waiting for your answer: Your decision.",
+    cards: [["waiting", "Starts next"], waits.review, waits.tests, ["working", "Keep this work?"]],
+  },
+  {
     name: "an agent asks in words",
     events: [
       started("build"),
