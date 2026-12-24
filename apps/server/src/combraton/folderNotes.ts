@@ -126,12 +126,12 @@ export const settleAll = Effect.fn("combraton.folders.settleAll")(function* (run
 
 /**
  * Before files go from a run into a folder: settles what any run left there, and its own note. If
- * that was a merge of the same files that went through, its record says all there is to say.
+ * that was a merge of `merges` that went through, its record says all there is to say.
  */
 export const settleBefore = Effect.fn("combraton.folders.settleBefore")(function* (
   run: Place,
   to: Place,
-  tree: string,
+  merges: string | null = null,
 ) {
   const own = NodePath.dirname(run.top);
   for (const home of yield* homesIn(NodePath.dirname(own))) {
@@ -140,7 +140,8 @@ export const settleBefore = Effect.fn("combraton.folders.settleBefore")(function
     );
     if (home !== own && note?.top !== to.top) continue;
     const left = yield* settleRun(home);
-    const isRecorded = home === own && note?.merges === tree && left?.kept != null;
+    const isRecorded =
+      home === own && merges !== null && note?.merges === merges && left?.kept != null;
     if (left !== null && !isRecorded) return yield* failed(left.sentence);
   }
 });
