@@ -1,0 +1,145 @@
+// An agent that a test makes up, behind the app's real chats, turns and saved files. It needs no login.
+import {
+  type OrchestrationV2ProviderFailure,
+  type OrchestrationV2ProviderSession,
+  type ProviderTurnId,
+  RuntimeRequestId,
+  type ThreadId,
+} from "@combraton-base/contracts";
+import * as ProviderAdapter from "@combraton-base/provider-core/server/ProviderAdapter";
+import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
+import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as PubSub from "effect/PubSub";
+import * as Stream from "effect/Stream";
+
+import { CodexProviderCapabilities } from "../orchestration-v2/Adapters/CodexAdapterSupport.ts";
+import {
+  brokenOff,
+  driver,
+  ended,
+  type Event,
+  type Input,
+  instanceId,
+  requestCard,
+  requestEvents,
+  saidEvent,
+  threadOf,
+  turnIdOf,
+  turnStarted,
+} from "./agentTestkitEvents.ts";
+
+/** How a turn of the made up agent ends: with words, or broken off. */
+export type MadeUpEnd =
+  | { readonly said: string }
+  | { readonly failure: Pick<OrchestrationV2ProviderFailure, "class" | "message"> };
+
+/** One turn, as the made up agent sees it. */
+export interface MadeUpTurn {
+  readonly chatId: ThreadId;
+  readonly folder: string;
+  /** Everything it was told in this turn. */
+  readonly text: string;
+  /** Asks for a permission and waits for the answer. */
+  readonly mayI: (what: string) => Effect.Effect<boolean>;
+}
+
+/** What the made up agent does in each turn. */
+export type MadeUpAgent = (turn: MadeUpTurn) => Effect.Effect<MadeUpEnd>;
+
+type Send = (...events: readonly Event[]) => Effect.Effect<unknown>;
+
+const unused = (detail: string) => () =>
+  Effect.fail(new ProviderAdapter.ProviderAdapterProtocolError({ driver, detail }));
+
+/** Runs the turns of one session, each beside the caller, as a real provider does. */
+const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, send: Send) => {
+  const working = new Map<
+    ProviderTurnId,
+    { readonly input: Input; readonly fiber: Fiber.Fiber<void> }
+  >();
+  const waiting = new Map<RuntimeRequestId, Deferred.Deferred<boolean>>();
+  const mayI = (input: Input) =>
+    Effect.fnUntraced(function* (what: string) {
+      const requestId = RuntimeRequestId.make(`request:${input.attemptId}:${what}`);
+      const now = yield* DateTime.now;
+      const answer = Deferred.makeUnsafe<boolean>();
+      waiting.set(requestId, answer);
+      // In the order of Claude: the words come a moment after the request.
+      yield* send(...requestEvents(input, session, requestId, now));
+      yield* Effect.sleep("300 millis");
+      yield* send(requestCard(input, requestId, what, now));
+      return yield* Deferred.await(answer);
+    });
+  const work = Effect.fnUntraced(function* (input: Input) {
+    const end = yield* agent({
+      chatId: input.threadId,
+      folder: input.runtimePolicy.cwd ?? session.cwd,
+      text: input.message.text,
+      mayI: mayI(input),
+    });
+    if ("failure" in end) return yield* send(brokenOff(input, end.failure));
+    return yield* send(saidEvent(input, end.said, yield* DateTime.now), ended(input, "completed"));
+  });
+  return {
+    start: Effect.fnUntraced(function* (input: Input) {
+      yield* send(turnStarted(input, yield* DateTime.now));
+      const fiber = yield* Effect.forkDetach(Effect.asVoid(work(input)));
+      working.set(turnIdOf(input), { input, fiber });
+    }),
+    interrupt: Effect.fnUntraced(function* (turnId: ProviderTurnId) {
+      const turn = working.get(turnId);
+      if (turn === undefined) return;
+      yield* Fiber.interrupt(turn.fiber);
+      yield* send(ended(turn.input, "interrupted"));
+    }),
+    answer: (requestId: RuntimeRequestId, allowed: boolean) => {
+      const answer = waiting.get(requestId);
+      return answer === undefined ? Effect.void : Effect.asVoid(Deferred.succeed(answer, allowed));
+    },
+  };
+};
+
+/** The app's adapter for the made up agent. It takes the place of Codex. */
+export const madeUpAdapter = (agent: MadeUpAgent): ProviderAdapter.ProviderAdapter["Service"] => ({
+  instanceId,
+  driver,
+  getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
+  planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" }),
+  openSession: Effect.fnUntraced(function* ({ providerSessionId, runtimePolicy, modelSelection }) {
+    const events = yield* PubSub.unbounded<Event>();
+    const now = yield* DateTime.now;
+    const providerSession: OrchestrationV2ProviderSession = {
+      id: providerSessionId,
+      driver,
+      providerInstanceId: instanceId,
+      status: "ready",
+      cwd: runtimePolicy.cwd ?? "",
+      model: modelSelection.model,
+      capabilities: CodexProviderCapabilities,
+      createdAt: now,
+      updatedAt: now,
+      lastError: null,
+    };
+    const turns = makeTurns(agent, providerSession, (...all) => PubSub.publishAll(events, all));
+    return {
+      instanceId,
+      driver,
+      providerSessionId,
+      providerSession,
+      events: Stream.fromPubSub(events),
+      ensureThread: ({ threadId }) => Effect.succeed(threadOf(providerSessionId, threadId, now)),
+      resumeThread: ({ providerThread }) => Effect.succeed(providerThread),
+      forkThread: ({ targetThreadId }) =>
+        Effect.succeed(threadOf(providerSessionId, targetThreadId, now)),
+      startTurn: turns.start,
+      steerTurn: () => Effect.void,
+      interruptTurn: ({ providerTurnId }) => turns.interrupt(providerTurnId),
+      respondToRuntimeRequest: ({ requestId, decision }) =>
+        turns.answer(requestId, decision === "accept"),
+      readThreadSnapshot: unused("No test reads a snapshot."),
+      rollbackThread: unused("No test goes back in a chat."),
+    };
+  }),
+});
