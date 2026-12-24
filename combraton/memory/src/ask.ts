@@ -37,7 +37,6 @@ export const makeAsk = (
     goal: string,
     asked: readonly string[],
   ) {
-    if (!(yield* store.isOn(project.id))) return turnedOff;
     const kept = yield* files.keptPaths(project.folder, asked);
     const outside = asked.filter((_, index) => kept[index] === undefined);
     const inGoal = yield* files.keptPaths(project.folder, possiblePaths(goal));
@@ -55,6 +54,8 @@ export const makeAsk = (
   });
 
   return Effect.fn("combraton.memory.ask")(function* ({ project, goal, files: asked, givenTo }) {
+    // Before anything else: what a round was given earlier is not given again either.
+    if (!(yield* store.isOn(project.id))) return turnedOff;
     if (givenTo === null) return yield* answer(project, goal, asked);
     // The same round again means that the step was started again: it gets the same brief.
     const before = yield* readGiven(store.sql, project, givenTo);

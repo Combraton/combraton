@@ -17,18 +17,25 @@ const needAll = (ids: readonly string[], found: readonly { readonly id: string }
   return ids.every((id) => there.has(id)) ? Effect.void : Effect.fail(noteNotFound());
 };
 
-const makeReading = (store: Store, freshnessOf: FreshnessOf): Pick<Service, "check" | "list"> => ({
+const makeReading = (
+  store: Store,
+  freshnessOf: FreshnessOf,
+): Pick<Service, "check" | "list" | "find"> => ({
   check: Effect.fn("combraton.memory.check")(function* ({ project, ids }) {
     const memories = yield* store.withIds(project.id, ids);
     yield* needAll(ids, memories);
     const all = yield* freshnessOf(project.folder, memories);
     return all.map(({ memory, ...freshness }) => ({ id: memory.id, ...freshness }));
   }, saying("The notes could not be checked.")),
-  list: Effect.fn("combraton.memory.list")(function* ({ project }) {
+  list: Effect.fn("combraton.memory.list")(function* ({ project, runFolders }) {
     const uses = yield* store.uses(project.id);
-    const all = yield* freshnessOf(project.folder, yield* store.all(project.id));
+    const all = yield* freshnessOf(project.folder, yield* store.all(project.id), runFolders);
     return all.map((entry) => ({ ...entry, uses: uses(entry.memory.id) }));
   }, saying("The memory could not be read.")),
+  find: Effect.fn("combraton.memory.find")(
+    ({ ids }) => store.find(ids),
+    saying("The memory could not be read."),
+  ),
 });
 
 const makeSwitch = (store: Store): Pick<Service, "isOn" | "turn"> => ({
@@ -61,6 +68,7 @@ const makeDeciding = (store: Store): Pick<Service, "confirm" | "drop" | "recordU
     ),
     recordUse: Effect.fn("combraton.memory.recordUse")(
       function* ({ project, ids, use }) {
+        if (!(yield* store.isOn(project.id))) return;
         yield* needAll(ids, yield* store.withIds(project.id, ids));
         yield* store.addUse(new Set(ids), { ...use, at: yield* now });
       },

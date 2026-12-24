@@ -2,7 +2,7 @@ import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
 import { ProjectMemory } from "../src/index.ts";
-import { layerMemory, makeFolder, note } from "./support.ts";
+import { layerMemory, makeFolder, note, remember } from "./support.ts";
 
 const texts = (all: readonly { readonly memory: { readonly text: string } }[]) =>
   all.map(({ memory }) => memory.text);
@@ -51,8 +51,40 @@ it.live("turned off, agents get nothing and add nothing, and the person still ca
       yield* memory.turn({ project, on: true });
       expect(yield* memory.isOn({ project })).toBe(true);
       expect((yield* memory.ask(question)).items.length).toBe(2);
-      // What the step was given then does not change.
-      expect(yield* memory.show({ project, ...step })).toEqual(nothing);
+      // Nothing was written down about the step while memory was off.
+      const shown = yield* Effect.flip(memory.show({ project, ...step }));
+      expect(shown.reason).toBe("notFound");
     }).pipe(Effect.provide(layerMemory(database), { local: true }));
   }).pipe(Effect.scoped),
+);
+
+it.live("turned off in the middle, a round gets nothing, and what it was given stays to see", () =>
+  Effect.gen(function* () {
+    const { project, memory } = yield* remember(note("Login in two steps", { by: "codex" }));
+    const step = { runId: "run", stepId: "step", round: 1 };
+    const question = { project, goal: "login", files: [], givenTo: step };
+    const given = yield* memory.ask(question);
+    const ids = given.items.map((item) => item.memory.id);
+    expect(ids).toHaveLength(1);
+    yield* memory.turn({ project, on: false });
+    expect((yield* memory.ask(question)).text).toBe("");
+    const use = { by: "claude", ...step, workId: null, chatId: null } as const;
+    yield* memory.recordUse({ project, ids, use: { how: "actedOn", ...use } });
+    expect((yield* memory.list({ project }))[0]?.uses).toEqual([]);
+    expect(yield* memory.show({ project, ...step })).toEqual(given);
+
+    yield* memory.turn({ project, on: true });
+    expect(yield* memory.ask(question)).toEqual(given);
+  }).pipe(Effect.scoped, Effect.provide(layerMemory(":memory:"))),
+);
+
+it.live("turned off, an agent's note is kept only when the person asks for it", () =>
+  Effect.gen(function* () {
+    const { project, memory } = yield* remember();
+    yield* memory.turn({ project, on: false });
+    const notes = [note("Login is slow", { by: "claude" })];
+    expect(yield* memory.save({ project, notes })).toEqual([]);
+    const [kept] = yield* memory.save({ project, notes, personAsked: true });
+    expect(kept).toMatchObject({ text: "Login is slow", by: "claude", confirmed: false });
+  }).pipe(Effect.scoped, Effect.provide(layerMemory(":memory:"))),
 );

@@ -29,8 +29,8 @@ const inUse = Effect.fn("combraton.memory.inUse")(function* (
 
 /** Makes `save`: keeps all of the notes or none. */
 export const makeSave = (store: Store, files: ProjectFiles): Service["save"] =>
-  Effect.fn("combraton.memory.save")(function* ({ project, notes }) {
-    const isOn = yield* store.isOn(project.id);
+  Effect.fn("combraton.memory.save")(function* ({ project, notes, personAsked = false }) {
+    const isOn = personAsked || (yield* store.isOn(project.id));
     const ready = yield* Effect.forEach(
       notes.filter(({ text, by }) => text.trim() !== "" && (isOn || by === "person")),
       (note) =>
@@ -51,11 +51,11 @@ export const makeChange = (store: Store, files: ProjectFiles): Service["change"]
       const [old] = yield* inUse(store, projectId, [id]);
       if (!old) return yield* noteNotFound();
       const note = { kind: old.kind, source: old.source, by: "person" as const, ...ready };
-      const ids = yield* store.write(projectId, [note], at);
+      const [changed] = yield* inUse(store, projectId, yield* store.write(projectId, [note], at));
+      if (!changed) return yield* noteNotFound();
       // Another spelling is the same note, and has the same id.
-      if (!ids.includes(id)) yield* store.drop([id], at);
-      const [changed] = yield* inUse(store, projectId, ids);
-      return changed ?? (yield* noteNotFound());
+      if (changed.id !== id) yield* store.replace(id, changed.id, at);
+      return changed;
     },
     // The new text is there and the old one is dropped, or neither.
     store.sql.withTransaction,

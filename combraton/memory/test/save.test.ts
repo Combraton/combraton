@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as TestClock from "effect/testing/TestClock";
 
 import { idOf, ProjectMemory } from "../src/index.ts";
 import { layerMemory, link, makeFolder, note, put, remove, runWriter } from "./support.ts";
@@ -241,4 +242,32 @@ it.live("two processes that write at once lose nothing and keep the same note on
       expect(listed).toHaveLength(300);
     }).pipe(Effect.provide(layerMemory(database)));
   }).pipe(Effect.scoped),
+);
+
+it.effect("a note that is still true keeps the day it was written", () =>
+  Effect.gen(function* () {
+    const project = yield* makeProject();
+    const memory = yield* ProjectMemory;
+    const save = (text: string, by: "person" | "codex" = "person") =>
+      Effect.map(memory.save({ project, notes: [note(text, { by })] }), ([saved]) => saved);
+    const written = yield* save("Round down", "codex");
+    yield* TestClock.adjust("1 day");
+    expect((yield* save("Round down"))?.savedAt).toBe(written?.savedAt);
+    const spelled = yield* save("Round Down");
+    expect(spelled?.savedAt).not.toBe(written?.savedAt);
+    yield* memory.drop({ ids: [written?.id ?? ""] });
+    yield* TestClock.adjust("1 day");
+    expect((yield* save("Round Down"))?.savedAt).not.toBe(spelled?.savedAt);
+  }).pipe(Effect.scoped, inMemory),
+);
+
+it.live("keeps a note of an agent that it does not know, and names nobody for it", () =>
+  Effect.gen(function* () {
+    const project = yield* makeProject();
+    const memory = yield* ProjectMemory;
+    yield* memory.save({ project, notes: [note("Round down", { by: "unknown" })] });
+    const { items, others } = yield* memory.ask({ project, goal: "", files: [], givenTo: null });
+    expect(items[0]?.memory.by).toBe("unknown");
+    expect(others).toContain('Decision by another agent, not confirmed: "Round down"');
+  }).pipe(Effect.scoped, inMemory),
 );

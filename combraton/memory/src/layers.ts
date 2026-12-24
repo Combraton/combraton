@@ -14,6 +14,7 @@ export const layerNotBuiltYet = Layer.succeed(ProjectMemory, {
   check: notBuiltYet,
   show: notBuiltYet,
   list: notBuiltYet,
+  find: notBuiltYet,
   confirm: notBuiltYet,
   drop: notBuiltYet,
   change: notBuiltYet,
@@ -24,6 +25,7 @@ export const layerNotBuiltYet = Layer.succeed(ProjectMemory, {
 
 const emptyPack: Pack = { items: [], notSearched: [], confirmed: "", others: "", text: "" };
 const findsNothing = () => Effect.succeed([]);
+const knowsNone = () => Effect.succeed(new Map());
 const givesNothing = () => Effect.succeed(emptyPack);
 const hasNoNote = () => Effect.fail(noteNotFound());
 const isAlwaysOn = () => Effect.succeed(true);
@@ -36,6 +38,7 @@ export const layerEmpty = Layer.succeed(ProjectMemory, {
   check: findsNothing,
   show: givesNothing,
   list: findsNothing,
+  find: knowsNone,
   confirm: doesNothing,
   drop: doesNothing,
   change: hasNoNote,
