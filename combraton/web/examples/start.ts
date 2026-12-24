@@ -9,7 +9,8 @@ import failedMessages from "./drawings/retry-failed-messages.json" with { type: 
 import dependency from "./drawings/upgrade-a-dependency.json" with { type: "json" };
 import { edit } from "./edit.ts";
 import { type Answers, type Lane, nothing } from "./lane.ts";
-import { drawingRows } from "./live-draft.ts";
+import { changing, drawingWorks } from "./drawing-states.ts";
+import { liveDraft } from "./live-draft.ts";
 import { twelveSteps } from "./pickup.ts";
 import { rulesStates } from "./rules-states.ts";
 import { startStates } from "./start-states.ts";
@@ -114,35 +115,12 @@ export const startAnswers = {
     Promise.resolve({ workflow: templates[0]?.workflow ?? null, problems: [], canRun: true }),
 } satisfies Answers;
 
-/** A drawing that an agent is making right now. */
-const beingDrawn = work("drawing", {
-  state: "drawing",
-  workflow: null,
-  canRun: false,
-  title: "Retry failed pickup messages",
-});
-
 /** The examples of a drawing before its first run, and of the pages that help to start one. */
 export const start: Lane = {
   works: [
     ...edit.works,
     work("draft"),
-    beingDrawn,
-    work("could-not-draw", {
-      state: "couldNotDraw",
-      workflow: null,
-      canRun: false,
-      sentBack: 2,
-      title: "Retry failed pickup messages",
-      problems: [
-        {
-          rule: 0,
-          level: "mustFix",
-          stepId: null,
-          text: "Claude did not write a drawing we can read, also not after two hints.",
-        },
-      ],
-    }),
+    ...drawingWorks,
     work("twelve-steps", { workflow: twelveSteps }),
   ],
   pages: {
@@ -157,6 +135,6 @@ export const start: Lane = {
     ...templateStates(templates).answers,
     ...rulesStates.answers,
     ...edit.answers,
-    drawing: drawingRows(beingDrawn),
+    "drawing-change": liveDraft(changing),
   },
 };

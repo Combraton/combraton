@@ -5,9 +5,9 @@ import { useEffect, useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { useHost } from "../host.ts";
+import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
-import { useAllWork } from "../use-all-work.ts";
 import { useSend } from "../use-send.ts";
 import { howLong } from "./how-long.ts";
 
@@ -27,27 +27,21 @@ function useNow(): number {
  */
 export function DrawingNow({ work }: { readonly work: WorkView }) {
   const { openChat } = useHost();
-  const { archiveWork } = useCalls();
+  const { stopDrawing } = useCalls();
   const sending = useSend();
-  const { state: rows } = useAllWork();
   const now = useNow();
-  const row = rows.find((one) => one.workId === work.workId);
-  // The drawing's chat belongs to no step.
-  const chatId = row?.chats.find((chat) => chat.stepId === "")?.chatId;
-  const { workId } = work;
-  // Putting a work away stops the agent that draws it. It comes straight back.
-  const stop = async () => {
-    await archiveWork({ workId, archived: true });
-    await archiveWork({ workId, archived: false });
-  };
+  const { workId, workflow, drawnBy, sentBack } = work;
+  const name = drawnBy ? agentNames[drawnBy.agent] : "An agent";
+  // The chat is not there yet for the first moment.
+  const chatId = drawnBy?.chatId;
   return (
     <div className="flex flex-col gap-2 rounded-xl border bg-card p-3 text-card-foreground">
       <div className="flex flex-wrap items-center gap-2">
         <p role="status" className="min-w-0 flex-1 text-sm font-semibold">
-          {row?.now ?? "An agent is drawing."}
-          {row ? (
+          {name} {sentBack === 0 ? "is drawing." : "corrects its drawing."}
+          {drawnBy ? (
             <span aria-hidden className="ms-1.5 font-normal text-muted-foreground">
-              {howLong(now - Date.parse(row.updatedAt))}
+              {howLong(now - Date.parse(drawnBy.startedAt))}
             </span>
           ) : null}
         </p>
@@ -56,15 +50,22 @@ export function DrawingNow({ work }: { readonly work: WorkView }) {
             Open its chat
           </Button>
         ) : null}
-        <Button size="small" disabled={sending.off} onClick={() => void sending.send(stop)}>
+        <Button
+          size="small"
+          disabled={sending.off}
+          onClick={() => void sending.send(() => stopDrawing({ workId }))}
+        >
           <SquareIcon aria-hidden />
           Stop
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        {work.workflow
+        {sentBack > 0
+          ? `The checker found a problem, so the drawing went back ${sentBack === 1 ? "once" : "twice"}. `
+          : null}
+        {workflow
           ? "The drawing below stays until the new one is here. You can leave this page."
-          : "This takes a minute or two."}
+          : "This takes a minute or two. You can leave this page."}
       </p>
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
     </div>

@@ -44,6 +44,20 @@ describe("over a drawing that has not run", () => {
     expect(page).toContain("[Which command proves that it works?]</code>");
   });
 
+  it("says who draws and for how long, with its chat and Stop", () => {
+    expect(bar("drawing-long")).toContain("Claude is drawing.");
+    expect(bar("drawing-long")).toContain("for 3 minutes");
+    expect(bar("drawing-long")).toContain(">Open its chat<");
+    expect(bar("drawing-long")).toContain("Stop</button>");
+    expect(bar("drawing-new")).not.toContain("Open its chat");
+  });
+
+  it("says that the drawing went back, and keeps the old one while it is changed", () => {
+    expect(bar("drawing-again")).toContain("Claude corrects its drawing.");
+    expect(bar("drawing-again")).toContain("went back twice");
+    expect(bar("drawing-change")).toContain("The drawing below stays");
+  });
+
   it("lets a failed drawing be tried again", () => {
     expect(bar("could-not-draw")).toContain("Let it draw again");
     expect(bar("could-not-draw")).not.toContain("What should be different?");

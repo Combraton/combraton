@@ -82,8 +82,9 @@ export class DrawingStore {
   /** A change in words was asked for, so the next new drawing is no surprise. */
   expectsAnother = false;
 
-  constructor(save: Save) {
+  constructor(save: Save, said: string | null = null) {
     this.#save = save;
+    this.#now = { ...nothing, said };
   }
 
   read = (): Edits => this.#now;

@@ -62,7 +62,7 @@ export function DraftBar({
   const alone = openId === null;
   return (
     <section ref={bar} aria-label="Change the drawing" className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-start gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1 basis-80">
           <ChangeInWords work={work} drawing={drawing} store={store} busy={edits.saving} />
         </div>

@@ -1,7 +1,7 @@
 import type { Template } from "@combraton/drawing";
 import { useCallback, useState } from "react";
 
-import { useCalls } from "../calls.ts";
+import { type Calls, useCalls } from "../calls.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { keepKeyboard } from "../parts/keep-keyboard.ts";
 import { useAnswer } from "../use-answer.ts";
@@ -25,22 +25,43 @@ interface ListProps {
   readonly onChanged: () => void;
 }
 
+type Broken = Awaited<ReturnType<Calls["listTemplates"]>>["broken"];
+
+// Shared files of the project that hold no template, each with what is wrong in it.
+function BrokenFiles({ files }: { readonly files: Broken }) {
+  if (files.length === 0) return null;
+  return (
+    <ul aria-label="Files that cannot be used" className="flex flex-col gap-2">
+      {files.map(({ file, text }) => (
+        <li key={`${file} ${text}`}>
+          <ProblemNote problem={{ message: `${file} cannot be used.`, nextAction: text }} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Groups({
   projectId,
   templates,
+  broken,
   onRemoved,
 }: {
   readonly projectId: string;
   readonly templates: readonly Template[];
+  readonly broken: Broken;
   readonly onRemoved: () => void;
 }) {
   return groups.map(({ from, title, none }) => {
     const here = templates.filter((template) => template.from === from);
+    const files = from === "project" ? broken : [];
     if (here.length === 0 && none === "") return null;
     return (
       <section key={from} aria-label={title} className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold text-muted-foreground">{title}</h2>
-        {here.length === 0 ? <p className="text-sm text-muted-foreground">{none}</p> : null}
+        {here.length + files.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{none}</p>
+        ) : null}
         <ul className="flex flex-col gap-2">
           {here.map((template) => (
             <TemplateRow
@@ -51,6 +72,7 @@ function Groups({
             />
           ))}
         </ul>
+        <BrokenFiles files={files} />
       </section>
     );
   });
@@ -77,7 +99,7 @@ function List({ projectId, changes, onChanged }: ListProps) {
       </p>
     );
   }
-  return <Groups projectId={projectId} templates={value.templates} onRemoved={onChanged} />;
+  return <Groups projectId={projectId} {...value} onRemoved={onChanged} />;
 }
 
 /** The drawings a project can start from: ours, the project's own and the person's. */

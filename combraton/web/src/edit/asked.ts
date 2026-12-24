@@ -7,6 +7,8 @@ export interface Asked {
   readonly shown: Drawing["workflow"];
   /** The sentence about the last change then. */
   readonly lastChange: string | null;
+  /** When an agent last started on it then, so that a second failure with the same words counts. */
+  readonly drawnAt: string | null;
 }
 
 // Kept beside the store, which lives on while the agent draws and the person is elsewhere.

@@ -8,13 +8,17 @@ import { type Drawing, DrawingStore } from "./drawing-store.ts";
 // saved yet still gets saved, and undo is still there on the way back.
 const stores = new WeakMap<Calls["changeWorkflow"], Map<string, DrawingStore>>();
 
-function storeOf(changeWorkflow: Calls["changeWorkflow"], workId: string): DrawingStore {
+function storeOf(
+  changeWorkflow: Calls["changeWorkflow"],
+  { workId, lastChange }: WorkView,
+): DrawingStore {
   const known = stores.get(changeWorkflow) ?? new Map<string, DrawingStore>();
   stores.set(changeWorkflow, known);
   const store =
     known.get(workId) ??
-    new DrawingStore((basedOn, { workflow, values }) =>
-      changeWorkflow({ workId, basedOn, workflow, values }),
+    new DrawingStore(
+      (basedOn, { workflow, values }) => changeWorkflow({ workId, basedOn, workflow, values }),
+      lastChange,
     );
   known.set(workId, store);
   return store;
@@ -23,7 +27,7 @@ function storeOf(changeWorkflow: Calls["changeWorkflow"], workId: string): Drawi
 /** The drawing of a work as it is being edited, and the store that changes it. */
 export function useDrawingEdits(work: WorkView) {
   const { changeWorkflow } = useCalls();
-  const store = storeOf(changeWorkflow, work.workId);
+  const store = storeOf(changeWorkflow, work);
   const edits = useSyncExternalStore(store.subscribe, store.read, store.read);
   const { workflow, values } = work;
   useEffect(() => {

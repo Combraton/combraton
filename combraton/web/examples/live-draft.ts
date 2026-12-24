@@ -1,7 +1,7 @@
 // oxlint-disable effecttsgo/global-timers, effecttsgo/global-date -- Plain examples with no Effect runtime.
 // A server for one drawing that keeps what it is sent, so that editing can be tried out.
 import { checkWorkflow, describeChange, type Workflow } from "@combraton/drawing";
-import { CallError, type WorkRow, type WorkView } from "@combraton/drawing/views";
+import { CallError, type WorkView } from "@combraton/drawing/views";
 import * as Equal from "effect/Equal";
 
 import type { Calls } from "../src/index.ts";
@@ -43,40 +43,23 @@ export function liveDraft(
     },
     askForChange: async () => {
       const before = work.workflow;
-      change({ state: "drawing" });
+      const startedAt = new Date().toISOString();
+      change({
+        state: "drawing",
+        drawnBy: { agent: "claude", chatId: "drawing-chat", startedAt },
+      });
       setTimeout(() => {
+        if (work.state !== "drawing") return;
         const workflow = before && redraw(before);
         const said = before && workflow && describeChange(before, workflow);
         change({ state: "draft", workflow, lastChange: said ?? "The drawing is as it was." });
       }, 1500);
       return {};
     },
-    archiveWork: async ({ archived }) => {
-      if (archived) change({ state: "couldNotDraw", workflow: null });
+    stopDrawing: async () => {
+      const lastChange = "The drawing is as it was. You stopped Claude.";
+      change(work.workflow ? { state: "draft", lastChange } : { state: "couldNotDraw" });
       return {};
-    },
-  };
-}
-
-/** The list of work with the one that an agent draws right now, and the chat of that agent. */
-export function drawingRows({ workId, projectId, title }: WorkView): Answers {
-  return {
-    watchAllWork: (_input, onUpdate) => {
-      const row: WorkRow = {
-        workId,
-        projectId,
-        title,
-        state: "drawing",
-        stepsDone: 0,
-        steps: 0,
-        requests: 0,
-        now: "Claude is drawing.",
-        updatedAt: new Date(Date.now() - 40_000).toISOString(),
-        archived: false,
-        chats: [{ stepId: "", name: "The drawing", chatId: `${workId}-chat` }],
-      };
-      onUpdate({ type: "whole", rows: [row] });
-      return () => undefined;
     },
   };
 }

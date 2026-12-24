@@ -24,6 +24,7 @@ export function templateStates(templates: readonly Template[]): Pick<Lane, "page
       "templates-long": "templates",
       "templates-loading": "templates",
       "templates-broken": "templates",
+      "templates-broken-files": "templates",
       "templates-refused": "templates",
     },
     answers: {
@@ -34,6 +35,22 @@ export function templateStates(templates: readonly Template[]): Pick<Lane, "page
       "templates-loading": { listTemplates: slowly({ templates, broken: [] }, 3_600_000) },
       "templates-broken": {
         listTemplates: fails("Combraton could not read your templates.", "Try again in a moment."),
+      },
+      "templates-broken-files": {
+        listTemplates: () =>
+          Promise.resolve({
+            templates,
+            broken: [
+              {
+                file: ".combraton/workflows/release.json",
+                text: "The drawing in this text is cut off or not written as correct JSON.",
+              },
+              {
+                file: ".combraton/workflows/move-every-old-pickup-message-into-the-new-queue.json",
+                text: 'Nothing checks the work of "Build it". "Review it" waits for a step that is not there.',
+              },
+            ],
+          }),
       },
       // Whatever is made here cannot be saved, and the agent takes for ever.
       "templates-refused": {

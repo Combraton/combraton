@@ -104,7 +104,10 @@ export function ChangeInWords({
 }) {
   const [asked, setAsked] = useState(() => askedBefore(store));
   const answered =
-    asked && (work.lastChange !== asked.lastChange || !Equal.equals(work.workflow, asked.shown));
+    asked &&
+    ((work.drawnBy?.startedAt ?? null) !== asked.drawnAt ||
+      work.lastChange !== asked.lastChange ||
+      !Equal.equals(work.workflow, asked.shown));
   const done = () => {
     forgetAsked(store);
     setAsked(null);
@@ -112,7 +115,8 @@ export function ChangeInWords({
   const remember = () => {
     const { workflow, lastChange } = work;
     if (!workflow) return;
-    const before = { before: drawing, shown: workflow, lastChange };
+    const drawnAt = work.drawnBy?.startedAt ?? null;
+    const before = { before: drawing, shown: workflow, lastChange, drawnAt };
     rememberAsked(store, before);
     setAsked(before);
   };
