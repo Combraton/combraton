@@ -9,10 +9,11 @@ import { keyOf } from "./at-work.ts";
 import { writeBrief } from "./brief.ts";
 import { RunnerError } from "./errors.ts";
 import { type FilePoint, RunFolders } from "./folders.ts";
-import type { RunHistory, StepHistory } from "./history.ts";
+import { readHistory, type RunHistory, type StepHistory } from "./history.ts";
 import type { RunEvent } from "./run-events.ts";
 import { RunLog } from "./run-log.ts";
 import type { RunInput } from "./runs.ts";
+import { withWords } from "./said.ts";
 import { type PersonSaid, type StepEnd, StepRunner } from "./slot.ts";
 import { StepMemory } from "./step-memory.ts";
 import { troubleOf, waitForAgent } from "./wait-for-agent.ts";
@@ -84,7 +85,7 @@ const start = Effect.fnUntraced(function* (place: Place, how: Start) {
   });
   const isSaved = yield* log.append(runId, [
     again
-      ? { type: "agentRestarted", ...about, chatId: handle.chatId }
+      ? { type: "agentRestarted", ...about, chatId: handle.chatId, brief }
       : { type: "stepStarted", ...about, chatId: handle.chatId, brief, filesBefore },
   ]);
   if (!isSaved || (yield* Deferred.isDone(place.stopped))) yield* runner.stopStep(handle);
@@ -153,6 +154,25 @@ const begin = Effect.fn("runStep.begin")(function* (place: Place) {
   return { round, chatId: handle.chatId, brief, restarted: false };
 });
 
+/** The brief of a round for its second agent, with what the person wrote to the first one. */
+const briefAfterCrash = Effect.fnUntraced(function* (
+  place: Place,
+  { round, brief }: { readonly round: number; readonly brief: string },
+  earlier: readonly PersonSaid[],
+) {
+  if (earlier.length === 0) return brief;
+  const { input, step } = place;
+  const events = yield* (yield* RunLog).read(input.runId);
+  // Why the round began can be read only from what was before it.
+  const start = events.findLastIndex(
+    ({ event }) => event.type === "stepStarted" && event.stepId === step.id,
+  );
+  const history = readHistory(input, events.slice(0, start));
+  const said = earlier.reduce((all, words) => withWords(all, words, [step.id]), history.said);
+  const key = keyOf(input.runId, step.id, round, true);
+  return yield* makeBrief({ ...place, history: { ...history, said } }, round, key);
+});
+
 /** An end with what the person had written to the agent that crashed before this one. */
 const withEarlierWords = (earlier: readonly PersonSaid[], end: StepEnd): StepEnd =>
   earlier.length === 0 ? end : { ...end, personSaid: [...earlier, ...(end.personSaid ?? [])] };
@@ -180,21 +200,24 @@ export const workOn = Effect.fn("runStep.workOn")(function* (place: Place) {
     working?.chatId != null && working.brief !== null
       ? { ...working, chatId: working.chatId, brief: working.brief, round: rounds }
       : yield* begin(place);
-  const { round, chatId, brief, restarted } = work;
+  const { round, chatId, restarted } = work;
   const about = { stepId: step.id, round };
-  let earlier: readonly PersonSaid[] = [];
+  const isAnnounced = starting?.again === true;
+  const key = keyOf(input.runId, step.id, round, restarted);
+  const first = yield* waitForAgent(input, step.id, { key, chatId });
+  if (!isAnnounced && (first.why !== "crashed" || restarted)) {
+    return { ...about, chatId, end: first };
+  }
+  const earlier = first.personSaid ?? [];
   // Not when the second agent was announced already: then the files are back, and it may be at work.
-  if (starting?.again !== true) {
-    const key = keyOf(input.runId, step.id, round, restarted);
-    const end = yield* waitForAgent(input, step.id, { key, chatId });
-    if (end.why !== "crashed" || restarted) return { ...about, chatId, end };
-    earlier = end.personSaid ?? [];
+  if (!isAnnounced) {
     yield* restoreAfterCrash(place);
     if (yield* Deferred.isDone(place.stopped)) {
       return { ...about, chatId, end: withEarlierWords(earlier, stoppedEnd) };
     }
   }
-  const second = yield* start(place, { round, brief, again: true, chatId: null });
+  const briefAgain = yield* briefAfterCrash(place, work, earlier);
+  const second = yield* start(place, { round, brief: briefAgain, again: true, chatId: null });
   const end = yield* waitForAgent(input, step.id, second);
   return { ...about, chatId: second.chatId, end: withEarlierWords(earlier, end) };
 });

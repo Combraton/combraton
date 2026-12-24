@@ -59,8 +59,8 @@ does it and saves new events. So a move that was cut off can be made again.
   words count where they differ from the goal or from the text of the step, and to which step they were said. A review is told
   the same again where it judges. A step gets what was said to it in full, the others at most 4,000 letters of a text.
 - What the person writes in the chat of a step after the step has ended is not told to anybody else, and neither is what they
-  write in the chat of a sub agent. An agent that takes over
-  after a crash is not told either what they wrote to the one before it in that round. The steps after it are.
+  write in the chat of a sub agent.
+- An agent that takes over after a crash gets the brief of its round, and in it also what the person wrote to the one before it.
 - A question is never the person's words, only the answer is. So the brief quotes the question on one line.
 - A brief says how to tell this work from what the person had not committed: `git diff refs/combraton/start -- .` in the folder of
   the run. All else is the person's, also in the same file, and is neither removed nor a reason to send work back. It names at
