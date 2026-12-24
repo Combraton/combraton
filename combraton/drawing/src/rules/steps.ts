@@ -1,5 +1,6 @@
 // The rules about what a step and a blank must say.
 import { blanksIn, blanksOfStep, notBlanksIn } from "../blanks.ts";
+import { isChatCard } from "../chat-card.ts";
 import { giveNumber } from "../mend.ts";
 import { called, quoted } from "../words.ts";
 import type { Step } from "../workflow.ts";
@@ -126,13 +127,12 @@ export const blanksFit: Rule = {
 export const fewSteps: Rule = {
   number: 12,
   sentence: "At most 12 steps. Use as few as the goal needs.",
-  check: ({ steps }) =>
-    steps.length > 12
-      ? [
-          {
-            stepId: steps[12]?.id ?? null,
-            text: `There are ${steps.length} steps. At most 12 fit.`,
-          },
-        ]
-      : [],
+  check: ({ steps }) => {
+    // The app puts the card of a chat in front of a drawing that may be full already.
+    const card = steps.find(isChatCard);
+    const counted = steps.filter((step) => step !== card);
+    if (counted.length <= 12) return [];
+    const text = `There are ${counted.length} steps. At most 12 fit.`;
+    return [{ stepId: counted[12]?.id ?? null, text }];
+  },
 };

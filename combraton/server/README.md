@@ -97,6 +97,10 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - There are at most two paths, and only one of them can be merged. So after a merge no second path begins.
 - **A chat as the first step** (`from-chat.ts`): it counts as done, the run starts with the files as they are now, and an agent
   that goes on there works in a copy. The chat itself is never written into.
+- **Work that begins in a chat with a template, or that an agent draws, gets a card for the chat in front.** Every step of the
+  template or of the agent runs. The card never runs: when the chat is gone or has no answer yet, the card says so, and the
+  next agents are told nothing. The person can rename it, move it or take it out, and then it stays out. A template that is
+  saved from such work has no such card. The card itself is in `src/chat-card.ts` of the package `drawing`.
 
 ## Merging
 

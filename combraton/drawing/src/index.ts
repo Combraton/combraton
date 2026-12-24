@@ -1,6 +1,7 @@
 export * from "./author-prompt.ts";
 export { fillBlanks, fillText } from "./blanks.ts";
 export * from "./change.ts";
+export * from "./chat-card.ts";
 export * from "./check.ts";
 export * from "./fix.ts";
 export * from "./propose-blanks.ts";

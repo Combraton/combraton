@@ -4,6 +4,7 @@ import {
   checkWorkflow,
   type Template,
   templatePrompt,
+  withoutChatCard,
   Workflow,
 } from "@combraton/drawing";
 import type { CallInput } from "@combraton/drawing/views";
@@ -110,8 +111,9 @@ const removeOwn = Effect.fnUntraced(function* (templateId: string) {
 export const saveTemplate = Effect.fn("saveTemplate")(function* (input: CallInput<"saveTemplate">) {
   const { projectId, share, replaces } = input;
   const folder = yield* projectFolderOf(projectId);
-  const { workflow, problems, canRun } = checkWorkflow(input.workflow, "person");
-  if (workflow === null || !canRun) return { template: null, problems };
+  const { workflow: drawn, problems, canRun } = checkWorkflow(input.workflow, "person");
+  if (drawn === null || !canRun) return { template: null, problems };
+  const workflow = withoutChatCard(drawn);
   const old = replaces === null ? null : yield* templateOf(projectId, replaces);
   if (old?.from === "builtIn") {
     return yield* wrongInput(
