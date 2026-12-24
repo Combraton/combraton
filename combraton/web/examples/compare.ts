@@ -38,6 +38,8 @@ const receipt = (runId: string): Receipt => ({
 
 const path = { checksPassed: 1, checksFailed: 0, filesChanged: 6, milliseconds: 1_860_000 };
 
+const changed = { how: "changed", patch } as const;
+
 /** Both paths of the example with two paths. */
 const comparison: Comparison = {
   sameUntil: "window",
@@ -64,8 +66,8 @@ const comparison: Comparison = {
     },
   ],
   files: [
-    { path: "src/notify/send.ts", first: patch, second: patch },
-    { path: "src/notify/queue.ts", first: patch, second: null },
+    { path: "src/notify/send.ts", first: changed, second: changed },
+    { path: "src/notify/queue.ts", first: changed, second: null },
   ],
 };
 
@@ -73,7 +75,12 @@ const comparison: Comparison = {
 export const compareAnswers = {
   branchFrom: () => Promise.resolve({ runId: "two-paths-run-2" }),
   compare: () => Promise.resolve(comparison),
-  merge: () => Promise.resolve({ result: "notProved", list: ["The admin page"] }),
+  merge: () =>
+    Promise.resolve({
+      result: "notSeen",
+      files: ["src/notify/send.ts"],
+      notProved: ["The admin page"],
+    }),
   receipt: ({ runId }) => Promise.resolve(receipt(runId)),
 } satisfies Answers;
 

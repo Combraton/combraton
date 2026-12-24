@@ -58,10 +58,13 @@ const examples: Examples = {
   continueRun: { input: { ...run, redo: true, note: "" }, answer: {} },
   endRun: { input: run, answer: {} },
   stepDetails: { input: { ...step, round: null }, answer: example.stepDetails },
-  branchFrom: { input: { ...step, kind: "branch", note: "No cache" }, answer: { runId: "run-2" } },
+  branchFrom: {
+    input: { ...step, kind: "redo", note: "No cache", by: { agent: "codex", model: null } },
+    answer: { runId: "run-2" },
+  },
   compare: { input: { workId: "work-1" }, answer: example.comparison },
   merge: {
-    input: { ...run, acceptNotProved: false },
+    input: { ...run, seen: { files: ["a.ts"], notProved: [] } },
     answer: { result: "clash", files: ["a.ts"] },
   },
   receipt: { input: run, answer: example.receipt },

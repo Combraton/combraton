@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { PathName } from "./run-view.ts";
+import { FileChange } from "./step-details.ts";
 
 /** One of two paths in short, so that a person can choose between them. */
 export const PathSummary = Schema.Struct({
@@ -18,9 +19,12 @@ export const PathSummary = Schema.Struct({
 });
 export type PathSummary = typeof PathSummary.Type;
 
+// What one path did to a file. A file that is not text, or that is too large, has no patch.
+const InOnePath = Schema.Struct({ how: FileChange.fields.how, patch: FileChange.fields.patch });
+
 /**
  * Both paths of a piece of work beside each other. `sameUntil` is the last step they share.
- * For every file, `first` and `second` hold that path's patch, or `null` when it left it alone.
+ * For every file, `first` and `second` say what that path did to it, or `null` when it left it alone.
  */
 export const Comparison = Schema.Struct({
   sameUntil: Schema.NullOr(Schema.String),
@@ -28,14 +32,25 @@ export const Comparison = Schema.Struct({
   files: Schema.Array(
     Schema.Struct({
       path: Schema.String,
-      first: Schema.NullOr(Schema.String),
-      second: Schema.NullOr(Schema.String),
+      first: Schema.NullOr(InOnePath),
+      second: Schema.NullOr(InOnePath),
     }),
   ),
 });
 export type Comparison = typeof Comparison.Type;
 
-/** How a merge into the person's folder went. After "clash" and "notProved" nothing was touched. */
+/** What a person must have seen before a merge: every file that changes, and what is not proved. */
+export const ToSee = Schema.Struct({
+  files: Schema.Array(Schema.String),
+  notProved: Schema.Array(Schema.String),
+});
+export type ToSee = typeof ToSee.Type;
+
+/**
+ * How a merge into the person's folder went. "clash" names the files that also changed there, and
+ * "notSeen" gives the whole new lists when there is more than the person saw. After both, nothing
+ * was touched.
+ */
 export const MergeResult = Schema.Union([
   Schema.Struct({
     result: Schema.Literal("merged"),
@@ -44,6 +59,6 @@ export const MergeResult = Schema.Union([
     kept: Schema.NullOr(Schema.String),
   }),
   Schema.Struct({ result: Schema.Literal("clash"), files: Schema.Array(Schema.String) }),
-  Schema.Struct({ result: Schema.Literal("notProved"), list: Schema.Array(Schema.String) }),
+  Schema.Struct({ result: Schema.Literal("notSeen"), ...ToSee.fields }),
 ]);
 export type MergeResult = typeof MergeResult.Type;
