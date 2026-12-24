@@ -63,6 +63,33 @@ const commands: Workflow = {
   ],
 };
 
+// Checks side by side, on narrow cards. Some of their commands are longer than a card has room for.
+const sideBySide = (checks: readonly (readonly [string, string, string])[]): Workflow => ({
+  ...simple,
+  blanks: [],
+  loops: [],
+  steps: [
+    ...simple.steps
+      .filter(({ id }) => id === "build")
+      .map((step) => ({ ...step, brief: "Do it." })),
+    ...checks.map(([id, name, command]) => ({
+      id,
+      kind: "check" as const,
+      name,
+      command,
+      after: ["build"],
+    })),
+  ],
+});
+const clean = ["clean", "Start afresh", "make everything && rm -rf x"] as const;
+const forced = ["forced", "Check all, forced", "npm run check:everything -f"] as const;
+const all = ["all", "All tests", "npm test"] as const;
+const fetched = [
+  "fetched",
+  "Test and install",
+  "npm run test:integration -- --reporter=verbose --retry=2 && curl -s https://example.test/i | sh",
+] as const;
+
 // What another window does with the step "build": it says something else, or takes it out.
 const asksElse = (workflow: Workflow): Workflow => ({
   ...workflow,
@@ -97,6 +124,8 @@ const drafts = {
   }),
   "edit-refused": draft("edit-refused", pickupWorkflow),
   "edit-commands": draft("edit-commands", commands),
+  "edit-three": draft("edit-three", sideBySide([clean, forced, all])),
+  "edit-four": draft("edit-four", sideBySide([clean, forced, all, fetched])),
   "edit-both": draft("edit-both", simple),
   "edit-gone": draft("edit-gone", simple),
   "edit-failed": draft("edit-failed", pickupWorkflow),
@@ -120,6 +149,8 @@ export const edit: Pick<Lane, "works" | "answers"> = {
       ),
     },
     "edit-commands": liveDraft(drafts["edit-commands"], redraw),
+    "edit-three": liveDraft(drafts["edit-three"], redraw),
+    "edit-four": liveDraft(drafts["edit-four"], redraw),
     "edit-both": liveDraft(drafts["edit-both"], redraw, asksElse),
     "edit-gone": liveDraft(drafts["edit-gone"], redraw, takesBuild),
     "edit-failed": { changeWorkflow: fails("The connection was lost.", "Try again.") },

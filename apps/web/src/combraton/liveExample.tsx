@@ -19,17 +19,20 @@ import { page } from "vite-plus/test/browser";
 import { render } from "../../test/render";
 import { nameTip } from "./NameTip";
 
-// The page as the app would show it beside its sidebar, on a window of 1440 by 900.
+// The page as the app would show it beside its sidebar, by default on a window of 1440 by 900.
 function Screen({
   name,
   calls,
   at,
   copyText,
+  width,
 }: {
   readonly name: string;
   readonly calls: Calls;
   readonly at: Partial<WorkPlace>;
   readonly copyText: (text: string) => Promise<void>;
+  /** How wide the page is beside the sidebar. */
+  readonly width: number;
 }) {
   const [place, setPlace] = useState<WorkPlace>({ ...plainDrawing, ...at });
   const [host] = useState(() => ({
@@ -42,7 +45,7 @@ function Screen({
     <HostContext value={host}>
       <CallsContext value={calls}>
         <NameTipContext value={nameTip}>
-          <div className="flex h-[900px] w-[1152px] flex-col bg-background text-foreground">
+          <div className="flex h-[900px] flex-col bg-background text-foreground" style={{ width }}>
             <WorkPage workId={name} place={place} />
           </div>
         </NameTipContext>
@@ -53,13 +56,13 @@ function Screen({
 
 // Puts the page of an example on a window of 1440 by 900, at the place the test asks for.
 const shows =
-  (screen: Omit<Parameters<typeof Screen>[0], "at">) =>
-  async (at: Partial<WorkPlace> = {}) => {
+  (screen: Omit<Parameters<typeof Screen>[0], "at" | "width">) =>
+  async (at: Partial<WorkPlace> = {}, width = 1152) => {
     await page.viewport(1440, 900);
     // Strict as the app is, so that what runs twice there runs twice here.
     return render(
       <StrictMode>
-        <Screen {...screen} at={at} />
+        <Screen {...screen} at={at} width={width} />
       </StrictMode>,
     );
   };
