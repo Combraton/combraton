@@ -108,7 +108,7 @@ export const brokenOff = (
 export const requestCard = (
   input: Input,
   requestId: RuntimeRequestId,
-  prompt: string,
+  { what, why }: { readonly what: string; readonly why: string | undefined },
   at: DateTime.Utc,
 ): Event => ({
   type: "turn_item.updated",
@@ -127,7 +127,8 @@ export const requestCard = (
     type: "approval_request",
     requestId,
     requestKind: "command",
-    prompt,
+    ...(what === "" ? {} : { prompt: what }),
+    ...(why === undefined ? {} : { reason: why }),
   },
 });
 

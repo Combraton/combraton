@@ -1,8 +1,8 @@
 // Brings what a run changed into the person's folder. A mistake here costs a person their work.
-import type { FolderMerge } from "@combraton/runner";
+import type { FolderMerge, RunFolders } from "@combraton/runner";
 import * as Effect from "effect/Effect";
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- used by plain functions beside `lookAt`
-import * as NodeFSP from "node:fs/promises";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 
 import {
   type Difference,
@@ -12,62 +12,19 @@ import {
   readRaw,
   seenFrom,
 } from "./folderDifference.ts";
+import { hasSameLines, lookAt } from "./folderDisk.ts";
 import { failed, git, objectsIn, type Place, placeOf } from "./folderGit.ts";
-import { scratchIndex, treeOfNow } from "./folderPoints.ts";
-import { runOf, type RunRepository, stagedAtStart } from "./folderRepository.ts";
-import { lookAt } from "./folderSwap.ts";
-import { writeFiles } from "./folderWrite.ts";
-
-/** What is in the way of a file. "blocked" is anything that a merge must not touch. */
-type OnDisk = "nothing" | "file" | "blocked";
-
-const holdsOnly = async (top: string, folder: string, removed: ReadonlySet<string>) => {
-  for (const entry of await NodeFSP.readdir(`${top}/${folder}`, { withFileTypes: true })) {
-    const path = `${folder}/${entry.name}`;
-    const isFine = entry.isDirectory() ? await holdsOnly(top, path, removed) : removed.has(path);
-    if (!isFine) return false;
-  }
-  return true;
-};
-
-const lookAtPath = async (
-  top: string,
-  { path, from, to }: Difference,
-  removed: ReadonlySet<string>,
-  removedFiles: ReadonlySet<string>,
-): Promise<OnDisk> => {
-  const names = path.split("/");
-  for (let depth = 1; depth < names.length; depth += 1) {
-    const parent = names.slice(0, depth).join("/");
-    const found = await lookAt(`${top}/${parent}`);
-    if (found === null) return "nothing";
-    // A link could lead out of the folder. A file is fine only when the run took it away.
-    if (!found.isDirectory()) return removed.has(parent) ? "nothing" : "blocked";
-  }
-  const found = await lookAt(`${top}/${path}`);
-  if (found === null) return "nothing";
-  if (found.isDirectory()) {
-    return to !== null && (await holdsOnly(top, path, removed)) ? "nothing" : "blocked";
-  }
-  if (!found.isFile() && !found.isSymbolicLink()) return "blocked";
-  // On a disk that does not tell `Read.md` from `read.md`, the new name shows the old file.
-  const isOldName = from === null && found.nlink === 1 && removedFiles.has(`${found.ino}`);
-  return isOldName ? "nothing" : "file";
-};
-
-const lookAtDisk = async (top: string, files: readonly Difference[]) => {
-  const removed = new Set(files.filter(({ to }) => to === null).map(({ path }) => path));
-  const removedFiles = new Set<string>();
-  for (const path of removed) {
-    const found = await lookAt(`${top}/${path}`);
-    if (found?.isFile()) removedFiles.add(`${found.ino}`);
-  }
-  const onDisk = new Map<string, OnDisk>();
-  for (const file of files) {
-    onDisk.set(file.path, await lookAtPath(top, file, removed, removedFiles));
-  }
-  return onDisk;
-};
+import { lookAtDisk, type OnDisk, seenOf } from "./folderLook.ts";
+import { settleBefore } from "./folderNotes.ts";
+import { countedIn, scratchIndex, treeOfNow } from "./folderPoints.ts";
+import {
+  isOfProject,
+  refuseInner,
+  runOf,
+  type RunRepository,
+  stagedAtStart,
+} from "./folderRepository.ts";
+import { checkOutInto, writeFiles } from "./folderWrite.ts";
 
 const byPath = (parts: readonly string[]) =>
   new Map(readRaw(parts).map((difference) => [difference.path, difference]));
@@ -88,7 +45,7 @@ const compareFiles = Effect.fnUntraced(function* (
   yield* git({ ...call, args: ["read-tree", run.start] });
   const stdin = files
     .filter(({ path, from }) => {
-      const found = onDisk.get(path);
+      const found = onDisk.get(path)?.kind;
       return found === "file" || (found === "nothing" && from !== null);
     })
     .map(({ path }) => `${path}\0`)
@@ -97,20 +54,46 @@ const compareFiles = Effect.fnUntraced(function* (
   return byPath(yield* indexDifference(project, run.start, env));
 }, Effect.scoped);
 
+/**
+ * Files with a part that git does not see, because a filter leaves it out, as the results in a
+ * notebook. No list shows this part, so the person would lose it without having seen it.
+ */
+const findHidden = Effect.fnUntraced(function* (
+  { run, project }: Merge,
+  env: NodeJS.ProcessEnv,
+  paths: readonly string[],
+) {
+  if (paths.length === 0) return [];
+  const fs = yield* FileSystem.FileSystem;
+  const into = yield* fs
+    .makeTempDirectoryScoped({ prefix: "combraton-start-" })
+    .pipe(Effect.mapError((cause) => failed("There is no room for temporary files.", cause)));
+  yield* checkOutInto({ from: project, tree: run.start, env, paths, into });
+  const hasMore = async (path: string) => {
+    const [here, there] = [`${project.top}/${path}`, `${into}/${path}`];
+    const areFiles = (await lookAt(here))?.isFile() && (await lookAt(there))?.isFile();
+    return areFiles === true && !(await hasSameLines(here, there));
+  };
+  return yield* Effect.filter(paths, (path) =>
+    Effect.tryPromise({
+      try: () => hasMore(path),
+      catch: (cause) => failed("The files of this folder could not be read.", cause),
+    }),
+  );
+}, Effect.scoped);
+
 /** Says which files the person changed too, and which already are what the run made of them. */
 const compare = Effect.fnUntraced(function* (merge: Merge) {
   const { run, project, files } = merge;
-  const onDisk = yield* Effect.tryPromise({
-    try: () => lookAtDisk(project.top, files),
-    catch: (cause) => failed("The files of the project could not be read.", cause),
-  });
+  const onDisk = yield* lookAtDisk(project.top, files);
   const changed = yield* compareFiles(merge, onDisk);
   const objects = yield* objectsIn(run.objects, [project.objects]);
   const staged = byPath(yield* indexDifference(project, run.start, objects));
   const stagedBefore = byPath(yield* stagedAtStart(run));
   const isClash = ({ path, to }: Difference) => {
     const here = changed.get(path);
-    if (onDisk.get(path) === "blocked" || (here !== undefined && !isSame(here.to, to))) return true;
+    if (onDisk.get(path)?.kind === "blocked") return true;
+    if (here !== undefined && !isSame(here.to, to)) return true;
     const now = staged.get(path);
     const before = stagedBefore.get(path);
     if (now === undefined || isSame(now.to, to)) return false;
@@ -120,38 +103,51 @@ const compare = Effect.fnUntraced(function* (merge: Merge) {
     const here = changed.get(path);
     return here !== undefined && isSame(here.to, to);
   };
+  const open = files.filter((file) => !isDone(file));
+  const clash = files.filter(isClash).map(({ path }) => path);
+  const replaced = open
+    .filter(({ path, from }) => from !== null && onDisk.get(path)?.kind === "file")
+    .map(({ path }) => path)
+    .filter((path) => !clash.includes(path));
+  const hidden = yield* findHidden(merge, objects, replaced);
   return {
-    clash: files.filter(isClash).map(({ path }) => seenFrom(project, path)),
-    open: files.filter((file) => !isDone(file)),
+    clash: [...clash, ...hidden].toSorted(),
+    open,
+    seen: seenOf(onDisk),
   };
 });
 
-/** Puts the difference between the start of a run and its files now into the person's folder. */
-export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* (
-  folder: string,
-  projectFolder: string,
-) {
+type WhatToMerge = Parameters<RunFolders["Service"]["mergeInto"]>[0];
+
+/** Puts the difference between the start of a run and the files that the person saw into their folder. */
+export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* ({
+  folder,
+  projectFolder,
+  seen,
+}: WhatToMerge) {
+  const path = yield* Path.Path;
   const run = yield* runOf(folder);
   const project = yield* placeOf(projectFolder);
+  if (!(yield* isOfProject(run, project))) {
+    return yield* failed("This run belongs to another project, so it cannot be merged here.");
+  }
+  yield* settleBefore(run, project);
+  // From here on only this tree counts. Git writes the new files from it, whatever the run does now.
   const tree = yield* treeOfNow(run);
-  const files = yield* differenceOf(run, run.start, tree);
-  const nested = files.find(({ to }) => to?.mode === "160000");
-  if (nested !== undefined) {
-    return yield* failed(
-      `The run made a git repository of its own in ${nested.path}. Remove its .git folder to merge its files.`,
-    );
-  }
+  yield* refuseInner(run, tree);
+  if (tree !== seen) return { merged: false, why: "notSeen" } satisfies FolderMerge;
+  const files = (yield* differenceOf(run, run.start, tree)).filter(yield* countedIn(run));
   const merge = { run, project, files };
-  const { clash, open } = yield* compare(merge);
-  if (clash.length > 0) return { merged: false, clash } satisfies FolderMerge;
+  const first = yield* compare(merge);
   // Writing the new files next to the old ones takes a moment, and the person may be typing.
-  const isStillFine = Effect.map(compare(merge), (again) => again.clash.length === 0);
-  const what = { from: run, tree, to: project, files: open, isStillFine };
-  if (yield* writeFiles(what)) {
-    return {
-      merged: true,
-      files: files.map(({ path }) => seenFrom(project, path)),
-    } satisfies FolderMerge;
-  }
-  return { merged: false, clash: (yield* compare(merge)).clash } satisfies FolderMerge;
+  const look = compare(merge);
+  const home = path.dirname(run.top);
+  const what = { home, from: run, tree, to: project, files: first.open, look };
+  const written = first.clash.length > 0 ? null : yield* writeFiles(what);
+  const clash = written?.inTheWay ?? first.clash;
+  const names = (paths: readonly string[]) => paths.map((name) => seenFrom(project, name));
+  if (clash.length > 0)
+    return { merged: false, why: "clash", clash: names(clash) } satisfies FolderMerge;
+  const changed = names(files.map((file) => file.path));
+  return { merged: true, files: changed, kept: written?.kept ?? null } satisfies FolderMerge;
 });

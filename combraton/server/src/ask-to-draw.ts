@@ -168,13 +168,14 @@ export const askToDraw = Effect.fn("askToDraw")(function* <R>(
   task: DrawingTask,
   news: DrawingNews<R>,
 ) {
-  const { drawingId, folder, agent, model, title } = task;
+  const { drawingId, projectId, folder, agent, model, title } = task;
   const folders = yield* RunFolders;
   const start = yield* folders.save(folder).pipe(Effect.catch(fromRunner));
   const ask = Effect.fnUntraced(function* (sentBack: number, text: string, chatId?: string) {
     const handle = yield* (yield* StepRunner)
       .startStep({
         key: answerKey(drawingId, sentBack),
+        projectId,
         kind: "agent",
         folder,
         title,

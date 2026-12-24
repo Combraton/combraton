@@ -5,7 +5,7 @@ import * as Path from "effect/Path";
 
 import * as ServerConfig from "../config.ts";
 import { layerFromPath } from "../persistence/Sqlite.ts";
-import { layerRunProjects } from "./runProjects.ts";
+import { layerCommandEnvironment } from "./commandEnvironment.ts";
 import { layerStepRunner } from "./stepRunner.ts";
 
 /**
@@ -28,14 +28,14 @@ const layerEngine = Layer.unwrap(
 
 /**
  * Runs drawings with the app's chats. It needs our own database and `RunFolders`.
- * When it is built, the runs that were open go on.
+ * After a start of the app, each open run goes on when its `start` is called once more.
  */
 export const layerDrawingRunsOfApp = layerDrawingRuns.pipe(
   Layer.provide(layerEngine),
   Layer.provideMerge(layerRunWork),
   Layer.provideMerge(layerStepRunner),
   Layer.provideMerge(layerRunLog),
-  Layer.provide(layerRunProjects),
+  Layer.provide(layerCommandEnvironment),
   // The agent that draws is given memory too.
   Layer.provideMerge(layerNoMemory),
 );
