@@ -213,3 +213,32 @@ it.live(
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );
+
+it.live(
+  "puts the other files back when the disk refuses one, and that one at the next start",
+  () =>
+    Effect.gen(function* () {
+      const folders = yield* RunFolders;
+      const { baseDir } = yield* ServerConfig.ServerConfig;
+      const { home, folder } = yield* makeBoth();
+      const before = yield* readProject(home);
+      let refuses = true;
+      yield* instead("link", (real) => async (from, to) => {
+        if (refuses && `${to}` === NodePath.join(home, "mine.txt")) throw new Error("no disk");
+        return real(from, to);
+      });
+      const merge = folders.mergeInto({ folder, projectFolder: home });
+      const { message } = yield* Effect.flip(merge);
+      expect(message).toMatch(/not everything could be put back\..*: mine\.txt$/);
+      const { "mine.txt": _, ...others } = before.files;
+      expect(readFiles(home)).toMatchObject(others);
+      expect(NodeFS.existsSync(NodePath.join(home, "mine.txt"))).toBe(false);
+
+      refuses = false;
+      const start = Effect.asVoid(RunFolders);
+      yield* start.pipe(Effect.provide(layerFoldersIn(baseDir), { local: true }));
+      expect(yield* readProject(home)).toEqual(before);
+      expect(workFolders(home)).toEqual([]);
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
