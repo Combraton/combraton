@@ -1,0 +1,45 @@
+// The templates page in each of its states.
+import type { Template, Workflow } from "@combraton/drawing";
+
+import { fails, type Lane, slowly } from "./lane.ts";
+import { longTemplate } from "./start-states.ts";
+
+/** A drawing that no template can be made of yet: nothing checks what is changed. */
+const unchecked = (workflow: Workflow): Workflow => ({
+  ...workflow,
+  steps: workflow.steps.filter((step) => step.kind === "agent" && step.files === "changes"),
+  loops: [],
+});
+
+/** The templates page in each state. `templates` are those of the example project. */
+export function templateStates(templates: readonly Template[]): Pick<Lane, "pages" | "answers"> {
+  const [first] = templates;
+  const only = (list: readonly Template[]) => () => Promise.resolve({ templates: list });
+  const written = (workflow: Workflow | null) => () =>
+    Promise.resolve({ workflow, problems: [], canRun: workflow !== null });
+  return {
+    pages: {
+      "templates-new": "templates",
+      "templates-long": "templates",
+      "templates-loading": "templates",
+      "templates-broken": "templates",
+      "templates-refused": "templates",
+    },
+    answers: {
+      "templates-new": { listTemplates: only(templates.filter(({ from }) => from === "builtIn")) },
+      "templates-long": {
+        listTemplates: only(first ? [longTemplate(first), { ...first, from: "yours" }] : []),
+      },
+      "templates-loading": { listTemplates: slowly({ templates }, 3_600_000) },
+      "templates-broken": {
+        listTemplates: fails("Combraton could not read your templates.", "Try again in a moment."),
+      },
+      // Whatever is made here cannot be saved, and the agent takes for ever.
+      "templates-refused": {
+        removeTemplate: fails("This template is no longer here.", "Open the page again."),
+        createWork: fails("This project has no commit yet.", "Make a first commit.", "noCommit"),
+        describeTemplate: written(first ? unchecked(first.workflow) : null),
+      },
+    },
+  };
+}

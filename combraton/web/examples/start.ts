@@ -12,6 +12,7 @@ import { type Answers, type Lane, nothing } from "./lane.ts";
 import { drawingRows } from "./live-draft.ts";
 import { twelveSteps } from "./pickup.ts";
 import { startStates } from "./start-states.ts";
+import { templateStates } from "./template-states.ts";
 import { work } from "./story.ts";
 
 /** Drawings that real agents made, as they wrote them. */
@@ -142,9 +143,15 @@ export const start: Lane = {
     }),
     work("twelve-steps", { workflow: twelveSteps }),
   ],
-  pages: { ...startStates(templates).pages, templates: "templates", rules: "rules" },
+  pages: {
+    ...startStates(templates).pages,
+    ...templateStates(templates).pages,
+    templates: "templates",
+    rules: "rules",
+  },
   answers: {
     ...startStates(templates).answers,
+    ...templateStates(templates).answers,
     ...edit.answers,
     drawing: drawingRows(beingDrawn),
   },
