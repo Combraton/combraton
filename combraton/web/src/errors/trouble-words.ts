@@ -1,13 +1,14 @@
 // oxlint-disable effecttsgo/global-date -- Screen code with no Effect runtime.
 // What the person can do about each reason a run stands still, in words.
-import type { Pause, Trouble } from "@combraton/drawing/views";
+import { type AgentId, agentNames } from "@combraton/drawing";
+import type { Pause, RunView, Trouble } from "@combraton/drawing/views";
 
 import type { ChatProblem } from "../host.ts";
 
 /** What is known about a paused run beyond the server's own sentence. */
 export interface TroubleFacts {
-  /** The name of the agent of the step, or `null` when it is no agent's. */
-  readonly agent: string | null;
+  /** The agent of the step, or `null` when it is no agent's. */
+  readonly agent: AgentId | null;
   /** A check or a review that did not pass, as `goingOn` says it. */
   readonly unproved: "check" | "review" | null;
   /** When a usage limit ends, if the agent said so. */
@@ -40,6 +41,15 @@ function notRunSentence(pause: Pause): string {
 /** Whether going on means that the same thing is tried once more. */
 export const triesAgain = ({ why, stepId }: Pause): boolean =>
   why === "prepareFailed" || (why === "restarted" && stepId === null);
+
+/** The agent of the step where the run stands still, or `null` when it is no agent's. */
+export function agentOf(run: RunView, { stepId }: Pause): AgentId | null {
+  const step = run.workflow.steps.find((one) => one.id === stepId);
+  return step && "agent" in step ? step.agent : null;
+}
+
+/** Whether the person enters a key for this agent. All others have a sign-in. */
+export const worksWithKey = (agent: AgentId | null): boolean => agent === "minimax";
 
 /** When a usage limit ends: what the agent last told says, or `null` when it does not. */
 export const latestReset = (problems: readonly ChatProblem[]): string | null =>
@@ -78,7 +88,11 @@ export function nextSentence(pause: Pause, facts: TroubleFacts): string | null {
     return "The check did not finish, so nothing is proved. Run it again, or go on without this proof.";
   }
   if (pause.why === "signedOut") {
-    return `Sign in to ${facts.agent ?? "the agent"} in the settings, then press Continue.`;
+    if (worksWithKey(facts.agent)) {
+      return "Enter the key again in the settings, then press Continue.";
+    }
+    const name = facts.agent === null ? "the agent" : agentNames[facts.agent];
+    return `Sign in to ${name} in the settings, then press Continue.`;
   }
   return pause.why === "limitReached" ? resetSentence(facts) : (sentences[pause.why] ?? null);
 }

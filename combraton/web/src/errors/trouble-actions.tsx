@@ -75,7 +75,7 @@ export function TroubleActions({
     goOn: () => goOn(false, ""),
     redo: () => setAsked("note"),
     end: () => setAsked("end"),
-    signIn: openAgentSettings,
+    openSettings: openAgentSettings,
     changeCommand: () => setAsked("command"),
     runAgain: () => goOn(true, ""),
   };
@@ -95,7 +95,7 @@ export function TroubleActions({
       ) : asked === "end" ? (
         <AskToEnd off={sending.off} onEnd={end} onKeep={back} />
       ) : (
-        <Choices pause={pause} going={going} off={sending.off} choose={choose} />
+        <Choices run={run} pause={pause} going={going} off={sending.off} choose={choose} />
       )}
       {asked === "command" ? (
         <SetupQuestion projectId={projectId} onDone={commandChanged} onClose={back} />
