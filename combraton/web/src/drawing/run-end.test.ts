@@ -20,6 +20,18 @@ describe("what a finished drawing says about the person's folder", () => {
     expect(folderSentence(work.runs, run, undefined)).toBeNull();
   });
 
+  it("says on the other path that it can no longer be merged", () => {
+    const other = {
+      ...run,
+      runId: "run-9",
+      path: "second" as const,
+      mergedAt: "2026-03-02T10:00:00.000Z",
+    };
+    expect(folderSentence([run, other], run, files)).toBe(
+      "You took the second path, so this one can no longer be merged.",
+    );
+  });
+
   it("says nothing of the folder before the end, or of a run that was given up", () => {
     for (const state of ["running", "needsYou", "paused", "ended"] as const) {
       expect(folderSentence(work.runs, { ...run, state }, files)).toBeNull();

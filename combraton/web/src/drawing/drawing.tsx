@@ -10,6 +10,7 @@ import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import { Announce } from "./announce.tsx";
 import { Canvas } from "./canvas.tsx";
 import { type CardModel, cardsOf } from "./cards.ts";
+import { PathLine } from "./path-line.tsx";
 import { Story } from "./story.tsx";
 import { filled } from "./words.ts";
 
@@ -81,6 +82,7 @@ export function Drawing({
   return (
     <div className="@container w-full px-4 py-3">
       <div className="mx-auto flex flex-col gap-3" style={{ maxWidth: widthOf(workflow) }}>
+        {run && work.runs.length > 1 ? <PathLine work={work} run={run} onPlace={onPlace} /> : null}
         <Story
           work={work}
           run={run}

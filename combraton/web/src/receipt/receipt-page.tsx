@@ -5,9 +5,9 @@ import { useState } from "react";
 
 import { useHost } from "../host.ts";
 import { Button } from "../parts/button.tsx";
-import { Choice } from "../parts/choice.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useStateFor } from "../use-state-for.ts";
+import { PathSwitch } from "../work/path-switch.tsx";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import { textToCopy } from "./account.ts";
 import type { Decided } from "./notes.tsx";
@@ -15,7 +15,7 @@ import { Sections } from "./sections.tsx";
 import { MergedNote, type Merged } from "./take-notes.tsx";
 import { TakePath } from "./take-path.tsx";
 import { useReceipt } from "./use-receipt.ts";
-import { pathNames, thePath } from "./words.ts";
+import { thePath } from "./words.ts";
 
 type Copied = "no" | "yes" | "refused";
 
@@ -74,14 +74,12 @@ function Toolbar({
     <div className="flex flex-wrap items-start gap-2">
       <h2 className="mr-auto text-lg font-semibold">Receipt</h2>
       {paths > 1 ? (
-        <Choice
+        <PathSwitch
           label="Which path this receipt is for"
-          value={run.path}
-          options={work.runs.map(({ path }) => ({ value: path, label: pathNames[path] }))}
-          onChange={(path) => {
-            const other = work.runs.find((one) => one.path === path);
-            if (other) onPlace({ page: "receipt", runId: other.runId });
-          }}
+          runs={work.runs}
+          run={run}
+          page="receipt"
+          onPlace={onPlace}
         />
       ) : null}
       {receipt ? (

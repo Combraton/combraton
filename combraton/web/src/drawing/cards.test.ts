@@ -160,3 +160,22 @@ describe("a workflow that was made inside a chat", () => {
     expect(read?.state).toEqual({ word: "Done in your chat", tone: "quiet" });
   });
 });
+
+describe("an answer that came from the first path", () => {
+  const second = (note: string) =>
+    cards("two-paths", (run) => ({
+      ...run,
+      branchedFrom: run.branchedFrom && { ...run.branchedFrom, note },
+    })).find((one) => one.step.id === "window");
+
+  it("says where it was given, and that the note of this path is newer", () => {
+    expect(second("Try for a week.")).toMatchObject({
+      state: { word: "From the first path" },
+      line: "On the first path: You chose 6 hours. Your note for this path is newer.",
+    });
+    expect(second("")).toMatchObject({
+      state: { word: "From the first path" },
+      line: "You chose 6 hours.",
+    });
+  });
+});

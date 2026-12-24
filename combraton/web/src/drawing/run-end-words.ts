@@ -1,6 +1,8 @@
 // What the end of a run says about the person's own folder, above the drawing.
 import type { RunView } from "@combraton/drawing/views";
 
+import { thePath } from "../receipt/words.ts";
+
 /** A finished run whose changes are only in its own copy: this one is offered for merging. */
 export const notInFolder = "Finished. Not in your folder yet.";
 
@@ -18,7 +20,9 @@ export function folderSentence(
   if (files === undefined) return null;
   if (files.length === 0) return "Finished. No file was changed.";
   // After the other path went there, this one never can.
-  return runs.some((one) => one.mergedAt !== null) ? null : notInFolder;
+  const taken = runs.find((one) => one.mergedAt !== null);
+  if (!taken) return notInFolder;
+  return `You took ${thePath[taken.path]}, so this one can no longer be merged.`;
 }
 
 /** What the run said about its proof, to stand under a sentence that says "Finished" already. */
