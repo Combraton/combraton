@@ -93,16 +93,26 @@ function Ways({
   start,
   templates,
   loading,
+  goalSoFar,
 }: {
   readonly start: Start;
   readonly templates: readonly Template[];
   readonly loading: boolean;
+  readonly goalSoFar: () => string;
 }) {
   const { agents } = useHost();
   const templateId = start.from?.kind === "template" ? start.from.templateId : null;
   const byAgent = () => {
     const agent = agents[0]?.agent;
     if (agent) start.setFrom({ kind: "agent", agent, model: null });
+  };
+  // The message box goes away, so what stands in it moves to the first question.
+  const pick = (id: string) => {
+    const typed = start.typedFor(id);
+    const [first] = templates.find((one) => one.templateId === id)?.workflow.blanks ?? [];
+    const goal = goalSoFar().trim();
+    const values = first && goal && !typed[first.id] ? { ...typed, [first.id]: goal } : typed;
+    start.setFrom({ kind: "template", templateId: id, values });
   };
   return (
     <fieldset className="flex flex-wrap items-stretch gap-2">
@@ -114,13 +124,7 @@ function Ways({
           </span>
         ) : null}
       </Pick>
-      <TemplateCards
-        templates={templates}
-        chosenId={templateId}
-        onPick={(id) =>
-          start.setFrom({ kind: "template", templateId: id, values: start.typedFor(id) })
-        }
-      />
+      <TemplateCards templates={templates} chosenId={templateId} onPick={pick} />
       {loading ? (
         <p role="status" className="self-center text-sm text-muted-foreground">
           Loading the templates…
@@ -130,16 +134,22 @@ function Ways({
   );
 }
 
-/** Above the message box: who draws, or which template to use. */
+/**
+ * Above the message box: who draws, or which template to use. While a template is chosen the app
+ * hides the box, because its questions take the place of a goal.
+ */
 export function StartPanel({
   projectId,
   start,
   onDraw,
+  goalSoFar = () => "",
 }: {
   readonly projectId: string;
   readonly start: Start;
-  /** The same as Send in the box. The box cannot send while it is empty, as for a template. */
+  /** The same as Send in the box. */
   readonly onDraw: () => void;
+  /** What stands in the message box now, where there is one. */
+  readonly goalSoFar?: () => string;
 }) {
   const { listTemplates } = useCalls();
   const ask = useCallback(() => listTemplates({ projectId }), [listTemplates, projectId]);
@@ -152,13 +162,17 @@ export function StartPanel({
       aria-label="New workflow"
       className="mb-2 flex max-h-[60vh] flex-col gap-3 overflow-auto rounded-xl border bg-card p-3 text-card-foreground"
     >
-      <Ways start={start} templates={templates} loading={value === null && problem === null} />
+      {template ? null : <AgentChoice start={start} />}
+      <Ways
+        start={start}
+        templates={templates}
+        loading={value === null && problem === null}
+        goalSoFar={goalSoFar}
+      />
       {problem ? <ProblemNote problem={problem} /> : null}
       {template ? (
         <Chosen key={template.templateId} start={start} template={template} onDraw={onDraw} />
-      ) : (
-        <AgentChoice start={start} />
-      )}
+      ) : null}
       {start.sending ? <p role="status">Sending your goal…</p> : null}
       {start.problem === null ? null : <ProblemNote problem={start.problem} />}
     </section>

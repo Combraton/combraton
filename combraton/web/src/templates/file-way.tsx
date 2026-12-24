@@ -4,11 +4,71 @@ import { useState } from "react";
 import { useHost } from "../host.ts";
 import { Button } from "../parts/index.ts";
 import { Field, fieldLook } from "../parts/field.tsx";
+import { wayTexts } from "./kept.ts";
 import { readTemplate } from "./read-template.ts";
 
+// What a chosen file did to the field, and the way back when text stood there.
+function FileNote({
+  file,
+  onBack,
+}: {
+  readonly file: Chosen;
+  readonly onBack: (text: string) => void;
+}) {
+  const { name, before } = file;
+  if (before === null) {
+    return (
+      <p role="alert" className="text-sm text-destructive-foreground">
+        {name} could not be read.
+      </p>
+    );
+  }
+  if (before.trim() === "") return null;
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
+      <p>{name} took the place of your text.</p>
+      <Button size="small" onClick={() => onBack(before)}>
+        Bring my text back
+      </Button>
+    </div>
+  );
+}
+
+// The last file that was chosen. `before` is what stood in the field, `null` if it gave nothing.
+interface Chosen {
+  readonly name: string;
+  readonly before: string | null;
+}
+
+// The text of the field, and what the file that was chosen last did to it.
+function useFileText(kept: string) {
+  const [text, setText] = wayTexts.useKept(kept);
+  const [file, setFile] = useState<Chosen | null>(null);
+  const read = (chosen: File) =>
+    chosen.text().then(
+      (next) => {
+        setFile({ name: chosen.name, before: text });
+        setText(next);
+      },
+      () => setFile({ name: chosen.name, before: null }),
+    );
+  const back = (before: string) => {
+    setText(before);
+    setFile(null);
+  };
+  return { text, setText, file, read, back };
+}
+
 /** A file from the person's computer, or a text they paste, that holds a template. */
-export function FileWay({ onFound }: { readonly onFound: (found: CheckResult) => void }) {
-  const [text, setText] = useState("");
+export function FileWay({
+  kept,
+  onFound,
+}: {
+  /** Names the field, so that its text is still there on the way back. */
+  readonly kept: string;
+  readonly onFound: (found: CheckResult) => void;
+}) {
+  const { text, setText, file, read, back } = useFileText(kept);
   return (
     <form
       className="flex flex-col gap-3"
@@ -21,10 +81,14 @@ export function FileWay({ onFound }: { readonly onFound: (found: CheckResult) =>
         <input
           type="file"
           accept=".json,.md,.txt"
-          onChange={(event) => void event.target.files?.[0]?.text().then(setText)}
+          onChange={(event) => {
+            const chosen = event.target.files?.[0];
+            if (chosen) void read(chosen);
+          }}
           className="text-sm text-muted-foreground file:me-2 file:h-8 file:cursor-pointer file:rounded-(--control-radius) file:border file:border-input file:bg-popover file:px-3 file:font-medium file:text-foreground"
         />
       </Field>
+      {file ? <FileNote file={file} onBack={back} /> : null}
       <Field label="Or paste the text here">
         <textarea
           rows={5}
@@ -43,7 +107,13 @@ export function FileWay({ onFound }: { readonly onFound: (found: CheckResult) =>
 }
 
 /** A text to copy into any other agent, and the place to paste what it answers. */
-export function OwnAgentWay({ onFound }: { readonly onFound: (found: CheckResult) => void }) {
+export function OwnAgentWay({
+  kept,
+  onFound,
+}: {
+  readonly kept: string;
+  readonly onFound: (found: CheckResult) => void;
+}) {
   const { copyText } = useHost();
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   const instructions = instructionsForYourAgent();
@@ -74,7 +144,7 @@ export function OwnAgentWay({ onFound }: { readonly onFound: (found: CheckResult
         </p>
       </div>
       <p className="text-sm font-medium">2. Bring back what it answers</p>
-      <FileWay onFound={onFound} />
+      <FileWay kept={kept} onFound={onFound} />
     </div>
   );
 }

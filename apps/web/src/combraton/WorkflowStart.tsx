@@ -6,7 +6,7 @@ import { lazy, type ReactNode, Suspense } from "react";
 import { useReadyAgents } from "./agents";
 import { callsFor } from "./calls";
 import { CombratonScreens, useOpenWork } from "./host";
-import { type MessageBox, sendGoal } from "./sendGoal";
+import { leftAsItIs, type MessageBox, sendGoal } from "./sendGoal";
 
 const StartPanel = lazy(() =>
   import("@combraton/web/start-panel").then((module) => ({ default: module.StartPanel })),
@@ -16,6 +16,8 @@ const StartPanel = lazy(() =>
 export interface WorkflowStart {
   readonly choice: ReactNode;
   readonly panel: ReactNode;
+  /** A template is chosen: its questions take the place of a goal, so the box is out of sight. */
+  readonly hidesBox: boolean;
   /** `null` while one agent is chosen: the chat then sends as always. */
   readonly send: ((event?: { preventDefault: () => void }) => Promise<void>) | null;
 }
@@ -67,28 +69,30 @@ export function useWorkflowStart({
   const { createWork } = callsFor(environmentId);
   const start = useStart({ boxKey, createWork, agents, projectId, chatId });
   const note = startedNote(startedWorkId, () => change({ startedWorkId: null }), openWork);
-  if (!offered || projectId === null) return { choice: null, panel: note, send: null };
+  if (!offered || projectId === null)
+    return { choice: null, panel: note, send: null, hidesBox: false };
   const choice = <KindChoice kind={kind} onChange={(next) => change({ kind: next })} />;
-  if (kind === "agent") return { choice, panel: note, send: null };
-  const send = () =>
-    sendGoal(box, start.draw, ({ workId, open }) => {
+  if (kind === "agent") return { choice, panel: note, send: null, hidesBox: false };
+  const hidesBox = start.from?.kind === "template";
+  const send = (event?: { preventDefault: () => void }) => {
+    event?.preventDefault();
+    return sendGoal(hidesBox ? leftAsItIs(box) : box, start.draw, ({ workId, open }) => {
       change({ kind: "agent", startedWorkId: open ? null : workId });
       if (open) openWork(workId);
     });
+  };
   const panel = (
     <Suspense fallback={null}>
       {note}
       <CombratonScreens environmentId={environmentId}>
-        <StartPanel projectId={projectId} start={start} onDraw={() => void send()} />
+        <StartPanel
+          projectId={projectId}
+          start={start}
+          onDraw={() => void send()}
+          goalSoFar={box.readText}
+        />
       </CombratonScreens>
     </Suspense>
   );
-  return {
-    choice,
-    panel,
-    send: (event) => {
-      event?.preventDefault();
-      return send();
-    },
-  };
+  return { choice, panel, hidesBox, send };
 }

@@ -50,7 +50,10 @@ function RemoveDialog({
   const { templateId } = template;
   const remove = async () => {
     const gone = await sending.send(() => removeTemplate({ projectId, templateId }));
-    if (gone) onRemoved();
+    if (!gone) return;
+    // Gone for the person at once: the list catches up.
+    onClose();
+    onRemoved();
   };
   return (
     <Dialog title={`Remove "${template.workflow.name}"?`} onClose={onClose}>

@@ -1,11 +1,14 @@
 import type { Template } from "@combraton/drawing";
-import { useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { useHost } from "../host.ts";
 import { Button, Dialog, ProblemNote } from "../parts/index.ts";
 import { TemplateForm } from "../start/template-choice.tsx";
 import { useSend } from "../use-send.ts";
+import { keeping } from "./kept.ts";
+
+// The answers of each template, until its drawing is asked for.
+const answers = keeping<Readonly<Record<string, string>>>({});
 
 /** Fill in the blanks of a template, read what it will run, and get its drawing. */
 export function UseDialog({
@@ -19,13 +22,15 @@ export function UseDialog({
 }) {
   const { createWork } = useCalls();
   const { openWork } = useHost();
-  const [values, setValues] = useState<Readonly<Record<string, string>>>({});
+  const kept = `${projectId} ${template.templateId}`;
+  const [values, setValues] = answers.useKept(kept);
   const sending = useSend();
   const open = template.workflow.blanks.some(({ id }) => !values[id]?.trim());
   const draw = () =>
     sending.send(async () => {
       const from = { kind: "template" as const, templateId: template.templateId, values };
       const { workId } = await createWork({ projectId, goal: "", from, chatId: null });
+      answers.forget(kept);
       openWork(workId);
     });
   return (

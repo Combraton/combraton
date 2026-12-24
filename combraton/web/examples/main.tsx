@@ -87,8 +87,14 @@ function StartExample() {
   };
   return (
     <main className="m-auto w-full max-w-3xl p-6">
-      <StartPanel projectId={projectId} start={start} onDraw={() => void send()} />
+      <StartPanel
+        projectId={projectId}
+        start={start}
+        onDraw={() => void send()}
+        goalSoFar={() => goal}
+      />
       <form
+        hidden={start.from?.kind === "template"}
         className="flex gap-2"
         onSubmit={(event) => {
           event.preventDefault();

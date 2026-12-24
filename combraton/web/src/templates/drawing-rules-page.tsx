@@ -1,47 +1,59 @@
 import type { CallError } from "@combraton/drawing/views";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { useCalls } from "../calls.ts";
+import { asCallError } from "../problems.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { keepKeyboard } from "../parts/keep-keyboard.ts";
 import { fieldLook } from "../parts/field.tsx";
+import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { useAnswer } from "../use-answer.ts";
-import { useSend } from "../use-send.ts";
 
 const LONGEST = 4000;
 
 // Text that was typed and not saved yet, by project, so that a look elsewhere loses nothing.
 const drafts = new Map<string, string>();
 
-// Closing the window would lose the text, so the browser asks first.
-function useWarnBeforeClose(unsaved: boolean) {
-  useEffect(() => {
-    if (!unsaved) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [unsaved]);
+interface Sent {
+  readonly saving: boolean;
+  readonly done: boolean;
+  readonly problem: CallError | null;
 }
 
-// A new one for every change of the text, so that its button comes back on.
+// Saves one text at a time, so that an earlier answer can never come after a later one.
+function useSaveRules(projectId: string) {
+  const { saveDrawingRules } = useCalls();
+  const [state, setState] = useState<Sent>({ saving: false, done: false, problem: null });
+  const save = async (text: string, onSaved: () => void) => {
+    setState({ saving: true, done: false, problem: null });
+    try {
+      await saveDrawingRules({ projectId, text });
+      // What was typed meanwhile is not saved yet, so it stays.
+      if (drafts.get(projectId) === text) drafts.delete(projectId);
+      onSaved();
+      setState({ saving: false, done: true, problem: null });
+    } catch (error) {
+      setState({ saving: false, done: false, problem: asCallError(error) });
+    }
+  };
+  return { ...state, save };
+}
+
+// What is wrong, the button, and whether the text is saved.
 function SaveRow({
-  projectId,
   text,
   unsaved,
-  onSaved,
+  sending,
+  onSave,
 }: {
-  readonly projectId: string;
   readonly text: string;
   readonly unsaved: boolean;
-  readonly onSaved: () => void;
+  readonly sending: Sent;
+  readonly onSave: () => void;
 }) {
-  const { saveDrawingRules } = useCalls();
-  const sending = useSend();
+  const { saving, done, problem } = sending;
   const tooLong = text.length > LONGEST;
-  const save = async () => {
-    const saved = await sending.send(() => saveDrawingRules({ projectId, text }));
-    if (saved) onSaved();
-  };
+  const word = saving ? "Saving…" : unsaved ? "Not saved yet." : done ? "Saved." : null;
   return (
     <>
       {tooLong ? (
@@ -49,17 +61,13 @@ function SaveRow({
           That is {text.length} letters. It can be at most {LONGEST}.
         </p>
       ) : null}
-      {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
+      {problem ? <ProblemNote problem={problem} /> : null}
       <div className="flex items-center gap-3">
-        <Button
-          look="main"
-          disabled={!unsaved || tooLong || sending.off}
-          onClick={() => void save()}
-        >
+        <Button look="main" disabled={!unsaved || tooLong || saving} onClick={onSave}>
           Save
         </Button>
         <p role="status" className="text-sm text-muted-foreground">
-          {sending.sent ? "Saved." : unsaved ? "Not saved yet." : null}
+          {word}
         </p>
       </div>
     </>
@@ -76,10 +84,11 @@ export function RulesEditor({
 }) {
   const [saved, setSaved] = useState(rules);
   const [text, setText] = useState(() => drafts.get(projectId) ?? rules);
+  const sending = useSaveRules(projectId);
   const unsaved = text !== saved;
-  useWarnBeforeClose(unsaved);
+  useWarnBeforeClose(unsaved || sending.saving);
   const type = (next: string) => {
-    if (next === saved) drafts.delete(projectId);
+    if (next === saved && !sending.saving) drafts.delete(projectId);
     else drafts.set(projectId, next);
     setText(next);
   };
@@ -102,14 +111,10 @@ export function RulesEditor({
         </ul>
       </div>
       <SaveRow
-        key={text}
-        projectId={projectId}
         text={text}
         unsaved={unsaved}
-        onSaved={() => {
-          drafts.delete(projectId);
-          setSaved(text);
-        }}
+        sending={sending}
+        onSave={() => void sending.save(text, () => setSaved(text))}
       />
     </div>
   );

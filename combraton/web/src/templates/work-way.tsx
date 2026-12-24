@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { Button, ProblemNote } from "../parts/index.ts";
 import { Field, fieldLook } from "../parts/field.tsx";
-import { useAllWork } from "../use-all-work.ts";
+import { notHereYet, useAllWork } from "../use-all-work.ts";
 import { useWork } from "../use-work.ts";
 
 function Chosen({
@@ -40,6 +40,13 @@ export function WorkWay({
   const { state: rows, problem } = useAllWork();
   const [workId, setWorkId] = useState("");
   if (problem) return <ProblemNote problem={problem} />;
+  if (rows === notHereYet) {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Loading your work…
+      </p>
+    );
+  }
   const drawn = rows.filter((row) => row.projectId === projectId && row.steps > 0);
   if (drawn.length === 0) return <p className="text-sm">This project has no drawing yet.</p>;
   return (

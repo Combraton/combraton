@@ -29,7 +29,7 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 - `src/compare/`, `src/receipt/`: the other two pages of a piece of work.
 - `src/project/`: the frame of `src/memory/` and `src/templates/`.
 - `src/templates/`: the templates page with the four ways to make one, and the drawing rules page.
-- `src/start/`: the panel above the message box, why a goal is not sent, and what stands over a drawing while an agent makes it.
+- `src/start/`: the panel above the message box, why a goal is not sent, and what stands over a drawing while an agent makes it. While a template is chosen the app hides the message box.
 - `src/sidebar/`: the rows in the sidebar.
 - `src/parts/`: button, badge, state word, dialog and the other small parts.
 - `examples/`: recorded work in every state, with a fake server and a fake app. Each part of the product has a file: `start.ts`, `follow.ts`, `compare.ts` and `memory.ts`. `start.ts` takes its states from `start-states.ts`, `edit.ts`, `template-states.ts` and `rules-states.ts`. In `edit.ts` the server keeps what it is sent, so editing can be tried.
