@@ -55,10 +55,12 @@ function WorkLinks({ work, place, onPlace, plainChat }: LinkProps) {
       aria-label="This work and its project"
       className="flex min-w-0 items-center gap-1 overflow-x-auto"
     >
-      <Button {...linkTo("needsYou")}>
-        Needs you
-        {waiting > 0 ? <Badge look="needsYou">{waiting}</Badge> : null}
-      </Button>
+      {waiting > 0 || place.page === "needsYou" ? (
+        <Button {...linkTo("needsYou")}>
+          Needs you
+          {waiting > 0 ? <Badge look="needsYou">{waiting}</Badge> : null}
+        </Button>
+      ) : null}
       {plainChat === null && work.runs.length > 0 ? (
         <Button {...linkTo("steps")}>All steps</Button>
       ) : null}

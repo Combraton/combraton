@@ -74,9 +74,10 @@ shows what the agent was told. **Copy for debugging** makes a text to share. Rea
 
 An answer puts nothing into your folder, also not **Keep it**. Only a merge does.
 
-What waits for you is in **Needs you** on the drawing, and under **Waiting for you** in the sidebar. A
-question has numbered answers: press the button or its number. **Send it back with a note** returns the work
-to an earlier step. When an agent asks for a permission, press **Allow** or **Refuse**. When it asks in words,
+What waits for you is in **Needs you** at the top, and under **Waiting for you** in the sidebar. Both are there
+only while something waits. A question has numbered answers: press the button. Its number on the keyboard works
+too, once you have clicked the card of the question or opened **Needs you**. **Send it back with a note** returns
+the work to an earlier step. When an agent asks for a permission, press **Allow** or **Refuse**. When it asks in words,
 press **Answer in the chat**.
 
 What you say during a run, in a note, an answer or the chat of a step, is told to every agent that works after
