@@ -238,7 +238,10 @@ const make = Effect.gen(function* () {
     ),
     (run) =>
       remakeCard(run).pipe(
-        Effect.catch((error) => Effect.logWarning("A card could not be made anew", error)),
+        // One old run that breaks must not keep the others from it.
+        Effect.catchCause((cause) =>
+          Effect.logWarning("A card could not be made anew", { runId: run.runId }, cause),
+        ),
       ),
     { concurrency: "unbounded", discard: true },
   ).pipe(here, Effect.forkScoped);
