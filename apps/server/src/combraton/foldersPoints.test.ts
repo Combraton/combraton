@@ -90,7 +90,8 @@ it.live(
     Effect.gen(function* () {
       const folders = yield* RunFolders;
       const { folder: first } = yield* makeProject();
-      const { folder: second } = yield* makeProject();
+      const { folder: project } = yield* makeProject();
+      const { folder: second } = yield* makeRun(project);
       write(first, "never committed é.txt", "loose\n");
       const to = yield* folders.save(first);
       write(second, "kept.txt", "precious\n");

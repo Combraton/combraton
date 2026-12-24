@@ -11,8 +11,24 @@ import * as Path from "effect/Path";
 import * as ProcessRunner from "../processRunner.ts";
 import { unsetInheritedRepositoryEnv } from "../vcs/VcsProcess.ts";
 import { indexDifference } from "./folderDifference.ts";
-import { askGit, commitOf, failed, git, ignoredOf, objectsIn, type Place } from "./folderGit.ts";
-import { commitTree, openPoint, treeOfNow } from "./folderPoints.ts";
+import {
+  askGit,
+  cannotWrite,
+  commitOf,
+  failed,
+  git,
+  ignoredOf,
+  objectsIn,
+  type Place,
+} from "./folderGit.ts";
+import {
+  commitTree,
+  copiedInto,
+  keepCopied,
+  openPoint,
+  treeOfNow,
+  withoutFiles,
+} from "./folderPoints.ts";
 import {
   copyCommits,
   keepStart,
@@ -28,6 +44,8 @@ interface Beginning {
   readonly start: string;
   readonly staged: readonly string[];
   readonly env: NodeJS.ProcessEnv;
+  /** What the first path of this run got as copies. */
+  readonly copied: readonly string[];
 }
 
 /** What the person has staged now, where it is not what the run starts with. */
@@ -38,10 +56,10 @@ const readStaged = (run: Place, project: Place, start: string) =>
 
 const beginNow = Effect.fnUntraced(function* (run: Place, project: Place, head: string) {
   const env = yield* objectsIn(run.objects, [project.objects]);
-  const tree = yield* treeOfNow(project, env);
+  const tree = yield* treeOfNow(project, { env });
   const start = yield* commitTree({ cwd: run.top, tree, parent: head });
   const staged = yield* readStaged(run, project, start);
-  return { files: start, start, staged, env } satisfies Beginning;
+  return { files: start, start, staged, env, copied: [] } satisfies Beginning;
 });
 
 const beginAt = Effect.fnUntraced(function* (run: Place, project: Place, point: FilePoint) {
@@ -49,10 +67,12 @@ const beginAt = Effect.fnUntraced(function* (run: Place, project: Place, point: 
   const first = yield* runOf(source.top).pipe(Effect.orElseSucceed(() => null));
   // A point of a normal chat belongs to no run, so the new run starts there.
   if (first !== null) {
-    return { files: commit, start: first.start, staged: yield* stagedAtStart(first), env };
+    const copied = yield* copiedInto(first);
+    const files = yield* withoutFiles(run, commit, copied, env);
+    return { files, start: first.start, staged: yield* stagedAtStart(first), env, copied };
   }
   const staged = yield* readStaged(run, project, commit);
-  return { files: commit, start: commit, staged, env } satisfies Beginning;
+  return { files: commit, start: commit, staged, env, copied: [] } satisfies Beginning;
 });
 
 /**
@@ -72,15 +92,15 @@ const putFiles = Effect.fnUntraced(function* (
   const target = branch === "" ? ["--no-deref", "HEAD"] : ["HEAD"];
   yield* git({ ...call, args: ["update-ref", ...target, head] });
   yield* git({ ...call, args: ["read-tree", files] });
-  const trouble = "Not all files could be written into the folder of the run. Is the disk full?";
-  yield* git({ ...call, args: ["checkout-index", "--all", "--index"], trouble });
+  const written = yield* askGit({ ...call, args: ["checkout-index", "--all", "--index"] });
+  if (written.exitCode !== 0) return yield* cannotWrite(written.stderr);
   yield* git({ ...call, args: ["read-tree", "-m", "HEAD"] });
 });
 
 const isPlain = (name: string) =>
   !name.startsWith("/") && !/^[a-z]:/i.test(name) && !name.split(/[\\/]/).includes("..");
 
-/** Copies the ignored files that the person allowed, and no other file. */
+/** Copies the ignored files that the person allowed, and no other file. Gives their names. */
 const copyIgnored = Effect.fnUntraced(function* (
   from: string,
   to: string,
@@ -102,8 +122,9 @@ const copyIgnored = Effect.fnUntraced(function* (
       // The person may have deleted it since they were asked.
       if (error.code !== "ENOENT") throw error;
     });
+  const allowed = yield* ignoredOf(from, names.filter(isPlain));
   yield* Effect.forEach(
-    yield* ignoredOf(from, names.filter(isPlain)),
+    allowed,
     (name) =>
       Effect.tryPromise({
         try: () => copy(name),
@@ -111,6 +132,7 @@ const copyIgnored = Effect.fnUntraced(function* (
       }),
     { discard: true },
   );
+  return allowed;
 });
 
 /** Runs the command that prepares a folder, for example an install, and gives what it printed. */
@@ -124,17 +146,25 @@ export const prepareFolder = Effect.fn("combraton.folders.prepareFolder")(functi
   const result = yield* runner
     .run({
       command: isWindows ? "cmd.exe" : "/bin/sh",
-      args: [command],
+      // Nobody can answer a question. The server does not write an empty answer itself, because
+      // that fails when the command is over by then. Only Windows has no way to say it here.
+      args: [isWindows ? command : `exec </dev/null\n${command}`],
+      ...(isWindows ? { stdin: "" } : {}),
       shell: true,
       cwd: folder,
       env: unsetInheritedRepositoryEnv(server, yield* HostProcess.Platform),
-      stdin: "",
       timeout: "1 hour",
       timeoutBehavior: "timedOutResult",
       maxOutputBytes: 32 * 1024 * 1024,
       outputMode: "truncate",
     })
-    .pipe(Effect.mapError((cause) => failed("The command could not be started.", cause)));
+    .pipe(
+      Effect.mapError((cause) =>
+        cause._tag === "ProcessSpawnError"
+          ? failed("The command that prepares the folder could not be started.", cause)
+          : failed("The command that prepares the folder was cut off.", cause),
+      ),
+    );
   // The end of a long output says what went wrong.
   const output = `${result.stdout}${result.stderr}`.slice(-100_000);
   if (result.code === 0) return output;
@@ -150,7 +180,7 @@ export const makeRunFolder = Effect.fn("combraton.folders.makeRunFolder")(
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const run = yield* makeRepository(project, top);
-    const { files, start, staged, env } =
+    const { files, start, staged, env, copied } =
       input.from === null
         ? yield* beginNow(run, project, head)
         : yield* beginAt(run, project, input.from);
@@ -160,7 +190,11 @@ export const makeRunFolder = Effect.fn("combraton.folders.makeRunFolder")(
     yield* keepStart(run, start, staged);
     const folder = path.resolve(top, project.prefix);
     yield* fs.makeDirectory(folder, { recursive: true });
-    yield* copyIgnored(input.projectFolder, folder, input.copyFiles);
+    const allowed = yield* copyIgnored(input.projectFolder, folder, input.copyFiles);
+    const names = allowed.map((name) =>
+      path.normalize(`${project.prefix}${name}`).replace(/\/$/, ""),
+    );
+    yield* keepCopied(run, [...new Set([...copied, ...names])]);
     return folder;
   },
   Effect.catchTags({

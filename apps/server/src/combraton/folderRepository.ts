@@ -17,6 +17,7 @@ import {
 } from "./folderGit.ts";
 
 const startRef = "refs/combraton/start";
+const alternatesOf = (run: Place) => `${run.objects}/info/alternates`;
 const stagedFile = "combraton-staged";
 
 /** The repository of a run, and the commit that holds the files it started with. */
@@ -66,6 +67,16 @@ export const projectOf = Effect.fn("combraton.folders.projectOf")(function* (run
     Effect.orElseSucceed(() => null),
   );
 });
+
+/** Whether a run borrows from this project. Any worktree of the same repository is fine. */
+export const isOfProject = Effect.fn("combraton.folders.isOfProject")(
+  function* (run: Place, project: Place) {
+    const fs = yield* FileSystem.FileSystem;
+    const lines = yield* fs.readFileString(alternatesOf(run));
+    return lines.includes(alternatesLine(project.objects));
+  },
+  Effect.mapError((cause) => failed("The project of this run could not be found.", cause)),
+);
 
 /** Takes the pin of a run out again. It does not matter when the repository is gone. */
 export const unpinCommit = (project: string, runId: string) =>
@@ -155,10 +166,7 @@ export const makeRepository = Effect.fn("combraton.folders.makeRepository")(
     yield* copyIfThere(path.join(theirs, "info", "exclude"), path.join(info, "exclude"));
     yield* copyIfThere(path.join(theirs, "info", "attributes"), path.join(info, "attributes"));
     yield* copyIfThere(path.join(theirs, "shallow"), path.join(run.gitDir, "shallow"));
-    yield* fs.writeFileString(
-      path.join(run.objects, "info", "alternates"),
-      alternatesLine(project.objects),
-    );
+    yield* fs.writeFileString(alternatesOf(run), alternatesLine(project.objects));
     const branches = yield* readBranches(project);
     yield* fs.writeFileString(path.join(run.gitDir, "packed-refs"), `${branches.join("\n")}\n`);
     const lfs = path.join(theirs, "lfs");
@@ -190,16 +198,33 @@ export const copyCommits = Effect.fn("combraton.folders.copyCommits")(function* 
   yield* git({ cwd: run.top, args: ["prune-packed", "--quiet"] });
 });
 
-/** Refuses a tree that holds other repositories, because git keeps only their names and no files. */
+/** The first repository inside a tree, or `null`. Git keeps only its name and none of its files. */
+const findInner = Effect.fnUntraced(function* (place: Place, tree: string) {
+  const files = yield* gitNames({ cwd: place.top, args: ["ls-tree", "-r", "-z", tree] });
+  const inner = files.find((line) => line.startsWith("160000 "));
+  return inner === undefined ? null : inner.slice(inner.indexOf("\t") + 1);
+});
+
+/** Refuses to begin a run in a project with another repository inside. */
 export const refuseNested = Effect.fn("combraton.folders.refuseNested")(function* (
   place: Place,
   tree: string,
 ) {
-  const files = yield* gitNames({ cwd: place.top, args: ["ls-tree", "-r", "-z", tree] });
-  const nested = files.find((line) => line.startsWith("160000 "));
-  if (nested === undefined) return;
-  const name = nested.slice(nested.indexOf("\t") + 1);
+  const name = yield* findInner(place, tree);
+  if (name === null) return;
   return yield* failed(
     `This project has another git repository inside it (${name}). A workflow cannot run in such a project yet.`,
+  );
+});
+
+/** Refuses to go on when a run made a repository inside its folder, because a point would lack it. */
+export const refuseInner = Effect.fn("combraton.folders.refuseInner")(function* (
+  place: Place,
+  tree: string,
+) {
+  const name = yield* findInner(place, tree);
+  if (name === null) return;
+  return yield* failed(
+    `There is a git repository of its own in ${name}, and its files cannot be kept. Remove its .git folder and try again.`,
   );
 });
