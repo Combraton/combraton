@@ -16,7 +16,7 @@ import { type Progress, stepOf, stepsAfter } from "./progress.ts";
 import type { RunPlan, RunRecord } from "./records.ts";
 import { endedRounds, eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
-import { reusedSteps, takenEvents } from "./take-over.ts";
+import { reusedSteps, takenEvents } from "./from-first-path.ts";
 import { progressOf } from "./view.ts";
 
 type Input = CallInput<"branchFrom">;

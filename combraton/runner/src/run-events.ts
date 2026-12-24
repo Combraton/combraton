@@ -3,7 +3,7 @@ import { RequestAnswer, Trouble } from "@combraton/drawing/views";
 import * as Schema from "effect/Schema";
 
 import { FilePoint } from "./folders.ts";
-import { SavePoint, StepEnd } from "./slot.ts";
+import { ChatPoint, StepEnd } from "./slot.ts";
 
 /** The first names of a list of files, and how many there are. */
 const SomeFiles = Schema.Struct({ paths: Schema.Array(Schema.String), count: Schema.Int });
@@ -53,7 +53,7 @@ export const RunEvent = Schema.Union([
     type: Schema.Literal("stepEnded"),
     ...inStep,
     end: StepEnd,
-    savePoint: Schema.NullOr(SavePoint),
+    savePoint: Schema.NullOr(ChatPoint),
   }),
   /** `exitCode` is `null` when the command could not start or was stopped. */
   Schema.Struct({

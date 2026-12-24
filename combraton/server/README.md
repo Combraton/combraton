@@ -164,7 +164,7 @@ a folder without a run is found by nobody.
 
 - `src/handlers.ts`: one line for every call. `src/combraton-server.ts`: the service and its layer.
 - `src/works.ts`, `src/runs.ts`, `src/project-setup.ts`, `src/step-details.ts`, `src/receipt.ts`, `src/branch.ts`, `src/compare.ts`,
-  `src/merge.ts`: the calls. `went-wrong.ts` has the sentences of the comparison, `take-over.ts` what a second path is told.
+  `src/merge.ts`: the calls. `went-wrong.ts` has the sentences of the comparison, `from-first-path.ts` what a second path is told of the steps it keeps.
 - `src/look.ts`: a run and its files as they are at this moment. `src/chats.ts`: what the app has to tell about a chat.
 - `src/draw.ts`: which agents draw right now, and what becomes of their drawings. `src/ask-to-draw.ts` is the talk with
   one agent, `src/drawing-prompt.ts` what it is told, `src/project-facts.ts` the part about the project, and

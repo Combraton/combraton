@@ -4,7 +4,7 @@ import type {
   CommandFiles,
   NumberedRunEvent,
   RunEvent,
-  SavePoint,
+  ChatPoint,
   StepEnd,
 } from "@combraton/runner";
 
@@ -108,7 +108,7 @@ export const ended = (
   stepId: string,
   change: Partial<StepEnd> = {},
   round = 1,
-  savePoint: SavePoint | null = { chatId: `chat-${stepId}`, turn: `turn ${round}` },
+  savePoint: ChatPoint | null = { chatId: `chat-${stepId}`, turn: `turn ${round}` },
 ): RunEvent => ({
   type: "stepEnded",
   stepId,
