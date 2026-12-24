@@ -1,54 +1,66 @@
-import { type EnvironmentId, ProviderDriverKind } from "@combraton-base/contracts";
+import {
+  canWorkNow,
+  type EnvironmentId,
+  ProviderDriverKind,
+  type ServerProvider,
+  setUpAgentOf,
+} from "@combraton-base/contracts";
 import { agentNames, type AgentId } from "@combraton/drawing";
 import type { ReadyAgent } from "@combraton/web";
 
-import {
-  deriveProviderInstanceEntries,
-  isProviderInstancePickerReady,
-  type ProviderInstanceEntry,
-} from "../providerInstances";
 import { APP_VERSION } from "../branding";
 import { useEnvironmentProviders } from "../state/environments";
 
-/** The agent of a workflow file and the kind of agent the app runs for it. */
+/** The kind of agent whose picture the app has. MiniMax works in a Claude Code but has its own mark. */
 export const driverOfAgent: Readonly<Partial<Record<AgentId, ProviderDriverKind>>> = {
   claude: ProviderDriverKind.make("claudeAgent"),
   codex: ProviderDriverKind.make("codex"),
   gemini: ProviderDriverKind.make("antigravity"),
 };
 
-const agentIds: readonly AgentId[] = ["claude", "codex", "gemini"];
+const agentIds: readonly AgentId[] = ["claude", "codex", "minimax", "gemini"];
 
-const entriesOf = (
-  providers: Parameters<typeof deriveProviderInstanceEntries>[0] | undefined,
-): readonly ProviderInstanceEntry[] => deriveProviderInstanceEntries(providers ?? []);
-
-/** The agents that are installed and signed in on a server. */
-export function useReadyAgents(environmentId: EnvironmentId): readonly ReadyAgent[] {
-  const entries = entriesOf(useEnvironmentProviders().get(environmentId));
-  return agentIds.flatMap((agent) => {
-    const ready = entries.find(
-      (entry) => entry.driverKind === driverOfAgent[agent] && isProviderInstancePickerReady(entry),
-    );
-    if (!ready) return [];
-    return [{ agent, models: ready.models.map(({ slug, name }) => ({ model: slug, name })) }];
+/** The agents that can work now, each in the one set-up agent that does its steps. */
+export const readyAgentsIn = (providers: readonly ServerProvider[]): readonly ReadyAgent[] =>
+  agentIds.flatMap((agent) => {
+    const ready = setUpAgentOf(agent, providers);
+    if (ready === undefined || !canWorkNow(ready)) return [];
+    // MiniMax works in a Claude Code, which also lists the models of Claude.
+    const models = ready.models.filter(({ isCustom }) => agent !== "minimax" || isCustom);
+    return [{ agent, models: models.map(({ slug, name }) => ({ model: slug, name })) }];
   });
+
+/**
+ * The agent behind one of the person's set-up agents, or `null` for one that no drawing can use.
+ * A second account of Claude or Codex is that agent too.
+ */
+export function agentIn(providers: readonly ServerProvider[], instanceId: string): AgentId | null {
+  const itself = agentIds.find(
+    (agent) => setUpAgentOf(agent, providers)?.instanceId === instanceId,
+  );
+  if (itself !== undefined) return itself;
+  const kind = providers.find((provider) => provider.instanceId === instanceId)?.driver;
+  return agentIds.find((agent) => kind !== undefined && driverOfAgent[agent] === kind) ?? null;
 }
 
-/** The agent behind one of the person's set-up agents, or `null` for a kind no drawing can use. */
-export function useAgentOf(environmentId: EnvironmentId, instanceId: string): AgentId | null {
-  const entries = entriesOf(useEnvironmentProviders().get(environmentId));
-  const kind = entries.find((entry) => entry.instanceId === instanceId)?.driverKind;
-  return agentIds.find((agent) => driverOfAgent[agent] === kind) ?? null;
-}
+const useProviders = (environmentId: EnvironmentId) =>
+  useEnvironmentProviders().get(environmentId) ?? [];
+
+/** The agents that can work now on a server. */
+export const useReadyAgents = (environmentId: EnvironmentId): readonly ReadyAgent[] =>
+  readyAgentsIn(useProviders(environmentId));
+
+/** The agent behind one of the person's set-up agents on a server. */
+export const useAgentOf = (environmentId: EnvironmentId, instanceId: string): AgentId | null =>
+  agentIn(useProviders(environmentId), instanceId);
 
 /** The versions of the app and of an agent on a server, as one line for a report. */
 export function useVersions(environmentId: EnvironmentId): (agent: AgentId | null) => string {
-  const entries = entriesOf(useEnvironmentProviders().get(environmentId));
+  const providers = useProviders(environmentId);
   return (agent) => {
     const app = `Combraton ${APP_VERSION}`;
     if (agent === null) return app;
-    const entry = entries.find((one) => one.driverKind === driverOfAgent[agent]);
-    return `${app}, ${agentNames[agent]} ${entry?.snapshot.version ?? "of an unknown version"}`;
+    const version = setUpAgentOf(agent, providers)?.version;
+    return `${app}, ${agentNames[agent]} ${version ?? "of an unknown version"}`;
   };
 }
