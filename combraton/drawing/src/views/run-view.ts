@@ -34,6 +34,15 @@ export const StepView = Schema.Struct({
 });
 export type StepView = typeof StepView.Type;
 
+/**
+ * The line of an agent at work that has nothing to tell yet, in its first round and in a later one.
+ * A screen that shows the state in words can leave it out.
+ */
+export const plainWorkingLines = {
+  agent: ["Working", "Working again"],
+  review: ["Reading the work", "Reading the work again"],
+} as const;
+
 /** Something that waits for the person: a question of the drawing, or an agent that asks. */
 export const OpenRequest = Schema.Union([
   Schema.Struct({
