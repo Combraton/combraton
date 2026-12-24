@@ -57,7 +57,7 @@ describe("what a card says", () => {
     expect(card("draft", "tests")).toMatchObject({ command: "npm test -- notify", line: "" });
     expect(card("draft", "window")).toMatchObject({
       state: { word: "Stops for you" },
-      leads: "6 hours or 24 hours goes on. Stop here ends the work.",
+      leads: 'The work goes on with "6 hours" or "24 hours". "Stop here" ends the work.',
     });
   });
 
@@ -74,7 +74,7 @@ describe("what a card says", () => {
     });
     expect(card("running", "window", waits)).toMatchObject({
       line: "How long should we keep trying to send a pickup message?",
-      leads: "6 hours or 24 hours goes on. Stop here ends the work.",
+      leads: 'The work goes on with "6 hours" or "24 hours". "Stop here" ends the work.',
     });
   });
 
