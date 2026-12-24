@@ -42,7 +42,7 @@ it.live(
       expect(read(run.folder, ".env")).toBe("SECRET=1\n");
       expect(read(run.folder, "other.log")).toBe(null);
       expect(readFiles(run.folder)["node_modules/.bin/run"]).toBe("link to ../tool/run.js");
-      expect(yield* folders.changes(run.folder)).toEqual([]);
+      expect((yield* folders.changes(run.folder)).files).toEqual([]);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

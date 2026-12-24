@@ -100,11 +100,9 @@ const doWork = Effect.fn("RunWork.work")(function* (
     );
     const { chatId, ...how } = agentEnd;
     ended.push(agentEnd);
-    const savePoint = reads
-      ? { chatId, files: before }
-      : yield* (yield* StepRunner)
-          .savePoint({ chatId })
-          .pipe(Effect.catch((error) => Effect.as(Effect.logWarning(error), null)));
+    const savePoint = yield* (yield* StepRunner)
+      .savePoint({ chatId })
+      .pipe(Effect.catch((error) => Effect.as(Effect.logWarning(error), null)));
     yield* leave;
     yield* save(runId, { type: "stepEnded", ...how, savePoint });
   });

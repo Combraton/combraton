@@ -46,9 +46,23 @@ const readNote = Effect.fnUntraced(
   Effect.mapError((cause) => failed("The note of a merge that was cut off cannot be read.", cause)),
 );
 
+const forgetNote = Effect.fnUntraced(function* (home: string) {
+  const fs = yield* FileSystem.FileSystem;
+  yield* fs.remove(noteOf(home));
+  // Only the note was left there when the run was removed meanwhile. A full folder stays.
+  yield* Effect.promise(() => NodeFSP.rmdir(home).catch(() => undefined));
+});
+
+/** Old files that had to stay in a work folder. */
+interface Left {
+  readonly sentence: string;
+  /** The folder with them when the new files are in place. `null` when they are not. */
+  readonly kept: string | null;
+}
+
 /**
- * Undoes what a swap left behind, or clears up when it was done. It gives a sentence when old files
- * had to stay in the work folder, and forgets them once the person was told.
+ * Undoes what a swap left behind, or clears up when it was done. It says when old files had to stay
+ * in the work folder, and forgets them once the person was told.
  */
 const settle = Effect.fn("combraton.folders.settle")(
   function* (home: string, note: SwapNote, why: "start" | "write" | "remove") {
@@ -56,7 +70,8 @@ const settle = Effect.fn("combraton.folders.settle")(
     // The disk with the project may be away for now. The note must wait for it.
     if (!(yield* fs.exists(note.top))) {
       if (why === "remove") return null;
-      return `Files were being written into ${note.top} when it stopped, and this folder is gone.`;
+      const sentence = `Files were being written into ${note.top} when it stopped, and this folder is gone. Connect its disk and try again.`;
+      return { sentence, kept: null } satisfies Left;
     }
     const work = () => (note.isDone ? finishSwap(note) : undoSwap(note));
     const catchAll = (cause: unknown) => failed("The old files could not be looked at.", cause);
@@ -64,26 +79,30 @@ const settle = Effect.fn("combraton.folders.settle")(
     if (left.paths.length === 0) {
       yield* fs.remove(note.work, { recursive: true, force: true }).pipe(Effect.ignore);
     }
-    if (left.paths.length === 0 || (why !== "start" && !left.canRetry))
-      yield* fs.remove(noteOf(home));
+    if (left.paths.length === 0 || (why !== "start" && !left.canRetry)) yield* forgetNote(home);
     if (left.paths.length === 0) return null;
     const what = note.isDone
       ? "The new files are in place, but some old ones were saved once more in that moment."
       : "Writing the files stopped halfway, and not everything could be put back.";
+    const help = left.canRetry ? " Make the folder writable and try again." : "";
     const where = NodePath.join(note.work, "old");
-    return `${what} These old files are in ${where}: ${left.paths.join(", ")}`;
+    const sentence = `${what}${help} These old files are in ${where}: ${left.paths.join(", ")}`;
+    return { sentence, kept: note.isDone ? where : null } satisfies Left;
   },
   Effect.mapError((cause) => failed("A merge that was cut off could not be undone.", cause)),
 );
 
-/** Settles the note of one run, if there is one, and fails with the sentence when files are left. */
+/** Whether a note waits there, for example for the disk of the project. */
+export const hasNote = (home: string) =>
+  Effect.flatMap(FileSystem.FileSystem, (fs) => fs.exists(noteOf(home)));
+
+/** Settles the note of one run, if there is one, and says when files are left. */
 export const settleRun = Effect.fn("combraton.folders.settleRun")(function* (
   home: string,
   why: "write" | "remove" = "write",
 ) {
   const note = yield* readNote(home);
-  const sentence = note === null ? null : yield* settle(home, note, why);
-  if (sentence !== null) return yield* failed(sentence);
+  return note === null ? null : yield* settle(home, note, why);
 });
 
 const homesIn = (runs: string) =>
@@ -99,7 +118,7 @@ export const settleAll = Effect.fn("combraton.folders.settleAll")(function* (run
       Effect.flatMap((note) =>
         note === null ? Effect.succeed(null) : settle(home, note, "start"),
       ),
-      Effect.flatMap((sentence) => (sentence === null ? Effect.void : Effect.logWarning(sentence))),
+      Effect.flatMap((left) => (left === null ? Effect.void : Effect.logWarning(left.sentence))),
       Effect.catch((error) => Effect.logWarning(error.message, error.cause)),
     );
   }
@@ -115,6 +134,8 @@ export const settleBefore = Effect.fn("combraton.folders.settleBefore")(function
     const note = yield* readNote(home).pipe(
       Effect.catch((error) => (home === own ? error : Effect.succeed(null))),
     );
-    if (home === own || note?.top === to.top) yield* settleRun(home);
+    if (home !== own && note?.top !== to.top) continue;
+    const left = yield* settleRun(home);
+    if (left !== null) return yield* failed(left.sentence);
   }
 });

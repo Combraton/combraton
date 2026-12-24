@@ -1,6 +1,7 @@
 // Brings what a run changed into the person's folder. A mistake here costs a person their work.
-import type { FolderMerge } from "@combraton/runner";
+import type { FolderMerge, RunFolders } from "@combraton/runner";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
 import {
@@ -11,10 +12,11 @@ import {
   readRaw,
   seenFrom,
 } from "./folderDifference.ts";
+import { hasCode, hasSameLines, lookAt } from "./folderDisk.ts";
 import { failed, git, objectsIn, type Place, placeOf } from "./folderGit.ts";
 import { lookAtDisk, type OnDisk, seenOf } from "./folderLook.ts";
 import { settleBefore } from "./folderNotes.ts";
-import { scratchIndex, treeOfNow } from "./folderPoints.ts";
+import { countedIn, scratchIndex, treeOfNow } from "./folderPoints.ts";
 import {
   isOfProject,
   refuseInner,
@@ -22,7 +24,7 @@ import {
   type RunRepository,
   stagedAtStart,
 } from "./folderRepository.ts";
-import { writeFiles } from "./folderWrite.ts";
+import { checkOutInto, writeFiles } from "./folderWrite.ts";
 
 const byPath = (parts: readonly string[]) =>
   new Map(readRaw(parts).map((difference) => [difference.path, difference]));
@@ -52,6 +54,38 @@ const compareFiles = Effect.fnUntraced(function* (
   return byPath(yield* indexDifference(project, run.start, env));
 }, Effect.scoped);
 
+/**
+ * Files with a part that git does not see, because a filter leaves it out, as the results in a
+ * notebook. No list shows this part, so the person would lose it without having seen it.
+ */
+const findHidden = Effect.fnUntraced(function* (
+  { run, project }: Merge,
+  env: NodeJS.ProcessEnv,
+  paths: readonly string[],
+) {
+  if (paths.length === 0) return [];
+  const fs = yield* FileSystem.FileSystem;
+  const into = yield* fs
+    .makeTempDirectoryScoped({ prefix: "combraton-start-" })
+    .pipe(Effect.mapError((cause) => failed("There is no room for temporary files.", cause)));
+  yield* checkOutInto({ from: project, tree: run.start, env, paths, into });
+  const hasMore = async (path: string) => {
+    const [here, there] = [`${project.top}/${path}`, `${into}/${path}`];
+    const areFiles = (await lookAt(here))?.isFile() && (await lookAt(there))?.isFile();
+    return areFiles === true && !(await hasSameLines(here, there));
+  };
+  return yield* Effect.filter(paths, (path) =>
+    Effect.tryPromise({
+      try: () => hasMore(path),
+      catch: (cause) =>
+        // Node reads at most 2 GB at once, and makes a text of at most 512 MB.
+        hasCode(cause, "ERR_FS_FILE_TOO_LARGE", "ERR_STRING_TOO_LONG")
+          ? failed(`This file is too large to merge: ${seenFrom(project, path)}`, cause)
+          : failed("The files of this folder could not be read.", cause),
+    }),
+  );
+}, Effect.scoped);
+
 /** Says which files the person changed too, and which already are what the run made of them. */
 const compare = Effect.fnUntraced(function* (merge: Merge) {
   const { run, project, files } = merge;
@@ -73,18 +107,28 @@ const compare = Effect.fnUntraced(function* (merge: Merge) {
     const here = changed.get(path);
     return here !== undefined && isSame(here.to, to);
   };
+  const open = files.filter((file) => !isDone(file));
+  const clash = files.filter(isClash).map(({ path }) => path);
+  const replaced = open
+    .filter(({ path, from }) => from !== null && onDisk.get(path)?.kind === "file")
+    .map(({ path }) => path)
+    .filter((path) => !clash.includes(path));
+  const hidden = yield* findHidden(merge, objects, replaced);
   return {
-    clash: files.filter(isClash).map(({ path }) => path),
-    open: files.filter((file) => !isDone(file)),
+    clash: [...clash, ...hidden].toSorted(),
+    open,
     seen: seenOf(onDisk),
   };
 });
 
-/** Puts the difference between the start of a run and its files now into the person's folder. */
-export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* (
-  folder: string,
-  projectFolder: string,
-) {
+type WhatToMerge = Parameters<RunFolders["Service"]["mergeInto"]>[0];
+
+/** Puts the difference between the start of a run and the files that the person saw into their folder. */
+export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* ({
+  folder,
+  projectFolder,
+  seen,
+}: WhatToMerge) {
   const path = yield* Path.Path;
   const run = yield* runOf(folder);
   const project = yield* placeOf(projectFolder);
@@ -92,17 +136,24 @@ export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* (
     return yield* failed("This run belongs to another project, so it cannot be merged here.");
   }
   yield* settleBefore(run, project);
+  // From here on only this tree counts. Git writes the new files from it, whatever the run does now.
   const tree = yield* treeOfNow(run);
   yield* refuseInner(run, tree);
-  const files = yield* differenceOf(run, run.start, tree);
+  if (tree !== seen) return { merged: false, why: "notSeen" } satisfies FolderMerge;
+  const files = (yield* differenceOf(run, run.start, tree)).filter(yield* countedIn(run));
   const merge = { run, project, files };
   const first = yield* compare(merge);
   // Writing the new files next to the old ones takes a moment, and the person may be typing.
   const look = compare(merge);
   const home = path.dirname(run.top);
-  const what = { home, from: run, tree, to: project, files: first.open, look };
-  const clash = first.clash.length > 0 ? first.clash : yield* writeFiles(what);
+  // With the person's own settings, because an agent can change those of the run's folder.
+  const env = yield* objectsIn(run.objects, [project.objects]);
+  const what = { home, from: project, tree, env, to: project, files: first.open, look };
+  const written = first.clash.length > 0 ? null : yield* writeFiles(what);
+  const clash = written?.inTheWay ?? first.clash;
   const names = (paths: readonly string[]) => paths.map((name) => seenFrom(project, name));
-  const merged = { merged: true, files: names(files.map((file) => file.path)) } as const;
-  return (clash.length > 0 ? { merged: false, clash: names(clash) } : merged) satisfies FolderMerge;
+  if (clash.length > 0)
+    return { merged: false, why: "clash", clash: names(clash) } satisfies FolderMerge;
+  const changed = names(files.map((file) => file.path));
+  return { merged: true, files: changed, kept: written?.kept ?? null } satisfies FolderMerge;
 });

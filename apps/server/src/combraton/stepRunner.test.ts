@@ -1,11 +1,13 @@
-import { RunFolders, StepRunner } from "@combraton/runner";
+import { StepRunner } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
+import { ThreadId } from "@combraton-base/contracts";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 
 import { describeSlot, slotBriefs } from "../../../../combraton/runner/test/slot-suite.ts";
+import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import type { MadeUpAgent } from "./agentTestkit.ts";
-import { layerFolders, read, write } from "./folderTestkit.ts";
+import { read, write } from "./folderTestkit.ts";
 import {
   doStep,
   type HandBack,
@@ -62,16 +64,6 @@ describeSlot({
   name: "the runner of the app",
   layer: layerStepRunnerWith(obedient),
   makeRepository: makeRunFolder,
-  restore: (how) =>
-    RunFolders.pipe(
-      Effect.flatMap((folders) => folders.restore(how)),
-      Effect.provide(layerFolders),
-      Effect.catchTags({
-        PlatformError: Effect.die,
-        MigrationError: Effect.die,
-        SqlError: Effect.die,
-      }),
-    ),
 });
 
 describe("the answer of an agent", () => {
@@ -121,6 +113,39 @@ describe("the changed files", () => {
         const second = yield* doStep(again);
         expect(second.handle.chatId).toBe(first.handle.chatId);
         expect(second.end.changedFiles).toEqual([]);
+      }),
+    ),
+  );
+});
+
+describe("a copy of a chat", () => {
+  const saidIn = Effect.fnUntraced(function* (chatId: string) {
+    const threads = yield* ThreadManagement.ThreadManagementService;
+    const { visibleTurnItems } = yield* threads.getThreadProjection(ThreadId.make(chatId));
+    return visibleTurnItems.flatMap(({ item }) =>
+      item.type === "assistant_message" ? [item.text] : [],
+    );
+  });
+
+  it.live("holds what was said up to the point, also when the chat went on since", () =>
+    withTurns(
+      (handBack) =>
+        ["Round one.", "Round two."].map(
+          (words): MadeUpAgent =>
+            ({ chatId }) =>
+              handBack(chatId, { ...nothing, result: words }).pipe(Effect.as({ said: words })),
+        ),
+      Effect.fnUntraced(function* (folder) {
+        const runner = yield* StepRunner;
+        const { chatId } = (yield* doStep(step(folder))).handle;
+        const point = yield* runner.savePoint({ chatId });
+        yield* doStep(step(folder, { key: "run-1/build/2", chatId }));
+
+        const early = yield* runner.branchFrom(point, folder, "run-2/build/1");
+        expect(yield* saidIn(early.chatId)).toEqual(["Round one."]);
+        // An event that was saved before a point named its turn.
+        const late = yield* runner.branchFrom({ chatId }, folder, "run-3/build/1");
+        expect(yield* saidIn(late.chatId)).toEqual(["Round one.", "Round two."]);
       }),
     ),
   );

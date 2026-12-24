@@ -14,13 +14,13 @@ import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import {
   git,
   layerFolders,
-  makeEdits,
   makeProject,
   makeRun,
   read,
   readFiles,
   readProject,
   write,
+  mergeSeen,
 } from "./folderTestkit.ts";
 
 const slow = { timeout: 60_000 };
@@ -39,25 +39,26 @@ const savePointOfChat = Effect.fn("savePointOfChat")(function* (folder: string, 
 });
 
 it.live(
-  "understands the points that a chat makes in the folder of a run",
+  "refuses a point that a chat made in the folder of a run, because ignored files are missing in it",
   () =>
     Effect.gen(function* () {
       const folders = yield* RunFolders;
       const { folder: home } = yield* makeProject();
-      yield* makeEdits(home);
+      write(home, "notes.txt", "never committed\n");
       const { folder } = yield* makeRun(home);
-      write(folder, "one.txt", "one\n");
-      const to = yield* savePointOfChat(folder, 1);
-      const atPoint = readFiles(folder);
-      write(folder, "one.txt", "later\n");
-      write(folder, "two.txt", "two\n");
-
-      const second = yield* makeRun(home, { runId: "run-2", from: to });
-      expect(readFiles(second.folder)).toEqual(atPoint);
-      const changes = yield* folders.changes(second.folder);
-      expect(changes.map(({ path }) => path)).toEqual(["one.txt"]);
-      expect(yield* folders.restore({ folder, to })).toEqual(["one.txt", "two.txt"]);
-      expect(readFiles(folder)).toEqual(atPoint);
+      write(folder, ".gitignore", "notes.txt\n");
+      const point = yield* savePointOfChat(folder, 1);
+      const before = readFiles(folder);
+      const calls = [
+        Effect.asVoid(makeRun(home, { runId: "run-2", from: point })),
+        Effect.asVoid(folders.restore({ folder, to: point })),
+      ];
+      for (const call of calls) {
+        expect((yield* Effect.flip(call)).message).toBe(
+          "This point was made by a chat and not by the run, so files may be missing in it. Choose a point of the run.",
+        );
+      }
+      expect(readFiles(folder)).toEqual(before);
     }).pipe(Effect.scoped, Effect.provide(layerWithChats)),
   slow,
 );
@@ -74,11 +75,11 @@ it.live(
       const before = yield* readProject(home);
       const { folder } = yield* makeRun(home, { from });
       expect(read(folder, "chat.txt")).toBe("by the chat\n");
-      expect(yield* folders.changes(folder)).toEqual([]);
+      expect((yield* folders.changes(folder)).files).toEqual([]);
       write(folder, "chat.txt", "by the run\n");
       write(folder, "new.txt", "by the run\n");
-      const merge = yield* folders.mergeInto({ folder, projectFolder: home });
-      expect(merge).toEqual({ merged: false, clash: ["chat.txt"] });
+      const merge = yield* mergeSeen({ folder, projectFolder: home });
+      expect(merge).toEqual({ merged: false, why: "clash", clash: ["chat.txt"] });
       expect(yield* readProject(home)).toEqual(before);
     }).pipe(Effect.scoped, Effect.provide(layerWithChats)),
   slow,
@@ -154,8 +155,8 @@ it.live(
       const names = ["$(x).txt", "'q\".txt", "*.txt", "-n", ":(top)a", "[a].txt", "two\nlines"];
       for (const name of names) write(folder, name, "strange\n");
       const to = yield* folders.save(folder);
-      const merge = yield* folders.mergeInto({ folder, projectFolder: home });
-      expect(merge).toEqual({ merged: true, files: names });
+      const merge = yield* mergeSeen({ folder, projectFolder: home });
+      expect(merge).toEqual({ merged: true, files: names, kept: null });
       for (const name of names) expect(read(home, name)).toBe("strange\n");
       for (const name of names) NodeFS.rmSync(NodePath.join(folder, name));
       write(folder, ":new", "new\n");
@@ -169,7 +170,6 @@ it.live(
   "stops when the person saves a file while the merge gets ready",
   () =>
     Effect.gen(function* () {
-      const folders = yield* RunFolders;
       const { folder: home } = yield* makeProject();
       // A filter of the project runs while the new files are made. This one plays the person.
       write(home, ".gitattributes", "kept.txt filter=person\n");
@@ -177,10 +177,11 @@ it.live(
       yield* git(home, "config", "filter.person.smudge", "cat");
       const { folder } = yield* makeRun(home);
       write(folder, "kept.txt", "by the agent\n");
-      const types = `echo "typed just now" > "${home}/kept.txt"; cat`;
-      yield* git(folder, "config", "filter.person.smudge", types);
-      const merge = yield* folders.mergeInto({ folder, projectFolder: home });
-      expect(merge).toEqual({ merged: false, clash: ["kept.txt"] });
+      // It types only while the file of the agent is made, so after the first look at the project.
+      const types = `text=$(cat); case "$text" in *agent*) echo "typed just now" > "${home}/kept.txt";; esac; echo "$text"`;
+      yield* git(home, "config", "filter.person.smudge", types);
+      const merge = yield* mergeSeen({ folder, projectFolder: home });
+      expect(merge).toEqual({ merged: false, why: "clash", clash: ["kept.txt"] });
       expect(read(home, "kept.txt")).toBe("typed just now\n");
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,

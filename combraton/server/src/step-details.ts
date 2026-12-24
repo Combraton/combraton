@@ -12,15 +12,14 @@ import { Store } from "./store.ts";
 const changesOf = Effect.fnUntraced(function* ({ folder }: RunRecord, names: readonly string[]) {
   if (folder === null || names.length === 0) return [];
   const folders = yield* RunFolders;
-  const all = yield* folders
-    .changes(folder)
-    .pipe(
-      Effect.catch(({ message, cause }) =>
-        Effect.logWarning("The changes of a run cannot be read", { message, cause }).pipe(
-          Effect.as<readonly FileChange[]>([]),
-        ),
+  const all = yield* folders.changes(folder).pipe(
+    Effect.map(({ files }) => files),
+    Effect.catch(({ message, cause }) =>
+      Effect.logWarning("The changes of a run cannot be read", { message, cause }).pipe(
+        Effect.as<readonly FileChange[]>([]),
       ),
-    );
+    ),
+  );
   return names.map(
     (path): FileChange =>
       all.find((file) => file.path === path) ?? { path, how: "changed", patch: null },

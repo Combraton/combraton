@@ -56,7 +56,8 @@ export const askGit = Effect.fn("combraton.folders.askGit")(function* (call: Git
       command: "git",
       cwd: call.cwd,
       args: [...safeSettings, ...call.args],
-      env: { ...call.env, GIT_OPTIONAL_LOCKS: "0" },
+      // With `git replace`, an agent could show one content under the name of another.
+      env: { ...call.env, GIT_OPTIONAL_LOCKS: "0", GIT_NO_REPLACE_OBJECTS: "1" },
       ...(call.stdin === undefined ? {} : { stdin: call.stdin }),
       allowNonZeroExit: true,
       timeoutMs: 15 * 60_000,

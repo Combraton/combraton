@@ -212,7 +212,7 @@ const path = (name: "first" | "second"): PathSummary => ({
 const comparison: Comparison = {
   sameUntil: "fix",
   paths: [path("first"), path("second")],
-  files: [{ path: "src/login.ts", first: "@@ -1 +1 @@", second: null }],
+  files: [{ path: "src/login.ts", first: { how: "changed", patch: "@@ -1 +1 @@" }, second: null }],
 };
 
 const receipt: Receipt = {
