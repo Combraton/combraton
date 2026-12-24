@@ -129,6 +129,13 @@ const changed = (receipt: Receipt, side: "first" | "second"): Receipt => ({
   files: sixtyFiles.filter((file) => file[side] !== null).map(({ path }) => path),
 });
 
+// A summary of the story whose count of files fits the files of the example.
+const pathWith = (side: 0 | 1, filesChanged: number, approach = storyPaths[side].approach) => ({
+  ...storyPaths[side],
+  filesChanged,
+  approach,
+});
+
 const pairs: readonly Two[] = [
   { name: "two-paths" },
   {
@@ -140,6 +147,7 @@ const pairs: readonly Two[] = [
   {
     name: "no-difference",
     files: sameFiles,
+    paths: [pathWith(0, sameFiles.length), pathWith(1, sameFiles.length, storyPaths[0].approach)],
     receipts: [
       { ...firstReceipt, files: sameFiles.map(({ path }) => path) },
       { ...firstReceipt, files: sameFiles.map(({ path }) => path) },
@@ -148,6 +156,7 @@ const pairs: readonly Two[] = [
   {
     name: "sixty-files",
     files: sixtyFiles,
+    paths: [pathWith(0, 45), pathWith(1, 45)],
     receipts: [changed(firstReceipt, "first"), changed(secondReceipt, "second")],
   },
   {

@@ -2,7 +2,7 @@
 import type { Comparison, PathName, Receipt, RunView } from "@combraton/drawing/views";
 
 import type { StateLook } from "../parts/state-word.tsx";
-import { counted, isOver, someOf, thePath } from "../receipt/words.ts";
+import { counted, isOver, thePath } from "../receipt/words.ts";
 
 /** One path with all that the comparison knows of it. */
 export interface Path {
@@ -17,6 +17,8 @@ export type Paths = readonly [Path, Path];
 /** How one check came out on one path. `passed` is the only green one. */
 export interface CheckCell {
   readonly passed: boolean;
+  /** The second path has the result of the first. The command did not run on its files. */
+  readonly takenOver: boolean;
   readonly command: string;
   readonly look: StateLook;
   readonly line: string;
@@ -30,21 +32,23 @@ export interface CheckRow {
 }
 
 const quiet = (word: string): StateLook => ({ word, tone: "quiet" });
-const takenOver =
+const takenOverWords =
   "Its result was taken over from the first path. The command did not run on these files.";
 
-type Outcome = Pick<CheckCell, "passed" | "look" | "line">;
+type Outcome = Pick<CheckCell, "passed" | "takenOver" | "look" | "line">;
 
 function outcome(run: RunView, stepId: string): Outcome {
   const view = run.steps.find((one) => one.stepId === stepId);
   const not = (look: StateLook, line = view?.line ?? ""): Outcome => ({
     passed: false,
+    takenOver: false,
     look,
     line,
   });
-  if (view?.reused) return not(quiet("Not run here"), takenOver);
+  if (view?.reused) return { ...not(quiet("Not run here"), takenOverWords), takenOver: true };
   if (view?.state === "done" && view.proved) {
-    return { passed: true, look: { word: "Passed", tone: "proved" }, line: view.line };
+    const look = { word: "Passed", tone: "proved" } as const;
+    return { passed: true, takenOver: false, look, line: view.line };
   }
   if (view?.state === "failed") return not({ word: "Failed", tone: "failed" });
   if (view?.state === "working" || view?.state === "needsYou") {
@@ -111,6 +115,11 @@ function proofWords(paths: Paths): string {
   const second = passedOn(1);
   const all = (passed: readonly string[]) => passed.length === rows.length;
   const what = rows.length === 1 ? `"${rows[0]?.name}"` : "every check";
+  // Not having run is not having failed.
+  if (rows.every((row) => row.cells[1]?.takenOver)) {
+    const word = rows.length === 1 ? what : "The checks";
+    return `${word} ran only on the first path`;
+  }
   if (all(first) && all(second)) return `Both paths passed ${what}`;
   if (all(first)) return `Only the first path passed ${what}`;
   if (all(second)) return `Only the second path passed ${what}`;
@@ -148,7 +157,9 @@ export function leftOut(
   const other = side === 0 ? 1 : 0;
   const theOther = thePath[paths[other].run.path];
   const groups = fileGroups(files);
-  const names = (list: FileGroups["same"]) => someOf(list.map(({ path }) => path));
+  // A few files are named. Many would fill the screen, and they are all listed further down.
+  const names = (list: FileGroups["same"]) =>
+    list.length > 3 ? counted(list.length, "file") : list.map(({ path }) => path).join(", ");
   const only = taking === "first" ? groups.onlySecond : groups.onlyFirst;
   const proofs = checkRows(paths).filter(
     ({ cells }) => cells[other]?.passed && !cells[side]?.passed,

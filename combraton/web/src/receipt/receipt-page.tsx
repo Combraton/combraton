@@ -81,14 +81,17 @@ function Toolbar({
         />
       ) : null}
       {receipt ? (
-        <CopyText key={run.runId} text={() => textToCopy(receipt, { run, paths, decided })} />
+        <CopyText
+          key={`copy ${run.runId}`}
+          text={() => textToCopy(receipt, { run, paths, decided })}
+        />
       ) : null}
       {paths > 1 ? (
         <Button size="small" onClick={() => onPlace({ page: "compare" })}>
           Compare the two paths
         </Button>
       ) : null}
-      {isMerged ? null : (
+      {isMerged || (paths === 1 && receipt?.files.length === 0) ? null : (
         <TakePath key={run.runId} run={run} receipt={receipt} paths={paths} onTaken={onTaken} />
       )}
     </div>

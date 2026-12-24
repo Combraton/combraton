@@ -1,5 +1,5 @@
 // Both paths in the same rows: what was tried, what is proved, and what each choice leaves out.
-import type { Comparison, PathName } from "@combraton/drawing/views";
+import type { Comparison, PathName, RunView } from "@combraton/drawing/views";
 
 import type { WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
@@ -27,30 +27,40 @@ function List({ items }: { readonly items: readonly string[] }) {
   );
 }
 
-function Head({
-  path,
+// Only the name and the state are the column's heading: a screen reader says it at every cell.
+function Head({ run }: { readonly run: RunView }) {
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <span className="text-base font-semibold">{pathNames[run.path]}</span>
+      <StateWord {...workLook(run.state)} />
+    </span>
+  );
+}
+
+function Now({
+  run,
   onPlace,
 }: {
-  readonly path: Path;
+  readonly run: RunView;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
 }) {
-  const { run } = path;
-  const name = pathNames[run.path];
   return (
     <div className="flex flex-col items-start gap-1">
-      <span className="flex flex-wrap items-center gap-2">
-        <span className="text-base font-semibold">{name}</span>
-        <StateWord {...workLook(run.state)} />
-      </span>
-      <span className="text-muted-foreground">{run.now}</span>
+      <span>{run.now}</span>
       <span className="flex flex-wrap gap-1">
         {run.requests.length > 0 ? (
           <Button size="small" onClick={() => onPlace({ page: "needsYou", runId: run.runId })}>
             Answer what waits
           </Button>
         ) : null}
-        <Button look="quiet" size="small" onClick={() => onPlace({ runId: run.runId })}>
-          Open the drawing<span className="sr-only"> of the {run.path} path</span>
+        <Button
+          look="quiet"
+          size="small"
+          className="-ml-2.5"
+          aria-label={`Open the drawing of the ${run.path} path`}
+          onClick={() => onPlace({ runId: run.runId })}
+        >
+          Open the drawing
         </Button>
       </span>
     </div>
@@ -87,7 +97,7 @@ function checkRow({ stepId, name, cells }: CheckRow) {
   const shared = commands.length === 1;
   const title = (
     <>
-      <span className="block">{name}</span>
+      <span className="block">Check: {name}</span>
       {shared ? <code className={code}>{commands[0]}</code> : null}
     </>
   );
@@ -170,6 +180,27 @@ function Choose({
   );
 }
 
+const soFar = (paths: Paths) => (paths.every(({ run }) => isOver(run)) ? "" : ", so far");
+
+// What each path does not show, and what a person would lose by taking it.
+function Missing({ paths, files }: { readonly paths: Paths; readonly files: Comparison["files"] }) {
+  const [one, two] = paths;
+  return (
+    <>
+      <Row
+        title={`Not proved${soFar(paths)}`}
+        first={<NotProved path={one} other={two} />}
+        second={<NotProved path={two} other={one} />}
+      />
+      <Row
+        title={`If you take it, you leave out${soFar(paths)}`}
+        first={<List items={leftOut(paths, files, "first")} />}
+        second={<List items={leftOut(paths, files, "second")} />}
+      />
+    </>
+  );
+}
+
 /** The comparison at a glance, with the choice under each path. */
 export function ComparisonTable({
   paths,
@@ -186,27 +217,26 @@ export function ComparisonTable({
   readonly onTaken: (result: Merged, path: PathName) => void;
 }) {
   const [one, two] = paths;
-  const soFar = paths.every(({ run }) => isOver(run)) ? "" : ", so far";
   return (
     <PathTable
       caption="The two paths, compared"
-      first={<Head path={one} onPlace={onPlace} />}
-      second={<Head path={two} onPlace={onPlace} />}
+      first={<Head run={one.run} />}
+      second={<Head run={two.run} />}
     >
+      <Row
+        title={<span className="sr-only">How it stands</span>}
+        first={<Now run={one.run} onPlace={onPlace} />}
+        second={<Now run={two.run} onPlace={onPlace} />}
+      />
       <Row title="What it tried" first={<Tried path={one} />} second={<Tried path={two} />} />
       {checkRows(paths).map(checkRow)}
-      <Row
-        title={`Not proved${soFar}`}
-        first={<NotProved path={one} other={two} />}
-        second={<NotProved path={two} other={one} />}
-      />
-      <Row
-        title={`If you take it, you leave out${soFar}`}
-        first={<List items={leftOut(paths, files, "first")} />}
-        second={<List items={leftOut(paths, files, "second")} />}
-      />
+      <Missing paths={paths} files={files} />
       <Row title="On the way" first={<Along path={one} />} second={<Along path={two} />} />
-      <Row title="Size, time, cost" first={<Size path={one} />} second={<Size path={two} />} />
+      <Row
+        title={`Size, time, cost${soFar(paths)}`}
+        first={<Size path={one} />}
+        second={<Size path={two} />}
+      />
       <Row
         title={<span className="sr-only">Choose</span>}
         first={<Choose path={one} merged={merged} onTaken={onTaken} />}

@@ -64,13 +64,16 @@ interface Taken {
 function Both({
   runs,
   read,
+  taken,
+  onTaken,
   onPlace,
 }: {
   readonly runs: Runs;
   readonly read: Read;
+  readonly taken: Taken | null;
+  readonly onTaken: (taken: Taken) => void;
   readonly onPlace: WorkScreenProps["onPlace"];
 }) {
-  const [taken, setTaken] = useState<Taken | null>(null);
   const paths = pathsOf(runs, read);
   if (paths === null) return <p className="text-sm">Reading the two paths.</p>;
   const merged = taken?.path ?? runs.find((run) => run.mergedAt !== null)?.path ?? null;
@@ -86,7 +89,7 @@ function Both({
         files={files}
         merged={merged}
         onPlace={onPlace}
-        onTaken={(result, path) => setTaken({ path, result })}
+        onTaken={(result, path) => onTaken({ path, result })}
       />
       <PathSteps runs={runs} onPlace={onPlace} />
       <Files files={files} />
@@ -104,6 +107,8 @@ function Compared({
   readonly onPlace: WorkScreenProps["onPlace"];
 }) {
   const { value, problem, again } = useComparison(work.workId, runs);
+  // Kept here, so that what a merge answered stays when the comparison is read anew.
+  const [taken, setTaken] = useState<Taken | null>(null);
   return (
     <div className="scrollbar-gutter-both @container min-h-0 flex-1 overflow-auto">
       <div className="mx-auto flex max-w-5xl flex-col gap-4 p-5">
@@ -119,7 +124,7 @@ function Compared({
             Comparing the two paths.
           </p>
         ) : (
-          <Both runs={runs} read={value} onPlace={onPlace} />
+          <Both runs={runs} read={value} taken={taken} onTaken={setTaken} onPlace={onPlace} />
         )}
       </div>
     </div>

@@ -21,12 +21,6 @@ export const otherPath = (path: PathName): PathName => (path === "first" ? "seco
 export const counted = (count: number, one: string, many = `${one}s`): string =>
   `${count} ${count === 1 ? one : many}`;
 
-/** The first few names, and how many more there are. */
-export function someOf(names: readonly string[], most = 3): string {
-  if (names.length <= most) return names.join(", ");
-  return `${names.slice(0, most).join(", ")} and ${names.length - most} more`;
-}
-
 /** What it cost. What no agent reported is never shown as nothing or as zero. */
 export function costWords({ cost, costMissingFor }: Pick<Receipt, "cost" | "costMissingFor">) {
   if (cost === null) return "Not reported";

@@ -53,6 +53,7 @@ export function TakeQuestion({
   notProved,
   paths,
   off,
+  changed = false,
   onMerge,
   onCancel,
 }: {
@@ -60,6 +61,8 @@ export function TakeQuestion({
   readonly notProved: readonly string[];
   readonly paths: number;
   readonly off: boolean;
+  /** The list is not the one the person saw a moment ago: the keyboard goes to "Cancel". */
+  readonly changed?: boolean;
   readonly onMerge: () => void;
   readonly onCancel: () => void;
 }) {
@@ -75,7 +78,7 @@ export function TakeQuestion({
       {files.length === 0 ? null : <FileNames files={files} />}
       {notProved.length === 0 ? null : <NotProvedBox items={notProved} />}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button look="quiet" onClick={onCancel}>
+        <Button look="quiet" autoFocus={changed} onClick={onCancel}>
           Cancel
         </Button>
         <Button look="main" disabled={off} onClick={onMerge}>
@@ -108,7 +111,9 @@ export function ClashNote({
         take it again. Or leave your folder as it is and copy over by hand what you want.
       </p>
       <div className="flex justify-end">
-        <Button onClick={onClose}>Close</Button>
+        <Button autoFocus onClick={onClose}>
+          Close
+        </Button>
       </div>
     </div>
   );

@@ -62,10 +62,18 @@ function FileRow({ file }: { readonly file: File }) {
   );
 }
 
-function Group({ title, files }: { readonly title: string; readonly files: readonly File[] }) {
+function Group({
+  title,
+  files,
+  open = files.length <= openUpTo,
+}: {
+  readonly title: string;
+  readonly files: readonly File[];
+  readonly open?: boolean;
+}) {
   if (files.length === 0) return null;
   return (
-    <details open={files.length <= openUpTo} className="border-t py-1">
+    <details open={open} className="border-t py-1">
       <summary className="cursor-pointer rounded-md py-1 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {title} <span className="text-muted-foreground">({counted(files.length, "file")})</span>
       </summary>
@@ -89,11 +97,15 @@ export function Files({ files }: { readonly files: Comparison["files"] }) {
       </h3>
       {files.length === 0 ? <p className="text-sm">Neither path changed a file.</p> : null}
       <div>
-        <Group title="Changed by both, differently" files={different} />
+        <Group title="Changed by both, differently" files={different} open />
         <Group title="Changed only by the first path" files={onlyFirst} />
         <Group title="Changed only by the second path" files={onlySecond} />
         <Group title="Changed, but cannot be compared" files={unknown} />
-        <Group title="Changed by both in the same way" files={same} />
+        <Group
+          title="Changed by both in the same way"
+          files={same}
+          open={same.length === files.length && same.length <= openUpTo}
+        />
       </div>
     </section>
   );

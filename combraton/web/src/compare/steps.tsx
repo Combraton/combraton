@@ -43,12 +43,10 @@ function StepCell({
           look="quiet"
           size="small"
           className="-ml-2.5"
+          aria-label={`Open: ${step.name}, ${run.path} path`}
           onClick={() => onPlace({ runId: run.runId, stepId: step.id })}
         >
           Open
-          <span className="sr-only">
-            : {step.name}, {run.path} path
-          </span>
         </Button>
       )}
     </div>

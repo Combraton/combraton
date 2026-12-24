@@ -16,6 +16,7 @@ function Merge({
   files,
   notProved,
   paths,
+  changed,
   onAnswer,
   onCancel,
 }: {
@@ -23,6 +24,7 @@ function Merge({
   readonly files: readonly string[];
   readonly notProved: readonly string[];
   readonly paths: number;
+  readonly changed: boolean;
   readonly onAnswer: (result: MergeResult) => void;
   readonly onCancel: () => void;
 }) {
@@ -35,6 +37,7 @@ function Merge({
         files={files}
         notProved={notProved}
         paths={paths}
+        changed={changed}
         off={sending.off}
         onCancel={onCancel}
         onMerge={() =>
@@ -82,6 +85,7 @@ function TakeDialog({
           files={receipt.files}
           notProved={notProved}
           paths={paths}
+          changed={refused !== null}
           onAnswer={answer}
           onCancel={onClose}
         />
@@ -113,9 +117,13 @@ export function TakePath({
   const wait = waitWords(run, receipt);
   return (
     <div className="flex flex-col items-start gap-1">
-      <Button look="main" disabled={wait !== null} onClick={() => setAsking(true)}>
+      <Button
+        look="main"
+        disabled={wait !== null}
+        aria-label={paths > 1 ? `Take this path: ${thePath[run.path]}` : undefined}
+        onClick={() => setAsking(true)}
+      >
         {paths > 1 ? "Take this path" : "Merge into your folder"}
-        {paths > 1 ? <span className="sr-only">: {thePath[run.path]}</span> : null}
       </Button>
       {wait === null ? null : <p className="text-xs text-muted-foreground">{wait}</p>}
       {asking && receipt ? (

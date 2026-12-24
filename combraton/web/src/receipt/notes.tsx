@@ -51,7 +51,7 @@ function Note({
   const choice = (keep: boolean, words: string) => (
     <Button
       size="small"
-      look={kept === keep ? "normal" : "quiet"}
+      className="aria-pressed:bg-accent aria-pressed:font-semibold"
       aria-pressed={kept === keep}
       aria-describedby={id}
       onClick={() => {

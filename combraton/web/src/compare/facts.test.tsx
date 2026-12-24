@@ -117,6 +117,16 @@ describe("what a choice leaves out", () => {
   });
 });
 
+describe("what a choice leaves out, with many files", () => {
+  it("counts them and does not fill the screen with their names", async () => {
+    const { paths, files } = await read("sixty-files");
+    expect(leftOut(paths, files, "first")).toEqual([
+      "The second path's changes to 15 files",
+      "The second path's version of 20 files",
+    ]);
+  });
+});
+
 describe("green", () => {
   it("is only for a command that passed on that path", async () => {
     const passed = async (name: string) =>
@@ -138,6 +148,9 @@ describe("green", () => {
     expect(cell?.passed).toBe(false);
     expect(cell?.look).toEqual({ word: "Not run here", tone: "quiet" });
     expect(cell?.line).toContain("did not run on these files");
+    expect(sentence(taken, storyFiles)).toMatch(
+      /^"Notification tests" ran only on the first path,/,
+    );
   });
 });
 
@@ -160,6 +173,6 @@ describe("the table", () => {
   it("cannot take a path that is still working", async () => {
     const html = await page("still-running");
     expect(html).toContain("It is still working.");
-    expect(html).toMatch(/disabled=""[^>]*>Take this path<span class="sr-only">: the second path/);
+    expect(html).toMatch(/disabled="" aria-label="Take this path: the second path"/);
   });
 });
