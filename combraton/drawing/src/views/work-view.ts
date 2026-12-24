@@ -38,6 +38,8 @@ export const WorkRow = Schema.Struct({
   steps: Schema.Int,
   /** How many questions and permissions wait for the person. */
   requests: Schema.Int,
+  /** Their ids, so that a new one in the place of an answered one is seen. */
+  requestIds: Schema.Array(Schema.String),
   now: Schema.String,
   updatedAt: Schema.String,
   archived: Schema.Boolean,
@@ -47,6 +49,10 @@ export const WorkRow = Schema.Struct({
       stepId: Schema.NullOr(Schema.String),
       name: Schema.String,
       chatId: Schema.String,
+      /** The work began in this chat. It is the person's own, so the chat lists keep it too. */
+      beganHere: Schema.Boolean,
+      /** Since when its step is no longer at work. `null` while it works or needs the person. */
+      endedAt: Schema.NullOr(Schema.String),
     }),
   ),
 });

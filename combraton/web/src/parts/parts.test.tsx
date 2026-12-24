@@ -8,11 +8,19 @@ import { StateWord, stepLook, workLook } from "./state-word.tsx";
 
 describe("the words of a state", () => {
   it("are green only for a step that a command has proved", () => {
-    const steps = StepState.literals.map((state) => stepLook({ state, proved: false }));
+    const steps = StepState.literals.map((state) =>
+      stepLook({ state, proved: false, reused: false }),
+    );
     const works = WorkState.literals.map((state) => workLook(state));
     expect([...steps, ...works].filter(({ tone }) => tone === "proved")).toEqual([]);
-    expect(stepLook({ state: "done", proved: true })).toEqual({ word: "Passed", tone: "proved" });
-    expect(stepLook({ state: "failed", proved: true })).toEqual({ word: "Failed", tone: "failed" });
+    expect(stepLook({ state: "done", proved: true, reused: false })).toEqual({
+      word: "Passed",
+      tone: "proved",
+    });
+    expect(stepLook({ state: "failed", proved: true, reused: false })).toEqual({
+      word: "Failed",
+      tone: "failed",
+    });
   });
 
   it("stand beside their colour", () => {

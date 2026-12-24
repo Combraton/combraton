@@ -4,6 +4,7 @@ import { PlayIcon, SquareIcon } from "lucide-react";
 import { useCalls } from "../calls.ts";
 import { TroubleNote } from "../errors/trouble-note.tsx";
 import { useHost } from "../host.ts";
+import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useSend } from "../use-send.ts";
@@ -20,17 +21,21 @@ function RunButton({
   const broken = work.problems.filter((one) => one.level === "mustFix");
   const more = broken.length > 1 ? ` And ${broken.length - 1} more to mend.` : "";
   const why = work.canRun ? null : `${broken[0]?.text ?? "This drawing cannot run yet."}${more}`;
+  const { drawnBy } = work;
+  const off = drawnBy?.isDrawing
+    ? `Run is off while ${agentNames[drawnBy.agent]} draws.`
+    : why && `Run is off. ${why}`;
   return (
     <div className="flex items-center gap-3">
       <p id="why-not-run" className="min-w-0 flex-1 text-sm">
-        {why === null ? "Not started. Nothing runs until you press Run." : `Run is off. ${why}`}
+        {off ?? "Not started. Nothing runs until you press Run."}
       </p>
       {/* While starting it stays switched on, so that it keeps the keyboard for afterwards. */}
       <Button
         look="main"
         aria-describedby="why-not-run"
         aria-disabled={starting}
-        disabled={why !== null}
+        disabled={off !== null}
         onClick={starting ? undefined : onRun}
       >
         <PlayIcon aria-hidden />
@@ -72,7 +77,7 @@ function Now({ work, run }: { readonly work: WorkView; readonly run: RunView }) 
   if (run.pause) {
     return (
       <>
-        <TroubleNote run={run} pause={run.pause} />
+        <TroubleNote run={run} pause={run.pause} projectId={work.projectId} />
         <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden">
           <StopButton key={key} run={run} words="Stop what still works" />
         </div>

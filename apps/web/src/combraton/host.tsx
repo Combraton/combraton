@@ -11,28 +11,29 @@ import { MiniMaxMark } from "../components/settings/MiniMaxMark";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
 import { isElectron } from "../env";
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
-import { readProject } from "../state/entities";
+import { readProject, useServerConfigs } from "../state/entities";
 import { buildThreadRouteParams } from "../threadRoutes";
-import { driverOfAgent, useReadyAgents } from "./agents";
+import { driverOfAgent, useReadyAgents, useVersions } from "./agents";
 import { callsFor } from "./calls";
 import { nameTip } from "./NameTip";
+import { ChatProblems, StepChat } from "./StepChat";
 
-// The chat and the diff bring a lot of code, and most of our screens show neither.
-const ChatPane = lazy(() => import("../components/workflows/WorkflowThreadPane"));
+// The diff brings a lot of code, and most of our screens show none.
 const PatchView = lazy(() => import("./Patch"));
 
 const ServerContext = createContext<EnvironmentId | null>(null);
 
-function StepChat({ chatId }: { readonly chatId: string }) {
+function ServerStepChat(props: Omit<Parameters<typeof StepChat>[0], "environmentId">) {
   const environmentId = use(ServerContext);
-  if (environmentId === null) return null;
-  return (
-    <Suspense fallback={null}>
-      <ChatPane
-        viaEnvironmentId={environmentId}
-        threadRef={scopeThreadRef(environmentId, ThreadId.make(chatId))}
-      />
-    </Suspense>
+  return environmentId === null ? null : <StepChat environmentId={environmentId} {...props} />;
+}
+
+function ServerChatProblems(props: Omit<Parameters<typeof ChatProblems>[0], "environmentId">) {
+  const environmentId = use(ServerContext);
+  return environmentId === null ? (
+    props.children([], true)
+  ) : (
+    <ChatProblems environmentId={environmentId} {...props} />
   );
 }
 
@@ -79,6 +80,8 @@ function useAppHost(environmentId: EnvironmentId): Host {
   const router = useRouter();
   const agents = useReadyAgents(environmentId);
   const openWork = useOpenWork(environmentId);
+  const versions = useVersions(environmentId);
+  const homeFolder = useServerConfigs().get(environmentId)?.homeDirectory ?? null;
   return {
     agents,
     projectName: (projectId) =>
@@ -89,6 +92,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
         params: buildThreadRouteParams(scopeThreadRef(environmentId, ThreadId.make(chatId))),
       }),
     openWork,
+    homeFolder,
     openProject: (projectId, page) =>
       void navigate({
         to: "/project/$environmentId/$projectId/$page",
@@ -101,7 +105,9 @@ function useAppHost(environmentId: EnvironmentId): Host {
     },
     PageHeader,
     AgentPicture,
-    StepChat,
+    StepChat: ServerStepChat,
+    ChatProblems: ServerChatProblems,
+    versions,
     Patch,
   };
 }

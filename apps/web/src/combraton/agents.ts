@@ -5,9 +5,10 @@ import {
   type ServerProvider,
   setUpAgentOf,
 } from "@combraton-base/contracts";
-import type { AgentId } from "@combraton/drawing";
+import { agentNames, type AgentId } from "@combraton/drawing";
 import type { ReadyAgent } from "@combraton/web";
 
+import { APP_VERSION } from "../branding";
 import { useEnvironmentProviders } from "../state/environments";
 
 /** The kind of agent whose picture the app has. MiniMax works in a Claude Code but has its own mark. */
@@ -52,3 +53,14 @@ export const useReadyAgents = (environmentId: EnvironmentId): readonly ReadyAgen
 /** The agent behind one of the person's set-up agents on a server. */
 export const useAgentOf = (environmentId: EnvironmentId, instanceId: string): AgentId | null =>
   agentIn(useProviders(environmentId), instanceId);
+
+/** The versions of the app and of an agent on a server, as one line for a report. */
+export function useVersions(environmentId: EnvironmentId): (agent: AgentId | null) => string {
+  const providers = useProviders(environmentId);
+  return (agent) => {
+    const app = `Combraton ${APP_VERSION}`;
+    if (agent === null) return app;
+    const version = setUpAgentOf(agent, providers)?.version;
+    return `${app}, ${agentNames[agent]} ${version ?? "of an unknown version"}`;
+  };
+}

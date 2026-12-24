@@ -10,6 +10,7 @@ const noFolder = {
   why: "prepareFailed",
   text: "The folder could not be prepared.",
   output: null,
+  exitCode: null,
   actions: ["continue", "end"],
 } as const;
 

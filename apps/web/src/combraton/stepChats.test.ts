@@ -1,0 +1,49 @@
+import { EnvironmentId } from "@combraton-base/contracts";
+import { describe, expect, it } from "@effect/vitest";
+import * as DateTime from "effect/DateTime";
+
+import type { PlacedRow } from "./sidebarRows";
+import { isStepChat } from "./stepChats";
+
+const here = EnvironmentId.make("server-1");
+const atWork = { beganHere: false, endedAt: null };
+const ended = { beganHere: false, endedAt: "2026-12-24T10:00:00.000Z" };
+const chats = [
+  { ...atWork, stepId: "build", name: "Build", chatId: "chat-of-step" },
+  { ...atWork, stepId: "look", name: "Look", chatId: "chat-it-began-in" },
+  { ...atWork, stepId: null, name: "Drawing", chatId: "chat-that-drew" },
+  { ...ended, stepId: "plan", name: "Plan", chatId: "chat-of-ended-step" },
+];
+const placed = [{ environmentId: here, row: { chats } }] as unknown as readonly PlacedRow[];
+const of = (
+  id: string,
+  createdBy: "system" | "user",
+  { environmentId = here, askedAt = "2026-12-24T09:00:00.000Z" } = {},
+) => {
+  const latestRunRequestedAt = DateTime.makeUnsafe(askedAt);
+  return isStepChat(() => placed, environmentId, { id, createdBy, latestRunRequestedAt });
+};
+
+describe("a chat the app's own notices leave out", () => {
+  it("is one that a workflow started for a step that is at work or needs the person", () => {
+    expect(of("chat-of-step", "system")).toBe(true);
+    expect(of("chat-of-step", "system", { askedAt: "2026-12-24T11:00:00.000Z" })).toBe(true);
+  });
+
+  it("is not the chat of an ended step once the person writes there again", () => {
+    expect(of("chat-of-ended-step", "system", { askedAt: "2026-12-24T10:05:00.000Z" })).toBe(false);
+  });
+
+  it("is still the step's for what the step itself asked for, however late it is heard", () => {
+    expect(of("chat-of-ended-step", "system")).toBe(true);
+  });
+
+  it("is not the person's own chat, the chat that drew, or a chat of another server", () => {
+    expect(of("chat-it-began-in", "user")).toBe(false);
+    expect(of("chat-that-drew", "system")).toBe(false);
+    expect(of("another-chat", "system")).toBe(false);
+    expect(of("chat-of-step", "system", { environmentId: EnvironmentId.make("server-2") })).toBe(
+      false,
+    );
+  });
+});

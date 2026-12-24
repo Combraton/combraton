@@ -21,13 +21,15 @@ const rowsAtom = Atom.family((environmentId: EnvironmentId) =>
 
 // All servers the app knows, also those without a connection: their last rows stay, as their chats
 // do. Otherwise the chats of all steps would jump into the chat list when the connection drops.
-const placedRowsAtom = Atom.make((get): readonly PlacedRow[] =>
+/** The rows of all work of all servers, for a place that is not a component. */
+export const placedRowsAtom = Atom.make((get): readonly PlacedRow[] =>
   [...get(environmentPresentations.presentationsAtom).keys()].flatMap((environmentId) =>
     get(rowsAtom(environmentId)).map((row) => ({ environmentId, row })),
   ),
 ).pipe(Atom.withLabel("combraton:placed-work"));
 
-const heldChatsAtom = Atom.make((get): ReadonlySet<string> =>
+/** The chats that stand under a piece of work, as `server:chat`. */
+export const heldChatsAtom = Atom.make((get): ReadonlySet<string> =>
   heldChats(get(placedRowsAtom), Option.getOrNull(get.self<ReadonlySet<string>>())),
 ).pipe(Atom.withLabel("combraton:held-chats"));
 

@@ -1,7 +1,8 @@
 // "One agent | Workflow" at the message box. With Workflow, Send draws a workflow for the goal.
 import type { EnvironmentId } from "@combraton-base/contracts";
-import { KindChoice, StartedNote, type StartKind, useStart, useStateFor } from "@combraton/web";
+import { KindChoice, StartedNote, type StartKind, useStart } from "@combraton/web";
 import { lazy, type ReactNode, Suspense } from "react";
+import { create } from "zustand";
 
 import { useReadyAgents } from "./agents";
 import { callsFor } from "./calls";
@@ -27,6 +28,16 @@ interface BoxState {
 }
 
 const oneAgent: BoxState = { kind: "agent", startedWorkId: null };
+
+// Kept outside the chat page, so that the choice and the note are there after a look elsewhere.
+const useBoxes = create<Readonly<Record<string, BoxState>>>(() => ({}));
+
+function useBox(boxKey: string) {
+  const state = useBoxes((boxes) => boxes[boxKey]) ?? oneAgent;
+  const change = (next: Partial<BoxState>) =>
+    useBoxes.setState((boxes) => ({ [boxKey]: { ...(boxes[boxKey] ?? oneAgent), ...next } }));
+  return [state, change] as const;
+}
 
 const startedNote = (
   workId: string | null,
@@ -61,7 +72,7 @@ export function useWorkflowStart({
   /** `false` while Send means something else, such as an answer to the agent. */
   readonly offered: boolean;
 }): WorkflowStart {
-  const [{ kind, startedWorkId }, change] = useStateFor(boxKey, oneAgent);
+  const [{ kind, startedWorkId }, change] = useBox(boxKey);
   const agents = useReadyAgents(environmentId);
   const openWork = useOpenWork(environmentId);
   const { createWork } = callsFor(environmentId);

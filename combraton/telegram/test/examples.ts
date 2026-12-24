@@ -130,6 +130,7 @@ export const paused = (endedAt = "1970-01-01T00:00:05.000Z"): WorkView =>
       why: "checkFailed",
       text: "The tests did not pass.",
       output: "a secret in the output",
+      exitCode: 1,
       actions: ["continue", "redo", "end"],
     },
     steps: [
