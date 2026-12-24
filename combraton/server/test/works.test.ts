@@ -1,0 +1,185 @@
+import type { ProjectSetup } from "@combraton/drawing/views";
+import { describe, expect, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as Stream from "effect/Stream";
+
+import type { Handlers } from "../src/index.ts";
+import { workflow } from "./examples.ts";
+import { makeTestPlace, projectId, watchUntil } from "./testkit.ts";
+
+const nothingToPrepare: ProjectSetup = { prepareCommand: null, copyFiles: [] };
+const from = { kind: "workflow", workflow } as const;
+const createWork = (server: Handlers, chatId: string | null = null) =>
+  server.createWork({ projectId, goal: " Mend it ", from, chatId });
+const rowsNow = (server: Handlers) =>
+  server.watchAllWork({}).pipe(
+    Stream.runHead,
+    Effect.map((first) =>
+      first._tag === "Some" && first.value.type === "whole" ? first.value.rows : [],
+    ),
+  );
+
+describe("a new piece of work", () => {
+  it.live("is there with its drawing, and stays there", () =>
+    Effect.gen(function* () {
+      const { whileOpen } = yield* makeTestPlace;
+      const workId = yield* whileOpen((server) =>
+        Effect.map(createWork(server), (made) => made.workId),
+      );
+      yield* whileOpen(
+        Effect.fnUntraced(function* (server) {
+          expect(yield* watchUntil(server, workId, () => true)).toMatchObject({
+            goal: "Mend it",
+            title: "Mend the login",
+            origin: { kind: "person" },
+            state: "draft",
+            startedFromChat: null,
+            workflow,
+            runs: [],
+          });
+          expect(yield* rowsNow(server)).toMatchObject([
+            { workId, state: "draft", requests: 0, now: "Not started yet.", archived: false },
+          ]);
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("remembers the chat it began in, and which card that is", () =>
+    Effect.gen(function* () {
+      const { whileOpen } = yield* makeTestPlace;
+      yield* whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const { workId } = yield* createWork(server, "chat-1");
+          const work = yield* watchUntil(server, workId, () => true);
+          expect(work.startedFromChat).toEqual({ chatId: "chat-1", stepId: "build" });
+          expect(work.origin).toEqual({ kind: "chat", chatId: "chat-1" });
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("is refused for a project, a template or an agent that is not there", () =>
+    Effect.gen(function* () {
+      const { whileOpen } = yield* makeTestPlace;
+      yield* whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const work = { projectId, goal: "", chatId: null };
+          const template = { kind: "template", templateId: "none", values: {} } as const;
+          const agent = { kind: "agent", agent: "claude", model: null } as const;
+          const errors = yield* Effect.all([
+            Effect.flip(server.createWork({ ...work, projectId: "gone", from })),
+            Effect.flip(server.createWork({ ...work, from: template })),
+            Effect.flip(server.createWork({ ...work, from: agent })),
+          ]);
+          expect(errors.map(({ reason }) => reason)).toEqual([
+            "notFound",
+            "notFound",
+            "notBuiltYet",
+          ]);
+          expect(yield* rowsNow(server)).toEqual([]);
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("can be put away and taken back, but not while it runs", () =>
+    Effect.gen(function* () {
+      const { whileOpen } = yield* makeTestPlace;
+      yield* whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const { workId } = yield* createWork(server);
+          yield* server.archiveWork({ workId, archived: true });
+          expect(yield* rowsNow(server)).toMatchObject([{ workId, archived: true }]);
+          yield* server.saveProjectSetup({ projectId, setup: nothingToPrepare });
+          expect((yield* Effect.flip(server.startRun({ workId }))).reason).toBe("notNow");
+          yield* server.archiveWork({ workId, archived: false });
+          yield* server.startRun({ workId });
+          const refused = yield* Effect.flip(server.archiveWork({ workId, archived: true }));
+          expect(refused.reason).toBe("notNow");
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+});
+
+describe("Run is refused with a sentence and one thing to do", () => {
+  it.live("when a blank is empty, and the project was never asked about its folders", () =>
+    Effect.gen(function* () {
+      const { whileOpen } = yield* makeTestPlace;
+      yield* whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const { workId } = yield* createWork(server);
+          expect(yield* Effect.flip(server.startRun({ workId }))).toMatchObject({
+            reason: "setupNeeded",
+            nextAction: "Say which command prepares it and which files may be copied.",
+          });
+          const blank = { id: "when", ask: "On which day does it fail?", example: "Sunday" };
+          const steps = workflow.steps.map((step) =>
+            step.kind === "agent" ? { ...step, brief: "Mend what fails on {{when}}." } : step,
+          );
+          const withBlank = { ...workflow, blanks: [blank], steps };
+          yield* server.changeWorkflow({ workId, workflow: withBlank, values: { when: " " } });
+          expect(yield* Effect.flip(server.startRun({ workId }))).toMatchObject({
+            reason: "cannotRun",
+            message: "This is still empty: On which day does it fail?",
+          });
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("when the project is no git repository", () =>
+    Effect.gen(function* () {
+      const { whileOpen, project } = yield* makeTestPlace;
+      const fs = yield* FileSystem.FileSystem;
+      yield* fs.remove(`${project}/.git`, { recursive: true });
+      yield* whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const { workId } = yield* createWork(server);
+          expect(yield* Effect.flip(server.startRun({ workId }))).toMatchObject({
+            reason: "notGit",
+            nextAction: 'Run "git init" in the project and commit your files, then press Run.',
+          });
+          expect((yield* watchUntil(server, workId, () => true)).runs).toEqual([]);
+          expect(yield* server.getProject({ projectId })).toMatchObject({ problem: "notGit" });
+        }),
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+});
+
+describe("a project", () => {
+  it.live("suggests what fits its files, copies nothing by itself and remembers the answer", () =>
+    Effect.gen(function* () {
+      const { whileOpen, project } = yield* makeTestPlace;
+      const fs = yield* FileSystem.FileSystem;
+      yield* whileOpen(
+        Effect.fnUntraced(function* (server) {
+          expect(yield* server.getProject({ projectId })).toEqual({
+            projectId,
+            problem: null,
+            setup: null,
+            suggestion: { prepareCommand: "npm ci", ignoredFiles: [".env"] },
+            drawingRules: "",
+          });
+          yield* fs.remove(`${project}/package-lock.json`);
+          const { suggestion } = yield* server.getProject({ projectId });
+          expect(suggestion.prepareCommand).toBeNull();
+          const save = (setup: ProjectSetup) => server.saveProjectSetup({ projectId, setup });
+          for (const file of ["../secret", "/etc/hosts", "a/../../b", " "]) {
+            const refused = yield* Effect.flip(save({ prepareCommand: null, copyFiles: [file] }));
+            expect(refused.reason, file).toBe("wrongInput");
+          }
+          yield* save({ prepareCommand: "  ", copyFiles: [] });
+          expect((yield* server.getProject({ projectId })).setup).toEqual(nothingToPrepare);
+          yield* save({ prepareCommand: "make setup", copyFiles: [".env", ".env"] });
+        }),
+      );
+      const { setup } = yield* whileOpen((server) => server.getProject({ projectId }));
+      expect(setup).toEqual({ prepareCommand: "make setup", copyFiles: [".env"] });
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+});
