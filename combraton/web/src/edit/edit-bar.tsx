@@ -1,16 +1,28 @@
 import type { WorkView } from "@combraton/drawing/views";
 
 import type { WorkPlace } from "../host.ts";
+import { DrawingNow } from "../start/drawing-now.tsx";
+import { DraftBar } from "./draft-bar.tsx";
+import { DrawAgain } from "./draw-again.tsx";
 
-/**
- * Over a drawing that has not run yet. Changing it is not built yet, so nothing stands here: the
- * drawing marks a broken step, and says beside Run why it cannot run.
- */
-export function EditBar(_props: {
+/** Over a drawing that has not run yet: who is drawing it, or how to change it. */
+export function EditBar({
+  work,
+  place,
+  onPlace,
+}: {
   readonly work: WorkView;
   /** `stepId` is the step that is open in the `StepEditor`. */
   readonly place: WorkPlace;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
 }) {
-  return null;
+  const bar =
+    work.state === "drawing" ? (
+      <DrawingNow work={work} />
+    ) : work.state === "couldNotDraw" ? (
+      <DrawAgain work={work} />
+    ) : work.workflow ? (
+      <DraftBar key={work.workId} work={work} openId={place.stepId} onPlace={onPlace} />
+    ) : null;
+  return bar && <div className="mx-auto w-full max-w-3xl px-4 pt-3">{bar}</div>;
 }

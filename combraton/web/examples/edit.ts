@@ -1,0 +1,95 @@
+// The examples of a drawing that is changed by hand or in words, in each of its states.
+import { builtInTemplates, checkWorkflow, type Workflow } from "@combraton/drawing";
+import type { WorkView } from "@combraton/drawing/views";
+
+import { addStepAfter } from "../src/edit/step-edits.ts";
+import { fails, type Lane, slowly } from "./lane.ts";
+import { liveDraft } from "./live-draft.ts";
+import { pickupWorkflow } from "./pickup.ts";
+import { work } from "./story.ts";
+
+const [template] = builtInTemplates;
+const simple: Workflow = template ? template.workflow : pickupWorkflow;
+
+/** A drawing with the mistakes a person can make, one of which the app can mend. */
+const broken: Workflow = {
+  ...simple,
+  blanks: [],
+  steps: [
+    {
+      id: "build",
+      kind: "agent",
+      name: "Build it",
+      agent: "claude",
+      files: "changes",
+      brief: "",
+      gives: "the change",
+      after: [],
+    },
+    {
+      id: "again",
+      kind: "agent",
+      name: "Build it",
+      agent: "codex",
+      files: "reads",
+      brief: "Read it.",
+      gives: "notes",
+      after: ["build"],
+    },
+  ],
+  loops: [],
+};
+
+const long = "Read every single place in the whole project that could ever send a pickup message";
+const longWorkflow: Workflow = {
+  ...simple,
+  steps: simple.steps.map((one) => ({ ...one, name: `${long} (${one.id})` })),
+};
+
+/** What the example agent makes of a drawing when it is asked for a change. */
+const redraw = (workflow: Workflow): Workflow =>
+  addStepAfter(workflow, workflow.steps[0]?.id ?? "", "review", ["claude", "codex"]).workflow;
+
+function draft(workId: string, workflow: Workflow, change: Partial<WorkView> = {}): WorkView {
+  const { problems, canRun } = checkWorkflow(workflow, "person");
+  return work(workId, { workflow, problems, canRun, ...change });
+}
+
+const drafts = {
+  edit: draft("edit", pickupWorkflow),
+  "edit-broken": draft("edit-broken", broken),
+  "edit-blanks": draft("edit-blanks", simple),
+  "edit-long": draft("edit-long", longWorkflow),
+  "edit-one": draft("edit-one", {
+    ...simple,
+    blanks: [],
+    loops: [],
+    steps: [{ id: "only", kind: "check", name: "Run the tests", command: "npm test", after: [] }],
+  }),
+  "edit-refused": draft("edit-refused", pickupWorkflow),
+  "edit-failed": draft("edit-failed", pickupWorkflow),
+  "edit-slow": draft("edit-slow", pickupWorkflow),
+};
+
+/** The drawings that can be edited, with a server that keeps the edits. */
+export const edit: Pick<Lane, "works" | "answers"> = {
+  works: Object.values(drafts),
+  answers: {
+    edit: liveDraft(drafts.edit, redraw),
+    "edit-broken": liveDraft(drafts["edit-broken"], redraw),
+    "edit-blanks": liveDraft(drafts["edit-blanks"], redraw),
+    "edit-long": liveDraft(drafts["edit-long"], redraw),
+    "edit-one": liveDraft(drafts["edit-one"], redraw),
+    "edit-refused": {
+      changeWorkflow: fails(
+        "This drawing was changed somewhere else in the meantime.",
+        "Look at it again, then make your change once more.",
+        "notNow",
+      ),
+    },
+    "edit-failed": { changeWorkflow: fails("The connection was lost.", "Try again.") },
+    "edit-slow": {
+      changeWorkflow: slowly({ problems: [], canRun: true, change: null }, 3_600_000),
+    },
+  },
+};
