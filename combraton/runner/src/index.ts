@@ -1,5 +1,6 @@
 export * from "./answer.ts";
 export { agentsLeftAtWork } from "./at-work.ts";
+export { START_POINT } from "./brief.ts";
 export { layerDrawingRuns, RunEngine } from "./drawing-runs.ts";
 export * from "./errors.ts";
 export * from "./folders.ts";

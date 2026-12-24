@@ -1,6 +1,6 @@
 // A run's folder is a small repository of its own. It borrows the objects of the person's repository,
 // so nothing large is copied, and it has settings of its own, so pushing can be off only there.
-import { RunnerError } from "@combraton/runner";
+import { RunnerError, START_POINT } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -16,7 +16,6 @@ import {
   placeOf,
 } from "./folderGit.ts";
 
-const startRef = "refs/combraton/start";
 const alternatesOf = (run: Place) => `${run.objects}/info/alternates`;
 const stagedFile = "combraton-staged";
 
@@ -26,7 +25,7 @@ export interface RunRepository extends Place {
 }
 
 /** The commit a run started with, or `null` when this is no folder of a run. */
-export const startOf = (place: Place) => commitOf(place.top, startRef);
+export const startOf = (place: Place) => commitOf(place.top, START_POINT);
 
 /** Finds the run's repository of a folder. */
 export const runOf = Effect.fn("combraton.folders.runOf")(function* (folder: string) {
@@ -54,7 +53,7 @@ export const keepStart = Effect.fn("combraton.folders.keepStart")(function* (
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  yield* git({ cwd: run.top, args: ["update-ref", startRef, start] });
+  yield* git({ cwd: run.top, args: ["update-ref", START_POINT, start] });
   yield* fs.writeFileString(path.join(run.gitDir, stagedFile), staged.join("\0"));
 });
 

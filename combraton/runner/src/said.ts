@@ -4,23 +4,12 @@ import type { Step } from "@combraton/drawing";
 
 import type { SaidBefore } from "./runs.ts";
 
-/** Words of the person, which every agent that works after them is told. */
-export interface Said extends SaidBefore {
-  /** Those of the steps in `to` that have not been done since. */
-  readonly waiting: readonly string[];
-}
-
 /** All words with new ones at the end, said to these steps. */
 export const withWords = (
-  before: readonly Said[],
+  before: readonly SaidBefore[],
   words: Omit<SaidBefore, "to">,
   to: readonly string[],
-): readonly Said[] =>
-  words.text.trim() === "" ? before : [...before, { ...words, to, waiting: to }];
-
-/** The words after a round of a step is done: it has followed those that were said to it. */
-export const afterDone = (before: readonly Said[], stepId: string): readonly Said[] =>
-  before.map((said) => ({ ...said, waiting: said.waiting.filter((id) => id !== stepId) }));
+): readonly SaidBefore[] => (words.text.trim() === "" ? before : [...before, { ...words, to }]);
 
 /** What the person chose at a question. A note with which they send the work back is said to a step. */
 export const chosenAt = (step: Step | undefined, answer: RequestAnswer): Omit<SaidBefore, "to"> =>
