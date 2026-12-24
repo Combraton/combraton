@@ -29,7 +29,8 @@ export function longTemplate(template: Template): Template {
 /** The start in each state. `templates` are those of the example project. */
 export function startStates(templates: readonly Template[]): Pick<Lane, "pages" | "answers"> {
   const [first] = templates;
-  const only = (list: readonly Template[]) => () => Promise.resolve({ templates: list });
+  const only = (list: readonly Template[]) => () =>
+    Promise.resolve({ templates: list, broken: [] });
   return {
     pages: {
       start: "start",
@@ -46,7 +47,7 @@ export function startStates(templates: readonly Template[]): Pick<Lane, "pages" 
       "start-empty": { listTemplates: only([]) },
       "start-one": { listTemplates: only(templates.slice(0, 1)) },
       "start-long": { listTemplates: only(first ? [longTemplate(first), first] : []) },
-      "start-loading": { listTemplates: slowly({ templates }, 3_600_000) },
+      "start-loading": { listTemplates: slowly({ templates, broken: [] }, 3_600_000) },
       "start-slow": { createWork: slowly({ workId: "drawing" }, 3_600_000) },
       "start-broken": {
         listTemplates: fails("The templates could not be read.", "Try again in a moment."),

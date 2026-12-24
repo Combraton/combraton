@@ -14,7 +14,8 @@ const unchecked = (workflow: Workflow): Workflow => ({
 /** The templates page in each state. `templates` are those of the example project. */
 export function templateStates(templates: readonly Template[]): Pick<Lane, "pages" | "answers"> {
   const [first] = templates;
-  const only = (list: readonly Template[]) => () => Promise.resolve({ templates: list });
+  const only = (list: readonly Template[]) => () =>
+    Promise.resolve({ templates: list, broken: [] });
   const written = (workflow: Workflow | null) => () =>
     Promise.resolve({ workflow, problems: [], canRun: workflow !== null });
   return {
@@ -30,7 +31,7 @@ export function templateStates(templates: readonly Template[]): Pick<Lane, "page
       "templates-long": {
         listTemplates: only(first ? [longTemplate(first), { ...first, from: "yours" }] : []),
       },
-      "templates-loading": { listTemplates: slowly({ templates }, 3_600_000) },
+      "templates-loading": { listTemplates: slowly({ templates, broken: [] }, 3_600_000) },
       "templates-broken": {
         listTemplates: fails("Combraton could not read your templates.", "Try again in a moment."),
       },

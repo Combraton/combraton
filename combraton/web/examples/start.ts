@@ -104,9 +104,10 @@ export const startAnswers = {
       change: { sentence: "The review now comes before the tests." },
     }),
   askForChange: nothing,
+  stopDrawing: nothing,
   archiveWork: nothing,
   saveDrawingRules: nothing,
-  listTemplates: () => Promise.resolve({ templates }),
+  listTemplates: () => Promise.resolve({ templates, broken: [] }),
   saveTemplate: () => Promise.resolve({ template: templates[0] ?? null, problems: [] }),
   removeTemplate: nothing,
   describeTemplate: () =>

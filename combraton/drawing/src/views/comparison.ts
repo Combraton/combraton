@@ -37,7 +37,12 @@ export type Comparison = typeof Comparison.Type;
 
 /** How a merge into the person's folder went. After "clash" and "notProved" nothing was touched. */
 export const MergeResult = Schema.Union([
-  Schema.Struct({ result: Schema.Literal("merged"), files: Schema.Array(Schema.String) }),
+  Schema.Struct({
+    result: Schema.Literal("merged"),
+    files: Schema.Array(Schema.String),
+    /** Where old files are that somebody saved once more in that very moment, or `null`. */
+    kept: Schema.NullOr(Schema.String),
+  }),
   Schema.Struct({ result: Schema.Literal("clash"), files: Schema.Array(Schema.String) }),
   Schema.Struct({ result: Schema.Literal("notProved"), list: Schema.Array(Schema.String) }),
 ]);
