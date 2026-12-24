@@ -189,7 +189,7 @@ describe("why a run stands still", () => {
       return nextSentence(pause, { agent: null, unproved: "check", resetsAt: null, now: 0 });
     };
     const wrong =
-      "Is the command wrong? This run cannot change it: end the run, change the step and run again.";
+      "Is the command wrong? It cannot be changed in this work. End the run and start a new workflow with the right command.";
     expect(said(127, "first part ran")).toBe(
       `A program that the command needs was not found, so nothing is proved. Install it and run the check again, or send it back with a note. ${wrong}`,
     );

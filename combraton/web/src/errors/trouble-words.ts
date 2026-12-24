@@ -30,9 +30,9 @@ export const couldNotStart = (pause: Pause): boolean =>
   (pause.why === "checkFailed" || pause.why === "loopLimit") &&
   (notRun.includes(pause.exitCode) || neverRan(pause));
 
-// A run keeps the drawing that it began with, so a typing mistake in a command stays in it.
+// A drawing that has run cannot be edited any more, so a typing mistake in a command stays in it.
 const wrongCommand =
-  "Is the command wrong? This run cannot change it: end the run, change the step and run again.";
+  "Is the command wrong? It cannot be changed in this work. End the run and start a new workflow with the right command.";
 
 function notRunSentence(pause: Pause): string {
   if (neverRan(pause)) {
