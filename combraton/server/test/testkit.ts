@@ -22,8 +22,10 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as Semaphore from "effect/Semaphore";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Migrator from "effect/sql/Migrator";
 import * as Stream from "effect/Stream";
@@ -106,6 +108,25 @@ const noteAsked = (steps: TestPlace["steps"], { asked }: TestAgents) => {
   });
 };
 
+const MOST_AT_ONCE = 1000;
+
+/**
+ * Waits at the end of a test for the calls that still write, and lets no other begin. The server
+ * cleans up when nobody waits for it, and the folders of the test are removed then.
+ */
+const endWithTest = Effect.fnUntraced(function* (folders: TestPlace["folders"]) {
+  const { create, save, restore, changes, remove } = folders;
+  const open = yield* Semaphore.make(MOST_AT_ONCE);
+  Object.assign(folders, {
+    create: flow(create, open.withPermit),
+    save: flow(save, open.withPermit),
+    restore: flow(restore, open.withPermit),
+    changes: flow(changes, open.withPermit),
+    remove: flow(remove, open.withPermit),
+  });
+  yield* Effect.addFinalizer(() => open.take(MOST_AT_ONCE));
+});
+
 /**
  * Makes a place for a server. The runner stays when the server closes, as the events of the real
  * one do, and sends all of them again from the start.
@@ -131,6 +152,7 @@ export const makeTestPlace = Effect.gen(function* () {
   );
   const steps = Context.get(outside, StepRunner);
   noteAsked(steps, agents);
+  yield* endWithTest(Context.get(outside, RunFolders));
   const services = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
   const place: TestPlace = {
     project,
