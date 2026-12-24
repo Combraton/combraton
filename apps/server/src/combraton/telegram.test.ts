@@ -21,6 +21,7 @@ import * as Stream from "effect/Stream";
 
 import * as ServerConfig from "../config.ts";
 import { layerFromPath } from "./database.ts";
+import { layerNoAgents } from "./noAgentsTestkit.ts";
 import { layerTelegramOver } from "./telegram.ts";
 
 const secret = "ABC-DEF1234ghIkl-zyx57W2v1u123ew11";
@@ -104,6 +105,7 @@ it.live("a question of a run goes to Telegram, and the tap there reaches the run
     const context = yield* Layer.build(
       layerTelegramOver.pipe(
         Layer.provide(layerServer),
+        Layer.provide(layerNoAgents),
         Layer.provide(layerFakeRunFolders),
         Layer.provideMerge(layerFakeDrawingRuns),
         Layer.provide(layerFromPath(database)),

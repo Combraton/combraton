@@ -28,6 +28,10 @@ export const notFound = (what: string) =>
 export const notNow = (message: string, nextAction: string = nextActions.notNow) =>
   new CallError({ reason: "notNow", message, nextAction });
 
+/** The drawing cannot run as it is. */
+export const cannotRun = (message: string, nextAction: string) =>
+  new CallError({ reason: "cannotRun", message, nextAction });
+
 /** What the page sent does not fit. */
 export const wrongInput = (message: string, nextAction: string) =>
   new CallError({ reason: "wrongInput", message, nextAction });

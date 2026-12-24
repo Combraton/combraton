@@ -186,11 +186,30 @@ const turnAt = Effect.fnUntraced(function* ({ chatId, files }: SavePoint) {
   const turns = yield* turnsOf(chatId);
   const saved = yield* savedFilesOf(chatId, turns);
   const named = saved.find(({ ref }) => ref === files.ref)?.runId;
-  const ended = turns.findLast(({ completedAt }) => completedAt !== null)?.id;
-  const runId: RunId | null | undefined = named ?? ended;
+  const ended = turns.filter(({ completedAt }) => completedAt !== null);
+  // The person may have written in the chat after the step. That is not what the step said.
+  const ofStep = ended.findLast(({ userMessageId }) => userMessageId.startsWith("drawing:"));
+  const runId: RunId | null | undefined = named ?? (ofStep ?? ended.at(-1))?.id;
   if (runId != null) return runId;
   const message = "There is no conversation in this chat to copy.";
   return yield* new RunnerError({ why: "notNow", message });
+});
+
+/** A copy has the modes of its chat, and in a chat that only plans no step could change a file. */
+const letWork = Effect.fnUntraced(function* (threadId: ThreadId) {
+  const threads = yield* ThreadManagement.ThreadManagementService;
+  yield* threads.dispatch({
+    type: "thread.runtime-mode.set",
+    commandId: CommandId.make(`${threadId}:runtime`),
+    threadId,
+    runtimeMode: "auto",
+  });
+  yield* threads.dispatch({
+    type: "thread.interaction-mode.set",
+    commandId: CommandId.make(`${threadId}:interaction`),
+    threadId,
+    interactionMode: "default",
+  });
 });
 
 const branchFrom = Effect.fn("stepRunner.branchFrom")(function* (
@@ -216,6 +235,7 @@ const branchFrom = Effect.fn("stepRunner.branchFrom")(function* (
       })
       .pipe(Effect.mapError(cannotCopy));
   }
+  yield* letWork(copy).pipe(Effect.mapError(cannotCopy));
   // Nothing is sent before the copy works in its new folder: it would write into the old one. One
   // that could not move stays, because its name is used up. Asking again moves it.
   if ((yield* chatOf(copy)).worktreePath !== folder) {

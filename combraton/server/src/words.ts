@@ -112,11 +112,11 @@ function askingNow(progress: Progress, [request, ...more]: readonly OpenRequest[
     : `${who} asks you something.`;
 }
 
-function finishedNow({ workflow }: Progress, { began, changedBefore }: Proof): string {
-  if (began.size === 0) return "Finished. No command proved it.";
-  const lastChange = changedBefore(Infinity);
-  const proofs = workflow.steps.filter(({ id }) => (began.get(id) ?? 0) > lastChange);
-  if (proofs.length === 0) return "Finished. No command checked the last change.";
+function finishedNow({ workflow, steps }: Progress, { passed, counts }: Proof): string {
+  const proofs = workflow.steps.filter(({ id }) => counts.has(id));
+  const passedHere = [...passed.keys()].some((id) => steps.get(id)?.reused === false);
+  if (proofs.length === 0 && passedHere) return "Finished. No command checked the last change.";
+  if (proofs.length === 0) return "Finished. No command proved it.";
   return `Finished. ${list(proofs.map(({ name }) => `"${name}"`))} passed.`;
 }
 

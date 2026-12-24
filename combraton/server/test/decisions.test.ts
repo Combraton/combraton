@@ -3,7 +3,7 @@ import type { RunEvent } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
 
 import { receiptOf } from "../src/receipt.ts";
-import type { RunRecord } from "../src/records.ts";
+import { nothingSeen, type RunRecord } from "../src/records.ts";
 import { runView } from "../src/view.ts";
 import {
   asks,
@@ -89,9 +89,12 @@ describe("a check from before the change", () => {
     const events = [...ranOld, ...reviewed, finished];
     const view = viewOf(events, run);
     expect(view.now).toBe("Finished. No command checked the last change.");
-    expect(view.steps[0]).toMatchObject({ proved: true, line: "The command passed." });
+    expect(view.steps[0]).toMatchObject({ proved: false, line: "Passed before the last change." });
     expect(view.steps[2]?.line).toBe("Approved, no command checked it");
-    expect(receiptOf(runRecord(run), numbered(events), []).notProved).toEqual([
+    const receipt = receiptOf(runRecord(run), numbered(events), []);
+    expect(receipt.proved).toEqual([]);
+    expect(receipt.notProved).toEqual([
+      '"Old tests" passed before the last change.',
       'An agent approved what "Mend the login" changed, but no command checked it.',
     ]);
   });
@@ -102,5 +105,28 @@ describe("a check from before the change", () => {
     const view = viewOf(events, run);
     expect(view.now).toBe('Finished. "Login tests" passed.');
     expect(view.steps[2]?.line).toBe("Approved: All good");
+    expect(view.steps.map(({ proved }) => proved)).toEqual([false, false, false, true]);
+  });
+
+  it("still counts when the step after it changed nothing", () => {
+    const run = planOf([old, { ...build, after: ["old"] }]);
+    const events = [...ranOld, started("build"), ended("build"), finished];
+    const view = viewOf(events, run);
+    expect(view.now).toBe('Finished. "Old tests" passed.');
+    expect(view.steps[0]).toMatchObject({ proved: true, line: "The command passed." });
+    expect(receiptOf(runRecord(run), numbered(events), []).notProved).toEqual([]);
+  });
+
+  it("proves nothing either when somebody else changed the files", () => {
+    const seen = { ...nothingSeen, checked: { tests: "files 1" } };
+    const events = [...reviewed, started("tests"), checked(0), finished];
+    expect(viewOf(events, { seen: { ...seen, now: "files 1" } }).steps[2]?.proved).toBe(true);
+    const other = { seen: { ...seen, now: "files 2" } };
+    const view = viewOf(events, other);
+    expect(view.now).toBe("Finished. No command checked the last change.");
+    expect(view.steps[2]).toMatchObject({ proved: false, line: "Passed before the last change." });
+    expect(receiptOf(runRecord(other), numbered(events), []).notProved).toContain(
+      '"Login tests" passed before the last change.',
+    );
   });
 });

@@ -1,7 +1,6 @@
 // Where a run is, while its events are read one after the other.
 import type { Loop, Step, Workflow } from "@combraton/drawing";
 import type { OpenRequest, Pause, RunState, StepView } from "@combraton/drawing/views";
-import type { ReusedStep } from "@combraton/runner";
 
 /** A run after some of its events. Only `happen` changes it. */
 export interface Progress {
@@ -29,32 +28,24 @@ export interface Progress {
   endedAt: string | null;
 }
 
-const newStep = (stepId: string, reused: ReusedStep | undefined): StepView => ({
+const newStep = (stepId: string): StepView => ({
   stepId,
-  state: reused ? "done" : "waiting",
-  line: reused?.result ?? "",
+  state: "waiting",
+  line: "",
   round: 0,
-  chatId: reused?.chatId ?? null,
+  chatId: null,
   startedAt: null,
   endedAt: null,
   proved: false,
   warning: null,
   cost: null,
-  reused: reused !== undefined,
+  reused: false,
 });
 
 /** A run in which nothing has happened yet. */
-export const newProgress = (workflow: Workflow, reused: readonly ReusedStep[]): Progress => ({
+export const newProgress = (workflow: Workflow): Progress => ({
   workflow,
-  steps: new Map(
-    workflow.steps.map(({ id }) => [
-      id,
-      newStep(
-        id,
-        reused.find(({ stepId }) => stepId === id),
-      ),
-    ]),
-  ),
+  steps: new Map(workflow.steps.map(({ id }) => [id, newStep(id)])),
   timesBack: new Map(workflow.loops.map((loop) => [loop, 0])),
   requests: [],
   pause: null,

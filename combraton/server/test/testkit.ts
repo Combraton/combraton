@@ -2,11 +2,12 @@
 import * as NodeSqliteClient from "@combraton-base/shared/nodeSqliteClient";
 import type { WorkUpdate, WorkView } from "@combraton/drawing/views";
 import { applyWorkUpdate } from "@combraton/drawing/views";
-import { DrawingRuns, type RunEvent, RunFolders } from "@combraton/runner";
+import { DrawingRuns, type RunEvent, RunFolders, RunnerError, StepRunner } from "@combraton/runner";
 import {
   FakeDrawingRuns,
   layerFakeDrawingRuns,
   layerFakeRunFolders,
+  layerFakeStepRunner,
 } from "@combraton/runner/testing";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Context from "effect/Context";
@@ -19,7 +20,7 @@ import * as Migrator from "effect/sql/Migrator";
 import * as Stream from "effect/Stream";
 
 import type { Handlers } from "../src/index.ts";
-import { CombratonServer, layer, migrations, Projects } from "../src/index.ts";
+import { type ChatNow, Chats, CombratonServer, layer, migrations, Projects } from "../src/index.ts";
 import { workflow } from "./examples.ts";
 
 /** The project of all tests. */
@@ -43,6 +44,18 @@ const layerProjects = (folder: string) =>
     folderOf: (id) => Effect.succeed(id === projectId ? folder : null),
   });
 
+const layerChats = (chats: ReadonlyMap<string, ChatNow>, asText: ReadonlySet<string>) =>
+  Layer.succeed(Chats, {
+    look: (chatId) => {
+      const gone = new RunnerError({ why: "notFound", message: "This chat was deleted." });
+      return Effect.suspend(() => {
+        const chat = chats.get(chatId);
+        return chat ? Effect.succeed(chat) : Effect.fail(gone);
+      });
+    },
+    cameAsText: (chatId) => Effect.sync(() => asText.has(chatId)),
+  });
+
 /** A project folder with a lock file and a secret, and a database file beside it. */
 const makePlace = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -64,6 +77,10 @@ export interface TestPlace {
   /** What the server uses. A test may put another function in, to make one of them slow or fail. */
   readonly runs: Context.Service.Shape<typeof DrawingRuns>;
   readonly folders: Context.Service.Shape<typeof RunFolders>;
+  readonly steps: Context.Service.Shape<typeof StepRunner>;
+  /** The chats of the app. A test adds the ones it needs, and those that came only as a text. */
+  readonly chats: Map<string, ChatNow>;
+  readonly asText: Set<string>;
   /** Opens the server, does the work and closes it, as one start and stop of the app. */
   readonly whileOpen: <A, E, R>(
     work: (server: Handlers) => Effect.Effect<A, E, R>,
@@ -76,8 +93,16 @@ export interface TestPlace {
  */
 export const makeTestPlace = Effect.gen(function* () {
   const { project, database } = yield* makePlace;
+  const chats = new Map<string, ChatNow>();
+  const asText = new Set<string>();
   const outside = yield* Layer.build(
-    Layer.mergeAll(layerFakeDrawingRuns, layerFakeRunFolders, layerProjects(project)),
+    Layer.mergeAll(
+      layerFakeDrawingRuns,
+      layerFakeRunFolders,
+      layerProjects(project),
+      layerChats(chats, asText),
+      layerFakeStepRunner(() => Effect.succeed({ result: "Done" })),
+    ),
   );
   const services = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
   const place: TestPlace = {
@@ -85,6 +110,9 @@ export const makeTestPlace = Effect.gen(function* () {
     runner: Context.get(outside, FakeDrawingRuns),
     runs: Context.get(outside, DrawingRuns),
     folders: Context.get(outside, RunFolders),
+    steps: Context.get(outside, StepRunner),
+    chats,
+    asText,
     whileOpen: (work) =>
       Effect.scoped(
         Effect.gen(function* () {

@@ -4,8 +4,10 @@ import type { NumberedRunEvent } from "@combraton/runner";
 
 import { happen } from "./happen.ts";
 import { newProgress, type Progress } from "./progress.ts";
-import { type Proof, proofOf } from "./proof.ts";
+import { isAfter, type Proof, proofOf } from "./proof.ts";
 import type { RunRecord } from "./records.ts";
+import { withTaken } from "./run-past.ts";
+import { takeOver } from "./taken-over.ts";
 import { nowSentence, waitingLine, workingLine } from "./words.ts";
 
 /** What of a saved run its view is made from. */
@@ -21,6 +23,7 @@ export type RunFacts = Pick<
   | "startedAt"
   | "endedAt"
   | "mergedAt"
+  | "seen"
 >;
 
 // Nothing can be done again when no step was at work, and a lost folder has nothing to go on in.
@@ -41,9 +44,47 @@ function finishReviews(
     const end = events.findLast(
       ({ event }) => event.type === "stepEnded" && event.stepId === stepId,
     );
-    const isProved = last > changedBefore(end?.number ?? 0);
+    const isProved = last !== null && isAfter(last, changedBefore(end?.number ?? 0));
     const words = /^approved/i.test(result) ? result : `Approved: ${result}`;
     steps.set(stepId, { ...step, line: isProved ? words : "Approved, no command checked it" });
+  }
+}
+
+// Green means that the command passed on exactly the files that are there now.
+function finishChecks({ steps }: Progress, { counts }: Proof) {
+  for (const [stepId, step] of steps) {
+    if (!step.proved || counts.has(stepId)) continue;
+    steps.set(stepId, { ...step, proved: false, line: "Passed before the last change." });
+  }
+}
+
+// The person expects an agent that goes on in a chat to know what was said there.
+function warnAboutChats(
+  { steps }: Progress,
+  { plan, seen }: Pick<RunRecord, "plan" | "seen">,
+  events: readonly NumberedRunEvent[],
+) {
+  for (const { stepId } of plan.continueChats) {
+    const step = steps.get(stepId);
+    // The last try of the first round. Later rounds go on in the chat that this one had.
+    const start = events
+      .map(({ event }) => event)
+      .findLast(
+        (event) =>
+          event.type === "stepStarting" &&
+          event.stepId === stepId &&
+          !event.again &&
+          event.round === 1,
+      );
+    if (!step || step.reused || start?.type !== "stepStarting") continue;
+    const warning =
+      start.chatId === null
+        ? "The earlier chat is gone, so the agent knows only the results from before."
+        : seen.chatAsText.includes(stepId)
+          ? "The earlier chat could not be copied, so the agent got a text about it."
+          : null;
+    if (warning === null) continue;
+    steps.set(stepId, { ...step, warning: [step.warning, warning].filter(Boolean).join(" ") });
   }
 }
 
@@ -72,14 +113,17 @@ const stateOf = ({ state, pause, requests }: Progress): RunState => {
 };
 
 /** Reads all events of a run in their order. Reading them again gives the same. */
-function progressOf(
-  run: Pick<RunRecord, "plan">,
+export function progressOf(
+  run: Pick<RunRecord, "plan" | "seen">,
   events: readonly NumberedRunEvent[],
 ): { readonly progress: Progress; readonly proof: Proof } {
-  const progress = newProgress(run.plan.workflow, run.plan.reused);
+  const progress = newProgress(run.plan.workflow);
+  takeOver(progress, run.plan);
   for (const event of events) happen(progress, event);
-  const proof = proofOf(run, events, progress.steps.values());
-  finishReviews(progress, events, proof);
+  const proof = proofOf(run, events, [...progress.steps.values()]);
+  finishReviews(progress, withTaken(run, events), proof);
+  finishChecks(progress, proof);
+  warnAboutChats(progress, run, events);
   return { progress, proof };
 }
 

@@ -2,7 +2,7 @@
 import type { Workflow } from "@combraton/drawing";
 import type { NumberedRunEvent, RunEvent, StepEnd } from "@combraton/runner";
 
-import type { RunRecord } from "../src/records.ts";
+import { nothingSeen, type RunRecord } from "../src/records.ts";
 
 /** Codex builds, Claude reviews, the tests prove it, and the person decides. */
 export const workflow: Workflow = {
@@ -75,6 +75,7 @@ export const runRecord = (change: Partial<RunRecord> = {}): RunRecord => ({
   view: null,
   eventsSeen: 0,
   receipt: null,
+  seen: nothingSeen,
   ...change,
 });
 

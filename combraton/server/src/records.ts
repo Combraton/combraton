@@ -9,7 +9,7 @@ import {
   RunView,
   Trouble,
 } from "@combraton/drawing/views";
-import { RunInput } from "@combraton/runner";
+import { FilePoint, NumberedRunEvent, RunInput } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -57,8 +57,19 @@ export const WorkRecord = Schema.Struct({
 );
 export type WorkRecord = typeof WorkRecord.Type;
 
+/** What a second path has from the first one, besides what the runner is told. */
+export const TakenOver = Schema.Struct({
+  /** The files that it starts with. */
+  files: FilePoint,
+  /** How the steps it took over ended there. Their numbers are below 1: before its own events. */
+  events: Schema.Array(NumberedRunEvent),
+});
+export type TakenOver = typeof TakenOver.Type;
+
 /** What a run was started with. Its folder comes later, because making one can take minutes. */
-export const RunPlan = RunInput.mapFields(Struct.omit(["folder"]));
+export const RunPlan = RunInput.mapFields(Struct.omit(["folder"])).mapFields(
+  Struct.assign({ taken: Schema.optionalKey(TakenOver) }),
+);
 export type RunPlan = typeof RunPlan.Type;
 
 /** Why the server itself had to stop a run, because the runner does not have it, or not any more. */
@@ -68,6 +79,24 @@ export const ServerTrouble = Schema.Struct({
   output: textOrNull,
 });
 export type ServerTrouble = typeof ServerTrouble.Type;
+
+/** What the server itself saw of a run. The events of the runner do not tell it. */
+export const Seen = Schema.Struct({
+  /** The name of the files right after each command that passed, by its step. */
+  checked: Schema.Record(Schema.String, Schema.String),
+  /** The name of the files after the run ended, when somebody looked last. */
+  now: textOrNull,
+  /** The steps whose agent got the earlier chat only as a text about it. */
+  chatAsText: Schema.Array(Schema.String),
+  /** What a merge answered, for a second click on it. */
+  merged: Schema.NullOr(
+    Schema.Struct({ files: Schema.Array(Schema.String), kept: Schema.NullOr(Schema.String) }),
+  ),
+});
+export type Seen = typeof Seen.Type;
+
+/** A run at its start. */
+export const nothingSeen: Seen = { checked: {}, now: null, chatAsText: [], merged: null };
 
 /** A run as it is saved. */
 export const RunRecord = Schema.Struct({
@@ -87,6 +116,7 @@ export const RunRecord = Schema.Struct({
   eventsSeen: Schema.Int,
   /** Made when the run ends, because the files in its folder can change afterwards. */
   receipt: canBeMadeAgain(Receipt),
+  seen: json(Seen),
 }).pipe(
   Schema.encodeKeys({
     runId: "run_id",
@@ -100,6 +130,7 @@ export const RunRecord = Schema.Struct({
     view: "view_json",
     eventsSeen: "events_seen",
     receipt: "receipt_json",
+    seen: "seen_json",
   }),
 );
 export type RunRecord = typeof RunRecord.Type;

@@ -42,6 +42,7 @@ import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
 import { makeWsRoute, WS_RPC_SERVER_OPTIONS } from "../ws.ts";
 import { layerFromPath } from "./database.ts";
+import { layerNoAgents } from "./noAgentsTestkit.ts";
 import { layerProjectFolders } from "./projectFolders.ts";
 import { layerCombratonRpc } from "./rpc.ts";
 
@@ -77,6 +78,7 @@ const layerProjects = RuntimeLayer.layerProjectService.pipe(
   Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
 );
 const layerOurs = layerCombratonServer.pipe(
+  Layer.provide(layerNoAgents),
   Layer.provide(layerFakeRunFolders),
   Layer.provideMerge(layerFakeDrawingRuns),
   Layer.provide(layerFromPath(":memory:")),

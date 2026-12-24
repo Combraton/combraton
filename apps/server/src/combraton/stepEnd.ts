@@ -87,22 +87,27 @@ const endOfFailure = Effect.fnUntraced(function* (
   );
 });
 
+const unread = Effect.mapError(cannot("The answer of the agent could not be read."));
+
+/** What the agent said at the end of a turn. */
+export const saidIn = Effect.fn("stepRunner.saidIn")(function* (turn: OrchestrationV2Run) {
+  const records = yield* (yield* ThreadManagement.ThreadManagementService)
+    .getThreadRecords(turn.threadId, ["messages", "turnItems", "providerTurns"], {
+      messageRoles: ["assistant"],
+      messageRunIds: [turn.id],
+      turnItemRunId: turn.id,
+      turnItemTypes: SUBAGENT_RESULT_TURN_ITEM_TYPES,
+      providerTurnAttemptIds: turn.activeAttemptId === null ? [] : [turn.activeAttemptId],
+    })
+    .pipe(unread);
+  return subagentResultForRun(records, turn).text;
+});
+
 /** The end of a step whose last turn is this one. */
 export const endOfTurn = Effect.fn("stepRunner.endOfTurn")(function* (turn: OrchestrationV2Run) {
   const threads = yield* ThreadManagement.ThreadManagementService;
-  const unread = Effect.mapError(cannot("The answer of the agent could not be read."));
   if (turn.status === "completed") {
-    const records = yield* threads
-      .getThreadRecords(turn.threadId, ["messages", "turnItems", "providerTurns"], {
-        messageRoles: ["assistant"],
-        messageRunIds: [turn.id],
-        turnItemRunId: turn.id,
-        turnItemTypes: SUBAGENT_RESULT_TURN_ITEM_TYPES,
-        providerTurnAttemptIds: turn.activeAttemptId === null ? [] : [turn.activeAttemptId],
-      })
-      .pipe(unread);
-    const said = subagentResultForRun(records, turn).text;
-    return endOfAnswer(kindOf(turn), turn.output?.value, said);
+    return endOfAnswer(kindOf(turn), turn.output?.value, yield* saidIn(turn));
   }
   const { turnItems } = yield* threads
     .getThreadRecords(turn.threadId, ["turnItems"], {
