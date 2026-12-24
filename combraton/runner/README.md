@@ -77,8 +77,11 @@ does it and saves new events. So a move that was cut off can be made again.
 - **A command that was at work when the app stopped** starts again by itself at the next start, in the same round, with a
   second `stepStarted`. One that `riskyCommand` calls risky, or that comes right after a question, does not: nobody knows
   how far it came. The run pauses with `restarted`, and only the person starts it once more. The same when a command ended
-  and its end could not be saved. After a hard stop of the app (`kill -9`) the first command can still be at work beside
-  the second. The runner does not look for it, because it did not save which process that was.
+  and its end could not be saved.
+- **A command ends with the app, also when the app is killed** (`kill -9`). A small shell waits beside it, in its process group,
+  at a pipe that only the app holds open. When the pipe closes, it stops the group, and what is left of it a second later for
+  good. So the second start of a command is alone. A program that leaves the group is not reached, as with **Stop**. On
+  Windows nothing waits: there the first command can still be at work beside the second.
 - The end of a check names the files before and after its command, before the next step can start. When nobody can look, the
   names are missing and the run goes on.
 - Words of other agents and output of commands stand between marks in a brief. The marks hold a word that differs
@@ -112,7 +115,7 @@ above, can change at any time: it is read anew with each move.
 
 ## Rules
 
-- It may import only `@combraton/drawing` of our packages.
+- It may import only `@combraton/drawing` of our packages, and `HostProcess` of `@combraton-base/shared`.
 - A step without a result is "failed" with a reason, never "done". A review without a verdict too.
 - A crash of an agent is an end of its step, never an error of the call.
 - A saved event is never changed. A new field is optional, because old runs do not have it.

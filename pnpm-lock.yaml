@@ -1047,6 +1047,9 @@ importers:
 
   combraton/runner:
     dependencies:
+      '@combraton-base/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@combraton/drawing':
         specifier: workspace:*
         version: link:../drawing
