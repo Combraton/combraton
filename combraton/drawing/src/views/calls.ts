@@ -1,0 +1,156 @@
+// Every call between page and server, once. The wire, the server and the page all read this list.
+import * as Schema from "effect/Schema";
+
+import { CheckResult, Problem } from "../check.ts";
+import { AgentId, Template, Workflow } from "../workflow.ts";
+import { Comparison, MergeResult } from "./comparison.ts";
+import { MemoryRow, NoteKind } from "./memory-view.ts";
+import { Change, ProjectSetup, ProjectView } from "./project.ts";
+import { Receipt } from "./receipt.ts";
+import { BranchKind } from "./run-view.ts";
+import { StepDetails } from "./step-details.ts";
+import { TelegramView } from "./telegram-view.ts";
+import { WorkListUpdate, WorkUpdate } from "./work-view.ts";
+
+/** Why a call failed, for code that must tell the cases apart. */
+export const CallProblem = Schema.Literals([
+  "notBuiltYet",
+  "notFound",
+  "notGit",
+  "noCommit",
+  "setupNeeded",
+  "cannotRun",
+  "notNow",
+  "agentFailed",
+  "wrongInput",
+  "failed",
+]);
+export type CallProblem = typeof CallProblem.Type;
+
+/** The one error of every call: a clear sentence, and one thing the person can do next. */
+export class CallError extends Schema.TaggedError<CallError>()("CallError", {
+  reason: CallProblem,
+  message: Schema.String,
+  nextAction: Schema.String,
+}) {}
+
+/** How a new piece of work gets its drawing: an agent draws it, or it is there already. */
+export const StartFrom = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("agent"),
+    agent: AgentId,
+    model: Schema.NullOr(Schema.String),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("template"),
+    templateId: Schema.String,
+    values: Schema.Record(Schema.String, Schema.String),
+  }),
+  Schema.Struct({ kind: Schema.Literal("workflow"), workflow: Workflow }),
+]);
+export type StartFrom = typeof StartFrom.Type;
+
+/** The person's answer to an open request. `index` counts the answers of a question from 0. */
+export const RequestAnswer = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("choose"), index: Schema.Int }),
+  Schema.Struct({ kind: Schema.Literal("sendBack"), note: Schema.String }),
+  Schema.Struct({ kind: Schema.Literal("allow") }),
+  Schema.Struct({ kind: Schema.Literal("refuse") }),
+]);
+export type RequestAnswer = typeof RequestAnswer.Type;
+
+/** What every call in the list looks like. `scope` is the right a client needs to use it. */
+export interface Call {
+  readonly scope: "read" | "operate";
+  /** Whether it goes on answering until the page stops it. */
+  readonly stream: boolean;
+  readonly input: Schema.Struct<Schema.Struct.Fields>;
+  readonly answer: Schema.Codec<unknown, unknown>;
+}
+
+// Many answers, each when something changes.
+const watch = <Fields extends Schema.Struct.Fields, Answer>(fields: Fields, answer: Answer) =>
+  ({ scope: "read", stream: true, input: Schema.Struct(fields), answer }) as const;
+// One answer, and nothing changes.
+const read = <Fields extends Schema.Struct.Fields, Answer>(fields: Fields, answer: Answer) =>
+  ({ scope: "read", stream: false, input: Schema.Struct(fields), answer }) as const;
+// One answer, and something is changed or started.
+const operate = <Fields extends Schema.Struct.Fields, Answer>(fields: Fields, answer: Answer) =>
+  ({ scope: "operate", stream: false, input: Schema.Struct(fields), answer }) as const;
+
+const nothing = Schema.Struct({});
+const text = Schema.String;
+const textOrNull = Schema.NullOr(Schema.String);
+
+/** The list. On the wire, each name has "combraton." in front. */
+export const calls = {
+  watchAllWork: watch({}, WorkListUpdate),
+  watchWork: watch({ workId: text }, WorkUpdate),
+  watchTelegram: watch({}, TelegramView),
+
+  createWork: operate(
+    { projectId: text, goal: text, from: StartFrom, chatId: textOrNull },
+    Schema.Struct({ workId: text }),
+  ),
+  changeWorkflow: operate(
+    { workId: text, workflow: Workflow, values: Schema.Record(text, text) },
+    Schema.Struct({
+      problems: Schema.Array(Problem),
+      canRun: Schema.Boolean,
+      change: Schema.NullOr(Change),
+    }),
+  ),
+  askForChange: operate({ workId: text, words: text }, nothing),
+  archiveWork: operate({ workId: text, archived: Schema.Boolean }, nothing),
+
+  startRun: operate({ workId: text }, Schema.Struct({ runId: text })),
+  answer: operate({ runId: text, requestId: text, answer: RequestAnswer }, nothing),
+  stopStep: operate({ runId: text, stepId: text }, nothing),
+  continueRun: operate({ runId: text, redo: Schema.Boolean, note: text }, nothing),
+  endRun: operate({ runId: text }, nothing),
+  stepDetails: read({ runId: text, stepId: text }, StepDetails),
+
+  branchFrom: operate(
+    { runId: text, stepId: text, kind: BranchKind, note: text },
+    Schema.Struct({ runId: text }),
+  ),
+  compare: read({ workId: text }, Comparison),
+  merge: operate({ runId: text, acceptNotProved: Schema.Boolean }, MergeResult),
+  receipt: read({ runId: text }, Receipt),
+
+  getProject: read({ projectId: text }, ProjectView),
+  saveProjectSetup: operate({ projectId: text, setup: ProjectSetup }, nothing),
+  saveDrawingRules: operate({ projectId: text, text }, nothing),
+
+  listTemplates: read({ projectId: text }, Schema.Struct({ templates: Schema.Array(Template) })),
+  saveTemplate: operate(
+    { projectId: text, workflow: Workflow, share: Schema.Boolean, replaces: textOrNull },
+    Schema.Struct({ template: Schema.NullOr(Template), problems: Schema.Array(Problem) }),
+  ),
+  removeTemplate: operate({ projectId: text, templateId: text }, nothing),
+  describeTemplate: operate({ projectId: text, words: text, agent: AgentId }, CheckResult),
+
+  listMemory: read({ projectId: text }, Schema.Struct({ memories: Schema.Array(MemoryRow) })),
+  saveMemory: operate(
+    {
+      projectId: text,
+      kind: NoteKind,
+      text,
+      files: Schema.Array(text),
+      chatId: textOrNull,
+    },
+    Schema.Struct({ memoryId: text }),
+  ),
+  decideMemory: operate({ memoryIds: Schema.Array(text), keep: Schema.Boolean }, nothing),
+
+  connectTelegram: operate({ botKey: text }, nothing),
+  allowTelegramAccount: operate({ accountId: text, allowed: Schema.Boolean }, nothing),
+  disconnectTelegram: operate({}, nothing),
+} satisfies Record<string, Call>;
+
+/** The name of a call, without "combraton." in front. */
+export type CallName = keyof typeof calls;
+/** What the page sends with a call. */
+export type CallInput<Name extends CallName> = (typeof calls)[Name]["input"]["Type"];
+/** What the server answers. A watching call answers with many of them. */
+export type CallAnswer<Name extends CallName> = (typeof calls)[Name]["answer"]["Type"];

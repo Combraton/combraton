@@ -1,0 +1,53 @@
+import * as Schema from "effect/Schema";
+
+import { AgentId } from "../workflow.ts";
+
+/** What a note in memory is: a decision, something found out, or an idea that was turned down. */
+export const NoteKind = Schema.Literals(["decision", "finding", "rejected"]);
+export type NoteKind = typeof NoteKind.Type;
+
+/** Who wrote a note: the person using the app, or one of the agents. */
+export const NoteAuthor = Schema.Literals(["person", ...AgentId.literals]);
+export type NoteAuthor = typeof NoteAuthor.Type;
+
+/** One time a memory was used: put into a brief, looked up by an agent, or acted on. */
+export const MemoryUse = Schema.Struct({
+  how: Schema.Literals(["given", "lookedUp", "actedOn"]),
+  by: AgentId,
+  workId: Schema.NullOr(Schema.String),
+  stepId: Schema.NullOr(Schema.String),
+  chatId: Schema.NullOr(Schema.String),
+  at: Schema.String,
+});
+export type MemoryUse = typeof MemoryUse.Type;
+
+/** One memory on the memory page. In `source`, `null` means that we do not know. */
+export const MemoryRow = Schema.Struct({
+  memoryId: Schema.String,
+  kind: NoteKind,
+  text: Schema.String,
+  by: NoteAuthor,
+  confirmed: Schema.Boolean,
+  /** A file it names changed since it was saved. `changedFiles` says which. */
+  maybeOutdated: Schema.Boolean,
+  changedFiles: Schema.Array(Schema.String),
+  files: Schema.Array(Schema.String),
+  savedAt: Schema.String,
+  source: Schema.Struct({
+    workId: Schema.NullOr(Schema.String),
+    runId: Schema.NullOr(Schema.String),
+    stepId: Schema.NullOr(Schema.String),
+    chatId: Schema.NullOr(Schema.String),
+  }),
+  uses: Schema.Array(MemoryUse),
+});
+export type MemoryRow = typeof MemoryRow.Type;
+
+/** A memory as one step was given it. */
+export const GivenMemory = Schema.Struct({
+  memoryId: Schema.String,
+  text: Schema.String,
+  confirmed: Schema.Boolean,
+  maybeOutdated: Schema.Boolean,
+});
+export type GivenMemory = typeof GivenMemory.Type;

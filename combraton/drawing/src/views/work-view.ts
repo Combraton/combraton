@@ -1,0 +1,132 @@
+// One piece of work: a goal, its drawing, and one or two runs of it.
+import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
+
+import { Problem } from "../check.ts";
+import { AgentId, Workflow } from "../workflow.ts";
+import { RunState, RunView, StepView } from "./run-view.ts";
+
+/** Where a piece of work is. "drawing" means that an agent is drawing it right now. */
+export const WorkState = Schema.Literals([
+  "drawing",
+  "couldNotDraw",
+  "draft",
+  ...RunState.literals,
+]);
+export type WorkState = typeof WorkState.Type;
+
+/** Who or what made the drawing. */
+export const Origin = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("agent"), agent: AgentId }),
+  Schema.Struct({
+    kind: Schema.Literal("template"),
+    templateId: Schema.String,
+    name: Schema.String,
+  }),
+  Schema.Struct({ kind: Schema.Literal("chat"), chatId: Schema.String }),
+  Schema.Struct({ kind: Schema.Literal("person") }),
+]);
+export type Origin = typeof Origin.Type;
+
+/** A piece of work in the sidebar, with its agents' chats folded under it. */
+export const WorkRow = Schema.Struct({
+  workId: Schema.String,
+  projectId: Schema.String,
+  title: Schema.String,
+  state: WorkState,
+  stepsDone: Schema.Int,
+  steps: Schema.Int,
+  /** How many questions and permissions wait for the person. */
+  requests: Schema.Int,
+  now: Schema.String,
+  updatedAt: Schema.String,
+  archived: Schema.Boolean,
+  chats: Schema.Array(
+    Schema.Struct({ stepId: Schema.String, name: Schema.String, chatId: Schema.String }),
+  ),
+});
+export type WorkRow = typeof WorkRow.Type;
+
+/** Everything the drawing screen needs about one piece of work. */
+export const WorkView = Schema.Struct({
+  workId: Schema.String,
+  projectId: Schema.String,
+  goal: Schema.String,
+  title: Schema.String,
+  origin: Origin,
+  state: WorkState,
+  startedFromChat: Schema.NullOr(Schema.String),
+  /** The drawing as it is now, with its blanks not filled. `null` while there is none. */
+  workflow: Schema.NullOr(Workflow),
+  /** What the person filled into the blanks, by the id of the blank. */
+  values: Schema.Record(Schema.String, Schema.String),
+  problems: Schema.Array(Problem),
+  canRun: Schema.Boolean,
+  /** How often the checker sent the drawing back to the agent. */
+  sentBack: Schema.Int,
+  lastChange: Schema.NullOr(Schema.String),
+  runs: Schema.Array(RunView),
+});
+export type WorkView = typeof WorkView.Type;
+
+/**
+ * What the server sends about one piece of work: first the whole, then only what changed. A new
+ * run comes as a new "whole", because the other updates cannot carry its drawing.
+ */
+export const WorkUpdate = Schema.Union([
+  Schema.Struct({ type: Schema.Literal("whole"), work: WorkView }),
+  Schema.Struct({ type: Schema.Literal("step"), runId: Schema.String, step: StepView }),
+  Schema.Struct({
+    type: Schema.Literal("run"),
+    run: RunView.mapFields(Struct.omit(["workflow", "steps"])),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("draft"),
+    work: WorkView.mapFields(Struct.omit(["runs"])),
+  }),
+]);
+export type WorkUpdate = typeof WorkUpdate.Type;
+
+/** What the server sends about the sidebar's list: first all rows, then each row that changed. */
+export const WorkListUpdate = Schema.Union([
+  Schema.Struct({ type: Schema.Literal("whole"), rows: Schema.Array(WorkRow) }),
+  Schema.Struct({ type: Schema.Literal("row"), row: WorkRow }),
+]);
+export type WorkListUpdate = typeof WorkListUpdate.Type;
+
+const changeRun = (work: WorkView, runId: string, change: (run: RunView) => RunView): WorkView => ({
+  ...work,
+  runs: work.runs.map((run) => (run.runId === runId ? change(run) : run)),
+});
+
+/**
+ * The view after an update. Everything that did not change stays the same object, so the screen
+ * draws only what did. Updates that come before the first "whole", or name an unknown run or step,
+ * change nothing.
+ */
+export function applyWorkUpdate(work: WorkView | null, update: WorkUpdate): WorkView | null {
+  if (update.type === "whole") return update.work;
+  if (work === null) return null;
+  switch (update.type) {
+    case "draft":
+      return { ...update.work, runs: work.runs };
+    case "run":
+      return changeRun(work, update.run.runId, (run) => ({ ...run, ...update.run }));
+    case "step":
+      return changeRun(work, update.runId, (run) => ({
+        ...run,
+        steps: run.steps.map((step) => (step.stepId === update.step.stepId ? update.step : step)),
+      }));
+  }
+}
+
+/** The rows after an update. A changed row keeps its place, and a new one comes first. */
+export function applyWorkListUpdate(
+  rows: readonly WorkRow[],
+  update: WorkListUpdate,
+): readonly WorkRow[] {
+  if (update.type === "whole") return update.rows;
+  const known = rows.some((row) => row.workId === update.row.workId);
+  if (!known) return [update.row, ...rows];
+  return rows.map((row) => (row.workId === update.row.workId ? update.row : row));
+}
