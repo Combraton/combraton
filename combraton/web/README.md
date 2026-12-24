@@ -2,7 +2,7 @@
 
 ## What it is
 
-Our screens: the page of a piece of work, the pages of a project, the rows in the sidebar and the panel above the message box. Most places are still empty and say what comes there.
+Our screens: the page of a piece of work, the pages of a project, the rows in the sidebar and the panel above the message box. Changing a drawing, templates, memory and the comparison of two paths are still empty and say what comes there.
 
 ## How to use it
 
@@ -23,7 +23,8 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 ## Where things are
 
 - `src/work/`: the page of a piece of work. `work-screen.tsx` puts the places together, `side-panel.tsx` is the panel on the right.
-- `src/drawing/`, `src/step/`, `src/needs-you/`, `src/errors/`, `src/setup/`: the places on the drawing.
+- `src/drawing/`: the drawing. `cards.ts` decides what a card says and which one stands out, `words.ts` makes the sentences, `canvas.tsx` sets the cards in the rows of `rowsOf` and `arrows.tsx` draws over the measured cards. No canvas library.
+- `src/step/`, `src/needs-you/`, `src/errors/`, `src/setup/`: what a click on a card opens, what waits for the person, why a run is paused and the question before the first run.
 - `src/edit/`: changing a drawing before its first run. A click on a card then opens `step-editor.tsx` instead of `src/step/`.
 - `src/compare/`, `src/receipt/`: the other two pages of a piece of work.
 - `src/project/`: the frame of `src/memory/` and `src/templates/`.
@@ -37,6 +38,8 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 ```sh
 pnpm exec vp test run combraton/web
 ```
+
+What needs a real browser (the keyboard, focus and what fits on a screen) is tested on the same examples in `apps/web/src/combraton/drawing.browser.test.tsx`.
 
 Look at the screens without a server. The page prints its address, and `&dark` in the address makes it dark:
 

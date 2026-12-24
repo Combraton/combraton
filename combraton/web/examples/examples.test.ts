@@ -18,9 +18,14 @@ describe("the examples", () => {
   });
 
   it("have drawings that can run", () => {
-    const drawings = [pickupWorkflow, twelveSteps, ...Object.values(agentDrawings)];
+    const drawings = [
+      pickupWorkflow,
+      twelveSteps,
+      ...Object.values(agentDrawings),
+      ...templates.map(({ workflow }) => workflow),
+    ];
     expect(drawings.filter((drawing) => !checkWorkflow(drawing, "person").canRun)).toEqual([]);
-    expect(templates).toHaveLength(6);
+    expect(templates).toHaveLength(7);
   });
 
   it("have names of their own, in all lanes together", () => {
