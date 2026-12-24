@@ -55,8 +55,8 @@ What an agent is given:
 
 - Decisions come first, then rejected ideas, then findings. In each, confirmed ones come first, then those that name
   a file of the question or of the goal, then those that fit the words best. At most 15 of each kind are taken.
-- After the decisions that fit, up to 10 of the newest confirmed ones that do not fit come along: a rule like "round
-  down" matters although the goal does not name it.
+- Up to 10 decisions and rejected ideas that do not fit come along, confirmed ones first and then the newest: a rule like
+  "round down" matters although the goal does not name it, and before the person has confirmed it.
 - What the person confirmed stands in a part of its own, because an agent has to keep to it. The rest is information.
 - The text has at most 6,000 bytes, about 1,500 tokens. The first note of each kind always fits, and rejected ideas and
   findings have 900 bytes each before decisions take the rest. One note shows at most 600 letters or 1,000 bytes. What

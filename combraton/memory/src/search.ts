@@ -6,8 +6,8 @@ import { mostWords, searchQuery, searchWords } from "./words.ts";
 
 // So many of each kind that fit the goal.
 const mostOfAKind = 15;
-// So many confirmed decisions come along that do not fit it.
-const mostOtherDecisions = 10;
+// So many decisions and rejected ideas come along that do not fit it.
+const mostOtherRules = 10;
 
 /** Pieces of a goal that could be paths, such as `src/login.ts` in "Mend src/login.ts." */
 export const possiblePaths = (goal: string): string[] =>
@@ -23,7 +23,7 @@ const makeFinding = (sql: Store["sql"]) => {
     ORDER BY confirmed DESC, by_file DESC, score, saved_at DESC, line DESC LIMIT ${mostOfAKind}`;
   const newestOthers = sql`
     SELECT memory_id FROM found WHERE NOT fits
-    ORDER BY saved_at DESC, line DESC LIMIT ${mostOtherDecisions}`;
+    ORDER BY confirmed DESC, saved_at DESC, line DESC LIMIT ${mostOtherRules}`;
 
   // Decisions come first, then rejected ideas, then findings. Picking the best of each kind before
   // reading whole lines keeps this fast when thousands of memories fit.
@@ -37,7 +37,7 @@ const makeFinding = (sql: Store["sql"]) => {
         WHERE path IN (SELECT value FROM json_each(${asList(files)}))
         UNION ALL
         SELECT memory_id, 0, 0, 0 FROM memories
-        WHERE project_id = ${projectId} AND kind = 'decision' AND confirmed = 1
+        WHERE project_id = ${projectId} AND kind IN ('decision', 'rejected')
       ), found AS MATERIALIZED (
         SELECT memory_id, kind, confirmed, saved_at, memories.rowid AS line, min(score) AS score,
           max(by_file) AS by_file, max(fits) AS fits
@@ -57,8 +57,8 @@ const makeFinding = (sql: Store["sql"]) => {
 export const makeSearch = ({ sql, withFiles }: Pick<Store, "sql" | "withFiles">) => {
   const find = makeFinding(sql);
   /**
-   * What matters for a goal. A rule of the person matters also when the goal does not name it. So the
-   * newest confirmed decisions always come along, after those that fit.
+   * What matters for a goal. A decision or a rejected idea matters also when the goal does not name
+   * it, and before the person has confirmed it. So the newest always come along, after those that fit.
    */
   return Effect.fn("combraton.memory.search")(function* (
     projectId: string,
