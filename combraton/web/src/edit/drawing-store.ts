@@ -1,6 +1,4 @@
 // Keeps the edits of one drawing: each is saved at once, can be undone, and never undoes another's.
-import { describeChange } from "@combraton/drawing";
-import type { CallError } from "@combraton/drawing/views";
 import * as Equal from "effect/Equal";
 
 import { warnBeforeClose } from "../parts/warn-before-close.ts";
@@ -8,81 +6,18 @@ import { asCallError } from "../problems.ts";
 import { bringTogether, type Drawing } from "./bring-together.ts";
 import { agreedOn, type Clash, copyPart } from "./clash.ts";
 import { isUnsaved } from "./saving-words.ts";
+import {
+  type Asked,
+  type ChangeOptions,
+  type Edit,
+  type Edits,
+  nothing,
+  type Save,
+  sentenceOf,
+} from "./store-state.ts";
 
 export type { Drawing } from "./bring-together.ts";
-
-/** One change of a drawing. */
-export type Edit = (drawing: Drawing) => Drawing;
-
-/** A change of the person's own, as Undo keeps it. */
-interface Done {
-  readonly before: Drawing;
-  readonly after: Drawing;
-}
-
-/** What a screen shows of the edits. */
-export interface Edits {
-  /** What the person sees and types into, or `null` before the drawing is here. */
-  readonly mine: Drawing | null;
-  /** What the server has. */
-  readonly theirs: Drawing | null;
-  readonly past: readonly Done[];
-  readonly future: readonly Done[];
-  /** What is different since the last change, in one sentence. */
-  readonly said: string | null;
-  /** The last change was typing, so what is said about it need not be read out. */
-  readonly typing: boolean;
-  /** Somebody else changed the drawing, and nothing is left to decide. */
-  readonly news: "elsewhere" | "together" | null;
-  /** What both changed differently. While there is one, nothing is sent. */
-  readonly both: readonly Clash[];
-  /** Why the last call did not save. */
-  readonly failed: CallError | null;
-  readonly saving: boolean;
-  /** The server has said at least once that it saved. */
-  readonly saved: boolean;
-}
-
-/** The drawing as it was before a change was asked for in words, to go back to. */
-export interface Asked {
-  readonly before: Drawing;
-  /** The drawing as the server showed it then, so that a new one is known as the answer. */
-  readonly shown: Drawing["workflow"];
-  /** The sentence about the last change then. */
-  readonly lastChange: string | null;
-  /** When an agent last started on it then, so that a second failure with the same words counts. */
-  readonly drawnAt: string | null;
-}
-
-/** Saves a drawing. `basedOn` is what the server had. */
-export type Save = (basedOn: Drawing, next: Drawing) => Promise<unknown>;
-
-const nothing: Edits = {
-  mine: null,
-  theirs: null,
-  past: [],
-  future: [],
-  said: null,
-  typing: false,
-  news: null,
-  both: [],
-  failed: null,
-  saving: false,
-  saved: false,
-};
-
-/** One sentence about the step from one drawing to the next. */
-function sentenceOf(before: Drawing, after: Drawing): string {
-  const said = describeChange(before.workflow, after.workflow);
-  if (said !== null) return said;
-  return Equal.equals(before, after) ? "It is as it was." : "The same will happen as before.";
-}
-
-/** How one change is kept. */
-export interface ChangeOptions {
-  /** Changes with the same key in a row are undone together, such as the letters of one field. */
-  readonly key?: string;
-}
+export type { Asked, Edit, Edits } from "./store-state.ts";
 
 /** The edits of one drawing. `see` gives it each drawing that the server sends. */
 export class DrawingStore {
@@ -95,7 +30,9 @@ export class DrawingStore {
   #sent: Drawing | null = null;
   #older: Drawing[] = [];
   #refused: Drawing | null = null;
+  // The field the person is typing in, and whether the next letter belongs to the last undo step.
   #key: string | null = null;
+  #joins = true;
   #release: (() => void) | null = null;
   #asked: Asked | null = null;
   #expectsAnother = false;
@@ -149,7 +86,8 @@ export class DrawingStore {
     } else {
       const expected = this.#expectsAnother;
       this.#expectsAnother = false;
-      this.#key = null;
+      this.#guardField();
+      this.#joins = false;
       this.#set({ theirs: view });
       this.#bring();
       const { mine, both } = this.#now;
@@ -159,6 +97,20 @@ export class DrawingStore {
     }
     void this.#flush();
   }
+
+  // While the person types in a field, their text counts as not agreed on yet, also when it is
+  // saved: a change from elsewhere is then a clash, and never lands under their next letter.
+  #guardField() {
+    const typed = this.#key === null ? undefined : this.#now.past.at(-1);
+    if (typed && this.#base) {
+      this.#base = bringTogether(typed.after, this.#base, typed.before).drawing;
+    }
+  }
+
+  /** The person has left the field they typed in. */
+  leaveField = () => {
+    this.#key = null;
+  };
 
   // Brings what the server has into what the person sees.
   #bring() {
@@ -175,9 +127,11 @@ export class DrawingStore {
     if (!mine) return;
     const next = edit(mine);
     if (Equal.equals(next, mine)) return;
-    const last = key !== undefined && key === this.#key ? past.at(-1) : undefined;
+    const same = this.#joins && key !== undefined && key === this.#key;
+    const last = same ? past.at(-1) : undefined;
     const before = last?.before ?? mine;
     this.#key = key ?? null;
+    this.#joins = true;
     this.#set({
       mine: next,
       past: [...(last ? past.slice(0, -1) : past), { before, after: next }],

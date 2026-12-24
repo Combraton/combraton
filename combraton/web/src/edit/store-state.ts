@@ -1,0 +1,81 @@
+// What the drawing store keeps and what a screen reads of it.
+import { describeChange } from "@combraton/drawing";
+import type { CallError } from "@combraton/drawing/views";
+import * as Equal from "effect/Equal";
+
+import type { Drawing } from "./bring-together.ts";
+import type { Clash } from "./clash.ts";
+
+/** One change of a drawing. */
+export type Edit = (drawing: Drawing) => Drawing;
+
+/** A change of the person's own, as Undo keeps it. */
+interface Done {
+  readonly before: Drawing;
+  readonly after: Drawing;
+}
+
+/** What a screen shows of the edits. */
+export interface Edits {
+  /** What the person sees and types into, or `null` before the drawing is here. */
+  readonly mine: Drawing | null;
+  /** What the server has. */
+  readonly theirs: Drawing | null;
+  readonly past: readonly Done[];
+  readonly future: readonly Done[];
+  /** What is different since the last change, in one sentence. */
+  readonly said: string | null;
+  /** The last change was typing, so what is said about it need not be read out. */
+  readonly typing: boolean;
+  /** Somebody else changed the drawing, and nothing is left to decide. */
+  readonly news: "elsewhere" | "together" | null;
+  /** What both changed differently. While there is one, nothing is sent. */
+  readonly both: readonly Clash[];
+  /** Why the last call did not save. */
+  readonly failed: CallError | null;
+  readonly saving: boolean;
+  /** The server has said at least once that it saved. */
+  readonly saved: boolean;
+}
+
+/** The drawing as it was before a change was asked for in words, to go back to. */
+export interface Asked {
+  readonly before: Drawing;
+  /** The drawing as the server showed it then, so that a new one is known as the answer. */
+  readonly shown: Drawing["workflow"];
+  /** The sentence about the last change then. */
+  readonly lastChange: string | null;
+  /** When an agent last started on it then, so that a second failure with the same words counts. */
+  readonly drawnAt: string | null;
+}
+
+/** Saves a drawing. `basedOn` is what the server had. */
+export type Save = (basedOn: Drawing, next: Drawing) => Promise<unknown>;
+
+/** A store before it has seen a drawing. */
+export const nothing: Edits = {
+  mine: null,
+  theirs: null,
+  past: [],
+  future: [],
+  said: null,
+  typing: false,
+  news: null,
+  both: [],
+  failed: null,
+  saving: false,
+  saved: false,
+};
+
+/** One sentence about the step from one drawing to the next. */
+export function sentenceOf(before: Drawing, after: Drawing): string {
+  const said = describeChange(before.workflow, after.workflow);
+  if (said !== null) return said;
+  return Equal.equals(before, after) ? "It is as it was." : "The same will happen as before.";
+}
+
+/** How one change is kept. */
+export interface ChangeOptions {
+  /** Changes with the same key in a row are undone together, such as the letters of one field. */
+  readonly key?: string;
+}

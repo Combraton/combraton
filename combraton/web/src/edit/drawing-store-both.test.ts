@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { type DrawingStore } from "./drawing-store.ts";
+import type { DrawingStore } from "./drawing-store.ts";
 import {
   answered,
   briefed,
@@ -11,6 +11,7 @@ import {
   state,
   summed,
   tick,
+  first,
 } from "./drawing-store-testkit.ts";
 
 // Types into a field as a person does: each letter goes after what the field shows.
@@ -41,6 +42,47 @@ describe("somebody else changes the drawing while a person types", () => {
     expect(there.now().workflow.name).toBe("Theirs");
     expect(store.read().both).toEqual([{ of: "drawing", field: "name" }]);
     expect(state(store)).toBe("Not saved yet.");
+  });
+
+  it("keeps them apart also when every letter was saved before theirs arrived", async () => {
+    const there = server();
+    there.quietly(named(""));
+    const store = there.open();
+    const type = typist(store);
+    await type("Hello ");
+    there.other(named("Theirs"));
+    await type("world");
+    expect(store.read().mine?.workflow.name).toBe("Hello world");
+    expect(there.now().workflow.name).toBe("Theirs");
+    expect(store.read().both).toEqual([{ of: "drawing", field: "name" }]);
+  });
+
+  it("shows their text in a field that the person has left", async () => {
+    const there = server();
+    const store = there.open();
+    store.change(named("Mine"), { key: "name" });
+    await tick();
+    store.leaveField();
+    there.other(named("Theirs"));
+    expect(store.read().mine?.workflow.name).toBe("Theirs");
+    expect(store.read().both).toEqual([]);
+  });
+
+  it("does not undo their change with the letters typed before it", async () => {
+    const there = server();
+    const store = there.open();
+    const type = typist(store);
+    await type("Mi");
+    there.other(summed("Their summary"));
+    await type("ne");
+    store.undo();
+    await tick();
+    store.undo();
+    await tick();
+    expect(there.now().workflow).toMatchObject({
+      name: first.workflow.name,
+      summary: "Their summary",
+    });
   });
 
   it("keeps both when they changed another field, and says one line", async () => {
