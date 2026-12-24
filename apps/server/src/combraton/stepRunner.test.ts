@@ -4,6 +4,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
+import * as Stream from "effect/Stream";
 
 import { describeSlot, slotBriefs } from "../../../../combraton/runner/test/slot-suite.ts";
 import type { MadeUpAgent, MadeUpEnd } from "./agentTestkit.ts";
@@ -160,6 +161,21 @@ describe("the changed files", () => {
         const second = yield* doStep(again);
         expect(second.handle.chatId).toBe(first.handle.chatId);
         expect(second.end.changedFiles).toEqual([]);
+      }),
+    ),
+  );
+});
+
+describe("a permission", () => {
+  it.live("is shown with what the agent wants to do, also when the words come later", () =>
+    withTurns(
+      () => [({ mayI }) => Effect.as(mayI("rm old é.txt"), said)],
+      Effect.fnUntraced(function* (folder) {
+        const runner = yield* StepRunner;
+        const handle = yield* runner.startStep(step(folder));
+        const [request] = yield* runner.requests(handle).pipe(Stream.take(1), Stream.runCollect);
+        expect(request).toMatchObject({ kind: "permission", detail: "rm old é.txt" });
+        yield* runner.stopStep(handle);
       }),
     ),
   );

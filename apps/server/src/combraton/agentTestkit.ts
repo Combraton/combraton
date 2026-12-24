@@ -66,10 +66,10 @@ const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, 
       const now = yield* DateTime.now;
       const answer = Deferred.makeUnsafe<boolean>();
       waiting.set(requestId, answer);
-      yield* send(
-        requestCard(input, requestId, what, now),
-        ...requestEvents(input, session, requestId, now),
-      );
+      // In the order of Claude: the words come a moment after the request.
+      yield* send(...requestEvents(input, session, requestId, now));
+      yield* Effect.sleep("300 millis");
+      yield* send(requestCard(input, requestId, what, now));
       return yield* Deferred.await(answer);
     });
   const work = Effect.fnUntraced(function* (input: Input) {

@@ -7,6 +7,7 @@ import {
   ThreadId,
 } from "@combraton-base/contracts";
 import * as Effect from "effect/Effect";
+import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
@@ -38,18 +39,37 @@ const requestOf = (
   return { kind: "permission", requestId: id, title, detail: detail ?? "" };
 };
 
+const isAbout = (item: OrchestrationV2TurnItem, requestId: string) =>
+  (item.type === "approval_request" || item.type === "user_input_request") &&
+  item.requestId === requestId;
+
+// Claude sends the words of a request a moment after the request itself. Together 2 seconds.
+const WORDS = Schedule.max([Schedule.spaced("100 millis"), Schedule.recurs(20)]);
+
 const openRequests = Effect.fnUntraced(function* (chatId: string) {
   const threads = yield* ThreadManagement.ThreadManagementService;
-  const { runtimeRequests, turnItems } = yield* threads
+  const look = threads
     .getThreadRecords(ThreadId.make(chatId), ["runtimeRequests", "turnItems"], {
       runtimeRequestStatuses: ["pending"],
       turnItemTypes: ["approval_request", "user_input_request"],
     })
-    .pipe(unread);
-  return runtimeRequests
-    .filter(({ status }) => status === "pending")
-    .map((request) => requestOf(request, turnItems))
-    .filter((request) => request !== null);
+    .pipe(
+      Effect.map(({ runtimeRequests, turnItems }) => ({
+        open: runtimeRequests.filter(({ status }) => status === "pending"),
+        turnItems,
+      })),
+      unread,
+    );
+  const { open, turnItems } = yield* look.pipe(
+    Effect.repeat({
+      until: ({ open, turnItems }) =>
+        open.every(({ id }) => turnItems.some((item) => isAbout(item, id))),
+      schedule: WORDS,
+    }),
+    // The schedule gives its own count when the words never came, so look once more.
+    Effect.andThen(look),
+  );
+  return open.map((request) => requestOf(request, turnItems)).filter((request) => request !== null);
 });
 
 /**
