@@ -41,8 +41,8 @@ export interface MadeUpTurn {
   readonly folder: string;
   /** Everything it was told in this turn. */
   readonly text: string;
-  /** Asks for a permission and waits for the answer. */
-  readonly mayI: (what: string) => Effect.Effect<boolean>;
+  /** Asks for a permission and waits for the answer. Without `what`, the agent names no command. */
+  readonly mayI: (what: string, why?: string) => Effect.Effect<boolean>;
 }
 
 /** What the made up agent does in each turn. */
@@ -61,7 +61,7 @@ const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, 
   >();
   const waiting = new Map<RuntimeRequestId, Deferred.Deferred<boolean>>();
   const mayI = (input: Input) =>
-    Effect.fnUntraced(function* (what: string) {
+    Effect.fnUntraced(function* (what: string, why?: string) {
       const requestId = RuntimeRequestId.make(`request:${input.attemptId}:${what}`);
       const now = yield* DateTime.now;
       const answer = Deferred.makeUnsafe<boolean>();
@@ -69,7 +69,7 @@ const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, 
       // In the order of Claude: the words come a moment after the request.
       yield* send(...requestEvents(input, session, requestId, now));
       yield* Effect.sleep("300 millis");
-      yield* send(requestCard(input, requestId, what, now));
+      yield* send(requestCard(input, requestId, { what, why }, now));
       return yield* Deferred.await(answer);
     });
   const work = Effect.fnUntraced(function* (input: Input) {

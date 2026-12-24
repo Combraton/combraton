@@ -35,8 +35,15 @@ const requestOf = (
   const title = titles[kind];
   if (title === undefined) return null;
   const item = items.find((item) => item.type === "approval_request" && item.requestId === id);
-  const detail = item?.type === "approval_request" ? (item.prompt ?? item.reason) : undefined;
-  return { kind: "permission", requestId: id, title, detail: detail ?? "" };
+  const { prompt = "", reason = "" } = item?.type === "approval_request" ? item : {};
+  // The reason is only what the agent says. It must never stand where the command stands.
+  const why = reason.replaceAll(/\s+/g, " ").trim();
+  return {
+    kind: "permission",
+    requestId: id,
+    title: why === "" ? title : `${title} It says why: "${why}"`,
+    detail: prompt,
+  };
 };
 
 const isAbout = (item: OrchestrationV2TurnItem, requestId: string) =>

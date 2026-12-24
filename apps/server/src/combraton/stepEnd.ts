@@ -1,6 +1,13 @@
 // How the end of a chat's turn becomes the end of a step.
-import { emptyEnd, endOfAnswer, ReviewAnswer, StepAnswer, type StartStep } from "@combraton/runner";
-import type { StepEnd } from "@combraton/runner";
+import {
+  emptyEnd,
+  endOfAnswer,
+  ReviewAnswer,
+  type StartStep,
+  StepAnswer,
+  type StepEnd,
+  stoppedEnd,
+} from "@combraton/runner";
 import type { OrchestrationV2ProviderFailure, OrchestrationV2Run } from "@combraton-base/contracts";
 import {
   SUBAGENT_RESULT_TURN_ITEM_TYPES,
@@ -28,20 +35,18 @@ const failed = (why: StepEnd["why"], reason: string): StepEnd => ({
   reason,
 });
 
-/** The end of a step that somebody stopped. */
-export const stoppedEnd: StepEnd = {
-  ...emptyEnd,
-  outcome: "stopped",
-  why: "youStopped",
-  reason: "You stopped this step.",
-};
+// What an agent says only in words when the login is gone in the middle of the work, and the app's
+// own sentence for it.
+const saysSignedOut =
+  /could not authenticate|not signed in|not logged in|please run \/login|sign in again|needs you to sign in/i;
+// The app's own sentences when the program of an agent ended by itself.
+const saysBrokeOff = /provider event stream closed unexpectedly|provider process exited/i;
+const saysNoAccess = /provider process exited[\s\S]*\(EPERM\)/i;
+const saysTooLong = /request is too large for the provider/i;
+// The app's own words, which mean nothing to the person.
+const saysOtherwise = /\b(provider|turn|server logs|thread)\b/i;
 
-// Both agents say it only in words when the login is gone in the middle of the work.
-const saysSignedOut = (message: string) =>
-  /could not authenticate|not signed in|not logged in|please run \/login|sign in again/i.test(
-    message,
-  );
-
+/** What a failure means for the step, in our words: who, what happened and what to do. */
 const endOfFailure = Effect.fnUntraced(function* (
   { providerInstanceId }: OrchestrationV2Run,
   failure: OrchestrationV2ProviderFailure | undefined,
@@ -51,13 +56,35 @@ const endOfFailure = Effect.fnUntraced(function* (
   if (failure?.class === "usage_limit") {
     return failed("limitReached", `${name} has reached its limit. Continue when it is reset.`);
   }
-  if (saysSignedOut(message) || (yield* signedOut(providerInstanceId))) {
+  if (saysSignedOut.test(message) || (yield* signedOut(providerInstanceId))) {
     return failed("signedOut", signInFirst(name));
   }
-  if (failure?.class === "transport_error") {
-    return failed("crashed", `${name} broke off in the middle of the work.`);
+  // A second agent would be refused too, so this is no crash.
+  if (saysNoAccess.test(message)) {
+    return failed(
+      "agentFailed",
+      `${name} may not open the files of this project. Allow it for Combraton in the system settings, under "Files and Folders", then continue.`,
+    );
   }
-  return failed("agentFailed", message === "" ? `${name} ended with an error.` : message);
+  if (failure?.class === "transport_error" || saysBrokeOff.test(message)) {
+    return failed(
+      "crashed",
+      `${name} broke off in the middle of the work. Continue to let it try again.`,
+    );
+  }
+  if (saysTooLong.test(message)) {
+    return failed(
+      "agentFailed",
+      `The chat with ${name} has become too long. Redo the step to start a new one.`,
+    );
+  }
+  yield* Effect.logWarning("An agent ended with an error", { providerInstanceId, failure });
+  return failed(
+    "agentFailed",
+    message === "" || saysOtherwise.test(message)
+      ? `${name} ended with an error. Continue to let it try again.`
+      : message,
+  );
 });
 
 /** The end of a step whose last turn is this one. */

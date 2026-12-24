@@ -38,6 +38,14 @@ export const emptyEnd: StepEnd = {
   cost: null,
 };
 
+/** The end of a step that the person stopped. */
+export const stoppedEnd: StepEnd = {
+  ...emptyEnd,
+  outcome: "stopped",
+  why: "youStopped",
+  reason: "You stopped this step.",
+};
+
 const readStepAnswer = Schema.decodeUnknownOption(StepAnswer);
 const readReviewAnswer = Schema.decodeUnknownOption(ReviewAnswer);
 

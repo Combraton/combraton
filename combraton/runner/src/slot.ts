@@ -12,6 +12,8 @@ import { FilePoint } from "./folders.ts";
 /** What an agent gets to do one step. `key` is `run/step/round` and names this work for good. */
 export interface StartStep {
   readonly key: string;
+  /** Every chat belongs to a project of the app. */
+  readonly projectId: string;
   /** A "review" must end with a verdict, so the runner asks the agent for one. */
   readonly kind: "agent" | "review";
   readonly folder: string;
@@ -20,7 +22,10 @@ export interface StartStep {
   readonly model?: string;
   readonly brief: string;
   readonly files: "reads" | "changes";
-  /** The chat to go on in, from an earlier round or `branchFrom`. Without it, a new one starts. */
+  /**
+   * The chat to go on in, from an earlier round or `branchFrom`. Without it, a new one starts. When
+   * it was deleted, the step does not start: "notFound".
+   */
   readonly chatId?: string;
 }
 
@@ -72,6 +77,7 @@ export type AgentRequest =
       readonly kind: "permission";
       readonly requestId: string;
       readonly title: string;
+      /** The command, file or tool itself, and never the agent's own reason. May be empty. */
       readonly detail: string;
     }
   /** A question in words. The person answers it in the agent's chat, not through the runner. */
@@ -107,10 +113,12 @@ export class StepRunner extends Context.Service<
     /**
      * Copies only the conversation, and the copy works in `folder` from then on. It never touches a
      * file there: only `RunFolders` does. The folder must be there. The copied step counts as ended.
+     * `key` names the copy: asking twice makes it once, and finishes one that was cut off.
      */
     readonly branchFrom: (
       point: SavePoint,
       folder: string,
+      key: string,
     ) => Effect.Effect<StepHandle, RunnerError>;
   }
 >()("@combraton/runner/slot/StepRunner") {}

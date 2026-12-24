@@ -7,10 +7,10 @@ import * as Schedule from "effect/Schedule";
 import type * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 
+import { agentAtWork, stepsAtWork } from "./at-work.ts";
 import { RunnerError } from "./errors.ts";
 import type { NumberedRunEvent, RunEvent } from "./run-events.ts";
 import { RunLog } from "./run-log.ts";
-import { agentAtWork, stepsAtWork } from "./run-step.ts";
 import { RunWork } from "./run-work.ts";
 import { DrawingRuns, type RunInput } from "./runs.ts";
 import { StepRunner } from "./slot.ts";

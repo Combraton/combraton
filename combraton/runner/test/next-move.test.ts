@@ -25,16 +25,18 @@ const pausesAt = (stepId: string, why: string) => ({
   type: "pause",
   event: { type: "paused", stepId, why },
 });
-const goesBack = (from: string, to: string, round: number, note: string) => ({
+/** `by` holds what the person said of the note. */
+const goesBack = (from: string, to: string, round: number, note: string, by: object = {}) => ({
   type: "sendBack",
-  events: [{ type: "sentBack", from, to, round, note: expect.stringContaining(note) }],
+  events: [{ type: "sentBack", from, to, round, note: expect.stringContaining(note), ...by }],
 });
-const sent = (from: string, to: string, round: number): RunEvent => ({
+const sent = (from: string, to: string, round: number, by: object = {}): RunEvent => ({
   type: "sentBack",
   from,
   to,
   round,
   note: "Name the birds",
+  ...by,
 });
 const paused = (stepId: string): RunEvent => ({
   type: "paused",
@@ -131,11 +133,44 @@ describe("a loop", () => {
     );
   });
 
+  it("says at its limit how often it went back, also with a second loop to the same step", () => {
+    const both = runOf(steps, [
+      { from: "test", backTo: "build", max: 1 },
+      { from: "look", backTo: "build", max: 2 },
+    ]);
+    const tested = (number: number, exitCode: number) => [
+      ...did("build", number),
+      ...checked("test", exitCode, number),
+    ];
+    const third = [
+      ...tested(1, 1),
+      sent("test", "build", 2),
+      ...tested(2, 0),
+      ...did("look", 1, unhappy),
+      sent("look", "build", 3),
+      ...tested(3, 1),
+    ];
+    expect(after(both, third)).toMatchObject({
+      event: { why: "loopLimit", text: '"test" still fails after going back once.' },
+    });
+    const looked = [
+      ...round(1),
+      sent("look", "build", 2),
+      ...round(2),
+      sent("look", "build", 3),
+      ...round(3),
+    ];
+    expect(after(both, looked)).toMatchObject({
+      event: { why: "loopLimit", text: '"look" still wants changes after going back 2 times.' },
+    });
+  });
+
   it("starts the count again when the person wants a redo, and does not count that one", () => {
     const limit = [...round(1), sent("look", "build", 2), ...round(2), paused("look")];
     const redo = [...limit, continued("look", true, "With the Latin names")];
-    expect(after(input, redo)).toEqual(goesBack("look", "build", 3, "With the Latin names"));
-    const third = [...redo, sent("look", "build", 3), ...round(3)];
+    const by = { personSays: "With the Latin names" };
+    expect(after(input, redo)).toEqual(goesBack("look", "build", 3, "Name the birds", by));
+    const third = [...redo, sent("look", "build", 3, by), ...round(3)];
     expect(after(input, third)).toEqual(goesBack("look", "build", 4, "Name the birds"));
   });
 
@@ -162,7 +197,7 @@ describe("a judgement without a loop", () => {
     expect(after(input, stands, [continued("c", false)])).toEqual(works("b"));
     expect(after(input, stands, [continued("c", true)])).toEqual({ type: "check", stepId: "c" });
     expect(after(input, stands, [continued("c", true, "Mend it")])).toEqual(
-      goesBack("c", "a", 2, "Mend it"),
+      goesBack("c", "a", 2, "1 failed", { personSays: "Mend it" }),
     );
   });
 
@@ -187,7 +222,7 @@ describe("a question", () => {
     expect(with_({ kind: "choose", index: 0 })).toEqual(works("b"));
     expect(with_({ kind: "choose", index: 1 })).toEqual({ type: "end" });
     expect(with_({ kind: "sendBack", note: "Not yet" })).toEqual(
-      goesBack("ask", "a", 2, "Not yet"),
+      goesBack("ask", "a", 2, "Not yet", { personSays: "Not yet" }),
     );
   });
 });

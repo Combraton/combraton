@@ -195,6 +195,9 @@ function warn(progress: Progress, stepId: string, sentence: string) {
 /** Takes in one more event. */
 export function happen(progress: Progress, { at, event }: NumberedRunEvent): void {
   switch (event.type) {
+    // For the runner alone, after a restart.
+    case "stepStarting":
+      return;
     case "stepStarted":
       return stepStarted(progress, event, at);
     case "stepEnded":

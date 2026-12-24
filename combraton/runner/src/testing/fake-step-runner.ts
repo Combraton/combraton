@@ -128,7 +128,6 @@ const makeRecords = (chats: Readonly<Record<string, string>>) => {
       works.set(key, work);
       return work;
     }),
-    size: () => works.size,
   };
 };
 
@@ -157,9 +156,13 @@ const branchFrom = Effect.fnUntraced(function* (
   records: Records,
   { chatId }: SavePoint,
   folder: string,
+  key: string,
 ) {
+  const name = `copy/${key}`;
+  const known = records.started(name);
+  if (known !== undefined) return known;
   const work = yield* records.byChat(chatId);
-  const copy = yield* records.add(`${chatId}/copy-${records.size() + 1}`, folder);
+  const copy = yield* records.add(name, folder);
   // The chat may be at work again since the point was saved.
   const hasEnd = typeof work !== "string" && (yield* Deferred.isDone(work.ended));
   yield* finish(parent, copy, hasEnd ? (yield* Deferred.await(work.ended)).end : blank);
@@ -182,6 +185,7 @@ const make = Effect.fnUntraced(function* (
     startStep: Effect.fnUntraced(function* (step) {
       const known = records.started(step.key);
       if (known !== undefined) return known;
+      if (step.chatId !== undefined) yield* records.byChat(step.chatId);
       const work = yield* records.add(step.key, step.folder, step.chatId);
       yield* runAgent(agent, step, work.requests.chat).pipe(
         Effect.catchCause(() => Effect.succeed(crashed)),
@@ -206,7 +210,8 @@ const make = Effect.fnUntraced(function* (
       yield* Deferred.await(work.ended);
     }),
     savePoint: ({ chatId }) => savePoint(parent, records, chatId).pipe(here),
-    branchFrom: (point, folder) => branchFrom(parent, records, point, folder).pipe(here),
+    branchFrom: (point, folder, key) =>
+      branchFrom(parent, records, point, folder, key).pipe(here, oneByOne),
   });
 });
 
