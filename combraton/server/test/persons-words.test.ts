@@ -7,7 +7,7 @@ import * as Effect from "effect/Effect";
 
 import { quoteFrom } from "../src/persons-words.ts";
 import { ended, started, workflow } from "./examples.ts";
-import { finished, makeGiven, memoryOf } from "./path-notes.ts";
+import { decide, finished, makeGiven, memoryOf } from "./path-notes.ts";
 import {
   goal,
   makeTestPlace,
@@ -152,6 +152,12 @@ it.live("keeps the person's own words with a note, and no others", () =>
         expect(confirmed).not.toMatch(/From the|Push it|old table/);
         expect(others).toContain('"From the agent"');
         expect(others).not.toContain("Push it");
+
+        // One of the two notes with these words is dropped. The receipt then says it of neither.
+        yield* decide(server, "Told", false);
+        const [first] = (yield* server.receipt({ runId })).decisions;
+        expect(first).toMatchObject({ text: "From the goal", confirmed: false });
+        expect(first).not.toHaveProperty("quote");
       }),
     );
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
