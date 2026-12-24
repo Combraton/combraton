@@ -1,10 +1,11 @@
+import type { KeyboardEvent } from "react";
+
 import { ComparePage } from "../compare/compare-page.tsx";
 import { Drawing } from "../drawing/drawing.tsx";
 import { EditBar } from "../edit/edit-bar.tsx";
 import { StepEditor } from "../edit/step-editor.tsx";
-import { TroubleNote } from "../errors/trouble-note.tsx";
 import { NeedsYou } from "../needs-you/needs-you.tsx";
-import { ProblemNote } from "../parts/index.ts";
+import { Button, ProblemNote } from "../parts/index.ts";
 import { ReceiptPage } from "../receipt/receipt-page.tsx";
 import { SetupQuestion } from "../setup/setup-question.tsx";
 import { StepPanel } from "../step/step-panel.tsx";
@@ -14,15 +15,26 @@ import { WorkHeader } from "./work-header.tsx";
 import type { WorkScreenProps } from "./work-screen-props.ts";
 
 /** The page of a piece of work: its header, and the drawing, the comparison or the receipt. */
-export function WorkScreen(props: WorkScreenProps) {
-  const { work, place, problem } = props;
+export function WorkScreen(
+  props: WorkScreenProps & {
+    /** Watches the work again. Left out where nothing is watched. */
+    readonly onRetry?: () => void;
+  },
+) {
+  const { work, place, problem, onRetry } = props;
   const run = shownRun(work, place.runId);
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
       <WorkHeader {...props} />
       {problem === null ? null : (
         <div className="p-3">
-          <ProblemNote problem={problem} />
+          <ProblemNote problem={problem}>
+            {onRetry ? (
+              <Button size="small" onClick={onRetry}>
+                Try again
+              </Button>
+            ) : null}
+          </ProblemNote>
         </div>
       )}
       {place.page === "compare" ? (
@@ -42,12 +54,19 @@ function DrawingWithPanel(props: WorkScreenProps) {
   const run = shownRun(work, place.runId);
   const draft = plainChat === null && work.runs.length === 0;
   const close = () => onPlace({ ...plainDrawing, runId: place.runId });
+  const escape = (event: KeyboardEvent) => {
+    const open = place.stepId !== null || place.page === "needsYou";
+    if (event.key !== "Escape" || event.defaultPrevented || !open) return;
+    // In a note or a chat box Escape belongs to the writing, which closing the panel would lose.
+    const target = event.target as Element;
+    if (target.closest("textarea, input, form, [contenteditable='true']")) return;
+    close();
+  };
   return (
-    <div className="relative flex min-h-0 flex-1">
+    <div className="relative flex min-h-0 flex-1" onKeyDown={escape}>
       <main className="flex min-w-0 flex-1 flex-col overflow-auto">
         {start.problem === null ? null : <ProblemNote problem={start.problem} />}
         {draft ? <EditBar work={work} place={place} onPlace={onPlace} /> : null}
-        {run?.pause ? <TroubleNote run={run} pause={run.pause} /> : null}
         <Drawing {...props} starting={start.starting} onRun={() => void start.run()} />
       </main>
       {place.page === "needsYou" ? (

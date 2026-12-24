@@ -2,7 +2,7 @@
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@combraton-base/client-runtime/state/shell";
 import { type ScopedProjectRef, ThreadId } from "@combraton-base/contracts";
-import { WaitingItem, waitingForYou, WorkItem } from "@combraton/web";
+import { EarlierWork, NameTipContext, WaitingItem, waitingForYou, WorkItem } from "@combraton/web";
 import { useNavigate, useParams } from "@tanstack/react-router";
 
 import { useSidebar } from "../components/ui/sidebar";
@@ -11,6 +11,7 @@ import { buildThreadRouteParams } from "../threadRoutes";
 import { useUiStateStore } from "../uiStateStore";
 import { useHeldChats, usePlacedRows } from "./allWork";
 import { useOpenWork } from "./host";
+import { nameTip } from "./NameTip";
 import { type PlacedRow, placedWork, withoutWorkChats } from "./sidebarRows";
 
 // Without the servers the person has hidden in the sidebar.
@@ -76,10 +77,17 @@ function WorkOfProjects({
   /** Whether a row says its project, because no heading above it does. */
   readonly named: boolean;
 }) {
-  const shown = placedWork(useSidebarRows(), projectKeys);
-  return shown.map((one) => (
+  const { workId } = useParams({ strict: false });
+  const { recent, earlier } = placedWork(useSidebarRows(), projectKeys, workId ?? null);
+  const item = (one: PlacedRow) => (
     <PlacedWorkItem key={`${one.environmentId}:${one.row.workId}`} placed={one} named={named} />
-  ));
+  );
+  return (
+    <NameTipContext value={nameTip}>
+      {recent.map(item)}
+      <EarlierWork count={earlier.length}>{earlier.map(item)}</EarlierWork>
+    </NameTipContext>
+  );
 }
 
 /** The work of the projects in view, named as `server:project`. `null` means every project. */

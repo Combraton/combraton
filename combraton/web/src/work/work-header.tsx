@@ -1,5 +1,6 @@
 import { useHost, type WorkPlace } from "../host.ts";
 import { Badge, Button, ViewSwitch } from "../parts/index.ts";
+import { WholeName } from "../parts/whole-name.tsx";
 import { chatToShow, openRequests, shownRun } from "./reading.ts";
 import type { WorkScreenProps } from "./work-screen-props.ts";
 
@@ -16,7 +17,9 @@ export function WorkHeader({ work, place, onPlace }: WorkScreenProps) {
         <span aria-hidden className="text-icon-muted max-lg:hidden">
           /
         </span>
-        <h1 className="min-w-0 truncate">{work.title}</h1>
+        <WholeName name={work.title}>
+          <h1 className="min-w-0 truncate">{work.title}</h1>
+        </WholeName>
         <ViewSwitch
           view="drawing"
           noChat={chatId === null ? "No agent has a chat here yet." : undefined}
