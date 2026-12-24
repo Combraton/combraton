@@ -518,9 +518,6 @@ export const make = Effect.gen(function* () {
   );
 
   const migrateLegacyCatalog = Effect.gen(function* () {
-    if (!(yield* encryptionAvailable)) {
-      return Option.none<string>();
-    }
     const records = yield* savedEnvironments.getRegistry.pipe(
       Effect.mapError(
         (cause) =>
@@ -531,7 +528,9 @@ export const make = Effect.gen(function* () {
           }),
       ),
     );
-    if (records.length === 0) {
+    // Asked only now: on macOS the question itself reads the key from the Keychain, which a
+    // start with nothing stored has no use for.
+    if (records.length === 0 || !(yield* encryptionAvailable)) {
       return Option.none<string>();
     }
     const catalog = yield* migrateSavedEnvironmentRecords(records, savedEnvironments, catalogPath);
