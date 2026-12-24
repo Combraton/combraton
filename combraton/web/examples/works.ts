@@ -31,21 +31,25 @@ export const rows: readonly WorkRow[] = all.map((one) => {
     steps: steps.length,
     requests: one.runs.reduce((count, { requests }) => count + requests.length, 0),
     requestIds: one.runs.flatMap(({ requests }) => requests.map(({ requestId }) => requestId)),
+    pausedRunIds: one.runs
+      .filter(({ state, pause }) => state === "paused" && pause?.why !== "youStopped")
+      .map(({ runId }) => runId),
     now: run?.now ?? "",
     updatedAt: "2026-12-24T10:40:00.000Z",
     archived: false,
-    chats: (run?.steps ?? []).flatMap(({ stepId, chatId }) =>
+    chats: (run?.steps ?? []).flatMap(({ stepId, chatId, state, endedAt }) =>
       chatId === null
         ? []
         : [
             {
               stepId,
               chatId,
-              beganHere: false,
-              endedAt: run?.steps.find((step) => step.stepId === stepId)?.endedAt ?? null,
+              state,
+              endedAt,
               name: steps.find(({ id }) => id === stepId)?.name ?? stepId,
             },
           ],
     ),
+    heldChatIds: (run?.steps ?? []).flatMap(({ chatId }) => (chatId === null ? [] : [chatId])),
   };
 });

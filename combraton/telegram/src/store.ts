@@ -1,3 +1,4 @@
+import { asSentence } from "@combraton/drawing";
 import type { TelegramView } from "@combraton/drawing/views";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
@@ -191,8 +192,8 @@ const makeMessageChanges = (sql: SqlClient.SqlClient) => ({
   ) {
     yield* sql`
       UPDATE telegram_messages SET decided_at = ${yield* now}, ending = CASE WHEN account_id = ${accountId}
-        THEN ${`You ${did}.`}
-        ELSE (SELECT name FROM telegram_accounts WHERE account_id = ${accountId}) || ${` ${did}.`} END
+        THEN ${asSentence(`You ${did}`)}
+        ELSE (SELECT name FROM telegram_accounts WHERE account_id = ${accountId}) || ${asSentence(` ${did}`)} END
       WHERE run_id = ${runId} AND event = ${event} AND ending IS NULL`;
   }),
 });

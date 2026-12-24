@@ -4,7 +4,7 @@ import * as Struct from "effect/Struct";
 
 import { Problem } from "../check.ts";
 import { AgentId, Workflow } from "../workflow.ts";
-import { RunState, RunView, StepView } from "./run-view.ts";
+import { RunState, RunView, StepState, StepView } from "./run-view.ts";
 
 /** Where a piece of work is. "drawing" means that an agent is drawing it right now. */
 export const WorkState = Schema.Literals([
@@ -40,6 +40,8 @@ export const WorkRow = Schema.Struct({
   requests: Schema.Int,
   /** Their ids, so that a new one in the place of an answered one is seen. */
   requestIds: Schema.Array(Schema.String),
+  /** The runs that paused on their own. Those that the person stopped are not among them. */
+  pausedRunIds: Schema.Array(Schema.String),
   now: Schema.String,
   updatedAt: Schema.String,
   archived: Schema.Boolean,
@@ -49,12 +51,13 @@ export const WorkRow = Schema.Struct({
       stepId: Schema.NullOr(Schema.String),
       name: Schema.String,
       chatId: Schema.String,
-      /** The work began in this chat. It is the person's own, so the chat lists keep it too. */
-      beganHere: Schema.Boolean,
-      /** Since when its step is no longer at work. `null` while it works or needs the person. */
+      state: StepState,
+      /** When its step ended. `null` while it works, needs the person or waits. */
       endedAt: Schema.NullOr(Schema.String),
     }),
   ),
+  /** Every chat that the work started, also in earlier rounds and runs. Never the person's own. */
+  heldChatIds: Schema.Array(Schema.String),
 });
 export type WorkRow = typeof WorkRow.Type;
 

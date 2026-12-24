@@ -22,13 +22,15 @@ export function isStepChat(
   if (chat.createdBy !== "system") return false;
   const asked = chat.latestRunRequestedAt;
   // By when it was asked, since the step can be heard to have ended before its last answer is.
-  const isOfStep = (endedAt: string | null) =>
-    endedAt === null || (!!asked && DateTime.toEpochMillis(asked) <= Date.parse(endedAt));
+  const isOfStep = ({ state, endedAt }: PlacedRow["row"]["chats"][number]) =>
+    state === "working" ||
+    state === "needsYou" ||
+    (!!endedAt && !!asked && DateTime.toEpochMillis(asked) <= Date.parse(endedAt));
   return placed().some(
     (one) =>
       one.environmentId === environmentId &&
       one.row.chats.some(
-        (step) => step.chatId === chat.id && step.stepId !== null && isOfStep(step.endedAt),
+        (step) => step.chatId === chat.id && step.stepId !== null && isOfStep(step),
       ),
   );
 }

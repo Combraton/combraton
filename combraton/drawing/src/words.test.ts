@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest";
 
-import { goingOn } from "./index.ts";
+import { asSentence, goingOn, youStopped } from "./index.ts";
 
 const steps = [
   { id: "tests", kind: "check" },
@@ -23,4 +23,11 @@ it("only says Continue after every other pause", () => {
   expect(goingOn(steps, { why: "youStopped", stepId: "look" })).toEqual(plain);
   expect(goingOn(steps, { why: "agentFailed", stepId: "build" })).toEqual(plain);
   expect(goingOn(steps, { why: "restarted", stepId: null })).toEqual(plain);
+});
+
+it("ends a sentence with one sign, also when the name in it ends one", () => {
+  expect(
+    ["Mend the bug", "Keep it?", "Ship!", "Read the docs.", 'You chose "Why?"'].map(asSentence),
+  ).toEqual(["Mend the bug.", "Keep it?", "Ship!", "Read the docs.", 'You chose "Why?"']);
+  expect(youStopped("Keep it?")).toBe('You stopped "Keep it?"');
 });

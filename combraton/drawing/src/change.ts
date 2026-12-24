@@ -2,6 +2,7 @@ import { describeStepChanges } from "./change-steps.ts";
 import { describeOrderChanges } from "./change-order.ts";
 import { isWriter, canProve, stepsBefore } from "./order.ts";
 import { pairSteps, type Said } from "./change-words.ts";
+import { asSentence } from "./words.ts";
 import type { Workflow } from "./workflow.ts";
 
 // Whether a command looks at the result: after a change of files, when there is one.
@@ -36,6 +37,6 @@ export function describeChange(before: Workflow, after: Workflow): string | null
   }
   const [first, ...others] = said;
   if (first === undefined) return null;
-  if (others.length === 0) return `${first.sentence}.`;
+  if (others.length === 0) return asSentence(first.sentence);
   return `${first.sentence}, and ${others.length} more ${others.length === 1 ? "change" : "changes"}.`;
 }
