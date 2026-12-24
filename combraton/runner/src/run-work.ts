@@ -8,7 +8,7 @@ import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import { agentAtWork, keyOf, placeOf, stepsAtWork, type Stops } from "./at-work.ts";
+import { agentAtWork, agentsLeftAtWork, keyOf, placeOf, type Stops } from "./at-work.ts";
 import { RunnerError } from "./errors.ts";
 import type { RunFolders } from "./folders.ts";
 import { readHistory, type RunHistory } from "./history.ts";
@@ -177,9 +177,8 @@ const stepOf = <Kind extends Step["kind"]>({ input }: Place, stepId: string, kin
 const stopLeft = Effect.fnUntraced(function* (runId: string) {
   const events = yield* (yield* RunLog).read(runId);
   const runner = yield* StepRunner;
-  const left = stepsAtWork(events).map((stepId) => agentAtWork(runId, stepId, events));
   yield* Effect.forEach(
-    left.filter((agent) => agent !== null),
+    agentsLeftAtWork(runId, events),
     (agent) => Effect.ignore(runner.stopStep(agent)),
     { concurrency: "unbounded", discard: true },
   );
