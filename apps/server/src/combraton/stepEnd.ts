@@ -21,7 +21,10 @@ import * as Effect from "effect/Effect";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { jsonSchemaOf } from "../workflows/workflow.ts";
-import { nameOfInstance, signedOut, signInFirst } from "./stepAgents.ts";
+import { nameOfInstance, signInFirst } from "./agents.ts";
+import { endOfMiniMax } from "./agentsMiniMax.ts";
+import { withoutMiniMaxKey } from "./agentsMiniMaxStart.ts";
+import { signedOut } from "./stepAgents.ts";
 import { cannot } from "./stepChats.ts";
 
 /** What an agent is told to hand back as data at the end of a step. */
@@ -46,22 +49,28 @@ const saysSignedOut =
 // The app's own sentences when the program of an agent ended by itself.
 const saysBrokeOff = /provider event stream closed unexpectedly|provider process exited/i;
 const saysNoAccess = /provider process exited[\s\S]*\(EPERM\)/i;
-const saysTooLong = /request is too large for the provider/i;
+const saysTooLong =
+  /request is too large for the provider|exceeds the model's context window|context refilled too quickly/i;
 // The app's own words, which mean nothing to the person.
 const saysOtherwise = /\b(provider|turn|server logs|thread)\b/i;
 
 /** What a failure means for the step, in our words: who, what happened and what to do. */
 const endOfFailure = Effect.fnUntraced(function* (
   { providerInstanceId }: OrchestrationV2Run,
-  failure: OrchestrationV2ProviderFailure | undefined,
+  told: OrchestrationV2ProviderFailure | undefined,
+  lastText: string,
 ) {
   const name = nameOfInstance(providerInstanceId);
-  const message = failure?.message ?? "";
+  const message = withoutMiniMaxKey(told?.message ?? "");
+  const failure = told && { ...told, message };
+  const ofMiniMax =
+    failure && endOfMiniMax(providerInstanceId, failure, withoutMiniMaxKey(lastText));
+  if (ofMiniMax !== undefined) return failed(ofMiniMax.why, ofMiniMax.message);
   if (failure?.class === "usage_limit") {
     return failed("limitReached", `${name} has reached its limit. Continue when it is reset.`);
   }
   if (saysSignedOut.test(message) || (yield* signedOut(providerInstanceId))) {
-    return failed("signedOut", signInFirst(name));
+    return failed("signedOut", signInFirst(providerInstanceId));
   }
   // A second agent would be refused too, so this is no crash.
   if (saysNoAccess.test(message)) {
@@ -138,12 +147,17 @@ export const endOfTurn = Effect.fn("stepRunner.endOfTurn")(function* (turn: Orch
   const { turnItems } = yield* threads
     .getThreadRecords(turn.threadId, ["turnItems"], {
       turnItemRunId: turn.id,
-      turnItemTypes: ["error", "system_notice"],
+      turnItemTypes: ["error", "system_notice", "assistant_message"],
     })
     .pipe(unread);
   if (turn.status === "failed") {
     const error = turnItems.findLast((item) => item.type === "error");
-    return yield* endOfFailure(turn, error?.type === "error" ? error.failure : undefined);
+    const last = turnItems.findLast((item) => item.type === "assistant_message");
+    return yield* endOfFailure(
+      turn,
+      error?.type === "error" ? error.failure : undefined,
+      last?.type === "assistant_message" ? last.text : "",
+    );
   }
   return turnItems.some(isCutOff) ? cutOffEnd : stoppedEnd;
 });

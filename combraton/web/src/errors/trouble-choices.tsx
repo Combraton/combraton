@@ -1,23 +1,27 @@
 import type { goingOn } from "@combraton/drawing";
-import type { Pause } from "@combraton/drawing/views";
+import type { Pause, RunView } from "@combraton/drawing/views";
 
 import { Button } from "../parts/button.tsx";
-import { couldNotStart, triesAgain } from "./trouble-words.ts";
+import { agentOf, couldNotStart, triesAgain, worksWithKey } from "./trouble-words.ts";
 
 /** What each button of a paused run does. */
 export interface Choose {
   readonly goOn: () => void;
   readonly redo: () => void;
   readonly end: () => void;
-  readonly signIn: () => void;
+  /** Where the person signs in to an agent or enters its key. */
+  readonly openSettings: () => void;
   readonly changeCommand: () => void;
   /** Runs a check whose command never started once more. */
   readonly runAgain: () => void;
 }
 
 // The one button that is not an answer to the pause: it mends what stands in the way.
-function mendOf(pause: Pause, going: Going, choose: Choose) {
-  if (pause.why === "signedOut") return { words: "Sign in", run: choose.signIn, main: true };
+function mendOf({ run, pause, going, choose }: ChoicesProps) {
+  if (pause.why === "signedOut") {
+    const words = worksWithKey(agentOf(run, pause)) ? "Open the settings" : "Sign in";
+    return { words, run: choose.openSettings, main: true };
+  }
   if (couldNotStart(pause) || (pause.why === "youStopped" && going.unproved === "check")) {
     return { words: "Run the check again", run: choose.runAgain, main: true };
   }
@@ -31,6 +35,7 @@ function mendOf(pause: Pause, going: Going, choose: Choose) {
 type Going = ReturnType<typeof goingOn>;
 
 interface ChoicesProps {
+  readonly run: RunView;
   readonly pause: Pause;
   readonly going: Going;
   readonly off: boolean;
@@ -59,9 +64,10 @@ function Choice({
  * The buttons of a paused run, the next thing to do first and filled. Going on past a check or a
  * review says what is given up, and another try comes first.
  */
-export function Choices({ pause, going, off, choose }: ChoicesProps) {
+export function Choices(props: ChoicesProps) {
+  const { pause, going, off, choose } = props;
   const has = (action: Pause["actions"][number]) => pause.actions.includes(action);
-  const mend = mendOf(pause, going, choose);
+  const mend = mendOf(props);
   const judged = going.unproved !== null && pause.why !== "youStopped";
   // Where a program is missing, installing it comes first, and the note to the agent second.
   const missing = couldNotStart(pause);

@@ -1,0 +1,184 @@
+import type { ServerProvider } from "@combraton-base/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@combraton-base/contracts";
+import { describe, expect, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as Layer from "effect/Layer";
+import * as TestClock from "effect/testing/TestClock";
+
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
+import { agentNow, checkReady, nameOfInstance, readyAgents, signInFirst } from "./agents.ts";
+import { miniMaxTroubles } from "./agentsMiniMax.ts";
+
+const ready: ServerProvider = {
+  instanceId: ProviderInstanceId.make("claudeAgent"),
+  driver: ProviderDriverKind.make("claudeAgent"),
+  enabled: true,
+  installed: true,
+  version: "2.0.0",
+  status: "ready",
+  auth: { status: "authenticated" },
+  checkedAt: "2026-12-24T10:00:00.000Z",
+  models: [],
+  slashCommands: [],
+  skills: [],
+};
+/** What the app says of an agent right after its start, before it has looked for it. */
+const notLookedYet: ServerProvider = {
+  ...ready,
+  installed: false,
+  version: null,
+  status: "warning",
+  auth: { status: "unknown" },
+  message: "Claude has not been checked in this session yet.",
+};
+
+type Look = Effect.Effect<readonly ServerProvider[]>;
+
+/** An app that knows these agents now, and finds that when it looks for one. */
+const inApp = (known: readonly ServerProvider[], look: (instanceId: string) => Look) =>
+  Effect.provide(
+    Layer.effect(
+      ProviderRegistry.ProviderRegistry,
+      Effect.map(ProviderRegistry.ProviderRegistry, (empty) =>
+        ProviderRegistry.ProviderRegistry.of({
+          ...empty,
+          getProviders: Effect.succeed(known),
+          refreshInstance: look,
+        }),
+      ),
+    ).pipe(Layer.provide(ProviderRegistry.layerEmpty)),
+  );
+
+/** Asks for Claude in an app that knows this now, and finds that when it looks. */
+const ask = (known: ServerProvider | null, look: Look, looked: string[] = []) =>
+  checkReady("claude").pipe(
+    inApp(known === null ? [] : [known], (instanceId) => {
+      looked.push(instanceId);
+      return look;
+    }),
+  );
+
+describe("an agent", () => {
+  it.effect("that the app has not looked for yet is waited for", () =>
+    Effect.gen(function* () {
+      for (const known of [notLookedYet, null]) {
+        const late = Effect.succeed([ready]).pipe(Effect.delay("8 seconds"));
+        const asked = yield* Effect.forkChild(ask(known, late));
+        yield* TestClock.adjust("7 seconds");
+        expect(asked.pollUnsafe()).toBeUndefined();
+        yield* TestClock.adjust("2 seconds");
+        expect((yield* Fiber.join(asked)).installed).toBe(true);
+      }
+    }),
+  );
+
+  it.effect("that the app cannot find in time is named in a sentence", () =>
+    Effect.gen(function* () {
+      const asked = yield* Effect.forkChild(Effect.flip(ask(notLookedYet, Effect.never)));
+      yield* TestClock.adjust("31 seconds");
+      expect((yield* Fiber.join(asked)).message).toBe(
+        "The app is still looking for Claude on this computer. Try again in a moment.",
+      );
+    }),
+  );
+
+  it.effect("that is really missing or signed out is still refused", () =>
+    Effect.gen(function* () {
+      const missing = yield* Effect.flip(ask(notLookedYet, Effect.succeed([notLookedYet])));
+      expect(missing.message).toBe("Claude is not installed on this computer.");
+      const out: ServerProvider = { ...ready, auth: { status: "unauthenticated" } };
+      expect((yield* Effect.flip(ask(out, Effect.succeed([out])))).why).toBe("signedOut");
+      expect((yield* ask(out, Effect.succeed([ready]))).auth.status).toBe("authenticated");
+    }),
+  );
+
+  it.effect("that is ready or switched off is not looked for again", () =>
+    Effect.gen(function* () {
+      const looked: string[] = [];
+      yield* ask(ready, Effect.never, looked);
+      const off = yield* Effect.flip(ask({ ...ready, enabled: false }, Effect.never, looked));
+      expect(off.message).toBe("Claude is switched off in the settings.");
+      expect(looked).toEqual([]);
+    }),
+  );
+});
+
+describe("the agents that can work now", () => {
+  const as = (instanceId: string, change: Partial<ServerProvider> = {}): ServerProvider => ({
+    ...ready,
+    instanceId: ProviderInstanceId.make(instanceId),
+    ...change,
+  });
+  const miniMax = (change: Partial<ServerProvider> = {}) =>
+    as("minimax", {
+      auth: { status: "authenticated", endpoint: "https://api.minimax.io" },
+      ...change,
+    });
+  /** The ones in an app that knows these, and finds nothing new when it looks. */
+  const among = (...known: readonly ServerProvider[]) =>
+    readyAgents.pipe(inApp(known, () => Effect.succeed(known)));
+
+  it.effect("are found by their set-up agent, so a second Claude does no step of MiniMax", () =>
+    Effect.gen(function* () {
+      const providers = [as("claudeAgent"), as("claude_work"), as("codex"), as("antigravity")];
+      expect(yield* among(...providers)).toEqual(["claude", "codex", "gemini"]);
+      expect(agentNow("minimax", providers)).toEqual({
+        why: "agentFailed",
+        message: "MiniMax is not set up in the settings.",
+      });
+      expect(agentNow("gemini", providers)).toMatchObject({ instanceId: "antigravity" });
+    }),
+  );
+
+  it.effect("leave out one that is switched off, signed out, missing or broken", () =>
+    Effect.gen(function* () {
+      const found = yield* among(
+        as("claudeAgent", { enabled: false }),
+        as("codex", { auth: { status: "unauthenticated" } }),
+        miniMax({ installed: false }),
+        as("antigravity", { status: "error" }),
+      );
+      expect(found).toEqual([]);
+    }),
+  );
+
+  it.effect("count a warning beside a login that works, but not one without", () =>
+    Effect.gen(function* () {
+      const status = "warning";
+      const codex = as("codex", { status, auth: { status: "unknown" } });
+      expect(yield* among(as("claudeAgent", { status }), codex)).toEqual(["claude"]);
+    }),
+  );
+
+  it.effect("are all looked for beside each other right after a start", () =>
+    Effect.gen(function* () {
+      const found = [as("claudeAgent"), as("codex"), miniMax(), as("antigravity")];
+      const known = found.map((one): ServerProvider => ({
+        ...one,
+        installed: false,
+        status: "warning",
+        auth: { ...one.auth, status: "unknown" },
+      }));
+      const list = yield* Effect.forkChild(
+        readyAgents.pipe(
+          // Codex never answers, and nobody waits longer for the others because of it.
+          inApp(known, (instanceId) =>
+            instanceId === "codex"
+              ? Effect.never
+              : Effect.succeed(found).pipe(Effect.delay("20 seconds")),
+          ),
+        ),
+      );
+      yield* TestClock.adjust("31 seconds");
+      expect(yield* Fiber.join(list)).toEqual(["claude", "minimax", "gemini"]);
+    }),
+  );
+
+  it("have one name, and MiniMax is asked for its key and not for a login", () => {
+    expect(nameOfInstance("antigravity")).toBe("Gemini");
+    expect(nameOfInstance("someone")).toBe("The agent");
+    expect(signInFirst("codex")).toBe("Codex is signed out. Sign in, then continue.");
+    expect(signInFirst("minimax")).toBe(miniMaxTroubles.wrongKey);
+  });
+});

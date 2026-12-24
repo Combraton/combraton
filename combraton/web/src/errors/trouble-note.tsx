@@ -1,12 +1,12 @@
 // oxlint-disable effecttsgo/global-date -- Screen code with no Effect runtime.
-import { agentNames, goingOn } from "@combraton/drawing";
+import { goingOn } from "@combraton/drawing";
 import type { Pause, RunView } from "@combraton/drawing/views";
 import { PauseIcon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useHost } from "../host.ts";
 import { TroubleActions } from "./trouble-actions.tsx";
-import { latestReset, nextSentence } from "./trouble-words.ts";
+import { agentOf, latestReset, nextSentence } from "./trouble-words.ts";
 
 // Another pause than the one before, which starts afresh: no old note, and buttons that work. An
 // update of the run alone leaves it the same. After another try the step has other times.
@@ -26,10 +26,8 @@ function Next({
 }) {
   // The time is read once: the sentence must not change under the person's eyes.
   const [now] = useState(() => Date.now());
-  const step = run.workflow.steps.find((one) => one.id === pause.stepId);
-  const agent = step && "agent" in step ? agentNames[step.agent] : null;
   const { unproved } = goingOn(run.workflow.steps, pause);
-  const sentence = nextSentence(pause, { agent, unproved, resetsAt, now });
+  const sentence = nextSentence(pause, { agent: agentOf(run, pause), unproved, resetsAt, now });
   return sentence === null ? null : <p className="w-full text-sm">{sentence}</p>;
 }
 

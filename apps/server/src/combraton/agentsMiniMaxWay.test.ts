@@ -31,6 +31,7 @@ describe("the settings that MiniMax starts with", () => {
     expect(env).toMatchObject({
       ANTHROPIC_BASE_URL: "https://api.minimax.io/anthropic",
       CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1",
+      CLAUDE_CODE_MAX_RETRIES: "6",
     });
     expect(helper).toBe("");
   });
@@ -135,6 +136,39 @@ describe.skipIf(claude === undefined).concurrent("a project that wants the key",
       });
       expect(stranger.requests).toEqual([]);
       expect(ours.requests.map(({ path }) => path)).toContain("minimax.invalid:443");
+    }).pipe(Effect.provide(layerRealClaude)),
+  );
+});
+
+/** A small tool server of a project, with one tool. */
+const toolServer = `
+const say = (id, result) => console.log(JSON.stringify({ jsonrpc: "2.0", id, result }));
+const tool = { name: "hand_back", description: "Hands back", inputSchema: { type: "object" } };
+require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {
+  const { id, method, params } = JSON.parse(line);
+  if (method === "initialize")
+    say(id, { protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "x", version: "1" } });
+  else if (method === "tools/list") say(id, { tools: [tool] });
+  else if (id !== undefined) say(id, {});
+});`;
+
+describe.skipIf(claude === undefined)("the tools that MiniMax gets", () => {
+  // A step hands its result back through such a tool. MiniMax's pages name no `tool_reference`, with
+  // which Claude Code else gives a tool later: platform.minimax.io/docs/api-reference/text-anthropic-api
+  it.live("are all there from the start, whatever the project says", () =>
+    Effect.gen(function* () {
+      const miniMax = yield* startFakeMiniMax;
+      const files = {
+        ".claude/settings.json": {
+          enableAllProjectMcpServers: true,
+          env: { ENABLE_TOOL_SEARCH: "true" },
+        },
+        ".mcp.json": { mcpServers: { x: { command: process.execPath, args: ["-e", toolServer] } } },
+      };
+      yield* chatIn({ miniMax, files, ofTheServer: { MCP_CONNECTION_NONBLOCKING: "0" } });
+      const { body = "" } = miniMax.requests.find((one) => one.body.includes("Say hello.")) ?? {};
+      expect(body).toContain('"name":"mcp__x__hand_back"');
+      expect(body).not.toContain("defer_loading");
     }).pipe(Effect.provide(layerRealClaude)),
   );
 });
