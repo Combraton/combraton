@@ -1,0 +1,117 @@
+import * as Context from "effect/Context";
+import type * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+
+/** Who can write a memory. Our own list, because this package knows nothing about drawings. */
+export const authors = ["person", "claude", "codex", "minimax", "gemini"] as const;
+/** One of `authors`. */
+export type Author = (typeof authors)[number];
+
+/** The project a memory belongs to. `folder` is where its files are looked at. */
+export interface Project {
+  readonly id: string;
+  readonly folder: string;
+}
+
+/** Where a memory comes from. `null` means that we do not know. */
+export interface Source {
+  readonly workId: string | null;
+  readonly runId: string | null;
+  readonly stepId: string | null;
+  readonly chatId: string | null;
+}
+
+/** Something worth keeping. Only the person can make it confirmed. */
+export interface Memory {
+  readonly id: string;
+  readonly kind: "decision" | "finding" | "rejected";
+  readonly text: string;
+  readonly by: Author;
+  readonly confirmed: boolean;
+  readonly source: Source;
+  /** The files it depends on, each with a fingerprint of its content when it was saved. */
+  readonly files: readonly { readonly path: string; readonly hash: string }[];
+  readonly savedAt: string;
+}
+
+/** A memory before it is saved. The files are paths inside the project. */
+export type NewMemory = Pick<Memory, "kind" | "text" | "by" | "source"> & {
+  readonly files: readonly string[];
+};
+
+/** What matters for a goal, what was not searched, and all of it as text for a brief. */
+export interface Pack {
+  readonly items: readonly { readonly memory: Memory; readonly maybeOutdated: boolean }[];
+  readonly notSearched: readonly string[];
+  readonly text: string;
+}
+
+/** Whether a file that a memory names has changed since it was saved. */
+export interface Freshness {
+  readonly id: string;
+  readonly maybeOutdated: boolean;
+  readonly changedFiles: readonly string[];
+}
+
+/** One time an agent was given a memory, looked it up or acted on it. */
+export interface Use {
+  readonly how: "given" | "lookedUp" | "actedOn";
+  readonly by: Exclude<Author, "person">;
+  readonly workId: string | null;
+  readonly stepId: string | null;
+  readonly chatId: string | null;
+  readonly at: string;
+}
+
+/** A memory with everything the memory page shows about it. */
+export interface ListedMemory extends Pick<Freshness, "maybeOutdated" | "changedFiles"> {
+  readonly memory: Memory;
+  readonly uses: readonly Use[];
+}
+
+/** Why memory could not do what it was asked. `message` is one plain sentence for the person. */
+export class MemoryError extends Schema.TaggedError<MemoryError>()("MemoryError", {
+  reason: Schema.Literals(["notBuiltYet", "notFound", "failed"]),
+  message: Schema.String,
+  /** What went wrong underneath, for the log and never for the screen. */
+  cause: Schema.optionalKey(Schema.Defect()),
+}) {}
+
+type Answer<A> = Effect.Effect<A, MemoryError>;
+
+/** What agents and the person keep between steps and runs, for one project at a time. */
+export class ProjectMemory extends Context.Service<
+  ProjectMemory,
+  {
+    readonly save: (input: {
+      readonly project: Project;
+      readonly notes: readonly NewMemory[];
+    }) => Answer<readonly Memory[]>;
+    /** With `givenTo`, the answer is also kept word for word, for `show`. */
+    readonly ask: (input: {
+      readonly project: Project;
+      readonly goal: string;
+      readonly files: readonly string[];
+      readonly givenTo: { readonly runId: string; readonly stepId: string } | null;
+    }) => Answer<Pack>;
+    readonly check: (input: {
+      readonly project: Project;
+      readonly ids: readonly string[];
+    }) => Answer<readonly Freshness[]>;
+    /** Word for word what a step was given, also when the memories have changed since. */
+    readonly show: (input: {
+      readonly project: Project;
+      readonly runId: string;
+      readonly stepId: string;
+    }) => Answer<Pack>;
+    readonly list: (input: { readonly project: Project }) => Answer<readonly ListedMemory[]>;
+    /** Ids are unique over all projects, so this and `drop` need no project. */
+    readonly confirm: (input: { readonly ids: readonly string[] }) => Answer<void>;
+    readonly drop: (input: { readonly ids: readonly string[] }) => Answer<void>;
+    readonly recordUse: (input: {
+      readonly project: Project;
+      readonly ids: readonly string[];
+      readonly use: Omit<Use, "at">;
+    }) => Answer<void>;
+  }
+>()("@combraton/memory/memory/ProjectMemory") {}

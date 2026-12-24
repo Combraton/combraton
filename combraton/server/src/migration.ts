@@ -1,0 +1,69 @@
+import * as Effect from "effect/Effect";
+import * as SqlClient from "effect/sql/SqlClient";
+
+// Columns that end in _json hold a value of the drawing package as JSON.
+const workAndRuns = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    CREATE TABLE works (
+      work_id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      goal TEXT NOT NULL,
+      title TEXT NOT NULL,
+      origin_json TEXT NOT NULL,
+      drawing_state TEXT NOT NULL,
+      started_from_chat TEXT,
+      workflow_json TEXT,
+      values_json TEXT NOT NULL,
+      sent_back INTEGER NOT NULL,
+      last_change TEXT,
+      archived INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  `;
+  yield* sql`
+    CREATE TABLE runs (
+      run_id TEXT PRIMARY KEY,
+      work_id TEXT NOT NULL REFERENCES works (work_id) ON DELETE CASCADE,
+      path TEXT NOT NULL,
+      branched_from_json TEXT,
+      input_json TEXT NOT NULL,
+      started_at TEXT NOT NULL,
+      ended_at TEXT,
+      merged_at TEXT,
+      UNIQUE (work_id, path)
+    )
+  `;
+});
+
+const projectsAndTemplates = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    CREATE TABLE project_setups (
+      project_id TEXT PRIMARY KEY,
+      prepare_command TEXT,
+      copy_files_json TEXT NOT NULL
+    )
+  `;
+  yield* sql`
+    CREATE TABLE drawing_rules (
+      project_id TEXT PRIMARY KEY,
+      text TEXT NOT NULL
+    )
+  `;
+  // Only the person's own templates. A project's are files, and the built in ones are code.
+  yield* sql`
+    CREATE TABLE templates (
+      template_id TEXT PRIMARY KEY,
+      workflow_json TEXT NOT NULL,
+      saved_at TEXT NOT NULL
+    )
+  `;
+});
+
+/** The tables of the server, in the order they came. Never change one that was released: add one. */
+export const migrations = {
+  "0001_work_and_runs": workAndRuns,
+  "0002_projects_and_templates": projectsAndTemplates,
+};

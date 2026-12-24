@@ -2,7 +2,7 @@
 
 ## What it is
 
-Questions and news of a piece of work in the person's own Telegram bot. It is still empty.
+Questions and news of a piece of work in the person's own Telegram bot. So far it holds only its tables.
 
 ## How to use it
 
@@ -15,7 +15,7 @@ The server will start it from `apps/server/src/combraton/`.
 
 ## Where things are
 
-- `src/index.ts`: what the server may use.
+- `src/migration.ts`: the tables: who wrote to the bot, and which request a message asks about.
 
 ## How to test it
 
