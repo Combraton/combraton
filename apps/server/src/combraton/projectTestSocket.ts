@@ -16,11 +16,13 @@ import { layer as layerMemory } from "@combraton/memory";
 import { layerFakeDrawingRuns, layerFakeRunFolders } from "@combraton/runner/testing";
 import { applyWorkUpdate, WorkUpdate, type WorkView } from "@combraton/drawing/views";
 import { layer as layerCombratonServer } from "@combraton/server";
+import { Telegram } from "@combraton/telegram";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { HttpRouter, HttpServer } from "effect/http";
 import { RpcServer } from "effect/rpc";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- the route needs a real server to open a socket on
@@ -79,6 +81,8 @@ const layerProjects = RuntimeLayer.layerProjectService.pipe(
   Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
 );
 const layerOurs = layerCombratonServer.pipe(
+  // No test here calls Telegram.
+  Layer.merge(Layer.mock(Telegram)({ watchTelegram: () => Stream.never })),
   Layer.provide(layerNoAgents),
   Layer.provideMerge(layerFakeRunFolders),
   Layer.provideMerge(layerFakeDrawingRuns),

@@ -6,7 +6,6 @@ import * as Stream from "effect/Stream";
 import { askForChange, stopDrawing } from "./ask-for-change.ts";
 import { branchFrom } from "./branch.ts";
 import { compare } from "./compare.ts";
-import { notBuiltYet } from "./errors.ts";
 import { Live } from "./live.ts";
 import { changeMemory, decideMemory, listMemory, saveMemory, turnMemory } from "./memory.ts";
 import { merge, toMerge } from "./merge.ts";
@@ -18,9 +17,16 @@ import { stepDetails } from "./step-details.ts";
 import { describeTemplate, listTemplates, removeTemplate, saveTemplate } from "./templates.ts";
 import { archiveWork, changeWorkflow, createWork } from "./works.ts";
 
-/** One function for every call of the page. The types ask for each call that is in the list. */
+/** The calls that the app answers itself, because it has the place for the key of the bot. */
+type TelegramCall =
+  | "watchTelegram"
+  | "connectTelegram"
+  | "allowTelegramAccount"
+  | "disconnectTelegram";
+
+/** One function for every other call of the page. The types ask for each call that is in the list. */
 export type Handlers = {
-  readonly [Name in CallName]: (
+  readonly [Name in Exclude<CallName, TelegramCall>]: (
     input: CallInput<Name>,
   ) => (typeof calls)[Name]["stream"] extends true
     ? Stream.Stream<CallAnswer<Name>, CallError>
@@ -61,17 +67,7 @@ type Needs = Effect.Services<
   >
 >;
 
-const notYet = () => Effect.fail(notBuiltYet());
-const nothingToWatchYet = () => Stream.fail(notBuiltYet());
-// The app answers these itself, in a layer over this one.
-const telegram = {
-  watchTelegram: nothingToWatchYet,
-  connectTelegram: notYet,
-  allowTelegramAccount: notYet,
-  disconnectTelegram: notYet,
-};
-
-/** Answers every call of the page. Each line names the function that does it, and does no more. */
+/** Answers the calls of the page. Each line names the function that does it, and does no more. */
 export const makeHandlers = Effect.gen(function* () {
   const here = Effect.provideContext(yield* Effect.context<Needs>());
   // The calls of a page that goes away are interrupted. One that changes something is still done to
@@ -117,8 +113,6 @@ export const makeHandlers = Effect.gen(function* () {
     decideMemory: flow(decideMemory, toItsEnd),
     changeMemory: flow(changeMemory, toItsEnd),
     turnMemory: flow(turnMemory, toItsEnd),
-
-    ...telegram,
   };
   return handlers;
 });

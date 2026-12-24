@@ -92,6 +92,9 @@ export function replaceUnseen(text: string, kind: Kind, instead: (sign: string) 
 export const withoutUnseen = (text: string, kind: Kind): string =>
   replaceUnseen(text, kind, (sign) => (isNewLine(sign) ? "\n" : isSpace(sign) ? " " : ""));
 
+/** What the person wrote, as it is saved: with its lines and spaces, and nothing that nobody sees. */
+export const cleanText = (text: string): string => withoutUnseen(text, { anySpace: true }).trim();
+
 const marks = new RegExp(mark, "gu");
 
 /** What an agent wrote down, as it is saved: on one line, and without any sign that nobody sees. */

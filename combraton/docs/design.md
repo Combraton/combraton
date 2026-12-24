@@ -190,7 +190,9 @@ produce it, and the same checker runs on all of them.
 The checker proves that the drawing is well formed. It cannot prove that the plan is good. The person can.
 It also refuses unknown fields in a file someone brings, so nothing hidden can come with it.
 
-### The 14 rules
+### The 18 rules
+
+Rules 14 to 17 are about reading and stand further down.
 
 1. Every step is complete.
 2. Names are unique.
@@ -208,11 +210,11 @@ It also refuses unknown fields in a file someone brings, so nothing hidden can c
     question to the person, and so does an agent step that is told to publish, deploy, push or delete
     something outside the folder. One answer of that question ends the work, and a loop asks it again.
 
-The last one has the number 18, because it came after the reading rules: a drawing hides nothing. No text in it
-has control, direction or other signs that nobody can see. What a language needs is fine in a brief: the second
-sign of an emoji, a sign that joins letters, a flag, or another form of a Mongolian or Japanese letter. So is one
-invisible mark alone, because such marks come along with copied text. Two in a row are not, because a row of them
-can carry a hidden text. Other spaces and line ends, such as the French no-break space, are fine there too.
+Rule 18: a drawing hides nothing. No text in it has control, direction or other signs that nobody can see. What a
+language needs is fine in a brief: the second sign of an emoji, a sign that joins letters, a flag, or another form
+of a Mongolian or Japanese letter. So is one invisible mark alone, because such marks come along with copied text.
+Two in a row are not, because a row of them can carry a hidden text. Other spaces and line ends, such as the French
+no-break space, are fine there too.
 
 In a command a shell reads all of these in another way, so only emoji and joined letters are fine there. After the
 first sign of a line, a command has at most 8 spaces in a row, and at most 8 empty lines in a row. At its very end
@@ -223,14 +225,14 @@ The name of the drawing, the name of a step and an answer stand on one line, bec
 sentences and receipts. An agent that draws is sent back to write them so. For a person, and for a template
 file, it is only worth a look: the drawing still runs, and "Fix" turns the line break into one space.
 
-### The 4 reading rules
+### Rules 14 to 17: easy to read
 
 An agent must meet them. For a person's own edits they are only worth a look and never stop Run.
 
-1. A summary of at most 40 words.
-2. Step names of 2 to 5 words, with no agent or file names.
-3. Every agent and review step says in 1 to 5 words what it hands on.
-4. At most 3 steps side by side.
+14. A summary of at most 40 words.
+15. Step names of 2 to 5 words, with no agent or file names.
+16. Every agent and review step says in 1 to 5 words what it hands on.
+17. At most 3 steps side by side.
 
 ### What an agent may do inside a step
 

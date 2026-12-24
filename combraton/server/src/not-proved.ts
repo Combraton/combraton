@@ -1,10 +1,10 @@
 // The one list of what is not proved. The receipt, the comparison and the merge all show this one.
-import { asSentence, type Step } from "@combraton/drawing";
+import { asSentence, listed, type Step } from "@combraton/drawing";
 import type { StepView } from "@combraton/drawing/views";
 
 import { isAfter, type Proof } from "./proof.ts";
 import { changedBy, type EndedRound } from "./run-past.ts";
-import { list, someNames } from "./words.ts";
+import { someNames } from "./words.ts";
 
 /** A run so far, with what it took over from a first path. */
 export interface Past {
@@ -84,7 +84,7 @@ const newFilesProblem = ({ steps, proof }: Past, { step }: OneStep) => {
   const how =
     others.length === 0
       ? `made ${files} itself, and no command ran on ${them}`
-      : `made ${files}, and ${list(others.map((one) => `"${one.step.name}"`))} ran before that`;
+      : `made ${files}, and ${listed(others.map((one) => `"${one.step.name}"`))} ran before that`;
   return [`"${step.name}" ${how}: ${someNames(made.added)}.`];
 };
 

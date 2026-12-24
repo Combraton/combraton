@@ -1,3 +1,4 @@
+import { longestDrawingRules } from "@combraton/drawing";
 import type { CallError } from "@combraton/drawing/views";
 import { useCallback, useState } from "react";
 
@@ -8,8 +9,6 @@ import { keepKeyboard } from "../parts/keep-keyboard.ts";
 import { fieldLook } from "../parts/field.tsx";
 import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { useAnswer } from "../use-answer.ts";
-
-const LONGEST = 4000;
 
 // Text that was typed and not saved yet, by project, so that a look elsewhere loses nothing.
 const drafts = new Map<string, string>();
@@ -52,13 +51,13 @@ function SaveRow({
   readonly onSave: () => void;
 }) {
   const { saving, done, problem } = sending;
-  const tooLong = text.length > LONGEST;
+  const tooLong = text.length > longestDrawingRules;
   const word = saving ? "Saving…" : unsaved ? "Not saved yet." : done ? "Saved." : null;
   return (
     <>
       {tooLong ? (
         <p className="text-sm text-destructive-foreground">
-          That is {text.length} letters. It can be at most {LONGEST}.
+          That is {text.length} letters. It can be at most {longestDrawingRules}.
         </p>
       ) : null}
       {problem ? <ProblemNote problem={problem} /> : null}

@@ -6,23 +6,17 @@ import * as Effect from "effect/Effect";
 
 import { makeTestPlace, projectId } from "./testkit.ts";
 
-it.live("has a handler for every call and no other", () =>
+it.live("has a handler for every call but the four about Telegram, and no other", () =>
   Effect.gen(function* () {
     const { whileOpen } = yield* makeTestPlace;
     const names = yield* whileOpen((server) => Effect.succeed(Object.keys(server)));
-    expect(names.toSorted()).toEqual(Object.keys(calls).toSorted());
-  }),
-);
-
-it.live("says that a call is not built yet, and what to do", () =>
-  Effect.gen(function* () {
-    const { whileOpen } = yield* makeTestPlace;
-    const error = yield* whileOpen((server) => Effect.flip(server.disconnectTelegram({})));
-    expect(error).toMatchObject({
-      reason: "notBuiltYet",
-      message: "This part of Combraton is not built yet.",
-      nextAction: "Use a normal chat for now.",
-    });
+    const telegram = [
+      "allowTelegramAccount",
+      "connectTelegram",
+      "disconnectTelegram",
+      "watchTelegram",
+    ];
+    expect([...names, ...telegram].toSorted()).toEqual(Object.keys(calls).toSorted());
   }),
 );
 

@@ -1,4 +1,4 @@
-import type { Loop, Step } from "@combraton/drawing";
+import { type Loop, stepsAfter } from "@combraton/drawing";
 import type { RequestAnswer } from "@combraton/drawing/views";
 
 import type { FilePoint } from "./folders.ts";
@@ -90,16 +90,6 @@ const untouched: StepHistory = {
   mustChange: [],
 };
 
-/** A step and all that come after it, over any number of arrows. */
-function fromHereOn(steps: readonly Step[], stepId: string): ReadonlySet<string> {
-  const found = new Set([stepId]);
-  for (let size = 0; size !== found.size;) {
-    size = found.size;
-    for (const { id, after } of steps) if (after.some((one) => found.has(one))) found.add(id);
-  }
-  return found;
-}
-
 interface Draft {
   readonly input: RunInput;
   readonly steps: Map<string, StepHistory>;
@@ -158,14 +148,13 @@ const endRound = (draft: Draft, { stepId, end }: Extract<RunEvent, { type: "step
 
 const sendBack = (draft: Draft, event: Extract<RunEvent, { type: "sentBack" }>) => {
   const { from, to, note, personSays } = event;
-  const { steps } = draft.input.workflow;
   const key = loopKey({ from, backTo: to });
   if (personSays !== undefined) draft.loopsUsed.clear();
   else draft.loopsUsed.set(key, (draft.loopsUsed.get(key) ?? 0) + 1);
   const words = personSays ?? "";
   const byOthers = note.slice(words.length).trim();
   say(draft, { text: words }, [to]);
-  for (const id of fromHereOn(steps, to)) {
+  for (const id of [to, ...stepsAfter(draft.input.workflow, to)]) {
     const { rounds, reason } = draft.steps.get(id) ?? untouched;
     const keeps = reason.how === "sentBack" || (rounds === 0 && reason.how === "first");
     change(draft, id, {
