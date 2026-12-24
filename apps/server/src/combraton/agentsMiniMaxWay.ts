@@ -139,7 +139,12 @@ export function onlyToMiniMax(
     CLAUDE_CODE_MAX_RETRIES: "6",
   };
   // Other programs can read the variables of a process, so there the key is empty.
-  const variables = { ...env, ANTHROPIC_AUTH_TOKEN: "" };
+  const variables = {
+    ...env,
+    ANTHROPIC_AUTH_TOKEN: "",
+    // In the cmux terminal `claude` is a wrapper that keeps a copy of the settings, with the key.
+    CMUX_CLAUDE_HOOKS_DISABLED: "1",
+  };
   return {
     environment: [
       ...environment.filter(({ name }) => !(name in variables)),
