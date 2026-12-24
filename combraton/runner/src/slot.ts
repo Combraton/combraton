@@ -40,6 +40,8 @@ export const AgentNote = Schema.Struct({
   by: Schema.Literals(["person", "agent"]),
   text: Schema.String,
   files: Schema.Array(Schema.String),
+  /** What the agent says the person wrote, word for word. Nobody has checked it here. */
+  quote: Schema.optionalKey(Schema.String),
 });
 export type AgentNote = typeof AgentNote.Type;
 

@@ -11,6 +11,7 @@ import {
 import type { NumberedRunEvent, StepEnd } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
+import { quoteFrom, wordsOfPerson } from "./persons-words.ts";
 import type { RunRecord } from "./records.ts";
 import { agentOf, eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
@@ -43,19 +44,23 @@ const asSaved = <Note extends Pick<NoteView, "kind" | "text">>({ plan }: Planned
 
 /**
  * The notes of a step as they came out of it. What an agent wrote down as the person's words is still
- * the agent's report, and nobody has confirmed it.
+ * the agent's report, and nobody has confirmed it. Only a quote that stands in `words`, which the
+ * person wrote, is theirs. A finding is the agent's own, whatever it quotes.
  */
 export const notesOf = (
   run: Planned,
   step: Step,
   { notes }: Pick<StepEnd, "notes">,
+  words: readonly string[] = [],
 ): readonly NoteView[] => {
   const agent = agentOf(step);
   if (agent === null) return [];
   return notes
-    .map(({ kind, text, files }) =>
-      asSaved(run, { kind, text, by: agent, confirmed: false, files }),
-    )
+    .map(({ kind, text, files, quote: asked = "" }) => {
+      const quote = kind === "finding" ? null : quoteFrom(words, asked);
+      const note = { kind, text, by: agent, confirmed: false, files };
+      return asSaved(run, quote === null ? note : { ...note, quote });
+    })
     .filter(({ text }) => text !== "")
     .slice(0, mostNotes);
 };
@@ -73,15 +78,17 @@ const whereEnded = (run: RunRecord, before: readonly NumberedRunEvent[], stepId:
   };
 };
 
-/** Every note in these events of a run, with where it comes from. */
-const notesIn = (run: RunRecord, events: readonly NumberedRunEvent[]) =>
-  events.flatMap(({ event }, place) => {
+/** Every note in these events of a run, with where it comes from and the person's words behind it. */
+const notesIn = Effect.fnUntraced(function* (run: RunRecord, events: readonly NumberedRunEvent[]) {
+  const words = yield* wordsOfPerson(run, events);
+  return events.flatMap(({ event }, place) => {
     if (event.type !== "stepEnded") return [];
     const { step, chatId } = whereEnded(run, events.slice(0, place), event.stepId);
     if (!step) return [];
     const source = { workId: run.workId, runId: run.runId, stepId: step.id, chatId };
-    return notesOf(run, step, event.end).map((note) => ({ ...note, source }));
+    return notesOf(run, step, event.end, words).map((note) => ({ ...note, source }));
   });
+});
 
 /**
  * Saves the notes that a run has written down until now. What memory has already stays as it is, so
@@ -91,7 +98,7 @@ const notesIn = (run: RunRecord, events: readonly NumberedRunEvent[]) =>
 export const keepNotes = Effect.fn("keepNotes")(
   function* (runId: string, events: readonly NumberedRunEvent[]) {
     const run = yield* (yield* Store).run(runId);
-    const notes = notesIn(run, events);
+    const notes = yield* notesIn(run, events);
     if (notes.length === 0) return;
     yield* (yield* ProjectMemory).save({ project: projectOfRun(run), notes });
   },
@@ -107,7 +114,7 @@ export const saveMissing = Effect.fn("saveMissing")(function* (ids: readonly str
     // A run without a receipt goes on, and only its events know its notes.
     const mayHave = run.receipt?.decisions.some((note) => missing.has(asSaved(run, note).memoryId));
     if (mayHave === false) continue;
-    const all = notesIn(run, yield* eventsOf(run));
+    const all = yield* notesIn(run, yield* eventsOf(run));
     const notes = all.filter(({ memoryId }) => missing.has(memoryId));
     if (notes.length === 0) continue;
     yield* memory.save({ project: projectOfRun(run), notes, personAsked: true });
@@ -117,8 +124,9 @@ export const saveMissing = Effect.fn("saveMissing")(function* (ids: readonly str
 
 // Where the person's own words count, they stand there as the person's.
 const asDecided = (note: NoteView, memory: Memory): NoteView => {
-  const { text, confirmed } = memory;
-  const now = { ...note, memoryId: memory.id, text, confirmed };
+  const { text, confirmed, quote } = memory;
+  const known = { ...note, memoryId: memory.id, text, confirmed };
+  const now = quote === undefined ? known : { ...known, quote };
   if (memory.by !== "person") return now;
   return { ...now, by: memory.by, files: memory.files.map(({ path }) => path) };
 };
@@ -171,6 +179,7 @@ export const givenTo = Effect.fn("givenTo")(function* (
     text: memory.text,
     confirmed: memory.confirmed,
     maybeOutdated,
+    ...(memory.quote === undefined ? {} : { quote: memory.quote }),
   }));
   return { memoryGiven, memoryText: text, notSearched };
 }, Effect.catch(wasGivenNothing));

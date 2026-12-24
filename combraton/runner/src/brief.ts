@@ -187,7 +187,7 @@ Then take out each other note that
 - is a choice of your own: a decision is always the person's
 - is a rule of this message about how to work here: only reading, staying in this folder, not committing, not asking. The rules of this message come from the app, not from the person.
 - is small talk
-Say in "by" who it comes from, the person or you. Put into "files" only a file whose change could make the note wrong. Often there is none.`;
+Say in "by" who it comes from, the person or you. When a note is about something the person wrote, copy their exact words for it into "quote": whole sentences, letter by letter, nothing left out or put right. Put into "files" only a file whose change could make the note wrong. Often there is none.`;
 
 const handBack = (step: AgentStep | ReviewStep) => {
   const texts = [

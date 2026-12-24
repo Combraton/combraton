@@ -11,6 +11,8 @@ export const NoteView = Schema.Struct({
   by: NoteAuthor,
   confirmed: Schema.Boolean,
   files: Schema.Array(Schema.String),
+  /** What the person wrote about it themselves. Missing when nothing of theirs is known. */
+  quote: Schema.optionalKey(Schema.String),
 });
 export type NoteView = typeof NoteView.Type;
 

@@ -133,10 +133,10 @@ describe("a brief", () => {
     expect(brief.length).toBeLessThan(9000);
   });
 
-  it("says that its own rules are no notes", () => {
-    expect(briefOf(runOf(steps), [], "first")).toContain(
-      "The rules of this message come from the app, not from the person.",
-    );
+  it("says that its own rules are no notes, and asks for the exact words of the person", () => {
+    const brief = briefOf(runOf(steps), [], "first");
+    expect(brief).toContain("The rules of this message come from the app, not from the person.");
+    expect(brief).toContain('copy their exact words for it into "quote"');
   });
 });
 
@@ -257,7 +257,9 @@ describe("what a review wants changed", () => {
 });
 
 describe("an answer", () => {
-  const notes = [{ kind: "finding", by: "agent", text: "Owls are late.", files: ["birds.txt"] }];
+  const notes = [
+    { kind: "finding", by: "agent", text: "Owls are late.", files: ["birds.txt"], quote: "a" },
+  ];
 
   it("is done with a result", () => {
     const end = endOfAnswer("agent", { result: " Sorted ", notes }, "All sorted.");
