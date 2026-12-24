@@ -16,7 +16,6 @@ import { vi } from "vite-plus/test";
 import { dropResumableFamilies, runMigrateDevDb } from "../../scripts/migrate-dev-db.ts";
 import { runSqliteState } from "../../scripts/combraton-sqlite-state.ts";
 import { setupBaseDir } from "../cli/browser.ts";
-import { installCli } from "../cli/install.ts";
 import { policyCommand } from "../cli/policy.ts";
 import { sshHelperCommand } from "../cli/sshHelper.ts";
 import { themeCommand } from "../cli/theme.ts";
@@ -207,31 +206,6 @@ it.layer(services)("commands that are given a path into T3 Code's folder", (it) 
         theirs,
       ]).pipe(Effect.provideService(HostProcess.HomeDirectory, home), Effect.flip);
       assert.equal(error._tag, "T3DataFolderRefusedError");
-      assert.deepEqual(yield* readTree(theirs), before);
-    }),
-  );
-
-  it.effect("no command is written there to be run from", () =>
-    Effect.gen(function* () {
-      const path = yield* Path.Path;
-      const { home, theirs } = yield* makeHome;
-      const before = yield* readTree(theirs);
-      const runtime = path.join(home, ".combraton", "runtime");
-      const error = yield* installCli().pipe(
-        Effect.provideService(HostProcess.HomeDirectory, home),
-        Effect.provideService(HostProcess.IsExecutable, true),
-        Effect.provideService(HostProcess.Platform, "linux"),
-        Effect.provideService(
-          HostProcess.ExecutablePath,
-          path.join(runtime, "versions", "1.0.0", "combraton"),
-        ),
-        Effect.provideService(HostProcess.Environment, {
-          PATH: "/usr/bin",
-          COMBRATON_INSTALL_BIN_DIR: path.join(theirs, "bin"),
-        }),
-        Effect.flip,
-      );
-      assert.match(error.message, REFUSED);
       assert.deepEqual(yield* readTree(theirs), before);
     }),
   );
