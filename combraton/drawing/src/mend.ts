@@ -22,24 +22,24 @@ function freeId({ steps }: Workflow, id: string): string {
 }
 
 /** Puts a changed step in the place of the old one. */
-const replace = (workflow: Workflow, step: Step, changed: Step): Workflow => ({
+export const replaceStep = (workflow: Workflow, step: Step, changed: Step): Workflow => ({
   ...workflow,
   steps: workflow.steps.map((other) => (other === step ? changed : other)),
 });
 
 /** Gives a step whose name is taken a number: "Read the code 2". */
 export const giveNumber = (workflow: Workflow, step: Step): Workflow =>
-  replace(workflow, step, { ...step, name: freeName(workflow, step.name.trim()) });
+  replaceStep(workflow, step, { ...step, name: freeName(workflow, step.name.trim()) });
 
 /** Removes the arrow from one step to another, or nothing: without any arrow, it would start first. */
 export function removeArrow(workflow: Workflow, step: Step, from: string): Workflow | null {
   const after = step.after.filter((id) => id !== from);
-  return after.length === 0 ? null : replace(workflow, step, { ...step, after });
+  return after.length === 0 ? null : replaceStep(workflow, step, { ...step, after });
 }
 
 /** Lets a step wait for one more. */
 export const waitFor = (workflow: Workflow, step: Step, from: string): Workflow =>
-  replace(workflow, step, { ...step, after: [...step.after, from] });
+  replaceStep(workflow, step, { ...step, after: [...step.after, from] });
 
 /** Takes out one loop. Its two steps stay as they are. */
 export const removeLoop = (workflow: Workflow, loop: Loop): Workflow => ({

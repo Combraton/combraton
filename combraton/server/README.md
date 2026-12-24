@@ -33,7 +33,8 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   `handlers.ts`). Otherwise something could be saved and neither shown nor started.
 - **Each drawing has a number** (`version`). It goes up when the drawing or an answer in it is different, whoever changed
   it, and only `Store.changeWork` moves it. An edit names the number it was made on (`basedOn`), and a run the one that the
-  person looked at (`seen`). If the drawing has another by now, the call is refused.
+  person looked at (`seen`). If the drawing has another by now, the call is refused. `askForChange` names no number: the
+  agent always changes the newest drawing, also when it was asked from an old page.
 - **Run starts once.** A second click gives the same run. With a changed drawing it is refused until the run has ended. Decisions about
   one piece of work wait for each other, and those about another one do not.
 - **Only a command that passed proves something.** An agent's approval never does, not in a view and not in a receipt.
