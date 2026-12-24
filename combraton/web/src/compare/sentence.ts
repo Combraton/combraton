@@ -39,7 +39,10 @@ function proofWords(paths: Paths): readonly string[] {
   };
   const say = (kind: ReturnType<typeof kindOf>, words: (names: string, one: boolean) => string) => {
     const some = of(kind);
-    return some.length === 0 ? [] : [words(what(some), some.length === 1)];
+    if (some.length === 0) return [];
+    const names = what(some);
+    // "Every check" is one in grammar, however many there are.
+    return [words(names, some.length === 1 || names === "every check")];
   };
   const isStale = rows.some(({ cells }) => cells.some((cell) => cell?.result === "stale"));
   if (of("neither").length === rows.length) {
@@ -71,15 +74,20 @@ function changeWords(files: Comparison["files"]): string {
   return `${counted(unknown.length, "changed file")} cannot be compared`;
 }
 
-/** What each path proved and how far apart their changes are, or that they are not both done. */
-export function sentence(paths: Paths, files: Comparison["files"]): string {
+/** That the paths are not both done, as the runs stand now. `null` when both are. */
+export function unfinishedSentence(paths: Paths): string | null {
   const unfinished = paths.flatMap(({ run }) => {
     const words = unfinishedWords[run.state];
     return words === null ? [] : [`${thePath[run.path]} ${words}`];
   });
-  if (unfinished.length > 0) {
-    return `${capital(unfinished.join(" and "))}, so this is not yet the whole comparison.`;
-  }
+  if (unfinished.length === 0) return null;
+  return `${capital(unfinished.join(" and "))}, so this is not yet the whole comparison.`;
+}
+
+/** What each path proved and how far apart their changes are, or that they are not both done. */
+export function sentence(paths: Paths, files: Comparison["files"]): string {
+  const unfinished = unfinishedSentence(paths);
+  if (unfinished !== null) return unfinished;
   const proofs = proofWords(paths);
   const proved = capital(proofs.join("; "));
   const changes = changeWords(files);

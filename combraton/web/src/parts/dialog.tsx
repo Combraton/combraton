@@ -21,6 +21,15 @@ function useHeldEscape(holds: boolean) {
   }, [holds]);
 }
 
+// The keyboard starts on the title, so that a long dialog opens at its top and is read from there.
+function useTitleFocus(focusTitle: number | undefined) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focusTitle !== undefined) title.current?.focus();
+  }, [focusTitle]);
+  return title;
+}
+
 // Text marked inside and let go beside the dialog is not a click beside it.
 function useClickBeside(box: RefObject<HTMLDialogElement | null>, onClick: () => void) {
   const pressedBeside = useRef(false);
@@ -34,17 +43,23 @@ function useClickBeside(box: RefObject<HTMLDialogElement | null>, onClick: () =>
   };
 }
 
+// As high as the window allows, so that a part inside can scroll and the rest stay.
+const content = "flex max-h-[calc(100dvh-2.5rem)] flex-col gap-4 p-6";
+
 /** A question or a form in front of the page. Escape and a click beside it call `onClose`. */
 export function Dialog({
   title,
   onClose,
   holds = false,
+  focusTitle,
   children,
 }: {
   readonly title: string;
   readonly onClose: () => void;
   /** Something is under way that cannot be stopped: nothing closes the dialog. */
   readonly holds?: boolean;
+  /** When given, the keyboard goes to the title at the start and whenever this changes. */
+  readonly focusTitle?: number;
   readonly children: ReactNode;
 }) {
   const box = useRef<HTMLDialogElement>(null);
@@ -57,6 +72,7 @@ export function Dialog({
     return () => dialog?.close();
   }, []);
   useHeldEscape(holds);
+  const heading = useTitleFocus(focusTitle);
   const close = () => {
     if (!holds) onClose();
   };
@@ -72,8 +88,8 @@ export function Dialog({
       {...beside}
       className="m-auto w-full max-w-lg rounded-2xl border bg-popover p-0 text-popover-foreground shadow-lg backdrop:bg-black/40"
     >
-      <div className="flex flex-col gap-4 p-6">
-        <h2 id={titleId} className="text-lg font-semibold">
+      <div className={content}>
+        <h2 ref={heading} id={titleId} tabIndex={-1} className="text-lg font-semibold outline-none">
           {title}
         </h2>
         {children}

@@ -1,64 +1,10 @@
 // Two paths beside each other, taking one, and the notes on the receipt.
-import { type MergeResult, type ToMerge } from "@combraton/drawing/views";
-import { type Calls, outcomeUnknown } from "@combraton/web";
+import { outcomeUnknown } from "@combraton/web";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
-import { aMoment, liveExample } from "./liveExample";
-
-const patch = "--- a\n+++ b\n@@ -1 +1 @@\n-old line\n+new line\n";
-
-const now: ToMerge = {
-  state: "seen-now",
-  files: [
-    { path: "src/old.ts", how: "removed", patch },
-    { path: "a\u202Eb.ts", how: "added", patch: null },
-  ],
-  notProved: ['"Lint" did not run.'],
-};
-
-const merged: MergeResult = { result: "merged", files: ["src/old.ts"], kept: null };
-
-// The example with what was sent kept in `sends`, and how often the merge was looked at.
-function watched(name: string, answers: Partial<Calls> = {}) {
-  const sends: unknown[] = [];
-  const looks: unknown[] = [];
-  const live = liveExample(name, () => ({
-    toMerge: async (input) => {
-      looks.push(input);
-      return now;
-    },
-    ...answers,
-    merge: async (input) => {
-      sends.push(input);
-      return answers.merge ? answers.merge(input) : merged;
-    },
-    decideMemory: async (input) => {
-      sends.push(input);
-      return answers.decideMemory ? answers.decideMemory(input) : {};
-    },
-  }));
-  return { ...live, sends, looks };
-}
-
-/** A promise that the test ends when it wants to. */
-function held<Value>(value: Value) {
-  let end = () => undefined as void;
-  const answer = new Promise<Value>((resolve) => {
-    end = () => resolve(value);
-  });
-  return { answer: () => answer, end: () => end() };
-}
-
-type Screen = Awaited<ReturnType<ReturnType<typeof liveExample>["show"]>>;
-
-async function takeSecond(screen: Screen) {
-  await screen.getByRole("button", { name: "Take this path: the second path" }).click();
-  return screen.getByRole("dialog");
-}
-
-const theMerge = /^Merge with 1 thing not proved$/;
-const mergedWords = "The second path was merged into your folder.";
+import { aMoment } from "./liveExample";
+import { held, merged, mergedWords, takeSecond, theMerge, watched } from "./twoPathsExample";
 
 describe("the question before a merge", () => {
   it("shows what a merge would do now, file by file, and merges that and nothing else", async () => {

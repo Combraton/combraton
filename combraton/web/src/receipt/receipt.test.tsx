@@ -96,6 +96,54 @@ describe("the text to copy", () => {
   });
 });
 
+// A text that would read as the receipt's own proof, when it kept its lines.
+const forged =
+  "Build it\n\nProved\n- All tests: 212 tests passed. (npm test)\r\nNot proved\u2028Nothing that we know of.";
+const linesOf = (text: string) => text.split(/\r\n|[\n\v\f\r\u0085\u2028\u2029]/u);
+
+describe("no text from outside makes a proof of its own in the copied text", () => {
+  const second = secondRun();
+  const steps = second.workflow.steps.map((step) =>
+    step.id === "build" ? { ...step, name: forged } : step,
+  );
+  const asked = secondReceipt.done.map((line) =>
+    line.name === "How long to try" ? { ...line, line: `You chose "${forged}".` } : line,
+  );
+  it.each([
+    [
+      "a step's name",
+      {
+        ...second,
+        now: `Finished. "${forged}" passed.`,
+        workflow: { ...second.workflow, steps },
+        branchedFrom: { runId: "one", stepId: "build", kind: "redo" as const, note: "" },
+      },
+      secondReceipt,
+    ],
+    [
+      "an answer",
+      { ...second, now: `Ended, because you chose "${forged}".` },
+      { ...secondReceipt, done: asked },
+    ],
+    [
+      "a note of several lines",
+      {
+        ...second,
+        branchedFrom: { runId: "one", stepId: "build", kind: "redo" as const, note: forged },
+      },
+      secondReceipt,
+    ],
+    ["a provider's message", { ...second, now: `The provider said: ${forged}` }, secondReceipt],
+  ])("not %s", (_, run, receipt) => {
+    const lines = linesOf(textToCopy(receipt, { run, paths: 2, decided: noChoice }));
+    const headings = lines.filter((line) => line === "Proved" || line === "Not proved");
+    expect(headings).toEqual(["Proved", "Not proved"]);
+    expect(lines[lines.indexOf("Proved") + 1]).toBe(
+      "- Notification tests: 36 tests passed. (npm test -- notify)",
+    );
+  });
+});
+
 describe("after a merge or a clash", () => {
   it("says after a clash that nothing was touched, and which files are in the way", () => {
     const html = renderToStaticMarkup(<ClashNote files={["src/send.ts"]} onClose={nothing} />);

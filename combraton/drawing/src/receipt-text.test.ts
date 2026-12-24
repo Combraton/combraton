@@ -12,7 +12,8 @@ describe("receiptText", () => {
 
 Done
 - Mend the bug: Mended the date
-- Changed files: src/login.ts
+- Changed files:
+  src/login.ts
 
 Proved
 - Run the tests: 12 passed (npm test)
@@ -58,7 +59,7 @@ $0.40, without Gemini, which did not report it. It took 1 minute.`);
       costMissingFor: [],
       milliseconds: 5_400_000,
     });
-    expect(text).toContain("f8, f9 and 2 more\n");
+    expect(text).toContain("\n  f8\n  f9\n  and 2 more\n");
     expect(text).toMatch(/Less than \$0\.01\. It took 1 h 30 min\.$/);
   });
 
@@ -81,6 +82,11 @@ $0.40, without Gemini, which did not report it. It took 1 minute.`);
     expect(text).toContain("Asked\n  Mend it.\n  Proved\n  - all of it\n");
     expect(text).toContain("Proved\nNothing. No command checked the result.\n");
     expect(text).toContain("src/<U+202E>gnp.exe");
+  });
+
+  it("never lets one file read as two", () => {
+    const text = receiptText({ ...receipt, files: ["a.ts, b.ts", "c.ts"] });
+    expect(text).toContain("- Changed files:\n  a.ts, b.ts\n  c.ts\n");
   });
 
   it("holds a command on one line too", () => {

@@ -5,7 +5,7 @@ import { CheckIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { Button } from "../parts/button.tsx";
-import { FileNames } from "./file-changes.tsx";
+import { FileNames, Middle } from "./file-changes.tsx";
 import { capital, counted, otherPath, thePath } from "./words.ts";
 
 /** A merge that happened, as the server answered it. */
@@ -20,13 +20,15 @@ export function ClashNote({
   readonly onClose: () => void;
 }) {
   return (
-    <div role="alert" className="flex flex-col gap-3 text-sm">
+    <div role="alert" className="flex min-h-0 flex-col gap-3 text-sm">
       <p className="font-medium">Nothing was merged, and nothing in your folder was touched.</p>
       <p>
         {files.length === 1 ? "This file changed" : "These files changed"} in your folder since this
         work started, and this path changes {files.length === 1 ? "it" : "them"} too:
       </p>
-      <FileNames files={files} />
+      <Middle long={files.length > 3}>
+        <FileNames files={files} />
+      </Middle>
       <p>
         Put your own changes aside, for example on a git branch of their own, until{" "}
         {files.length === 1 ? "this file is" : "these files are"} as when the work started. Then

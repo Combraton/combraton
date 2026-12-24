@@ -206,6 +206,14 @@ describe("a sentence that never says more than is proved", () => {
     });
   });
 
+  it("speaks of every check as of one", async () => {
+    const [first, second] = await withLint({}, {});
+    const steps = second.run.steps.map((one) => ({ ...one, ...late }));
+    expect(sentence([first, { ...second, run: { ...second.run, steps } }], storyFiles)).toBe(
+      "Every check proves the first path, not the second, and their changes differ in 5 of 6 files.",
+    );
+  });
+
   it("names both paths when neither is finished", async () => {
     const { paths } = await read("two-paths");
     const [first, second] = paths;

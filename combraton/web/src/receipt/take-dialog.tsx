@@ -40,6 +40,9 @@ function Look({
   const ask = useCallback(() => toMerge({ runId }), [toMerge, runId]);
   const { value, problem } = useAnswer(ask);
   const [newsAtOpen] = useState(() => newsOf(run));
+  // Once there was news, it stays so until the person looks again, whatever the run does later.
+  const [hasMoved, setMoved] = useState(false);
+  if (!hasMoved && newsOf(run) !== newsAtOpen) setMoved(true);
   if (value) {
     return (
       <TakeQuestion
@@ -48,7 +51,7 @@ function Look({
         notProved={value.notProved}
         paths={paths}
         lost={notice === "lost"}
-        changed={notice === "notSeen" || newsOf(run) !== newsAtOpen}
+        changed={notice === "notSeen" || hasMoved || newsOf(run) !== newsAtOpen}
         isMerging={isMerging}
         onMerge={() => onMerge(value.state)}
         onAgain={onAgain}
@@ -83,7 +86,7 @@ function Reading({
         </p>
       )}
       <div className="flex justify-end">
-        <Button look="quiet" autoFocus onClick={onCancel}>
+        <Button look="quiet" onClick={onCancel}>
           Cancel
         </Button>
       </div>
@@ -98,12 +101,15 @@ function useMerge(runId: string, onMerged: (result: Merged) => void) {
   const [looks, setLooks] = useState(0);
   const [notice, setNotice] = useState<Notice>(null);
   const [clash, setClash] = useState<readonly string[] | null>(null);
+  // A refusal belongs to the list it was sent from, not to one that was read later.
+  const [sentFrom, setSentFrom] = useState(0);
   const isMerging = sending.off && !sending.sent;
   const lookAgain = (why: Notice = null) => {
     setNotice(why);
     setLooks((before) => before + 1);
   };
-  const send = (seen: string) =>
+  const send = (seen: string) => {
+    setSentFrom(looks);
     void sending.send(async () => {
       let answer: MergeResult;
       try {
@@ -117,7 +123,9 @@ function useMerge(runId: string, onMerged: (result: Merged) => void) {
       else if (answer.result === "clash") setClash(answer.files);
       else setNotice("notSeen");
     });
-  return { looks, notice, clash, isMerging, problem: sending.problem, send, lookAgain };
+  };
+  const problem = sentFrom === looks ? sending.problem : null;
+  return { looks, notice, clash, isMerging, problem, send, lookAgain };
 }
 
 /** Asks before a merge, says how it went, and cannot be closed while the files are written. */
@@ -141,6 +149,7 @@ export function TakeDialog({
       title={paths > 1 ? `Take ${thePath[run.path]}?` : "Merge this into your folder?"}
       onClose={onClose}
       holds={merging.isMerging}
+      focusTitle={merging.looks}
     >
       {merging.clash ? (
         <ClashNote files={merging.clash} onClose={onClose} />

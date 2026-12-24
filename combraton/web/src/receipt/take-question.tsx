@@ -3,10 +3,10 @@ import type { FileChange, RunView } from "@combraton/drawing/views";
 import { TriangleAlertIcon } from "lucide-react";
 
 import { Button } from "../parts/button.tsx";
-import { FileChanges } from "./file-changes.tsx";
+import { FileChanges, Middle } from "./file-changes.tsx";
 import { counted } from "./words.ts";
 
-// Every item in words and none cut off: a long list makes the dialog scroll, not the list.
+// Every item in words and none cut off.
 function NotProvedBox({ items }: { readonly items: readonly string[] }) {
   return (
     <div className="rounded-lg border border-warning/48 bg-warning/8 px-3 py-2 text-sm">
@@ -90,7 +90,6 @@ function Answers({
       <div className="flex flex-wrap justify-end gap-2">
         <Button
           look="quiet"
-          autoFocus
           className={held}
           aria-disabled={isMerging || undefined}
           onClick={unlessMerging(onCancel)}
@@ -152,8 +151,10 @@ export function TakeQuestion({
   return (
     <>
       <Above state={state} files={files.length} paths={paths} lost={lost} />
-      {files.length === 0 ? null : <FileChanges files={files} />}
-      {notProved.length === 0 ? null : <NotProvedBox items={notProved} />}
+      <Middle long={files.length + notProved.length > 3}>
+        {files.length === 0 ? null : <FileChanges files={files} />}
+        {notProved.length === 0 ? null : <NotProvedBox items={notProved} />}
+      </Middle>
       {changed && !isMerging ? <Changed onAgain={onAgain} /> : null}
       <Answers
         words={

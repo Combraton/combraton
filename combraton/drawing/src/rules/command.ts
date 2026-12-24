@@ -70,15 +70,37 @@ const inDrawing = ({ name, summary, useWhen, blanks }: Workflow): readonly (stri
 
 const isText = (text: string | null) => text !== null;
 
+// Names and answers are quoted inside our own sentences and receipts, so each stands on one line.
+const lineBreak = /[\n\r\u0085\u2028\u2029]/u;
+const broken = (stepId: string | null, whose: string, what: string): Finding => ({
+  stepId,
+  text: `${whose} has a line break in ${what}. Write it on one line.`,
+});
+
+const brokenLines = ({ name, steps }: Workflow): readonly Finding[] => [
+  ...(lineBreak.test(name) ? [broken(null, "The drawing", "its name")] : []),
+  ...steps.flatMap((step) => {
+    const whose = called(step, steps);
+    const answers = step.kind === "question" ? step.answers : [];
+    return [
+      ...(lineBreak.test(step.name) ? [broken(step.id, whose, "its name")] : []),
+      ...(answers.some(({ say }) => lineBreak.test(say))
+        ? [broken(step.id, whose, "an answer")]
+        : []),
+    ];
+  }),
+];
+
 /** 18. A drawing hides nothing. It came last, so it stands after the reading rules. */
 export const nothingHidden: Rule = {
   number: 18,
   sentence:
-    "A drawing hides nothing. No text has signs that nobody can see. In a command there are at most 8 spaces in a row after the first sign of a line, and at most 8 empty lines in a row.",
+    "A drawing hides nothing. A name and an answer stand on one line. No text has signs that nobody can see. In a command there are at most 8 spaces in a row after the first sign of a line, and at most 8 empty lines in a row.",
   check: (workflow) => {
     const { steps } = workflow;
     const aboutAll = inDrawing(workflow).filter(isText);
     return [
+      ...brokenLines(workflow),
       ...aboutAll.map((text): Finding => ({ stepId: null, text })),
       ...steps.flatMap((step) =>
         inStep(step, called(step, steps))

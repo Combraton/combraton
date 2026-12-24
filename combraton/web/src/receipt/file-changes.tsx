@@ -59,7 +59,27 @@ export function Difference({ patch }: { readonly patch: string | null }) {
   return <Patch patch={patch} />;
 }
 
-/** Every file that a merge would change. The list is whole: whatever holds it scrolls. */
+/** The part of a dialog that scrolls when it is long, so that what is above and below it stays. */
+export function Middle({
+  long,
+  children,
+}: {
+  readonly long: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="What changes"
+      tabIndex={long ? 0 : undefined}
+      className={`space-y-4 overflow-y-auto rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring ${long ? "min-h-24" : "shrink-0"}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Every file that a merge would change. The list is whole: the dialog's middle scrolls it. */
 export function FileChanges({ files }: { readonly files: readonly FileChange[] }) {
   return (
     <ul aria-label="Files" className="rounded-lg border bg-background px-1.5 py-1">

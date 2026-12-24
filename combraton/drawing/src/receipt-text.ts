@@ -24,8 +24,10 @@ function noteLine({ kind, text, by, confirmed }: NoteView): string {
 const mostFiles = 10;
 function fileLines(files: readonly string[]): readonly string[] {
   if (files.length === 0) return [];
-  const more = files.length > mostFiles ? ` and ${files.length - mostFiles} more` : "";
-  return [`Changed files: ${files.slice(0, mostFiles).map(oneLine).join(", ")}${more}`];
+  const more = files.length > mostFiles ? [`and ${files.length - mostFiles} more`] : [];
+  // A line for each file: a name may hold a comma, and must not read as two.
+  const lines = [...files.slice(0, mostFiles).map(oneLine), ...more];
+  return [["Changed files:", ...lines].join("\n  ")];
 }
 
 const listed = (names: readonly string[]) =>

@@ -1,5 +1,5 @@
 // What a receipt says beyond its own fields: what the run's steps add to it, and its plain text.
-import { receiptText } from "@combraton/drawing";
+import { oneLine, receiptText } from "@combraton/drawing";
 import type { NoteView, Receipt, RunView } from "@combraton/drawing/views";
 
 import { branchWords, isOver, pathNames } from "./words.ts";
@@ -72,7 +72,9 @@ export function textToCopy(
     readonly decided: ReadonlyMap<string, boolean>;
   },
 ): string {
-  const branch = run.branchedFrom ? [branchWords(run.branchedFrom, run.workflow)] : [];
+  // How the run stands and how the path started hold names, answers, notes and errors from outside.
+  const top = oneLine(headline(run, paths));
+  const branch = run.branchedFrom ? [oneLine(branchWords(run.branchedFrom, run.workflow))] : [];
   const done = doneLines(receipt, run).map(({ name, line, takenOver }) => ({
     name,
     line: takenOver ? `${line} (taken over from the first path)` : line,
@@ -83,5 +85,5 @@ export function textToCopy(
     { onlyOwnSteps: run.path === "second" },
   );
   const merged = receipt.mergedAt ? ["It was merged into the project folder, not committed."] : [];
-  return [headline(run, paths), ...branch, ...merged, "", text].join("\n");
+  return [top, ...branch, ...merged, "", text].join("\n");
 }
