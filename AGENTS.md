@@ -17,7 +17,7 @@ The drawing is for a person to see and understand the work. That decides every c
 | `combraton/memory/`          | What agents and the person keep: its calls and tables                                 |
 | `combraton/server/`          | Answers the calls of the page. Not built yet                                          |
 | `combraton/web/`             | The drawing on screen. Still empty                                                    |
-| `combraton/telegram/`        | Questions and news in Telegram. Only its tables                                       |
+| `combraton/telegram/`        | Questions and news in the person's own Telegram bot                                   |
 | `combraton/brand/`           | Our mark, version and credit line                                                     |
 | `combraton/upstream/`        | Gives a T3 release our name before we merge it                                        |
 | `combraton/scripts/`         | Our checks, and the script that brings in a T3 release                                |
