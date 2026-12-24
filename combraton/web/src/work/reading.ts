@@ -2,6 +2,7 @@
 import type { Workflow } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
+import { filledLabels } from "../drawing/words.ts";
 import type { WorkPlace } from "../host.ts";
 
 /** The drawing with nothing chosen, where every page of a work starts. */
@@ -10,6 +11,10 @@ export const plainDrawing: WorkPlace = { page: "drawing", runId: null, stepId: n
 /** The run on screen: the one the page asks for, or else the newest. `null` before the first. */
 export const shownRun = (work: WorkView, runId: string | null): RunView | null =>
   work.runs.find((run) => run.runId === runId) ?? work.runs.at(-1) ?? null;
+
+/** The drawing on screen: that of the run, or the draft with the person's words in its labels. */
+export const shownWorkflow = (work: WorkView, run: RunView | null): Workflow | null =>
+  run?.workflow ?? (work.workflow && filledLabels(work.workflow, work.values));
 
 /** The name of a step for a heading, also when the drawing has lost it meanwhile. */
 export const stepName = (workflow: Workflow | null, stepId: string): string =>

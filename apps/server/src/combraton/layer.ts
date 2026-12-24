@@ -5,9 +5,11 @@ import * as Layer from "effect/Layer";
 import { layerDatabase } from "./database.ts";
 import { layerRunFolders } from "./folders.ts";
 import { layerProjectFolders } from "./projectFolders.ts";
+import { layerTelegram } from "./telegram.ts";
 
 /** Everything of ours that runs in the app's server, put together once for all connections. */
-export const layerCombraton = layer.pipe(
+export const layerCombraton = layerTelegram.pipe(
+  Layer.provide(layer),
   Layer.provide(layerNotBuiltYet),
   // Before the stand-in, which has folders too.
   Layer.provide(layerRunFolders),

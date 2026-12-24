@@ -34,3 +34,23 @@ export function progressWords({ state, steps, stepsDone }: WorkRow): string | nu
   if (state === "draft") return steps === 1 ? "1 step" : `${steps} steps`;
   return `${stepsDone} of ${steps} ${steps === 1 ? "step" : "steps"}`;
 }
+
+/** How many finished pieces of work stay in view. Older ones are folded away. */
+const finishedInView = 5;
+
+/**
+ * The work to show at once, and the earlier work behind one button, so that the chats below stay in
+ * reach. Work that is not finished, and the one on screen, is never folded away.
+ */
+export function splitRows(rows: readonly WorkRow[], openWorkId: string | null) {
+  let finished = 0;
+  const recent: WorkRow[] = [];
+  const earlier: WorkRow[] = [];
+  for (const row of shownRows(rows)) {
+    const over = row.state === "done" || row.state === "ended";
+    if (over) finished += 1;
+    const fold = over && finished > finishedInView && row.workId !== openWorkId;
+    (fold ? earlier : recent).push(row);
+  }
+  return { recent, earlier };
+}

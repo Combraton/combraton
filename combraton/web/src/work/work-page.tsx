@@ -1,5 +1,5 @@
 import { useHost, type WorkPlace } from "../host.ts";
-import { EmptyPlace, ProblemNote } from "../parts/index.ts";
+import { Button, EmptyPlace, ProblemNote } from "../parts/index.ts";
 import { useWork } from "../use-work.ts";
 import { WorkScreen } from "./work-screen.tsx";
 
@@ -11,7 +11,7 @@ export function WorkPage({
   readonly workId: string;
   readonly place: WorkPlace;
 }) {
-  const { state: work, problem } = useWork(workId);
+  const { state: work, problem, again } = useWork(workId);
   const { openWork, PageHeader } = useHost();
   if (work !== null) {
     return (
@@ -20,6 +20,7 @@ export function WorkPage({
         place={place}
         problem={problem}
         plainChat={null}
+        onRetry={again}
         onPlace={(next) => openWork(workId, next)}
       />
     );
@@ -33,7 +34,11 @@ export function WorkPage({
         <EmptyPlace>Loading the drawing…</EmptyPlace>
       ) : (
         <div className="p-3">
-          <ProblemNote problem={problem} />
+          <ProblemNote problem={problem}>
+            <Button size="small" onClick={again}>
+              Try again
+            </Button>
+          </ProblemNote>
         </div>
       )}
     </div>

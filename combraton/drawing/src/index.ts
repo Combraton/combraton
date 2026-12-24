@@ -1,5 +1,5 @@
 export * from "./author-prompt.ts";
-export { fillBlanks } from "./blanks.ts";
+export { fillBlanks, fillText } from "./blanks.ts";
 export * from "./change.ts";
 export * from "./check.ts";
 export * from "./fix.ts";
@@ -7,5 +7,5 @@ export * from "./read-text.ts";
 export * from "./receipt-text.ts";
 export { rowsOf } from "./rows.ts";
 export * from "./templates.ts";
-export { agentNames } from "./words.ts";
+export { agentNames, goingOn } from "./words.ts";
 export * from "./workflow.ts";
