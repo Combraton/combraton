@@ -148,6 +148,7 @@ describe("the list of calls", () => {
       "watchTelegram",
       "stepDetails",
       "compare",
+      "toMerge",
       "receipt",
       "getProject",
       "listTemplates",
