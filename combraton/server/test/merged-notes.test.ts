@@ -58,6 +58,34 @@ it.live("after a merge the files of every note of the work are those of the pers
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
+it.live("a merge settles nothing for an older run of the work that is no path of it", () =>
+  Effect.gen(function* () {
+    const place = yield* makeTestPlace;
+    const fs = yield* FileSystem.FileSystem;
+    yield* place.whileOpen(
+      Effect.fnUntraced(function* (server) {
+        const { runId, workId } = yield* startWork(server);
+        yield* pushAll(place, runId, [...wrote("build", "Older"), finished]);
+        const { version: seen } = yield* watchUntil(server, workId, runStateIs("done"));
+        const newer = yield* server.startRun({ workId, seen });
+        yield* watchUntil(
+          server,
+          workId,
+          ({ runs: [run] }) => run?.runId === newer.runId && run.now.includes("next step"),
+        );
+        yield* pushAll(place, newer.runId, [...wrote("build", "Newer"), finished]);
+        yield* watchUntil(server, workId, runStateIs("done"));
+        yield* mergeRun(server, newer);
+        yield* fs.writeFileString(`${place.project}/login.ts`, "changed by the person");
+        expect(yield* memoryOf(server)).toMatchObject([
+          { text: "Newer", maybeOutdated: true },
+          { text: "Older", maybeOutdated: false },
+        ]);
+      }),
+    );
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
 it.live(
   "after a merge the path that was not taken advises no other work until a note is kept",
   () =>

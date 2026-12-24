@@ -34,6 +34,8 @@ export class Store extends Context.Service<
     /** The runs of one piece of work, the oldest first. */
     readonly runsOf: (workId: string) => Answer<readonly RunRecord[]>;
     readonly run: (runId: string) => Answer<RunRecord>;
+    /** The runs of the work that this chat was started for, the newest first. */
+    readonly runsWithChat: (chatId: string) => Answer<readonly RunRecord[]>;
     readonly addRun: (run: RunRecord) => Answer<void>;
     readonly changeRun: (runId: string, change: (run: RunRecord) => RunRecord) => Answer<void>;
     /** Every chat that was started for a work, the oldest first. */
@@ -123,6 +125,13 @@ const storeRuns = (sql: SqlClient.SqlClient) => {
     runsOf: Effect.fn("Store.runsOf")(function* (workId: string) {
       const rows = yield* sql`
         SELECT * FROM runs WHERE work_id = ${workId} ORDER BY started_at, rowid
+      `.pipe(Effect.catch(cannotRead));
+      return yield* readEach(rows, readRun);
+    }),
+    runsWithChat: Effect.fn("Store.runsWithChat")(function* (chatId: string) {
+      const rows = yield* sql`
+        SELECT runs.* FROM runs JOIN work_chats USING (work_id) WHERE chat_id = ${chatId}
+        ORDER BY started_at DESC, runs.rowid DESC
       `.pipe(Effect.catch(cannotRead));
       return yield* readEach(rows, readRun);
     }),

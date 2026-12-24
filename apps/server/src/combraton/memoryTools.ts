@@ -7,7 +7,7 @@ import {
 import { AgentId } from "@combraton/drawing";
 import { NoteKind } from "@combraton/drawing/views";
 import { type Project, ProjectMemory } from "@combraton/memory";
-import { noteText } from "@combraton/server";
+import { ChatSteps, noteText } from "@combraton/server";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -31,6 +31,7 @@ const shared = {
     ManagedProjectFolders.ManagedProjectFolders,
     ProviderRegistry.ProviderRegistry,
     ProjectMemory,
+    ChatSteps,
   ],
 };
 const text = (longest: number) => Schema.NonEmptyString.check(Schema.isMaxLength(longest));
@@ -110,7 +111,7 @@ const agentOf = Effect.fn("memoryTools.agentOf")(function* (instanceId: Provider
 
 const noProject = failed("This chat belongs to no project, so it has no memory.");
 
-/** The project of the chat that calls, and who calls. Nothing of it comes from what the agent says. */
+/** The project of the chat that calls, its step in a run, and who calls. Nothing of it comes from what the agent says. */
 const caller = Effect.gen(function* () {
   const { thread } = yield* McpInvocationContext.McpInvocationContext;
   if (thread === undefined) return yield* failed("Only an agent in a chat has a memory.");
@@ -129,17 +130,30 @@ const caller = Effect.gen(function* () {
     id: chat.projectId,
     folder: chat.worktreePath ?? project.value.workspaceRoot,
   };
-  return { project: place, chatId: thread.threadId, by: yield* agentOf(thread.providerInstanceId) };
+  const chatId = thread.threadId;
+  const { step, otherPaths } = yield* (yield* ChatSteps)
+    .placeOf({ projectId: chat.projectId, chatId })
+    .pipe(Effect.catch(unreachable));
+  const by = yield* agentOf(thread.providerInstanceId);
+  return { project: place, chatId, step, otherPaths, by };
 });
 
 type Caller = Effect.Success<typeof caller>;
 
+/** Where the chat stands in a run, for the memory page. All `null` for a normal chat. */
+const placeOf = ({ step, chatId }: Caller) => ({
+  workId: step?.workId ?? null,
+  runId: step?.runId ?? null,
+  stepId: step?.stepId ?? null,
+  chatId,
+});
+
 /** Keeps who used these notes in this chat. Not knowing it is no reason to stop an agent. */
 const recordUse = Effect.fn("memoryTools.recordUse")(
-  function* ({ project, by, chatId }: Caller, how: "lookedUp" | "actedOn", ids: readonly string[]) {
+  function* (from: Caller, how: "lookedUp" | "actedOn", ids: readonly string[]) {
     if (ids.length === 0) return;
-    const nowhere = { workId: null, runId: null, stepId: null, round: null };
-    const use = { how, by, chatId, ...nowhere };
+    const { project, by, step } = from;
+    const use = { how, by, ...placeOf(from), round: step?.round ?? null };
     yield* (yield* ProjectMemory).recordUse({ project, ids, use });
   },
   Effect.catch((cause) => Effect.logWarning("Memory cannot say who used a note", { cause })),
@@ -156,6 +170,7 @@ const ask = Effect.fn("memoryTools.ask")(function* (params: {
       goal: params.question,
       files: params.files ?? [],
       givenTo: null,
+      otherPaths: from.otherPaths,
     })
     .pipe(Effect.catch(unreachable));
   yield* recordUse(
@@ -168,6 +183,9 @@ const ask = Effect.fn("memoryTools.ask")(function* (params: {
   return { known: [nothing, ...notSearched].join(" ") };
 });
 
+const handBack =
+  'Not saved here: hand it back at the end of your step, under "notes". Only then is it kept.';
+
 const note = Effect.fn("memoryTools.note")(function* (params: {
   readonly kind: NoteKind;
   readonly text: string;
@@ -175,21 +193,22 @@ const note = Effect.fn("memoryTools.note")(function* (params: {
   readonly actedOn?: readonly string[];
 }) {
   const from = yield* caller;
-  const { project, by, chatId } = from;
+  const { project, by, step } = from;
   const memory = yield* ProjectMemory;
-  const source = { workId: null, runId: null, stepId: null, chatId };
   const { kind, files = [], actedOn = [] } = params;
   const text = noteText(params.text);
   if (text === "") return yield* failed("A note needs some text.");
-  const [saved] = yield* memory
-    .save({ project, notes: [{ kind, text, files, by, source }] })
-    .pipe(Effect.catch(unreachable));
   if (actedOn.length > 0) {
     // One id that does not exist would refuse all of them.
     const all = yield* memory.list({ project }).pipe(Effect.catch(unreachable));
     const known = all.map((entry) => entry.memory.id).filter((id) => actedOn.includes(id));
     yield* recordUse(from, "actedOn", known);
   }
+  // What a step hands back at its end is kept. Kept here too, it would stand there twice.
+  if (step?.isAtWork) return { saved: handBack };
+  const [saved] = yield* memory
+    .save({ project, notes: [{ kind, text, files, by, source: placeOf(from) }] })
+    .pipe(Effect.catch(unreachable));
   if (saved) return { saved: "Saved. It counts as not confirmed until the person confirms it." };
   const isOn = yield* memory.isOn({ project }).pipe(Effect.catch(unreachable));
   return {
