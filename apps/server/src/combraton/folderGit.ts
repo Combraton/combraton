@@ -13,6 +13,9 @@ const safeSettings = [
   "-c",
   "core.safecrlf=false",
   "-c",
+  // With a split index, git would put a second file into the person's repository.
+  "core.splitIndex=false",
+  "-c",
   "advice.addEmbeddedRepo=false",
 ];
 const megabyte = 1024 * 1024;
@@ -32,6 +35,18 @@ export interface GitCall {
 export const failed = (message: string, cause?: unknown) =>
   new RunnerError({ why: "failed", message, cause });
 
+/** The error when git could not write files, with the reason that git gave. */
+export const cannotWrite = (stderr: string) => {
+  const isFull = /No space left on device|Disk quota exceeded/i.test(stderr);
+  const isPartial = /promisor|unable to read sha1 file|not in the cache|missing blob/i.test(stderr);
+  const why = isFull
+    ? " The disk is full."
+    : isPartial
+      ? " Git has not downloaded all files of this project yet. Clone it without a filter to run a workflow."
+      : "";
+  return failed(`Not all files could be written.${why}`, stderr);
+};
+
 /** Runs git and gives everything it said, also when it failed. */
 export const askGit = Effect.fn("combraton.folders.askGit")(function* (call: GitCall) {
   const processes = yield* VcsProcess.VcsProcess;
@@ -48,7 +63,13 @@ export const askGit = Effect.fn("combraton.folders.askGit")(function* (call: Git
       maxOutputBytes: call.cutAt ?? 512 * megabyte,
       outputMode: call.cutAt === undefined ? "error" : "truncate",
     })
-    .pipe(Effect.mapError((cause) => failed("Git could not be started.", cause)));
+    .pipe(
+      Effect.mapError((cause) =>
+        cause._tag === "VcsProcessSpawnError"
+          ? failed("Git could not be started.", cause)
+          : failed("Git stopped before it was done.", cause),
+      ),
+    );
 });
 
 /** Runs git and gives its output. */
