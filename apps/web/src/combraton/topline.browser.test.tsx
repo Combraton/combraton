@@ -38,4 +38,8 @@ it.each([
   expect(name.clientWidth).toBeGreaterThan(100);
   const isBelow = nav.getBoundingClientRect().top >= name.getBoundingClientRect().bottom;
   expect(isBelow ? 2 : 1).toBe(lines);
+  // On one line it is as high as the top line of the app, and it grows only for the second.
+  const top = nav.closest("header");
+  if (top === null) throw new Error("The links are not in the top line.");
+  expect(top.offsetHeight === Number.parseFloat(getComputedStyle(top).minHeight)).toBe(lines === 1);
 });
