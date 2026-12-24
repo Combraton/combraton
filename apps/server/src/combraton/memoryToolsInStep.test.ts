@@ -1,0 +1,74 @@
+// The two tools in the chat of a step of a run. Our own records say which step it is.
+import type { ChatPlace } from "@combraton/server";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { expect, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+
+import { codex, inChat, makeTools } from "./memoryToolsTestkit.ts";
+
+const claude = inChat("project-1", "claudeAgent");
+const first = { workId: "work-1", runId: "run-1", stepId: "build", round: 2 };
+const at = (isAtWork: boolean, step = first): ChatPlace => ({
+  step: { ...step, isAtWork },
+  otherPaths: [],
+});
+const rule = { kind: "decision", text: "GST is always rounded down" } as const;
+const inApp = Effect.provide(NodeServices.layer);
+
+it.live("a note in the chat of a step at work is not kept, and the agent hears where it goes", () =>
+  Effect.gen(function* () {
+    const places = new Map([[codex, at(true)]]);
+    const { call, memory, project } = yield* makeTools({ places });
+    yield* call("memory_note", { kind: "finding", text: "The tax file is generated" }, claude);
+    const [known] = yield* memory.list({ project });
+    const actedOn = [known?.memory.id ?? ""];
+    expect(yield* call("memory_note", { ...rule, actedOn })).toEqual({
+      saved:
+        'Not saved here: hand it back at the end of your step, under "notes". Then it is kept once.',
+    });
+    // What it acted on is still kept, because the end of a step does not say that.
+    expect(yield* memory.list({ project })).toMatchObject([
+      {
+        memory: { text: "The tax file is generated" },
+        uses: [{ how: "actedOn", by: "codex", ...first, chatId: codex }],
+      },
+    ]);
+  }).pipe(Effect.scoped, inApp),
+);
+
+it.live("what the person has noted in the chat of a step that is over is kept with its run", () =>
+  Effect.gen(function* () {
+    const places = new Map([[codex, at(false)]]);
+    const { call, memory, project } = yield* makeTools({ places });
+    yield* call("memory_note", rule);
+    const { round: _, ...place } = first;
+    expect(yield* memory.list({ project })).toMatchObject([
+      { memory: { ...rule, source: { ...place, chatId: codex } } },
+    ]);
+  }).pipe(Effect.scoped, inApp),
+);
+
+it.live("a step that looks something up is told nothing of the files of the other path", () =>
+  Effect.gen(function* () {
+    const second = { ...first, runId: "run-2", round: 1 };
+    const otherPaths = [{ runId: "run-1", taken: { steps: [], before: "" } }];
+    const places = new Map([
+      [codex, at(false)],
+      [claude, { ...at(true, second), otherPaths }],
+    ]);
+    const { call, memory, project } = yield* makeTools({ places });
+    yield* call("memory_note", rule);
+    const question = { question: "How is GST rounded?" };
+    expect(yield* call("memory_ask", question, claude)).toEqual({
+      known: "Nothing that fits is in the memory of this project.",
+    });
+    const [entry] = yield* memory.list({ project });
+    yield* memory.confirm({ ids: [entry?.memory.id ?? ""] });
+    expect(yield* call("memory_ask", question, claude)).toEqual({
+      known: expect.stringContaining(rule.text),
+    });
+    expect(yield* memory.list({ project })).toMatchObject([
+      { uses: [{ how: "lookedUp", by: "claude", ...second, chatId: claude }] },
+    ]);
+  }).pipe(Effect.scoped, inApp),
+);
