@@ -34,7 +34,11 @@ const makeFinding = (sql: Store["sql"]) => {
   // reading whole lines keeps this fast when thousands of memories fit.
   return ({ projectId, otherPaths }: Where, words: readonly string[], files: readonly string[]) =>
     sql<MemoryRow & { all_found: number }>`
-      WITH hits AS (
+      WITH left_out AS MATERIALIZED (
+        SELECT value ->> '$.runId' AS run_id, value ->> '$.taken.before' AS before,
+          value -> '$.taken.steps' AS steps
+        FROM json_each(${JSON.stringify(otherPaths)})
+      ), hits AS (
         SELECT memory_id, rank AS score, 0 AS by_file, 1 AS fits FROM memory_words
         WHERE memory_words MATCH ${searchQuery(words)}
         UNION ALL
@@ -47,12 +51,10 @@ const makeFinding = (sql: Store["sql"]) => {
         SELECT memory_id, kind, confirmed, saved_at, memories.rowid AS line, min(score) AS score,
           max(by_file) AS by_file, max(fits) AS fits
         FROM hits JOIN memories USING (memory_id)
+          LEFT JOIN left_out ON left_out.run_id = memories.run_id
         WHERE project_id = ${projectId} AND dropped_at IS NULL
-          AND (confirmed OR NOT EXISTS (
-            SELECT 1 FROM json_each(${JSON.stringify(otherPaths)}) AS path
-            WHERE run_id = path.value ->> '$.runId' AND NOT (
-              saved_at <= path.value ->> '$.taken.before'
-              AND step_id IN (SELECT value FROM json_each(path.value -> '$.taken.steps')))))
+          AND (confirmed OR left_out.run_id IS NULL
+            OR (saved_at <= before AND step_id IN (SELECT value FROM json_each(steps))))
         GROUP BY memory_id
       )
       SELECT memories.*, (SELECT count(*) FROM found) AS all_found
