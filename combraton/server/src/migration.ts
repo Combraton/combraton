@@ -13,6 +13,7 @@ const workAndRuns = Effect.gen(function* () {
       origin_json TEXT NOT NULL,
       drawing_state TEXT NOT NULL,
       started_from_chat TEXT,
+      started_from_step TEXT,
       workflow_json TEXT,
       values_json TEXT NOT NULL,
       sent_back INTEGER NOT NULL,
@@ -22,6 +23,7 @@ const workAndRuns = Effect.gen(function* () {
       updated_at TEXT NOT NULL
     )
   `;
+  // One work can have many runs of the same path: each edited drawing runs anew.
   yield* sql`
     CREATE TABLE runs (
       run_id TEXT PRIMARY KEY,
@@ -31,8 +33,7 @@ const workAndRuns = Effect.gen(function* () {
       input_json TEXT NOT NULL,
       started_at TEXT NOT NULL,
       ended_at TEXT,
-      merged_at TEXT,
-      UNIQUE (work_id, path)
+      merged_at TEXT
     )
   `;
 });

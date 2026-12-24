@@ -108,7 +108,8 @@ export const calls = {
   stopStep: operate({ runId: text, stepId: text }, nothing),
   continueRun: operate({ runId: text, redo: Schema.Boolean, note: text }, nothing),
   endRun: operate({ runId: text }, nothing),
-  stepDetails: read({ runId: text, stepId: text }, StepDetails),
+  /** `round` is `null` for the latest one. */
+  stepDetails: read({ runId: text, stepId: text, round: Schema.NullOr(Schema.Int) }, StepDetails),
 
   branchFrom: operate(
     { runId: text, stepId: text, kind: BranchKind, note: text },

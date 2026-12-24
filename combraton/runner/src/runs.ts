@@ -14,6 +14,8 @@ export const ReusedStep = Schema.Struct({
   stepId: Schema.String,
   result: Schema.String,
   said: Schema.String,
+  /** The chat it was done in, to open it. `null` for a check and a question. */
+  chatId: Schema.NullOr(Schema.String),
 });
 export type ReusedStep = typeof ReusedStep.Type;
 
@@ -28,14 +30,17 @@ export const RunInput = Schema.Struct({
   /** With its blanks filled. */
   workflow: Workflow,
   reused: Schema.Array(ReusedStep),
-  /** What the person wants different, for the brief of that step. */
-  note: Schema.NullOr(Schema.Struct({ stepId: Schema.String, text: Schema.String })),
-  /** The step whose agent goes on in a copy of an earlier chat. */
-  continueChat: Schema.NullOr(Schema.Struct({ stepId: Schema.String, from: SavePoint })),
+  /** What the person wants different, for the briefs of these steps. */
+  note: Schema.NullOr(Schema.Struct({ stepIds: Schema.Array(Schema.String), text: Schema.String })),
+  /** The steps whose agents go on in a copy of an earlier chat. */
+  continueChats: Schema.Array(Schema.Struct({ stepId: Schema.String, from: SavePoint })),
 });
 export type RunInput = typeof RunInput.Type;
 
-/** Runs whole drawings. The server gives orders here and learns everything else from `events`. */
+/**
+ * Runs whole drawings. The server gives orders here and learns everything else from `events`. Only
+ * the pause `prepareFailed` it makes itself, because the folder is made before the run starts.
+ */
 export class DrawingRuns extends Context.Service<
   DrawingRuns,
   {

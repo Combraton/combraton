@@ -18,6 +18,7 @@ export const StepView = Schema.Struct({
   stepId: Schema.String,
   state: StepState,
   line: Schema.String,
+  /** How often this step was started in this run, also by the person's "Redo". */
   round: Schema.Int,
   chatId: Schema.NullOr(Schema.String),
   startedAt: Schema.NullOr(Schema.String),
@@ -33,7 +34,7 @@ export const StepView = Schema.Struct({
 });
 export type StepView = typeof StepView.Type;
 
-/** Something that waits for the person: a question of the drawing, or an agent's permission. */
+/** Something that waits for the person: a question of the drawing, or an agent that asks. */
 export const OpenRequest = Schema.Union([
   Schema.Struct({
     kind: Schema.Literal("question"),
@@ -50,6 +51,14 @@ export const OpenRequest = Schema.Union([
     chatId: Schema.String,
     title: Schema.String,
     detail: Schema.String,
+  }),
+  /** An agent's question in words. It is answered in that chat, so no `RequestAnswer` fits it. */
+  Schema.Struct({
+    kind: Schema.Literal("agentQuestion"),
+    requestId: Schema.String,
+    stepId: Schema.String,
+    chatId: Schema.String,
+    title: Schema.String,
   }),
 ]);
 export type OpenRequest = typeof OpenRequest.Type;
@@ -75,6 +84,8 @@ export const Pause = Schema.Struct({
   stepId: Schema.NullOr(Schema.String),
   why: Trouble,
   text: Schema.String,
+  /** What the failed command printed. `null` when no command was the problem. */
+  output: Schema.NullOr(Schema.String),
   actions: Schema.Array(Schema.Literals(["continue", "redo", "end"])),
 });
 export type Pause = typeof Pause.Type;
@@ -100,6 +111,18 @@ export const BranchedFrom = Schema.Struct({
 });
 export type BranchedFrom = typeof BranchedFrom.Type;
 
+/**
+ * Where a loop is, for the words at its arrow: "Round 2 of 3". `rounds` is the loop's `max` + 1.
+ * After a "Redo" by the person, `round` starts at 1 again.
+ */
+export const LoopView = Schema.Struct({
+  from: Schema.String,
+  backTo: Schema.String,
+  round: Schema.Int,
+  rounds: Schema.Int,
+});
+export type LoopView = typeof LoopView.Type;
+
 /** One run of a drawing. `now` is the plain sentence at the top of the screen. */
 export const RunView = Schema.Struct({
   runId: Schema.String,
@@ -110,6 +133,7 @@ export const RunView = Schema.Struct({
   state: RunState,
   now: Schema.String,
   steps: Schema.Array(StepView),
+  loops: Schema.Array(LoopView),
   requests: Schema.Array(OpenRequest),
   pause: Schema.NullOr(Pause),
   startedAt: Schema.String,

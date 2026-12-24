@@ -102,6 +102,7 @@ const run: RunView = {
   state: "needsYou",
   now: "Codex asks for a permission.",
   steps: [step("fix", { state: "needsYou", chatId: "chat-1", startedAt: at }), step("review")],
+  loops: [{ from: "review", backTo: "fix", round: 2, rounds: 4 }],
   requests: [
     {
       kind: "question",
@@ -119,11 +120,19 @@ const run: RunView = {
       title: "Codex wants to run a command",
       detail: "npm install",
     },
+    {
+      kind: "agentQuestion",
+      requestId: "request-3",
+      stepId: "fix",
+      chatId: "chat-1",
+      title: "Which time zone do you use?",
+    },
   ],
   pause: {
     stepId: "fix",
     why: "agentFailed",
     text: "Codex stopped with an error.",
+    output: null,
     actions: ["continue", "redo", "end"],
   },
   startedAt: at,
@@ -138,7 +147,7 @@ const work: WorkView = {
   title: "Mend the login",
   origin: { kind: "agent", agent: "claude" },
   state: "needsYou",
-  startedFromChat: null,
+  startedFromChat: { chatId: "chat-0", stepId: null },
   workflow,
   values: { test_command: "npm test" },
   problems: [problem],

@@ -13,6 +13,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@combraton-base/shared": "workspace:*",
     "@effect/vitest": "catalog:",
     "vite-plus": "catalog:"
   }

@@ -2,7 +2,8 @@
 import { RequestAnswer, Trouble } from "@combraton/drawing/views";
 import * as Schema from "effect/Schema";
 
-import { StepEnd } from "./slot.ts";
+import { FilePoint } from "./folders.ts";
+import { SavePoint, StepEnd } from "./slot.ts";
 
 const inStep = { stepId: Schema.String, round: Schema.Int };
 const stepOrNull = Schema.NullOr(Schema.String);
@@ -15,8 +16,16 @@ export const RunEvent = Schema.Union([
     ...inStep,
     chatId: Schema.NullOr(Schema.String),
     brief: Schema.NullOr(Schema.String),
+    /** To put the files back or start a second path here. `null` for a question. */
+    filesBefore: Schema.NullOr(FilePoint),
   }),
-  Schema.Struct({ type: Schema.Literal("stepEnded"), ...inStep, end: StepEnd }),
+  /** `savePoint` is `null` when nothing could be saved, so no second path can start after it. */
+  Schema.Struct({
+    type: Schema.Literal("stepEnded"),
+    ...inStep,
+    end: StepEnd,
+    savePoint: Schema.NullOr(SavePoint),
+  }),
   /** `exitCode` is `null` when the command could not start or was stopped. */
   Schema.Struct({
     type: Schema.Literal("checkEnded"),
@@ -47,8 +56,19 @@ export const RunEvent = Schema.Union([
   Schema.Struct({
     type: Schema.Literal("permissionAnswered"),
     requestId: Schema.String,
-    allowed: Schema.Boolean,
+    /** `null` when nobody answered here and it is no longer asked. */
+    allowed: Schema.NullOr(Schema.Boolean),
   }),
+  /** An agent asks something in words. The person answers it in the agent's chat. */
+  Schema.Struct({
+    type: Schema.Literal("agentAsked"),
+    requestId: Schema.String,
+    stepId: Schema.String,
+    chatId: Schema.String,
+    title: Schema.String,
+  }),
+  /** The question was answered in the chat, or is no longer asked. */
+  Schema.Struct({ type: Schema.Literal("agentAnswered"), requestId: Schema.String }),
   /** The work went back to the step `to`, by a loop or by the person. `round` is its new round. */
   Schema.Struct({
     type: Schema.Literal("sentBack"),
@@ -70,7 +90,13 @@ export const RunEvent = Schema.Union([
     why: Trouble,
     text: Schema.String,
   }),
-  Schema.Struct({ type: Schema.Literal("continued"), stepId: stepOrNull, redo: Schema.Boolean }),
+  /** `note` is what the person wants different, for the brief of the step that runs again. */
+  Schema.Struct({
+    type: Schema.Literal("continued"),
+    stepId: stepOrNull,
+    redo: Schema.Boolean,
+    note: Schema.String,
+  }),
   /** The drawing reached its end. Nothing follows. */
   Schema.Struct({ type: Schema.Literal("finished") }),
   /** The person gave the run up. Nothing follows. */

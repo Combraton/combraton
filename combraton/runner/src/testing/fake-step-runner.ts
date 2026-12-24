@@ -1,11 +1,14 @@
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
-import type * as FileSystem from "effect/FileSystem";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import type * as Path from "effect/Path";
 import type * as PlatformError from "effect/PlatformError";
+import * as Semaphore from "effect/Semaphore";
+import * as Stream from "effect/Stream";
 
 import { RunnerError } from "../errors.ts";
+import type { FilePoint } from "../folders.ts";
 import {
   type SavePoint,
   type StartStep,
@@ -13,36 +16,60 @@ import {
   type StepHandle,
   StepRunner,
 } from "../slot.ts";
-import { readFolder, writeFolder } from "./folder-files.ts";
+import { type FakeChat, makeFakeRequests } from "./fake-chat.ts";
+import { filesAt, folderProblem, savePointOf } from "./file-points.ts";
+import { changedNames, putFiles, readKeptFiles } from "./folder-files.ts";
 
 /** What a made up agent answers. Without `result`, the step fails, as with a real agent. */
 export type FakeAnswer = Partial<
   Pick<StepEnd, "result" | "said" | "notes" | "verdict" | "mustChange" | "cost">
 >;
 
-/** An agent that a test makes up. It may change files in `step.folder`. An error or a defect is a crash. */
+/**
+ * An agent that a test makes up. It may change files in `step.folder` and ask for something in
+ * `chat`. An error or a defect is a crash.
+ */
 export type FakeAgent = (
   step: StartStep,
+  chat: FakeChat,
 ) => Effect.Effect<FakeAnswer, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path>;
 
 interface Work {
   readonly handle: StepHandle;
   readonly folder: string;
-  readonly ended: Deferred.Deferred<StepEnd>;
+  readonly requests: Effect.Success<ReturnType<typeof makeFakeRequests>>;
+  readonly stop: Deferred.Deferred<void>;
+  /** With the files as they were then. */
+  readonly ended: Deferred.Deferred<
+    { readonly end: StepEnd; readonly files: FilePoint },
+    RunnerError
+  >;
 }
 
-const failed = (reason: string): StepEnd => ({
-  outcome: "failed",
+const blank: StepEnd = {
+  outcome: "done",
   result: "",
   said: "",
   notes: [],
   changedFiles: [],
-  reason,
+  why: null,
+  reason: null,
   verdict: null,
   mustChange: null,
   cost: null,
-});
-const stopped: StepEnd = { ...failed("You stopped this step."), outcome: "stopped" };
+};
+const crashed: StepEnd = {
+  ...blank,
+  outcome: "failed",
+  why: "crashed",
+  reason: "The agent stopped with an error.",
+};
+const stopped: StepEnd = {
+  ...blank,
+  outcome: "stopped",
+  why: "youStopped",
+  reason: "You stopped this step.",
+};
 
 const reasonToFail = (step: StartStep, answer: FakeAnswer) => {
   if (!answer.result) return "The agent ended without a result.";
@@ -53,11 +80,11 @@ const reasonToFail = (step: StartStep, answer: FakeAnswer) => {
 const runAgent = Effect.fn("fakeStepRunner.runAgent")(function* (
   agent: FakeAgent,
   step: StartStep,
+  chat: FakeChat,
 ) {
-  const before = yield* readFolder(step.folder);
-  const answer = yield* agent(step);
-  const after = yield* readFolder(step.folder);
-  const names = new Set([...before.keys(), ...after.keys()]);
+  const before = yield* readKeptFiles(step.folder);
+  const answer = yield* agent(step, chat);
+  const after = yield* readKeptFiles(step.folder);
   const reason = reasonToFail(step, answer);
   const isReview = step.kind === "review";
   const end: StepEnd = {
@@ -65,7 +92,8 @@ const runAgent = Effect.fn("fakeStepRunner.runAgent")(function* (
     result: answer.result ?? "",
     said: answer.said ?? answer.result ?? "",
     notes: answer.notes ?? [],
-    changedFiles: [...names].filter((name) => before.get(name) !== after.get(name)),
+    changedFiles: changedNames(before, after),
+    why: reason === null ? null : "noResult",
     reason,
     verdict: isReview ? (answer.verdict ?? null) : null,
     mustChange: isReview ? (answer.mustChange ?? null) : null,
@@ -74,82 +102,126 @@ const runAgent = Effect.fn("fakeStepRunner.runAgent")(function* (
   return end;
 });
 
-const known = Effect.fnUntraced(function* <A>(from: ReadonlyMap<string, A>, key: string) {
-  const found = from.get(key);
-  if (found !== undefined) return found;
-  return yield* new RunnerError({ why: "agentFailed", message: "Nothing has this name." });
-});
+const notFound = new RunnerError({ why: "notFound", message: "Nothing has this name." });
 
-const fileProblem = (cause: PlatformError.PlatformError) =>
-  new RunnerError({ why: "folderMissing", message: "The folder cannot be used.", cause });
-
-/** Remembers the started steps and the saved points. */
-const makeRecords = () => {
+/** Remembers the started steps, and the chats that were no step. */
+const makeRecords = (chats: Readonly<Record<string, string>>) => {
   const works = new Map<string, Work>();
-  const points = new Map<string, { readonly work: Work; readonly files: Map<string, string> }>();
   return {
-    works,
-    points,
-    addWork: (key: string, folder: string, chatId = `chat-${works.size + 1}`) => {
-      const work: Work = { handle: { key, chatId }, folder, ended: Deferred.makeUnsafe() };
+    byKey: Effect.fnUntraced(function* (key: string) {
+      return works.get(key) ?? (yield* notFound);
+    }),
+    /** The newest work in a chat. A chat that was no step has none, only its folder. */
+    byChat: Effect.fnUntraced(function* (chatId: string) {
+      const work = [...works.values()].findLast(({ handle }) => handle.chatId === chatId);
+      return work ?? chats[chatId] ?? (yield* notFound);
+    }),
+    started: (key: string) => works.get(key)?.handle,
+    add: Effect.fnUntraced(function* (key: string, folder: string, chatId?: string) {
+      const work: Work = {
+        handle: { key, chatId: chatId ?? `chat-${works.size + 1}` },
+        folder,
+        requests: yield* makeFakeRequests(key),
+        stop: Deferred.makeUnsafe(),
+        ended: Deferred.makeUnsafe(),
+      };
       works.set(key, work);
       return work;
-    },
+    }),
+    size: () => works.size,
   };
 };
 
-const make = Effect.fnUntraced(function* (agent: FakeAgent) {
+type Records = ReturnType<typeof makeRecords>;
+
+// The files are saved before the step counts as ended, so a later step cannot get into them.
+const finish = (parent: string, work: Work, end: StepEnd) =>
+  savePointOf(parent, work.folder).pipe(
+    Effect.map((files) => ({ end, files })),
+    Effect.tap(() => work.requests.end),
+    Deferred.into(work.ended),
+  );
+
+const savePoint = Effect.fnUntraced(function* (parent: string, records: Records, chatId: string) {
+  const work = yield* records.byChat(chatId);
+  if (typeof work === "string") return { chatId, files: yield* savePointOf(parent, work) };
+  if (!(yield* Deferred.isDone(work.ended))) {
+    const message = "The agent is still working in this chat.";
+    return yield* new RunnerError({ why: "notNow", message });
+  }
+  return { chatId, files: (yield* Deferred.await(work.ended)).files };
+});
+
+const branchFrom = Effect.fnUntraced(function* (
+  parent: string,
+  records: Records,
+  { chatId, files }: SavePoint,
+  folder: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const work = yield* records.byChat(chatId);
+  const wanted = yield* filesAt(files);
+  yield* fs.makeDirectory(folder, { recursive: true }).pipe(
+    Effect.andThen(readKeptFiles(folder)),
+    Effect.flatMap((now) => putFiles(folder, changedNames(now, wanted), wanted)),
+    Effect.mapError(folderProblem),
+  );
+  const copy = yield* records.add(`${chatId}/copy-${records.size() + 1}`, folder);
+  // The chat may be at work again since the point was saved.
+  const hasEnd = typeof work !== "string" && (yield* Deferred.isDone(work.ended));
+  yield* finish(parent, copy, hasEnd ? (yield* Deferred.await(work.ended)).end : blank);
+  return copy.handle;
+});
+
+const make = Effect.fnUntraced(function* (
+  agent: FakeAgent,
+  chats: Readonly<Record<string, string>>,
+) {
   const scope = yield* Effect.scope;
-  const context = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
-  const { works, points, addWork } = makeRecords();
+  const fs = yield* FileSystem.FileSystem;
+  const here = Effect.provideContext(yield* Effect.context<FileSystem.FileSystem | Path.Path>());
+  const parent = yield* fs.makeTempDirectoryScoped({ prefix: "saved points é " });
+  const oneByOne = Semaphore.makeUnsafe(1).withPermits(1);
+  const records = makeRecords(chats);
+  const { byKey } = records;
 
   return StepRunner.of({
     startStep: Effect.fnUntraced(function* (step) {
-      const started = works.get(step.key);
-      if (started !== undefined) return started.handle;
-      const work = addWork(step.key, step.folder, step.chatId);
-      yield* runAgent(agent, step).pipe(
-        Effect.catchCause(() => Effect.succeed(failed("The agent stopped with an error."))),
-        // A stop ends the wait first, and that interrupts the agent.
-        Effect.raceFirst(Deferred.await(work.ended)),
-        Effect.flatMap((end) => Deferred.succeed(work.ended, end)),
-        Effect.provideContext(context),
+      const known = records.started(step.key);
+      if (known !== undefined) return known;
+      const work = yield* records.add(step.key, step.folder, step.chatId);
+      yield* runAgent(agent, step, work.requests.chat).pipe(
+        Effect.catchCause(() => Effect.succeed(crashed)),
+        Effect.raceFirst(Deferred.await(work.stop).pipe(Effect.as(stopped))),
+        Effect.flatMap((end) => finish(parent, work, end)),
+        here,
         Effect.forkIn(scope),
       );
       return work.handle;
+    }, oneByOne),
+    waitForStep: Effect.fnUntraced(function* ({ key }) {
+      return (yield* Deferred.await((yield* byKey(key)).ended)).end;
     }),
-    waitForStep: ({ key }) =>
-      known(works, key).pipe(Effect.flatMap((work) => Deferred.await(work.ended))),
-    stopStep: ({ key }) =>
-      known(works, key).pipe(
-        Effect.flatMap((work) => Deferred.succeed(work.ended, stopped)),
-        Effect.asVoid,
-      ),
-    savePoint: Effect.fnUntraced(function* ({ key }) {
-      const work = yield* known(works, key);
-      const files = yield* readFolder(work.folder).pipe(
-        Effect.mapError(fileProblem),
-        Effect.provideContext(context),
-      );
-      const point: SavePoint = { chatId: work.handle.chatId, ref: `point-${points.size + 1}` };
-      points.set(point.ref, { work, files });
-      return point;
+    requests: ({ key }) =>
+      Stream.unwrap(byKey(key).pipe(Effect.map((work) => work.requests.requests))),
+    answerRequest: Effect.fnUntraced(function* ({ step, requestId, allowed }) {
+      yield* (yield* byKey(step.key)).requests.answer(requestId, allowed);
     }),
-    branchFrom: Effect.fnUntraced(function* (point, folder) {
-      const { work, files } = yield* known(points, point.ref);
-      yield* writeFolder(folder, files).pipe(
-        Effect.mapError(fileProblem),
-        Effect.provideContext(context),
-      );
-      const copy = addWork(`${work.handle.key}/copy-${works.size + 1}`, folder);
-      yield* Deferred.succeed(copy.ended, yield* Deferred.await(work.ended));
-      return copy.handle;
+    stopStep: Effect.fnUntraced(function* ({ key }) {
+      const work = yield* byKey(key);
+      yield* Deferred.succeed(work.stop, undefined);
+      yield* Deferred.await(work.ended);
     }),
+    savePoint: ({ chatId }) => savePoint(parent, records, chatId).pipe(here),
+    branchFrom: (point, folder) => branchFrom(parent, records, point, folder).pipe(here),
   });
 });
 
 /**
- * A runner without real agents, for tests. It passes the same suite as the real one, except that
- * its saved points also hold ignored files.
+ * A runner without real agents, for tests. It passes the same suite as the real one. `chats` are
+ * normal chats that were no step: the id of each, and the folder it worked in.
  */
-export const layerFakeStepRunner = (agent: FakeAgent) => Layer.effect(StepRunner, make(agent));
+export const layerFakeStepRunner = (
+  agent: FakeAgent,
+  chats: Readonly<Record<string, string>> = {},
+) => Layer.effect(StepRunner, make(agent, chats));

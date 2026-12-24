@@ -3,6 +3,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 
 const memories = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
+  // A dropped memory keeps its row, so that saving the same note again does not bring it back.
   yield* sql`
     CREATE TABLE memories (
       memory_id TEXT PRIMARY KEY,
@@ -15,7 +16,8 @@ const memories = Effect.gen(function* () {
       run_id TEXT,
       step_id TEXT,
       chat_id TEXT,
-      saved_at TEXT NOT NULL
+      saved_at TEXT NOT NULL,
+      dropped_at TEXT
     )
   `;
   yield* sql`CREATE INDEX memories_of_project ON memories (project_id)`;
@@ -48,10 +50,11 @@ const whoUsedThem = Effect.gen(function* () {
     CREATE TABLE memory_given (
       run_id TEXT NOT NULL,
       step_id TEXT NOT NULL,
+      round INTEGER NOT NULL,
       project_id TEXT NOT NULL,
       pack_json TEXT NOT NULL,
       at TEXT NOT NULL,
-      PRIMARY KEY (run_id, step_id)
+      PRIMARY KEY (run_id, step_id, round)
     )
   `;
 });
