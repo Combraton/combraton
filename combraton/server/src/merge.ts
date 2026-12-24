@@ -121,23 +121,28 @@ const setMerging = Effect.fnUntraced(function* (runId: string, merging: boolean)
  */
 const unmark = Effect.fnUntraced(
   function* (runId: string, folder: string) {
-    if (yield* (yield* RunFolders).mayBeMerged(folder)) return;
-    yield* setMerging(runId, false);
+    const mayBeThere = yield* (yield* RunFolders).mayBeMerged(folder).pipe(
+      Effect.tapError((error) => Effect.logWarning("Nobody knows what became of a merge", error)),
+      Effect.orElseSucceed(() => true),
+    );
+    if (!mayBeThere) yield* setMerging(runId, false);
   },
   Effect.ignore({ log: true }),
 );
 
 /** What a merge would bring into the person's folder now. They see this before they say yes. */
 export const toMerge = Effect.fn("toMerge")(function* ({ runId }: { readonly runId: string }) {
-  const { workId, folder, seen } = yield* (yield* Store).run(runId);
+  const run = yield* (yield* Store).run(runId);
+  const { workId, folder, seen } = run;
   // The app was ended in a merge. When nothing went over, the person may take the other path.
   if (seen.merging && folder !== null) {
     yield* (yield* Following).oneByOne(workId)(unmark(runId, folder));
+    yield* (yield* Live).refresh(workId);
   }
   return toMergeOf(yield* mergeable(yield* (yield* Store).run(runId)));
 });
 
-/** Remembers the merge in the run, its card and its receipt, which says from now on what was taken. */
+/** Remembers the merge in the run and its receipt, which says from now on what was taken. */
 const keepMerge = Effect.fnUntraced(function* (
   path: Mergeable,
   merged: NonNullable<RunRecord["seen"]["merged"]>,
@@ -150,7 +155,6 @@ const keepMerge = Effect.fnUntraced(function* (
     const receipt = lastReceipt(changed, path);
     return { ...changed, receipt, view: runView(changed, events) };
   });
-  yield* (yield* Live).refresh(run.workId);
 });
 
 /**
@@ -188,6 +192,7 @@ export const merge = Effect.fn("merge")(function* (input: {
   readonly seen: string;
 }) {
   const store = yield* Store;
+  const live = yield* Live;
   const { workId } = yield* store.run(input.runId);
   const one = Effect.gen(function* () {
     const run = yield* store.run(input.runId);
@@ -195,7 +200,7 @@ export const merge = Effect.fn("merge")(function* (input: {
     if (run.mergedAt !== null && merged !== null) return { result: "merged", ...merged } as const;
     const { folder, ...path } = yield* mergeable(run);
     if (toMergeOf(path).state !== input.seen) return { result: "notSeen" } as const;
-    return yield* bringOver(path, folder);
+    return yield* live.whileMerging(run)(bringOver(path, folder));
   });
   const result: MergeResult = yield* (yield* Following).oneByOne(workId)(one);
   // A path that was paused must not go on behind what the person took. If this fails, a second click

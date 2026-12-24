@@ -62,6 +62,7 @@ const around = (
 };
 
 const unknown = "The first path began to go into your folder, and nobody saw the end of it.";
+const cutOff = `${unknown} Merge the first path once more. That clears it up. If that does not help, start a new run.`;
 const sayNo = <A, E extends { readonly message: string }>(call: Effect.Effect<A, E>) =>
   Effect.map(Effect.flip(call), ({ message }) => message);
 
@@ -109,8 +110,9 @@ describe("a merge that was cut off", () => {
         cut.putBack();
         write(project.folder, "a.txt", "good\nand more by the person\n");
         const mine = readFiles(project.folder);
-        yield* open(({ server }) =>
+        yield* open(({ server, until }) =>
           Effect.gen(function* () {
+            yield* until(ids.workId, "first", ({ now }) => now === cutOff);
             expect((yield* server.receipt({ runId: ids.first })).mergedAt).toBe(null);
             const other = server.toMerge({ runId: ids.second });
             expect(yield* sayNo(other)).toBe(unknown);
@@ -121,6 +123,7 @@ describe("a merge that was cut off", () => {
             expect(yield* server.merge({ runId: ids.first, seen: state })).toEqual(merged);
             expect(readFiles(project.folder)).toEqual(mine);
             expect((yield* server.receipt({ runId: ids.first })).mergedAt).not.toBe(null);
+            yield* until(ids.workId, "first", ({ now }) => now !== cutOff);
             expect(yield* sayNo(other)).toContain("is in your folder already");
           }),
         );
@@ -152,7 +155,8 @@ describe("a merge that was cut off", () => {
           Effect.gen(function* () {
             const { server, until } = app;
             const { workId, runId } = ids;
-            yield* until(workId, "first", isPaused);
+            const { pause } = yield* until(workId, "first", isPaused);
+            expect(pause).toMatchObject({ text: cutOff, actions: ["end"] });
             const goOn = server.continueRun({ runId, redo: false, note: "" });
             expect(yield* sayNo(goOn)).toBe(unknown);
             expect(yield* sayNo(server.branchFrom(branch(runId)))).toBe(unknown);
@@ -201,7 +205,7 @@ describe("a merge that was cut off", () => {
       Effect.gen(function* () {
         const { data, open } = yield* makePlace(agents);
         const cut = cutOffIn(data);
-        const { first, second } = yield* open((app) =>
+        const { workId, first, second } = yield* open((app) =>
           Effect.gen(function* () {
             const ids = yield* twoPaths(app);
             around(app, () => Effect.andThen(Effect.sync(cut.keep), Effect.fail(noDisk)));
@@ -215,6 +219,7 @@ describe("a merge that was cut off", () => {
             const other = app.server.toMerge({ runId: second });
             expect(yield* sayNo(other)).toBe(unknown);
             yield* app.server.toMerge({ runId: first });
+            yield* app.until(workId, "first", ({ now }) => now !== cutOff);
             expect((yield* other).files).toHaveLength(1);
             expect(yield* mergeNow(app, second)).toMatchObject({ result: "merged" });
           }),
@@ -230,7 +235,7 @@ describe("a merge that was cut off", () => {
         const { project, told, open } = yield* makePlace(agents);
         yield* open((app) =>
           Effect.gen(function* () {
-            const { first, second } = yield* twoPaths(app);
+            const { workId, first, second } = yield* twoPaths(app);
             const other = app.server.toMerge({ runId: second });
             const [folder = ""] = foldersOf(told);
             // The record of the merge cannot be written, but all files are in place by then.
@@ -239,6 +244,7 @@ describe("a merge that was cut off", () => {
             expect(yield* sayNo(mergeNow(app, first))).toContain("could not be undone");
             expect(read(project.folder, "a.txt")).toBe("good\n");
             expect(yield* sayNo(other)).toBe(unknown);
+            yield* app.until(workId, "first", ({ now }) => now === cutOff);
             NodeFS.rmdirSync(record);
 
             // The next click ends in an error too, and then in a clash with a newer state of the run.

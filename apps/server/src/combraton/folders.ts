@@ -279,7 +279,10 @@ const make = Effect.gen(function* () {
       (merge) => oneMerge.withPermits(1)(mergeRun(merge)),
       run,
     ),
-    mayBeMerged: Effect.fn("RunFolders.mayBeMerged")(mayBeMerged, run),
+    mayBeMerged: Effect.fn("RunFolders.mayBeMerged")(
+      (folder) => findRun(runs, folder).pipe(Effect.flatMap(({ home }) => mayBeMerged(home))),
+      run,
+    ),
     ignoredFiles: Effect.fn("RunFolders.ignoredFiles")(ignoredFiles, run),
     remove: Effect.fn("RunFolders.remove")(
       (folder) => oneMerge.withPermits(1)(remove(runs, folder)),

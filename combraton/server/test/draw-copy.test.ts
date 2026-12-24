@@ -47,7 +47,7 @@ describe("the copy of the project that an agent draws in", () => {
     ),
   );
 
-  it.live("is the only one of its work, and goes when the work is put away", () =>
+  it.live("is the only one of its work, and goes when the work is archived", () =>
     scoped(
       Effect.gen(function* () {
         const place = yield* makeTestPlace;
