@@ -157,13 +157,13 @@ const chatsToCopy = (
 ): RunInput["continueChats"] => {
   const pointOf = (stepId: string) => {
     const chatId = progress.steps.get(stepId)?.chatId;
-    const known = run.plan.continueChats.find((one) => one.stepId === stepId)?.from;
-    if (run.plan.reused.some((one) => one.stepId === stepId)) return known;
     const saved = events
       .map(({ event }) => event)
       .findLast((event) => event.type === "stepEnded" && event.stepId === stepId);
     if (saved?.type === "stepEnded" && saved.savePoint !== null) return saved.savePoint;
-    return chatId == null ? undefined : { chatId, files: { folder: run.folder ?? "", ref: "" } };
+    const isTaken = saved === undefined && run.plan.reused.some((one) => one.stepId === stepId);
+    if (isTaken) return run.plan.continueChats.find((one) => one.stepId === stepId)?.from;
+    return chatId == null ? undefined : { chatId };
   };
   return workflow.steps.flatMap((one) => {
     const before = stepOf(progress, one.id);

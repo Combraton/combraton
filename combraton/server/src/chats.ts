@@ -1,5 +1,5 @@
 import type { AgentId } from "@combraton/drawing";
-import type { FilePoint, RunnerError } from "@combraton/runner";
+import type { RunnerError, SavePoint } from "@combraton/runner";
 import * as Context from "effect/Context";
 import type * as Effect from "effect/Effect";
 
@@ -12,8 +12,8 @@ export interface ChatNow {
   readonly isWorking: boolean;
   /** Whether it works in the project's own folder, and not in one beside it. */
   readonly isInProject: boolean;
-  /** Names the last turn that ended, so that a copy ends there. */
-  readonly lastTurn: FilePoint;
+  /** Where its conversation stands, so that a copy ends there. */
+  readonly point: SavePoint;
 }
 
 /** The chats of the app, as far as only the app knows about them. The app's server provides it. */

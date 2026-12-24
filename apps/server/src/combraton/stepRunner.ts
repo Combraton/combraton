@@ -9,7 +9,7 @@ import {
   StepRunner,
   stoppedEnd,
 } from "@combraton/runner";
-import { CommandId, ProjectId, type RunId, ThreadId } from "@combraton-base/contracts";
+import { CommandId, ProjectId, RunId, ThreadId } from "@combraton-base/contracts";
 import { withoutRoutineSpans } from "@combraton-base/shared/observability";
 import type * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -28,15 +28,7 @@ import * as ThreadWorkspace from "../project/ThreadWorkspaceService.ts";
 import type * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import type * as ServerSettings from "../serverSettings.ts";
 import { modelFor } from "./stepAgents.ts";
-import {
-  cannot,
-  chatOf,
-  namesOf,
-  savedFilesOf,
-  turnsOf,
-  waitForSavedFiles,
-  waitForTurn,
-} from "./stepChats.ts";
+import { cannot, chatOf, namesOf, turnsOf, waitForSavedFiles, waitForTurn } from "./stepChats.ts";
 import { changedIn, keepStart } from "./stepFiles.ts";
 import { answerRequest, requestsOf } from "./stepRequests.ts";
 import { answerSchema, endOfTurn, kindOf } from "./stepEnd.ts";
@@ -169,29 +161,15 @@ const stopStep = Effect.fn("stepRunner.stopStep")(function* (step: StepHandle, s
     .pipe(Effect.mapError(cannot("The agent could not be stopped.")));
 });
 
-// The files of the app's own points only name the turn. A run starts from points of `RunFolders`.
 const savePoint = Effect.fn("stepRunner.savePoint")(function* (chatId: string) {
-  const folder = (yield* chatOf(chatId)).worktreePath;
-  if (folder === null) {
-    const message = "This chat has no folder of its own to save.";
-    return yield* new RunnerError({ why: "notNow", message });
-  }
-  const turns = yield* turnsOf(chatId);
-  const saved = (yield* savedFilesOf(chatId, turns)).at(-1);
-  if (saved !== undefined) return { chatId, files: { folder, ref: saved.ref } };
-  return { chatId, files: yield* (yield* RunFolders).save(folder) };
+  yield* chatOf(chatId);
+  const turn = (yield* turnsOf(chatId)).findLast(({ completedAt }) => completedAt !== null)?.id;
+  return turn === undefined ? { chatId } : { chatId, turn };
 });
 
-/** The turn after which a point was saved. Its files name it; otherwise it is the last that ended. */
-const turnAt = Effect.fnUntraced(function* ({ chatId, files }: SavePoint) {
-  const turns = yield* turnsOf(chatId);
-  const saved = yield* savedFilesOf(chatId, turns);
-  const named = saved.find(({ ref }) => ref === files.ref)?.runId;
-  const ended = turns.filter(({ completedAt }) => completedAt !== null);
-  // The person may have written in the chat after the step. That is not what the step said.
-  const ofStep = ended.findLast(({ userMessageId }) => userMessageId.startsWith("drawing:"));
-  const runId: RunId | null | undefined = named ?? (ofStep ?? ended.at(-1))?.id;
-  if (runId != null) return runId;
+const turnAt = Effect.fnUntraced(function* (point: SavePoint) {
+  const { turn } = point.turn === undefined ? yield* savePoint(point.chatId) : point;
+  if (turn !== undefined) return RunId.make(turn);
   const message = "There is no conversation in this chat to copy.";
   return yield* new RunnerError({ why: "notNow", message });
 });

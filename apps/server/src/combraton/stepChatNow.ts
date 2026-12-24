@@ -6,21 +6,18 @@ import * as Layer from "effect/Layer";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { agentOfInstance } from "./stepAgents.ts";
-import { cannot, chatOf, savedFilesOf, turnsOf } from "./stepChats.ts";
+import { cannot, chatOf, turnsOf } from "./stepChats.ts";
 import { saidIn } from "./stepEnd.ts";
 
 const look = Effect.fn("chats.look")(function* (chatId: string) {
   const chat = yield* chatOf(chatId);
   const last = (yield* turnsOf(chatId)).findLast(({ status }) => status === "completed");
-  // Asking for the saved files waits until they are, which a chat at work never says of itself.
-  const isWorking = chat.activeRunId !== null || (chat.runningSubagentCount ?? 0) > 0;
-  const saved = last && !isWorking ? yield* savedFilesOf(chatId, [last]) : [];
   const now: ChatNow = {
     agent: agentOfInstance(chat.providerInstanceId),
     said: last === undefined ? "" : (yield* saidIn(last)).trim(),
-    isWorking,
+    isWorking: chat.activeRunId !== null || (chat.runningSubagentCount ?? 0) > 0,
     isInProject: chat.worktreePath === null,
-    lastTurn: { folder: chat.worktreePath ?? "", ref: saved.at(-1)?.ref ?? "" },
+    point: last === undefined ? { chatId } : { chatId, turn: last.id },
   };
   return now;
 });

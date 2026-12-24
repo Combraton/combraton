@@ -114,7 +114,7 @@ export const layerStepRunnerWith = (
           layerFolders,
           ServerSettings.layerTest(),
         ]),
-        Layer.provide(layerApp),
+        Layer.provideMerge(layerApp),
         Layer.provide([NodeServices.layer, NodeCrypto.layer]),
       );
     }),
@@ -152,7 +152,11 @@ export const withTurns = <E>(
   test: (
     folder: string,
     texts: readonly string[],
-  ) => Effect.Effect<void, E, StepRunner | Scope.Scope | NodeServices.NodeServices>,
+  ) => Effect.Effect<
+    void,
+    E,
+    StepRunner | ThreadManagement.ThreadManagementService | Scope.Scope | NodeServices.NodeServices
+  >,
 ) => {
   const texts: string[] = [];
   const layer = layerStepRunnerWith((handBack) => {

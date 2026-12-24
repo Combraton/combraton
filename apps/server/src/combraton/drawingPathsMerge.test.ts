@@ -181,8 +181,8 @@ describe("a merge", () => {
 
             const { chatId } = run.steps[1] ?? {};
             const isAtWork = { agent: "claude", said: "", isInProject: false } as const;
-            const lastTurn = { folder, ref: "" };
-            chats.set(chatId ?? "", { ...isAtWork, isWorking: true, lastTurn });
+            const point = { chatId: chatId ?? "" };
+            chats.set(point.chatId, { ...isAtWork, isWorking: true, point });
             const busy = yield* Effect.flip(server.merge({ runId: second, seen: list.state }));
             expect(busy.message).toBe("An agent is still at work in the folder of this path.");
             chats.clear();

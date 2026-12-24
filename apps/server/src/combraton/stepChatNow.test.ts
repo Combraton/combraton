@@ -31,9 +31,12 @@ describe("a chat of the app", () => {
       const { chatId } = (yield* doStep(step(folder))).handle;
       const now = yield* chats.look(chatId);
       expect(now).toMatchObject({ agent: "codex", said: "It stands.", isWorking: false });
-      expect(now).toMatchObject({ isInProject: false, lastTurn: { folder } });
+      expect(now).toMatchObject({
+        isInProject: false,
+        point: { chatId, turn: expect.any(String) },
+      });
 
-      const copy = yield* runner.branchFrom({ chatId, files: now.lastTurn }, other, "run-2/next/1");
+      const copy = yield* runner.branchFrom(now.point, other, "run-2/next/1");
       yield* doStep(step(other, { key: "run-2/next/1", chatId: copy.chatId }));
       expect(yield* chats.cameAsText(copy.chatId)).toBe(!canCopy);
       // The first chat was not copied from anywhere, and it did not hear of the other one.

@@ -30,7 +30,7 @@ const chat = {
   said: "We sort by date.\n\nThe newest one first.",
   isWorking: false,
   isInProject: true,
-  lastTurn: { folder: "", ref: "" },
+  point: { chatId: theChat },
 } as const;
 
 /** Starts a piece of work from the chat and waits for its end. */

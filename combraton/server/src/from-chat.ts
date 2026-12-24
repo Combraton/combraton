@@ -65,11 +65,10 @@ export const fromChat = Effect.fn("fromChat")(function* (
       step.agent === agent &&
       (step.id === card.id || step.after.includes(card.id)),
   );
-  const from = { chatId, files: chat.lastTurn };
   const taken: FromChat = {
     workflow: { ...workflow, steps },
     reused: [{ stepId: card.id, result: lineOf(chat.said), said: chat.said, chatId }],
-    continueChats: goesOn.map((step) => ({ stepId: step.id, from })),
+    continueChats: goesOn.map((step) => ({ stepId: step.id, from: chat.point })),
   };
   return taken;
 });

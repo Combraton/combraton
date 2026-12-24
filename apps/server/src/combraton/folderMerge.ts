@@ -12,7 +12,7 @@ import {
   readRaw,
   seenFrom,
 } from "./folderDifference.ts";
-import { hasSameLines, lookAt } from "./folderDisk.ts";
+import { hasCode, hasSameLines, lookAt } from "./folderDisk.ts";
 import { failed, git, objectsIn, type Place, placeOf } from "./folderGit.ts";
 import { lookAtDisk, type OnDisk, seenOf } from "./folderLook.ts";
 import { settleBefore } from "./folderNotes.ts";
@@ -77,7 +77,11 @@ const findHidden = Effect.fnUntraced(function* (
   return yield* Effect.filter(paths, (path) =>
     Effect.tryPromise({
       try: () => hasMore(path),
-      catch: (cause) => failed("The files of this folder could not be read.", cause),
+      catch: (cause) =>
+        // Node reads at most 2 GB at once, and makes a text of at most 512 MB.
+        hasCode(cause, "ERR_FS_FILE_TOO_LARGE", "ERR_STRING_TOO_LONG")
+          ? failed(`This file is too large to merge: ${seenFrom(project, path)}`, cause)
+          : failed("The files of this folder could not be read.", cause),
     }),
   );
 }, Effect.scoped);
@@ -142,7 +146,9 @@ export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* ({
   // Writing the new files next to the old ones takes a moment, and the person may be typing.
   const look = compare(merge);
   const home = path.dirname(run.top);
-  const what = { home, from: run, tree, to: project, files: first.open, look };
+  // With the person's own settings, because an agent can change those of the run's folder.
+  const env = yield* objectsIn(run.objects, [project.objects]);
+  const what = { home, from: project, tree, env, to: project, files: first.open, look };
   const written = first.clash.length > 0 ? null : yield* writeFiles(what);
   const clash = written?.inTheWay ?? first.clash;
   const names = (paths: readonly string[]) => paths.map((name) => seenFrom(project, name));
