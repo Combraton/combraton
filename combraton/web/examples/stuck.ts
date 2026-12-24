@@ -71,6 +71,26 @@ export const failed = runAt(
   },
 );
 
+/** The person stopped the tests, which hung. */
+const stoppedCheck = runAt(
+  "You stopped Notification tests.",
+  [
+    step("build", "done", { line: "All three messages go through the queue." }),
+    step("review", "done", { line: "Approved." }),
+    step("tests", "stopped", { line: "Stopped after 4 minutes." }),
+  ],
+  {
+    state: "paused",
+    pause: {
+      stepId: "tests",
+      why: "youStopped",
+      text: "You stopped this step. Its files are kept.",
+      output: "You stopped this command.",
+      actions: ["continue", "redo", "end"],
+    },
+  },
+);
+
 // A run that stands at the build, for one of the reasons the build itself can give.
 function atBuild(
   why: Trouble,
@@ -86,6 +106,7 @@ function atBuild(
 
 /** One run for each other reason a run can stand still, by the name of its example. */
 export const otherTroubles = {
+  "stopped-check": stoppedCheck,
   "signed-out": atBuild("signedOut", "Codex is signed out. Sign in, then continue."),
   "limit-reached": atBuild(
     "limitReached",

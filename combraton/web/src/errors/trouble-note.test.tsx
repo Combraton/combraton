@@ -1,4 +1,5 @@
 // oxlint-disable effecttsgo/global-date -- Plain dates with no Effect runtime.
+import { redoSentence } from "@combraton/drawing";
 import type { Pause, RunView, Trouble, WorkView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -11,7 +12,7 @@ import { HostContext } from "../host.ts";
 import { ClashNote } from "./clash-note.tsx";
 import { RedoNote } from "./redo-note.tsx";
 import { TroubleNote } from "./trouble-note.tsx";
-import { nextSentence, redoSentence } from "./trouble-words.ts";
+import { nextSentence } from "./trouble-words.ts";
 
 const workOf = (name: string): WorkView => {
   const found = works.get(name);
@@ -49,6 +50,12 @@ const examples: ReadonlyArray<readonly [string, Trouble, string, readonly string
     "youStopped",
     "Continue goes on where it stopped.",
     ["*Continue", "Redo with a note", "End the run"],
+  ],
+  [
+    "stopped-check",
+    "youStopped",
+    "The check did not finish, so nothing is proved.",
+    ["*Run the check again", "Go on without this proof", "Redo with a note", "End the run"],
   ],
   [
     "signed-out",
@@ -124,7 +131,7 @@ describe("why a run stands still", () => {
   it("says when a usage limit ends, on another day with the date, and when it has ended", () => {
     const { pause } = paused("limit-reached");
     const at = (resetsAt: string | null, now: string) =>
-      nextSentence(pause, { agent: "Codex", resetsAt, now: Date.parse(now) });
+      nextSentence(pause, { agent: "Codex", unproved: null, resetsAt, now: Date.parse(now) });
     const reset = new Date(2026, 11, 26, 9, 0).toISOString();
     expect(at(reset, new Date(2026, 11, 26, 7, 0).toISOString())).toBe(
       "The limit is reset at 09:00. Press Continue then.",
@@ -139,28 +146,32 @@ describe("why a run stands still", () => {
   });
 });
 
-const stepOf = (stepId: string) =>
-  workOf("failed").workflow?.steps.find((step) => step.id === stepId);
+const redo = (stepId: string, why: Trouble) =>
+  redoSentence(workOf("failed").workflow?.steps ?? [], { stepId, why });
 
 describe("what another try does to the files, said before the click", () => {
   it("warns that they go back, for a step that changes files", () => {
-    expect(redoSentence(stepOf("build"))).toBe(
+    expect(redo("build", "agentFailed")).toBe(
       "The files go back to how they were before this step. What you changed in the run's folder since then goes too.",
     );
   });
 
   it("says that a check, a review and a step that only reads run on the files as they are", () => {
     for (const stepId of ["tests", "review", "read"]) {
-      const sentence = redoSentence(stepOf(stepId));
+      const sentence = redo(stepId, "checkFailed");
       expect(sentence).toContain("on the files as they are");
       expect(sentence).not.toContain("go back");
     }
   });
 
+  it("does not send the note to the agent before a review that did not end", () => {
+    expect(redo("review", "noResult")).toBe("The review runs again with your note.");
+  });
+
   it("stands where the note is written, and belongs to it for a screen reader", () => {
     const page = renderToStaticMarkup(
       <RedoNote
-        effect={redoSentence(stepOf("build"))}
+        effect={redo("build", "agentFailed")}
         off={false}
         onRedo={() => undefined}
         onCancel={() => undefined}

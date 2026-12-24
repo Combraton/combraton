@@ -1,12 +1,13 @@
 // oxlint-disable effecttsgo/global-date -- Screen code with no Effect runtime.
 // What the person can do about each reason a run stands still, in words.
-import type { Step } from "@combraton/drawing";
 import type { Pause, Trouble } from "@combraton/drawing/views";
 
 /** What is known about a paused run beyond the server's own sentence. */
 export interface TroubleFacts {
   /** The name of the agent of the step, or `null` when it is no agent's. */
   readonly agent: string | null;
+  /** A check or a review that did not pass, as `goingOn` says it. */
+  readonly unproved: "check" | "review" | null;
   /** When a usage limit ends, if the agent said so. */
   readonly resetsAt: string | null;
   readonly now: number;
@@ -37,23 +38,16 @@ const sentences: Readonly<Partial<Record<Trouble, string>>> = {
   prepareFailed: "Read what it printed. If the command is wrong, change it. If not, try again.",
 };
 
-/** The one thing to do next, under the server's sentence. `null` for a check that did not pass. */
+/** The one thing to do next, under the server's sentence. `null` for a check that failed. */
 export function nextSentence(pause: Pause, facts: TroubleFacts): string | null {
   if (couldNotStart(pause)) {
     return "The command did not start, so nothing was checked. Make it work on this computer, then run the check again.";
+  }
+  if (pause.why === "youStopped" && facts.unproved === "check") {
+    return "The check did not finish, so nothing is proved. Run it again, or go on without this proof.";
   }
   if (pause.why === "signedOut") {
     return `Sign in to ${facts.agent ?? "the agent"} in the settings, then press Continue.`;
   }
   return pause.why === "limitReached" ? resetSentence(facts) : (sentences[pause.why] ?? null);
-}
-
-/** What another try of this step does to the files. It is said before the click. */
-export function redoSentence(step: Step | undefined): string | null {
-  if (step?.kind === "agent" && step.files === "changes") {
-    return "The files go back to how they were before this step. What you changed in the run's folder since then goes too.";
-  }
-  if (step?.kind === "agent") return "It only reads, so it runs again on the files as they are.";
-  if (step?.kind !== "check" && step?.kind !== "review") return null;
-  return `With a note, the agent before this ${step.kind} works on the files first. Without one, the ${step.kind} runs again on the files as they are.`;
 }

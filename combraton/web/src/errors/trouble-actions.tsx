@@ -1,4 +1,4 @@
-import { goingOn } from "@combraton/drawing";
+import { goingOn, redoSentence } from "@combraton/drawing";
 import type { Pause, RunView } from "@combraton/drawing/views";
 import { useState } from "react";
 
@@ -10,7 +10,7 @@ import { SetupQuestion } from "../setup/setup-question.tsx";
 import { useSend } from "../use-send.ts";
 import { RedoNote } from "./redo-note.tsx";
 import { Choices } from "./trouble-choices.tsx";
-import { couldNotStart, redoSentence } from "./trouble-words.ts";
+import { couldNotStart } from "./trouble-words.ts";
 
 type Asked = "nothing" | "note" | "end" | "command";
 
@@ -70,7 +70,6 @@ export function TroubleActions({
 }) {
   const { openAgentSettings } = useHost();
   const { sending, asked, setAsked, goOn, end, back } = useActions(run);
-  const step = run.workflow.steps.find((one) => one.id === pause.stepId);
   const going = goingOn(run.workflow.steps, pause);
   const choose = {
     goOn: () => goOn(false, ""),
@@ -88,7 +87,7 @@ export function TroubleActions({
     <div className={`flex flex-wrap items-center gap-2 ${asked === "note" ? "w-full" : ""}`}>
       {asked === "note" ? (
         <RedoNote
-          effect={redoSentence(step)}
+          effect={redoSentence(run.workflow.steps, pause)}
           off={sending.off}
           onRedo={(note) => goOn(true, note)}
           onCancel={back}

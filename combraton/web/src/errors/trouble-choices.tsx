@@ -16,9 +16,9 @@ export interface Choose {
 }
 
 // The one button that is not an answer to the pause: it mends what stands in the way.
-function mendOf(pause: Pause, choose: Choose) {
+function mendOf(pause: Pause, going: Going, choose: Choose) {
   if (pause.why === "signedOut") return { words: "Sign in", run: choose.signIn, main: true };
-  if (couldNotStart(pause)) {
+  if (couldNotStart(pause) || (pause.why === "youStopped" && going.unproved === "check")) {
     return { words: "Run the check again", run: choose.runAgain, main: true };
   }
   return pause.why === "prepareFailed"
@@ -26,10 +26,12 @@ function mendOf(pause: Pause, choose: Choose) {
     : null;
 }
 
+/** What going on is called here, and what it gives up. */
+type Going = ReturnType<typeof goingOn>;
+
 interface ChoicesProps {
   readonly pause: Pause;
-  /** What going on is called here, and what it gives up. */
-  readonly going: ReturnType<typeof goingOn>;
+  readonly going: Going;
   readonly off: boolean;
   readonly choose: Choose;
 }
@@ -58,8 +60,9 @@ function Choice({
  */
 export function Choices({ pause, going, off, choose }: ChoicesProps) {
   const has = (action: Pause["actions"][number]) => pause.actions.includes(action);
-  const mend = mendOf(pause, choose);
-  const redoFirst = going.unproved !== null || pause.why === "noResult";
+  const mend = mendOf(pause, going, choose);
+  const judged = going.unproved !== null && pause.why !== "youStopped";
+  const redoFirst = judged || pause.why === "noResult";
   const redo =
     has("redo") && !couldNotStart(pause) ? (
       <Choice words="Redo with a note" main={redoFirst} off={off} onClick={choose.redo} />

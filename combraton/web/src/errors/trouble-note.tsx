@@ -1,5 +1,5 @@
 // oxlint-disable effecttsgo/global-date -- Screen code with no Effect runtime.
-import { agentNames } from "@combraton/drawing";
+import { agentNames, goingOn } from "@combraton/drawing";
 import type { Pause, RunView } from "@combraton/drawing/views";
 import { PauseIcon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
@@ -28,7 +28,8 @@ function Next({
   const [now] = useState(() => Date.now());
   const step = run.workflow.steps.find((one) => one.id === pause.stepId);
   const agent = step && "agent" in step ? agentNames[step.agent] : null;
-  const sentence = nextSentence(pause, { agent, resetsAt, now });
+  const { unproved } = goingOn(run.workflow.steps, pause);
+  const sentence = nextSentence(pause, { agent, unproved, resetsAt, now });
   return sentence === null ? null : <p className="w-full text-sm">{sentence}</p>;
 }
 
