@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import { notNow } from "./errors.ts";
 import type { Look } from "./look.ts";
 import { lookAndKeep, namesIn, receiptOf } from "./receipt.ts";
+import { stepsAfter } from "./progress.ts";
 import type { RunRecord } from "./records.ts";
 import { endedRounds } from "./run-past.ts";
 import { Store } from "./store.ts";
@@ -57,6 +58,13 @@ const sideOf = (files: readonly FileChange[], path: string) => {
   return file ? { how: file.how, patch: file.patch } : null;
 };
 
+/** The last step that both paths share: the one of "Branch from here", or the one before a redo. */
+const sameUntil = ({ branchedFrom: from, plan }: RunRecord) => {
+  if (from === null || from.kind === "branch") return from?.stepId ?? null;
+  const isBefore = (stepId: string) => stepsAfter(plan.workflow, stepId).has(from.stepId);
+  return plan.reused.findLast(({ stepId }) => isBefore(stepId))?.stepId ?? null;
+};
+
 const lookAtPath = Effect.fnUntraced(function* (run: RunRecord) {
   if (run.folder !== null) return yield* lookAndKeep(run, run.folder);
   const message = `The ${run.path} path has no folder, so there is nothing to compare yet.`;
@@ -79,9 +87,8 @@ export const compare = Effect.fn("compare")(function* ({ workId }: { readonly wo
   const shared = new Set(reused.map(({ stepId }) => stepId));
   const files = [...one.changes.files, ...two.changes.files];
   const paths = [...new Set(files.map(({ path }) => path))].toSorted();
-  const from = second.branchedFrom;
   const comparison: Comparison = {
-    sameUntil: from?.kind === "branch" ? from.stepId : (reused.at(-1)?.stepId ?? null),
+    sameUntil: sameUntil(second),
     paths: [summaryOf(one, shared), summaryOf(two, shared)],
     files: paths.map((path) => ({
       path,

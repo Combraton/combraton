@@ -82,6 +82,12 @@ describe("a second path", () => {
             expect(told[2]?.chatId).toBeDefined();
             expect(told[2]?.chatId).not.toBe(second.steps[0]?.chatId);
 
+            // What a taken over step was told, and what it changed, can still be read.
+            const asked = { runId: second.runId, stepId: "plan", round: 0 };
+            const details = yield* server.stepDetails(asked);
+            expect(details.brief).toContain("Do the plan.");
+            expect(details.changedFiles.map(({ path }) => path)).toEqual(["plan of today.txt"]);
+
             expect(readFiles(first)).toEqual(before.files);
             expect(yield* eventsOf(runId)).toEqual(before.events);
             expect(yield* server.receipt({ runId })).toEqual(receipt);

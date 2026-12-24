@@ -29,7 +29,10 @@ const cameAsText = Effect.fn("chats.cameAsText")(function* (chatId: string) {
   const { contextTransfers } = yield* (yield* ThreadManagement.ThreadManagementService)
     .getThreadRecords(ThreadId.make(chatId), ["contextTransfers"])
     .pipe(Effect.mapError(cannot("The way this chat was copied could not be read.")));
-  const copied = contextTransfers.find(({ type }) => type === "fork");
+  // The chat may itself have been copied since, so only the way into it counts.
+  const copied = contextTransfers.find(
+    ({ type, targetThreadId }) => type === "fork" && targetThreadId === chatId,
+  );
   const how = copied?.resolution?.strategy;
   return how !== undefined && how !== "native_fork";
 });
