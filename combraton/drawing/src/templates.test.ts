@@ -28,11 +28,13 @@ describe("the templates of the app", () => {
     ]);
   });
 
-  it("show a bug with the same command that proves its end", () => {
+  it("show a bug with the same command that ran before and proves its end", () => {
     const steps = builtInTemplates.find(({ templateId }) => templateId === "fix-a-bug")?.workflow
       .steps;
     const commands = steps?.flatMap((step) => (step.kind === "check" ? [step.command] : []));
-    expect(commands).toEqual(["! ({{test_command}})", "{{test_command}}"]);
+    expect(commands).toEqual(["{{test_command}}", "! ({{test_command}}\n)", "{{test_command}}"]);
+    // A comment sign in the answer would otherwise swallow the bracket.
+    expect(steps?.[0]).toMatchObject({ kind: "check", after: [] });
   });
 
   it("change no file to research a decision", () => {

@@ -1,6 +1,9 @@
 import type { Template } from "../workflow.ts";
 
-/** A test shows the fault first. The same command then proves that it is gone. */
+/**
+ * A test shows the fault first. The same command then proves that it is gone. It runs once before all
+ * that, because a command that does not work at all would look like a test that fails.
+ */
 export const fixABug: Template = {
   templateId: "fix-a-bug",
   from: "builtIn",
@@ -8,7 +11,7 @@ export const fixABug: Template = {
     format: "combraton.workflow/1",
     name: "Fix a bug",
     summary:
-      "Claude writes a test that fails because of the bug, and your test command shows it. Then Claude fixes the cause. The same command proves the fix, Codex reviews it, and you decide.",
+      "Your test command runs first. Claude writes a test that fails because of the bug, then fixes the cause. The same command proves both, Codex reviews the fix, and you decide.",
     useWhen: "Something goes wrong, and you want proof that it is really fixed.",
     blanks: [
       {
@@ -24,6 +27,13 @@ export const fixABug: Template = {
     ],
     steps: [
       {
+        id: "before",
+        kind: "check",
+        name: "Try your test command",
+        command: "{{test_command}}",
+        after: [],
+      },
+      {
         id: "show",
         kind: "agent",
         name: "Show the bug",
@@ -32,13 +42,13 @@ export const fixABug: Template = {
         brief:
           "This goes wrong: {{what_goes_wrong}}\n\nFind the cause in the code. Then write one test that fails today because of it, and that will pass once it is fixed. The command `{{test_command}}` must run this test. Do not fix the bug yet and do not change other tests. Say where the cause is and why you are sure.",
         gives: "a failing test",
-        after: [],
+        after: ["before"],
       },
       {
         id: "fails",
         kind: "check",
         name: "See the test fail",
-        command: "! ({{test_command}})",
+        command: "! ({{test_command}}\n)",
         after: ["show"],
       },
       {
