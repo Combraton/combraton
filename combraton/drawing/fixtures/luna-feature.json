@@ -1,0 +1,76 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Add API health check",
+  "summary": "Claude reads the API, Codex adds the health endpoint and tests, then Claude reviews the change. The test command checks it, and you decide whether to keep the work.",
+  "useWhen": "Pick this to add a tested health endpoint to the Express API.",
+  "blanks": [
+    {
+      "id": "test_command",
+      "ask": "Which command runs the tests?",
+      "example": "npm test"
+    }
+  ],
+  "steps": [
+    {
+      "id": "read",
+      "kind": "agent",
+      "name": "Read current routes",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Read the Express API setup and existing route and test patterns. Identify where a /health endpoint belongs and what response conventions it should follow.",
+      "gives": "route and test guidance",
+      "after": []
+    },
+    {
+      "id": "build",
+      "kind": "agent",
+      "name": "Add health endpoint",
+      "agent": "codex",
+      "files": "changes",
+      "brief": "Use the route and test guidance to add /health to the Express API and add tests for its expected response. Keep the change consistent with the existing project patterns.",
+      "gives": "endpoint and tests",
+      "after": ["read"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Review endpoint change",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Review the endpoint and tests for correctness, consistency with existing routes, and missing cases. Report any changes Codex should make.",
+      "gives": "review findings",
+      "after": ["build"]
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "name": "Run endpoint tests",
+      "command": "{{test_command}}",
+      "after": ["review"]
+    },
+    {
+      "id": "ok",
+      "kind": "question",
+      "name": "Decide whether to keep",
+      "question": "Keep this work?",
+      "answers": [
+        {
+          "say": "Keep it",
+          "then": "continue"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["tests"]
+    }
+  ],
+  "loops": [
+    {
+      "from": "review",
+      "backTo": "build",
+      "max": 3
+    }
+  ]
+}
