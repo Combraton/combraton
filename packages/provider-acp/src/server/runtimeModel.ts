@@ -1252,19 +1252,19 @@ export function extractMcpToolCallIdentity(
     if (qualified?.[1] && qualified[2] && !/^combraton$/i.test(qualified[1]))
       return { server: qualified[1], tool: qualified[2] };
     const name = ANTIGRAVITY_TOOL_TITLE.exec(trimmed)?.groups?.name ?? trimmed;
-    const qualifiedMatch =
-      COMBRATON_MCP_TITLE_CALL.exec(name) ?? COMBRATON_MCP_TITLE_SUFFIX_CALL.exec(name);
-    if (qualifiedMatch?.groups?.tool === COMBRATON_MCP_TOOL_CALL_PROXY) {
+    const toolIn = (title: RegExp) => title.exec(name)?.groups?.tool ?? "";
+    const withServer = [COMBRATON_MCP_TITLE_CALL, COMBRATON_MCP_TITLE_SUFFIX_CALL].map(toolIn);
+    if (withServer.includes(COMBRATON_MCP_TOOL_CALL_PROXY)) {
       return unwrapCombratonToolCallProxy(
         { server: "combraton", tool: COMBRATON_MCP_TOOL_CALL_PROXY },
         rawInput,
       );
     }
-    const match = qualifiedMatch ?? COMBRATON_MCP_BARE_TITLE_CALL.exec(name);
-    const candidateTool = match?.groups?.tool;
-    if (candidateTool !== undefined && COMBRATON_MCP_TOOL_NAMES.has(candidateTool)) {
-      return { server: "combraton", tool: candidateTool };
-    }
+    // Some tools begin with the server's name, so the bare name comes before one without the server.
+    const tool = [toolIn(COMBRATON_MCP_BARE_TITLE_CALL), ...withServer].find((candidate) =>
+      COMBRATON_MCP_TOOL_NAMES.has(candidate),
+    );
+    if (tool !== undefined) return { server: "combraton", tool };
   }
   const commands = [
     ...(toolCall.command === undefined ? [] : [toolCall.command]),

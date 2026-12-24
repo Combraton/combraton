@@ -1521,18 +1521,23 @@ describe("extractMcpToolCallIdentity", () => {
       "Running delegate_task",
       "Run mcp_combraton_delegate_task",
       "Run mcp_combraton_delegate_task?",
+      // Hermes: "editor_<server>_<hash>" as the server.
+      "mcp__editor_combraton_0123abcd__delegate_task",
     ]) {
-      const toolCall = toolCallFromUpdate({
-        sessionUpdate: "tool_call",
-        toolCallId: "convention-1",
-        kind: "other",
-        title,
-        status: "pending",
-      });
-      expect(extractMcpToolCallIdentity(toolCall), title).toEqual({
-        server: "combraton",
-        tool: "delegate_task",
-      });
+      // The name of the second tool begins with the name of our server.
+      for (const tool of ["delegate_task", "combraton_thread_read"]) {
+        const named = title.replace("delegate_task", tool);
+        const toolCall = toolCallFromUpdate({
+          sessionUpdate: "tool_call",
+          toolCallId: "convention-1",
+          kind: "other",
+          title: named,
+          status: "pending",
+        });
+        expect
+          .soft(extractMcpToolCallIdentity(toolCall), named)
+          .toEqual({ server: "combraton", tool });
+      }
     }
   });
 
