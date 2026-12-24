@@ -1,0 +1,196 @@
+// Brings runs to the runner and follows what happens in them, also after the app was started again.
+import { type CallError, Trouble } from "@combraton/drawing/views";
+import { DrawingRuns, type NumberedRunEvent, RunFolders } from "@combraton/runner";
+import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as FiberMap from "effect/FiberMap";
+import * as Layer from "effect/Layer";
+import * as Schedule from "effect/Schedule";
+import * as Schema from "effect/Schema";
+import * as Semaphore from "effect/Semaphore";
+import type * as SqlClient from "effect/sql/SqlClient";
+import * as Stream from "effect/Stream";
+
+import { Live } from "./live.ts";
+import { projectFolderOf, savedSetup } from "./project-setup.ts";
+import type { Projects } from "./projects.ts";
+import { keepReceipt } from "./receipt.ts";
+import type { RunRecord } from "./records.ts";
+import { Store } from "./store.ts";
+import { runView } from "./view.ts";
+
+type Needs = Store | Live | DrawingRuns | RunFolders | Projects | SqlClient.SqlClient;
+
+/** Keeps every open run going in the background, and the pages up to date about it. */
+export class Following extends Context.Service<
+  Following,
+  {
+    /** Gets the folder ready if it is not, starts the run or goes on with it, and follows it. */
+    readonly launch: (runId: string) => Effect.Effect<void, CallError>;
+    /** Ends a run that the runner does not have, or not any more. */
+    readonly end: (runId: string) => Effect.Effect<void, CallError>;
+    /** Launches an open run that nobody carries. A paused one waits for the person's "Continue". */
+    readonly carryOn: (runId: string) => Effect.Effect<void, CallError>;
+    /** One decision about a piece of work after the other, so that two clicks do not both count. */
+    readonly oneByOne: (
+      workId: string,
+    ) => <A, E, R>(decision: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
+  }
+>()("@combraton/server/following") {}
+
+/** The events of the open runs that were read since the app started. */
+type Known = Map<string, readonly NumberedRunEvent[]>;
+
+const isTrouble = Schema.is(Trouble);
+
+/** Changes a run, makes its view again and tells the pages. */
+const remake = Effect.fnUntraced(function* (
+  known: Known,
+  runId: string,
+  change: (run: RunRecord) => RunRecord,
+) {
+  const store = yield* Store;
+  const live = yield* Live;
+  yield* store.changeRun(runId, (run) => {
+    const changed = change(run);
+    return { ...changed, view: runView(changed, known.get(runId) ?? []) };
+  });
+  yield* live.refresh((yield* store.run(runId)).workId);
+});
+
+/** Why a run cannot go on, from the runner or from our own calls. */
+interface Refusal {
+  readonly why?: string;
+  readonly message: string;
+  readonly output?: string | null;
+  readonly cause?: unknown;
+}
+
+const giveUp = Effect.fnUntraced(function* (known: Known, runId: string, refusal: Refusal) {
+  const { why, message, output = null, cause } = refusal;
+  yield* Effect.logWarning("A run cannot go on", { runId, why, message, cause });
+  yield* remake(known, runId, (run) => {
+    const otherwise = run.folder === null ? "prepareFailed" : "restarted";
+    return { ...run, trouble: { why: isTrouble(why) ? why : otherwise, text: message, output } };
+  });
+});
+
+/** Makes the run's own folder. The command that prepares it runs here, and only here. */
+const prepare = Effect.fn("Following.prepare")(function* ({ runId, plan }: RunRecord) {
+  const setup = yield* savedSetup(plan.projectId);
+  const { folder } = yield* (yield* RunFolders).create({
+    runId,
+    projectFolder: yield* projectFolderOf(plan.projectId),
+    copyFiles: setup?.copyFiles ?? [],
+    prepareCommand: setup?.prepareCommand ?? null,
+    from: null,
+  });
+  yield* (yield* Store).changeRun(runId, (run) => ({ ...run, folder }));
+  return folder;
+});
+
+const isLast = ({ event }: NumberedRunEvent) => event.type === "finished" || event.type === "ended";
+
+/**
+ * Takes in one event. After a start of the app all of them come once more, and those that the pages
+ * have seen already are only read, so nothing is saved or shown twice.
+ */
+const takeIn = (known: Known, runId: string, seen: number) =>
+  Effect.fnUntraced(function* (event: NumberedRunEvent) {
+    const before = known.get(runId) ?? [];
+    if (event.number <= before.length) return;
+    known.set(runId, [...before, event]);
+    if (event.number <= seen) return;
+    const endedAt = isLast(event) ? event.at : null;
+    yield* remake(known, runId, (run) => ({
+      ...run,
+      eventsSeen: event.number,
+      endedAt: run.endedAt ?? endedAt,
+    }));
+    if (!isLast(event)) return;
+    yield* keepReceipt(runId);
+    known.delete(runId);
+  });
+
+const follow = Effect.fn("Following.follow")(function* (known: Known, run: RunRecord) {
+  const runs = yield* DrawingRuns;
+  const seen = run.view === null ? 0 : run.eventsSeen;
+  yield* runs.events(run.runId).pipe(
+    Stream.runForEach(takeIn(known, run.runId, seen)),
+    Effect.retry({
+      while: ({ _tag }) => _tag === "RunnerError",
+      schedule: Schedule.exponential("1 second"),
+      times: 4,
+    }),
+  );
+});
+
+/** The whole way of a run, from wherever it is. */
+const carry = Effect.fn("Following.carry")(
+  function* (known: Known, runId: string) {
+    const run = yield* (yield* Store).run(runId);
+    if (run.endedAt === null) {
+      const folder = run.folder ?? (yield* prepare(run));
+      yield* (yield* DrawingRuns).start({ ...run.plan, folder });
+    }
+    // Only now the page says that the folder is ready and the run goes on.
+    if (run.eventsSeen === 0 || run.view === null) yield* remake(known, runId, (one) => one);
+    yield* follow(known, run);
+  },
+  (work, known, runId) =>
+    work.pipe(
+      Effect.catch((refusal) => giveUp(known, runId, refusal)),
+      Effect.catchDefect((cause) =>
+        giveUp(known, runId, { message: "Combraton lost sight of this run.", cause }),
+      ),
+      Effect.catch((error) => Effect.logError("A run is not followed any more", { runId, error })),
+    ),
+);
+
+const oneByOne = (): Context.Service.Shape<typeof Following>["oneByOne"] => {
+  const locks = new Map<string, Semaphore.Semaphore>();
+  return (workId) => {
+    const lock = locks.get(workId) ?? Semaphore.makeUnsafe(1);
+    locks.set(workId, lock);
+    return lock.withPermit;
+  };
+};
+
+const make = Effect.gen(function* () {
+  const here = Effect.provideContext(yield* Effect.context<Needs>());
+  const store = yield* Store;
+  const known: Known = new Map();
+  const fibers = yield* FiberMap.make<string>();
+
+  const launch = Effect.fn("Following.launch")(function* (runId: string) {
+    if ((yield* store.run(runId)).trouble !== null) {
+      // What the pages have seen is made from events, and after a start of the app none are here.
+      const eventsSeen = known.get(runId)?.length ?? 0;
+      yield* remake(known, runId, (run) => ({ ...run, trouble: null, eventsSeen }));
+    }
+    yield* FiberMap.run(fibers, runId, here(carry(known, runId)));
+  }, here);
+  const carryOn = Effect.fn("Following.carryOn")(function* (runId: string) {
+    const { trouble } = yield* store.run(runId);
+    if (trouble === null && !(yield* FiberMap.has(fibers, runId))) yield* launch(runId);
+  });
+  const end = Effect.fn("Following.end")(function* (runId: string) {
+    yield* FiberMap.remove(fibers, runId);
+    const endedAt = DateTime.formatIso(yield* DateTime.now);
+    yield* remake(known, runId, (run) => ({ ...run, trouble: null, endedAt }));
+    yield* keepReceipt(runId);
+    known.delete(runId);
+  }, here);
+
+  for (const { runId, endedAt, view, trouble, folder } of yield* store.runs) {
+    if (endedAt !== null && view !== null) continue;
+    // Only the person can say that a folder is to be prepared once more.
+    if (trouble !== null && folder === null) continue;
+    yield* launch(runId);
+  }
+  return Following.of({ launch, carryOn, end, oneByOne: oneByOne() });
+});
+
+/** Goes on with every run that was open when the app stopped. */
+export const layerFollowing = Layer.effect(Following, make);

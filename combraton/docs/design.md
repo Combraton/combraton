@@ -54,21 +54,21 @@ Our code is in one top folder. Everything outside it is T3 Code, except two smal
 server and web app that only join the two sides. Our packages never import from T3's apps. They say what
 they need, and the joining code provides it.
 
-| Folder                       | What it holds                                                  | Today                                             |
-| ---------------------------- | -------------------------------------------------------------- | ------------------------------------------------- |
-| `combraton/drawing/`         | What a drawing is, its rules, templates, the text of a receipt | Types and calls                                   |
-| `combraton/runner/`          | The runner's calls, and the version that uses T3               | Calls, events and fakes                           |
-| `combraton/memory/`          | CBR v1: save, ask, check, show                                 | Calls and tables                                  |
-| `combraton/server/`          | Joins the three to T3's server                                 | Every call answers "not built yet"                |
-| `combraton/web/`             | The drawing screen, side panel, compare, receipt, memory       | An empty package                                  |
-| `combraton/brand/`           | Our name and mark                                              | Exists                                            |
-| `combraton/scripts/`         | Checks and the T3 update script                                | Exists                                            |
-| `combraton/docs/`            | This design, decisions, glossary, `SEAMS.md`                   | Exists                                            |
-| `apps/server/src/combraton/` | Will give our code T3's chats, folders and saved points        | Rules that keep T3 Code's data and T3 Connect out |
-| `apps/web/src/combraton/`    | Will give our screens T3's chat view and message box           | Mark and credit                                   |
+| Folder                       | What it holds                                                  | Today                                     |
+| ---------------------------- | -------------------------------------------------------------- | ----------------------------------------- |
+| `combraton/drawing/`         | What a drawing is, its rules, templates, the text of a receipt | Exists, with one template                 |
+| `combraton/runner/`          | The runner's calls, and the version that uses T3               | Exists                                    |
+| `combraton/memory/`          | CBR v1: save, ask, check, show                                 | Exists, not joined yet                    |
+| `combraton/server/`          | Joins the three to T3's server                                 | Works, runs and receipts                  |
+| `combraton/web/`             | The drawing screen, side panel, compare, receipt, memory       | The drawing, its steps, start and receipt |
+| `combraton/brand/`           | Our name and mark                                              | Exists                                    |
+| `combraton/scripts/`         | Checks and the T3 update script                                | Exists                                    |
+| `combraton/docs/`            | This design, decisions, glossary, `SEAMS.md`                   | Exists                                    |
+| `apps/server/src/combraton/` | Gives our code T3's chats, folders and saved points            | Exists                                    |
+| `apps/web/src/combraton/`    | Gives our screens T3's chat view and message box               | Exists, the message box not yet           |
 
 Our own data (drawings, branches, memory) has its own SQLite file, `combraton.sqlite`, with our own
-database changes. Its tables are there, still empty. We never add to T3's numbered ones, because the next T3 release would use the same
+database changes. We never add to T3's numbered ones, because the next T3 release would use the same
 numbers. [SEAMS.md](SEAMS.md) lists every T3 file we changed, and a check fails when one is missing. That
 is what keeps updates from T3 possible.
 

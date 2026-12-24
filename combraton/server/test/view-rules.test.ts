@@ -1,0 +1,173 @@
+import type { RunView } from "@combraton/drawing/views";
+import type { RunEvent } from "@combraton/runner";
+import { describe, expect, it } from "@effect/vitest";
+
+import type { RunRecord } from "../src/records.ts";
+import { runView } from "../src/view.ts";
+import {
+  asks,
+  checked,
+  ended,
+  failedOnce,
+  numbered,
+  paused,
+  proved,
+  reviewed,
+  runRecord,
+  sentBack,
+  started,
+  workflow,
+} from "./examples.ts";
+
+const viewOf = (events: readonly RunEvent[], run: Partial<RunRecord> = {}) =>
+  runView(runRecord(run), numbered(events));
+
+const provedSteps = (events: readonly RunEvent[]) =>
+  viewOf(events)
+    .steps.filter((step) => step.proved)
+    .map(({ stepId }) => stepId);
+
+describe("what counts as proved", () => {
+  it("is only a command that passed", () => {
+    expect(provedSteps(reviewed)).toEqual([]);
+    expect(provedSteps([...reviewed, started("tests"), checked(1)])).toEqual([]);
+    expect(provedSteps([...reviewed, started("tests"), checked(null)])).toEqual([]);
+    expect(provedSteps([...reviewed, started("tests"), ended("tests")])).toEqual([]);
+    expect(provedSteps(proved)).toEqual(["tests"]);
+  });
+
+  it("ends when the work before it is done again", () => {
+    const question = { kind: "sendBack", note: "Not yet" } as const;
+    const back = [
+      ...proved,
+      started("decide"),
+      asks,
+      { type: "answered", requestId: "request-2", stepId: "decide", answer: question } as const,
+      sentBack("decide", 2),
+    ];
+    expect(provedSteps(back)).toEqual([]);
+    expect(viewOf([...back, started("build", 2)]).now).toBe(
+      "You sent it back. Codex works on it again.",
+    );
+  });
+});
+
+describe("loops", () => {
+  const roundsOf = (events: readonly RunEvent[]) => viewOf(events).loops.map(({ round }) => round);
+  const twice = [...failedOnce, sentBack("tests", 2), started("build", 2)];
+
+  it("count only their own ways back", () => {
+    expect(viewOf([]).loops).toEqual([
+      { from: "review", backTo: "build", round: 1, rounds: 3 },
+      { from: "tests", backTo: "build", round: 1, rounds: 3 },
+    ]);
+    expect(roundsOf(twice)).toEqual([1, 2]);
+  });
+
+  it("start at 1 again when the person decides", () => {
+    const stopped = [...twice, paused("youStopped", "build")];
+    const redo = { type: "continued", stepId: "build", redo: true, note: "" } as const;
+    expect(roundsOf([...stopped, redo])).toEqual([1, 1]);
+    const atLimit = [
+      ...failedOnce,
+      sentBack("tests", 2),
+      ...failedOnce,
+      paused("loopLimit", "tests"),
+    ];
+    const mend = { type: "continued", stepId: "tests", redo: true, note: "Use UTC" } as const;
+    const again = viewOf([...atLimit, mend, sentBack("tests", 3), started("build", 3)]);
+    expect(again.loops.map(({ round }) => round)).toEqual([1, 1]);
+    expect(again.now).toBe("You sent it back. Codex works on it again.");
+  });
+});
+
+describe("warnings", () => {
+  const restarted = (round: number): RunEvent => ({
+    type: "agentRestarted",
+    stepId: "review",
+    round,
+    chatId: "chat-again",
+  });
+
+  it("stay on a step that ended well, until it starts again", () => {
+    const events: readonly RunEvent[] = [
+      ...reviewed.slice(0, 3),
+      restarted(1),
+      { type: "changesUndone", stepId: "review", files: ["a.ts", "b.ts"] },
+      ended("review", { verdict: "sendBack" }),
+    ];
+    const reviewOf = (view: RunView) => view.steps.find(({ stepId }) => stepId === "review");
+    expect(reviewOf(viewOf(events))).toMatchObject({
+      chatId: "chat-again",
+      warning:
+        "The agent stopped halfway and was started again. It may only read. What it changed in 2 files was undone.",
+    });
+    const again = [...events, sentBack("review", 2), started("build", 2), ended("build", {}, 2)];
+    expect(reviewOf(viewOf([...again, started("review", 2)]))?.warning).toBeNull();
+  });
+});
+
+describe("what the server itself says", () => {
+  it("shows that the folder is not ready yet", () => {
+    const view = viewOf([], { folder: null });
+    expect([view.state, view.now]).toEqual([
+      "running",
+      "Getting a separate folder ready for this run.",
+    ]);
+  });
+
+  it("pauses when the folder could not be prepared, with what the command printed", () => {
+    const trouble = { why: "prepareFailed", text: "npm ci failed.", output: "ERESOLVE" } as const;
+    expect(viewOf([], { folder: null, trouble })).toMatchObject({
+      state: "paused",
+      now: "npm ci failed.",
+      pause: { ...trouble, stepId: null, actions: ["continue", "end"] },
+    });
+  });
+
+  it("ends a run that the runner never had", () => {
+    const endedAt = "2026-12-24T11:00:00.000Z";
+    const trouble = { why: "prepareFailed", text: "npm ci failed.", output: null } as const;
+    expect(viewOf([], { folder: null, trouble, endedAt })).toMatchObject({
+      state: "ended",
+      pause: null,
+      endedAt,
+    });
+  });
+});
+
+it("adds up the cost of all rounds, and does not guess one", () => {
+  const events = [...failedOnce, sentBack("tests", 2), started("build", 2)];
+  const view = viewOf([...events, ended("build", { cost: 0.5 }, 2)]);
+  expect(view.steps.map(({ cost }) => cost)).toEqual([0.75, null, null, null]);
+});
+
+it("shows what a second path took over as done and not as proved", () => {
+  const reused = ["build", "review", "tests"].map((stepId) => ({
+    stepId,
+    result: `${stepId} from before`,
+    said: "",
+    chatId: stepId === "tests" ? null : `old-${stepId}`,
+  }));
+  const { plan } = runRecord();
+  const { steps } = viewOf([], { plan: { ...plan, reused } });
+  expect(
+    steps.map(({ state, reused: isReused, proved: isProved }) => [state, isReused, isProved]),
+  ).toEqual([
+    ["done", true, false],
+    ["done", true, false],
+    ["done", true, false],
+    ["waiting", false, false],
+  ]);
+});
+
+it("names everybody who works at the same time", () => {
+  const readers = workflow.steps.map((step) =>
+    step.id === "review" ? { ...step, after: [] } : step,
+  );
+  const { plan } = runRecord();
+  const side = { plan: { ...plan, workflow: { ...workflow, steps: readers } } };
+  expect(viewOf([started("build"), started("review")], side).now).toBe(
+    "Codex and Claude work at the same time.",
+  );
+});
