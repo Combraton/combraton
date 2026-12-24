@@ -1071,7 +1071,9 @@ export function ProviderInstanceCard({
   };
 
   const titleIconNode = isMiniMax ? (
-    <MiniMaxMark aria-hidden className="size-4 shrink-0" />
+    <span aria-hidden className="flex size-5 shrink-0 items-center justify-center">
+      <MiniMaxMark className="size-4" />
+    </span>
   ) : (
     <ProviderInstanceIcon
       driverKind={driverKind ?? instance.driver}
