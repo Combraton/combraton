@@ -115,6 +115,22 @@ export const pickupWorkflow: Workflow = {
   ],
 };
 
+/** Two checks side by side, and the work goes back if one of them fails. */
+export const twoChecks: Workflow = {
+  ...pickupWorkflow,
+  steps: [
+    ...pickupWorkflow.steps,
+    {
+      kind: "check",
+      id: "lint",
+      name: "Style check",
+      after: ["review"],
+      command: "npm run lint",
+    },
+  ],
+  loops: [...pickupWorkflow.loops, { from: "lint", backTo: "build", max: 2 }],
+};
+
 /** The most steps a drawing may have, for a look at how the screens hold them. */
 export const twelveSteps: Workflow = {
   ...pickupWorkflow,

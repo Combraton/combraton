@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema";
 import { describe, expect, it } from "@effect/vitest";
 
 import { callsOf } from "./fake-server.ts";
-import { pickupWorkflow, twelveSteps } from "./pickup.ts";
+import { pickupWorkflow, twelveSteps, twoChecks } from "./pickup.ts";
 import { agentDrawings, templates } from "./start.ts";
 import { lanes, rows, works } from "./works.ts";
 
@@ -21,6 +21,7 @@ describe("the examples", () => {
     const drawings = [
       pickupWorkflow,
       twelveSteps,
+      twoChecks,
       ...Object.values(agentDrawings),
       ...templates.map(({ workflow }) => workflow),
     ];

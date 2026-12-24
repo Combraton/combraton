@@ -11,7 +11,7 @@ import { edit } from "./edit.ts";
 import { type Answers, type Lane, nothing } from "./lane.ts";
 import { changing, drawingWorks } from "./drawing-states.ts";
 import { liveDraft } from "./live-draft.ts";
-import { twelveSteps } from "./pickup.ts";
+import { twelveSteps, twoChecks } from "./pickup.ts";
 import { rulesStates } from "./rules-states.ts";
 import { setupStates } from "./setup-states.ts";
 import { startStates } from "./start-states.ts";
@@ -124,6 +124,7 @@ export const start: Lane = {
     work("draft"),
     ...drawingWorks,
     work("twelve-steps", { workflow: twelveSteps }),
+    work("two-checks", { workflow: twoChecks }),
   ],
   pages: {
     ...startStates(templates).pages,
