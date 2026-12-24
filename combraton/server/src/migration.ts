@@ -85,6 +85,29 @@ const versionsOfDrawings = Effect.gen(function* () {
   yield* sql`ALTER TABLE works ADD COLUMN version INTEGER NOT NULL DEFAULT 1`;
 });
 
+const chatsOfWork = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  // Every chat that was started for a work. Its runs and drawings keep only the latest ones.
+  yield* sql`
+    CREATE TABLE work_chats (
+      work_id TEXT NOT NULL REFERENCES works (work_id) ON DELETE CASCADE,
+      chat_id TEXT NOT NULL,
+      PRIMARY KEY (work_id, chat_id)
+    )
+  `;
+  // The chats of runs from before are in the runner's events. A new database has no such table yet.
+  const events = yield* sql`SELECT 1 FROM sqlite_schema WHERE name = 'run_events'`;
+  if (events.length === 0) return;
+  yield* sql`
+    INSERT OR IGNORE INTO work_chats (work_id, chat_id)
+    SELECT runs.work_id, json_extract(run_events.event, '$.chatId')
+    FROM run_events JOIN runs USING (run_id)
+    WHERE json_extract(run_events.event, '$.type') IN ('stepStarted', 'agentRestarted')
+      AND json_extract(run_events.event, '$.chatId') IS NOT NULL
+    ORDER BY runs.started_at, run_events.number
+  `;
+});
+
 /** The tables of the server, in the order they came. Never change one that was released: add one. */
 export const migrations = {
   "0001_work_and_runs": workAndRuns,
@@ -92,4 +115,5 @@ export const migrations = {
   "0003_progress_of_runs": progressOfRuns,
   "0004_drawings_by_agents": drawingsByAgents,
   "0005_versions_of_drawings": versionsOfDrawings,
+  "0006_chats_of_work": chatsOfWork,
 };

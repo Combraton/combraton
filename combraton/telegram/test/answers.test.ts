@@ -145,7 +145,7 @@ it.effect("takes words in reply to a question as a note", () =>
       },
     ]);
     expect(telegram.calls("sendMessage").at(-1)?.body.text).toBe(
-      'You sent it back: "Also count <b>holidays</b> & Mondays.".',
+      'You sent it back: "Also count <b>holidays</b> & Mondays."',
     );
   }).pipe(Effect.scoped),
 );

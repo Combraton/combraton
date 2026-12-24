@@ -1,4 +1,3 @@
-import { youStopped } from "@combraton/drawing";
 import type { WorkRow } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
@@ -9,13 +8,18 @@ const row = (change: Partial<WorkRow> = {}): WorkRow => {
   const [first] = rows;
   if (!first) throw new Error("There is no example row.");
   const running = { ...first, state: "running" as const, requests: 0, requestIds: [] };
-  return { ...running, archived: false, title: "Retry messages", now: "Codex builds.", ...change };
+  const quiet = { ...running, pausedRunIds: [], archived: false, title: "Retry messages" };
+  return { ...quiet, now: "Codex builds.", ...change };
 };
 
 const before = seenOf(row());
 const waiting = { state: "needsYou", requests: 1, requestIds: ["request-1"] } as const;
 const asks = row({ ...waiting, now: "Codex asks to run rm -rf build." });
-const paused = row({ state: "paused", now: "The tests still fail in shop/send.ts." });
+const paused = row({
+  state: "paused",
+  pausedRunIds: ["run-1"],
+  now: "The tests still fail in shop/send.ts.",
+});
 const done = row({ state: "done", now: "Finished. All 3 checks passed." });
 
 describe("telling a person who looks elsewhere", () => {
@@ -29,9 +33,18 @@ describe("telling a person who looks elsewhere", () => {
     expect(noticeFor(seenOf(now), now)).toBeNull();
   });
 
-  it("says nothing about the person's own Stop", () => {
-    const stopped = row({ state: "paused", now: youStopped("Build the retry queue") });
-    expect(noticeFor(before, stopped)).toBeNull();
+  it("says nothing about a pause that the row does not tell of, such as the person's own", () => {
+    expect(noticeFor(before, row({ state: "paused" }))).toBeNull();
+  });
+
+  it("tells a pause of the second path while the first is paused, and none twice", () => {
+    const both = { ...paused, pausedRunIds: ["run-1", "run-2"] };
+    expect(noticeFor(seenOf(paused), both)?.about).toBe("paused");
+    // The first stays paused while the second asks and is answered: that pause is old news.
+    const asking = { ...paused, state: "needsYou" as const, requests: 1, requestIds: ["r"] };
+    expect(noticeFor(seenOf(asking), paused)).toBeNull();
+    // A run that goes on and pauses again is told again.
+    expect(noticeFor(seenOf(row()), paused)?.about).toBe("paused");
   });
 
   it("says nothing about a row it has not seen before, or an archived one", () => {

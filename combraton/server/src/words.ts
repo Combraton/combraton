@@ -1,6 +1,6 @@
 // The sentences of a run, for a person who sees the drawing for the first time.
-import { agentNames, type Step, youStopped } from "@combraton/drawing";
-import type { OpenRequest, StepView } from "@combraton/drawing/views";
+import { agentNames, asSentence, type Step, youStopped } from "@combraton/drawing";
+import { type OpenRequest, plainWorkingLines, type StepView } from "@combraton/drawing/views";
 
 import { type Progress, stepOf } from "./progress.ts";
 import type { Proof } from "./proof.ts";
@@ -47,8 +47,8 @@ export function waitingLine(progress: Progress, step: Step): string {
 export function workingLine(step: Step, { round }: StepView): string {
   if (step.kind === "check") return `Runs ${step.command}`;
   if (step.kind === "question") return step.question;
-  const doing = step.kind === "review" ? "Reading the work" : "Working";
-  return round > 1 ? `${doing} again` : doing;
+  const [first, again] = plainWorkingLines[step.kind];
+  return round > 1 ? again : first;
 }
 
 const nextOf = (step: Step) => {
@@ -58,13 +58,14 @@ const nextOf = (step: Step) => {
   return `${agentNames[step.agent]} goes on`;
 };
 
-const waitsForAnswer = (step?: Step) => `Waiting for your answer: ${step?.name ?? "a question"}.`;
+const waitsForAnswer = (step?: Step) =>
+  asSentence(`Waiting for your answer: ${step?.name ?? "a question"}`);
 
 const workOf = (step: Step) => {
   if (step.kind === "review") return `${agentNames[step.agent]} is reviewing the work.`;
   if (step.kind === "check") return `The command of "${step.name}" is running.`;
   if (step.kind === "question") return waitsForAnswer(step);
-  return `${agentNames[step.agent]} is working on "${step.name}".`;
+  return asSentence(`${agentNames[step.agent]} is working on "${step.name}"`);
 };
 
 /** Why the work is on its way back, as long as the step it went back to is at work. */
@@ -123,7 +124,7 @@ function finishedNow({ workflow }: Progress, { began, changedBefore }: Proof): s
 /** The one sentence at the top of the drawing: what is happening, or what it waits for. */
 export function nowSentence(progress: Progress, proof: Proof): string {
   if (progress.state !== "running" && progress.endingAnswer !== null) {
-    return `Ended, because you chose "${progress.endingAnswer}".`;
+    return asSentence(`Ended, because you chose "${progress.endingAnswer}"`);
   }
   if (progress.state === "ended") return "You ended this run.";
   if (progress.state === "done") return finishedNow(progress, proof);

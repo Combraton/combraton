@@ -53,6 +53,7 @@ it.live("makes our tables, and opening the file again changes nothing", () =>
       "telegram_accounts",
       "telegram_messages",
       "templates",
+      "work_chats",
       "works",
     ]);
 

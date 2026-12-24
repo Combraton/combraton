@@ -7,8 +7,14 @@ import doubleMessages from "./drawings/fix-double-messages.json" with { type: "j
 import releaseVersion from "./drawings/release-a-version.json" with { type: "json" };
 import failedMessages from "./drawings/retry-failed-messages.json" with { type: "json" };
 import dependency from "./drawings/upgrade-a-dependency.json" with { type: "json" };
-import { type Answers, fails, type Lane, nothing } from "./lane.ts";
+import { edit } from "./edit.ts";
+import { type Answers, type Lane, nothing } from "./lane.ts";
+import { changing, drawingWorks } from "./drawing-states.ts";
+import { liveDraft } from "./live-draft.ts";
 import { twelveSteps } from "./pickup.ts";
+import { rulesStates } from "./rules-states.ts";
+import { startStates } from "./start-states.ts";
+import { templateStates } from "./template-states.ts";
 import { work } from "./story.ts";
 
 /** Drawings that real agents made, as they wrote them. */
@@ -113,34 +119,23 @@ export const startAnswers = {
 /** The examples of a drawing before its first run, and of the pages that help to start one. */
 export const start: Lane = {
   works: [
+    ...edit.works,
     work("draft"),
-    work("drawing", {
-      state: "drawing",
-      workflow: null,
-      canRun: false,
-      title: "Retry failed pickup messages",
-    }),
-    work("could-not-draw", {
-      state: "couldNotDraw",
-      workflow: null,
-      canRun: false,
-      sentBack: 2,
-      title: "Retry failed pickup messages",
-      problems: [
-        {
-          rule: 0,
-          level: "mustFix",
-          stepId: null,
-          text: "Claude did not write a drawing we can read, also not after two hints.",
-        },
-      ],
-    }),
+    ...drawingWorks,
     work("twelve-steps", { workflow: twelveSteps }),
   ],
-  pages: { start: "start", "start-error": "start", templates: "templates", rules: "rules" },
+  pages: {
+    ...startStates(templates).pages,
+    ...templateStates(templates).pages,
+    ...rulesStates.pages,
+    templates: "templates",
+    rules: "rules",
+  },
   answers: {
-    "start-error": {
-      createWork: fails("This project has no commit yet.", "Make a first commit.", "noCommit"),
-    },
+    ...startStates(templates).answers,
+    ...templateStates(templates).answers,
+    ...rulesStates.answers,
+    ...edit.answers,
+    "drawing-change": liveDraft(changing),
   },
 };

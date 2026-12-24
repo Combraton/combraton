@@ -34,10 +34,12 @@ const rowOf = (work: WorkView): WorkRow => ({
   steps: 3,
   requests: 0,
   requestIds: [],
+  pausedRunIds: [],
   now: "",
   updatedAt: "",
   archived: false,
   chats: [],
+  heldChatIds: [],
 });
 
 /** One decision that reached our server. */

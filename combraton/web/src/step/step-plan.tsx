@@ -3,6 +3,7 @@ import type { WorkView } from "@combraton/drawing/views";
 import type { ReactNode } from "react";
 
 import { agentNames } from "../parts/agent-mark.tsx";
+import { CommandBox } from "../parts/command-box.tsx";
 import { answersSentence, filled } from "../drawing/words.ts";
 
 /** A short heading and what stands under it, in the panel of a step. */
@@ -37,9 +38,7 @@ export function StepPlan({
   if (step.kind === "check") {
     return (
       <Part title="The command that proves it">
-        <code className="rounded-lg border bg-muted/48 px-2 py-1.5 font-mono text-xs">
-          {fill(step.command)}
-        </code>
+        <CommandBox>{fill(step.command)}</CommandBox>
       </Part>
     );
   }

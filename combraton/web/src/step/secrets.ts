@@ -1,7 +1,6 @@
-// The rule: the value after any name that says key, pass, auth, cookie, credential, secret, token or
-// pwd is hidden, however it is attached, also on the lines below. In an address all before `@` and
-// after `?` is hidden. Long runs of letters and digits go. Nothing names the person. Too much hidden
-// is fine, too little is not. Every pattern starts where a word starts, so time grows with length.
+// What a name calls secret goes, however its value is attached, and what an address, a key's look
+// or the person's name gives away. Too much hidden is fine, too little is not. Every pattern starts
+// where a word starts, so time grows with the length.
 import { hidePerson, namesIn } from "./secrets-person.ts";
 import { hidden, hideNamedValues } from "./secrets-values.ts";
 
@@ -39,6 +38,11 @@ function inAddress(word: string): string {
   return open.slice(0, query + 1) + open.slice(query + 1).replace(/^[^"'<>]+/, hidden);
 }
 
+// The codes that colour a terminal, also as a log writes them out. They stand between a name and
+// its value.
+const colours = /(?:\u001b|\\u001b|\\x1b|\\033)\[[\d;?]*[A-Za-z]/g;
+const plain = (text: string) => text.replace(colours, "");
+
 // A long run of letters and digits together is likely a key. A git hash and a file's name are not.
 const run = /(?<![A-Za-z0-9])[A-Za-z0-9]{20,}(?![A-Za-z0-9])(?!\.[A-Za-z]{1,5}\b)/g;
 const isKeyLike = (found: string) =>
@@ -57,8 +61,8 @@ function clean(text: string, names: readonly string[]): string {
  * and from all the texts, so that one text's path or author line hides the name in another.
  */
 export function cleanerOf(texts: readonly string[], home: string | null): (text: string) => string {
-  const names = namesIn(texts, home);
-  return (text) => clean(text, names);
+  const names = namesIn(texts.map(plain), home);
+  return (text) => clean(plain(text), names);
 }
 
 /** A text without keys, passwords and what names the person. `home` is their home folder. */

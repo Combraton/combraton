@@ -78,7 +78,7 @@ function Sidebar({ shown }: { readonly shown: Shown }) {
 
 function StartExample() {
   const { createWork } = useCalls();
-  const { agents } = host;
+  const { agents } = useHost();
   const start = useStart({ boxKey: "start", createWork, agents, projectId, chatId: null });
   const [goal, setGoal] = useState("");
   const send = async () => {
@@ -87,8 +87,14 @@ function StartExample() {
   };
   return (
     <main className="m-auto w-full max-w-3xl p-6">
-      <StartPanel projectId={projectId} start={start} onDraw={() => void send()} />
+      <StartPanel
+        projectId={projectId}
+        start={start}
+        onDraw={() => void send()}
+        goalSoFar={() => goal}
+      />
       <form
+        hidden={start.from?.kind === "template"}
         className="flex gap-2"
         onSubmit={(event) => {
           event.preventDefault();
@@ -118,7 +124,13 @@ function Screen({ shown }: { readonly shown: Shown }) {
     case "chat":
       return <host.StepChat chatId={shown.chatId} show="everything" />;
     case "start":
-      return <StartExample />;
+      return shown.example === "start-no-agent" ? (
+        <HostContext value={{ ...host, agents: [] }}>
+          <StartExample />
+        </HostContext>
+      ) : (
+        <StartExample />
+      );
     case "parts":
       return <PartsPage />;
   }

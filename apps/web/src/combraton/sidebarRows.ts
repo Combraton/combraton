@@ -33,8 +33,8 @@ export function placedWork(
 }
 
 /**
- * The chats that work holds, named as `server:chat`: those a workflow started, not the person's
- * own. Archived work holds them too. While they are the same it is `before`, so no list is remade.
+ * The chats that work holds, named as `server:chat`: all a workflow ever started, never the
+ * person's own. Archived work holds them too. While they are the same it is `before`.
  */
 export function heldChats(
   placed: readonly PlacedRow[],
@@ -42,7 +42,7 @@ export function heldChats(
 ): ReadonlySet<string> {
   const held = new Set(
     placed.flatMap(({ environmentId, row }) =>
-      row.chats.filter((one) => !one.beganHere).map(({ chatId }) => `${environmentId}:${chatId}`),
+      row.heldChatIds.map((chatId) => `${environmentId}:${chatId}`),
     ),
   );
   const same = before?.size === held.size && [...held].every((chat) => before.has(chat));

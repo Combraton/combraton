@@ -7,7 +7,7 @@ import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAnswer } from "../use-answer.ts";
-import { Pick, TemplateForm } from "./template-choice.tsx";
+import { Pick, TemplateCards, TemplateForm } from "./template-choice.tsx";
 import type { Start } from "./use-start.ts";
 
 function AgentChoice({ start }: { readonly start: Start }) {
@@ -24,23 +24,28 @@ function AgentChoice({ start }: { readonly start: Start }) {
   }
   const chosen = start.from?.kind === "agent" ? start.from.agent : null;
   return (
-    <label className="flex items-center gap-2 text-sm">
-      Drawn by
-      <select
-        value={chosen ?? ""}
-        onChange={(event) => {
-          const agent = agents.find((one) => one.agent === event.target.value)?.agent;
-          if (agent) start.setFrom({ kind: "agent", agent, model: null });
-        }}
-        className="rounded-lg border border-input bg-popover px-2 py-1 text-sm"
-      >
-        {agents.map(({ agent }) => (
-          <option key={agent} value={agent}>
-            {agentNames[agent]}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <label className="flex items-center gap-2">
+        Drawn by
+        <select
+          value={chosen ?? ""}
+          onChange={(event) => {
+            const agent = agents.find((one) => one.agent === event.target.value)?.agent;
+            if (agent) start.setFrom({ kind: "agent", agent, model: null });
+          }}
+          className="rounded-lg border border-input bg-popover px-2 py-1 text-sm"
+        >
+          {agents.map(({ agent }) => (
+            <option key={agent} value={agent}>
+              {agentNames[agent]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <span className="text-xs text-muted-foreground">
+        It draws the steps from your words. Nothing runs until you press Run.
+      </span>
+    </div>
   );
 }
 
@@ -56,7 +61,13 @@ function Chosen({
   const values = start.from?.kind === "template" ? start.from.values : {};
   const empty = template.workflow.blanks.some((blank) => !values[blank.id]?.trim());
   return (
-    <>
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!empty && !start.sending) onDraw();
+      }}
+    >
       <TemplateForm
         template={template}
         values={values}
@@ -64,13 +75,16 @@ function Chosen({
           start.setFrom({ kind: "template", templateId: template.templateId, values: next })
         }
       />
-      <div className="flex flex-wrap items-center gap-3">
-        <Button look="main" disabled={empty || start.sending} onClick={onDraw}>
+      {/* It stays in sight however long the preview is. */}
+      <div className="sticky -bottom-3 -mx-3 -mb-3 flex flex-wrap items-center gap-3 border-t bg-card p-3">
+        <Button type="submit" look="main" disabled={empty || start.sending}>
           Show the drawing
         </Button>
-        <span className="text-xs text-muted-foreground">Nothing runs until you press Run.</span>
+        <span className="text-xs text-muted-foreground">
+          {empty ? "Fill in every field first." : "Nothing runs until you press Run."}
+        </span>
       </div>
-    </>
+    </form>
   );
 }
 
@@ -78,9 +92,13 @@ function Chosen({
 function Ways({
   start,
   templates,
+  loading,
+  goalSoFar,
 }: {
   readonly start: Start;
   readonly templates: readonly Template[];
+  readonly loading: boolean;
+  readonly goalSoFar: () => string;
 }) {
   const { agents } = useHost();
   const templateId = start.from?.kind === "template" ? start.from.templateId : null;
@@ -88,35 +106,50 @@ function Ways({
     const agent = agents[0]?.agent;
     if (agent) start.setFrom({ kind: "agent", agent, model: null });
   };
+  // The message box goes away, so what stands in it moves to the first question.
+  const pick = (id: string) => {
+    const typed = start.typedFor(id);
+    const [first] = templates.find((one) => one.templateId === id)?.workflow.blanks ?? [];
+    const goal = goalSoFar().trim();
+    const values = first && goal && !typed[first.id] ? { ...typed, [first.id]: goal } : typed;
+    start.setFrom({ kind: "template", templateId: id, values });
+  };
   return (
-    <fieldset className="flex flex-wrap gap-1.5">
+    <fieldset className="flex flex-wrap items-stretch gap-2">
       <legend className="mb-1.5 text-sm font-semibold">How should it be drawn?</legend>
-      <Pick checked={templateId === null} title="An agent draws it" onPick={byAgent} />
-      {templates.map((one) => (
-        <Pick
-          key={one.templateId}
-          checked={one.templateId === templateId}
-          title={one.workflow.name}
-          onPick={() => {
-            const { templateId } = one;
-            start.setFrom({ kind: "template", templateId, values: start.typedFor(templateId) });
-          }}
-        />
-      ))}
+      <Pick checked={templateId === null} title="An agent draws it" onPick={byAgent}>
+        {templateId === null ? (
+          <span className="text-xs text-muted-foreground">
+            Write your goal in the box below and press Send.
+          </span>
+        ) : null}
+      </Pick>
+      <TemplateCards templates={templates} chosenId={templateId} onPick={pick} />
+      {loading ? (
+        <p role="status" className="self-center text-sm text-muted-foreground">
+          Loading the templates…
+        </p>
+      ) : null}
     </fieldset>
   );
 }
 
-/** Above the message box: who draws, or which template to use. */
+/**
+ * Above the message box: who draws, or which template to use. While a template is chosen the app
+ * hides the box, because its questions take the place of a goal.
+ */
 export function StartPanel({
   projectId,
   start,
   onDraw,
+  goalSoFar = () => "",
 }: {
   readonly projectId: string;
   readonly start: Start;
-  /** The same as Send in the box. The box cannot send while it is empty, as for a template. */
+  /** The same as Send in the box. */
   readonly onDraw: () => void;
+  /** What stands in the message box now, where there is one. */
+  readonly goalSoFar?: () => string;
 }) {
   const { listTemplates } = useCalls();
   const ask = useCallback(() => listTemplates({ projectId }), [listTemplates, projectId]);
@@ -127,15 +160,19 @@ export function StartPanel({
   return (
     <section
       aria-label="New workflow"
-      className="mb-2 flex max-h-[60vh] flex-col gap-2 overflow-auto rounded-xl border bg-card p-3 text-card-foreground"
+      className="mb-2 flex max-h-[60vh] flex-col gap-3 overflow-auto rounded-xl border bg-card p-3 text-card-foreground"
     >
-      <Ways start={start} templates={templates} />
+      {template ? null : <AgentChoice start={start} />}
+      <Ways
+        start={start}
+        templates={templates}
+        loading={value === null && problem === null}
+        goalSoFar={goalSoFar}
+      />
       {problem ? <ProblemNote problem={problem} /> : null}
       {template ? (
-        <Chosen start={start} template={template} onDraw={onDraw} />
-      ) : (
-        <AgentChoice start={start} />
-      )}
+        <Chosen key={template.templateId} start={start} template={template} onDraw={onDraw} />
+      ) : null}
       {start.sending ? <p role="status">Sending your goal…</p> : null}
       {start.problem === null ? null : <ProblemNote problem={start.problem} />}
     </section>
