@@ -37,6 +37,7 @@ export function workView(work: WorkRecord, runs: readonly RunRecord[]): WorkView
     values: work.values,
     problems: check?.problems ?? [],
     canRun: check?.canRun ?? false,
+    drawnBy: null,
     sentBack: work.sentBack,
     lastChange: work.lastChange,
     runs: views,

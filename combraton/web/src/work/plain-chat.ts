@@ -103,6 +103,7 @@ export function plainChatWork(chat: PlainChat): WorkView {
     values: {},
     problems: [],
     canRun: false,
+    drawnBy: null,
     sentBack: 0,
     lastChange: null,
     runs: [run],

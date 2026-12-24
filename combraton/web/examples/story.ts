@@ -131,6 +131,7 @@ export function work(workId: string, change: Partial<WorkView> = {}): WorkView {
     values: {},
     problems: [],
     canRun: true,
+    drawnBy: null,
     sentBack: 0,
     lastChange: null,
     ...change,
