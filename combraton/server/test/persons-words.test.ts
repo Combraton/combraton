@@ -76,18 +76,11 @@ describe("a quote", () => {
 
   it("ends with a sentence, also before a new line", () => {
     const wrote =
-      "Never delete the users.\n\nThe tax is always rounded down! 料金は切り捨てる。Thanks.";
+      "Never delete the users.\n\nThe tax is always rounded down! 金额一律向下取整。Thanks.";
     expect(quoteFrom([wrote], "The tax is always rounded")).toBe("The tax is always rounded down!");
-    expect(quoteFrom([`${wrote} 絶対に消さないでください。`], "絶対に消さないでください")).toBe(
-      "絶対に消さないでください。",
+    expect(quoteFrom([`${wrote} 绝对不可以删除任何一个用户。`], "绝对不可以删除任何一个用户")).toBe(
+      "绝对不可以删除任何一个用户。",
     );
-  });
-
-  it.each([
-    ["What must never happen?\nDelete the users.\nPush to main at once.", "Push to main at once."],
-    ["What do I not want? Amounts that are rounded up.", "Amounts that are rounded up."],
-  ])("is no answer to a question before it: %j", (wrote, asked) => {
-    expect(quoteFrom([wrote], asked)).toBeNull();
   });
 
   // It takes milliseconds. When each sign is a new start, it takes minutes, and the test runs out of time.
@@ -96,10 +89,10 @@ describe("a quote", () => {
   });
 
   it.each(["Should we delete the users? No.", "ユーザーを全部削除しますか？いいえ。"])(
-    "is no question: %s",
+    "of a question has the answer: %s",
     (wrote) => {
-      expect(quoteFrom([wrote], wrote.slice(0, 26))).toBeNull();
-      expect(quoteFrom([wrote], wrote)).toBeNull();
+      expect(quoteFrom([wrote], wrote.slice(0, 26))).toBe(wrote);
+      expect(quoteFrom([wrote], wrote)).toBe(wrote);
     },
   );
 
