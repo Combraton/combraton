@@ -103,6 +103,7 @@ export const workWith = (change: Partial<RunView>): WorkView => ({
   values: {},
   problems: [],
   canRun: true,
+  drawnBy: null,
   sentBack: 0,
   lastChange: null,
   runs: [{ ...run, ...change }],
