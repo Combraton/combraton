@@ -1,4 +1,4 @@
-import { checkWorkflow } from "@combraton/drawing";
+import { agentNames, checkWorkflow, type Problem } from "@combraton/drawing";
 import type { RunState, RunView, WorkRow, WorkState, WorkView } from "@combraton/drawing/views";
 
 import { goalOf } from "./goal.ts";
@@ -10,7 +10,26 @@ const mostUrgent: readonly RunState[] = ["needsYou", "paused", "running"];
 
 const stateOf = (work: WorkRecord, runs: readonly RunView[]): WorkState => {
   const states = runs.map(({ state }) => state);
-  return mostUrgent.find((state) => states.includes(state)) ?? states.at(-1) ?? work.drawingState;
+  const urgent = mostUrgent.find((state) => states.includes(state));
+  if (urgent !== undefined || work.drawingState === "drawing") return urgent ?? "drawing";
+  return states.at(-1) ?? work.drawingState;
+};
+
+/** What is wrong with the drawing, or why there is none. */
+const problemsOf = ({ workflow, drawingState, byAgent }: WorkRecord): readonly Problem[] => {
+  if (workflow !== null) return checkWorkflow(workflow, "person").problems;
+  if (drawingState !== "couldNotDraw" || !byAgent?.trouble) return [];
+  const { message, nextAction } = byAgent.trouble;
+  return [{ rule: 0, level: "mustFix", stepId: null, text: `${message} ${nextAction}` }];
+};
+
+const drawingWords = ({ drawingState, byAgent, sentBack }: WorkRecord): string => {
+  if (drawingState === "draft" || byAgent === null) return "Not started yet.";
+  const name = agentNames[byAgent.agent];
+  if (drawingState === "drawing") {
+    return sentBack === 0 ? `${name} is drawing.` : `${name} corrects its drawing.`;
+  }
+  return byAgent.trouble?.message ?? `${name} could not draw this.`;
 };
 
 /** The newest run of the path "first", and the "second" that came from it if there is one. */
@@ -20,11 +39,17 @@ export const shownRuns = (runs: readonly RunRecord[]): readonly RunRecord[] => {
   return [first, second].filter((run) => run !== undefined);
 };
 
+const drawnBy = ({ byAgent, drawingState }: WorkRecord): WorkView["drawnBy"] => {
+  if (byAgent === null) return null;
+  const { agent, chatId, startedAt } = byAgent;
+  return { agent, isDrawing: drawingState === "drawing", chatId, startedAt };
+};
+
 /** Everything the drawing screen shows of a piece of work. `runs` are all of its runs. */
 export function workView(work: WorkRecord, runs: readonly RunRecord[]): WorkView {
   const { startedFromChat: chatId, startedFromStep: stepId, workflow } = work;
   // Checked each time, so that a better checker is also there for work that was saved before.
-  const check = workflow === null ? null : checkWorkflow(workflow, "person");
+  const problems = problemsOf(work);
   const views = shownRuns(runs).map((run) => run.view ?? runView(run, []));
   return {
     workId: work.workId,
@@ -36,9 +61,10 @@ export function workView(work: WorkRecord, runs: readonly RunRecord[]): WorkView
     startedFromChat: chatId === null ? null : { chatId, stepId },
     workflow,
     values: work.values,
-    problems: check?.problems ?? [],
-    canRun: check?.canRun ?? false,
-    drawnBy: null,
+    version: work.version,
+    problems,
+    canRun: work.drawingState === "draft" && problems.every(({ level }) => level === "look"),
+    drawnBy: drawnBy(work),
     sentBack: work.sentBack,
     lastChange: work.lastChange,
     runs: views,
@@ -55,6 +81,20 @@ const lastTouched = (work: WorkRecord, runs: readonly RunView[]) =>
     ]),
   ].reduce((latest, at) => (at > latest ? at : latest));
 
+const nowOf = (work: WorkRecord, { state, runs }: WorkView): string => {
+  const drawing = drawingWords(work);
+  if (state === "drawing") return drawing;
+  const now = (runs.find((run) => run.state === state) ?? runs.at(-1))?.now ?? drawing;
+  // An agent can change the drawing while a run goes on with the old one.
+  return work.drawingState === "drawing" ? `${now} ${drawing}` : now;
+};
+
+/** The chat of the agent that drew. It belongs to no step. */
+const chatOfDrawing = ({ byAgent }: WorkRecord): WorkRow["chats"] =>
+  byAgent === null || byAgent.chatId === null
+    ? []
+    : [{ stepId: null, name: "The drawing", chatId: byAgent.chatId }];
+
 /** The same piece of work as a row of the sidebar. */
 export function workRow(work: WorkRecord, view: WorkView): WorkRow {
   const run = view.runs.at(-1);
@@ -67,18 +107,21 @@ export function workRow(work: WorkRecord, view: WorkView): WorkRow {
     stepsDone: run?.steps.filter(({ state }) => state === "done").length ?? 0,
     steps: steps.length,
     requests: view.runs.reduce((count, { requests }) => count + requests.length, 0),
-    now: (view.runs.find(({ state }) => state === view.state) ?? run)?.now ?? "Not started yet.",
+    now: nowOf(work, view),
     updatedAt: lastTouched(work, view.runs),
     archived: work.archived,
-    chats: view.runs.flatMap((one) =>
-      one.steps.flatMap(({ stepId, chatId, reused }) => {
-        const name = one.workflow.steps.find(({ id }) => id === stepId)?.name;
-        // A second path names the chats it took over once more, and one row for each is enough.
-        const isRepeated = reused && one.path === "second";
-        return chatId === null || name === undefined || isRepeated
-          ? []
-          : [{ stepId, name, chatId }];
-      }),
-    ),
+    chats: [
+      ...chatOfDrawing(work),
+      ...view.runs.flatMap((one) =>
+        one.steps.flatMap(({ stepId, chatId, reused }) => {
+          const name = one.workflow.steps.find(({ id }) => id === stepId)?.name;
+          // A second path names the chats it took over once more, and one row for each is enough.
+          const isRepeated = reused && one.path === "second";
+          return chatId === null || name === undefined || isRepeated
+            ? []
+            : [{ stepId, name, chatId }];
+        }),
+      ),
+    ],
   };
 }

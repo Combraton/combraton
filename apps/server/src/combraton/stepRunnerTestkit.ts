@@ -31,8 +31,8 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { type MadeUpAgent, madeUpAdapter, type MadeUpEnd } from "./agentTestkit.ts";
+import { layerChats } from "./chats.ts";
 import { layerFolders, makeProject, makeRun } from "./folderTestkit.ts";
-import { layerChats } from "./stepChatNow.ts";
 import { layerStepRunner } from "./stepRunner.ts";
 
 /** Hands a result back, as the app's tool for agents does. */

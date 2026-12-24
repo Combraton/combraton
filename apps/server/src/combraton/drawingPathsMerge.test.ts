@@ -154,7 +154,7 @@ describe("a merge", () => {
     "takes only what the person saw",
     () =>
       Effect.gen(function* () {
-        const { project, told, chats, open } = yield* makePlace(agents);
+        const { project, told, chatsAtWork, open } = yield* makePlace(agents);
         const mine = yield* readProject(project.folder);
         yield* open((app) =>
           Effect.gen(function* () {
@@ -180,12 +180,10 @@ describe("a merge", () => {
             expect(run.steps[2]?.line).toBe("Passed before the last change.");
 
             const { chatId } = run.steps[1] ?? {};
-            const isAtWork = { agent: "claude", said: "", isInProject: false } as const;
-            const point = { chatId: chatId ?? "" };
-            chats.set(point.chatId, { ...isAtWork, isWorking: true, point });
+            chatsAtWork.add(chatId ?? "");
             const busy = yield* Effect.flip(server.merge({ runId: second, seen: list.state }));
             expect(busy.message).toBe("An agent is still at work in the folder of this path.");
-            chats.clear();
+            chatsAtWork.clear();
             const merged = yield* server.merge({ runId: second, seen: list.state });
             expect(merged.result).toBe("merged");
           }),

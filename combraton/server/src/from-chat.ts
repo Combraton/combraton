@@ -17,8 +17,8 @@ const lineOf = (said: string) => {
   return line.length <= LONGEST_LINE ? line : `${line.slice(0, LONGEST_LINE - 1).trimEnd()}…`;
 };
 
-const refuse = Effect.fnUntraced(function* (chat: ChatNow) {
-  if (chat.isWorking) {
+const refuse = Effect.fnUntraced(function* (chatId: string, chat: ChatNow) {
+  if (yield* (yield* Chats).isAtWork(chatId)) {
     return yield* notNow(
       "The chat that this work began in is still at work.",
       "Wait until it is done, or stop it there. Then press Run.",
@@ -52,7 +52,7 @@ export const fromChat = Effect.fn("fromChat")(function* (
     Effect.catch(fromRunner),
   );
   if (chat === null) return nothing;
-  yield* refuse(chat);
+  yield* refuse(chatId, chat);
   if (chat.said === "") return nothing;
   const { agent } = chat;
   const { model: _drawn, ...same } = card;

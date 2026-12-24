@@ -50,7 +50,7 @@ export function WorkScreen(
 
 function DrawingWithPanel(props: WorkScreenProps) {
   const { work, place, plainChat, onPlace } = props;
-  const start = useStartRun(work.workId);
+  const start = useStartRun(work);
   const run = shownRun(work, place.runId);
   const draft = plainChat === null && work.runs.length === 0;
   const close = () => onPlace({ ...plainDrawing, runId: place.runId });

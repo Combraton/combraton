@@ -9,7 +9,6 @@ export interface ChatNow {
   readonly agent: AgentId | null;
   /** The last answer of its agent. Empty when it has none yet. */
   readonly said: string;
-  readonly isWorking: boolean;
   /** Whether it works in the project's own folder, and not in one beside it. */
   readonly isInProject: boolean;
   /** Where its conversation stands, so that a copy ends there. */
@@ -20,6 +19,11 @@ export interface ChatNow {
 export class Chats extends Context.Service<
   Chats,
   {
+    /**
+     * Whether an agent works in this chat now, or will in a moment. Not in one that was deleted. It
+     * says yes when nobody can tell, because then the files of the chat must stay.
+     */
+    readonly isAtWork: (chatId: string) => Effect.Effect<boolean>;
     /** Fails with "notFound" when the chat was deleted. */
     readonly look: (chatId: string) => Effect.Effect<ChatNow, RunnerError>;
     /** Whether a copied chat could not be copied, and its agent got a text about it instead. */

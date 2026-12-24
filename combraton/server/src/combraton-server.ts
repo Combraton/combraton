@@ -2,6 +2,7 @@ import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Layer from "effect/Layer";
 
+import { layerDrawings } from "./draw.ts";
 import { layerFollowing } from "./following.ts";
 import { type Handlers, makeHandlers } from "./handlers.ts";
 import { layerLive } from "./live.ts";
@@ -17,6 +18,7 @@ export class CombratonServer extends Context.Service<CombratonServer, Handlers>(
  * the app, and the runner with its folders, and goes on with every run that was open.
  */
 export const layer = Layer.effect(CombratonServer, makeHandlers).pipe(
+  Layer.provide(layerDrawings),
   Layer.provide(layerFollowing),
   Layer.provide(layerLive),
   Layer.provide(layerStore),

@@ -28,7 +28,6 @@ const agents = { "The build": writes("built é.txt", () => "large") };
 const chat = {
   agent: "claude",
   said: "We sort by date.\n\nThe newest one first.",
-  isWorking: false,
   isInProject: true,
   point: { chatId: theChat },
 } as const;
@@ -105,12 +104,14 @@ describe("a chat", () => {
     "that is at work or has a folder of its own is refused, and a deleted one is just a step",
     () =>
       Effect.gen(function* () {
-        const { told, chats, open } = yield* makePlace(agents);
+        const { told, chats, chatsAtWork, open } = yield* makePlace(agents);
         yield* open((app) =>
           Effect.gen(function* () {
-            chats.set(theChat, { ...chat, isWorking: true });
+            chats.set(theChat, chat);
+            chatsAtWork.add(theChat);
             const busy = yield* Effect.flip(startWork(app, steps, [], theChat));
             expect(busy.message).toBe("The chat that this work began in is still at work.");
+            chatsAtWork.clear();
             chats.set(theChat, { ...chat, isInProject: false });
             const apart = yield* Effect.flip(startWork(app, steps, [], theChat));
             expect(apart.message).toContain("has a folder of its own");

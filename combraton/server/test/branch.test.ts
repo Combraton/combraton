@@ -184,7 +184,7 @@ describe("the second path", () => {
           expect(yield* refusal({ runId })).toBe("There is a second path already.");
           expect(yield* refusal({ runId: second.runId })).toContain("there can be only two");
           // One that is open is not started again by "Run", and no third run begins beside it.
-          const run = yield* Effect.flip(server.startRun({ workId }));
+          const run = yield* Effect.flip(server.startRun({ workId, seen: 1 }));
           expect(run.message).toBe("The second path of this work is still open.");
           expect(yield* fs.exists(folder)).toBe(true);
         }),

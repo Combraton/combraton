@@ -1,15 +1,21 @@
-import { RunnerError } from "@combraton/runner";
+import { layerNoMemory, RunnerError } from "@combraton/runner";
 import { layerFakeStepRunner } from "@combraton/runner/testing";
-import { type ChatNow, Chats } from "@combraton/server";
+import { type ChatNow, Chats, ReadyAgents } from "@combraton/server";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 // The test has no program that keeps chats, so each copy of one is a whole one.
 const copied = Effect.succeed(false);
 
-/** The chats that a test makes up. */
-export const layerChatsOf = (chats: ReadonlyMap<string, ChatNow>) =>
+/** The chats that a test makes up. An agent works in those of `atWork`, and each copy is a whole one. */
+export const layerChatsOf = (
+  chats: ReadonlyMap<string, ChatNow>,
+  atWork: ReadonlySet<string> = new Set(),
+) =>
   Layer.succeed(Chats, {
+    isAtWork: Effect.fnUntraced(function* (chatId) {
+      return yield* Effect.sync(() => atWork.has(chatId));
+    }),
     look: Effect.fnUntraced(function* (chatId) {
       const chat = chats.get(chatId);
       if (chat) return chat;
@@ -20,8 +26,10 @@ export const layerChatsOf = (chats: ReadonlyMap<string, ChatNow>) =>
     }),
   });
 
-/** An app without agents and without chats, for tests of something else. */
-export const layerNoAgents = Layer.merge(
-  layerFakeStepRunner(() => Effect.succeed({})),
+/** What our server needs from the app, for tests in which no agent is ready and there is no chat. */
+export const layerNoAgents = Layer.mergeAll(
+  Layer.succeed(ReadyAgents, { list: Effect.succeed([]) }),
   layerChatsOf(new Map()),
+  layerFakeStepRunner(() => Effect.succeed({})),
+  layerNoMemory,
 );

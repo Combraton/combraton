@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Stream from "effect/Stream";
 
+import { askForChange, stopDrawing } from "./ask-for-change.ts";
 import { branchFrom } from "./branch.ts";
 import { compare } from "./compare.ts";
 import { notBuiltYet } from "./errors.ts";
@@ -11,8 +12,9 @@ import { merge, toMerge } from "./merge.ts";
 import { getProject, saveProjectSetup } from "./project-setup.ts";
 import { receipt } from "./receipt.ts";
 import { answer, continueRun, endRun, startRun, stopStep } from "./runs.ts";
+import { saveDrawingRules } from "./rules.ts";
 import { stepDetails } from "./step-details.ts";
-import { listTemplates } from "./templates.ts";
+import { describeTemplate, listTemplates, removeTemplate, saveTemplate } from "./templates.ts";
 import { archiveWork, changeWorkflow, createWork } from "./works.ts";
 
 /** One function for every call of the page. The types ask for each call that is in the list. */
@@ -29,18 +31,25 @@ type Needs = Effect.Services<
   ReturnType<
     | typeof answer
     | typeof archiveWork
+    | typeof askForChange
     | typeof branchFrom
     | typeof changeWorkflow
     | typeof compare
     | typeof continueRun
     | typeof createWork
+    | typeof describeTemplate
     | typeof endRun
     | typeof getProject
+    | typeof listTemplates
     | typeof merge
     | typeof receipt
+    | typeof removeTemplate
+    | typeof saveDrawingRules
     | typeof saveProjectSetup
+    | typeof saveTemplate
     | typeof startRun
     | typeof stepDetails
+    | typeof stopDrawing
     | typeof stopStep
     | typeof toMerge
   >
@@ -48,6 +57,13 @@ type Needs = Effect.Services<
 
 const notYet = () => Effect.fail(notBuiltYet());
 const nothingToWatchYet = () => Stream.fail(notBuiltYet());
+// The app answers these itself, in a layer over this one.
+const telegram = {
+  watchTelegram: nothingToWatchYet,
+  connectTelegram: notYet,
+  allowTelegramAccount: notYet,
+  disconnectTelegram: notYet,
+};
 
 /** Answers every call of the page. Each line names the function that does it, and does no more. */
 export const makeHandlers = Effect.gen(function* () {
@@ -60,12 +76,11 @@ export const makeHandlers = Effect.gen(function* () {
   const handlers: Handlers = {
     watchAllWork,
     watchWork,
-    watchTelegram: nothingToWatchYet,
 
     createWork: flow(createWork, toItsEnd),
     changeWorkflow: flow(changeWorkflow, toItsEnd),
-    askForChange: notYet,
-    stopDrawing: notYet,
+    askForChange: flow(askForChange, toItsEnd),
+    stopDrawing: flow(stopDrawing, toItsEnd),
     archiveWork: flow(archiveWork, toItsEnd),
 
     startRun: flow(startRun, toItsEnd),
@@ -83,20 +98,19 @@ export const makeHandlers = Effect.gen(function* () {
 
     getProject: flow(getProject, here),
     saveProjectSetup: flow(saveProjectSetup, toItsEnd),
-    saveDrawingRules: notYet,
+    saveDrawingRules: flow(saveDrawingRules, toItsEnd),
 
-    listTemplates,
-    saveTemplate: notYet,
-    removeTemplate: notYet,
-    describeTemplate: notYet,
+    listTemplates: flow(listTemplates, here),
+    saveTemplate: flow(saveTemplate, toItsEnd),
+    removeTemplate: flow(removeTemplate, toItsEnd),
+    // It saves nothing, so it ends when the page goes away.
+    describeTemplate: flow(describeTemplate, here),
 
     listMemory: notYet,
     saveMemory: notYet,
     decideMemory: notYet,
 
-    connectTelegram: notYet,
-    allowTelegramAccount: notYet,
-    disconnectTelegram: notYet,
+    ...telegram,
   };
   return handlers;
 });

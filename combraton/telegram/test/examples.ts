@@ -101,6 +101,7 @@ export const workWith = (change: Partial<RunView>): WorkView => ({
   startedFromChat: null,
   workflow,
   values: {},
+  version: 1,
   problems: [],
   canRun: true,
   drawnBy: null,

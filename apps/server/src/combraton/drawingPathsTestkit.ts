@@ -21,7 +21,14 @@ import {
   layerFakeStepRunner,
   layerRunEngineInMemory,
 } from "@combraton/runner/testing";
-import { type ChatNow, type Chats, CombratonServer, layer, Projects } from "@combraton/server";
+import {
+  type ChatNow,
+  type Chats,
+  CombratonServer,
+  layer,
+  Projects,
+  ReadyAgents,
+} from "@combraton/server";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import type * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -54,7 +61,7 @@ export interface OpenApp {
   ) => Effect.Effect<RunView, CallError | Cause.NoSuchElementError | Cause.TimeoutError>;
 }
 
-type Outside = Chats | CommandEnvironment | Projects | StepMemory | StepRunner;
+type Outside = Chats | CommandEnvironment | Projects | ReadyAgents | StepMemory | StepRunner;
 
 const projectId = "project-1";
 
@@ -153,6 +160,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
   const data = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "the app é " }));
   const told: StartStep[] = [];
   const chats = new Map<string, ChatNow>();
+  const chatsAtWork = new Set<string>();
   const obey: FakeAgent = (step, chat) => {
     told.push(step);
     const agent = agents[step.title] ?? (() => Effect.succeed({ result: `Did ${step.title}` }));
@@ -170,11 +178,12 @@ export const makePlace = Effect.fn("makePlace")(function* (
   const outside = Layer.mergeAll(
     Layer.succeedContext(steps),
     Layer.succeed(Projects, { folderOf }),
-    layerChatsOf(chats),
+    Layer.succeed(ReadyAgents, { list: Effect.succeed([]) }),
+    layerChatsOf(chats, chatsAtWork),
     layerNoMemory,
     Layer.succeed(CommandEnvironment, { current: Effect.succeed({ PATH: "/usr/bin:/bin" }) }),
   );
-  return { project, told, chats, open: openerOf(layerAppOn(data, outside)) };
+  return { project, told, chats, chatsAtWork, open: openerOf(layerAppOn(data, outside)) };
 });
 
 const watchIn =
@@ -221,7 +230,7 @@ export const startWork = Effect.fn("startWork")(function* (
   yield* server.saveProjectSetup({ projectId, setup });
   const from = { kind: "workflow", workflow } as const;
   const { workId } = yield* server.createWork({ projectId, goal: "Make it good", from, chatId });
-  const { runId } = yield* server.startRun({ workId });
+  const { runId } = yield* server.startRun({ workId, seen: 1 });
   return { workId, runId };
 });
 

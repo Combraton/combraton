@@ -49,8 +49,6 @@ describe("a step that was stopped", () => {
               return run.runId;
             });
             yield* stop("first");
-            const paused = yield* Effect.flip(server.toMerge({ runId }));
-            expect(paused.message).toBe("This path is paused.");
             // The stopped step again on a second path, while the first one waits.
             yield* server.branchFrom({
               runId,

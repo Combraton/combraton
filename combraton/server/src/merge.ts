@@ -14,16 +14,18 @@ import { projectFolderOf } from "./project-setup.ts";
 import { lookAndKeep, namesIn, receiptOf } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
+import { endRun } from "./runs.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
 
+/** A path that may still change its files by itself has nothing to take yet. */
 const refuseOpen = Effect.fnUntraced(function* ({ view }: RunRecord) {
   if (view?.state === "needsYou") {
     return yield* notNow("This path waits for your answer.", "Answer it, or end the run first.");
   }
-  if (view?.state === "paused") {
-    return yield* notNow("This path is paused.", "Let it go on, or end the run first.");
-  }
+  // What a paused path has done so far can be taken. That ends it.
+  const isResting = !view?.steps.some(({ state }) => state === "working");
+  if (view?.state === "paused" && isResting) return;
   return yield* notNow("This path is still at work.", "Wait for its end, or end the run first.");
 });
 
@@ -45,7 +47,7 @@ const refuseAtWork = Effect.fnUntraced(function* (run: RunRecord) {
   const events = yield* eventsOf(run);
   const runner = yield* StepRunner;
   const chats = yield* Chats;
-  for (const agent of agentsLeftAtWork(run.runId, events)) {
+  for (const agent of run.endedAt === null ? [] : agentsLeftAtWork(run.runId, events)) {
     yield* runner.stopStep(agent).pipe(
       Effect.catchIf(
         ({ why }) => why === "notFound",
@@ -55,16 +57,7 @@ const refuseAtWork = Effect.fnUntraced(function* (run: RunRecord) {
     );
   }
   for (const chatId of chatsOf(events)) {
-    const isWorking = yield* chats.look(chatId).pipe(
-      Effect.map((chat) => chat.isWorking),
-      // Nobody works in a chat that was deleted.
-      Effect.catchIf(
-        ({ why }) => why === "notFound",
-        () => Effect.succeed(false),
-      ),
-      Effect.catch(fromRunner),
-    );
-    if (!isWorking) continue;
+    if (!(yield* chats.isAtWork(chatId))) continue;
     return yield* notNow(
       "An agent is still at work in the folder of this path.",
       "Wait until it is done, or stop it in its chat.",
@@ -84,7 +77,7 @@ const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
       "Start a new run to go on from your files as they are now.",
     );
   }
-  if (run.endedAt === null) return yield* refuseOpen(run);
+  if (run.endedAt === null) yield* refuseOpen(run);
   if (run.folder === null) {
     return yield* notNow(
       "This path never got a folder, so it changed nothing.",
@@ -96,9 +89,15 @@ const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
   return { folder: run.folder, look };
 });
 
+/** The receipt of a path that ends here, also when it was only paused. */
+const lastReceipt = (run: RunRecord, { events, changes }: Pick<Look, "events" | "changes">) => {
+  const endedAt = run.endedAt ?? events.at(-1)?.at ?? run.startedAt;
+  return receiptOf({ ...run, endedAt }, events, namesIn({ changes }));
+};
+
 const toMergeOf = (look: Look): ToMerge => {
   const { files, state } = look.changes;
-  const { notProved } = receiptOf(look.run, look.events, namesIn(look));
+  const { notProved } = lastReceipt(look.run, look);
   return { state: JSON.stringify([state, notProved]), files, notProved };
 };
 
@@ -117,7 +116,7 @@ const keepMerge = Effect.fnUntraced(function* (
   yield* (yield* Store).changeRun(run.runId, (saved) => {
     const seen = { ...saved.seen, now: changes.state, merged };
     const changed = { ...saved, seen, mergedAt };
-    const receipt = receiptOf(changed, events, namesIn({ run, events, changes }));
+    const receipt = lastReceipt(changed, { events, changes });
     return { ...changed, receipt, view: runView(changed, events) };
   });
   yield* (yield* Live).refresh(run.workId);
@@ -153,5 +152,12 @@ export const merge = Effect.fn("merge")(function* (input: {
     return { result: "merged", files, kept } as const;
   });
   const result: MergeResult = yield* (yield* Following).oneByOne(workId)(one);
+  // A path that was paused must not go on behind what the person took. If this fails, a second click
+  // tries it again, and until then `continueRun` refuses.
+  if (result.result === "merged") {
+    yield* endRun(input).pipe(
+      Effect.catch((error) => Effect.logWarning("A merged path did not end", { error })),
+    );
+  }
   return result;
 });

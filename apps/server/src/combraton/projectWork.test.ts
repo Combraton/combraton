@@ -64,7 +64,7 @@ it.live("a page makes a work, runs it, answers its question and sees it done", (
     yield* page.watch(workId);
     expect(yield* page.until(() => true)).toMatchObject({ state: "draft", goal: "Go", runs: [] });
 
-    const isStarted = yield* page.call("startRun", { workId });
+    const isStarted = yield* page.call("startRun", { workId, seen: 1 });
     const { runId } = (yield* decodeStarted(isStarted)).value;
     const { push, orders } = Context.get(page.context, FakeDrawingRuns);
     const start = { round: 1, chatId: null, brief: null, filesBefore: null } as const;

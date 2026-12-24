@@ -30,7 +30,8 @@ describe("a chat of the app", () => {
       ]);
       const { chatId } = (yield* doStep(step(folder))).handle;
       const now = yield* chats.look(chatId);
-      expect(now).toMatchObject({ agent: "codex", said: "It stands.", isWorking: false });
+      expect(yield* chats.isAtWork(chatId)).toBe(false);
+      expect(now).toMatchObject({ agent: "codex", said: "It stands." });
       expect(now).toMatchObject({
         isInProject: false,
         point: { chatId, turn: expect.any(String) },

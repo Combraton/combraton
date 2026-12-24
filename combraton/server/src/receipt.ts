@@ -72,7 +72,8 @@ export function receiptOf(
 }
 
 /** The names of the files that a run changed, for its receipt. */
-export const namesIn = ({ changes }: Look) => changes.files.map(({ path }) => path);
+export const namesIn = ({ changes }: Pick<Look, "changes">) =>
+  changes.files.map(({ path }) => path);
 
 /** The run as it is now. Without its folder, what the agents said they changed is the best there is. */
 const makeReceipt = Effect.fnUntraced(function* (run: RunRecord) {

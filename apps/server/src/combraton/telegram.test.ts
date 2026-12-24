@@ -140,7 +140,7 @@ it.live("a question of a run goes to Telegram, and the tap there reaches the run
       projectId: "project-1",
       setup: { prepareCommand: null, copyFiles: [] },
     });
-    const { runId } = yield* page.startRun({ workId });
+    const { runId } = yield* page.startRun({ workId, seen: 1 });
     const { push, orders } = Context.get(context, FakeDrawingRuns);
     for (const event of asks) yield* push(runId, event);
     let sent = yield* telegram.next("sendMessage");

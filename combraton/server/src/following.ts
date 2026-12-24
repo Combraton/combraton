@@ -175,7 +175,8 @@ const carry = Effect.fn("Following.carry")(
     ),
 );
 
-const oneByOne = (): Context.Service.Shape<typeof Following>["oneByOne"] => {
+/** Lets the work on one thing wait for the work on the same thing before it. */
+export const oneByOne = (): Context.Service.Shape<typeof Following>["oneByOne"] => {
   const locks = new Map<string, Semaphore.Semaphore>();
   return (workId) => {
     const lock = locks.get(workId) ?? Semaphore.makeUnsafe(1);
