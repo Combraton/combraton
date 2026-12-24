@@ -3716,17 +3716,22 @@ export default function ChatView(props: ChatViewProps) {
     });
   };
   const onWorktreeSetupWorkLocallyStable = useStableCallback(onWorktreeSetupWorkLocally);
+  const isRouteThreadOnScreen = () => currentRouteThreadKeyRef.current === routeThreadKey;
   const workflowStart = useWorkflowStart({
     boxKey: routeThreadKey,
     box: {
-      readText: () => promptRef.current,
+      readText: () =>
+        isRouteThreadOnScreen()
+          ? promptRef.current
+          : (useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.prompt ?? ""),
       holdsOnlyText: () =>
         !draftHasNonPromptContent(composerDraftTarget) &&
         composerRef.current?.hasPendingAttachments() !== true,
-      isOnScreen: () => currentRouteThreadKeyRef.current === routeThreadKey,
+      isOnScreen: isRouteThreadOnScreen,
       clear: () => {
-        promptRef.current = "";
         setComposerDraftPrompt(composerDraftTarget, "");
+        if (!isRouteThreadOnScreen()) return;
+        promptRef.current = "";
         composerRef.current?.resetCursorState();
       },
     },

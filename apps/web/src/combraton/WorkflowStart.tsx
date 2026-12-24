@@ -50,11 +50,11 @@ export function useWorkflowStart({
   if (!offered || projectId === null) return { choice: null, panel: null, send: null };
   const choice = <KindChoice kind={kind} onChange={(next) => choose({ kind: next })} />;
   if (kind === "agent") return { choice, panel: null, send: null };
-  const send = () =>
-    sendGoal(box, start.draw, (workId) => {
-      choose(oneAgent);
-      openWork(workId);
-    });
+  const clear = () => {
+    box.clear();
+    choose(oneAgent);
+  };
+  const send = () => sendGoal({ ...box, clear }, start.draw, openWork);
   const panel = (
     <Suspense fallback={null}>
       <CombratonScreens environmentId={environmentId}>

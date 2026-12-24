@@ -50,11 +50,20 @@ describe("Send with Workflow chosen", () => {
     expect(opened).toEqual([]);
   });
 
-  it("leaves another chat alone when the person has gone there", async () => {
+  it("empties the box but opens nothing when the person has gone to another chat", async () => {
     const { now, opened, answered } = pressSend();
     now.onScreen = false;
     await answered("work-1");
-    expect(now.text).toBe(" Retry failed messages ");
+    expect(now.text).toBe("");
+    expect(opened).toEqual([]);
+  });
+
+  it("keeps a changed text also when the person has gone to another chat", async () => {
+    const { now, opened, answered } = pressSend();
+    now.text = "Retry failed messages, but not at night";
+    now.onScreen = false;
+    await answered("work-1");
+    expect(now.text).toBe("Retry failed messages, but not at night");
     expect(opened).toEqual([]);
   });
 
