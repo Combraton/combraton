@@ -1,0 +1,28 @@
+import * as Effect from "effect/Effect";
+
+import { noFile, type ProjectFiles } from "./files.ts";
+import type { Memory } from "./memory.ts";
+
+/** Makes the comparison of what each memory names with what is in the project's folder now. */
+export const makeFreshnessOf = ({ fingerprints }: ProjectFiles) =>
+  Effect.fn("combraton.memory.freshnessOf")(function* (
+    folder: string,
+    memories: readonly Memory[],
+  ) {
+    // A file that was not there when the memory was saved says nothing about its age.
+    const known = memories.map((memory) => ({
+      memory,
+      files: memory.files.filter(({ hash }) => hash !== noFile),
+    }));
+    const paths = known.flatMap(({ files }) => files.map(({ path }) => path));
+    const current = yield* fingerprints(folder, paths);
+    return known.map(({ memory, files }) => {
+      const changedFiles = files
+        .filter(({ path, hash }) => current.get(path) !== hash)
+        .map(({ path }) => path);
+      return { memory, maybeOutdated: changedFiles.length > 0, changedFiles };
+    });
+  });
+
+/** What `makeFreshnessOf` gives. */
+export type FreshnessOf = ReturnType<typeof makeFreshnessOf>;

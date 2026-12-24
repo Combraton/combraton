@@ -59,5 +59,23 @@ const whoUsedThem = Effect.gen(function* () {
   `;
 });
 
+const search = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  // "é" is found as "e", and English words by their stem. "M*" keeps the vowel signs of Hindi inside
+  // their word. `wordsOf` cuts the words before, so languages without spaces work too.
+  yield* sql`
+    CREATE VIRTUAL TABLE memory_words USING fts5 (
+      memory_id UNINDEXED,
+      words,
+      tokenize = "porter unicode61 remove_diacritics 2 categories 'L* N* Co M*'"
+    )
+  `;
+  yield* sql`CREATE INDEX memory_files_by_path ON memory_files (path)`;
+});
+
 /** The tables of memory, in the order they came. Never change one that was released: add one. */
-export const migrations = { "0001_memories": memories, "0002_who_used_them": whoUsedThem };
+export const migrations = {
+  "0001_memories": memories,
+  "0002_who_used_them": whoUsedThem,
+  "0003_search": search,
+};
