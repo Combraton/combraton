@@ -40,19 +40,22 @@ function RunButton({
   );
 }
 
-/** Stops every agent and command that works right now. The run then waits for the person. */
-function StopButton({ run }: { readonly run: RunView }) {
+// What can be stopped: what works, and what waits for an answer.
+const atWork = (run: RunView) =>
+  run.steps.filter((step) => step.state === "working" || step.state === "needsYou");
+
+/** Stops every agent and command that is at work. The run then waits for the person. */
+function StopButton({ run, words }: { readonly run: RunView; readonly words: string }) {
   const { stopStep } = useCalls();
   const sending = useSend();
-  const working = run.steps.filter((step) => step.state === "working");
-  if (working.length === 0) return null;
-  const stop = () =>
-    Promise.all(working.map(({ stepId }) => stopStep({ runId: run.runId, stepId })));
+  const steps = atWork(run);
+  if (steps.length === 0) return null;
+  const stop = () => Promise.all(steps.map(({ stepId }) => stopStep({ runId: run.runId, stepId })));
   return (
     <>
       <Button size="small" disabled={sending.off} onClick={() => void sending.send(stop)}>
         <SquareIcon aria-hidden />
-        Stop
+        {words}
       </Button>
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
     </>
@@ -62,12 +65,25 @@ function StopButton({ run }: { readonly run: RunView }) {
 // The one sentence about now, with what can be done about it.
 function Now({ work, run }: { readonly work: WorkView; readonly run: RunView }) {
   const { openWork } = useHost();
-  if (run.pause) return <TroubleNote run={run} pause={run.pause} />;
+  // Other steps at work make another button, which has not been pressed yet.
+  const key = atWork(run)
+    .map(({ stepId, startedAt }) => `${stepId} ${startedAt}`)
+    .join();
+  if (run.pause) {
+    return (
+      <>
+        <TroubleNote run={run} pause={run.pause} />
+        <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden">
+          <StopButton key={key} run={run} words="Stop what still works" />
+        </div>
+      </>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center gap-3">
       <p className="min-w-0 flex-1 text-sm font-semibold">{run.now}</p>
       {run.endedAt === null ? (
-        <StopButton run={run} />
+        <StopButton key={key} run={run} words="Stop" />
       ) : (
         <Button
           size="small"

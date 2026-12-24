@@ -11,6 +11,8 @@ export interface Start {
   /** Who draws, or what is there already. `null` while no agent is ready and nothing is chosen. */
   readonly from: StartFrom | null;
   readonly setFrom: (from: StartFrom) => void;
+  /** What was last typed into the blanks of a template, so that a look elsewhere loses nothing. */
+  readonly typedFor: (templateId: string) => Readonly<Record<string, string>>;
   /** The goal was sent and the server has not answered yet. */
   readonly sending: boolean;
   readonly problem: CallError | null;
@@ -20,11 +22,12 @@ export interface Start {
 
 interface Choice {
   readonly chosen: StartFrom | null;
+  readonly typed: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly sending: boolean;
   readonly problem: CallError | null;
 }
 
-const nothingChosen: Choice = { chosen: null, sending: false, problem: null };
+const nothingChosen: Choice = { chosen: null, typed: {}, sending: false, problem: null };
 
 /** Keeps the choice above one message box, and starts the work when the person presses Send. */
 export function useStart({
@@ -42,7 +45,7 @@ export function useStart({
   /** The chat the person is in, so that the agent that draws knows what was said there. */
   readonly chatId: string | null;
 }): Start {
-  const [{ chosen, sending, problem }, change] = useStateFor(boxKey, nothingChosen);
+  const [{ chosen, typed, sending, problem }, change] = useStateFor(boxKey, nothingChosen);
   const agent = agents[0]?.agent;
   const from = chosen ?? (agent ? { kind: "agent" as const, agent, model: null } : null);
   const draw = async (goal: Goal) => {
@@ -62,5 +65,11 @@ export function useStart({
       return null;
     }
   };
-  return { from, setFrom: (next) => change({ chosen: next }), sending, problem, draw };
+  const setFrom = (next: StartFrom) =>
+    change({
+      chosen: next,
+      typed: next.kind === "template" ? { ...typed, [next.templateId]: next.values } : typed,
+    });
+  const typedFor = (templateId: string) => typed[templateId] ?? {};
+  return { from, setFrom, typedFor, sending, problem, draw };
 }

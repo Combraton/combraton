@@ -1,4 +1,5 @@
 // What the examples of every lane are made of: the steps, a run and the work around it.
+import { agentNames } from "@combraton/drawing";
 import type {
   LoopView,
   Receipt,
@@ -57,6 +58,23 @@ export const loops = (testRound: number): readonly LoopView[] =>
     rounds: max + 1,
   }));
 
+// What the server says on a card on which nothing has happened: what it waits for.
+function withWaitingLines(steps: readonly StepView[]): readonly StepView[] {
+  const done = new Set(steps.filter(({ state }) => state === "done").map(({ stepId }) => stepId));
+  const waitedFor = (id: string) => {
+    const before = pickupWorkflow.steps.find((one) => one.id === id);
+    if (before?.kind === "agent") return agentNames[before.agent];
+    return before?.kind === "question" ? "your answer" : `the ${before?.kind}`;
+  };
+  return steps.map((one) => {
+    if (one.state !== "waiting" || one.line !== "") return one;
+    const after = pickupWorkflow.steps.find(({ id }) => id === one.stepId)?.after ?? [];
+    const missing = [...new Set(after.filter((id) => !done.has(id)).map(waitedFor))];
+    const line = missing.length === 0 ? "Starts next" : `Waits for ${missing.join(" and ")}`;
+    return { ...one, line };
+  });
+}
+
 /** A run in which the named steps are as given, the ones before are done and the rest wait. */
 export function runAt(
   now: string,
@@ -65,6 +83,11 @@ export function runAt(
 ): RunView {
   const ids = pickupWorkflow.steps.map(({ id }) => id);
   const firstSpecial = Math.min(...special.map(({ stepId }) => ids.indexOf(stepId)), ids.length);
+  const steps = ids.map(
+    (id, index) =>
+      special.find(({ stepId }) => stepId === id) ??
+      step(id, index < firstSpecial ? "done" : "waiting"),
+  );
   return {
     runId: "run-1",
     workId: "work",
@@ -73,11 +96,7 @@ export function runAt(
     workflow: pickupWorkflow,
     state: "running",
     now,
-    steps: ids.map(
-      (id, index) =>
-        special.find(({ stepId }) => stepId === id) ??
-        step(id, index < firstSpecial ? "done" : "waiting"),
-    ),
+    steps: withWaitingLines(steps),
     loops: loops(1),
     requests: [],
     pause: null,

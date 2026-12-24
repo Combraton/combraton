@@ -34,7 +34,7 @@ function Gives({
     return (
       <span
         key={step.id}
-        className="absolute -translate-x-1/2 rounded-full border bg-background px-2 text-2xs leading-4 whitespace-nowrap text-muted-foreground"
+        className="absolute max-w-56 -translate-x-1/2 truncate rounded-full border bg-background px-2 text-2xs leading-4 text-muted-foreground"
         style={{ left: (box.left + box.right) / 2, top: box.bottom + 6 }}
       >
         {step.gives}

@@ -4,7 +4,7 @@ import type { RunView } from "@combraton/drawing/views";
 import { RequestButtons } from "../needs-you/request.tsx";
 import { EmptyPlace } from "../parts/empty-place.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
-import { shownRun } from "../work/reading.ts";
+import { shownRun, shownWorkflow } from "../work/reading.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import { Announce } from "./announce.tsx";
 import { Canvas } from "./canvas.tsx";
@@ -32,6 +32,7 @@ const answersOf =
             key={request.requestId}
             runId={run.runId}
             request={request}
+            titled={requests.length > 1}
             onOpenChat={onOpenChat}
           />
         ));
@@ -68,7 +69,7 @@ export function Drawing({
   readonly onRun: () => void;
 }) {
   const run = shownRun(work, place.runId);
-  const workflow = run?.workflow ?? work.workflow;
+  const workflow = shownWorkflow(work, run);
   if (!workflow) return <NoDrawing work={work} />;
   const { values, problems } = work;
   const cards = cardsOf({ workflow, run, values, problems, plainChat });

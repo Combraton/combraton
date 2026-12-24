@@ -5,7 +5,7 @@ import type { OpenRequest, RunView, StepView, WorkView } from "@combraton/drawin
 import { agentNames } from "../parts/agent-mark.tsx";
 import { type StateLook, stepLook, type Tone } from "../parts/state-word.tsx";
 import type { PlainChat } from "../work/plain-chat.ts";
-import { answersSentence, filled, firstSentence } from "./words.ts";
+import { answersSentence, filled, firstParagraph } from "./words.ts";
 
 /** One card as it is shown: who, a short name and one line in words. */
 export interface CardModel {
@@ -38,8 +38,22 @@ export interface Cards {
 
 const rank: Readonly<Partial<Record<Tone, number>>> = { needsYou: 3, failed: 2, working: 1 };
 
+// What the server says on a working card when it has nothing to tell beside the state.
+const onlyTheState = ["Working", "Working again", "Reading the work", "Reading the work again"];
+
+/** Whether the line of a step says nothing that its state does not say already. */
+export const saysOnlyTheState = ({ state, line }: StepView): boolean =>
+  state === "working" && onlyTheState.includes(line);
+
+// The line of a step that has something of its own to tell. A step that waits says what it will do,
+// whatever the server says it waits for, and so does one whose line only repeats that it works.
+function toldBy(view: StepView | undefined): string {
+  if (!view || view.state === "waiting") return "";
+  return saysOnlyTheState(view) ? "" : view.line;
+}
+
 function whoOf(step: Step, plainChat: PlainChat | null): Pick<CardModel, "agent" | "who"> {
-  if (step.kind === "check") return { agent: null, who: "Command" };
+  if (step.kind === "check") return { agent: null, who: "Proof" };
   if (step.kind === "question") return { agent: null, who: "You" };
   const agent = plainChat?.agent ?? step.agent;
   return { agent, who: agentNames[agent] };
@@ -49,15 +63,19 @@ function whoOf(step: Step, plainChat: PlainChat | null): Pick<CardModel, "agent"
 function planOf(step: Step, { workflow, values }: Cards): Pick<CardModel, "line" | "command"> {
   const fill = (text: string) => filled(text, workflow, values);
   if (step.kind === "check") return { line: "", command: fill(step.command) };
-  const text = step.kind === "question" ? step.question : firstSentence(step.brief);
+  const text = step.kind === "question" ? step.question : firstParagraph(step.brief);
   return { line: fill(text), command: null };
 }
 
 // A step that has not started says nothing: its quiet card shows that already.
-function stateOf(step: Step, view: StepView | undefined, problem: boolean): StateLook | null {
+function stateOf(
+  step: Step,
+  view: StepView | undefined,
+  { problem, over }: { readonly problem: boolean; readonly over: boolean },
+): StateLook | null {
   if (problem) return { word: "Needs a fix", tone: "failed" };
   if (!view || view.state === "waiting") {
-    return step.kind === "question" ? { word: "Stops for you", tone: "needsYou" } : null;
+    return step.kind === "question" && !over ? { word: "Stops for you", tone: "needsYou" } : null;
   }
   if (step.kind === "question" && view.state === "done") return { word: "Answered", tone: "quiet" };
   return stepLook(view);
@@ -65,7 +83,6 @@ function stateOf(step: Step, view: StepView | undefined, problem: boolean): Stat
 
 // How urgent a card is. A step that stands still in a paused run waits for the person too.
 function urgency(card: CardModel, view: StepView | undefined, run: RunView | null): Tone | null {
-  if (card.state?.word === "Needs a fix") return "failed";
   if (!view || view.state === "waiting") return null;
   if (run?.pause?.stepId === view.stepId && view.state !== "failed") return "needsYou";
   const tone = card.state?.tone;
@@ -79,18 +96,18 @@ export function cardsOf(of: Cards): readonly CardModel[] {
     const view = run?.steps.find((one) => one.stepId === step.id);
     const broken =
       run === null && problems.some((one) => one.level === "mustFix" && one.stepId === step.id);
-    const result = view?.line;
+    const result = toldBy(view);
     const card: CardModel = {
       step,
       ...whoOf(step, plainChat),
       ...(result ? { line: result, command: null } : planOf(step, of)),
       leads: step.kind === "question" && !result ? answersSentence(step.answers) : null,
-      state: stateOf(step, view, broken),
+      state: stateOf(step, view, { problem: broken, over: Boolean(run?.endedAt) }),
       loud: null,
       ahead: view?.state === "waiting",
       requests: run?.requests.filter((request) => request.stepId === step.id) ?? [],
     };
-    return { card, urgent: urgency(card, view, run) };
+    return { card, urgent: broken ? ("failed" as const) : urgency(card, view, run) };
   });
   const most = Math.max(0, ...cards.map(({ urgent }) => (urgent ? (rank[urgent] ?? 0) : 0)));
   return cards.map(({ card, urgent }) =>

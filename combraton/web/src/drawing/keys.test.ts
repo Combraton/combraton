@@ -22,12 +22,16 @@ describe("moving between cards with the keyboard", () => {
 });
 
 describe("answering with a number key", () => {
-  const held = { metaKey: false, ctrlKey: false, altKey: false };
+  const plain = { metaKey: false, ctrlKey: false, altKey: false, repeat: false };
 
   it("takes 1 to 9 alone, and leaves shortcuts of the browser alone", () => {
-    expect(answerNumber({ ...held, key: "2" })).toBe("2");
-    expect(answerNumber({ ...held, key: "0" })).toBeNull();
-    expect(answerNumber({ ...held, key: "a" })).toBeNull();
-    expect(answerNumber({ ...held, key: "2", metaKey: true })).toBeNull();
+    expect(answerNumber({ ...plain, key: "2" })).toBe("2");
+    expect(answerNumber({ ...plain, key: "0" })).toBeNull();
+    expect(answerNumber({ ...plain, key: "a" })).toBeNull();
+    expect(answerNumber({ ...plain, key: "2", metaKey: true })).toBeNull();
+  });
+
+  it("takes a key that is held down only once", () => {
+    expect(answerNumber({ ...plain, key: "1", repeat: true })).toBeNull();
   });
 });

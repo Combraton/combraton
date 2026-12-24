@@ -1,7 +1,7 @@
 import type { Workflow } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 
-import { loopWords } from "./words.ts";
+import { loopNow, loopWords } from "./words.ts";
 
 /** The words of the loops that start at the cards of one row. */
 export function LoopNotes({
@@ -19,10 +19,7 @@ export function LoopNotes({
         .filter((loop) => ids.includes(loop.from))
         .map((loop) => {
           const from = workflow.steps.find((step) => step.id === loop.from);
-          const now = run?.loops.find(
-            (one) => one.from === loop.from && one.backTo === loop.backTo,
-          );
-          const { why, round, gone } = loopWords(from, loop, now);
+          const { why, round, gone } = loopWords(from, loop, loopNow(run, loop));
           return (
             <li key={loop.backTo} className="text-muted-foreground">
               {why}

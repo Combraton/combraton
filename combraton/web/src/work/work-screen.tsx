@@ -57,6 +57,9 @@ function DrawingWithPanel(props: WorkScreenProps) {
   const escape = (event: KeyboardEvent) => {
     const open = place.stepId !== null || place.page === "needsYou";
     if (event.key !== "Escape" || event.defaultPrevented || !open) return;
+    // In a note or a chat box Escape belongs to the writing, which closing the panel would lose.
+    const target = event.target as Element;
+    if (target.closest("textarea, input, form, [contenteditable='true']")) return;
     close();
   };
   return (

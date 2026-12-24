@@ -131,7 +131,11 @@ const works = [
   work("question", { runs: [asksQuestion] }),
   work("permission", { runs: [asksPermission] }),
   work("agent-question", { runs: [agentAsks] }),
-  work("second-round", { runs: [secondRound] }),
+  // Work from a template is named after its goal, which can be this long.
+  work("second-round", {
+    title: "Retry the pickup messages that failed, and never send anybody the same one twice",
+    runs: [secondRound],
+  }),
   work("stopped", { runs: [stopped] }),
   work("prepare-failed", { runs: [couldNotPrepare] }),
   work("one-step", {
