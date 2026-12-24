@@ -2,6 +2,7 @@
 // We publish no `combraton` package on npm, so anyone can take that name. Starts the built server
 // in a made up home folder with stand-ins for npm and its like first in PATH, asks what the
 // settings page asks and runs `combraton update`, and fails if a stand-in was ever given the name.
+// It sees only programs that are started, not a request the server sends to the registry itself.
 // Run it after `pnpm exec vp run --filter combraton build`.
 import * as NodeAssert from "node:assert/strict";
 import * as NodeChildProcess from "node:child_process";
