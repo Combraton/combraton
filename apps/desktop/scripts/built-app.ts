@@ -15,7 +15,7 @@ export const STEP_TIMEOUT_MS = 90_000;
 // Longer than the app's first, short wait for the login shell.
 const SLOW_SHELL_SECONDS = 7;
 
-export function write(path: string, content: string, mode = 0o644) {
+function write(path: string, content: string, mode = 0o644) {
   NodeFS.mkdirSync(NodePath.dirname(path), { recursive: true });
   NodeFS.writeFileSync(path, content, { mode });
 }
