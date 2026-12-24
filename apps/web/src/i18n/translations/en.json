@@ -23342,5 +23342,21 @@
   "db7510b9fd01d062": "Overrides",
   "4b0d04596075e4c8": "Every repository uses the default account. Add an override to use another login for one owner or repository.",
   "1c62629150f90c20": "All of this owner's repositories",
-  "d474542c17ada902": "Add override"
+  "d474542c17ada902": "Add override",
+  "7c3fa9f4e7e1bd5a": [
+    "Archived ",
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " piece of work"], "other": [["count"], " pieces of work"] }
+    ]
+  ],
+  "ec30eeb40d9dbb39": [
+    "Undid archive of ",
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " piece of work"], "other": [["count"], " pieces of work"] }
+    ]
+  ]
 }
