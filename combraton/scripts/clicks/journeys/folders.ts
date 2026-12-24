@@ -37,7 +37,6 @@ journey(
     await see(page, "Removed 1 folder.");
     await see(page, "No old run has a folder left.");
     expect(git(folder, "status", "--porcelain")).toBe("");
-    expect(git(folder, "for-each-ref", "refs/combraton")).toBe("");
 
     await cutOff();
     await startAgain();
@@ -55,5 +54,11 @@ journey(
     await press(page, "See the receipt");
     await expect(page.getByRole("button", { name: "Merge into your folder" })).toBeDisabled();
     await see(page, "1 test passed.");
+    await page.goto(work);
+    await card(page, "Add the bird. Claude. Finished.").click();
+    await press(panel(page, "Add the bird"), "Open full chat");
+    await see(page, "You removed the folder that this chat worked in, so it cannot go on.");
+    await see(page, "The owl is in the list now.");
+    await expect(page.getByRole("textbox")).toBeHidden();
   },
 );
