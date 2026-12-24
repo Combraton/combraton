@@ -1,8 +1,9 @@
 import type { AgentStep, ReviewStep, Step } from "@combraton/drawing";
 
 import { useHost } from "../host.ts";
-import { agentNames } from "../parts/agent-mark.tsx";
+import { AgentOptions } from "../parts/agent-options.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
+import { ModelSelect } from "../parts/model-select.tsx";
 import type { DrawingStore } from "./drawing-store.ts";
 import { useTextOfStep } from "./use-text-of-step.ts";
 
@@ -26,41 +27,23 @@ function AgentSelect({ step, change }: { readonly step: Worked; readonly change:
         }}
         className={fieldLook}
       >
-        {ready.includes(step.agent) ? null : (
-          <option value={step.agent}>{agentNames[step.agent]} (not ready)</option>
-        )}
-        {ready.map((agent) => (
-          <option key={agent} value={agent}>
-            {agentNames[agent]}
-          </option>
-        ))}
+        <AgentOptions chosen={step.agent} />
       </select>
     </Field>
   );
 }
 
-function ModelSelect({ step, change }: { readonly step: Worked; readonly change: Change }) {
-  const models = useHost().agents.find(({ agent }) => agent === step.agent)?.models ?? [];
+function ModelField({ step, change }: { readonly step: Worked; readonly change: Change }) {
   return (
     <Field label="Model">
-      <select
-        value={step.model ?? ""}
-        onChange={(event) => {
-          const model = event.target.value;
-          change(`model ${model}`, ({ model: _, ...now }) => (model ? { ...now, model } : now));
-        }}
+      <ModelSelect
+        agent={step.agent}
+        model={step.model ?? null}
+        onChange={(model) =>
+          change(`model ${model}`, ({ model: _, ...now }) => (model ? { ...now, model } : now))
+        }
         className={fieldLook}
-      >
-        <option value="">The usual one</option>
-        {step.model && !models.some(({ model }) => model === step.model) ? (
-          <option value={step.model}>{step.model}</option>
-        ) : null}
-        {models.map(({ model, name }) => (
-          <option key={model} value={model}>
-            {name}
-          </option>
-        ))}
-      </select>
+      />
     </Field>
   );
 }
@@ -71,7 +54,7 @@ function WhoDoesIt({ step, store }: { readonly step: Worked; readonly store: Dra
   return (
     <div className="flex flex-wrap gap-3 [&>label]:flex-1 [&>label]:basis-36">
       <AgentSelect step={step} change={change} />
-      <ModelSelect step={step} change={change} />
+      <ModelField step={step} change={change} />
     </div>
   );
 }

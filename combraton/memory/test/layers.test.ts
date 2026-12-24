@@ -17,7 +17,7 @@ it.effect("says that memory is not built yet", () =>
 it.effect("the empty memory answers that there is nothing", () =>
   Effect.gen(function* () {
     const memory = yield* ProjectMemory;
-    expect(yield* memory.ask(question)).toEqual({ items: [], notSearched: [], text: "" });
+    expect(yield* memory.ask(question)).toMatchObject({ items: [], notSearched: [], text: "" });
     expect(yield* memory.list({ project })).toEqual([]);
   }).pipe(Effect.provide(layerEmpty)),
 );

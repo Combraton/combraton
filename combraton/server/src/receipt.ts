@@ -14,9 +14,9 @@ import {
   type EndedRound,
   endedRounds,
   eventsOf,
-  notesOf,
   withTaken,
 } from "./run-past.ts";
+import { keepNotes, notesNow, notesOf } from "./step-notes.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
 
@@ -63,7 +63,7 @@ export function receiptOf(
       step.kind === "check" && proved ? [{ name: step.name, command: step.command, line }] : [],
     ),
     notProved: notProved(past),
-    decisions: rounds.flatMap((round) => notesOf(run.runId, round)),
+    decisions: rounds.flatMap(({ step, end }) => notesOf(run, step, end)),
     files,
     ...costOf(rounds),
     milliseconds: Math.max(0, millisecondsAt(until) - millisecondsAt(run.startedAt)),
@@ -137,14 +137,20 @@ export const lookAndKeep = Effect.fn("lookAndKeep")(function* (run: RunRecord, f
 /** Makes the receipt of a run that has ended, and keeps it as it is from then on. */
 export const keepReceipt = Effect.fn("keepReceipt")(function* (runId: string) {
   const { receipt: made, ...found } = yield* makeReceipt(yield* (yield* Store).run(runId));
+  yield* keepNotes(runId, found.events);
   yield* keep(found, made);
   return made;
 });
 
-/** The receipt of a run, also in the middle of it. */
+/** The receipt of a run, also in the middle of it, with what the person said about its notes since. */
 export const receipt = Effect.fn("receipt")(function* ({ runId }: { readonly runId: string }) {
   const run = yield* (yield* Store).run(runId);
-  if (run.receipt !== null) return { ...run.receipt, mergedAt: run.mergedAt };
-  if (run.endedAt !== null) return yield* Effect.uninterruptible(keepReceipt(runId));
-  return (yield* makeReceipt(run)).receipt;
+  const made =
+    run.receipt ??
+    (yield* run.endedAt === null
+      ? Effect.map(makeReceipt(run), (now) => now.receipt)
+      : Effect.uninterruptible(keepReceipt(runId)));
+  const { notes: decisions, dropped } = yield* notesNow(run, made.decisions);
+  const notesDropped = dropped === 0 ? {} : { notesDropped: dropped };
+  return { ...made, decisions, ...notesDropped, mergedAt: run.mergedAt };
 });

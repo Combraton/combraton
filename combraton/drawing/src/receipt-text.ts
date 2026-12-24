@@ -18,7 +18,8 @@ const noteKinds = { decision: "Decided", finding: "Found out", rejected: "Turned
 function noteLine({ kind, text, by, confirmed }: NoteView): string {
   const said = `${noteKinds[kind]}: ${oneLine(text)}`;
   if (by === "person") return said;
-  return `${said} (by ${agentNames[by]}${confirmed ? "" : ", not confirmed"})`;
+  const agent = by === "unknown" ? "another agent" : agentNames[by];
+  return `${said} (by ${agent}${confirmed ? "" : ", not confirmed"})`;
 }
 
 const mostFiles = 10;
@@ -53,6 +54,12 @@ export function timeLine(milliseconds: number): string {
   return `It took ${Math.floor(minutes / 60)} h ${minutes % 60} min.`;
 }
 
+/** "You dropped 2 notes." for the notes that a receipt leaves out, and `null` when there are none. */
+export function droppedLine({ notesDropped = 0 }: Pick<Receipt, "notesDropped">): string | null {
+  if (notesDropped === 0) return null;
+  return `You dropped ${notesDropped === 1 ? "1 note" : `${notesDropped} notes`}.`;
+}
+
 /**
  * A receipt as plain text, to copy into a message or a pull request. `onlyOwnSteps` is for a second
  * path, whose time and cost do not count what it took over from the first.
@@ -69,6 +76,7 @@ export function receiptText(
   );
   const own = receipt.decisions.filter(({ by }) => by === "person");
   const fromAgents = receipt.decisions.filter(({ by }) => by !== "person");
+  const dropped = droppedLine(receipt) ?? [];
   const counted = onlyOwnSteps ? " Only the steps this path ran itself are counted." : "";
   return [
     `Asked\n${indented(receipt.asked)}`,
@@ -76,7 +84,11 @@ export function receiptText(
     part("Proved", proved, "Nothing. No command checked the result."),
     part("Not proved", receipt.notProved.map(oneLine), "Nothing that we know of."),
     part("Decisions", own.map(noteLine), "None."),
-    part("Notes from the agents", fromAgents.map(noteLine), "No agent wrote a note."),
+    part(
+      "Notes from the agents",
+      fromAgents.map(noteLine).concat(dropped),
+      "No agent wrote a note.",
+    ),
     `Cost and time\n${costLine(receipt)} ${timeLine(receipt.milliseconds)}${counted}`,
   ].join("\n\n");
 }

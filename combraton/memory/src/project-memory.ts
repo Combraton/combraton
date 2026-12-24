@@ -17,18 +17,36 @@ const needAll = (ids: readonly string[], found: readonly { readonly id: string }
   return ids.every((id) => there.has(id)) ? Effect.void : Effect.fail(noteNotFound());
 };
 
-const makeReading = (store: Store, freshnessOf: FreshnessOf): Pick<Service, "check" | "list"> => ({
+const makeReading = (
+  store: Store,
+  freshnessOf: FreshnessOf,
+): Pick<Service, "check" | "list" | "find"> => ({
   check: Effect.fn("combraton.memory.check")(function* ({ project, ids }) {
     const memories = yield* store.withIds(project.id, ids);
     yield* needAll(ids, memories);
     const all = yield* freshnessOf(project.folder, memories);
     return all.map(({ memory, ...freshness }) => ({ id: memory.id, ...freshness }));
   }, saying("The notes could not be checked.")),
-  list: Effect.fn("combraton.memory.list")(function* ({ project }) {
+  list: Effect.fn("combraton.memory.list")(function* ({ project, runFolders }) {
     const uses = yield* store.uses(project.id);
-    const all = yield* freshnessOf(project.folder, yield* store.all(project.id));
+    const all = yield* freshnessOf(project.folder, yield* store.all(project.id), runFolders);
     return all.map((entry) => ({ ...entry, uses: uses(entry.memory.id) }));
   }, saying("The memory could not be read.")),
+  find: Effect.fn("combraton.memory.find")(
+    ({ ids }) => store.find(ids),
+    saying("The memory could not be read."),
+  ),
+});
+
+const makeSwitch = (store: Store): Pick<Service, "isOn" | "turn"> => ({
+  isOn: Effect.fn("combraton.memory.isOn")(
+    ({ project }) => store.isOn(project.id),
+    saying("The memory could not be read."),
+  ),
+  turn: Effect.fn("combraton.memory.turn")(
+    ({ project, on }) => Effect.asVoid(store.turn(project.id, on)),
+    saying("The memory could not be turned on or off."),
+  ),
 });
 
 const makeDeciding = (store: Store): Pick<Service, "confirm" | "drop" | "recordUse"> => {
@@ -36,8 +54,7 @@ const makeDeciding = (store: Store): Pick<Service, "confirm" | "drop" | "recordU
   return {
     confirm: Effect.fn("combraton.memory.confirm")(
       function* ({ ids }) {
-        yield* needAll(ids, yield* store.kept(ids));
-        yield* store.confirm(ids);
+        yield* needAll(ids, yield* store.confirm(ids));
       },
       withTransaction,
       saying("The notes could not be confirmed."),
@@ -51,6 +68,7 @@ const makeDeciding = (store: Store): Pick<Service, "confirm" | "drop" | "recordU
     ),
     recordUse: Effect.fn("combraton.memory.recordUse")(
       function* ({ project, ids, use }) {
+        if (!(yield* store.isOn(project.id))) return;
         yield* needAll(ids, yield* store.withIds(project.id, ids));
         yield* store.addUse(new Set(ids), { ...use, at: yield* now });
       },
@@ -71,6 +89,7 @@ const make = Effect.gen(function* () {
     show: makeShow(store),
     ...makeReading(store, freshnessOf),
     ...makeDeciding(store),
+    ...makeSwitch(store),
   });
 });
 

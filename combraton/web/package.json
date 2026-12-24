@@ -7,6 +7,7 @@
     "./examples/*": "./examples/*",
     "./plain-chat": "./src/work/plain-chat-screen.tsx",
     "./project-screen": "./src/project/project-screen.tsx",
+    "./save-note": "./src/memory/save-note.tsx",
     "./start-panel": "./src/start/start-panel.tsx",
     "./telegram-settings": "./src/telegram/telegram-settings.tsx",
     "./work-page": "./src/work/work-page.tsx"

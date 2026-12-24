@@ -7,6 +7,7 @@ import {
   useId,
   useLayoutEffect,
   useRef,
+  type KeyboardEvent as KeyInDialog,
 } from "react";
 
 // A browser closes at a second Escape even when the first was turned down, so the key is held.
@@ -64,6 +65,11 @@ function useClickBeside(box: RefObject<HTMLDialogElement | null>, onClick: () =>
 // As high as the window allows, so that a part inside can scroll and the rest stay.
 const content = "flex max-h-[calc(100dvh-2.5rem)] flex-col gap-4 p-6";
 
+// What stands around the dialog in the page, such as a panel, must not close with it.
+function keepEscape(event: KeyInDialog) {
+  if (event.key === "Escape") event.stopPropagation();
+}
+
 /** A question or a form in front of the page. Escape and a click beside it call `onClose`. */
 export function Dialog({
   title,
@@ -102,6 +108,7 @@ export function Dialog({
         event.preventDefault();
         close();
       }}
+      onKeyDown={keepEscape}
       {...beside}
       className="m-auto w-full max-w-lg rounded-2xl border bg-popover p-0 text-popover-foreground shadow-lg backdrop:bg-black/40"
     >
