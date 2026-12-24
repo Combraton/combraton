@@ -10,7 +10,7 @@ import {
   doStep,
   type HandBack,
   layerStepRunnerWith,
-  makeRepository,
+  makeRunFolder,
   said,
   step,
   withTurns,
@@ -61,7 +61,7 @@ const obedient =
 describeSlot({
   name: "the runner of the app",
   layer: layerStepRunnerWith(obedient),
-  makeRepository,
+  makeRepository: makeRunFolder,
   restore: (how) =>
     RunFolders.pipe(
       Effect.flatMap((folders) => folders.restore(how)),

@@ -29,7 +29,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { type MadeUpAgent, madeUpAdapter, type MadeUpEnd } from "./agentTestkit.ts";
-import { layerFolders, makeProject } from "./folderTestkit.ts";
+import { layerFolders, makeProject, makeRun } from "./folderTestkit.ts";
 import { layerStepRunner } from "./stepRunner.ts";
 
 /** Hands a result back, as the app's tool for agents does. */
@@ -116,10 +116,14 @@ export const layerStepRunnerWith = (makeAgent: (handBack: HandBack) => MadeUpAge
     }),
   );
 
-/** A new git project of the person. */
-export const makeRepository = makeProject().pipe(
-  Effect.map(({ folder }) => folder),
-  Effect.provide(layerFolders),
+/** The folder of a new run. Only in such a folder are files ever put back. */
+export const makeRunFolder = Effect.gen(function* () {
+  const { folder, parent } = yield* makeProject();
+  // All runs of a test lie together, so each takes its name from the random end of its project.
+  return (yield* makeRun(folder, { runId: `run-${parent.slice(-6)}` })).folder;
+}).pipe((make) =>
+  // Built and not provided, so that the folder stays until the test is over.
+  Effect.flatMap(Layer.build(layerFolders), (folders) => Effect.provideContext(make, folders)),
 );
 
 /** The words of an agent that does nothing. */
@@ -154,7 +158,7 @@ export const withTurns = <E>(
       return agents[texts.length - 1]?.(turn) ?? Effect.succeed(said);
     };
   });
-  return makeRepository.pipe(
+  return makeRunFolder.pipe(
     Effect.flatMap((folder) => test(folder, texts)),
     Effect.provide(layer.pipe(Layer.provideMerge(NodeServices.layer))),
   );
