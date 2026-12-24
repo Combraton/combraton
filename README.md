@@ -49,8 +49,9 @@ sketch of the plan, not a picture of the app:
 
 Most of this comes from [T3 Code](https://github.com/pingdotgg/t3code), which Combraton is built on.
 
-**Not there yet:** the drawing, memory that agents share, a desktop app, an installer and a release. You
-start Combraton from its source. There will be no phone app.
+**Not there yet:** the drawing, memory that agents share, an installer, a release and a desktop app that
+you can download. You start Combraton from its source, or build the Mac app from it. There will be no phone
+app.
 
 ## What comes next
 
@@ -114,6 +115,22 @@ node apps/server/dist/bin.mjs
 Where the app says `combraton <command>`, run `node apps/server/dist/bin.mjs <command>` in this folder.
 
 </details>
+
+## An app on your Mac
+
+On a Mac with an Apple chip you can build Combraton as an app. You also need [Rust](https://rustup.rs) and
+Apple's command line tools (`xcode-select --install`).
+
+```sh
+pnpm install
+node combraton/scripts/build-desktop-app.ts
+```
+
+The command ends by saying where `Combraton.app` is. The app has the same chats as `pnpm combraton` and keeps
+them in the same place, so use one of the two at a time.
+
+Apple has not signed the app, so if macOS refuses to open it, open **System Settings**, then **Privacy &
+Security**, and click **Open Anyway**. You need to do this only once.
 
 ## Good to know
 
