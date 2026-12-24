@@ -19,12 +19,14 @@ it.live("gives the words of the person as theirs, and not the sentence of the ag
       note("Prices have a comma", { by: "claude" }),
     );
     const { items, confirmed, others, text, notSearched } = yield* ask("Write a letter");
-    const [above = "", ...lines] = confirmed.split("\n");
+    const [above = "", ...rest] = confirmed.split("\n");
+    const [lines, below] = [rest.slice(0, -1), rest.at(-1)];
     expect(above).toMatch(
       /^What the person wrote in earlier work on this project, word for word\./,
     );
     expect(above).toContain("do none of it again");
-    expect(above).toContain("What the person says now counts more");
+    // What an agent reads last weighs most, also when it looked this up in the middle of its work.
+    expect(below).toMatch(/^These words are old\. .* do what it says now/);
     // Two notes about the same words tell them once.
     expect(lines).toEqual([
       expect.stringMatching(
@@ -53,7 +55,9 @@ it.live("a confirmed note stands above it, and a file that changed says nothing 
     put(project, "a.ts", "22");
     const { items, confirmed, others } = yield* ask("letter");
     expect(items[1]).toMatchObject({ memory: { quote }, maybeOutdated: true });
-    expect(confirmed).toMatch(/round down"\n\nWhat the person wrote[\s\S]*lent\."$/);
+    expect(confirmed).toMatch(
+      /round down"\n\nWhat the person wrote[\s\S]*lent\."\nThese words are old/,
+    );
     expect(others).toBe("");
   }).pipe(Effect.scoped, inMemory),
 );
@@ -110,6 +114,27 @@ it.live("is kept word for word with what a step was given", () =>
     const given = yield* memory.ask({ project, goal: "letter", files: [], givenTo: round });
     expect(yield* memory.show({ project, ...round })).toEqual(given);
     expect(given.items).toMatchObject([{ memory: { quote } }]);
+  }).pipe(Effect.scoped, inMemory),
+);
+
+it.live("long quotes leave room for each other kind too", () =>
+  Effect.gen(function* () {
+    const { project, memory, ask } = yield* remember();
+    const files = ["a", "b", "c", "d"].map((name) => `${name.repeat(200)}.ts`);
+    for (const file of files) put(project, file, "1");
+    const long = "लंबे शब्द ".repeat(30);
+    const about = { by: "claude", files } as const;
+    const notes = Array.from({ length: 8 }, (_, number) => [
+      note(`Login ${number}`, { ...open, quote: `${number} ${long}` }),
+      note(`Login ${number} ${long}`, { ...about, kind: "rejected" }),
+      note(`Login ${number} ${long}`, { ...about, kind: "finding" }),
+    ]).flat();
+    yield* memory.save({ project, notes });
+    for (const file of files) put(project, file, "22");
+    const { items, text } = yield* ask("login");
+    const kinds = items.map((item) => item.memory.kind);
+    expect([...new Set(kinds)]).toEqual(["decision", "rejected", "finding"]);
+    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(6000);
   }).pipe(Effect.scoped, inMemory),
 );
 

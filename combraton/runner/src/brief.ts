@@ -226,8 +226,9 @@ export function writeBrief(about: {
   return parts(
     `You do one step of a larger piece of work. Other agents do the other steps, so do only yours.`,
     isMarked ? aboutMarks(mark) : "",
-    `# The goal of the whole work\n${input.goal}`,
+    // Older words of the person stand before the goal, so that what they want today comes last.
     memory.confirmed,
+    `# The goal of the whole work\n${input.goal}`,
     words.others,
     others,
     earlier,

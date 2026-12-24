@@ -86,9 +86,9 @@ describe("a brief", () => {
   it("has what the person confirmed as it is, and what only agents said between marks", () => {
     const memory = { confirmed: "Owls sleep by day.", others: "Owls eat grapes." };
     const brief = briefOf(runOf(steps), [], "first", memory);
-    expect(brief).toContain(
-      "Tidy the list\n\nOwls sleep by day.\n\n<k3x9>\nOwls eat grapes.\n</k3x9>",
-    );
+    // The goal of today comes after older words, because it counts more.
+    expect(brief).toMatch(/Owls sleep by day\.\n\n# The goal of the whole work\nTidy the list\n/);
+    expect(brief).toContain("Tidy the list\n\n<k3x9>\nOwls eat grapes.\n</k3x9>");
     expect(brief).toContain("What stands between <k3x9> and </k3x9> was said by other agents");
     expect(briefOf(runOf(steps), [], "first", { ...memory, others: "" })).not.toContain("k3x9");
   });
