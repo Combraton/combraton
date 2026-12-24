@@ -111,14 +111,12 @@ const setMerging = Effect.fnUntraced(function* (runId: string, merging: boolean)
  * be asked, the mark stays, or both paths could end up in the person's folder.
  */
 const unmark = Effect.fnUntraced(
-  function* ({ runId, workId }: Pick<RunRecord, "runId" | "workId">, folder: string) {
+  function* (runId: string, folder: string) {
     const mayBeThere = yield* (yield* RunFolders).mayBeMerged(folder).pipe(
       Effect.tapError((error) => Effect.logWarning("Nobody knows what became of a merge", error)),
       Effect.orElseSucceed(() => true),
     );
     if (!mayBeThere) yield* setMerging(runId, false);
-    // The card says it as long as nobody knows.
-    yield* (yield* Live).refresh(workId);
   },
   Effect.ignore({ log: true }),
 );
@@ -129,13 +127,14 @@ export const toMerge = Effect.fn("toMerge")(function* ({ runId }: { readonly run
   const { workId, folder, seen } = run;
   // The app was ended in a merge. When nothing went over, the person may take the other path.
   if (seen.merging && folder !== null) {
-    yield* (yield* Following).oneByOne(workId)(unmark(run, folder));
+    yield* (yield* Following).oneByOne(workId)(unmark(runId, folder));
+    yield* (yield* Live).refresh(workId);
   }
   const { look } = yield* mergeable(yield* (yield* Store).run(runId));
   return toMergeOf(look);
 });
 
-/** Remembers the merge in the run, its card and its receipt, which says from now on what was taken. */
+/** Remembers the merge in the run and its receipt, which says from now on what was taken. */
 const keepMerge = Effect.fnUntraced(function* (
   { run, events, changes }: Look,
   merged: NonNullable<RunRecord["seen"]["merged"]>,
@@ -147,7 +146,6 @@ const keepMerge = Effect.fnUntraced(function* (
     const receipt = lastReceipt(changed, { events, changes });
     return { ...changed, receipt, view: runView(changed, events) };
   });
-  yield* (yield* Live).refresh(run.workId);
 });
 
 /**
@@ -162,10 +160,10 @@ const bringOver = Effect.fnUntraced(function* (look: Look, folder: string) {
     .mergeInto({ folder, projectFolder, seen: look.changes.state })
     .pipe(
       Effect.catch(fromRunner),
-      Effect.onError(() => unmark(look.run, folder)),
+      Effect.onError(() => unmark(runId, folder)),
     );
   if (!done.merged) {
-    yield* unmark(look.run, folder);
+    yield* unmark(runId, folder);
     return done.why === "clash"
       ? ({ result: "clash", files: done.clash } as const)
       : ({ result: "notSeen" } as const);
@@ -184,6 +182,7 @@ export const merge = Effect.fn("merge")(function* (input: {
   readonly seen: string;
 }) {
   const store = yield* Store;
+  const live = yield* Live;
   const { workId } = yield* store.run(input.runId);
   const one = Effect.gen(function* () {
     const run = yield* store.run(input.runId);
@@ -191,7 +190,7 @@ export const merge = Effect.fn("merge")(function* (input: {
     if (run.mergedAt !== null && merged !== null) return { result: "merged", ...merged } as const;
     const { folder, look } = yield* mergeable(run);
     if (toMergeOf(look).state !== input.seen) return { result: "notSeen" } as const;
-    return yield* bringOver(look, folder);
+    return yield* live.whileMerging(run)(bringOver(look, folder));
   });
   const result: MergeResult = yield* (yield* Following).oneByOne(workId)(one);
   // A path that was paused must not go on behind what the person took. If this fails, a second click
