@@ -5,15 +5,15 @@ import { type MessageBox, sendGoal } from "./sendGoal";
 // A message box and a server that answers when the test says so.
 function pressSend(first: Partial<{ text: string; onlyText: boolean }> = {}) {
   const now = { text: " Retry failed messages ", onlyText: true, onScreen: true, ...first };
-  const opened: string[] = [];
+  const started: unknown[] = [];
   const drawn: unknown[] = [];
   let answer: (workId: string | null) => void = () => undefined;
   const box: MessageBox = {
     readText: () => now.text,
     holdsOnlyText: () => now.onlyText,
     isOnScreen: () => now.onScreen,
-    clear: () => {
-      now.text = "";
+    write: (text) => {
+      now.text = text;
     },
   };
   const sent = sendGoal(
@@ -24,61 +24,61 @@ function pressSend(first: Partial<{ text: string; onlyText: boolean }> = {}) {
         answer = resolve;
       });
     },
-    (workId) => opened.push(workId),
+    (work) => started.push(work),
   );
   const answered = async (workId: string | null) => {
     answer(workId);
     await sent;
   };
-  return { now, opened, drawn, answered };
+  return { now, started, drawn, answered };
 }
 
 describe("Send with Workflow chosen", () => {
   it("empties the box and opens the new work", async () => {
-    const { now, opened, drawn, answered } = pressSend();
+    const { now, started, drawn, answered } = pressSend();
     await answered("work-1");
     expect(drawn).toEqual([{ goal: "Retry failed messages", onlyText: true }]);
     expect(now.text).toBe("");
-    expect(opened).toEqual(["work-1"]);
+    expect(started).toEqual([{ workId: "work-1", open: true }]);
   });
 
-  it("keeps what was typed while the goal was being sent", async () => {
-    const { now, opened, answered } = pressSend();
-    now.text = "Retry failed messages, but not at night";
+  it("keeps only what was typed after the goal, and says that the work has started", async () => {
+    const { now, started, answered } = pressSend({ text: "Retry failed messages" });
+    now.text = "Retry failed messages but not at night";
     await answered("work-1");
-    expect(now.text).toBe("Retry failed messages, but not at night");
-    expect(opened).toEqual([]);
+    expect(now.text).toBe("but not at night");
+    expect(started).toEqual([{ workId: "work-1", open: false }]);
   });
 
-  it("empties the box but opens nothing when the person has gone to another chat", async () => {
-    const { now, opened, answered } = pressSend();
+  it("leaves a goal alone that was changed itself", async () => {
+    const { now, started, answered } = pressSend({ text: "Retry failed messages" });
+    now.text = "Retry all failed messages";
+    await answered("work-1");
+    expect(now.text).toBe("Retry all failed messages");
+    expect(started).toEqual([{ workId: "work-1", open: false }]);
+  });
+
+  it("does not leave the page for a file that was added meanwhile", async () => {
+    const { now, started, answered } = pressSend();
+    now.onlyText = false;
+    await answered("work-1");
+    expect(now.text).toBe("");
+    expect(started).toEqual([{ workId: "work-1", open: false }]);
+  });
+
+  it("does not pull the person out of another chat", async () => {
+    const { now, started, answered } = pressSend();
     now.onScreen = false;
     await answered("work-1");
     expect(now.text).toBe("");
-    expect(opened).toEqual([]);
-  });
-
-  it("keeps a changed text also when the person has gone to another chat", async () => {
-    const { now, opened, answered } = pressSend();
-    now.text = "Retry failed messages, but not at night";
-    now.onScreen = false;
-    await answered("work-1");
-    expect(now.text).toBe("Retry failed messages, but not at night");
-    expect(opened).toEqual([]);
-  });
-
-  it("keeps a file that was added while the goal was being sent", async () => {
-    const { now, opened, answered } = pressSend();
-    now.onlyText = false;
-    await answered("work-1");
-    expect(now.text).not.toBe("");
-    expect(opened).toEqual([]);
+    expect(started).toEqual([{ workId: "work-1", open: false }]);
   });
 
   it("keeps everything when it failed, and says that the draft holds more than text", async () => {
-    const { now, drawn, answered } = pressSend({ onlyText: false });
+    const { now, started, drawn, answered } = pressSend({ onlyText: false });
     await answered(null);
     expect(drawn).toEqual([{ goal: "Retry failed messages", onlyText: false }]);
     expect(now.text).toBe(" Retry failed messages ");
+    expect(started).toEqual([]);
   });
 });

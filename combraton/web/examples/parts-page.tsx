@@ -13,6 +13,7 @@ import {
   stepLook,
   ViewSwitch,
 } from "../src/parts/index.ts";
+import { StartedNote } from "../src/start/started-note.tsx";
 import { useAnswer } from "../src/use-answer.ts";
 import { callsOf } from "./fake-server.ts";
 
@@ -60,6 +61,7 @@ export function PartsPage() {
       </div>
       <ViewSwitch view={view} onChange={setView} />
       <ViewSwitch view="drawing" noChat="No agent has a chat here yet." onChange={setView} />
+      <StartedNote onOpen={() => setOpen(true)} onClose={() => setOpen(false)} />
       {problem === null ? null : (
         <ProblemNote problem={problem}>
           <Button size="small">Continue</Button>

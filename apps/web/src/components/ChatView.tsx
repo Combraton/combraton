@@ -3728,11 +3728,11 @@ export default function ChatView(props: ChatViewProps) {
         !draftHasNonPromptContent(composerDraftTarget) &&
         composerRef.current?.hasPendingAttachments() !== true,
       isOnScreen: isRouteThreadOnScreen,
-      clear: () => {
-        setComposerDraftPrompt(composerDraftTarget, "");
+      write: (text) => {
+        setComposerDraftPrompt(composerDraftTarget, text);
         if (!isRouteThreadOnScreen()) return;
-        promptRef.current = "";
-        composerRef.current?.resetCursorState();
+        promptRef.current = text;
+        composerRef.current?.resetCursorState({ prompt: text, cursor: text.length });
       },
     },
     environmentId,
