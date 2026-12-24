@@ -1,8 +1,5 @@
-import { canProve, isWriter, stepsBefore } from "./order.ts";
 import type { NoteView, Receipt } from "./views/receipt.ts";
-import type { StepView } from "./views/run-view.ts";
-import { agentNames, called } from "./words.ts";
-import type { Step, Workflow } from "./workflow.ts";
+import { agentNames } from "./words.ts";
 
 const part = (title: string, lines: readonly string[], empty: string) =>
   `${title}\n${lines.length === 0 ? empty : lines.map((line) => `- ${line}`).join("\n")}`;
@@ -47,36 +44,4 @@ export function receiptText(receipt: Receipt): string {
     part("Decisions", receipt.decisions.map(noteLine), "None."),
     `Cost\n${costLine(receipt)} ${timeLine(receipt.milliseconds)}`,
   ].join("\n\n");
-}
-
-/**
- * What no command checked, one sentence for each finished step. A step is checked when a command
- * passed after it. A review is also covered when the changes it looked at are.
- */
-export function notProvedOf(
-  workflow: Workflow,
-  views: ReadonlyArray<Pick<StepView, "stepId" | "state" | "proved">>,
-): readonly string[] {
-  const { steps } = workflow;
-  const before = stepsBefore(workflow);
-  const viewOf = (step: Step) => views.find(({ stepId }) => stepId === step.id);
-  const passed = steps.filter(canProve).filter((step) => viewOf(step)?.proved === true);
-  const isChecked = (step: Step) => passed.some(({ id }) => before.get(id)?.has(step.id));
-  const reviews = steps.filter(({ kind }) => kind === "review");
-  return steps.flatMap((step) => {
-    const state = viewOf(step)?.state;
-    const name = called(step, steps);
-    if (step.kind === "check") return state === "failed" ? [`${name} did not pass.`] : [];
-    if (state !== "done" || step.kind === "question" || isChecked(step)) return [];
-    const agent = agentNames[step.agent];
-    if (step.kind === "review") {
-      const seen = steps.filter((other) => isWriter(other) && before.get(step.id)?.has(other.id));
-      if (seen.length > 0 && seen.every(isChecked)) return [];
-      const which = reviews.length > 1 ? ` in ${name}` : "";
-      return [`The review by ${agent}${which} is an opinion. No command checked it.`];
-    }
-    return isWriter(step)
-      ? [`${agent} changed files in ${name}. No command checked it after that.`]
-      : [`What ${agent} says in ${name} is not proved. No command checked it.`];
-  });
 }

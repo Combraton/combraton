@@ -116,6 +116,12 @@ describe("fixProblem", () => {
     expect(result.steps.at(-1)?.after).toEqual(["ask"]);
   });
 
+  it("leaves a step to the person whose only arrow leads nowhere", () => {
+    const lost = changeStep(good, "decide", { after: ["ghost"] });
+    const problem = problemsOf(lost).find(({ rule }) => rule === 3);
+    expect(problem && fixProblem(lost, problem)).toBeNull();
+  });
+
   it("does nothing for a problem that the drawing does not have", () => {
     const problem: Problem = { rule: 7, level: "mustFix", stepId: "review", text: "No limit." };
     expect(fixProblem(good, problem)).toBeNull();

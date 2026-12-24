@@ -1,8 +1,6 @@
 // The rules about what a step and a blank must say.
-import { blanksIn, blanksOfStep, fillText } from "../blanks.ts";
-import { askBefore, giveNumber } from "../mend.ts";
-import { riskyCommand } from "../risky-command.ts";
-import { tellsRisk } from "../risky-order.ts";
+import { blanksIn, blanksOfStep, notBlanksIn } from "../blanks.ts";
+import { giveNumber } from "../mend.ts";
 import { called, quoted } from "../words.ts";
 import type { Step } from "../workflow.ts";
 import { at, type Rule } from "./rule.ts";
@@ -77,7 +75,7 @@ export const realQuestions: Rule = {
 export const blanksFit: Rule = {
   number: 11,
   sentence:
-    'Write a blank as {{id}}. Every blank you use is listed in "blanks". List no blank you do not use.',
+    'Write a blank as {{id}}, with an id of letters, numbers, "_" or "-". Every blank you use is listed in "blanks". List no blank you do not use.',
   check: (workflow) => {
     const { blanks, steps } = workflow;
     const listed = new Set(blanks.map(({ id }) => id));
@@ -89,7 +87,19 @@ export const blanksFit: Rule = {
     });
     const unknown = (ids: Iterable<string>) =>
       [...new Set(ids)].filter((id) => !listed.has(id)).map((id) => quoted(`{{${id}}}`));
+    const taskOf = (step: Step) => {
+      if (step.kind === "check") return "";
+      return step.kind === "question" ? step.question : step.brief;
+    };
     return [
+      ...steps.flatMap((step) =>
+        [...new Set(notBlanksIn(taskOf(step)))].map((odd) =>
+          at(
+            step,
+            `${called(step, steps)} has ${quoted(odd)} in its text, but that is no blank. The name of a blank is one word.`,
+          ),
+        ),
+      ),
       ...unknown(inFrame).map((blank) => ({
         stepId: null,
         text: `The drawing uses the blank ${blank}, but does not list it.`,
@@ -125,34 +135,4 @@ export const fewSteps: Rule = {
           },
         ]
       : [],
-};
-
-/** 13. Nothing is published, deployed or deleted before the person said yes. */
-export const askBeforeRisk: Rule = {
-  number: 13,
-  sentence:
-    "A command that publishes, deploys or deletes comes straight after a question to the person. So does an agent step whose brief tells the agent to publish, deploy, push or delete something outside the project folder.",
-  check: (workflow) => {
-    const { steps, blanks } = workflow;
-    const examples = Object.fromEntries(blanks.map(({ id, example }) => [id, example]));
-    const isQuestion = (id: string) =>
-      steps.some((step) => step.id === id && step.kind === "question");
-    const risk = (step: Step) => {
-      if (step.kind === "question") return null;
-      if (step.kind === "check") {
-        return riskyCommand(fillText(step.command, examples))
-          ? "can publish, deploy or delete something"
-          : null;
-      }
-      return tellsRisk(`${step.name}\n${step.brief}`)
-        ? "tells an agent to publish, deploy, push or delete something"
-        : null;
-    };
-    return steps.flatMap((step) => {
-      const what = risk(step);
-      if (what === null || (step.after.length > 0 && step.after.every(isQuestion))) return [];
-      const text = `${called(step, steps)} ${what}, so a question to you must come right before it.`;
-      return [at(step, text, () => askBefore(workflow, step))];
-    });
-  },
 };

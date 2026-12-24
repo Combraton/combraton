@@ -26,8 +26,9 @@ export interface Unreadable {
 type Fields = Readonly<Record<string, unknown>>;
 type Path = readonly PropertyKey[];
 
-// A drawing has at most 12 steps. With more than this, nobody could even look at it.
-const MOST_STEPS_TO_SHOW = 100;
+// A drawing has at most 12 steps. With more than this, nobody could even look at it. The same goes
+// for its blanks and loops, for the arrows and answers of a step, and for what is wrong with it.
+const MOST_TO_SHOW = 100;
 
 const isFields = (value: unknown): value is Fields =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -105,6 +106,12 @@ function aboutStep(name: string, kind: Step["kind"], path: Path): readonly [Rule
   }
 }
 
+function tellTooMany(who: string, what: string, list: unknown, rule: RuleId): Unreadable | null {
+  if (!isList(list) || list.length <= MOST_TO_SHOW) return null;
+  const text = `${who} has ${list.length} ${what}. At most ${MOST_TO_SHOW} can be read.`;
+  return { rule, stepId: null, text };
+}
+
 interface ReadStep {
   readonly step: Step | null;
   readonly problems: readonly Unreadable[];
@@ -123,6 +130,10 @@ function readStep(input: unknown, index: number): ReadStep {
     const text = `${name} is not an agent, a review, a check or a question.`;
     return { step: null, problems: [{ rule: 1, stepId, text }] };
   }
+  const tooMany =
+    tellTooMany(name, "arrows", input["after"], 3) ??
+    tellTooMany(name, "answers", input["answers"], 10);
+  if (tooMany) return { step: null, problems: [{ ...tooMany, stepId }] };
   const read = kinds[kind].read(withEmpty(kinds[kind].empty, input));
   if (Result.isSuccess(read)) return { step: read.success, problems: [] };
   const said = new Map<string, RuleId>();
@@ -130,7 +141,8 @@ function readStep(input: unknown, index: number): ReadStep {
     const [rule, text] = aboutStep(name, kind, path);
     said.set(text, rule);
   }
-  return { step: null, problems: [...said].map(([text, rule]) => ({ rule, stepId, text })) };
+  const problems = [...said].slice(0, MOST_TO_SHOW);
+  return { step: null, problems: problems.map(([text, rule]) => ({ rule, stepId, text })) };
 }
 
 const readTop = Schema.decodeUnknownResult(Workflow, asWritten);
@@ -152,6 +164,10 @@ export interface ReadWorkflow {
 
 // Everything of a drawing but its steps.
 function readFrame(input: Fields): ReadWorkflow {
+  const tooMany =
+    tellTooMany("The drawing", "blanks", input["blanks"], 0) ??
+    tellTooMany("The drawing", "loops", input["loops"], 0);
+  if (tooMany) return { workflow: null, problems: [tooMany] };
   const entries = (list: unknown, empty: Fields) =>
     isList(list) ? list.map((entry) => (isFields(entry) ? withEmpty(empty, entry) : entry)) : list;
   const loops = entries(input["loops"] ?? [], { from: "", backTo: "", max: 0 });
@@ -173,7 +189,8 @@ function readFrame(input: Fields): ReadWorkflow {
       ? `The "${String(path[0])}" of the drawing is not written the right way.`
       : `The drawing has a field ${quoted(last)} that does not belong there.`;
   });
-  const problems = [...new Set(said)].map((text) => ({ rule: 0, stepId: null, text }) as const);
+  const different = [...new Set(said)].slice(0, MOST_TO_SHOW);
+  const problems = different.map((text) => ({ rule: 0, stepId: null, text }) as const);
   return { workflow: null, problems };
 }
 
@@ -182,15 +199,14 @@ const notADrawing = (text: string, rule: RuleId = 0): ReadWorkflow => ({
   problems: [{ rule, stepId: null, text }],
 });
 
-/** Reads what an agent, a file or an edit gives us. It never throws, whatever the input is. */
-export function readWorkflow(input: unknown): ReadWorkflow {
+function readFields(input: unknown): ReadWorkflow {
   if (!isFields(input)) return notADrawing("This is not a drawing.");
   if (input["format"] !== WORKFLOW_FORMAT) {
     return notADrawing(`This is not a drawing: it does not say "format": "${WORKFLOW_FORMAT}".`);
   }
   const list = input["steps"];
   if (!isList(list)) return notADrawing("This drawing has no list of steps.");
-  if (list.length > MOST_STEPS_TO_SHOW) {
+  if (list.length > MOST_TO_SHOW) {
     return notADrawing(`There are ${list.length} steps. A drawing has at most 12.`, 12);
   }
   const frame = readFrame(input);
@@ -201,4 +217,14 @@ export function readWorkflow(input: unknown): ReadWorkflow {
     workflow: { ...frame.workflow, steps: read.flatMap(({ step }) => step ?? []) },
     problems,
   };
+}
+
+/** Reads what an agent, a file or an edit gives us. It never throws, whatever the input is. */
+export function readWorkflow(input: unknown): ReadWorkflow {
+  try {
+    return readFields(input);
+  } catch {
+    // No JSON does this, only an object of a program: a field that throws when it is read.
+    return notADrawing("This is not a drawing: it cannot be read to its end.");
+  }
 }

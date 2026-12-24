@@ -1,18 +1,39 @@
 import type { Problem } from "./check.ts";
 import type { Step, Workflow } from "./workflow.ts";
 
-const blankInText = /\{\{\s*([\p{L}\p{N}_-]+)\s*\}\}/gu;
+const blankInText = /\{\{\s{0,9}([\p{L}\p{N}_-]+)\s{0,9}\}\}/gu;
+// `${{ secrets.KEY }}` and `style={{ color }}` are code.
+const bracesInText = /(?<![$={])\{\{[^{}\n]{0,200}\}\}/g;
 
 /** The ids of the blanks that a text uses. */
 export const blanksIn = (text: string): readonly string[] =>
   [...text.matchAll(blankInText)].flatMap(([, id]) => id ?? []);
 
-/** Puts values into a text, once: a value that itself looks like a blank stays as it is. */
-export const fillText = (text: string, values: Readonly<Record<string, string>>): string =>
-  text.replace(blankInText, (blank, id: string) => {
-    const value = Object.hasOwn(values, id) ? values[id] : undefined;
-    return value === undefined || value.trim() === "" ? blank : value;
+/** What stands between `{{` and `}}` in a text and can be no blank, such as `{{what to build}}`. */
+export const notBlanksIn = (text: string): readonly string[] =>
+  [...text.matchAll(bracesInText)].map(([all]) => all).filter((all) => blanksIn(all).length === 0);
+
+const valueOf = (values: Readonly<Record<string, string>>, id: string): string | null => {
+  const value = Object.hasOwn(values, id) ? values[id] : undefined;
+  return value === undefined || value.trim() === "" ? null : value;
+};
+
+/**
+ * Puts values into a text, once: a value that itself looks like a blank stays as it is. After about
+ * `most` signs of values, the other blanks stay empty.
+ */
+export function fillText(
+  text: string,
+  values: Readonly<Record<string, string>>,
+  most = Infinity,
+): string {
+  let length = 0;
+  return text.replace(blankInText, (blank, id: string) => {
+    const value = length > most ? null : valueOf(values, id);
+    length += value?.length ?? 0;
+    return value ?? blank;
   });
+}
 
 function changeStepTexts(step: Step, change: (text: string) => string): Step {
   const name = change(step.name);
@@ -57,17 +78,33 @@ export function fillBlanks(workflow: Workflow, values: Readonly<Record<string, s
   };
 }
 
+/** How many signs the answers add to the texts of the steps. */
+export function filledLength(
+  { steps }: Workflow,
+  values: Readonly<Record<string, string>>,
+): number {
+  let length = 0;
+  for (const step of steps) {
+    changeStepTexts(step, (text) => {
+      for (const id of blanksIn(text)) length += valueOf(values, id)?.length ?? 0;
+      return text;
+    });
+  }
+  return length;
+}
+
 /** One problem for every blank that has no answer yet, at the first step that needs it. */
 export function emptyBlanks(
   workflow: Workflow,
   values: Readonly<Record<string, string>>,
 ): readonly Problem[] {
+  const used = workflow.steps.map((step) => ({ stepId: step.id, ids: blanksOfStep(step) }));
   return workflow.blanks
-    .filter(({ id }) => !Object.hasOwn(values, id) || (values[id] ?? "").trim() === "")
+    .filter(({ id }) => valueOf(values, id) === null)
     .map(({ id, ask }) => ({
       rule: 11,
       level: "mustFix",
-      stepId: workflow.steps.find((step) => blanksOfStep(step).has(id))?.id ?? null,
+      stepId: used.find(({ ids }) => ids.has(id))?.stepId ?? null,
       text: `This still needs your answer: ${ask.trim() === "" ? id : ask}`,
     }));
 }

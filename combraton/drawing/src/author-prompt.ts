@@ -1,11 +1,14 @@
 // What an agent is told that draws. The rules come from the checker's own list, so the two cannot
-// say different things. The words were tried with three real models, so change them with care.
+// say different things. The other words began as a prompt that three real models answered well. This
+// text was changed since then and not tried again.
 import type { Problem } from "./check.ts";
 import { rules } from "./rules.ts";
 import { agentNames } from "./words.ts";
 import { type AgentId, WORKFLOW_FORMAT } from "./workflow.ts";
 
 const FIRST_READING_RULE = 14;
+
+const agentsOfTemplates: readonly AgentId[] = ["claude", "codex"];
 
 const onlyJson = "Answer with ONE JSON object and nothing else. No code fence, no explanation.";
 
@@ -67,7 +70,7 @@ const part = (title: string, text: string) =>
 /** What an agent needs to know to draw. Every text but the goal may be empty. */
 export interface DrawingOrder {
   readonly goal: string;
-  /** Only the agents that are ready now. */
+  /** Only the agents that are ready now. With none, the text names those of the templates. */
   readonly agents: readonly AgentId[];
   /** The person's own text for every drawing in this project. */
   readonly drawingRules: string;
@@ -83,7 +86,7 @@ You only draw. Do not do the work itself, and do not change any file.
 
 ${onlyJson}
 
-${standard(order.agents)}
+${standard(order.agents.length > 0 ? order.agents : agentsOfTemplates)}
 Use a blank only for what the person must tell you. What you know from below, write into the step.${part(
     "The person's rules for every drawing in this project. Follow them, unless they break a rule above.",
     order.drawingRules,
@@ -108,8 +111,6 @@ const templateRules = `This is a template: many people use it again for differen
 - Write a blank for everything that differs from one use to the next: what to do, names, versions, commands. Do not write a fixed name where a blank belongs.
 - "ask" is a question that a person can answer without knowing the workflow. "example" is a real answer.
 - "useWhen" says in one sentence when a person should pick it, and starts with "You".`;
-
-const agentsOfTemplates: readonly AgentId[] = ["claude", "codex"];
 
 /** The whole text for an agent that makes a template from a person's words. */
 export const templatePrompt = (words: string): string =>

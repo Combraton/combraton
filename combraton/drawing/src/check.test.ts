@@ -14,8 +14,14 @@ import {
 } from "../test/fixtures.ts";
 import { checkWorkflow, problemsWithValues } from "./check.ts";
 import { rules } from "./rules.ts";
+import { builtInTemplates } from "./templates.ts";
+import type { Step, Workflow } from "./workflow.ts";
 
 const { workflow } = example;
+const changeAnswers = (step: Step, answers: readonly ("continue" | "end")[]): Step =>
+  step.kind === "question"
+    ? { ...step, answers: answers.map((then, index) => ({ say: `Answer ${index}`, then })) }
+    : step;
 const rulesOf = (input: unknown) => checkWorkflow(input, "agent").problems.map(({ rule }) => rule);
 
 describe("checkWorkflow", () => {
@@ -148,7 +154,105 @@ describe("a risky step", () => {
   });
 });
 
+describe("the question before a risky step", () => {
+  const deploy = writer("site", { brief: "Deploy the site to production.", after: ["ask"] });
+  const look = command("look", "npm test", ["site"]);
+  const drawing = (...answers: readonly ("continue" | "end")[]): Workflow =>
+    addSteps(workflow, changeAnswers(question("ask", ["tests"]), answers), deploy, look);
+
+  it("must have an answer that ends the work", () => {
+    expect(checkWorkflow(drawing("continue", "end"), "person").canRun).toBe(true);
+    const { problems } = checkWorkflow(drawing("continue", "continue"), "person");
+    expect(problems).toMatchObject([{ rule: 13, level: "mustFix", stepId: "site" }]);
+    expect(problems[0]?.text).toContain("needs an answer that ends the work");
+    expect(rules[12]?.sentence).toContain("at least one answer that ends the work");
+  });
+
+  it("is asked again in every round of a loop", () => {
+    const good = drawing("continue", "end");
+    const around = { ...good, loops: [{ from: "look", backTo: "site", max: 5 }] };
+    const { problems } = checkWorkflow(around, "person");
+    expect(problems).toMatchObject([{ rule: 13, stepId: "site" }]);
+    expect(problems[0]?.text).toContain("only once");
+    // Back to a step before the question: then the question comes again too.
+    const wide = { ...good, loops: [{ from: "look", backTo: "fix", max: 5 }] };
+    expect(checkWorkflow(wide, "person").problems).toEqual([]);
+  });
+
+  it("is not needed before a review, which only reads", () => {
+    const brief = "Publish the package to npm.";
+    expect(rulesOf(changeStep(workflow, "review", { brief }))).toEqual([]);
+  });
+});
+
+it("does not throw when a field of the input does", () => {
+  const input = {
+    format: workflow.format,
+    get steps() {
+      throw new Error("no");
+    },
+  };
+  expect(checkWorkflow(input, "agent").problems).toMatchObject([{ rule: 0, level: "mustFix" }]);
+});
+
+describe("the text of a blank", () => {
+  it("is no blank in code with two braces", () => {
+    const brief = "Use ${{ secrets.KEY }} and style={{ color: red }}.";
+    expect(rulesOf(changeStep(workflow, "fix", { brief }))).toEqual([]);
+  });
+
+  it("is named when it can be no blank", () => {
+    for (const odd of ["{{what to build}}", "{{a.b}}", "{{}}"]) {
+      const brief = `Build ${odd}`;
+      const { problems } = checkWorkflow(changeStep(workflow, "fix", { brief }), "agent");
+      expect(problems).toMatchObject([{ rule: 11, stepId: "fix" }]);
+      expect(problems[0]?.text).toContain(odd);
+      expect(rulesOf(changeStep(workflow, "decide", { question: `Keep ${odd}?` }))).toEqual([11]);
+    }
+  });
+
+  it("may be anything in a command", () => {
+    const text = "docker ps --format '{{.Names}}'";
+    expect(rulesOf(addSteps(workflow, command("last", text, ["tests"])))).toEqual([]);
+  });
+});
+
 describe("problemsWithValues", () => {
+  const template = builtInTemplates[0]?.workflow ?? workflow;
+
+  it.each([
+    "Publish scheduled posts every hour",
+    "Delete old records from the database every night",
+    "Remove the user from the database when they close their account",
+    "Upload photos to the cloud",
+    "Deploy previews for every pull request",
+    "Drop the users table and use accounts instead",
+    "Upgrade React and publish the package",
+    "Build it and then deploy it to production",
+    "Drop the column 'age' from the users table",
+  ])("lets a person start with %j, and says what may happen", (what_to_build) => {
+    const problems = problemsWithValues(template, { what_to_build, proof_command: "npm test" });
+    expect(problems).toEqual([
+      {
+        rule: 13,
+        level: "look",
+        stepId: "build",
+        text: 'Your answer seems to ask for publishing, deploying or deleting. "Build it" then does it without asking you again.',
+      },
+    ]);
+  });
+
+  it("still stops a command, and a brief that was risky before the answer", () => {
+    const values = { what_to_build: "A page", proof_command: "npm publish" };
+    expect(problemsWithValues(template, values)).toMatchObject([
+      { rule: 13, level: "mustFix", stepId: "proof" },
+    ]);
+    const told = changeStep(template, "build", { brief: "Deploy {{what_to_build}}." });
+    expect(
+      problemsWithValues(told, { what_to_build: "it", proof_command: "npm test" }),
+    ).toMatchObject([{ rule: 13, level: "mustFix", stepId: "build" }]);
+  });
+
   it("has none when every blank has an answer", () => {
     expect(problemsWithValues(workflow, { test_command: "npm test" })).toEqual([]);
   });

@@ -130,6 +130,69 @@ describe("describeChange", () => {
     expect(describeChange(before, after)).toBe(says);
   });
 
+  it("tells every loop of a review by itself", () => {
+    const well = writer("well", { name: "Build it well", after: ["build"] });
+    const before = {
+      ...addSteps(changeStep(good, "review", { after: ["well"] }), well),
+      loops: [
+        { from: "review", backTo: "build", max: 3 },
+        { from: "review", backTo: "well", max: 3 },
+      ],
+    };
+    const after = { ...before, loops: before.loops.slice(0, 1) };
+    expect(describeChange(before, after)).toBe(
+      'The review no longer sends the work back to "Build it well".',
+    );
+    expect(describeChange(after, before)).toBe(
+      'The review can now also send the work back to "Build it well", at most 3 times.',
+    );
+    const moved = { ...before, loops: before.loops.slice(1) };
+    expect(describeChange(after, moved)).toBe('The review now goes back to "Build it well".');
+  });
+
+  it("tells it when a loop that led nowhere is gone", () => {
+    const before = { ...good, loops: [{ from: "review", backTo: "ghost", max: 3 }] };
+    expect(describeChange(before, { ...good, loops: [] })).toBe(
+      "The review no longer sends the work back.",
+    );
+  });
+
+  it("tells a new limit of one of two loops", () => {
+    const well = writer("well", { name: "Build it well", after: ["build"] });
+    const twice = (max: number) => ({
+      ...addSteps(changeStep(good, "review", { after: ["well"] }), well),
+      loops: [
+        { from: "review", backTo: "build", max: 3 },
+        { from: "review", backTo: "well", max },
+      ],
+    });
+    expect(describeChange(twice(3), twice(1))).toBe(
+      'The review now goes back to "Build it well" at most once.',
+    );
+  });
+
+  it("tells a new review together with its loop", () => {
+    const before = { ...order("build", "proof", "decide"), loops: [] };
+    expect(describeChange(before, good)).toBe(
+      "Codex now checks the work and can send it back, at most 3 times.",
+    );
+  });
+
+  it("names the answer that now does something else", () => {
+    const answers = (then: "continue" | "end") => [
+      { say: "Keep it", then: "continue" as const },
+      { say: "Stop", then },
+    ];
+    const ends = changeStep(good, "decide", { answers: answers("end") });
+    const goesOn = changeStep(good, "decide", { answers: answers("continue") });
+    expect(describeChange(ends, goesOn)).toBe(
+      'At "Decide what happens", "Stop" now lets the work go on.',
+    );
+    expect(describeChange(goesOn, ends)).toBe(
+      'At "Decide what happens", "Stop" now ends the work.',
+    );
+  });
+
   it("tells the most important change first and counts the others", () => {
     const { steps } = order("build", "review", "proof");
     const both = changeStep({ ...good, steps, loops: [] }, "build", { brief: "Something else." });
