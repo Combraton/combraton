@@ -7,7 +7,7 @@ export * from "./propose-blanks.ts";
 export * from "./read-text.ts";
 export * from "./receipt-text.ts";
 export { rowsOf } from "./rows.ts";
-export { oneLine, showSigns } from "./signs.ts";
+export { oneLine, showCommand, showSentence, showSigns } from "./signs.ts";
 export * from "./templates.ts";
 export { replaceUnseen } from "./unseen.ts";
 export { agentNames, goingOn, redoSentence, saysYouStopped, youStopped } from "./words.ts";

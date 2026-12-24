@@ -40,7 +40,11 @@ async function read(name: string) {
 
 const page = async (name: string) => {
   const { paths, files } = await read(name);
-  return renderToStaticMarkup(
+  return table(paths, files);
+};
+
+const table = (paths: Paths, files: Awaited<ReturnType<typeof read>>["files"]) =>
+  renderToStaticMarkup(
     <HostContext value={fakeHost(() => undefined)}>
       <ComparisonTable
         paths={paths}
@@ -51,7 +55,6 @@ const page = async (name: string) => {
       />
     </HostContext>,
   );
-};
 
 const top = async (name: string) => {
   const { paths, files } = await read(name);
@@ -262,6 +265,21 @@ describe("the table", () => {
     for (const words of ["npm test -- notify", "38 tests passed.", "36 tests passed."]) {
       expect(html).toContain(words);
     }
+  });
+
+  it("keeps the lines of a command, as it is typed", async () => {
+    const { paths, files } = await read("two-paths");
+    const command = "npm ci &&\n  npm test";
+    const typed = ({ run, ...path }: Paths[number]) => {
+      const steps = run.workflow.steps.map((one) =>
+        one.kind === "check" ? { ...one, command } : one,
+      );
+      return { ...path, run: { ...run, workflow: { ...run.workflow, steps } } };
+    };
+    const html = table([typed(paths[0]), typed(paths[1])], files);
+    expect(html).toMatch(
+      /<code class="[^"]*whitespace-pre-wrap[^"]*">npm ci &amp;&amp;\n {2}npm test</,
+    );
   });
 
   it("says that a cost was not reported, never that it was nothing", async () => {

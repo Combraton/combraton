@@ -65,6 +65,28 @@ describe("the receipt", () => {
     expect(html).toContain("npm&lt;U+202E&gt; test");
   });
 
+  it("leaves a sentence in French as it was written", () => {
+    const french = "Terminé\u00a0: tout passe\u202f!";
+    const html = sections({
+      ...firstReceipt,
+      done: [{ name: "Build", line: french }],
+      notProved: [french],
+    });
+    expect(html.split(french).length - 1).toBe(2);
+    expect(html).not.toContain("U+00A0");
+  });
+
+  it("keeps the lines of a command, as it is typed", () => {
+    const command = "npm ci &&\n  npm test";
+    const html = sections({
+      ...firstReceipt,
+      proved: [{ name: "Tests", command, line: "Passed." }],
+    });
+    expect(html).toMatch(
+      /<code class="[^"]*whitespace-pre-wrap[^"]*">npm ci &amp;&amp;\n {2}npm test<\/code>/,
+    );
+  });
+
   it("writes out what hides in any text from outside", () => {
     // A sign that turns the reading direction, and a letter that nobody can see.
     const hides = "a\u202Eb\u{e0048}";

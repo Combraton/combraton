@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { oneLine, showSigns } from "./signs.ts";
+import { oneLine, showCommand, showSentence, showSigns } from "./signs.ts";
 
 describe("showSigns", () => {
   it("shows what moves letters, breaks a line or cannot be seen", () => {
@@ -25,6 +25,29 @@ describe("showSigns", () => {
   it("leaves ordinary names and words alone", () => {
     const plain = "src/a file (1)/Ünïcode-名前.ts";
     expect(showSigns(plain)).toBe(plain);
+  });
+});
+
+describe("showSentence", () => {
+  it("leaves the spaces of a language alone", () => {
+    const french = "Terminé\u00a0: fini\u202f! 東京\u3000大阪";
+    expect(showSentence(french)).toBe(french);
+  });
+
+  it("makes one space of a line break, and writes out what hides", () => {
+    expect(showSentence("a\r\nb\u2028c\nd\re")).toBe("a b c d e");
+    expect(showSentence("a\u202Eb\u{e0048}")).toBe("a<U+202E>b<U+E0048>");
+  });
+});
+
+describe("showCommand", () => {
+  it("keeps the lines of a command as they are typed", () => {
+    const command = "npm ci &&\n\tnpm test";
+    expect(showCommand(command)).toBe(command);
+  });
+
+  it("writes out what hides, odd spaces too", () => {
+    expect(showCommand("a\u00a0b\u202Ec\r\nd")).toBe("a<U+00A0>b<U+202E>c<U+000D>\nd");
   });
 });
 

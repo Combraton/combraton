@@ -1,4 +1,4 @@
-import { showSigns } from "@combraton/drawing";
+import { showSentence } from "@combraton/drawing";
 import type { Receipt, RunView } from "@combraton/drawing/views";
 import { CopyIcon } from "lucide-react";
 import { useState } from "react";
@@ -148,7 +148,7 @@ export function ReceiptPage(props: WorkScreenProps & { readonly run: RunView }) 
           isTaken={result !== null}
           onTaken={(next) => changeResult({ result: next })}
         />
-        <p className="text-base font-medium">{showSigns(run.now)}</p>
+        <p className="text-base font-medium">{showSentence(run.now)}</p>
         {run.state === "done" || run.state === "ended" ? null : (
           <p className="text-sm text-muted-foreground">
             This run is not over, so the receipt may still change.

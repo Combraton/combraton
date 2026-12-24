@@ -1,5 +1,5 @@
 // The parts of a receipt, in the order a colleague who was not there needs them.
-import { showSigns, timeLine } from "@combraton/drawing";
+import { timeLine } from "@combraton/drawing";
 import type { Receipt, RunView } from "@combraton/drawing/views";
 import { type ReactNode, useId } from "react";
 
@@ -79,7 +79,7 @@ function Proved({ receipt }: { readonly receipt: Receipt }) {
               <StateWord word="Passed" tone="proved" />
               <span className="font-medium">{name}</span>
             </span>
-            <code className="font-mono text-xs break-all">{showSigns(command)}</code>
+            <code className="font-mono text-xs break-all whitespace-pre-wrap">{command}</code>
             <span className="text-muted-foreground">{line}</span>
           </li>
         ))}

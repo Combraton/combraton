@@ -1,5 +1,5 @@
 // Both paths in the same rows: what was tried, what is proved, and what each choice leaves out.
-import { showSigns, timeLine } from "@combraton/drawing";
+import { showCommand, timeLine } from "@combraton/drawing";
 import type { Comparison, PathName, RunView } from "@combraton/drawing/views";
 
 import type { WorkPlace } from "../host.ts";
@@ -80,14 +80,16 @@ function Tried({ path }: { readonly path: Path }) {
   );
 }
 
-const code = "font-mono text-xs font-normal break-all text-muted-foreground";
+// A command of several lines keeps them.
+const code =
+  "block font-mono text-xs font-normal break-all whitespace-pre-wrap text-muted-foreground";
 
 function Outcome({ cell, shared }: { readonly cell: CheckCell | null; readonly shared: boolean }) {
   if (cell === null) return <p className="text-muted-foreground">This path has no such check.</p>;
   return (
     <div className="flex flex-col gap-0.5">
       <StateWord {...cell.look} />
-      {shared ? null : <code className={code}>{showSigns(cell.command)}</code>}
+      {shared ? null : <code className={code}>{showCommand(cell.command)}</code>}
       <span>{cell.line}</span>
     </div>
   );
@@ -99,7 +101,7 @@ function checkRow({ stepId, name, cells }: CheckRow) {
   const title = (
     <>
       <span className="block">Check: {name}</span>
-      {shared ? <code className={code}>{showSigns(commands[0] ?? "")}</code> : null}
+      {shared ? <code className={code}>{showCommand(commands[0] ?? "")}</code> : null}
     </>
   );
   return (
