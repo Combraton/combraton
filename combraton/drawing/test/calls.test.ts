@@ -63,8 +63,16 @@ const examples: Examples = {
     answer: { runId: "run-2" },
   },
   compare: { input: { workId: "work-1" }, answer: example.comparison },
+  toMerge: {
+    input: run,
+    answer: {
+      state: "state-1",
+      files: [{ path: "a.ts", how: "removed", patch: null }],
+      notProved: ["Nothing checked the last change."],
+    },
+  },
   merge: {
-    input: { ...run, seen: { files: ["a.ts"], notProved: [] } },
+    input: { ...run, seen: "state-1" },
     answer: { result: "clash", files: ["a.ts"] },
   },
   receipt: { input: run, answer: example.receipt },

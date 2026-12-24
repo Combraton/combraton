@@ -39,17 +39,21 @@ export const Comparison = Schema.Struct({
 });
 export type Comparison = typeof Comparison.Type;
 
-/** What a person must have seen before a merge: every file that changes, and what is not proved. */
-export const ToSee = Schema.Struct({
-  files: Schema.Array(Schema.String),
+/**
+ * What a merge would do to the person's folder now, and what is not proved. `state` is the name of
+ * exactly this: with one other letter in one file, or one more thing not proved, it is another one.
+ */
+export const ToMerge = Schema.Struct({
+  state: Schema.String,
+  files: Schema.Array(FileChange),
   notProved: Schema.Array(Schema.String),
 });
-export type ToSee = typeof ToSee.Type;
+export type ToMerge = typeof ToMerge.Type;
 
 /**
- * How a merge into the person's folder went. "clash" names the files that also changed there, and
- * "notSeen" gives the whole new lists when there is more than the person saw. After both, nothing
- * was touched.
+ * How a merge into the person's folder went. "clash" names the files that also changed there.
+ * "notSeen" means that a merge would do something else by now than what the person saw. After both,
+ * nothing was touched.
  */
 export const MergeResult = Schema.Union([
   Schema.Struct({
@@ -59,6 +63,6 @@ export const MergeResult = Schema.Union([
     kept: Schema.NullOr(Schema.String),
   }),
   Schema.Struct({ result: Schema.Literal("clash"), files: Schema.Array(Schema.String) }),
-  Schema.Struct({ result: Schema.Literal("notSeen"), ...ToSee.fields }),
+  Schema.Struct({ result: Schema.Literal("notSeen") }),
 ]);
 export type MergeResult = typeof MergeResult.Type;

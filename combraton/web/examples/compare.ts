@@ -75,12 +75,13 @@ const comparison: Comparison = {
 export const compareAnswers = {
   branchFrom: () => Promise.resolve({ runId: "two-paths-run-2" }),
   compare: () => Promise.resolve(comparison),
-  merge: () =>
+  toMerge: () =>
     Promise.resolve({
-      result: "notSeen",
-      files: ["src/notify/send.ts"],
+      state: "seen",
+      files: [{ path: "src/notify/send.ts", ...changed }],
       notProved: ["The admin page"],
     }),
+  merge: () => Promise.resolve({ result: "notSeen" }),
   receipt: ({ runId }) => Promise.resolve(receipt(runId)),
 } satisfies Answers;
 

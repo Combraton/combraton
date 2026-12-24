@@ -3,7 +3,7 @@ import * as Schema from "effect/Schema";
 
 import { CheckResult, Problem } from "../check.ts";
 import { AgentId, Template, Workflow } from "../workflow.ts";
-import { Comparison, MergeResult, ToSee } from "./comparison.ts";
+import { Comparison, MergeResult, ToMerge } from "./comparison.ts";
 import { MemoryRow, NoteKind } from "./memory-view.ts";
 import { Change, ProjectSetup, ProjectView } from "./project.ts";
 import { Receipt } from "./receipt.ts";
@@ -134,8 +134,10 @@ export const calls = {
     Schema.Struct({ runId: text }),
   ),
   compare: read({ workId: text }, Comparison),
-  /** `seen` is what the person had on screen when they said yes. More than that is never merged. */
-  merge: operate({ runId: text, seen: ToSee }, MergeResult),
+  /** What a merge would do now. The person sees this before they say yes. */
+  toMerge: read({ runId: text }, ToMerge),
+  /** `seen` is the `state` that the person saw. Anything else is never merged. */
+  merge: operate({ runId: text, seen: text }, MergeResult),
   receipt: read({ runId: text }, Receipt),
 
   getProject: read({ projectId: text }, ProjectView),
