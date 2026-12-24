@@ -97,9 +97,9 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   the kept receipt, and gives one name for the files and the list of what is not proved. `merge` makes both again and answers
   `notSeen` when the name is another one.
 - It is all or nothing. When the person changed one of the files too, nothing is touched and the files are named.
-- A run that is at work or waits for an answer is refused. What a paused one did so far can be merged, and that ends it: nothing
-  goes on behind what the person took. An agent of an ended run that missed its stop is stopped first, and as long as one works in a chat of
-  this path, the merge is refused too.
+- A run that is at work or waits for an answer is refused. What a paused one did so far can be merged, and that ends it:
+  nothing goes on behind what the person took. An agent of an ended run that missed its stop is stopped first, and as long as
+  one works in a chat of this path, the merge is refused too.
 - A second click gives the answer of the first one.
 
 ## Old folders

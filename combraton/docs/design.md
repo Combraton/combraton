@@ -267,6 +267,7 @@ asking me".
   without a yes. The command runs once for each run folder, not once for each agent.
 - **Merge** puts the difference into your folder. If one of those files changed there meanwhile, nothing is
   touched, the branch is kept, and the app says which files clash.
+  It brings only what the list before it showed. A paused run can be merged as it is, and that ends it.
 
 ## Branch
 
