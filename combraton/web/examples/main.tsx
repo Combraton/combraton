@@ -78,7 +78,7 @@ function Sidebar({ shown }: { readonly shown: Shown }) {
 
 function StartExample() {
   const { createWork } = useCalls();
-  const { agents } = host;
+  const { agents } = useHost();
   const start = useStart({ boxKey: "start", createWork, agents, projectId, chatId: null });
   const [goal, setGoal] = useState("");
   const send = async () => {
@@ -118,7 +118,13 @@ function Screen({ shown }: { readonly shown: Shown }) {
     case "chat":
       return <host.StepChat chatId={shown.chatId} />;
     case "start":
-      return <StartExample />;
+      return shown.example === "start-no-agent" ? (
+        <HostContext value={{ ...host, agents: [] }}>
+          <StartExample />
+        </HostContext>
+      ) : (
+        <StartExample />
+      );
     case "parts":
       return <PartsPage />;
   }

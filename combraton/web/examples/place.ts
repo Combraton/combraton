@@ -7,7 +7,7 @@ export type Shown =
   | { readonly kind: "work"; readonly workId: string; readonly place: WorkPlace }
   | { readonly kind: "project"; readonly page: ProjectPage }
   | { readonly kind: "chat"; readonly chatId: string }
-  | { readonly kind: "start" }
+  | { readonly kind: "start"; readonly example: string }
   | { readonly kind: "parts" };
 
 const pages = ["drawing", "needsYou", "compare", "receipt"] as const;
@@ -21,7 +21,7 @@ export function readAddress(address: string): Shown {
   const query = new URLSearchParams(address);
   const example = exampleOf(address);
   const page = named[example];
-  if (page === "start") return { kind: "start" };
+  if (page === "start") return { kind: "start", example };
   if (page !== undefined) return { kind: "project", page };
   if (example === "parts") return { kind: "parts" };
   if (example === "chat") return { kind: "chat", chatId: query.get("chat") ?? "running-chat-read" };

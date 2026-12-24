@@ -7,7 +7,7 @@ import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAnswer } from "../use-answer.ts";
-import { Pick, TemplateForm } from "./template-choice.tsx";
+import { Pick, TemplateCards, TemplateForm } from "./template-choice.tsx";
 import type { Start } from "./use-start.ts";
 
 function AgentChoice({ start }: { readonly start: Start }) {
@@ -24,23 +24,28 @@ function AgentChoice({ start }: { readonly start: Start }) {
   }
   const chosen = start.from?.kind === "agent" ? start.from.agent : null;
   return (
-    <label className="flex items-center gap-2 text-sm">
-      Drawn by
-      <select
-        value={chosen ?? ""}
-        onChange={(event) => {
-          const agent = agents.find((one) => one.agent === event.target.value)?.agent;
-          if (agent) start.setFrom({ kind: "agent", agent, model: null });
-        }}
-        className="rounded-lg border border-input bg-popover px-2 py-1 text-sm"
-      >
-        {agents.map(({ agent }) => (
-          <option key={agent} value={agent}>
-            {agentNames[agent]}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <label className="flex items-center gap-2">
+        Drawn by
+        <select
+          value={chosen ?? ""}
+          onChange={(event) => {
+            const agent = agents.find((one) => one.agent === event.target.value)?.agent;
+            if (agent) start.setFrom({ kind: "agent", agent, model: null });
+          }}
+          className="rounded-lg border border-input bg-popover px-2 py-1 text-sm"
+        >
+          {agents.map(({ agent }) => (
+            <option key={agent} value={agent}>
+              {agentNames[agent]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <span className="text-xs text-muted-foreground">
+        It draws the steps from your words. Nothing runs until you press Run.
+      </span>
+    </div>
   );
 }
 
@@ -56,7 +61,13 @@ function Chosen({
   const values = start.from?.kind === "template" ? start.from.values : {};
   const empty = template.workflow.blanks.some((blank) => !values[blank.id]?.trim());
   return (
-    <>
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!empty && !start.sending) onDraw();
+      }}
+    >
       <TemplateForm
         template={template}
         values={values}
@@ -64,13 +75,16 @@ function Chosen({
           start.setFrom({ kind: "template", templateId: template.templateId, values: next })
         }
       />
-      <div className="flex flex-wrap items-center gap-3">
-        <Button look="main" disabled={empty || start.sending} onClick={onDraw}>
+      {/* It stays in sight however long the preview is. */}
+      <div className="sticky -bottom-3 -mx-3 -mb-3 flex flex-wrap items-center gap-3 border-t bg-card p-3">
+        <Button type="submit" look="main" disabled={empty || start.sending}>
           Show the drawing
         </Button>
-        <span className="text-xs text-muted-foreground">Nothing runs until you press Run.</span>
+        <span className="text-xs text-muted-foreground">
+          {empty ? "Fill in every field first." : "Nothing runs until you press Run."}
+        </span>
       </div>
-    </>
+    </form>
   );
 }
 
@@ -78,9 +92,11 @@ function Chosen({
 function Ways({
   start,
   templates,
+  loading,
 }: {
   readonly start: Start;
   readonly templates: readonly Template[];
+  readonly loading: boolean;
 }) {
   const { agents } = useHost();
   const templateId = start.from?.kind === "template" ? start.from.templateId : null;
@@ -89,20 +105,27 @@ function Ways({
     if (agent) start.setFrom({ kind: "agent", agent, model: null });
   };
   return (
-    <fieldset className="flex flex-wrap gap-1.5">
+    <fieldset className="flex flex-wrap items-stretch gap-2">
       <legend className="mb-1.5 text-sm font-semibold">How should it be drawn?</legend>
-      <Pick checked={templateId === null} title="An agent draws it" onPick={byAgent} />
-      {templates.map((one) => (
-        <Pick
-          key={one.templateId}
-          checked={one.templateId === templateId}
-          title={one.workflow.name}
-          onPick={() => {
-            const { templateId } = one;
-            start.setFrom({ kind: "template", templateId, values: start.typedFor(templateId) });
-          }}
-        />
-      ))}
+      <Pick checked={templateId === null} title="An agent draws it" onPick={byAgent}>
+        {templateId === null ? (
+          <span className="text-xs text-muted-foreground">
+            Write your goal in the box below and press Send.
+          </span>
+        ) : null}
+      </Pick>
+      <TemplateCards
+        templates={templates}
+        chosenId={templateId}
+        onPick={(id) =>
+          start.setFrom({ kind: "template", templateId: id, values: start.typedFor(id) })
+        }
+      />
+      {loading ? (
+        <p role="status" className="self-center text-sm text-muted-foreground">
+          Loading the templates…
+        </p>
+      ) : null}
     </fieldset>
   );
 }
@@ -127,12 +150,12 @@ export function StartPanel({
   return (
     <section
       aria-label="New workflow"
-      className="mb-2 flex max-h-[60vh] flex-col gap-2 overflow-auto rounded-xl border bg-card p-3 text-card-foreground"
+      className="mb-2 flex max-h-[60vh] flex-col gap-3 overflow-auto rounded-xl border bg-card p-3 text-card-foreground"
     >
-      <Ways start={start} templates={templates} />
+      <Ways start={start} templates={templates} loading={value === null && problem === null} />
       {problem ? <ProblemNote problem={problem} /> : null}
       {template ? (
-        <Chosen start={start} template={template} onDraw={onDraw} />
+        <Chosen key={template.templateId} start={start} template={template} onDraw={onDraw} />
       ) : (
         <AgentChoice start={start} />
       )}

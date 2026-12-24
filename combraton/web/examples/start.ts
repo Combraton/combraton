@@ -7,8 +7,9 @@ import doubleMessages from "./drawings/fix-double-messages.json" with { type: "j
 import releaseVersion from "./drawings/release-a-version.json" with { type: "json" };
 import failedMessages from "./drawings/retry-failed-messages.json" with { type: "json" };
 import dependency from "./drawings/upgrade-a-dependency.json" with { type: "json" };
-import { type Answers, fails, type Lane, nothing } from "./lane.ts";
+import { type Answers, type Lane, nothing } from "./lane.ts";
 import { twelveSteps } from "./pickup.ts";
+import { startStates } from "./start-states.ts";
 import { work } from "./story.ts";
 
 /** Drawings that real agents made, as they wrote them. */
@@ -135,10 +136,6 @@ export const start: Lane = {
     }),
     work("twelve-steps", { workflow: twelveSteps }),
   ],
-  pages: { start: "start", "start-error": "start", templates: "templates", rules: "rules" },
-  answers: {
-    "start-error": {
-      createWork: fails("This project has no commit yet.", "Make a first commit.", "noCommit"),
-    },
-  },
+  pages: { ...startStates(templates).pages, templates: "templates", rules: "rules" },
+  answers: startStates(templates).answers,
 };
