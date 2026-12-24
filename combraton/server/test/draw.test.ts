@@ -124,6 +124,16 @@ describe("an agent that draws", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.live("keeps a drawing that can run when the next one is worse", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      const wordy = says(JSON.stringify({ ...workflow, summary: "word ".repeat(41) }));
+      const work = yield* drawnWith(place, wordy, says(wrong), says(wrong));
+      expect(work).toMatchObject({ sentBack: 2, canRun: true });
+      expect(work.workflow?.steps).toHaveLength(workflow.steps.length);
+    }).pipe(Effect.scoped),
+  );
+
   it.live("keeps the last drawing when a later answer holds none", () =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;

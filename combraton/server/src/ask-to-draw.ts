@@ -152,10 +152,16 @@ function checkAnswer(answer: { readonly said: string; readonly result: string })
 const forPerson = (check: CheckResult): CheckResult =>
   check.workflow === null ? check : checkWorkflow(check.workflow, "person");
 
+/** The newer drawing, unless there is none or the person could only run the older one. */
+const betterOf = (older: CheckResult, newer: CheckResult): CheckResult => {
+  if (newer.workflow === null) return older.workflow === null ? newer : older;
+  return older.canRun && !newer.canRun ? older : newer;
+};
+
 /**
  * Asks an agent for a drawing, in a chat of its own and in a copy of the project. What the checker
- * finds goes back to it at most twice. After that this gives the last drawing with what is wrong in
- * it, or none when no answer held one.
+ * finds goes back to it at most twice. After that this gives the last drawing that can run, or the last
+ * one with what is wrong in it, or none when no answer held one.
  */
 export const askToDraw = Effect.fn("askToDraw")(function* <R>(
   task: DrawingTask,
@@ -191,13 +197,13 @@ export const askToDraw = Effect.fn("askToDraw")(function* <R>(
   }, Effect.uninterruptible);
 
   let handle = yield* ask(0, task.prompt);
-  let best = checkAnswer(yield* answerOf(agent, handle));
-  let last = best;
+  let last = checkAnswer(yield* answerOf(agent, handle));
+  let best = forPerson(last);
   for (let times = 1; times <= MOST_SENT_BACK && !last.canRun; times += 1) {
     yield* news.sentBack(times);
     handle = yield* ask(times, correctionPrompt(last.problems), handle.chatId);
     last = checkAnswer(yield* answerOf(agent, handle));
-    if (last.workflow !== null || best.workflow === null) best = last;
+    best = betterOf(best, forPerson(last));
   }
-  return forPerson(best);
+  return best;
 });
