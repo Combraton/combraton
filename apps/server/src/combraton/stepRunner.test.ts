@@ -1,17 +1,21 @@
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import { RunFolders, type StartStep, StepRunner } from "@combraton/runner";
+import { RunFolders, StepRunner } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 
 import { describeSlot, slotBriefs } from "../../../../combraton/runner/test/slot-suite.ts";
-import type { MadeUpAgent, MadeUpEnd } from "./agentTestkit.ts";
-import { layerFolders, makeProject, read, write } from "./folderTestkit.ts";
-import { type HandBack, layerStepRunnerWith } from "./stepRunnerTestkit.ts";
+import type { MadeUpAgent } from "./agentTestkit.ts";
+import { layerFolders, read, write } from "./folderTestkit.ts";
+import {
+  doStep,
+  type HandBack,
+  layerStepRunnerWith,
+  makeRepository,
+  said,
+  step,
+  withTurns,
+} from "./stepRunnerTestkit.ts";
 
-const said: MadeUpEnd = { said: "That is all." };
 const nothing = { notes: [] };
 
 /** An agent that does what the slot suite asks for, and hands its results back as data. */
@@ -54,11 +58,6 @@ const obedient =
     }
   };
 
-const makeRepository = makeProject().pipe(
-  Effect.map(({ folder }) => folder),
-  Effect.provide(layerFolders),
-);
-
 describeSlot({
   name: "the runner of the app",
   layer: layerStepRunnerWith(obedient),
@@ -73,45 +72,6 @@ describeSlot({
         SqlError: Effect.die,
       }),
     ),
-});
-
-const step = (folder: string, change: Partial<StartStep> = {}): StartStep => ({
-  key: "run-1/build/1",
-  kind: "agent",
-  folder,
-  title: "Build",
-  agent: "codex",
-  brief: "Build it",
-  files: "changes",
-  ...change,
-});
-
-/** Runs a test with an agent that is told what to do by the number of its turn. */
-const withTurns = <E>(
-  turns: (handBack: HandBack) => readonly MadeUpAgent[],
-  test: (
-    folder: string,
-    texts: readonly string[],
-  ) => Effect.Effect<void, E, StepRunner | Scope.Scope | NodeServices.NodeServices>,
-) => {
-  const texts: string[] = [];
-  const layer = layerStepRunnerWith((handBack) => {
-    const agents = turns(handBack);
-    return (turn) => {
-      texts.push(turn.text);
-      return agents[texts.length - 1]?.(turn) ?? Effect.succeed(said);
-    };
-  });
-  return makeRepository.pipe(
-    Effect.flatMap((folder) => test(folder, texts)),
-    Effect.provide(layer.pipe(Layer.provideMerge(NodeServices.layer))),
-  );
-};
-
-const doStep = Effect.fnUntraced(function* (input: StartStep) {
-  const runner = yield* StepRunner;
-  const handle = yield* runner.startStep(input);
-  return { handle, end: yield* runner.waitForStep(handle) };
 });
 
 describe("the answer of an agent", () => {
@@ -176,35 +136,6 @@ describe("a permission", () => {
         const [request] = yield* runner.requests(handle).pipe(Stream.take(1), Stream.runCollect);
         expect(request).toMatchObject({ kind: "permission", detail: "rm old é.txt" });
         yield* runner.stopStep(handle);
-      }),
-    ),
-  );
-});
-
-describe("trouble", () => {
-  // The words are what each agent really says.
-  it.live.each([
-    ["usage_limit", "You've hit your session limit · resets 3pm", "limitReached"],
-    ["provider_error", "Not logged in · Please run /login", "signedOut"],
-    ["transport_error", "Claude Code process exited with code 137", "crashed"],
-    ["provider_error", "The model is overloaded", "agentFailed"],
-  ] as const)("%s, %s: %s", ([kind, message, why]) =>
-    withTurns(
-      () => [() => Effect.succeed({ failure: { class: kind, message } })],
-      Effect.fnUntraced(function* (folder) {
-        const { end } = yield* doStep(step(folder));
-        expect(end).toMatchObject({ outcome: "failed", why });
-        expect(end.reason).toMatch(/\w+/);
-      }),
-    ),
-  );
-
-  it.live("says so when an agent is not set up", () =>
-    withTurns(
-      () => [],
-      Effect.fnUntraced(function* (folder) {
-        const error = yield* Effect.flip(doStep(step(folder, { agent: "claude" })));
-        expect(error).toMatchObject({ message: "Claude is not set up in the settings." });
       }),
     ),
   );

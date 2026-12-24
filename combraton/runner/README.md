@@ -11,7 +11,11 @@ that goes on after a restart.
 The app's server gives orders to `DrawingRuns` and learns everything else from its `events`. It provides
 `StepRunner`, `RunFolders` and `StepMemory` from `apps/server/src/combraton/`.
 
-`layerDrawingRuns` is the real one. It needs a `RunEngine`, `layerRunWork`, `layerRunLog` and the three above.
+`layerDrawingRuns` is the real one. It needs a `RunEngine`, `layerRunWork`, `layerRunLog`, the three above and a
+`CommandEnvironment` for the commands of the person.
+
+After a start of the app, call `start` again for each open run. It goes on from its saved events, also when the engine
+had put it to sleep or given it up.
 
 In a test, use the fakes:
 
@@ -43,11 +47,21 @@ does it and saves new events. So a move that was cut off can be made again.
 - Without a loop, a failed check pauses the run. A review is then only an opinion, and the next steps can read it.
 - After a pause the person goes on or wants a redo. To go on past a check or a review lets it through. A redo with a
   note sends the work back to the loop's target, or to the nearest agent before it, and the loop counts from zero.
-- A redo of an agent's step starts from the files before it, in a new chat.
+- A redo of an agent's step starts from the files before it, in a new chat. Only an agent that may change files goes
+  back: a check, a review and a reader run again on the files as they are, because the person may have mended them.
+- What must change stays in the brief of a step until a round that was told so is done, also after a stop or a redo.
+- A step that goes on in a chat that was deleted starts a new one.
+- A check ends with its command. What the command left running is stopped then. A check gets the environment of the
+  app without what is only for the app.
+- Words of other agents and output of commands stand between marks in a brief. The marks hold a word that differs
+  for each brief, so nobody can write a text that looks like a task of ours.
 - An agent that crashed gets one successor in a new chat, from the files before the step. A second crash pauses.
 - An agent without a login or over its limit pauses the run at once. That is not a crash.
 - The person can end a run from the first second, also before its first event. They wait at most 3 seconds for the
   agents to stop. An agent that is slower is stopped in the background, also after a restart.
+- "stepStarting" is saved before each start of an agent. When nothing follows it, the app stopped at that moment: the
+  move is made again with the same key, so the same agent goes on, and no file is put back under it.
+- A mistake in our own code pauses the run with a sentence for the person. It never ends it without a word.
 - A question of the drawing can end the run or send the work back with a note. That does not count for the loop.
 
 ## When the version test fails
@@ -83,6 +97,8 @@ above, can change at any time: it is read anew with each move.
 - `src/drawing-runs.ts`: the orders of the person, and `RunEngine`.
 - `src/run-drawing.ts`: the small loop inside the engine.
 - `src/run-work.ts`: makes one move. `src/run-step.ts` does the part with an agent, `src/run-check.ts` a command.
+- `src/run-files.ts`: the files before and after a step. `src/wait-for-agent.ts`: an agent from its start to its end.
+- `src/at-work.ts`: who is at work now, and how the person stops it.
 - `src/history.ts`: reads where a run is from its events. `src/next-move.ts` decides what comes next.
 - `src/brief.ts`: what an agent is told. `src/answer.ts`: what it hands back.
 - `src/run-log.ts`: saves and follows the events.
