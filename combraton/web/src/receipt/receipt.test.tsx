@@ -40,6 +40,28 @@ describe("the receipt", () => {
     expect(html.slice(0, html.indexOf(">Proved<"))).not.toContain("You chose");
   });
 
+  it("keeps an agent's line apart from a question that shows the same name", () => {
+    const run = {
+      ...firstRun,
+      workflow: {
+        ...firstRun.workflow,
+        steps: firstRun.workflow.steps.map((step) => {
+          if (step.kind === "question") return { ...step, name: "How long to try" };
+          return step.id === "build" ? { ...step, name: "How long\nto try" } : step;
+        }),
+      },
+    };
+    const done = [
+      { name: "How long\nto try", line: "I set it to a week." },
+      { name: "How long to try", line: 'You chose "6 hours".' },
+    ];
+    const html = sections({ ...firstReceipt, done }, run);
+    const [before = "", decisions = ""] = html.split(">Decisions<");
+    expect(before).toContain("I set it to a week.");
+    expect(decisions).not.toContain("I set it to a week.");
+    expect(decisions).toContain("You chose");
+  });
+
   it("says of each note who wrote it and that it is not confirmed", () => {
     const html = sections();
     expect(html).toMatch(/Codex(<!-- -->)? wrote this\. (<!-- -->)?Not confirmed\./);

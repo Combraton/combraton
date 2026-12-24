@@ -67,6 +67,17 @@ describe("the report to copy for debugging", () => {
     // Escape closed the report only, not the panel behind it.
     await expect.element(screen.getByRole("complementary")).toBeVisible();
   });
+
+  it("closes alone at Escape also with the keyboard on a button", async () => {
+    const live = liveExample("agent-failed");
+    await using screen = await live.show({ stepId: "build" });
+    await screen.getByRole("button", { name: "Copy for debugging" }).click();
+    const dialog = screen.getByRole("dialog");
+    (dialog.getByRole("button", { name: "Close" }).element() as HTMLElement).focus();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("complementary")).toBeVisible();
+  });
 });
 
 describe("another try of a step", () => {

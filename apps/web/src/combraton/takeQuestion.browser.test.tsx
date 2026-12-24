@@ -42,6 +42,21 @@ describe("a long question", () => {
   });
 });
 
+describe("a short question with a long difference", () => {
+  it("keeps the buttons in sight when the difference is opened", async () => {
+    const lines = Array.from({ length: 400 }, (_, index) => `+line ${index}\n`).join("");
+    const long = `--- a\n+++ b\n@@ -0,0 +1,400 @@\n${lines}`;
+    const files = [{ path: "src/long.ts", how: "added" as const, patch: long }];
+    const live = watched("two-paths", { toMerge: async () => ({ ...now, files }) });
+    await using screen = await live.show({ page: "compare" });
+    const dialog = await takeSecond(screen);
+    await dialog.getByRole("button", { name: "New src/long.ts" }).click();
+    await expect.element(dialog.getByText(/line 399/)).toBeInTheDocument();
+    await expect.element(dialog.getByRole("button", { name: theMerge })).toBeInViewport();
+    await expect.element(dialog.getByRole("button", { name: "Cancel" })).toBeInViewport();
+  });
+});
+
 describe("while the question is open", () => {
   it("stays off when the run went back to what it was", async () => {
     const live = watched("two-paths");
