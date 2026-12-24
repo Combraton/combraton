@@ -16,15 +16,14 @@ const names: Readonly<Record<BranchKind, string>> = {
 
 /** What "Redo this step" does to this kind of step, said before the click. */
 export function redoWords(step: Step): string {
-  const after = "and then the steps after it";
-  if (step.kind === "question") return `You are asked again, ${after} run again.`;
+  const again = "runs again on the files as they are, and then the steps after it run.";
+  if (step.kind === "question")
+    return "You are asked again, and then the steps after it run again.";
   if (step.kind === "check" || step.kind === "review") {
-    return `This ${step.kind} changes no file. It runs again on the files as they were at that point, ${after}.`;
+    return `This ${step.kind} changes no file. It ${again}`;
   }
-  if (step.files === "reads") {
-    return `This step only reads. It runs again on the files as they were at that point, ${after}.`;
-  }
-  return `The files go back to how they were before this step, without what was changed since. The step runs again, ${after}.`;
+  if (step.files === "reads") return `This step only reads. It ${again}`;
+  return "In the second path the files are as they were before this step: what was changed since, also by you, is not in them. The step runs again, and then the steps after it.";
 }
 
 const words = (kind: BranchKind, step: Step) =>
@@ -120,7 +119,8 @@ function Ways({
   const [open, setOpen] = useState<BranchKind | null>(null);
   const openers = useRef(new Map<BranchKind, HTMLButtonElement>());
   return (
-    <div className="flex flex-col gap-2">
+    // In a low window it scrolls, so that the sentence, the note and the button can all be reached.
+    <div className="flex min-h-0 flex-col gap-2 overflow-auto px-3 py-2">
       <div className="flex flex-wrap gap-2">
         {kinds.map((kind) => (
           <Button
@@ -174,7 +174,7 @@ export function SecondPath({
   if (!step || (state !== "done" && state !== "failed" && state !== "stopped")) return null;
   if (work.runs.length > 1) {
     return (
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
         <span className="text-muted-foreground">This work has its second path already.</span>
         <Button size="small" onClick={() => onPlace({ page: "compare" })}>
           Compare the two paths
