@@ -24,6 +24,7 @@ describe("openRequests", () => {
   it("counts questions and permissions", () => {
     expect(openRequests(example("question"))).toBe(1);
     expect(openRequests(example("permission"))).toBe(1);
+    expect(openRequests(example("agent-question"))).toBe(1);
     expect(openRequests(example("running"))).toBe(0);
   });
 });
@@ -40,8 +41,9 @@ describe("chatToShow", () => {
 
   it("is the chat the work came from, or nothing, before an agent has started", () => {
     const draft = example("draft");
+    const startedFromChat = { chatId: "chat-1", stepId: null };
     expect(chatToShow(draft, plainDrawing)).toBeNull();
-    expect(chatToShow({ ...draft, startedFromChat: "chat-1" }, plainDrawing)).toBe("chat-1");
+    expect(chatToShow({ ...draft, startedFromChat }, plainDrawing)).toBe("chat-1");
   });
 });
 

@@ -110,8 +110,8 @@ export const pickupWorkflow: Workflow = {
     },
   ],
   loops: [
-    { from: "review", backTo: "build", max: 3 },
-    { from: "tests", backTo: "build", max: 3 },
+    { from: "review", backTo: "build", max: 2 },
+    { from: "tests", backTo: "build", max: 2 },
   ],
 };
 

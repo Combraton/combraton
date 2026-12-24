@@ -8,6 +8,12 @@ import { rows, works } from "./works.ts";
 const nothing = () => Promise.resolve({});
 const noStop = () => undefined;
 
+const latestRound = (runId: string, stepId: string): number =>
+  [...works.values()]
+    .flatMap(({ runs }) => runs)
+    .find((run) => run.runId === runId)
+    ?.steps.find((step) => step.stepId === stepId)?.round ?? 1;
+
 /** Answers every call from the examples. It keeps nothing, so a button changes nothing. */
 export const fakeCalls: Calls = {
   watchAllWork: (_input, onUpdate) => {
@@ -57,7 +63,8 @@ export const fakeCalls: Calls = {
   stopStep: nothing,
   continueRun: nothing,
   endRun: nothing,
-  stepDetails: ({ runId, stepId }) => Promise.resolve(stepDetails(runId, stepId)),
+  stepDetails: ({ runId, stepId, round }) =>
+    Promise.resolve(stepDetails(runId, stepId, round ?? latestRound(runId, stepId))),
 
   branchFrom: () => Promise.resolve({ runId: "two-paths-run-2" }),
   compare: () => Promise.resolve(comparison),

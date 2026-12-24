@@ -110,11 +110,11 @@ const notes: Receipt["decisions"] = [
   },
 ];
 
-/** What one step was given and what came out of it. */
-export const stepDetails = (runId: string, stepId: string): StepDetails => ({
+/** What one step was given in one of its rounds, and what came out of it. */
+export const stepDetails = (runId: string, stepId: string, round: number): StepDetails => ({
   runId,
   stepId,
-  round: 1,
+  round,
   brief: "Build the retry queue to the approved plan. Write tests. Use Postgres only.",
   memoryGiven: [
     {

@@ -4,7 +4,10 @@ import type { WorkPlace } from "../host.ts";
 import { EmptyPlace } from "../parts/index.ts";
 import { SidePanel } from "../work/side-panel.tsx";
 
-/** Every open question and permission of a piece of work, on all its paths, with the answers. */
+/**
+ * Every open question and permission of a piece of work, on all its paths, with the answers. An
+ * `agentQuestion` has no answers here: its button opens the chat of that step, with `onPlace`.
+ */
 export function NeedsYou({
   onClose,
 }: {

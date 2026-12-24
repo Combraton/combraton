@@ -1,5 +1,5 @@
 // Runs of the pickup story, each stopped at another moment.
-import type { RunView, StepState, StepView, WorkView } from "@combraton/drawing/views";
+import type { LoopView, RunView, StepState, StepView, WorkView } from "@combraton/drawing/views";
 
 import { pickupGoal, pickupWorkflow } from "./pickup.ts";
 
@@ -40,6 +40,15 @@ function step(stepId: string, state: StepState, change: Partial<StepView> = {}):
   };
 }
 
+/** The loops of the story. Only the one from the tests ever goes back. */
+const loops = (testRound: number): readonly LoopView[] =>
+  pickupWorkflow.loops.map(({ from, backTo, max }) => ({
+    from,
+    backTo,
+    round: from === "tests" ? testRound : 1,
+    rounds: max + 1,
+  }));
+
 /** A run in which the named steps are as given, the ones before are done and the rest wait. */
 export function runAt(
   now: string,
@@ -61,6 +70,7 @@ export function runAt(
         special.find(({ stepId }) => stepId === id) ??
         step(id, index < firstSpecial ? "done" : "waiting"),
     ),
+    loops: loops(1),
     requests: [],
     pause: null,
     startedAt: minute(0),
@@ -79,7 +89,7 @@ export function work(workId: string, change: Partial<WorkView> = {}): WorkView {
     runId: `${workId}-${run.runId}`,
     steps: run.steps.map((one) => ({ ...one, chatId: own(one.chatId) })),
     requests: run.requests.map((one) =>
-      one.kind === "permission" ? { ...one, chatId: `${workId}-${one.chatId}` } : one,
+      one.kind === "question" ? one : { ...one, chatId: `${workId}-${one.chatId}` },
     ),
   }));
   return {
@@ -149,12 +159,34 @@ export const asksPermission = runAt(
   },
 );
 
+/** An agent asks something in words. The person answers it in the chat of that step. */
+export const agentAsks = runAt(
+  "Claude Code asks you something.",
+  [step("plan", "needsYou", { line: "Asks about old messages" })],
+  {
+    state: "needsYou",
+    requests: [
+      {
+        kind: "agentQuestion",
+        requestId: "request-3",
+        stepId: "plan",
+        chatId: "chat-plan",
+        title: "Should the 214 messages from December be sent again?",
+      },
+    ],
+  },
+);
+
 /** The tests failed once, so the build works on it again: round 2 of 3. */
-export const secondRound = runAt("The tests failed. Codex fixes it, round 2 of 3.", [
-  step("build", "working", { round: 2, line: "Saving the key before the send" }),
-  step("review", "waiting", { round: 2 }),
-  step("tests", "failed", { line: "1 of 38 tests failed: the same message was sent twice." }),
-]);
+export const secondRound = runAt(
+  "The tests failed. Codex fixes it, round 2 of 3.",
+  [
+    step("build", "working", { round: 2, line: "Saving the key before the send" }),
+    step("review", "waiting"),
+    step("tests", "failed", { line: "1 of 38 tests failed: the same message was sent twice." }),
+  ],
+  { loops: loops(2) },
+);
 
 /** The person pressed Stop on the build. */
 export const stopped = runAt(
@@ -166,7 +198,29 @@ export const stopped = runAt(
       stepId: "build",
       why: "youStopped",
       text: "You stopped this step. Its files are kept.",
+      output: null,
       actions: ["continue", "redo", "end"],
+    },
+  },
+);
+
+/** The command that prepares the folder failed, so no step has started. */
+export const couldNotPrepare = runAt(
+  "The folder could not be prepared.",
+  [step("read", "waiting"), step("errors", "waiting")],
+  {
+    state: "paused",
+    pause: {
+      stepId: null,
+      why: "prepareFailed",
+      text: "npm install failed, so no step has started.",
+      output: [
+        "npm error code ERESOLVE",
+        "npm error ERESOLVE could not resolve",
+        "npm error While resolving: fernpost@2.4.0",
+        "npm error Found: react@19.2.0",
+      ].join("\n"),
+      actions: ["continue", "end"],
     },
   },
 );

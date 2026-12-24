@@ -10,7 +10,7 @@ export const plainDrawing: WorkPlace = { page: "drawing", runId: null, stepId: n
 export const shownRun = (work: WorkView, runId: string | null): RunView | null =>
   work.runs.find((run) => run.runId === runId) ?? work.runs.at(-1) ?? null;
 
-/** How many questions and permissions wait for the person, on all paths together. */
+/** How many questions, of a drawing or an agent, and permissions wait for the person, on all paths together. */
 export const openRequests = (work: WorkView): number =>
   work.runs.reduce((count, run) => count + run.requests.length, 0);
 
@@ -26,5 +26,5 @@ export function chatToShow(work: WorkView, place: WorkPlace): string | null {
   const last = started
     .toSorted((a, b) => (a.startedAt ?? "").localeCompare(b.startedAt ?? ""))
     .at(-1);
-  return last?.chatId ?? work.startedFromChat;
+  return last?.chatId ?? work.startedFromChat?.chatId ?? null;
 }

@@ -3,8 +3,10 @@ import type { WorkRow, WorkView } from "@combraton/drawing/views";
 
 import { oneStep, twelveSteps } from "./pickup.ts";
 import {
+  agentAsks,
   asksPermission,
   asksQuestion,
+  couldNotPrepare,
   done,
   runAt,
   running,
@@ -42,8 +44,10 @@ const all: readonly WorkView[] = [
   work("running", { runs: [running] }),
   work("question", { runs: [asksQuestion] }),
   work("permission", { runs: [asksPermission] }),
+  work("agent-question", { runs: [agentAsks] }),
   work("second-round", { runs: [secondRound] }),
   work("stopped", { runs: [stopped] }),
+  work("prepare-failed", { runs: [couldNotPrepare] }),
   work("done", { runs: [done] }),
   work("two-paths", { runs: [done, secondPath] }),
   work("twelve-steps", { workflow: twelveSteps }),
@@ -53,6 +57,7 @@ const all: readonly WorkView[] = [
       {
         ...ranOnce,
         workflow: oneStep,
+        loops: [],
         state: "running",
         now: "Codex fixes the typo.",
         steps: [
