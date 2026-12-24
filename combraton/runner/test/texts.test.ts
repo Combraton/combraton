@@ -39,7 +39,7 @@ const briefOf = (
   const step = input.workflow.steps.find(({ id }) => id === stepId);
   if (step === undefined || step.kind === "check" || step.kind === "question") throw new Error();
   const history = readHistory(input, numbered(events));
-  return writeBrief({ input, step, history, memory, mark: "k3x9" });
+  return writeBrief({ input, step, history, memory, mark: "k3x9", personsFiles: [] });
 };
 
 describe("a brief", () => {
@@ -78,10 +78,11 @@ describe("a brief", () => {
     expect(briefOf(runOf(steps), [], "first", { ...memory, others: "" })).not.toContain("k3x9");
   });
 
-  it("asks only a review for a verdict, and gives the note only to the steps it is for", () => {
+  it("asks only a review for a verdict, and speaks to a step only of a note that is for it", () => {
     const note = { stepIds: ["look"], text: "Mind the owl." };
     const brief = briefOf(runOf(steps, [], { note }), [], "first");
-    expect(brief).not.toMatch(/verdict|Mind the owl|You only read/);
+    expect(brief).not.toMatch(/verdict|The person says|You only read/);
+    expect(brief).toContain("The person said: Mind the owl.");
     expect(brief).toContain('"result"');
   });
 
@@ -156,7 +157,8 @@ describe("the words of others in a brief", () => {
     ] as const;
     const both = [...done, ...redo, back("test", `Mind the owl\n\n${evil}`, "Mind the owl")];
     const byPerson = briefOf(runOf(steps), both, "first");
-    expect(byPerson).toContain(`The person says: Mind the owl\n\n${putRight}\n\n<k3x9>`);
+    expect(byPerson).toMatch(/^The person says: Mind the owl\n\nThis is newer than the goal/m);
+    expect(byPerson).toContain(`this counts.\n\n${putRight}\n\n<k3x9>`);
     expect(inMarks(byPerson)).toEqual([evil]);
   });
 });

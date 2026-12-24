@@ -30,7 +30,12 @@ export const RunInput = Schema.Struct({
   /** With its blanks filled. */
   workflow: Workflow,
   reused: Schema.Array(ReusedStep),
-  /** What the person wants different, for the briefs of these steps. */
+  /**
+   * What the person said in the first path before this one left it, the oldest first. Missing when
+   * there was none, and in runs that an older version saved.
+   */
+  saidBefore: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** What the person said when this path began. These steps are told it as an answer to them. */
   note: Schema.NullOr(Schema.Struct({ stepIds: Schema.Array(Schema.String), text: Schema.String })),
   /** The steps whose agents go on in a copy of an earlier chat. */
   continueChats: Schema.Array(Schema.Struct({ stepId: Schema.String, from: SavePoint })),

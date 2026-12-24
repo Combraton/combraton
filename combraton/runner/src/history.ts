@@ -25,15 +25,13 @@ export interface Reason {
    * "redo": the person wants it done again.
    */
   readonly how: "first" | "again" | "sentBack" | "goOn" | "redo";
-  /** What the person says to it. Empty when they said nothing. */
-  readonly note: string;
 }
 
-/** What must change in the work of a step. */
-export interface MustChange {
+/** Words of the person, which every agent that works after them is told. */
+export interface Said {
   readonly text: string;
-  /** Otherwise these are the words of a review or the output of a check. */
-  readonly byPerson: boolean;
+  /** The steps that they were said to and that have not been done since. */
+  readonly to: readonly string[];
 }
 
 /** A round that started and has not ended. A question has no brief and no files. */
@@ -62,8 +60,11 @@ export interface StepHistory {
   /** The files before its round, also when it was stopped and went on since. */
   readonly filesBefore: FilePoint | null;
   readonly reason: Reason;
-  /** Why its work was sent back. It stays until a round that was told so is done. */
-  readonly mustChange: readonly MustChange[];
+  /**
+   * Why a review or a check sent its work back. It stays until a round that was told so is done. What
+   * the person said of it is in `said`.
+   */
+  readonly mustChange: readonly string[];
 }
 
 /** Where a run is, read from its events alone, so that it is the same after a restart. */
@@ -71,6 +72,8 @@ export interface RunHistory {
   readonly steps: ReadonlyMap<string, StepHistory>;
   /** How often each loop was used since the person last decided. The key is from `loopKey`. */
   readonly loopsUsed: ReadonlyMap<string, number>;
+  /** All that the person said, the newest last. Nothing that others say in their name is here. */
+  readonly said: readonly Said[];
   readonly paused: boolean;
   readonly over: boolean;
   /** Open permissions and questions of agents, by request, with the step that asks. */
@@ -89,7 +92,7 @@ const untouched: StepHistory = {
   mend: null,
   chatId: null,
   filesBefore: null,
-  reason: { how: "first", note: "" },
+  reason: { how: "first" },
   mustChange: [],
 };
 
@@ -108,12 +111,22 @@ interface Draft {
   readonly steps: Map<string, StepHistory>;
   readonly loopsUsed: Map<string, number>;
   readonly openRequests: Map<string, { readonly stepId: string; readonly kind: string }>;
+  said: readonly Said[];
   paused: boolean;
   over: boolean;
 }
 
 const change = (draft: Draft, stepId: string, by: Partial<StepHistory>) =>
   draft.steps.set(stepId, { ...(draft.steps.get(stepId) ?? untouched), ...by });
+
+const say = (draft: Draft, text: string, to: readonly string[]) => {
+  if (text !== "") draft.said = [...draft.said, { text, to }];
+};
+
+const roundIsDone = (draft: Draft, stepId: string) => {
+  change(draft, stepId, { mustChange: [] });
+  draft.said = draft.said.map(({ text, to }) => ({ text, to: to.filter((id) => id !== stepId) }));
+};
 
 /** The files that a redo goes back to. A step that goes on keeps those from before its first part. */
 const filesToKeep = ({ reason, filesBefore }: StepHistory, now: FilePoint | null) =>
@@ -138,7 +151,7 @@ const start = (draft: Draft, event: Extract<RunEvent, { type: "stepStarted" }>) 
     mend: null,
     chatId: chatId ?? before.chatId,
     filesBefore: filesToKeep(before, filesBefore),
-    reason: { how: "again", note: "" },
+    reason: { how: "again" },
   });
 };
 
@@ -151,11 +164,9 @@ const sendBack = (draft: Draft, event: Extract<RunEvent, { type: "sentBack" }>) 
   const key = loopKey({ from, backTo: to });
   if (personSays !== undefined) draft.loopsUsed.clear();
   else draft.loopsUsed.set(key, (draft.loopsUsed.get(key) ?? 0) + 1);
-  const said = personSays ?? "";
-  const news = [
-    { text: said, byPerson: true },
-    { text: note.slice(said.length).trim(), byPerson: false },
-  ].filter(({ text }) => text !== "");
+  const words = personSays ?? "";
+  const byOthers = note.slice(words.length).trim();
+  say(draft, words, [to]);
   for (const id of fromHereOn(steps, to)) {
     const { rounds, reason } = draft.steps.get(id) ?? untouched;
     const keeps = reason.how === "sentBack" || (rounds === 0 && reason.how === "first");
@@ -167,36 +178,38 @@ const sendBack = (draft: Draft, event: Extract<RunEvent, { type: "sentBack" }>) 
       mend: null,
       // Those of the round before. A new round has none until it starts.
       filesBefore: null,
-      reason: keeps ? reason : { how: "again", note: "" },
+      reason: keeps ? reason : { how: "again" },
     });
   }
   // Two reviews side by side can both send the work back to the same step.
-  const mustChange = [...(draft.steps.get(to)?.mustChange ?? []), ...news];
-  change(draft, to, { reason: { how: "sentBack", note: "" }, mustChange });
+  const before = draft.steps.get(to)?.mustChange ?? [];
+  const mustChange = byOthers === "" ? before : [...before, byOthers];
+  change(draft, to, { reason: { how: "sentBack" }, mustChange });
 };
 
 const goOn = (draft: Draft, event: Extract<RunEvent, { type: "continued" }>) => {
   const { stepId, redo, note } = event;
   draft.paused = false;
   if (redo) draft.loopsUsed.clear();
-  if (stepId === null) return;
+  if (stepId === null) return say(draft, note, []);
   const known = draft.steps.get(stepId) ?? untouched;
   const { finished, working, reason } = known;
   const judged =
     finished?.kind === "check" || (finished?.kind === "agent" && finished.end.outcome === "done");
+  // It goes to the step that has to mend it, and counts as said from then on.
+  if (judged && redo && note !== "") return change(draft, stepId, { mend: note });
+  say(draft, note, judged && !redo ? [] : [stepId]);
   if (judged && !redo) return change(draft, stepId, { letThrough: true });
-  if (judged && note !== "") return change(draft, stepId, { mend: note });
-  // A round that could not even start has nothing to go on with, and nobody has read its words yet.
+  // A round that could not even start has nothing to go on with.
   const neverStarted = working === null && finished === null;
   const goesOn = neverStarted ? reason.how : "goOn";
-  const notes = [neverStarted ? reason.note : "", note].filter((text) => text !== "");
   change(draft, stepId, {
     finished: null,
     working: null,
     starting: null,
     // To go on after a redo that put the files back must not put them back once more.
     filesBefore: known.starting !== null && goesOn === "redo" && !redo ? null : known.filesBefore,
-    reason: { how: redo ? "redo" : goesOn, note: notes.join("\n\n") },
+    reason: { how: redo ? "redo" : goesOn },
   });
 };
 
@@ -207,7 +220,7 @@ const apply = (draft: Draft, event: RunEvent) => {
     case "stepStarted":
       return start(draft, event);
     case "stepEnded":
-      if (event.end.outcome === "done") change(draft, event.stepId, { mustChange: [] });
+      if (event.end.outcome === "done") roundIsDone(draft, event.stepId);
       return finish(draft, event.stepId, { kind: "agent", end: event.end });
     case "checkEnded": {
       const { command, exitCode, output } = event;
@@ -252,17 +265,24 @@ const apply = (draft: Draft, event: RunEvent) => {
 
 /** Reads the events of a run. Everything the runner decides, it decides from this. */
 export function readHistory(input: RunInput, events: readonly NumberedRunEvent[]): RunHistory {
+  const { saidBefore = [], note } = input;
   const draft: Draft = {
     input,
     steps: new Map(input.workflow.steps.map(({ id }) => [id, untouched])),
     loopsUsed: new Map(),
     openRequests: new Map(),
+    said: saidBefore.map((text) => ({ text, to: [] })),
     paused: false,
     over: false,
   };
+  if (note !== null) say(draft, note.text, note.stepIds);
   for (const { stepId, result, said } of input.reused) {
     finish(draft, stepId, { kind: "reused", result, said });
   }
   for (const { event } of events) apply(draft, event);
   return draft;
 }
+
+/** All that the person said until now, the newest last, for a second path that begins here. */
+export const saidIn = (input: RunInput, events: readonly NumberedRunEvent[]): readonly string[] =>
+  readHistory(input, events).said.map(({ text }) => text);

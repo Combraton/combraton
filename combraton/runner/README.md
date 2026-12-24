@@ -52,6 +52,12 @@ does it and saves new events. So a move that was cut off can be made again.
 - A redo of a stopped agent step puts the files back to before the step, also what the person changed since.
 - A redo of a round whose agent could not start goes back to the files as they were just before that start.
 - What must change stays in the brief of a step until a round that was told so is done, also after a stop or a redo.
+- **What the person says reaches every agent that works after it**, in their own words and in its order: a note at the start of
+  a second path, at a redo or to go on after a pause, and a question that they send back. `said` in `src/history.ts` is the one
+  place that collects it. The brief says that it counts where it differs from the goal or from the text of the step. The step that
+  they said it to is told at its own place, as long as nothing newer was said, and never twice.
+- A brief names the files that the person had not committed when the run began, at most ten, and says that they are no part of
+  this work. The folder knows them: its first commit stands on the person's last one.
 - A step that goes on in a chat that was deleted starts a new one.
 - A check ends with its command. What the command left running is stopped then. A check gets the environment of the
   app without what is only for the app.

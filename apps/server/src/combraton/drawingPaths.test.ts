@@ -81,6 +81,7 @@ describe("a second path", () => {
             // It goes on in a copy of the chat, so the first chat stays as it is.
             expect(told[2]?.chatId).toBeDefined();
             expect(told[2]?.chatId).not.toBe(second.steps[0]?.chatId);
+            for (const { brief } of told) expect(brief).toContain('"not committed é.txt"');
 
             // What a taken over step was told, and what it changed, can still be read.
             const asked = { runId: second.runId, stepId: "plan", round: 0 };
@@ -123,7 +124,8 @@ describe("a second path", () => {
             const second = yield* until(workId, "second", isOver);
             expect(cards(second)).toEqual([
               "plan done: Wrote less",
-              "build done: Wrote large",
+              // The note was for the step before it, but it counts for all that comes after.
+              "build done: Wrote small",
               "check done: The command passed.",
             ]);
             expect(told.map(({ agent }) => agent)).toEqual(["claude", "claude", "codex", "claude"]);

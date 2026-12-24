@@ -125,11 +125,19 @@ const makeBrief = Effect.fnUntraced(function* (place: Place, round: number, key:
     brief: step.brief,
     agent: step.agent,
   });
+  const { personsFiles } = yield* RunFolders;
+  // To name them only helps the agent, so the step runs without it too.
+  const files = yield* personsFiles(input.folder).pipe(
+    Effect.catch((error) =>
+      Effect.logWarning("The open work of the person is not known", error).pipe(Effect.as([])),
+    ),
+  );
   // The earlier agents ended before these files were saved, so they cannot know the word. After a
   // restart it is the same again.
   const seed = `${key} ${filesBefore.ref}`;
   const number = yield* Random.nextIntBetween(36 ** 7, 36 ** 8).pipe(Random.withSeed(seed));
-  return writeBrief({ input, step, history, memory, mark: `words-${number.toString(36)}` });
+  const mark = `words-${number.toString(36)}`;
+  return writeBrief({ input, step, history, memory, mark, personsFiles: files });
 });
 
 const begin = Effect.fn("runStep.begin")(function* (place: Place) {

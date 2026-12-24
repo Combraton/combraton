@@ -78,6 +78,8 @@ export class RunFolders extends Context.Service<
     }) => Effect.Effect<readonly string[], RunnerError>;
     /** What is different from the start of the run. */
     readonly changes: (folder: string) => Effect.Effect<FolderChanges, RunnerError>;
+    /** What the person had changed or added and not committed when the run began, by name only. */
+    readonly personsFiles: (folder: string) => Effect.Effect<readonly string[], RunnerError>;
     /** What is different from a point of this run, by name only. */
     readonly since: (what: {
       readonly folder: string;

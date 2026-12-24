@@ -1,6 +1,6 @@
-import type { AgentStep, ReviewStep, Step } from "@combraton/drawing";
+import { type AgentStep, oneLine, type ReviewStep, type Step } from "@combraton/drawing";
 
-import type { Finished, RunHistory, StepHistory } from "./history.ts";
+import type { Finished, RunHistory, Said, StepHistory } from "./history.ts";
 import { mayChangeFiles, onlyReads } from "./next-move.ts";
 import type { RunInput } from "./runs.ts";
 import type { Reminder } from "./step-memory.ts";
@@ -72,6 +72,45 @@ const earlierResults = (steps: readonly Step[], step: Step, history: RunHistory,
   return texts.length === 0 ? "" : ["# What the steps before you did", ...texts].join("\n\n");
 };
 
+const SAID_LATER = `# What the person said later
+Where it differs from the goal, from anything else above or from your step below, this counts. The last one is the newest.`;
+
+const IT_COUNTS =
+  "This is newer than the goal and the text of your step. Where it differs from them, this counts.";
+
+/**
+ * What the person said, for one step. Words to this step stand at the step itself, but only when
+ * nothing newer was said: what stands last counts, also for a reader who knows no dates.
+ */
+const wordsFor = (step: Step, said: readonly Said[]) => {
+  const newest = said.findLastIndex(({ to }) => !to.includes(step.id)) + 1;
+  const [others, own] = [said.slice(0, newest), said.slice(newest)];
+  return {
+    others: parts(
+      others.length === 0 ? "" : SAID_LATER,
+      ...others.map(({ text }) => `The person said: ${text}`),
+    ),
+    own: parts(
+      ...own.map(({ text }) => `The person says: ${text}`),
+      own.length === 0 ? "" : IT_COUNTS,
+    ),
+  };
+};
+
+const MOST_FILES = 10;
+
+/** Without this, a review takes open work of the person for a mistake of the agents. */
+const personsWork = (files: readonly string[], mark: string) => {
+  if (files.length === 0) return "";
+  // A name can hold anything, also a new line and words that look like ours.
+  const names = files.slice(0, MOST_FILES).map((name) => JSON.stringify(oneLine(name)));
+  const more = files.length > MOST_FILES ? ` and ${files.length - MOST_FILES} more` : "";
+  return lines(
+    "The person had changed or added these files before this work began. What was in them then is their own and no part of this work, so do not ask for it to be undone or removed:",
+    inMarks(mark, `${names.join(", ")}${more}`),
+  );
+};
+
 const whyAgain = (step: Step, { reason, rounds }: StepHistory): string => {
   switch (reason.how) {
     case "first":
@@ -97,21 +136,18 @@ const PUT_RIGHT =
 
 /** What must change, also when a round that was told so did not come to its end. */
 const changesText = ({ reason, mustChange }: StepHistory, mark: string) => {
-  const by = (person: boolean) =>
-    mustChange.filter(({ byPerson }) => byPerson === person).map(({ text }) => text);
-  const others = by(false).map((text) => inMarks(mark, text));
+  if (mustChange.length === 0) return "";
   const before = "The work of this step was sent back before that.";
   return parts(
-    mustChange.length === 0 || reason.how === "sentBack" ? "" : before,
-    ...by(true).map((text) => `The person says: ${text}`),
-    others.length === 0 ? "" : PUT_RIGHT,
-    ...others,
+    reason.how === "sentBack" ? "" : before,
+    PUT_RIGHT,
+    ...mustChange.map((text) => inMarks(mark, text)),
   );
 };
 
 const notesText = `# Notes for later agents
 Other agents work on this project after you. They will not see this conversation, so what you do not note is lost.
-The goal above is in the person's own words. Go through it, your task and what the person says, one sentence at a time, also what has nothing to do with your step. Write one note for each:
+The goal above is in the person's own words, and so is what the person said or says. Go through all of it and your task, one sentence at a time, also what has nothing to do with your step. Write one note for each:
 - choice, rule or limit the person stated for this project, even in passing ("decision")
 - idea the person said no to, with the reason ("rejected")
 - fact that took you effort to find and that no file shows ("finding")
@@ -144,29 +180,32 @@ export function writeBrief(about: {
   readonly step: AgentStep | ReviewStep;
   readonly history: RunHistory;
   readonly memory: Reminder;
+  /** The names of the files that the person had not committed when the run began. */
+  readonly personsFiles: readonly string[];
   /** A word that no other agent can know. It marks what others said. */
   readonly mark: string;
 }): string {
   const { input, step, history, memory, mark } = about;
-  const { note } = input;
   const own = history.steps.get(step.id);
-  const says = own === undefined ? "" : own.reason.note;
+  const words = wordsFor(step, history.said);
   const earlier = earlierResults(input.workflow.steps, step, history, mark);
   const changes = own === undefined ? "" : changesText(own, mark);
   const others = inMarks(mark, memory.others);
-  const isMarked = `${others}${earlier}${changes}`.includes(`<${mark}>`);
+  const open = personsWork(about.personsFiles, mark);
+  const isMarked = `${others}${earlier}${changes}${open}`.includes(`<${mark}>`);
   return parts(
     `You do one step of a larger piece of work. Other agents do the other steps, so do only yours.`,
     isMarked ? aboutMarks(mark) : "",
     `# The goal of the whole work\n${input.goal}`,
     memory.confirmed,
+    words.others,
     others,
     earlier,
     `# Your step: ${step.name}\n${step.brief}`,
-    note?.stepIds.includes(step.id) ? `The person says: ${note.text}` : "",
     own === undefined ? "" : whyAgain(step, own),
-    says === "" ? "" : `The person says: ${says}`,
+    words.own,
     changes,
+    open,
     onlyReads(step)
       ? "You only read. Do not change, make or remove any file in this folder. Changes are undone."
       : "Work only in this folder. Leave your changes in the files and do not commit them.",
