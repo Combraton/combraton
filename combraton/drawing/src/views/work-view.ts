@@ -41,8 +41,13 @@ export const WorkRow = Schema.Struct({
   now: Schema.String,
   updatedAt: Schema.String,
   archived: Schema.Boolean,
+  /** `stepId` is `null` for the chat of the agent that drew. */
   chats: Schema.Array(
-    Schema.Struct({ stepId: Schema.String, name: Schema.String, chatId: Schema.String }),
+    Schema.Struct({
+      stepId: Schema.NullOr(Schema.String),
+      name: Schema.String,
+      chatId: Schema.String,
+    }),
   ),
 });
 export type WorkRow = typeof WorkRow.Type;
@@ -65,6 +70,17 @@ export const WorkView = Schema.Struct({
   values: Schema.Record(Schema.String, Schema.String),
   problems: Schema.Array(Problem),
   canRun: Schema.Boolean,
+  /**
+   * The last time that an agent drew here, or changed the drawing. It is at work now while `state`
+   * is "drawing". `null` when no agent ever did.
+   */
+  drawnBy: Schema.NullOr(
+    Schema.Struct({
+      agent: AgentId,
+      chatId: Schema.NullOr(Schema.String),
+      startedAt: Schema.String,
+    }),
+  ),
   /** How often the checker sent the drawing back to the agent. */
   sentBack: Schema.Int,
   lastChange: Schema.NullOr(Schema.String),
