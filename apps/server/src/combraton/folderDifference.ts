@@ -83,6 +83,27 @@ const readPatches = Effect.fnUntraced(function* (place: Place, from: string, to:
   return stdoutTruncated ? patches.slice(0, -1) : patches;
 });
 
+/** The patch of each of these files, or `null` for one that git shows no lines of. */
+export const patchesOf = Effect.fn("combraton.folders.patchesOf")(function* (
+  place: Place,
+  from: string,
+  to: string,
+  /** All files that differ between the two. */
+  files: readonly Difference[],
+) {
+  if (files.length === 0) return new Map<string, string | null>();
+  const patches = yield* readPatches(place, from, to);
+  let next = 0;
+  return new Map(
+    files.map((file) => {
+      const own = patches.slice(next, next + patchCount(file));
+      next += patchCount(file);
+      const isWhole = own.length === patchCount(file) && own.every(isText);
+      return [file.path, isWhole ? own.join("") : null];
+    }),
+  );
+});
+
 /** What a person sees of a difference: a patch for each file that counts, but none for a binary one. */
 export const changesBetween = Effect.fn("combraton.folders.changesBetween")(function* (
   place: Place,
@@ -91,15 +112,9 @@ export const changesBetween = Effect.fn("combraton.folders.changesBetween")(func
   counts: (file: Difference) => boolean,
 ) {
   const files = yield* differenceOf(place, from, to);
-  if (files.length === 0) return [];
-  const patches = yield* readPatches(place, from, to);
-  let next = 0;
-  return files.flatMap((file): readonly FileChange[] => {
-    const own = patches.slice(next, next + patchCount(file));
-    next += patchCount(file);
-    if (!counts(file)) return [];
-    const isWhole = own.length === patchCount(file) && own.every(isText);
+  const patches = yield* patchesOf(place, from, to, files);
+  return files.filter(counts).map((file): FileChange => {
     const how = file.from === null ? "added" : file.to === null ? "removed" : "changed";
-    return [{ path: seenFrom(place, file.path), how, patch: isWhole ? own.join("") : null }];
+    return { path: seenFrom(place, file.path), how, patch: patches.get(file.path) ?? null };
   });
 });
