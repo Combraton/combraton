@@ -77,7 +77,10 @@ export function proposeBlanks({ steps, blanks }: Workflow): readonly ProposedBla
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** The same workflow with these fixed texts as blanks, wherever they stand as a whole word. */
+/**
+ * The same workflow with these fixed texts as blanks, wherever they stand as a whole word. A command
+ * changes only when all of it was picked: a shell would run whatever stands in a part of it.
+ */
 export function withBlanks(workflow: Workflow, picked: readonly ProposedBlank[]): Workflow {
   const ids = new Map(picked.map(({ text, blank }) => [text, blank.id]));
   // The longest first, so that a file is found before its folder.
@@ -93,6 +96,11 @@ export function withBlanks(workflow: Workflow, picked: readonly ProposedBlank[])
   return {
     ...workflow,
     blanks: [...workflow.blanks, ...picked.map(({ blank }) => blank)],
-    steps: workflow.steps.map((step) => changeStepTexts(step, change)),
+    steps: workflow.steps.map((step) => {
+      const changed = changeStepTexts(step, change);
+      if (step.kind !== "check" || changed.kind !== "check") return changed;
+      const id = ids.get(step.command);
+      return { ...changed, command: id === undefined ? step.command : `{{${id}}}` };
+    }),
   };
 }

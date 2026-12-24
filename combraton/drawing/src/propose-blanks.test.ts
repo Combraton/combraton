@@ -67,6 +67,30 @@ describe("proposing blanks", () => {
     expect(withBlanks(workflow, [])).toBe(workflow);
   });
 
+  it("changes a command only when all of it was picked", () => {
+    const before: Workflow = {
+      ...workflow,
+      steps: [
+        writer("list", { brief: 'Mend the script "build" in version 1.4.' }),
+        command("all", "npm run build", ["list"]),
+        command("small", "npm run build:prod", ["list"]),
+        command("note", "echo build 1.4", ["list"]),
+      ],
+    };
+    const template = withBlanks(before, proposeBlanks(before));
+    expect(template.steps).toMatchObject([
+      { brief: 'Mend the script "{{build}}" in version {{version}}.' },
+      { command: expect.stringMatching(/^\{\{\w+\}\}$/) },
+      { command: expect.stringMatching(/^\{\{\w+\}\}$/) },
+      { command: expect.stringMatching(/^\{\{\w+\}\}$/) },
+    ]);
+    const words = proposeBlanks(before).filter(({ text }) => !text.includes(" "));
+    expect(words.map(({ text }) => text)).toEqual(["1.4", "build"]);
+    expect(withBlanks(before, words).steps.slice(1)).toEqual(before.steps.slice(1));
+    const one = proposeBlanks(before).filter(({ text }) => text === "npm run build");
+    expect(withBlanks(before, one).steps.slice(2)).toEqual(before.steps.slice(2));
+  });
+
   it("leaves the blanks that are there alone, and gives new ones other ids", () => {
     const before: Workflow = {
       ...workflow,
