@@ -1,3 +1,4 @@
+import type { Pause } from "./views/run-view.ts";
 import type { AgentId, Step } from "./workflow.ts";
 
 /** How a sentence calls an agent. */
@@ -24,4 +25,17 @@ export function countWords(text: string): number {
   const words = text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word));
   const numbered = words.length > 2 && /^\d+$/.test(words.at(-1) ?? "");
   return numbered ? words.length - 1 : words.length;
+}
+
+/** What the button says that goes on after a pause. Past a failed check or review it says what is given up. */
+export function goingOn(
+  steps: readonly Pick<Step, "id" | "kind">[],
+  { why, stepId }: Pick<Pause, "why" | "stepId">,
+): { readonly unproved: "check" | "review" | null; readonly label: string } {
+  const kind = steps.find(({ id }) => id === stepId)?.kind;
+  if (why === "checkFailed" || why === "loopLimit") {
+    if (kind === "check") return { unproved: kind, label: "Go on without this proof" };
+    if (kind === "review") return { unproved: kind, label: "Go on without this approval" };
+  }
+  return { unproved: null, label: "Continue" };
 }
