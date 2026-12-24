@@ -1,4 +1,5 @@
 // What the memory page says about a note, and which notes a search or a filter leaves.
+import { showSentence } from "@combraton/drawing";
 import type { MemoryRow, MemoryUse, NoteAuthor, NoteKind, WorkRow } from "@combraton/drawing/views";
 
 import { agentNames } from "../parts/agent-mark.tsx";
@@ -13,24 +14,32 @@ export const kindNames: Readonly<Record<NoteKind, string>> = {
   rejected: "Rejected idea",
 };
 
+/** The person's own words behind a note, which the agents are told as theirs. */
+export const youSaid = (quote: string): string => `You said: “${showSentence(quote)}”`;
+
 /** The groups that the person can look at. Each note is in "all" and in one or more others. */
 export const filters = {
   all: { label: "All", has: () => true },
   decision: { label: "Decisions", has: ({ kind }: MemoryRow) => kind === "decision" },
   finding: { label: "Findings", has: ({ kind }: MemoryRow) => kind === "finding" },
   rejected: { label: "Rejected ideas", has: ({ kind }: MemoryRow) => kind === "rejected" },
-  unconfirmed: { label: "Not confirmed", has: ({ confirmed }: MemoryRow) => !confirmed },
+  unconfirmed: {
+    label: "Not confirmed",
+    has: ({ confirmed, quote }: MemoryRow) => !confirmed && quote === undefined,
+  },
   outdated: { label: "May be out of date", has: (row: MemoryRow) => row.maybeOutdated },
 } as const;
 
 /** The name of a group of notes. */
 export type Filter = keyof typeof filters;
 
-/** The notes with every word of the search in their text, their files or their author's name. */
+/** The notes with every word of the search in their text, the person's words, their files or their author's name. */
 export function found(memories: readonly MemoryRow[], search: string): readonly MemoryRow[] {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   return memories.filter((memory) => {
-    const all = [memory.text, writer(memory.by), ...memory.files].join("\n").toLowerCase();
+    const all = [memory.text, memory.quote ?? "", writer(memory.by), ...memory.files]
+      .join("\n")
+      .toLowerCase();
     return words.every((word) => all.includes(word));
   });
 }

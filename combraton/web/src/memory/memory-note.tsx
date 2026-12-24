@@ -10,12 +10,14 @@ import { shownLines } from "../receipt/shown.ts";
 import { useDoing } from "../telegram/use-doing.ts";
 import { ChangeNote } from "./change-note.tsx";
 import {
+  filters,
   kindNames,
   type Place,
   placeName,
   usesByPlace,
   usesLine,
   writerInSentence,
+  youSaid,
 } from "./memory-words.ts";
 
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
@@ -195,6 +197,9 @@ function Said({ memory, rows }: { readonly memory: MemoryRow; readonly rows: rea
       <p className="max-w-[70ch] text-base leading-6 break-words whitespace-pre-wrap">
         {shownLines(memory.text)}
       </p>
+      {memory.quote === undefined ? null : (
+        <p className="max-w-[70ch] text-sm break-words">{youSaid(memory.quote)}</p>
+      )}
       {memory.maybeOutdated ? <Outdated files={memory.changedFiles} /> : null}
       <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">
         <Facts memory={memory} rows={rows} />
@@ -242,7 +247,7 @@ export function MemoryNote({
     >
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge>{kindNames[memory.kind]}</Badge>
-        {memory.confirmed ? null : <Badge look="needsYou">Not confirmed</Badge>}
+        {filters.unconfirmed.has(memory) ? <Badge look="needsYou">Not confirmed</Badge> : null}
         <Buttons {...{ memory, projectId, doing, run }} onOpen={setOpen} />
       </div>
       {problem ? <ProblemNote problem={problem} /> : null}

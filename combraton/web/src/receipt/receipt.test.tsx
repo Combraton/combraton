@@ -69,6 +69,15 @@ describe("the receipt", () => {
     expect(sections({ ...firstReceipt, decisions: [] })).toContain("No agent wrote a note.");
   });
 
+  it("shows the person's own words of a note, and does not wait for them", () => {
+    const quote = "Never send twice.\u202E";
+    const decisions = firstReceipt.decisions.map((note) => ({ ...note, quote }));
+    const html = sections({ ...firstReceipt, decisions });
+    expect(html).toContain("You said: “Never send twice.&lt;U+202E&gt;”");
+    expect(html).toContain("Drop");
+    expect(html).not.toMatch(/not confirmed|Keep all/i);
+  });
+
   it("says how many notes the person dropped, and never that no agent wrote one then", () => {
     const html = sections({ ...firstReceipt, decisions: [], notesDropped: 2 });
     expect(html).toContain("You dropped 2 notes.");
