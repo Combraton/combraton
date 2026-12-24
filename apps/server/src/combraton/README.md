@@ -8,7 +8,8 @@ MiniMax is a Claude Code of its own that asks MiniMax's address. A project can h
 Claude Code, so a project from a stranger could try to get the key. `agentsMiniMaxWay.ts` lists
 what the server decides in place of the project, with the reasons. `agentsMiniMaxStart.ts` hands
 that over, together with the key, in a private file: `minimax/start-…/` in the data folder. The file
-goes when MiniMax is removed or switched off, when the server stops, or at the next start.
+goes when MiniMax is removed or switched off and when the server stops. What a server that was
+killed left there goes at the next start with MiniMax set up.
 
 What is protected:
 
