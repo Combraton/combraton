@@ -53,6 +53,27 @@ describe("the person", () => {
     ),
   );
 
+  live("is heard by the later steps when they write in a chat, also in one that crashed", () =>
+    provided(
+      Effect.gen(function* () {
+        let tries = 0;
+        const run = yield* makeRun([agent("build"), agent("after", ["build"])], {
+          build: Effect.fnUntraced(function* (_step, chat) {
+            tries += 1;
+            yield* chat.personSays(`Wish ${tries}`);
+            return tries === 1 ? yield* Effect.die("crash") : { result: "Done" };
+          }),
+        });
+        yield* Effect.gen(function* () {
+          yield* (yield* DrawingRuns).start(run.input);
+          yield* run.until("finished");
+        }).pipe(Effect.provide(run.layer));
+        const lines = [1, 2].map((wish) => `The person said to the step "build": Wish ${wish}`);
+        expect(run.told.at(-1)?.brief).toContain(lines.join("\n\n"));
+      }),
+    ),
+  );
+
   live("stops a check, and ends a run whose agent works", () =>
     provided(
       Effect.gen(function* () {

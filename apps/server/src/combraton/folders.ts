@@ -23,7 +23,7 @@ import { hasNote, mayBeMerged, settleAll, settleRun, workPrefix } from "./folder
 import { countedIn, keepPoint, treeOfNow } from "./folderPoints.ts";
 import { pinCommit, projectOf, refuseInner, runOf, unpinCommit } from "./folderRepository.ts";
 import { restoreFolder } from "./folderRestore.ts";
-import { filesSince } from "./folderSince.ts";
+import { filesSince, personsFiles } from "./folderSince.ts";
 
 const isRunId = (text: string) => /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(text);
 
@@ -261,6 +261,7 @@ const make = Effect.gen(function* () {
       run,
     ),
     changes: Effect.fn("RunFolders.changes")(changes, run),
+    personsFiles: Effect.fn("RunFolders.personsFiles")(personsFiles, run),
     since: Effect.fn("RunFolders.since")(filesSince, run),
     mergeInto: Effect.fn("RunFolders.mergeInto")(
       (merge) => oneMerge.withPermits(1)(mergeRun(merge)),
