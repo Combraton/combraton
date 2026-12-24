@@ -1,0 +1,118 @@
+// What is saved of a piece of work and of its runs: one record for one row of a table.
+import { Workflow } from "@combraton/drawing";
+import {
+  BranchedFrom,
+  Origin,
+  PathName,
+  ProjectSetup,
+  Receipt,
+  RunView,
+  Trouble,
+} from "@combraton/drawing/views";
+import { RunInput } from "@combraton/runner";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
+
+const textOrNull = Schema.NullOr(Schema.String);
+const json = Schema.fromJsonString;
+
+// Something we can make again. A version that cannot read what an older one saved makes it anew.
+const canBeMadeAgain = <S extends Schema.Top>(schema: S) =>
+  Schema.NullOr(json(schema)).pipe(Schema.catchDecoding(() => Effect.succeedSome(null)));
+
+/** A piece of work as it is saved. What its runs do is not here. */
+export const WorkRecord = Schema.Struct({
+  workId: Schema.String,
+  projectId: Schema.String,
+  goal: Schema.String,
+  title: Schema.String,
+  origin: json(Origin),
+  drawingState: Schema.Literals(["drawing", "couldNotDraw", "draft"]),
+  startedFromChat: textOrNull,
+  /** The card that is this chat. */
+  startedFromStep: textOrNull,
+  workflow: Schema.NullOr(json(Workflow)),
+  values: json(Schema.Record(Schema.String, Schema.String)),
+  sentBack: Schema.Int,
+  lastChange: textOrNull,
+  archived: Schema.BooleanFromBit,
+  createdAt: Schema.String,
+  updatedAt: Schema.String,
+}).pipe(
+  Schema.encodeKeys({
+    workId: "work_id",
+    projectId: "project_id",
+    origin: "origin_json",
+    drawingState: "drawing_state",
+    startedFromChat: "started_from_chat",
+    startedFromStep: "started_from_step",
+    workflow: "workflow_json",
+    values: "values_json",
+    sentBack: "sent_back",
+    lastChange: "last_change",
+    createdAt: "created_at",
+    updatedAt: "updated_at",
+  }),
+);
+export type WorkRecord = typeof WorkRecord.Type;
+
+/** What a run was started with. Its folder comes later, because making one can take minutes. */
+export const RunPlan = RunInput.mapFields(Struct.omit(["folder"]));
+export type RunPlan = typeof RunPlan.Type;
+
+/** Why the server itself had to stop a run, because the runner does not have it, or not any more. */
+export const ServerTrouble = Schema.Struct({
+  why: Trouble,
+  text: Schema.String,
+  output: textOrNull,
+});
+export type ServerTrouble = typeof ServerTrouble.Type;
+
+/** A run as it is saved. */
+export const RunRecord = Schema.Struct({
+  runId: Schema.String,
+  workId: Schema.String,
+  path: PathName,
+  branchedFrom: Schema.NullOr(json(BranchedFrom)),
+  plan: json(RunPlan),
+  /** `null` until it is ready to work in. Before that the runner knows nothing of this run. */
+  folder: textOrNull,
+  trouble: Schema.NullOr(json(ServerTrouble)),
+  startedAt: Schema.String,
+  endedAt: textOrNull,
+  mergedAt: textOrNull,
+  /** What the page saw last, after `eventsSeen` events of the runner. */
+  view: canBeMadeAgain(RunView),
+  eventsSeen: Schema.Int,
+  /** Made when the run ends, because the files in its folder can change afterwards. */
+  receipt: canBeMadeAgain(Receipt),
+}).pipe(
+  Schema.encodeKeys({
+    runId: "run_id",
+    workId: "work_id",
+    branchedFrom: "branched_from_json",
+    plan: "input_json",
+    trouble: "trouble_json",
+    startedAt: "started_at",
+    endedAt: "ended_at",
+    mergedAt: "merged_at",
+    view: "view_json",
+    eventsSeen: "events_seen",
+    receipt: "receipt_json",
+  }),
+);
+export type RunRecord = typeof RunRecord.Type;
+
+/** What the person said about preparing the folders of a project. */
+export const SetupRecord = Schema.Struct({
+  projectId: Schema.String,
+  prepareCommand: ProjectSetup.fields.prepareCommand,
+  copyFiles: json(ProjectSetup.fields.copyFiles),
+}).pipe(
+  Schema.encodeKeys({
+    projectId: "project_id",
+    prepareCommand: "prepare_command",
+    copyFiles: "copy_files_json",
+  }),
+);
