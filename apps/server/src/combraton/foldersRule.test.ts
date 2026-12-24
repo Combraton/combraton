@@ -126,7 +126,7 @@ const play = Effect.fn("play")(function* (
   putBack(home, start);
   putBack(folder, start);
   for (let left = 1 + next(4); left > 0; left -= 1) changeOne(folder, next, `agent ${left}`);
-  if (next(3) === 0) changeOne(home, next, "person");
+  for (let left = next(4); left > 0; left -= 1) changeOne(home, next, `person ${left}`);
   const before = look(home);
   const seen = look(folder);
   const list = yield* folders.changes(folder);
@@ -139,8 +139,9 @@ const play = Effect.fn("play")(function* (
   }
   const expected = new Map(before);
   for (const { path, how, patch } of list.files) {
-    const wanted = how === "removed" ? undefined : seen.get(path);
-    expect(how === "removed" || wanted !== undefined, `${round}, ${path}`).toBe(true);
+    const wanted = seen.get(path);
+    // A file is not removed only because git ignores it now.
+    expect(wanted === undefined, `${round}, ${path}`).toBe(how === "removed");
     // Only the state at the start may be replaced, or one that is the wanted one already.
     expect([start.get(path), wanted], `${round}, ${path}`).toContain(before.get(path));
     if (patch !== null) checkPatch(patch, start.get(path), wanted, `${round}, ${path}`);
