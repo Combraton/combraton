@@ -44,14 +44,14 @@ describe("a drawing that breaks off", () => {
       "minimax",
       "limitReached",
       'MiniMax says: "resets at 18:00"',
-      "Let another agent draw, or draw again when the limit is reset.",
+      "Let another agent draw, or draw again later.",
     ],
     ["gemini", "signedOut", "Gemini is signed out. Sign in.", "Let it draw again after that."],
     [
       "gemini",
       "limitReached",
       "Gemini has reached its limit.",
-      "Let another agent draw, or draw again when the limit is reset.",
+      "Let another agent draw, or draw again later.",
     ],
   ] as const)("gives the reason of %s as in a step: %s", ([agent, why, reason, next]) =>
     Effect.gen(function* () {

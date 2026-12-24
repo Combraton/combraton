@@ -65,8 +65,10 @@ function troubleOf(agent: AgentId, why: Trouble | null, reason: string | null): 
       if (own !== null) return couldNot(own, "Let it draw again after that.");
       return couldNot(`${name} is signed out.`, "Sign in to it, then let it draw again.");
     case "limitReached":
+      // It can also be busy for a moment, with no limit used up.
+      if (own !== null) return couldNot(own, "Let another agent draw, or draw again later.");
       return couldNot(
-        own ?? `${name} has reached its usage limit.`,
+        `${name} has reached its usage limit.`,
         "Let another agent draw, or draw again when the limit is reset.",
       );
     case "crashed":
