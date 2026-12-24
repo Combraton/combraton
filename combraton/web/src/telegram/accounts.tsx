@@ -14,14 +14,15 @@ function AccountRow({ accountId, name, allowed }: Account) {
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 font-medium">
-            <span className="truncate">{name}</span>
+            <span className="tabular-nums">Number {accountId}</span>
             {allowed ? null : <Badge look="needsYou">Asks</Badge>}
           </p>
-          <p className="text-muted-foreground">Account {accountId}</p>
+          <p className="truncate text-muted-foreground">{name}</p>
         </div>
         <Button
           size="small"
           look={allowed ? "normal" : "main"}
+          aria-label={`${allowed ? "Stop allowing" : "Allow"} number ${accountId}`}
           disabled={doing}
           onClick={() => run(() => allowTelegramAccount({ accountId, allowed: !allowed }))}
         >
@@ -46,7 +47,8 @@ export function Accounts({
   if (accounts.length === 0) {
     return isOn ? (
       <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center">
-        Now write any message to {botName} in Telegram. Your account then appears here.
+        Now write any message to {botName} in Telegram. The bot tells you your number, and it
+        appears here.
       </p>
     ) : null;
   }
@@ -59,8 +61,9 @@ export function Accounts({
         ))}
       </ul>
       <p className="text-muted-foreground">
-        Allow only your own accounts. An allowed account reads your questions and results, and can
-        let an agent run a command on this computer.
+        Allow only the number that the bot told you. Anybody can choose the name of their account.
+        An allowed account reads your questions and results, and can let an agent run a command on
+        this computer.
       </p>
     </div>
   );

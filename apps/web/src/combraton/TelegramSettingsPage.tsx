@@ -1,6 +1,6 @@
 import { CallsContext } from "@combraton/web";
+import { TelegramSettings } from "@combraton/web/telegram-settings";
 
-import { TelegramSettings } from "../../../../combraton/web/src/telegram/telegram-settings";
 import { useSettingsScope } from "../components/settings/SettingsScopeContext";
 import { SettingsPageContainer } from "../components/settings/settingsLayout";
 import { callsFor } from "./calls";

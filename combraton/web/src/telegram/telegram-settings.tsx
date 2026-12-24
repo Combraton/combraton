@@ -24,7 +24,7 @@ function useTelegram(): Watched<TelegramView | null> {
 const steps = [
   'In Telegram, write /newbot to @BotFather. It asks for a name and a username that ends in "bot".',
   "BotFather answers with the key of the bot. Copy the whole key.",
-  "Enter the key here. Then write any message to your bot, and allow your account.",
+  "Enter the key here. Then write any message to your bot, and allow the number that it tells you.",
 ];
 
 function HowTo() {

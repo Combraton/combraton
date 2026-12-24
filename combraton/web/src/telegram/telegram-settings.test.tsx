@@ -44,7 +44,9 @@ describe("the Telegram page", () => {
   it("shows who asks, with a name and a number, and what allowing means", () => {
     const page = show({ ...on, accounts: [ada] });
     expect(page).toContain("Ada Test (@ada)");
-    expect(page).toContain("Account 1111111");
+    expect(page).toContain("Number 1111111");
+    expect(page).toContain("Allow only the number that the bot told you.");
+    expect(page).toContain('aria-label="Allow number 1111111"');
     expect(page).toContain(">Allow</button>");
     expect(page).toContain("let an agent run a command on this computer");
     const allowed = show({ ...on, accounts: [{ ...ada, allowed: true }] });
