@@ -12,8 +12,8 @@ the memory page, and `apps/server/src/combraton/memoryTools.ts` gives agents the
 Effect's `FileSystem` and `Path`. `layerEmpty` keeps nothing and finds nothing, for tests of other packages.
 
 - `save` keeps notes with their source and the files they depend on. It gives back what is kept now.
-- `ask` finds what matters for a goal and some files. `confirmed` is what the person stands behind, `others` is what
-  only agents said, and `text` is both. Each is empty when there is nothing to tell. With `givenTo`, the answer is also kept word for word, and `show` gives exactly that back. The same
+- `ask` finds what matters for a goal and some files. `confirmed` is what the person stands behind, with their own words after it,
+  `others` is what only agents said, and `text` is both. Each is empty when there is nothing to tell. With `givenTo`, the answer is also kept word for word, and `show` gives exactly that back. The same
   round of a step always gets the answer that was kept, so a step that starts again after a crash has the same brief.
 - `otherPaths` in `ask` names runs whose files are elsewhere. What they wrote down is left out until the person confirms it,
   except what the steps in `taken` wrote before that moment.
@@ -42,6 +42,8 @@ Effect's `FileSystem` and `Path`. `layerEmpty` keeps nothing and finds nothing, 
 What is kept:
 
 - Only the person makes a memory confirmed. What the person writes is confirmed at once.
+- A note of an agent can carry a `quote`: what the person wrote themselves. Memory keeps it as it comes, so whoever saves
+  it has to check it first. It goes away when the person changes the note, and an agent can only add a missing one.
 - The same note is kept once: the same project, kind and text, apart from spaces and capitals. Its id is made from
   these three. A note without text is not kept.
 - When the person saves a note that is there, it takes their spelling, exactly their files, and the fingerprints of now.
@@ -60,14 +62,17 @@ What may be out of date:
 
 What an agent is given:
 
-- Decisions come first, then rejected ideas, then findings. In each, confirmed ones come first, then those that name
+- Decisions come first, then rejected ideas, then findings. In each, confirmed ones come first, then those with the
+  person's own words, then those that name
   a file of the question or of the goal, then those that fit the words best. At most 15 of each kind are taken.
-- Up to 10 decisions and rejected ideas that do not fit come along, confirmed ones first and then the newest: a rule like
+- Up to 10 decisions and rejected ideas that do not fit come along, in the same order and then the newest: a rule like
   "round down" matters although the goal does not name it, and before the person has confirmed it.
-- What the person confirmed stands in a part of its own, because an agent has to keep to it. The rest are
+- What the person confirmed stands in a part of its own, because an agent has to keep to it. After it stand the person's
+  own words, each once, with their day and whether they decided or rejected something. The sentence of the agent is not
+  told then, because nobody checked that it says the same. The rest are
   hints: such a note may change how an agent does its task, never what it does.
 - The text has at most 6,000 bytes, about 1,500 tokens. The first note of each kind always fits, and rejected ideas and
-  findings have 900 bytes each before decisions take the rest. One note shows at most 600 letters or 1,000 bytes. What
+  findings have 900 bytes each before decisions take the rest. One note shows at most 600 letters or 900 bytes. What
   was left out or not searched is said in `notSearched` and at the end of the text.
 - A note is data. It stands on one line, in quotes, with its author, so it cannot look like an order or another note.
   Invisible letters are removed.

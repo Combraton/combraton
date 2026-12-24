@@ -1,8 +1,10 @@
 // A note with a quote of the person counts more than what only an agent said, and less than a click.
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as SqlClient from "effect/sql/SqlClient";
 
-import { layerMemory, note, put, remember } from "./support.ts";
+import { ProjectMemory } from "../src/index.ts";
+import { layerMemory, makeFolder, note, put, remember } from "./support.ts";
 
 const inMemory = Effect.provide(layerMemory(":memory:"));
 const quote = "We never say rented, we say lent.";
@@ -109,4 +111,22 @@ it.live("is kept word for word with what a step was given", () =>
     expect(yield* memory.show({ project, ...round })).toEqual(given);
     expect(given.items).toMatchObject([{ memory: { quote } }]);
   }).pipe(Effect.scoped, inMemory),
+);
+
+it.live("a memory from before there were quotes opens, and its notes have none", () =>
+  Effect.gen(function* () {
+    const database = `${yield* makeFolder}/memory.sqlite`;
+    const { project } = yield* Effect.gen(function* () {
+      const made = yield* remember(note("Say lent", { by: "claude" }));
+      const sql = yield* SqlClient.SqlClient;
+      yield* sql`ALTER TABLE memories DROP COLUMN quote`;
+      yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id = 6`;
+      return made;
+    }).pipe(Effect.provide(layerMemory(database)));
+    yield* Effect.gen(function* () {
+      const [old] = yield* (yield* ProjectMemory).list({ project });
+      expect(old?.memory).toMatchObject({ text: "Say lent", confirmed: false });
+      expect(old?.memory).not.toHaveProperty("quote");
+    }).pipe(Effect.provide(layerMemory(database)));
+  }).pipe(Effect.scoped),
 );

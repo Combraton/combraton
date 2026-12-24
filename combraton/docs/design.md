@@ -139,7 +139,8 @@ Claude and Codex keep their own private memories, and those stay on. Neither can
 the shared one, and it reaches every agent in two ways: the app puts what matters into the brief, and two
 small tools, `memory_ask` and `memory_note`, let an agent look something up or note it. In a brief, what the person
 confirmed stands like the person's own words. What only agents said stands between marks, as information with its
-author, so that no agent can give another one an order.
+author, so that no agent can give another one an order. A note can quote the person. When the app finds that quote in
+what the person typed, later agents are told those words as the person's, without a click.
 
 Agents hand in short notes at the end of a step. The person keeps or drops them on the receipt. Another agent
 may use a note at once, marked "not confirmed" until the person confirms it. In a chat of a project, any
