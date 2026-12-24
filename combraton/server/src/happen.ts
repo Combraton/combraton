@@ -96,6 +96,7 @@ function checkEnded(progress: Progress, event: EventOf<"checkEnded">, at: string
   if (!progress.steps.has(stepId)) return;
   const proved = exitCode === 0;
   progress.outputs.set(stepId, output);
+  progress.exitCodes.set(stepId, exitCode);
   if (!proved) progress.complaints.add(stepId);
   change(progress, stepId, {
     state: proved ? "done" : "failed",
@@ -141,9 +142,10 @@ function sentBack(progress: Progress, { from, to }: EventOf<"sentBack">) {
 }
 
 function paused(progress: Progress, { stepId, why, text }: EventOf<"paused">, at: string) {
-  const ofCommand = why === "checkFailed" || why === "loopLimit";
-  const output = ofCommand && stepId !== null ? (progress.outputs.get(stepId) ?? null) : null;
-  progress.pause = { stepId, why, text, output };
+  const ofCommand = why === "checkFailed" || why === "loopLimit" ? stepId : null;
+  const output = ofCommand === null ? null : (progress.outputs.get(ofCommand) ?? null);
+  const exitCode = ofCommand === null ? null : (progress.exitCodes.get(ofCommand) ?? null);
+  progress.pause = { stepId, why, text, output, exitCode };
   const state = stepId === null ? undefined : progress.steps.get(stepId)?.state;
   if (stepId === null || state === "done") return;
   closeRequests(progress, (request) => request.stepId === stepId);

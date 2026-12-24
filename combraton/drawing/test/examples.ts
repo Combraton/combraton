@@ -133,6 +133,7 @@ const run: RunView = {
     why: "agentFailed",
     text: "Codex stopped with an error.",
     output: null,
+    exitCode: null,
     actions: ["continue", "redo", "end"],
   },
   startedAt: at,
@@ -167,10 +168,13 @@ const row: WorkRow = {
   stepsDone: 1,
   steps: 4,
   requests: 0,
+  requestIds: [],
   now: "Claude reviews the change.",
   updatedAt: at,
   archived: false,
-  chats: [{ stepId: "fix", name: "Mend the bug", chatId: "chat-1" }],
+  chats: [
+    { stepId: "fix", name: "Mend the bug", chatId: "chat-1", beganHere: false, endedAt: null },
+  ],
 };
 
 const note: NoteView = {

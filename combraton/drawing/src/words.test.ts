@@ -14,11 +14,13 @@ it("says what is given up when a run goes on past a check or a review that did n
   expect(goingOn(steps, { why: "checkFailed", stepId: "tests" })).toEqual(proof);
   expect(goingOn(steps, { why: "loopLimit", stepId: "tests" })).toEqual(proof);
   expect(goingOn(steps, { why: "loopLimit", stepId: "look" })).toEqual(approval);
+  // A check that the person stopped is not run again by going on.
+  expect(goingOn(steps, { why: "youStopped", stepId: "tests" })).toEqual(proof);
 });
 
 it("only says Continue after every other pause", () => {
   const plain = { unproved: null, label: "Continue" };
-  expect(goingOn(steps, { why: "youStopped", stepId: "tests" })).toEqual(plain);
+  expect(goingOn(steps, { why: "youStopped", stepId: "look" })).toEqual(plain);
   expect(goingOn(steps, { why: "agentFailed", stepId: "build" })).toEqual(plain);
   expect(goingOn(steps, { why: "restarted", stepId: null })).toEqual(plain);
 });

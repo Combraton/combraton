@@ -1,5 +1,5 @@
 // The sentences of a run, for a person who sees the drawing for the first time.
-import { agentNames, type Step } from "@combraton/drawing";
+import { agentNames, type Step, youStopped } from "@combraton/drawing";
 import type { OpenRequest, StepView } from "@combraton/drawing/views";
 
 import { type Progress, stepOf } from "./progress.ts";
@@ -46,6 +46,7 @@ export function waitingLine(progress: Progress, step: Step): string {
 /** What a card says while its step works. */
 export function workingLine(step: Step, { round }: StepView): string {
   if (step.kind === "check") return `Runs ${step.command}`;
+  if (step.kind === "question") return step.question;
   const doing = step.kind === "review" ? "Reading the work" : "Working";
   return round > 1 ? `${doing} again` : doing;
 }
@@ -57,10 +58,13 @@ const nextOf = (step: Step) => {
   return `${agentNames[step.agent]} goes on`;
 };
 
+const waitsForAnswer = (step?: Step) => `Waiting for your answer: ${step?.name ?? "a question"}.`;
+
 const workOf = (step: Step) => {
   if (step.kind === "review") return `${agentNames[step.agent]} is reviewing the work.`;
   if (step.kind === "check") return `The command of "${step.name}" is running.`;
-  return `${agentOf(step) ?? "Combraton"} is working on "${step.name}".`;
+  if (step.kind === "question") return waitsForAnswer(step);
+  return `${agentNames[step.agent]} is working on "${step.name}".`;
 };
 
 /** Why the work is on its way back, as long as the step it went back to is at work. */
@@ -101,7 +105,7 @@ function askingNow(progress: Progress, [request, ...more]: readonly OpenRequest[
   if (!request) return "";
   if (more.length > 0) return `${more.length + 1} things wait for you.`;
   const step = stepOf(progress, request.stepId);
-  if (request.kind === "question") return `Waiting for your answer: ${step?.name ?? "a question"}.`;
+  if (request.kind === "question") return waitsForAnswer(step);
   const who = (step && agentOf(step)) ?? "An agent";
   return request.kind === "permission"
     ? `${who} asks for your permission.`
@@ -126,7 +130,7 @@ export function nowSentence(progress: Progress, proof: Proof): string {
   if (progress.pause) {
     const { stepId, why, text } = progress.pause;
     const step = stepId === null ? undefined : stepOf(progress, stepId);
-    return why === "youStopped" && step ? `You stopped "${step.name}".` : text;
+    return why === "youStopped" && step ? youStopped(step.name) : text;
   }
   if (progress.requests.length > 0) return askingNow(progress, progress.requests);
   return runningNow(progress);

@@ -9,5 +9,5 @@ export * from "./receipt-text.ts";
 export { rowsOf } from "./rows.ts";
 export * from "./templates.ts";
 export { cleanAnswers, replaceUnseen } from "./unseen.ts";
-export { agentNames, goingOn } from "./words.ts";
+export { agentNames, goingOn, redoSentence, saysYouStopped, youStopped } from "./words.ts";
 export * from "./workflow.ts";

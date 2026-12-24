@@ -21,6 +21,8 @@ it.each([
   ],
   [1, "========= 1 failed, 4 passed in 0.12s =========", "Failed: 1 of 5"],
   [0, "1 passed in 0.01s", "1 test passed."],
+  [0, "ℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\n", "2 tests passed."],
+  [1, "# tests 3\n# pass 2\n# fail 1\n# cancelled 0\n", "Failed: 1 of 3"],
   [0, "I passed the salt. 12 failed attempts were found.", "The command passed."],
   [2, "error TS2322", "Failed: the command ended with code 2."],
   // The exit code decides, whatever the output says.
