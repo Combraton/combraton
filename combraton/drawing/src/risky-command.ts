@@ -3,7 +3,9 @@
 import { programs } from "./risky-programs.ts";
 import {
   baseName,
+  COMMAND_IN_QUOTES,
   depthAfter,
+  END_OF_BACKTICKS,
   has,
   splitCommands,
   withoutFlags,
@@ -59,6 +61,8 @@ function packageManager(args: Words, place: Place): boolean {
   const own = (end < 0 ? args : args.slice(0, end)).filter(
     (word, index) => !word.startsWith("-") && !takesValue.has(args[index - 1] ?? ""),
   );
+  if (runsTargets.has(own[0] ?? ""))
+    return isRisky(args.slice(args.indexOf(own[0] ?? "")), within(place));
   const run = own.findIndex((word) => has(["exec", "dlx", "x"], word));
   if (run >= 0) return isRisky(args.slice(args.indexOf(own[run] ?? "") + 1), within(place));
   const test = own.findIndex((word) => word === "t" || onlyLooks.test(word));
@@ -72,9 +76,7 @@ const dryRun = /^--dry-?run(=(?!none$|false$).*)?$/i;
 // The names of tests: `pytest -k deploy` runs the tests of deploying. `make test deploy` does both.
 const tester = /^(pytest|vitest|jest|mocha|playwright|rspec|phpunit|unittest)$/;
 const testWord = /^tests?$|(^|[._-])(tests?|spec)\.\w+$/;
-const runsTargets = new Set("make just task rake".split(" "));
-function withoutTestNames(program: string, args: Words): Words {
-  if (runsTargets.has(program)) return withoutFlags(args);
+function withoutTestNames(args: Words): Words {
   const test = args.findIndex((word, index) => {
     const name = baseName(word);
     // After a flag it may be a value: `--env test deploy`.
@@ -82,6 +84,18 @@ function withoutTestNames(program: string, args: Words): Words {
   });
   return withoutFlags(test < 0 ? args : args.slice(0, test));
 }
+
+// These do one thing after the other: `make test deploy`, `nx run-many --targets=test,deploy`.
+const runsTargets = new Set(
+  "make just task rake gradle gradlew mvn mvnw turbo nx lerna gulp grunt ant sbt lein npm-run-all run-s run-p".split(
+    " ",
+  ),
+);
+const targetsIn = (args: Words) =>
+  withoutFlags(
+    args.map((word) => word.replace(/^--targets?=/, "")),
+    ..."--tests --filter -F --projects --scope --exclude -pl -C -f".split(" "),
+  ).flatMap((word) => word.split(/[\s,;+]+/));
 
 // Where the real command starts: after `sudo -u root`, `timeout 60`, `nice -n 10` or `FOO=1`.
 function commandIn(all: Words): Words {
@@ -144,7 +158,10 @@ function isRisky(all: Words, place: Place): boolean {
   if (args[0] === "-m" && program.startsWith("python"))
     return isRisky(args.slice(1), within(place));
   if (alwaysRisky.has(program) || deletesData.test(args.join(" "))) return true;
-  const names = withoutTestNames(program, args);
+  if (runsTargets.has(program)) {
+    return targetsIn(args).some((word) => !word.includes("/") && isReleaseScript(word));
+  }
+  const names = withoutTestNames(args);
   if (scriptRunners.has(program) && isReleaseScript(baseName(names[0] ?? ""))) return true;
   return (
     isReleaseScript(program) || names.some((word) => !word.includes("/") && isReleaseWord(word))
@@ -171,9 +188,11 @@ function riskyIn(text: string, from: Place): boolean {
     if (command[0] === "cd") depth = depthAfter(command[1] ?? "~", depth);
     const inQuotes = command.some((word) =>
       word
-        .split("$(")
+        .split(COMMAND_IN_QUOTES)
         .slice(1)
-        .some((inner) => riskyIn(inner, within({ ...from, depth }))),
+        .some((inner) =>
+          riskyIn(inner.split(END_OF_BACKTICKS)[0] ?? "", within({ ...from, depth })),
+        ),
     );
     return inQuotes || isRisky(command, { ...from, depth });
   });
