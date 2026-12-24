@@ -1,17 +1,9 @@
 // The sentences of a run, for a person who sees the drawing for the first time.
-import type { AgentId, Step } from "@combraton/drawing";
+import { agentNames, type Step } from "@combraton/drawing";
 import type { OpenRequest, StepView } from "@combraton/drawing/views";
 
 import { type Progress, stepOf } from "./progress.ts";
 import type { Proof } from "./proof.ts";
-
-/** The names people know the agents by. */
-const agentNames: Readonly<Record<AgentId, string>> = {
-  claude: "Claude Code",
-  codex: "Codex",
-  minimax: "MiniMax",
-  gemini: "Gemini",
-};
 
 /** "1 file" or "3 files". */
 export const fileCount = (count: number) => (count === 1 ? "1 file" : `${count} files`);

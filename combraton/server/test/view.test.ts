@@ -49,7 +49,7 @@ const cases: readonly Case[] = [
     name: "an agent works",
     events: [started("build")],
     state: "running",
-    now: 'Codex is working on "Mend the login". Next, Claude Code reviews it.',
+    now: 'Codex is working on "Mend the login". Next, Claude reviews it.',
     cards: [["working", "Working"], waits.review, waits.tests, waits.decide],
   },
   {
@@ -67,7 +67,7 @@ const cases: readonly Case[] = [
       { type: "permissionAnswered", requestId: "request-1", allowed: true },
     ],
     state: "running",
-    now: 'Codex is working on "Mend the login". Next, Claude Code reviews it.',
+    now: 'Codex is working on "Mend the login". Next, Claude reviews it.',
     cards: [["working", "Working"], waits.review, waits.tests, waits.decide],
   },
   {

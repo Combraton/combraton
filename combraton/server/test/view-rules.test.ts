@@ -168,6 +168,6 @@ it("names everybody who works at the same time", () => {
   const { plan } = runRecord();
   const side = { plan: { ...plan, workflow: { ...workflow, steps: readers } } };
   expect(viewOf([started("build"), started("review")], side).now).toBe(
-    "Codex and Claude Code work at the same time.",
+    "Codex and Claude work at the same time.",
   );
 });
