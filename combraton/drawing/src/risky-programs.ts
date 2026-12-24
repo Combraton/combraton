@@ -43,8 +43,11 @@ function isHere(word: string): boolean {
   const host = place.slice(place.lastIndexOf("@") + 1).replace(/:\d*$/, "");
   return /^(([\w-]+\.)*localhost|127(\.\d+){1,3}|0\.0\.0\.0|\[::1\])$/i.test(host);
 }
-const goesFar = (args: Words) =>
-  !args.some(isHere) || args.some((word) => /^\w+:\/\//.test(word) && !isHere(word));
+const namesNoAddress = /^(-[sSfLkvig#]*[dFHxoT]|--(data|form|post|body|header|proxy|json)[\w-]*)$/;
+function goesFar(all: Words): boolean {
+  const args = all.filter((_, index) => !namesNoAddress.test(all[index - 1] ?? ""));
+  return !args.some(isHere) || args.some((word) => /^\w+:\/\//.test(word) && !isHere(word));
+}
 
 const curlMethod = /^(-[sSfLkvig#]*X|--request(?==|$))/;
 const curlData = /^(-[sSfLkvig#]*[dFT]|--(data|form|json|upload-file)\b)/;

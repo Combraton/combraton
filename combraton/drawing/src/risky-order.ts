@@ -72,7 +72,7 @@ const outside = [
     "i",
   ),
   new RegExp(
-    `\\b(?:github|gitlab|remote|upstream) (?:repo|repository|project|organization|branch|branches|release)\\b(?! ${codeWord}\\b)`,
+    `\\b(?:github|gitlab|remote|upstream) (?:repo|repository|project|organization|branch|branches|release)(?=$|[,.;!?)]| (?:and|when|once|after|if|as|on|from|at|now|named|called|for|that|we|you)\\b| \\S*[/\\d_-]\\S)`,
     "i",
   ),
   /\bon (?:the |our |your )?(?:\w+ )?server\b|\bs3 buckets?\b/i,
@@ -83,7 +83,7 @@ const outside = [
 
 // "Merge the branch into main", "Merge the pull request", but not "Merge both into main.ts".
 const mergedThing =
-  /\b(?:into|to|in) (?:the )?(?:main|master|production)(?: branch)?(?=$| (?:and|when|once|after|if|as|on)\b)|^ (?:the |this |your |our |my |a )?(?:pull request|pr|merge request|mr)(?=$| (?:and|when|once|after|if|as|on|into|to|yourself)\b)/i;
+  /\b(?:into|to) (?:the )?(?:main|master|production)(?: branch)?(?=$| (?:and|when|once|after|if|as|on)\b)|^ (?:the |this |your |our |my |a )?(?:pull request|pr|merge request|mr)(?=$| (?:and|when|once|after|if|as|on|into|to|yourself)\b)/i;
 
 const publishing: Readonly<Record<string, (rest: string) => boolean>> = {
   publish: (rest) => publicPlace.test(rest) || !inCode.test(rest),
