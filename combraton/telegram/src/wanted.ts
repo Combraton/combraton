@@ -230,7 +230,10 @@ function tellPause(work: WorkView, run: RunView, pause: Pause): Waiting {
   const step = run.steps.find(({ stepId }) => stepId === pause.stepId);
   const place = pause.stepId === null ? "Paused." : `Paused at "${nameOf(run, pause.stepId)}".`;
   const title = heading(work, run);
-  const body = cut(`${place} ${pause.text.trim()}`, longestText - title.words.length - 1);
+  // Each side is short here, so that a long one cannot push the other out of the message.
+  const sides = (pause.sides ?? []).map((one) => `\n\n${one.title}:\n${clip(one.text, 800)}`);
+  const said = `${place} ${pause.text.trim()}${sides.join("")}`;
+  const body = cut(said, longestText - title.words.length - 1);
   const ended: Choice = {
     decision: { call: "endRun", input: { runId } },
     did: "ended the run",
