@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 
 import { Live } from "./live.ts";
 import { type Look, lookAt } from "./look.ts";
+import { mergeRisksOf } from "./merge-risks.ts";
 import { notProved, type Past } from "./not-proved.ts";
 import { proofOf } from "./proof.ts";
 import type { RunRecord } from "./records.ts";
@@ -160,5 +161,7 @@ export const receipt = Effect.fn("receipt")(function* ({ runId }: { readonly run
       : Effect.uninterruptible(keepReceipt(runId)));
   const { notes: decisions, dropped } = yield* notesNow(run, made.decisions);
   const notesDropped = dropped === 0 ? {} : { notesDropped: dropped };
-  return { ...made, decisions, ...notesDropped, mergedAt: run.mergedAt };
+  // A merged run has them in the receipt that was kept then.
+  const notProved = [...made.notProved, ...(yield* mergeRisksOf(run))];
+  return { ...made, notProved, decisions, ...notesDropped, mergedAt: run.mergedAt };
 });

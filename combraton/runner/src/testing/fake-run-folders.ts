@@ -138,6 +138,7 @@ const make = Effect.gen(function* () {
       run(startOf(starts, folder).pipe(Effect.flatMap((start) => changes(start, folder)))),
     // Without git nobody knows what was committed.
     personsFiles: () => Effect.succeed([]),
+    mergeRisks: () => Effect.succeed({ linesLost: [], filesLost: [], hasMovedOn: false }),
     since: ({ folder, from }) => run(since(folder, from)),
     mergeInto: (how) =>
       run(startOf(starts, how.folder).pipe(Effect.flatMap((start) => merge(start, how)))),
