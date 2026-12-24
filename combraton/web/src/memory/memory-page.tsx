@@ -1,6 +1,6 @@
 import type { MemoryRow, WorkRow } from "@combraton/drawing/views";
 import { SearchIcon } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { Button, EmptyPlace, ProblemNote } from "../parts/index.ts";
@@ -124,6 +124,32 @@ function Switch({
   );
 }
 
+/**
+ * Gives the keyboard to a note once the new list is here, because the button that was pressed can be
+ * gone by then. `box` takes it when that note is not shown.
+ */
+function useNextNote(memories: readonly MemoryRow[]) {
+  const box = useRef<HTMLDivElement>(null);
+  const next = useRef<string | null>(null);
+  useEffect(() => {
+    if (next.current === null) return;
+    const isKept = memories.some(({ memoryId }) => memoryId === next.current);
+    const note = isKept
+      ? box.current?.querySelector<HTMLElement>(`[data-note="${next.current}"]`)
+      : null;
+    next.current = null;
+    (note ?? box.current)?.focus({ preventScroll: true });
+  }, [memories]);
+  return { box, next };
+}
+
+const NothingKept = () => (
+  <EmptyPlace>
+    Nothing is kept yet. Agents write notes when they finish a step, and you can save any answer in
+    a chat with “{saveToMemory}”.
+  </EmptyPlace>
+);
+
 // The notes with their search and filter. Before the first note there is nothing to look through.
 function Notes({
   projectId,
@@ -138,36 +164,39 @@ function Notes({
 }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  if (memories.length === 0) {
-    return (
-      <EmptyPlace>
-        Nothing is kept yet. Agents write notes when they finish a step, and you can save any answer
-        in a chat with “{saveToMemory}”.
-      </EmptyPlace>
-    );
-  }
+  const { box, next } = useNextNote(memories);
   const matching = found(memories, search);
   const shown = matching.filter(filters[filter].has);
   return (
-    <>
-      <Search value={search} onChange={setSearch} />
-      <Filters memories={matching} chosen={filter} onChoose={setFilter} />
-      {shown.length === 0 ? (
+    <div ref={box} tabIndex={-1} className="flex flex-col gap-5 outline-none">
+      {memories.length === 0 ? null : (
+        <>
+          <Search value={search} onChange={setSearch} />
+          <Filters memories={matching} chosen={filter} onChoose={setFilter} />
+        </>
+      )}
+      {memories.length === 0 ? (
+        <NothingKept />
+      ) : shown.length === 0 ? (
         <EmptyPlace>No note fits. Try other words, or show all.</EmptyPlace>
       ) : (
         <ul className="flex flex-col divide-y">
-          {shown.map((memory) => (
+          {shown.map((memory, place) => (
             <MemoryNote
               key={memory.memoryId}
               memory={memory}
               projectId={projectId}
               rows={rows}
-              onChanged={onChanged}
+              neighbour={(shown[place + 1] ?? shown[place - 1])?.memoryId ?? ""}
+              onChanged={(memoryId) => {
+                next.current = memoryId;
+                onChanged();
+              }}
             />
           ))}
         </ul>
       )}
-    </>
+    </div>
   );
 }
 

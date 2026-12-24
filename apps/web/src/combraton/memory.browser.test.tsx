@@ -9,6 +9,7 @@ import { ProjectScreen } from "@combraton/web/project-screen";
 import { SaveNote } from "@combraton/web/save-note";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 
@@ -164,6 +165,22 @@ describe("the memory page", () => {
     await expect.element(screen.getByText("Written by another agent")).toBeVisible();
     await screen.getByText("Given to an agent once").click();
     await expect.element(screen.getByText("Another agent was given it")).toBeVisible();
+  });
+
+  it("keeps the keyboard on the note, and gives it to the next one after a drop", async () => {
+    const second: MemoryRow = { ...note, memoryId: "note-2", text: "Mail is slow." };
+    await using screen = await show(memoryPage, server([note, second]));
+    const confirm = screen.getByRole("button", { name: "Confirm" }).first();
+    await expect.element(confirm).toBeVisible();
+    const focused = () => document.activeElement?.textContent ?? "";
+    (confirm.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
+    await vi.waitFor(() => expect(document.activeElement?.tagName).toBe("LI"));
+    expect(focused()).toContain(note.text);
+    await userEvent.keyboard("{Tab}{Tab}{Enter}");
+    await screen.getByRole("button", { name: "Drop the note" }).click();
+    await vi.waitFor(() => expect(focused()).toContain("Mail is slow."));
+    expect(document.activeElement?.tagName).toBe("LI");
   });
 
   it("writes out what hides in a note, and keeps its lines", async () => {

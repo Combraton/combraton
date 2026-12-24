@@ -188,36 +188,10 @@ function Facts({
   );
 }
 
-/** One note: what it says, who wrote it and where, whether it still holds, and who used it. */
-export function MemoryNote({
-  memory,
-  projectId,
-  rows,
-  onChanged,
-}: {
-  readonly memory: MemoryRow;
-  readonly projectId: string;
-  readonly rows: readonly WorkRow[];
-  readonly onChanged: () => void;
-}) {
-  const { decideMemory } = useCalls();
-  const { doing, problem, run: runOne } = useDoing();
-  const [open, setOpen] = useState<"change" | "drop" | null>(null);
-  const run = (call: () => Promise<unknown>) => runOne(call, onChanged);
-  const close = () => setOpen(null);
-  const drop = () => {
-    close();
-    run(() => decideMemory({ memoryIds: [memory.memoryId], keep: false }));
-  };
-  const change = { memory, projectId, onChanged, onClose: close };
+// The text of the note, and below it whether it may be out of date, where it is from and its uses.
+function Said({ memory, rows }: { readonly memory: MemoryRow; readonly rows: readonly WorkRow[] }) {
   return (
-    <li className="flex flex-col gap-2.5 py-5">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Badge>{kindNames[memory.kind]}</Badge>
-        {memory.confirmed ? null : <Badge look="needsYou">Not confirmed</Badge>}
-        <Buttons {...{ memory, projectId, doing, run }} onOpen={setOpen} />
-      </div>
-      {problem ? <ProblemNote problem={problem} /> : null}
+    <>
       <p className="max-w-[70ch] text-base leading-6 break-words whitespace-pre-wrap">
         {shownLines(memory.text)}
       </p>
@@ -226,7 +200,56 @@ export function MemoryNote({
         <Facts memory={memory} rows={rows} />
         <Uses memory={memory} rows={rows} />
       </div>
-      {open === "change" ? <ChangeNote {...change} /> : null}
+    </>
+  );
+}
+
+/** One note: what it says, who wrote it and where, whether it still holds, and who used it. */
+export function MemoryNote({
+  memory,
+  projectId,
+  rows,
+  neighbour,
+  onChanged,
+}: {
+  readonly memory: MemoryRow;
+  readonly projectId: string;
+  readonly rows: readonly WorkRow[];
+  /** The note beside this one, or "". It takes the keyboard when this one is dropped. */
+  readonly neighbour: string;
+  /** Something was done, and the keyboard belongs to the note with this id now. */
+  readonly onChanged: (memoryId: string) => void;
+}) {
+  const { decideMemory } = useCalls();
+  const { doing, problem, run: runOne } = useDoing();
+  const [open, setOpen] = useState<"change" | "drop" | null>(null);
+  const { memoryId } = memory;
+  const run = (call: () => Promise<unknown>) => runOne(call, () => onChanged(memoryId));
+  const close = () => setOpen(null);
+  const drop = () => {
+    close();
+    const memoryIds = [memoryId];
+    runOne(
+      () => decideMemory({ memoryIds, keep: false }),
+      () => onChanged(neighbour),
+    );
+  };
+  return (
+    <li
+      data-note={memoryId}
+      tabIndex={-1}
+      className="flex flex-col gap-2.5 rounded-sm py-5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <Badge>{kindNames[memory.kind]}</Badge>
+        {memory.confirmed ? null : <Badge look="needsYou">Not confirmed</Badge>}
+        <Buttons {...{ memory, projectId, doing, run }} onOpen={setOpen} />
+      </div>
+      {problem ? <ProblemNote problem={problem} /> : null}
+      <Said memory={memory} rows={rows} />
+      {open === "change" ? (
+        <ChangeNote {...{ memory, projectId, onChanged }} onClose={close} />
+      ) : null}
       {open === "drop" ? <AskToDrop onClose={close} onDrop={drop} /> : null}
     </li>
   );

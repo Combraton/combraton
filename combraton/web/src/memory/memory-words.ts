@@ -35,8 +35,8 @@ export function found(memories: readonly MemoryRow[], search: string): readonly 
   });
 }
 
-/** Who wrote a note. */
-export const writer = (by: NoteAuthor): string => (by === "person" ? "You" : agentNames[by]);
+// Who wrote a note.
+const writer = (by: NoteAuthor): string => (by === "person" ? "You" : agentNames[by]);
 
 /** Who wrote a note, after other words. Only what is no name begins with a small letter there. */
 export const writerInSentence = (by: NoteAuthor): string =>

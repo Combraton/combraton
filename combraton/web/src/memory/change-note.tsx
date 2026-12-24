@@ -14,7 +14,8 @@ export function ChangeNote({
 }: {
   readonly memory: MemoryRow;
   readonly projectId: string;
-  readonly onChanged: () => void;
+  /** `memoryId` is that of the new words. */
+  readonly onChanged: (memoryId: string) => void;
   readonly onClose: () => void;
 }) {
   const { changeMemory } = useCalls();
@@ -29,13 +30,11 @@ export function ChangeNote({
         problem={problem}
         onCancel={onClose}
         onSave={({ text, files }) =>
-          run(
-            () => changeMemory({ projectId, memoryId, text, files }),
-            () => {
-              onClose();
-              onChanged();
-            },
-          )
+          run(async () => {
+            const changed = await changeMemory({ projectId, memoryId, text, files });
+            onClose();
+            onChanged(changed.memoryId);
+          })
         }
       />
     </Dialog>
