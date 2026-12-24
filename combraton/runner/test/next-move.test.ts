@@ -235,8 +235,10 @@ describe("after a stop", () => {
     expect(after(input, stopped)).toEqual({ type: "wait" });
     const goOn = [...stopped, continued("a", false, "Faster")];
     expect(after(input, goOn)).toEqual(works("a"));
-    const { reason, chatId } = readHistory(input, numbered(goOn)).steps.get("a")!;
-    expect([reason, chatId]).toEqual([{ how: "goOn", note: "Faster" }, "chat of a"]);
+    const { steps, said } = readHistory(input, numbered(goOn));
+    const { reason, chatId } = steps.get("a")!;
+    expect([reason, chatId]).toEqual([{ how: "goOn" }, "chat of a"]);
+    expect(said).toEqual([{ text: "Faster", to: ["a"], waiting: ["a"] }]);
   });
 
   it("keeps the files from before the first of its rounds, for a redo later", () => {

@@ -109,6 +109,9 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   Everything after it runs again, and so does every step that ended later. `branch-point.ts` finds the place.
 - **The second path begins with the files that were saved when the next step started**, so the first path may still be at work, and
   what happened in its folder since does not matter. When nothing has started since, the files are saved now.
+- **A second path knows what the person said in the first one until the place where it left it.** The note at its start is the
+  newest. All its agents are told. A redo also knows all that they said to this same step, in its rounds and after them, so that
+  nothing they asked of it gets lost. What they said later to other steps, or answered later, stays in the first path.
 - The first path never changes. Its events, its folder and its receipt are only read.
 - **A chat is copied only for the same agent**: for the steps right after the one it branched from, and for a step that a loop goes
   back to. A review always starts a new chat. Everybody else gets the results from before as text. The card says so when a

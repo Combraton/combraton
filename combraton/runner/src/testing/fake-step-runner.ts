@@ -127,8 +127,11 @@ const makeRecords = (chats: Readonly<Record<string, string>>) => {
 
 type Records = ReturnType<typeof makeRecords>;
 
-const finish = (work: Work, end: StepEnd) =>
-  Effect.andThen(work.requests.end, Deferred.succeed(work.ended, end));
+const finish = (work: Work, end: StepEnd) => {
+  const { personSaid } = work.requests;
+  const all = personSaid.length === 0 ? end : { ...end, personSaid };
+  return Effect.andThen(work.requests.end, Deferred.succeed(work.ended, all));
+};
 
 const savePoint = Effect.fnUntraced(function* (records: Records, chatId: string) {
   const work = yield* records.byChat(chatId);

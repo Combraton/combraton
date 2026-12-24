@@ -43,6 +43,14 @@ export const AgentNote = Schema.Struct({
 });
 export type AgentNote = typeof AgentNote.Type;
 
+/** Words of the person. */
+export const PersonSaid = Schema.Struct({
+  text: Schema.String,
+  /** The question that they answer. It is by an agent or from the drawing, never by the person. */
+  asked: Schema.optionalKey(Schema.String),
+});
+export type PersonSaid = typeof PersonSaid.Type;
+
 /**
  * How a step ended. A step without a result is "failed", and so is one whose agent crashed. `why`
  * says it for code and `reason` in one sentence. Both are `null` for a step that is done.
@@ -63,6 +71,11 @@ export const StepEnd = Schema.Struct({
   mustChange: Schema.NullOr(Schema.String),
   /** US dollars. `null` when the agent does not report it. */
   cost: Schema.NullOr(Schema.Finite),
+  /**
+   * What the person wrote in the chat of the step while its agent worked, the oldest first. It counts
+   * more than the goal, so nothing that an agent or the app wrote may be in it.
+   */
+  personSaid: Schema.optionalKey(Schema.Array(PersonSaid)),
 });
 export type StepEnd = typeof StepEnd.Type;
 

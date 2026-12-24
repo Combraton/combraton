@@ -1,7 +1,7 @@
 // "Branch from here" and "Redo this step": a second path that leaves the first one at a step.
 import { type AgentStep, checkWorkflow, type Step, type Workflow } from "@combraton/drawing";
 import type { CallInput, StepView } from "@combraton/drawing/views";
-import { type NumberedRunEvent, RunFolders, type RunInput } from "@combraton/runner";
+import { type NumberedRunEvent, RunFolders, type RunInput, saidIn } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schedule from "effect/Schedule";
@@ -134,22 +134,19 @@ const workflowFor = Effect.fnUntraced(function* ({ run, step }: First, { by, kin
   return { ...workflow, steps };
 });
 
-/** Who reads the note: the step that is done again, or the next agents, and all who judge them. */
+/** Who is told the note as an answer to them: the step that is done again, or the next agents. */
 const readersOf = (workflow: Workflow, step: Step, kind: Input["kind"]): readonly string[] => {
-  const isAgent = step.kind === "agent" || step.kind === "review";
-  const after = stepsAfter(workflow, step.id);
-  const reviews = workflow.steps.filter(({ id, kind: one }) => one === "review" && after.has(id));
+  if (kind === "redo" && "agent" in step) return [step.id];
   const next = new Set<string>();
   const find = (id: string) => {
     for (const one of workflow.steps) {
       if (!one.after.includes(id)) continue;
-      if (one.kind === "agent") next.add(one.id);
+      if ("agent" in one) next.add(one.id);
       else find(one.id);
     }
   };
-  if (kind === "redo" && isAgent) next.add(step.id);
-  else find(step.id);
-  return [...new Set([...next, ...reviews.map(({ id }) => id)])];
+  find(step.id);
+  return [...next];
 };
 
 const noteFor = Effect.fnUntraced(function* (workflow: Workflow, step: Step, input: Input) {
@@ -220,6 +217,21 @@ const readFirst = Effect.fnUntraced(function* (runId: string, stepId: string) {
 });
 
 /**
+ * What was said before the second path left the first one. A step that is done again hears all that was
+ * said to itself, also later: nothing that the person asked of it may get lost.
+ */
+const saidBeforeIn = ({ run, folder, events }: First, { stepId, kind }: Input, until: number) => {
+  const input = { ...run.plan, folder };
+  const before = saidIn(
+    input,
+    events.filter(({ number }) => number < until),
+  );
+  return saidIn(input, events).filter(
+    ({ to }, at) => at < before.length || (kind === "redo" && to.includes(stepId)),
+  );
+};
+
+/**
  * The files at the place where the second path begins. When no step has started since, they are
  * saved now, and it is made sure that none started meanwhile.
  */
@@ -228,13 +240,16 @@ const placeIn = Effect.fnUntraced(function* (input: Input) {
   const look = Effect.gen(function* () {
     const first = yield* read;
     yield* checkStep(first, input);
-    const { files, kept } = branchPoint(first.progress, first.events, input);
-    if (files !== null) return { first, files, kept };
+    const { files, kept, saidUntil } = branchPoint(first.progress, first.events, input);
+    const saidBefore = saidBeforeIn(first, input, saidUntil);
+    if (files !== null) return { first, files, kept, saidBefore };
     const isMoving = first.run.endedAt === null && first.run.view?.state === "running";
     if (isMoving) return null;
     const saved = yield* (yield* RunFolders).save(first.folder).pipe(Effect.catch(fromRunner));
     const { run } = yield* read;
-    return run.eventsSeen === first.run.eventsSeen ? { first, files: saved, kept } : null;
+    return run.eventsSeen === first.run.eventsSeen
+      ? { first, files: saved, kept, saidBefore }
+      : null;
   });
   const found = yield* look.pipe(
     Effect.repeat({ while: (place) => place === null, times: 50, schedule: WAIT }),
@@ -248,7 +263,7 @@ export const branchFrom = Effect.fn("branchFrom")(function* (input: Input) {
   const following = yield* Following;
   const { workId } = yield* store.run(input.runId);
   const start = Effect.gen(function* () {
-    const { first, files, kept } = yield* placeIn(input);
+    const { first, files, kept, saidBefore } = yield* placeIn(input);
     const { run, step, progress, events } = first;
     const workflow = yield* workflowFor(first, input);
     const note = yield* noteFor(workflow, step, input);
@@ -257,6 +272,7 @@ export const branchFrom = Effect.fn("branchFrom")(function* (input: Input) {
       ...run.plan,
       runId,
       workflow,
+      saidBefore,
       note,
       reused: reusedSteps(run, progress, events, kept),
       continueChats: chatsToCopy(first, { workflow, kept, kind: input.kind }),

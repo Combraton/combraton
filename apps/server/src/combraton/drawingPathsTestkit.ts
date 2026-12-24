@@ -260,3 +260,14 @@ export const cards = ({ steps }: RunView) =>
   steps.map(
     ({ stepId, state, line, reused }) => `${stepId} ${reused ? "taken " : ""}${state}: ${line}`,
   );
+
+/** Answers the question of a run with its first answer. */
+export const sayYes = Effect.fnUntraced(function* (
+  { server, until }: OpenApp,
+  workId: string,
+  path: "first" | "second",
+) {
+  const run = yield* until(workId, path, ({ requests }) => requests.length > 0);
+  const [{ requestId } = { requestId: "" }] = run.requests;
+  yield* server.answer({ runId: run.runId, requestId, answer: { kind: "choose", index: 0 } });
+});

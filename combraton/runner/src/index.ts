@@ -3,6 +3,7 @@ export { agentsLeftAtWork } from "./at-work.ts";
 export { layerDrawingRuns, RunEngine } from "./drawing-runs.ts";
 export * from "./errors.ts";
 export * from "./folders.ts";
+export { saidIn } from "./history.ts";
 export { migrations } from "./migration.ts";
 export { CommandEnvironment } from "./run-check.ts";
 export * from "./run-drawing.ts";

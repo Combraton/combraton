@@ -116,7 +116,8 @@ export const startRun = Effect.fn("startRun")(function* (input: CallInput<"start
     const projectFolder = yield* checkProject(projectId);
     const begun = yield* fromChat(work, workflow);
     const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
-    const plan = { ...begun, runId, projectId, projectFolder, goal: goalOf(work), note: null };
+    const about = { runId, projectId, projectFolder, goal: goalOf(work), note: null };
+    const plan = { ...begun, ...about, beganInChat: work.startedFromChat !== null };
     yield* store.addRun(yield* newRun({ workId, path: "first", branchedFrom: null, plan }));
     // Getting the folder ready can take minutes, so the page gets its answer before that.
     yield* following.launch(runId);

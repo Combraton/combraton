@@ -1,7 +1,7 @@
 // Where a second path leaves the first one, and what its agents are told.
 import type { Workflow } from "@combraton/drawing";
 import type { BranchKind } from "@combraton/drawing/views";
-import { type FilePoint, type RunEvent, type RunInput, RunnerError } from "@combraton/runner";
+import { type FilePoint, type RunEvent, RunnerError } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -21,7 +21,8 @@ import {
   started,
   workflow,
 } from "./examples.ts";
-import { makeTestPlace, pushAll, startWork, type TestPlace, watchUntil } from "./testkit.ts";
+import { finish, lastStart } from "./second-path.ts";
+import { makeTestPlace, pushAll, startWork, watchUntil } from "./testkit.ts";
 
 const files = (ref: string): FilePoint => ({ folder: "/runs/run-1", ref });
 /** A step starts, and its files are saved under this name. */
@@ -97,33 +98,8 @@ describe("the place where a second path begins", () => {
   });
 });
 
-/** A finished run of the small drawing, and what the runner was told for its second path. */
-const finish = Effect.fnUntraced(function* (
-  place: TestPlace,
-  server: Parameters<Parameters<TestPlace["whileOpen"]>[0]>[0],
-  events: readonly RunEvent[] = proved,
-) {
-  const work = yield* startWork(server);
-  yield* pushAll(place, work.runId, [...events, started("decide"), asks]);
-  yield* pushAll(place, work.runId, [answers(0), { type: "finished" }]);
-  yield* watchUntil(server, work.workId, ({ state }) => state === "done");
-  return work;
-});
-
-const lastStart = Effect.fnUntraced(function* ({ runner }: TestPlace, runId: string) {
-  const all = yield* runner.orders.pipe(
-    Effect.repeat({
-      until: (orders) => orders.some((one) => one.order === "start" && one.input.runId === runId),
-    }),
-  );
-  const starts = all.flatMap((one): RunInput[] => (one.order === "start" ? [one.input] : []));
-  const input = starts.find((one) => one.runId === runId);
-  if (input === undefined) throw new Error("The second path never began.");
-  return input;
-});
-
 describe("the second path", () => {
-  it.live("gets the results of the first one, and the note goes to those who work on", () =>
+  it.live("gets the results of the first one, and the note goes to the step itself", () =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;
       yield* place.whileOpen(
@@ -134,7 +110,8 @@ describe("the second path", () => {
           const second = yield* server.branchFrom(input);
           const plan = yield* lastStart(place, second.runId);
           expect(plan).toMatchObject({
-            note: { stepIds: ["build", "review"], text: "Smaller." },
+            note: { stepIds: ["build"], text: "Smaller." },
+            saidBefore: [],
             reused: [],
             continueChats: [],
           });

@@ -7,6 +7,7 @@ import * as Effect from "effect/Effect";
 import type { ChatNow, Handlers } from "../src/index.ts";
 import { answers, byClaude, good, isDrawn, says } from "./drawing-agents.ts";
 import { workflow } from "./examples.ts";
+import { lastStart } from "./second-path.ts";
 import {
   goal,
   makeTestPlace,
@@ -199,8 +200,9 @@ describe("Run on work that began in a chat", () => {
     ["has an answer", [[chatId, chat]], "We sort by date.", chatId],
   ] as const)("never runs the card of a chat that %s", ([, chats, line, opens]) =>
     inChat(
-      Effect.fnUntraced(function* (_, server) {
+      Effect.fnUntraced(function* (place, server) {
         const work = yield* run(server, template("build-then-review"));
+        expect((yield* lastStart(place, work.runs[0]!.runId)).beganInChat).toBe(true);
         expect(cardIn(work)).toMatchObject({
           stepId: "your_chat",
           state: "done",

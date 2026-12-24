@@ -5,6 +5,7 @@ import {
   type OrchestrationV2ProviderFailure,
   type OrchestrationV2ProviderSession,
   type OrchestrationV2ProviderThread,
+  type OrchestrationV2UserInputQuestion,
   ProviderDriverKind,
   ProviderInstanceId,
   ProviderThreadId,
@@ -139,12 +140,40 @@ export const requestCard = (
   },
 });
 
-/** The records by which a provider shows that it waits for a permission. */
+/** The card in the chat that shows a question of the agent. */
+export const questionCard = (
+  input: Input,
+  requestId: RuntimeRequestId,
+  question: OrchestrationV2UserInputQuestion,
+  at: DateTime.Utc,
+): Event => ({
+  type: "turn_item.updated",
+  driver,
+  turnItem: {
+    ...about(input),
+    id: TurnItemId.make(`item:${requestId}`),
+    nodeId: NodeId.make(`node:${requestId}`),
+    parentItemId: null,
+    ordinal: input.runOrdinal * 100 + 1,
+    status: "waiting",
+    title: null,
+    startedAt: at,
+    completedAt: null,
+    updatedAt: at,
+    type: "user_input_request",
+    requestId,
+    questions: [question],
+  },
+});
+
+/** The records by which a provider shows that it waits for a permission or an answer. */
 export const requestEvents = (
   input: Input,
   session: OrchestrationV2ProviderSession,
   requestId: RuntimeRequestId,
   at: DateTime.Utc,
+  // How the answer to a question comes back: to the waiting agent, or as a message in its chat.
+  answered?: "live" | "message",
 ): readonly Event[] => {
   const nodeId = NodeId.make(`node:${requestId}`);
   return [
@@ -156,7 +185,7 @@ export const requestEvents = (
         id: nodeId,
         parentNodeId: input.rootNodeId,
         rootNodeId: input.rootNodeId,
-        kind: "approval_request",
+        kind: answered === undefined ? "approval_request" : "user_input_request",
         status: "waiting",
         countsForRun: false,
         runtimeRequestId: requestId,
@@ -174,9 +203,12 @@ export const requestEvents = (
         nodeId,
         providerTurnId: turnIdOf(input),
         nativeRequestRef: { driver, nativeId: requestId, strength: "strong" },
-        kind: "command",
+        kind: answered === undefined ? "command" : "user_input",
         status: "pending",
-        responseCapability: { type: "live", providerSessionId: session.id },
+        responseCapability:
+          answered === "message"
+            ? { type: "message" }
+            : { type: "live", providerSessionId: session.id, supportsFeedback: true },
         createdAt: at,
         resolvedAt: null,
       },

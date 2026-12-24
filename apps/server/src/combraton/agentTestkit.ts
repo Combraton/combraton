@@ -2,6 +2,7 @@
 import {
   type OrchestrationV2ProviderFailure,
   type OrchestrationV2ProviderSession,
+  type OrchestrationV2UserInputQuestion,
   type ProviderTurnId,
   RuntimeRequestId,
   type ThreadId,
@@ -22,6 +23,7 @@ import {
   type Event,
   type Input,
   instanceId,
+  questionCard,
   requestCard,
   requestEvents,
   saidEvent,
@@ -44,6 +46,11 @@ export interface MadeUpTurn {
   readonly text: string;
   /** Asks for a permission and waits for the answer. Without `what`, the agent names no command. */
   readonly mayI: (what: string, why?: string) => Effect.Effect<boolean>;
+  /** Asks the person something in words. It does not wait for the answer. */
+  readonly ask: (
+    question: OrchestrationV2UserInputQuestion,
+    answered: "live" | "message",
+  ) => Effect.Effect<void>;
 }
 
 /** What the made up agent does in each turn. */
@@ -53,6 +60,17 @@ type Send = (...events: readonly Event[]) => Effect.Effect<unknown>;
 
 const unused = (detail: string) => () =>
   Effect.fail(new ProviderAdapter.ProviderAdapterProtocolError({ driver, detail }));
+
+const asking = (input: Input, session: OrchestrationV2ProviderSession, send: Send) =>
+  Effect.fnUntraced(function* (
+    question: OrchestrationV2UserInputQuestion,
+    answered: "live" | "message",
+  ) {
+    const requestId = RuntimeRequestId.make(`request:${input.attemptId}:${question.id}`);
+    const now = yield* DateTime.now;
+    yield* send(...requestEvents(input, session, requestId, now, answered));
+    yield* send(questionCard(input, requestId, question, now));
+  });
 
 /** Runs the turns of one session, each beside the caller, as a real provider does. */
 const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, send: Send) => {
@@ -79,6 +97,7 @@ const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, 
       folder: input.runtimePolicy.cwd ?? session.cwd,
       text: input.message.text,
       mayI: mayI(input),
+      ask: asking(input, session, send),
     });
     if ("failure" in end) return yield* send(brokenOff(input, end.failure));
     return yield* send(saidEvent(input, end.said, yield* DateTime.now), ended(input, "completed"));

@@ -3,9 +3,21 @@ import type { FilePoint, FilesSince } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
 import { differenceOf, seenFrom } from "./folderDifference.ts";
-import { git } from "./folderGit.ts";
+import { commitOf, git } from "./folderGit.ts";
 import { countedIn, openPoint, treeOfNow } from "./folderPoints.ts";
 import { refuseInner, runOf } from "./folderRepository.ts";
+
+/**
+ * What the person had changed and not committed when the run began. The first commit of a run holds
+ * their files as they were, and stands on their own last commit.
+ */
+export const personsFiles = Effect.fn("combraton.folders.personsFiles")(function* (folder: string) {
+  const run = yield* runOf(folder);
+  const committed = yield* commitOf(run.top, `${run.start}^1`);
+  if (committed === null) return [];
+  const files = yield* differenceOf(run, committed, run.start);
+  return files.map(({ path }) => seenFrom(run, path));
+});
 
 /** The files of a run that are others than at a point, and the names of both moments. */
 export const filesSince = Effect.fn("combraton.folders.filesSince")(function* (what: {

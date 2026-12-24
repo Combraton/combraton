@@ -39,7 +39,7 @@ const briefOf = (
   const step = input.workflow.steps.find(({ id }) => id === stepId);
   if (step === undefined || step.kind === "check" || step.kind === "question") throw new Error();
   const history = readHistory(input, numbered(events));
-  return writeBrief({ input, step, history, memory, mark: "k3x9" });
+  return writeBrief({ input, step, history, memory, mark: "k3x9", personsFiles: [] });
 };
 
 describe("a brief", () => {
@@ -57,15 +57,30 @@ describe("a brief", () => {
       "Tidy the list",
       "Sorted the birds\nI sorted all three.",
       'The command "npm test" passed.',
-      "The answer: Yes",
       "do look",
-      "The person says: Mind the owl.",
+      // The answer at the question came after the note, so both stand in their order.
+      'The person said to your step: Mind the owl.\n\nThe person was asked "Is this right?" and said: Yes',
       "You only read.",
       '"verdict"',
     ]) {
       expect(brief).toContain(part);
     }
     expect(brief).not.toContain("Not before the review");
+  });
+
+  it("keeps an answer of the first path that nobody else tells, also beside one to the same question", () => {
+    const twice = [question("ask"), question("again"), agent("build", ["ask", "again"])];
+    const reused = twice.slice(0, 2).map(({ id }, at) => ({
+      stepId: id,
+      result: at === 0 ? "Yes" : "No",
+      said: "",
+      chatId: null,
+    }));
+    const answer = { text: "Yes", asked: "Is this right?", answerOf: "ask", to: [] };
+    const brief = briefOf(runOf(twice, [], { reused, saidBefore: [answer] }), [], "build");
+    expect(brief).toContain('The person was asked "Is this right?" and said: Yes');
+    expect(brief).toContain("## again\nThe person was asked: Is this right?\nThe answer: No");
+    expect(brief).not.toContain("## ask");
   });
 
   it("has what the person confirmed as it is, and what only agents said between marks", () => {
@@ -78,10 +93,11 @@ describe("a brief", () => {
     expect(briefOf(runOf(steps), [], "first", { ...memory, others: "" })).not.toContain("k3x9");
   });
 
-  it("asks only a review for a verdict, and gives the note only to the steps it is for", () => {
+  it("asks only a review for a verdict, and speaks to a step only of a note that is for it", () => {
     const note = { stepIds: ["look"], text: "Mind the owl." };
     const brief = briefOf(runOf(steps, [], { note }), [], "first");
-    expect(brief).not.toMatch(/verdict|Mind the owl|You only read/);
+    expect(brief).not.toMatch(/verdict|The person says|You only read/);
+    expect(brief).toContain('The person said to the step "look": Mind the owl.');
     expect(brief).toContain('"result"');
   });
 
@@ -156,7 +172,8 @@ describe("the words of others in a brief", () => {
     ] as const;
     const both = [...done, ...redo, back("test", `Mind the owl\n\n${evil}`, "Mind the owl")];
     const byPerson = briefOf(runOf(steps), both, "first");
-    expect(byPerson).toContain(`The person says: Mind the owl\n\n${putRight}\n\n<k3x9>`);
+    expect(byPerson).toMatch(/^The person says: Mind the owl\n\nThis is newer than the goal/m);
+    expect(byPerson).toContain(`this counts.\n\n${putRight}\n\n<k3x9>`);
     expect(inMarks(byPerson)).toEqual([evil]);
   });
 });

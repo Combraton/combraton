@@ -4,7 +4,7 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { RunnerError } from "../errors.ts";
-import type { AgentRequest } from "../slot.ts";
+import type { AgentRequest, PersonSaid } from "../slot.ts";
 
 /** What a made up agent can ask for. */
 export type FakeRequest =
@@ -19,6 +19,8 @@ export interface FakeChat {
   readonly allowed: (requestId: string) => Effect.Effect<boolean>;
   /** The request was answered in the chat, ran out, or is not needed any more. */
   readonly withdraw: (requestId: string) => Effect.Effect<void>;
+  /** The person writes something in the chat. */
+  readonly personSays: (text: string) => Effect.Effect<void>;
 }
 
 interface Log {
@@ -36,7 +38,12 @@ const send = (log: LogRef, request: AgentRequest) =>
 const close = (log: LogRef, requestId: string) =>
   SubscriptionRef.update(log, (all) => ({ ...all, closed: new Set([...all.closed, requestId]) }));
 
-const makeChat = (key: string, log: LogRef, answers: Answers): FakeChat => ({
+const makeChat = (
+  key: string,
+  log: LogRef,
+  answers: Answers,
+  personSaid: PersonSaid[],
+): FakeChat => ({
   ask: Effect.fnUntraced(function* (request) {
     const requestId = `${key}/request-${answers.size + 1}`;
     answers.set(requestId, Deferred.makeUnsafe());
@@ -49,6 +56,7 @@ const makeChat = (key: string, log: LogRef, answers: Answers): FakeChat => ({
   },
   withdraw: (requestId) =>
     close(log, requestId).pipe(Effect.andThen(send(log, { kind: "gone", requestId }))),
+  personSays: (text) => Effect.sync(() => void personSaid.push({ text })),
 });
 
 const openOnes = ({ sent, closed }: Log) =>
@@ -58,8 +66,10 @@ const openOnes = ({ sent, closed }: Log) =>
 export const makeFakeRequests = Effect.fnUntraced(function* (key: string) {
   const log = yield* SubscriptionRef.make<Log>({ sent: [], closed: new Set(), ended: false });
   const answers: Answers = new Map();
+  const personSaid: PersonSaid[] = [];
   return {
-    chat: makeChat(key, log, answers),
+    chat: makeChat(key, log, answers, personSaid),
+    personSaid,
     /** What is open now, then what comes. */
     requests: SubscriptionRef.changes(log).pipe(
       Stream.takeUntil(({ ended }) => ended),
