@@ -53,6 +53,9 @@ does it and saves new events. So a move that was cut off can be made again.
 - A redo of a round whose agent could not start goes back to the files as they were just before that start.
 - What must change stays in the brief of a step until a round that was told so is done, also after a stop or a redo.
 - A step that goes on in a chat that was deleted starts a new one.
+- A second path goes on in a copy of a chat. Claude, Codex and MiniMax copy the chat itself, with every command in it.
+  Antigravity cannot copy one, so Gemini gets the earlier chat as a text in its first message: what was asked, done and
+  answered, and where to read more of it. The same goes for a copy of a turn that failed or was stopped.
 - A check ends with its command. What the command left running is stopped then. A check gets the environment of the
   app without what is only for the app.
 - Words of other agents and output of commands stand between marks in a brief. The marks hold a word that differs
