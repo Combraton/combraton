@@ -31,7 +31,7 @@ export function EditBar({
       <div
         ref={keepKeyboard}
         tabIndex={-1}
-        className="mx-auto max-h-[45vh] w-full max-w-3xl shrink-0 overflow-auto px-4 pt-3 outline-none"
+        className="mx-auto max-h-[45vh] w-full max-w-3xl shrink-0 overflow-auto px-4 pt-2 outline-none"
       >
         {bar}
       </div>

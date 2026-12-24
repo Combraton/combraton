@@ -79,7 +79,7 @@ export function DraftBar({
     <section
       ref={bar}
       aria-label="Change the drawing"
-      className="flex flex-col gap-1.5"
+      className="flex flex-col gap-1"
       onBlur={store.leaveField}
     >
       <div className="flex flex-wrap items-center gap-2">
