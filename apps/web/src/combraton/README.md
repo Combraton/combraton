@@ -1,7 +1,7 @@
 # Our part of the web app
 
 The glue between T3 Code's web app and our screens. The drawing itself, its panels and pages are in
-`combraton/web/`, which knows nothing of this app. Each file here says at its top what it does.
+`combraton/web/`, which knows nothing of this app. Most files here say at their top what they do.
 Files of T3 Code import from this folder, and each of them has a row in `combraton/docs/SEAMS.md`.
 
 ## What starts where

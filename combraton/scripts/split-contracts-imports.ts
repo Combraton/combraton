@@ -1,5 +1,7 @@
 // A T3 release may drop the one entry of its contracts package and offer each file on its own.
 // This rewrites our imports to fit. Usage: node combraton/scripts/split-contracts-imports.ts [file...]
+// It drops comments between the names and `with { ... }`, and leaves `* as`, re-exports and `import()`
+// as they are. A name that two entries offer goes to the last one.
 // oxlint-disable effecttsgo/node-builtin-import -- a plain script that rewrites files
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
