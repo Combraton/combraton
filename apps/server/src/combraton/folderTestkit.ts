@@ -1,5 +1,6 @@
 // Real repositories for the tests of the run folders, and a way to prove that nothing in one changed.
 // oxlint-disable effecttsgo/node-builtin-import -- the tests look at modes, links and bytes themselves
+import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeModule from "node:module";
@@ -135,6 +136,27 @@ export const makeProject = Effect.fn("makeProject")(function* (prefix = "a proje
   yield* git(folder, "push", "--quiet", "-u", "origin", "main");
   return { folder, remote, parent };
 });
+
+/** Makes a link and the folders above it. */
+export const link = (folder: string, name: string, target: string) => {
+  const place = NodePath.join(folder, name);
+  NodeFS.mkdirSync(NodePath.dirname(place), { recursive: true });
+  NodeFS.symlinkSync(target, place);
+};
+
+/** A project, and real files beside it that no run may touch. */
+export const makeOutside = Effect.gen(function* () {
+  const { folder, parent } = yield* makeProject();
+  const outside = NodePath.join(parent, "outside");
+  write(outside, "real/a.txt", "real\n");
+  write(outside, "real/deep/b.txt", "deep\n");
+  write(outside, "secrets.env", "SECRET=1\n");
+  return { folder, outside };
+});
+
+/** Runs a command in a folder, as a step of a run does. */
+export const runIn = (folder: string, command: string) =>
+  NodeChildProcess.execFileSync("/bin/sh", ["-c", command], { cwd: folder });
 
 /** One changed, one staged, one deleted, one untracked and one ignored file. */
 export const makeEdits = Effect.fn("makeEdits")(function* (folder: string) {

@@ -76,11 +76,13 @@ export const nothing: Edits = {
 export function sentenceOf(before: Drawing, after: Drawing): string {
   const said = describeChange(before.workflow, after.workflow);
   if (said !== null) return said;
-  return Equal.equals(before, after) ? "It is as it was." : "The same will happen as before.";
+  return Equal.equals(before, after) ? "It is as it was." : "The steps do the same as before.";
 }
 
 /** How one change is kept. */
 export interface ChangeOptions {
   /** Changes with the same key in a row are undone together, such as the letters of one field. */
   readonly key?: string;
+  /** Said in place of the sentence about the change, where that one would mislead. */
+  readonly say?: string;
 }

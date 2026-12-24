@@ -10,7 +10,7 @@ describe("what is said about saving", () => {
     expect(state(store)).toBeNull();
     there.hold();
     store.change(named("Mine"));
-    expect(store.read().said).toBe("The same will happen as before.");
+    expect(store.read().said).toBe("The steps do the same as before.");
     expect(state(store)).toBe("Saving…");
     there.go();
     await tick();
@@ -97,7 +97,7 @@ describe("Undo", () => {
     store.redo();
     await tick();
     expect(there.now().workflow.name).toBe("New");
-    expect(store.read().said).toBe("Done again. The same will happen as before.");
+    expect(store.read().said).toBe("Done again. The steps do the same as before.");
   });
 
   it("never takes away what somebody else did", async () => {
@@ -172,5 +172,13 @@ describe("news of the drawing", () => {
     store.see(first, 1);
     expect(store.read().mine?.workflow.name).toBe("Mine");
     expect(state(store)).toBe("Saved.");
+  });
+});
+
+describe("what is said after going back", () => {
+  it("says that, and not what the drawing has again", () => {
+    const store = server().open();
+    store.change(named("Theirs"), { say: "Back to the drawing from before you asked." });
+    expect(store.read().said).toBe("Back to the drawing from before you asked.");
   });
 });

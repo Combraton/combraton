@@ -16,15 +16,14 @@ import { createContext, lazy, type ReactNode, Suspense, use } from "react";
 
 import { ProviderInstanceIcon } from "../components/chat/ProviderInstanceIcon";
 import { MiniMaxMark } from "../components/settings/MiniMaxMark";
-import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
-import { isElectron } from "../env";
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
 import { readProject, useServerConfigs } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
 import { buildThreadRouteParams } from "../threadRoutes";
-import { driverOfAgent, useReadyAgents, useVersions } from "./agents";
+import { driverOfAgent, useReadyAgents, useUsualModel, useVersions } from "./agents";
 import { callsFor } from "./calls";
 import { nameTip } from "./NameTip";
+import { PageHeader } from "./PageHeader";
 import { ChatProblems, StepChat } from "./StepChat";
 
 // The diff brings a lot of code, and most of our screens show none.
@@ -61,12 +60,6 @@ function AgentPicture({ agent }: { readonly agent: AgentId }) {
   return <ProviderInstanceIcon driverKind={driverKind} displayName="" iconClassName="size-4" />;
 }
 
-const PageHeader = ({ children }: { readonly children: ReactNode }) => (
-  <WorkspacePageHeader electron={isElectron} className="border-b">
-    {children}
-  </WorkspacePageHeader>
-);
-
 /** Goes to a place of a piece of work. What is left out is as in the plain drawing. */
 export function useOpenWork(environmentId: EnvironmentId): Host["openWork"] {
   const navigate = useNavigate();
@@ -90,9 +83,11 @@ function useAppHost(environmentId: EnvironmentId): Host {
   const agents = useReadyAgents(environmentId);
   const openWork = useOpenWork(environmentId);
   const versions = useVersions(environmentId);
+  const usualModel = useUsualModel(environmentId);
   const homeFolder = useServerConfigs().get(environmentId)?.homeDirectory ?? null;
   return {
     agents,
+    usualModel,
     projectName: (projectId) =>
       readProject(scopeProjectRef(environmentId, ProjectId.make(projectId)))?.title ?? "",
     openChat: (chatId) =>

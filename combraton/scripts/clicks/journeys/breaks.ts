@@ -16,7 +16,7 @@ journey("a step is stopped at work, and goes on", play, async ({ page }) => {
   await see(page, "Paused. You stopped this step.");
   await see(page, "Continue goes on where it stopped.");
   await press(page, "Continue");
-  await see(page, 'Finished. "Run the tests" passed.');
+  await see(page, '"Run the tests" passed.');
 });
 
 journey("the server is cut off in a run, and the page finds back", play, async (journey) => {
@@ -30,7 +30,7 @@ journey("the server is cut off in a run, and the page finds back", play, async (
   await see(page, "The connection is lost.");
   await startAgain();
   // Nobody loads the page again or presses anything: the run goes on by itself.
-  await see(page, 'Finished. "Run the tests" passed.');
+  await see(page, '"Run the tests" passed.');
   await expect(page.getByText("The connection is lost.")).toBeHidden();
   await card(page, "Add the bird. Claude. Finished.").click();
   await see(panel(page, "Add the bird"), "The owl is in the list now.");

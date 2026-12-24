@@ -28,7 +28,7 @@ journey(
   async ({ page, folder }) => {
     await letAgentDraw(page);
     await runFirst(page);
-    await see(page, 'Finished. "Run the tests" passed.');
+    await see(page, '"Run the tests" passed.');
     await card(page, "Add the bird. Claude. Finished.").click();
     await press(panel(page, "Add the bird"), "Redo this step");
     const form = page.getByRole("form", { name: "Redo this step" });
@@ -62,7 +62,7 @@ journey(
     await drawFromTemplate(page);
     await runFirst(page);
     await press(page, "Keep it");
-    await see(page, 'Finished. "Prove that it works" passed.');
+    await see(page, '"Prove that it works" passed.');
     await card(page, "Build it. Claude. Finished.").click();
     await press(panel(page, "Build it"), "Branch from here");
     const form = page.getByRole("form", { name: "Branch from here" });

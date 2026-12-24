@@ -1,7 +1,12 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- plain functions walk through a folder
 import * as NodeFSP from "node:fs/promises";
 
-import { type NewRunFolder, RunFolders, RunnerError } from "@combraton/runner";
+import {
+  type CommandEnvironment,
+  type NewRunFolder,
+  RunFolders,
+  RunnerError,
+} from "@combraton/runner";
 import * as KeyedLock from "@combraton-base/shared/KeyedLock";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -14,6 +19,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
+import { layerCommandEnvironment } from "./commandEnvironment.ts";
 import { changesBetween } from "./folderDifference.ts";
 import { askGit, commitOf, failed, findPlace, gitNames, ignoredOf, placeOf } from "./folderGit.ts";
 import { makeRunFolder, prepareFolder } from "./folderCreate.ts";
@@ -23,6 +29,7 @@ import { hasNote, mayBeMerged, settleAll, settleRun, workPrefix } from "./folder
 import { countedIn, keepPoint, treeOfNow } from "./folderPoints.ts";
 import { pinCommit, projectOf, refuseInner, runOf, unpinCommit } from "./folderRepository.ts";
 import { restoreFolder } from "./folderRestore.ts";
+import { mergeRisks } from "./folderRisks.ts";
 import { filesSince, personsFiles } from "./folderSince.ts";
 
 const isRunId = (text: string) => /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(text);
@@ -203,9 +210,12 @@ const create = Effect.fnUntraced(function* (
   return yield* Effect.gen(function* () {
     yield* pinCommit(project, runId, head);
     // In the middle of a merge, the person's files are half old and half new.
-    const folder = yield* betweenMerges.withPermits(1)(makeRunFolder(input, project, head, top));
+    const { folder, refuseLinks } = yield* betweenMerges.withPermits(1)(
+      makeRunFolder(input, project, head, top),
+    );
     if (prepareCommand === null) return { folder, prepareOutput: null };
     const prepareOutput = yield* prepareFolder(folder, prepareCommand);
+    yield* refuseLinks;
     yield* fs.writeFileString(path.join(top, ".git", outputFile), prepareOutput);
     return { folder, prepareOutput };
   }).pipe(
@@ -219,6 +229,7 @@ const create = Effect.fnUntraced(function* (
 });
 
 type Needs =
+  | CommandEnvironment
   | FileSystem.FileSystem
   | Path.Path
   | VcsProcess.VcsProcess
@@ -263,6 +274,7 @@ const make = Effect.gen(function* () {
     changes: Effect.fn("RunFolders.changes")(changes, run),
     personsFiles: Effect.fn("RunFolders.personsFiles")(personsFiles, run),
     since: Effect.fn("RunFolders.since")(filesSince, run),
+    mergeRisks: Effect.fn("RunFolders.mergeRisks")(mergeRisks, run),
     mergeInto: Effect.fn("RunFolders.mergeInto")(
       (merge) => oneMerge.withPermits(1)(mergeRun(merge)),
       run,
@@ -281,5 +293,5 @@ const make = Effect.gen(function* () {
 
 /** The folders of the runs as small git repositories below the app's own folder for worktrees. */
 export const layerRunFolders = Layer.effect(RunFolders, make).pipe(
-  Layer.provide(Layer.mergeAll(VcsProcess.layer, ProcessRunner.layer)),
+  Layer.provide(Layer.mergeAll(VcsProcess.layer, ProcessRunner.layer, layerCommandEnvironment)),
 );

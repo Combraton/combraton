@@ -179,6 +179,11 @@ describe("a receipt", () => {
     expect(text).toContain("Proved\nNothing. No command checked the result.");
   });
 
+  it("never reads as if a passed command left nothing open", () => {
+    const { text } = finishedMessage(asking, run, { ...receipt, notProved: [] });
+    expect(text).toContain("Not proved\n- A command proves only what it looks at.");
+  });
+
   it("fits into a message however long the work was", () => {
     const line = "x".repeat(900);
     const many = Array.from({ length: 40 }, () => ({ name: "A step", command: "npm test", line }));

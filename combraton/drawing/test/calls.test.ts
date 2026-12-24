@@ -97,7 +97,7 @@ const examples: Examples = {
   },
   removeTemplate: { input: { ...inProject, templateId: "bug" }, answer: {} },
   describeTemplate: {
-    input: { ...inProject, words: "Mends a bug", agent: "minimax" },
+    input: { ...inProject, words: "Mends a bug", agent: "minimax", model: "MiniMax-M4" },
     answer: example.checkResult,
   },
   listMemory: { input: inProject, answer: { isOn: true, memories: [example.memory] } },

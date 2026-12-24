@@ -1,5 +1,5 @@
 // What a piece of work has to tell the person right now, with the buttons that decide it.
-import { goingOn } from "@combraton/drawing";
+import { commandLimit, goingOn } from "@combraton/drawing";
 import type {
   CallInput,
   OpenRequest,
@@ -273,6 +273,8 @@ export function finishedMessage(work: WorkView, run: RunView, receipt: Receipt |
   if (receipt === null) {
     return write([title, `\n${clip(run.now, 500)}\n\nOpen Combraton to read the receipt.`]);
   }
+  const limit = receipt.proved.length > 0 ? [commandLimit] : [];
+  const unproved = [...receipt.notProved, ...limit];
   const parts = [
     part(
       "Done",
@@ -284,7 +286,7 @@ export function finishedMessage(work: WorkView, run: RunView, receipt: Receipt |
       receipt.proved.map(({ name, line }) => `${name}: ${line}`),
       "Nothing. No command checked the result.",
     ),
-    part("Not proved", receipt.notProved, "Nothing that we know of."),
+    part("Not proved", unproved, "No command checked this work."),
   ];
   return write([title, `\nThe work is finished.\n\n${cut(parts.join("\n\n"), 3600)}`]);
 }

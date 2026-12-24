@@ -13,6 +13,16 @@ import { primaryServerKeybindingsAtom } from "../../state/server";
 import { InlineButton } from "../ui/button";
 import { SidebarMenuItem } from "../ui/sidebar";
 
+// A chat and a piece of work are both just "Archived" where there is room for one word.
+const archivedShort = ({ count }: { count: number }) =>
+  msg`${plural(
+    { count },
+    {
+      "=1": "Archived,",
+      other: part`Archived ${{ count }},`,
+    },
+  )}`;
+
 const SHORT_SUMMARY = {
   Settled: ({ count }: { count: number }) =>
     msg`${plural(
@@ -38,14 +48,8 @@ const SHORT_SUMMARY = {
         other: part`Unpinned ${{ count }},`,
       },
     )}`,
-  Archived: ({ count }: { count: number }) =>
-    msg`${plural(
-      { count },
-      {
-        "=1": "Archived,",
-        other: part`Archived ${{ count }},`,
-      },
-    )}`,
+  Archived: archivedShort,
+  ArchivedWork: archivedShort,
   Discarded: ({ count }: { count: number }) =>
     msg`${plural(
       { count },

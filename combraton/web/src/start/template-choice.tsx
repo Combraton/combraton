@@ -88,7 +88,7 @@ export function TemplateForm({
   const { workflow } = template;
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted-foreground">Use it when: {workflow.useWhen}</p>
+      <p className="text-sm text-muted-foreground">{workflow.useWhen}</p>
       {workflow.blanks.map((blank) => (
         <Field key={blank.id} label={blank.ask}>
           <input

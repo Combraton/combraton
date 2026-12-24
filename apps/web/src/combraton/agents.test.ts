@@ -1,5 +1,7 @@
 import {
+  DEFAULT_SERVER_SETTINGS,
   isMiniMaxInstance,
+  ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
@@ -7,7 +9,7 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import { miniMaxFolderBeside } from "../components/settings/MiniMaxKey";
-import { agentIn, readyAgentsIn } from "./agents";
+import { agentIn, readyAgentsIn, usualModelIn } from "./agents";
 
 const provider = (
   instanceId: string,
@@ -52,6 +54,40 @@ describe("the agents a drawing may use", () => {
     expect(agentIn(all, "claude_work")).toBe("claude");
     expect(agentIn(all, "antigravity")).toBe("gemini");
     expect(agentIn(all, "nobody")).toBeNull();
+  });
+});
+
+describe("the usual model of an agent", () => {
+  const id = ProjectId.make("project-1");
+  const claude = provider("claudeAgent", "claudeAgent", {
+    models: [
+      { slug: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", isCustom: false, capabilities: null },
+      {
+        slug: "claude-opus-5-6",
+        name: "Claude Opus 5.6",
+        isCustom: false,
+        isDefault: true,
+        capabilities: null,
+      },
+    ],
+  });
+  const usual = (model: string | null, providers = [claude]) => {
+    const defaultModelSelection = model === null ? null : { instanceId: claude.instanceId, model };
+    const project = { id, defaultModelSelection };
+    return usualModelIn(providers, DEFAULT_SERVER_SETTINGS, project, "claude");
+  };
+
+  it("has the name from the list of the agent", () => {
+    expect(usual(null)).toBe("Claude Opus 5.6");
+  });
+
+  it("is the one that the person chose for the project", () => {
+    expect(usual("claude-sonnet-5-5")).toBe("Claude Sonnet 5.5");
+    expect(usual("a-model-of-their-own")).toBe("a-model-of-their-own");
+  });
+
+  it("is not known while the agent is not set up", () => {
+    expect(usual(null, [])).toBeNull();
   });
 });
 

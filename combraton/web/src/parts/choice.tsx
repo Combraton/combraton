@@ -14,12 +14,15 @@ export function Choice<Value extends string>({
   options,
   value,
   onChange,
+  onAgain,
 }: {
   /** What is chosen here, for screen readers. */
   readonly label: string;
   readonly options: readonly ChoiceOption<Value>[];
   readonly value: Value;
   readonly onChange: (value: Value) => void;
+  /** The one that is on is pressed again, where that still leads somewhere. */
+  readonly onAgain?: (() => void) | undefined;
 }) {
   return (
     <div
@@ -36,6 +39,7 @@ export function Choice<Value extends string>({
           disabled={option.whyNot !== undefined}
           onClick={() => {
             if (option.value !== value) onChange(option.value);
+            else onAgain?.();
           }}
           className="flex h-6 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs dark:aria-pressed:bg-input [&_svg]:size-3.5"
         >

@@ -15819,6 +15819,7 @@
   "b5b841f1f227da08": "Mantener visible el contexto del cuadro de mensaje en los hilos activos",
   "23b9335e655cc1be": "Desarchivar",
   "2e8abb07bdf07485": ["¿Archivar el trabajo \"", ["title"], "\"?"],
+  "63ffa655454ce17d": "El token está en la terminal donde se inició Combraton, al final de la dirección de emparejamiento, después de «token=». Abrir esa dirección completa también inicia tu sesión.",
   "d84932c52f684a04": "No se pudo desarchivar el trabajo",
   "a6a9c2bc63e84492": "No se pudo archivar el trabajo",
   "da15b6249d6f5e8c": ["Desarchivar ", ["title"]],
@@ -23649,5 +23650,25 @@
   "db7510b9fd01d062": "Anulaciones",
   "4b0d04596075e4c8": "Todos los repositorios usan la cuenta predeterminada. Añade una anulación para usar otro inicio de sesión en un propietario o repositorio.",
   "1c62629150f90c20": "Todos los repositorios de este propietario",
-  "d474542c17ada902": "Añadir anulación"
+  "d474542c17ada902": "Añadir anulación",
+  "7c3fa9f4e7e1bd5a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se archivó ", ["count"], " trabajo"],
+        "other": ["Se archivaron ", ["count"], " trabajos"]
+      }
+    ]
+  ],
+  "ec30eeb40d9dbb39": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se deshizo el archivado de ", ["count"], " trabajo"],
+        "other": ["Se deshizo el archivado de ", ["count"], " trabajos"]
+      }
+    ]
+  ]
 }

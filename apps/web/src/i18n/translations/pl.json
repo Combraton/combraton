@@ -17203,6 +17203,7 @@
   "b5b841f1f227da08": "Utrzymuj widoczny kontekst edytora w aktywnych wątkach",
   "23b9335e655cc1be": "Przywróć z archiwum",
   "2e8abb07bdf07485": ["Zarchiwizować pracę \"", ["title"], "\"?"],
+  "63ffa655454ce17d": "Token znajduje się w terminalu, w którym uruchomiono Combraton, na końcu adresu parowania, po „token=”. Otwarcie całego tego adresu także Cię zaloguje.",
   "d84932c52f684a04": "Nie udało się przywrócić pracy z archiwum",
   "a6a9c2bc63e84492": "Nie udało się zarchiwizować pracy",
   "da15b6249d6f5e8c": ["Przywróć ", ["title"], " z archiwum"],
@@ -25352,5 +25353,31 @@
   "db7510b9fd01d062": "Nadpisania",
   "4b0d04596075e4c8": "Każde repozytorium używa konta domyślnego. Dodaj nadpisanie, aby użyć innego loginu dla właściciela lub repozytorium.",
   "1c62629150f90c20": "Wszystkie repozytoria tego właściciela",
-  "d474542c17ada902": "Dodaj nadpisanie"
+  "d474542c17ada902": "Dodaj nadpisanie",
+  "7c3fa9f4e7e1bd5a": [
+    "Zarchiwizowano ",
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " prace"],
+        "many": [["count"], " prac"],
+        "one": [["count"], " pracę"],
+        "other": [["count"], " pracy"]
+      }
+    ]
+  ],
+  "ec30eeb40d9dbb39": [
+    "Cofnięto archiwizację ",
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " prac"],
+        "many": [["count"], " prac"],
+        "one": [["count"], " pracy"],
+        "other": [["count"], " pracy"]
+      }
+    ]
+  ]
 }

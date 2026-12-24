@@ -28,7 +28,10 @@ function Answer({
   const goBack = () => {
     const { workflow, values } = answer;
     if (workflow) {
-      store.change((now) => bringTogether({ workflow, values }, now, asked.before).drawing);
+      store.change((now) => bringTogether({ workflow, values }, now, asked.before).drawing, {
+        // Not "Codex now also does ...": going back adds nothing that was not there.
+        say: "Back to the drawing from before you asked.",
+      });
     }
     onDone();
   };

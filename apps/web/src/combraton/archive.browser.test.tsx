@@ -83,7 +83,7 @@ describe("a row of work in the sidebar", () => {
     const { sent, archiveWork } = answers();
     await using screen = await render(<Row state="done" archiveWork={archiveWork} />);
     await clickArchive(screen);
-    await expect.poll(() => useThreadUndoNotice.getState().notice?.action).toBe("Archived");
+    await expect.poll(() => useThreadUndoNotice.getState().notice?.action).toBe("ArchivedWork");
     undoLatestThreadAction();
     await expect
       .poll(() => sent)

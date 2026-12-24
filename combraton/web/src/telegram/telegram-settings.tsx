@@ -79,7 +79,8 @@ export function TelegramScreen({ state: view, problem }: Watched<TelegramView | 
         <h2 className="text-base font-semibold">Telegram</h2>
         <p className="text-muted-foreground">
           Your own bot writes to you when a workflow needs you, failed or is done. You answer with a
-          button. Nothing goes through a server of ours.
+          button. All messages go through Telegram's servers: questions, commands, results and a
+          short receipt. Nothing goes through a server of ours.
         </p>
       </header>
       {problem === null ? null : <ProblemNote problem={problem} />}

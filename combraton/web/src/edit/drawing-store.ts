@@ -147,7 +147,7 @@ export class DrawingStore {
     });
   }
 
-  change(edit: Edit, { key }: ChangeOptions = {}) {
+  change(edit: Edit, { key, say }: ChangeOptions = {}) {
     const { mine, past } = this.#now;
     if (!mine) return;
     const next = edit(mine);
@@ -161,7 +161,7 @@ export class DrawingStore {
       mine: next,
       past: [...(last ? past.slice(0, -1) : past), { before, after: next }],
       future: [],
-      said: sentenceOf(before, next),
+      said: say ?? sentenceOf(before, next),
       typing: key !== undefined,
       news: null,
       loopGone: null,

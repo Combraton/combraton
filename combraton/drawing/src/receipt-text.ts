@@ -59,6 +59,9 @@ export function droppedLine({ notesDropped = 0 }: Pick<Receipt, "notesDropped">)
   return `You dropped ${notesDropped === 1 ? "1 note" : `${notesDropped} notes`}.`;
 }
 
+/** Stands under "Not proved" when a command passed, so that the list is never read as all there is. */
+export const commandLimit = "A command proves only what it looks at.";
+
 /**
  * A receipt as plain text, to copy into a message or a pull request. `onlyOwnSteps` is for a second
  * path, whose time and cost do not count what it took over from the first.
@@ -67,6 +70,8 @@ export function receiptText(
   receipt: Receipt,
   { onlyOwnSteps = false }: { readonly onlyOwnSteps?: boolean } = {},
 ): string {
+  const limit = receipt.proved.length > 0 ? [commandLimit] : [];
+  const unproved = [...receipt.notProved.map(oneLine), ...limit];
   const done = receipt.done.map(({ name, line }) =>
     line === "" ? oneLine(name) : `${oneLine(name)}: ${oneLine(line)}`,
   );
@@ -81,7 +86,7 @@ export function receiptText(
     `Asked\n${indented(receipt.asked)}`,
     part("Done", [...done, ...fileLines(receipt.files)], "Nothing."),
     part("Proved", proved, "Nothing. No command checked the result."),
-    part("Not proved", receipt.notProved.map(oneLine), "Nothing that we know of."),
+    part("Not proved", unproved, "No command checked this work."),
     part("Decisions", own.map(noteLine), "None."),
     part(
       "Notes from the agents",
