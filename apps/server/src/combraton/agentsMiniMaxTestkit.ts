@@ -66,8 +66,13 @@ export interface Project {
 
 const textOf = (content: unknown) => JSON.stringify(content);
 
+// At this address, and without a second try: a test does not wait half a minute for a refusal.
 const askingAt = (address: string, found: OnlyToMiniMax | undefined): OnlyToMiniMax =>
-  JSON.parse(textOf(found).replaceAll("https://api.minimax.io/anthropic", address));
+  JSON.parse(
+    textOf(found)
+      .replaceAll("https://api.minimax.io/anthropic", address)
+      .replace('"CLAUDE_CODE_MAX_RETRIES":"6"', '"CLAUDE_CODE_MAX_RETRIES":"0"'),
+  );
 
 const makeFolders = (files: Project["files"]) =>
   Effect.acquireRelease(
@@ -85,10 +90,17 @@ const makeFolders = (files: Project["files"]) =>
         NodeFS.writeFileSync(NodePath.join(bin, name), `#!/bin/sh\n${text}\n`, { mode: 0o755 });
       // No Keychain: the program must not look into the one of this computer.
       program("security", "exit 44");
-      // Every start of `claude` leaves its command line and its variables behind.
+      // Every start of `claude`, and of the app for a small job, leaves its command line and its
+      // variables behind.
       const starts = NodePath.join(root, "starts.txt");
-      program("claude", `{ printf '%s\\n' "$@"; env; } >> "${starts}"\nexec "${claude}" "$@"`);
-      return { root, home, folder, bin, starts };
+      const noted = (name: string, real = "") =>
+        program(
+          name,
+          `{ echo "pid $$"; printf '%s\\n' "$@"; env; } >> "${starts}"\nexec "${real}" "$@"`,
+        );
+      noted("claude", claude);
+      noted("app", process.execPath);
+      return { root, home, folder, bin, starts, app: NodePath.join(bin, "app") };
     }),
     ({ root }) =>
       Effect.sync(() => NodeFS.rmSync(root, { recursive: true, force: true, maxRetries: 20 })),
@@ -97,7 +109,7 @@ const makeFolders = (files: Project["files"]) =>
 /** Our MiniMax as the driver sets it up, for a project that is opened with it. */
 export const openProject = Effect.fnUntraced(function* (project: Project) {
   const { miniMax, files, ofTheServer = {}, address = miniMax.address } = project;
-  const { root, home, folder, bin, starts } = yield* makeFolders(files);
+  const { root, home, folder, bin, starts, app } = yield* makeFolders(files);
   const own = ownMiniMax();
   const found = askingAt(address, onlyToMiniMax(own, ofTheServer));
   const config = { ...own.config, homePath: "", binaryPath: NodePath.join(bin, "claude") };
@@ -112,7 +124,8 @@ export const openProject = Effect.fnUntraced(function* (project: Project) {
     DISABLE_AUTOUPDATER: "1",
     MY_OWN_VARIABLE: "still here",
   };
-  return { ...kept, variables, folder, privateFolder: NodePath.join(root, "data"), starts };
+  const privateFolder = NodePath.join(root, "data");
+  return { ...kept, variables, folder, privateFolder, starts, app };
 });
 
 const layerNoLogs = Layer.succeed(Loggers.ProviderEventLoggers, Loggers.NoOpProviderEventLoggers);
@@ -122,6 +135,13 @@ export const layerRealClaude = layerQueryRunner.pipe(
   Layer.provide([PortScanner.layerTest, layerNoLogs]),
   Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
 );
+
+/** The numbers of the chat that `chatIn` starts. */
+export const chatIds = {
+  sessionId: "11111111-1111-4111-8111-111111111111",
+  threadId: ThreadId.make("minimax-way"),
+  providerSessionId: ProviderSessionId.make("minimax-way"),
+};
 
 /** One chat in the mode "auto", as the app starts it, with a turn for each text. */
 export const chatIn = Effect.fnUntraced(function* (project: Project, texts = ["Say hello."]) {
@@ -136,10 +156,10 @@ export const chatIn = Effect.fnUntraced(function* (project: Project, texts = ["S
   });
   const runner = yield* ClaudeAgentSdkQueryRunner.pipe(inChats);
   const chat = yield* runner.open({
-    threadId: ThreadId.make("minimax-way"),
-    providerSessionId: ProviderSessionId.make("minimax-way"),
+    threadId: chatIds.threadId,
+    providerSessionId: chatIds.providerSessionId,
     options: {
-      sessionId: "11111111-1111-4111-8111-111111111111",
+      sessionId: chatIds.sessionId,
       model: "MiniMax-M4[1m]",
       tools: { type: "preset", preset: "claude_code" },
       cwd: folder,

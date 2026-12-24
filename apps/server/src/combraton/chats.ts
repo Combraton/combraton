@@ -10,7 +10,7 @@ import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
-import { agentOfInstance } from "./stepAgents.ts";
+import { agentOfInstance } from "./agents.ts";
 import { cannot, chatOf, turnsOf } from "./stepChats.ts";
 import { saidIn } from "./stepEnd.ts";
 

@@ -58,7 +58,7 @@ import {
   readClaudeSettingsEnv,
 } from "./Drivers/ClaudeSkills.ts";
 import { readClaudeLaunchArgSettings } from "../orchestration-v2/Adapters/ClaudeAdapterSupport.ts";
-import { pinnedSettings } from "../combraton/agentsMiniMaxStart.ts";
+import { pinnedSettings, placeOfSettings } from "../combraton/agentsMiniMaxStart.ts";
 import type { ProviderWorkspaceSnapshot } from "@combraton-base/provider-core/server/driver";
 import { makeUnavailableUsageLimits } from "@combraton-base/provider-core/server/usageLimits";
 import {
@@ -582,7 +582,10 @@ const probeClaudeCapabilities = (
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       settingsFile = path.join(
-        yield* fileSystem.makeTempDirectoryScoped({ prefix: "combraton-claude-probe-" }),
+        yield* fileSystem.makeTempDirectoryScoped({
+          prefix: "combraton-claude-probe-",
+          ...placeOfSettings(claudeSettings),
+        }),
         "settings.json",
       );
       yield* fileSystem.writeFileString(

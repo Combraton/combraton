@@ -122,6 +122,38 @@ describe("why a run stands still", () => {
     expect(buttons(page)).toEqual(words);
   });
 
+  it("asks for the key of MiniMax, which has no sign-in", () => {
+    const { run, pause } = paused("signed-out");
+    const steps = run.workflow.steps.map((step) =>
+      "agent" in step ? { ...step, agent: "minimax" as const } : step,
+    );
+    const page = renderToStaticMarkup(
+      <HostContext value={fakeHost(() => undefined)}>
+        <CallsContext value={callsOf("signed-out")}>
+          <TroubleNote
+            run={{ ...run, workflow: { ...run.workflow, steps } }}
+            pause={pause}
+            projectId="fernpost"
+          />
+        </CallsContext>
+      </HostContext>,
+    );
+    expect(page).toContain("Enter the key again in the settings, then press Continue.");
+    expect(buttons(page)).toEqual([
+      "*Open the settings",
+      "Continue",
+      "Redo with a note",
+      "End the run",
+    ]);
+  });
+
+  it("speaks of no limit when MiniMax is only busy", () => {
+    const text = 'MiniMax is busy. Try again in a few minutes. MiniMax says: "rate limit (1002)"';
+    const pause = { ...paused("limit-reached").pause, text };
+    const facts = { agent: "minimax", unproved: null, resetsAt: null, now: 0 } as const;
+    expect(nextSentence(pause, facts)).toBe("Press Continue in a few minutes.");
+  });
+
   it("shows what a failed command printed", () => {
     expect(note("prepare-failed")).toContain("npm error code ERESOLVE");
     expect(note("check-not-run")).toContain("pnpm: command not found");
@@ -194,7 +226,7 @@ describe("why a run stands still", () => {
   it("says when a usage limit ends, on another day with the date, and when it has ended", () => {
     const { pause } = paused("limit-reached");
     const at = (resetsAt: string | null, now: string) =>
-      nextSentence(pause, { agent: "Codex", unproved: null, resetsAt, now: Date.parse(now) });
+      nextSentence(pause, { agent: "codex", unproved: null, resetsAt, now: Date.parse(now) });
     const reset = new Date(2026, 11, 26, 9, 0).toISOString();
     expect(at(reset, new Date(2026, 11, 26, 7, 0).toISOString())).toBe(
       "The limit is reset at 09:00. Press Continue then.",
