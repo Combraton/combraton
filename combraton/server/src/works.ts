@@ -81,37 +81,55 @@ export const createWork = Effect.fn("createWork")(function* (input: CallInput<"c
   return { workId };
 });
 
-/** Saves an edit by hand, also one with mistakes: the person mends them later. */
-export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
-  input: CallInput<"changeWorkflow">,
+/** The work after an edit, unless the edit was made on a drawing that is not there any more. */
+const edited = Effect.fnUntraced(function* (
+  work: WorkRecord,
+  { basedOn, values }: CallInput<"changeWorkflow">,
+  changed: Pick<WorkRecord, "updatedAt" | "lastChange"> & { readonly workflow: Workflow },
 ) {
-  const { workId, values } = input;
-  const store = yield* Store;
-  const before = yield* store.work(workId);
-  if (before.drawingState === "drawing") {
+  if (work.drawingState === "drawing") {
     return yield* notNow("An agent is drawing this right now.", "Wait until its drawing is there.");
   }
-  const workflow = yield* readable(input.workflow);
-  const { problems, canRun } = checkWorkflow(workflow, "person");
-  const said = before.workflow === null ? null : describeChange(before.workflow, workflow);
-  const isRunning = (yield* store.runsOf(workId)).some(({ endedAt }) => endedAt === null);
-  const isOther = !Equal.equals(before.workflow, workflow) || !Equal.equals(before.values, values);
-  const later = "The run that goes on now keeps its drawing. The next one takes this.";
-  const sentence = isRunning && isOther ? [said, later].filter(Boolean).join(" ") : said;
-  const updatedAt = DateTime.formatIso(yield* DateTime.now);
-  yield* store.changeWork(workId, (work) => ({
+  if (!Equal.equals(work.workflow, basedOn)) {
+    return yield* notNow(
+      "This drawing was changed somewhere else in the meantime.",
+      "Look at it again, then make your change once more.",
+    );
+  }
+  const { workflow, updatedAt, lastChange } = changed;
+  const hasCard = workflow.steps.some(({ id }) => id === work.startedFromStep);
+  const next: WorkRecord = {
     ...work,
     workflow,
     values,
     title: fillBlanks(workflow, values).name,
     drawingState: "draft",
     startedFromStep:
-      work.startedFromChat === null || workflow.steps.some(({ id }) => id === work.startedFromStep)
-        ? work.startedFromStep
-        : cardOfChat(workflow),
-    lastChange: sentence ?? work.lastChange,
-    updatedAt: isOther ? updatedAt : work.updatedAt,
-  }));
+      work.startedFromChat === null || hasCard ? work.startedFromStep : cardOfChat(workflow),
+    lastChange: lastChange ?? work.lastChange,
+    updatedAt,
+  };
+  return next;
+});
+
+/** Saves an edit by hand, also one with mistakes: the person mends them later. */
+export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
+  input: CallInput<"changeWorkflow">,
+) {
+  const { workId, basedOn, values } = input;
+  const store = yield* Store;
+  const workflow = yield* readable(input.workflow);
+  const { problems, canRun } = checkWorkflow(workflow, "person");
+  const said = basedOn === null ? null : describeChange(basedOn, workflow);
+  const isRunning = (yield* store.runsOf(workId)).some(({ endedAt }) => endedAt === null);
+  const before = yield* store.work(workId);
+  const isOther = !Equal.equals(basedOn, workflow) || !Equal.equals(before.values, values);
+  const later = "The run that goes on now keeps its drawing. The next one takes this.";
+  const sentence = isRunning && isOther ? [said, later].filter(Boolean).join(" ") : said;
+  const updatedAt = DateTime.formatIso(yield* DateTime.now);
+  yield* store.changeWork(workId, (work) =>
+    edited(work, input, { workflow, updatedAt, lastChange: sentence }),
+  );
   yield* (yield* Live).refresh(workId);
   return { problems, canRun, change: sentence === null ? null : { sentence } };
 });
@@ -125,10 +143,10 @@ export const archiveWork = Effect.fn("archiveWork")(function* (input: CallInput<
     if (archived && isRunning) {
       return yield* notNow("This work is still running.", "End the run first, then put it away.");
     }
-    yield* store.changeWork(workId, (work) => ({ ...work, archived }));
+    yield* store.changeWork(workId, (work) => Effect.succeed({ ...work, archived }));
   });
   // Not while a run of it is about to start.
-  yield* (yield* Following).oneByOne.withPermit(putAway);
+  yield* (yield* Following).oneByOne(workId)(putAway);
   yield* (yield* Live).refresh(workId);
   return {};
 });

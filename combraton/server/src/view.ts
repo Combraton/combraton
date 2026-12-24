@@ -4,6 +4,7 @@ import type { NumberedRunEvent } from "@combraton/runner";
 
 import { happen } from "./happen.ts";
 import { newProgress, type Progress } from "./progress.ts";
+import { type Proof, proofOf } from "./proof.ts";
 import type { RunRecord } from "./records.ts";
 import { nowSentence, waitingLine, workingLine } from "./words.ts";
 
@@ -28,12 +29,19 @@ const actionsFor = ({ why, stepId }: Pick<Pause, "why" | "stepId">): Pause["acti
   return stepId === null ? ["continue", "end"] : ["continue", "redo", "end"];
 };
 
-// A review is an opinion, so its card says whether a command checked the work too.
-function finishReviews({ approved, steps }: Progress) {
-  const isProved = [...steps.values()].some(({ proved }) => proved);
+// A review is an opinion, so its card says whether a command checked what it looked at.
+function finishReviews(
+  { approved, steps }: Progress,
+  events: readonly NumberedRunEvent[],
+  { last, changedBefore }: Proof,
+) {
   for (const [stepId, result] of approved) {
     const step = steps.get(stepId);
     if (step?.state !== "done") continue;
+    const end = events.findLast(
+      ({ event }) => event.type === "stepEnded" && event.stepId === stepId,
+    );
+    const isProved = last > changedBefore(end?.number ?? 0);
     const words = /^approved/i.test(result) ? result : `Approved: ${result}`;
     steps.set(stepId, { ...step, line: isProved ? words : "Approved, no command checked it" });
   }
@@ -65,18 +73,19 @@ const stateOf = ({ state, pause, requests }: Progress): RunState => {
 
 /** Reads all events of a run in their order. Reading them again gives the same. */
 function progressOf(
-  { plan }: Pick<RunRecord, "plan">,
+  run: Pick<RunRecord, "plan">,
   events: readonly NumberedRunEvent[],
-): Progress {
-  const progress = newProgress(plan.workflow, plan.reused);
+): { readonly progress: Progress; readonly proof: Proof } {
+  const progress = newProgress(run.plan.workflow, run.plan.reused);
   for (const event of events) happen(progress, event);
-  finishReviews(progress);
-  return progress;
+  const proof = proofOf(run, events, progress.steps.values());
+  finishReviews(progress, events, proof);
+  return { progress, proof };
 }
 
 /** What the page shows of a run: made only from what was saved and what happened. */
 export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): RunView {
-  const progress = progressOf(run, events);
+  const { progress, proof } = progressOf(run, events);
   // A run that the runner never had, or lost, is ended by the server.
   if (run.endedAt !== null && progress.state === "running") {
     happen(progress, { number: 0, at: run.endedAt, event: { type: "ended" } });
@@ -93,7 +102,9 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
     branchedFrom: run.branchedFrom,
     workflow,
     state: stateOf(progress),
-    now: isPreparing ? "Getting a separate folder ready for this run." : nowSentence(progress),
+    now: isPreparing
+      ? "Getting a separate folder ready for this run."
+      : nowSentence(progress, proof),
     steps: stepsOf(progress),
     loops: loopsOf(progress),
     requests: progress.requests,

@@ -88,6 +88,7 @@ describe("a run", () => {
           const changed = { ...workflow, name: "Mend it better", steps };
           const { change } = yield* server.changeWorkflow({
             workId,
+            basedOn: workflow,
             workflow: changed,
             values: {},
           });

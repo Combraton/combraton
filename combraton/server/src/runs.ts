@@ -109,7 +109,10 @@ export const startRun = Effect.fn("startRun")(function* ({ workId }: { readonly 
     }
     const workflow = yield* workflowToRun(work);
     const open = (yield* store.runsOf(workId)).find(({ endedAt }) => endedAt === null);
-    if (open && Equal.equals(open.plan.workflow, workflow)) return { runId: open.runId };
+    if (open && Equal.equals(open.plan.workflow, workflow)) {
+      yield* following.carryOn(open.runId);
+      return { runId: open.runId };
+    }
     if (open) {
       return yield* notNow(
         "This work is running already, with the drawing from before your change.",
@@ -118,12 +121,12 @@ export const startRun = Effect.fn("startRun")(function* ({ workId }: { readonly 
     }
     const run = yield* newRun(work, workflow, yield* checkProject(work.projectId));
     yield* store.addRun(run);
-    yield* (yield* Live).refresh(workId);
     // Getting the folder ready can take minutes, so the page gets its answer before that.
     yield* following.launch(run.runId);
+    yield* (yield* Live).refresh(workId);
     return { runId: run.runId };
   });
-  return yield* following.oneByOne.withPermit(start);
+  return yield* following.oneByOne(workId)(start);
 });
 
 /** A run that has not ended, with what the page shows of it. */
@@ -196,15 +199,17 @@ export const continueRun = Effect.fn("continueRun")(function* (input: {
     if (run.trouble !== null) return yield* following.launch(input.runId);
     yield* (yield* DrawingRuns).continueRun(input).pipe(Effect.catch(fromRunner));
   });
-  yield* following.oneByOne.withPermit(goOn);
+  const { workId } = yield* (yield* Store).run(input.runId);
+  yield* following.oneByOne(workId)(goOn);
   return {};
 });
 
 /** Gives a run up. Its folder and its receipt stay. Ending it twice is fine. */
 export const endRun = Effect.fn("endRun")(function* ({ runId }: { readonly runId: string }) {
+  const store = yield* Store;
   const following = yield* Following;
   const end = Effect.gen(function* () {
-    const run = yield* (yield* Store).run(runId);
+    const run = yield* store.run(runId);
     if (run.endedAt !== null) return;
     // Before its folder is ready, the runner has never heard of a run.
     if (run.folder === null) return yield* following.end(runId);
@@ -215,11 +220,16 @@ export const endRun = Effect.fn("endRun")(function* ({ runId }: { readonly runId
         .endRun(runId)
         .pipe(Effect.catch((error) => (error.why === "notNow" ? Effect.void : fromRunner(error))));
     }
+    // Only when the runner does not have it any more may the server say that it has ended.
     yield* runs
       .endRun(runId)
-      .pipe(Effect.catch(({ message }) => Effect.logWarning("The runner lost a run", { message })));
+      .pipe(
+        Effect.catch((error) =>
+          error.why === "notFound" || error.why === "notNow" ? Effect.void : fromRunner(error),
+        ),
+      );
     yield* following.end(runId);
   });
-  yield* following.oneByOne.withPermit(end);
+  yield* following.oneByOne((yield* store.run(runId)).workId)(end);
   return {};
 });

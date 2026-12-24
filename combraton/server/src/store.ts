@@ -18,8 +18,14 @@ export class Store extends Context.Service<
     readonly works: Answer<readonly WorkRecord[]>;
     readonly work: (workId: string) => Answer<WorkRecord>;
     readonly addWork: (work: WorkRecord) => Answer<void>;
-    /** Reads, changes and saves in one go, so that two changes at once do not undo each other. */
-    readonly changeWork: (workId: string, change: (work: WorkRecord) => WorkRecord) => Answer<void>;
+    /**
+     * Reads, changes and saves in one go, so that two changes at once do not undo each other. When
+     * `change` refuses, nothing is saved.
+     */
+    readonly changeWork: (
+      workId: string,
+      change: (work: WorkRecord) => Answer<WorkRecord>,
+    ) => Answer<void>;
     /** All of them, the oldest first. */
     readonly runs: Answer<readonly RunRecord[]>;
     /** The runs of one piece of work, the oldest first. */
@@ -75,9 +81,10 @@ const storeWorks = (sql: SqlClient.SqlClient) => {
     }, Effect.catch(cannotSave)),
     changeWork: Effect.fn("Store.changeWork")(function* (
       workId: string,
-      change: (work: WorkRecord) => WorkRecord,
+      change: (work: WorkRecord) => Answer<WorkRecord>,
     ) {
-      const row = yield* writeWork(change(yield* work(workId))).pipe(Effect.catch(cannotSave));
+      const changed = yield* change(yield* work(workId));
+      const row = yield* writeWork(changed).pipe(Effect.catch(cannotSave));
       yield* sql`UPDATE works SET ${sql.update(row)} WHERE work_id = ${workId}`.pipe(
         Effect.catch(cannotSave),
       );

@@ -62,6 +62,21 @@ describe("the receipt", () => {
     ]);
   });
 
+  it("names the agent for a note that it says is from the person", () => {
+    const note = { kind: "decision", by: "person", text: "Keep the old API", files: [] } as const;
+    const events = [started("build"), ended("build", { notes: [note] }), finished];
+    expect(receipt(events).decisions).toMatchObject([
+      { text: "Keep the old API", by: "codex", confirmed: false },
+    ]);
+  });
+
+  it("says that the person stopped a check", () => {
+    const stopped = { type: "paused", stepId: "tests", why: "youStopped", text: "" } as const;
+    const goOn = { type: "continued", stepId: "tests", redo: false, note: "" } as const;
+    const events = [...reviewed, started("tests"), checked(null), stopped, goOn, finished];
+    expect(receipt(events).notProved).toContain('"Login tests" was stopped before its end.');
+  });
+
   it("says that a check failed and that a review did not approve", () => {
     const events = [
       ...reviewed.slice(0, 3),

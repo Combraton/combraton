@@ -4,6 +4,7 @@ import { type NumberedRunEvent, RunFolders } from "@combraton/runner";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
+import { type Proof, proofOf } from "./proof.ts";
 import type { RunRecord } from "./records.ts";
 import { agentOf, changedBy, type EndedRound, endedRounds, eventsOf, notesOf } from "./run-past.ts";
 import { Store } from "./store.ts";
@@ -12,37 +13,22 @@ import { runView } from "./view.ts";
 interface Past {
   readonly steps: readonly { readonly step: Step; readonly view: StepView }[];
   readonly rounds: readonly EndedRound[];
-  readonly events: readonly NumberedRunEvent[];
+  readonly proof: Proof;
 }
-
-/** Where in the run the last command began that passed and still counts, or 0. */
-const lastProof = ({ steps, events }: Past): number => {
-  const proved = new Set(steps.filter(({ view }) => view.proved).map(({ step }) => step.id));
-  const passed = events.findLast(
-    ({ event }) => event.type === "checkEnded" && event.exitCode === 0 && proved.has(event.stepId),
-  );
-  if (passed?.event.type !== "checkEnded") return 0;
-  const { stepId } = passed.event;
-  // What changed while it was at work may have come too late for it.
-  const began = events.findLast(
-    ({ number, event }) =>
-      number < passed.number && event.type === "stepStarted" && event.stepId === stepId,
-  );
-  return began?.number ?? 0;
-};
 
 const checkProblem = ({ step, view }: Past["steps"][number]) => {
   if (step.kind !== "check" || view.proved) return [];
   if (view.reused) return [`"${step.name}" ran only on the first path, not here.`];
+  if (view.state === "stopped") return [`"${step.name}" was stopped before its end.`];
   return [`"${step.name}" ${view.state === "failed" ? "did not pass" : "did not run"}.`];
 };
 
-const changeProblem = (past: Past, proof: number) => (one: Past["steps"][number]) => {
+const changeProblem = (past: Past) => (one: Past["steps"][number]) => {
   const { step } = one;
   const last = past.rounds.findLast(
     (round) => round.step.id === step.id && changedBy(round).length > 0,
   );
-  if (!last || last.number < proof) return [];
+  if (!last || last.number < past.proof.last) return [];
   const wasReviewed = past.rounds.some(
     ({ end, number }) => end.verdict === "approved" && number > last.number,
   );
@@ -63,7 +49,7 @@ const reviewProblem = ({ step, view }: Past["steps"][number], { rounds }: Past) 
 const notProved = (past: Past): readonly string[] => {
   const problems = past.steps.flatMap((one) => [
     ...checkProblem(one),
-    ...changeProblem(past, lastProof(past))(one),
+    ...changeProblem(past)(one),
     ...reviewProblem(one, past),
   ]);
   const isProved = past.steps.some(({ view }) => view.proved);
@@ -93,7 +79,8 @@ export function receiptOf(
     const step = run.plan.workflow.steps.find(({ id }) => id === one.stepId);
     return step ? [{ step, view: one }] : [];
   });
-  const past: Past = { steps, events, rounds: endedRounds(run, events) };
+  const proof = proofOf(run, events, view.steps);
+  const past: Past = { steps, proof, rounds: endedRounds(run, events) };
   const until = view.endedAt ?? events.at(-1)?.at ?? run.startedAt;
   const millisecondsAt = (at: string) => DateTime.toEpochMillis(DateTime.makeUnsafe(at));
   return {

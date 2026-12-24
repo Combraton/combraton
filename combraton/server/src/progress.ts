@@ -22,6 +22,8 @@ export interface Progress {
   readonly outputs: Map<string, string>;
   /** The checks that failed and the reviews that did not approve, as long as they stand. */
   readonly complaints: Set<string>;
+  /** The checks and reviews without a good end that the person went on without. */
+  readonly letThrough: Set<string>;
   /** Reviews whose agent approved. What their card says depends on the checks too. */
   readonly approved: Map<string, string>;
   endedAt: string | null;
@@ -62,6 +64,7 @@ export const newProgress = (workflow: Workflow, reused: readonly ReusedStep[]): 
   endingAnswer: null,
   outputs: new Map(),
   complaints: new Set(),
+  letThrough: new Set(),
   approved: new Map(),
   endedAt: null,
 });
@@ -91,8 +94,12 @@ export function stepsAfter(workflow: Workflow, stepId: string): ReadonlySet<stri
 }
 
 /** The step is done anew, so what it said about the work before counts no more. */
-export function forgetVerdict({ approved, complaints }: Progress, stepId: string): void {
+export function forgetVerdict(
+  { approved, complaints, letThrough }: Progress,
+  stepId: string,
+): void {
   approved.delete(stepId);
+  letThrough.delete(stepId);
   complaints.delete(stepId);
 }
 

@@ -2,7 +2,7 @@
 import * as NodeSqliteClient from "@combraton-base/shared/nodeSqliteClient";
 import type { WorkUpdate, WorkView } from "@combraton/drawing/views";
 import { applyWorkUpdate } from "@combraton/drawing/views";
-import type { RunEvent } from "@combraton/runner";
+import { DrawingRuns, type RunEvent, RunFolders } from "@combraton/runner";
 import {
   FakeDrawingRuns,
   layerFakeDrawingRuns,
@@ -61,6 +61,9 @@ const makePlace = Effect.gen(function* () {
 export interface TestPlace {
   readonly project: string;
   readonly runner: Context.Service.Shape<typeof FakeDrawingRuns>;
+  /** What the server uses. A test may put another function in, to make one of them slow or fail. */
+  readonly runs: Context.Service.Shape<typeof DrawingRuns>;
+  readonly folders: Context.Service.Shape<typeof RunFolders>;
   /** Opens the server, does the work and closes it, as one start and stop of the app. */
   readonly whileOpen: <A, E, R>(
     work: (server: Handlers) => Effect.Effect<A, E, R>,
@@ -80,6 +83,8 @@ export const makeTestPlace = Effect.gen(function* () {
   const place: TestPlace = {
     project,
     runner: Context.get(outside, FakeDrawingRuns),
+    runs: Context.get(outside, DrawingRuns),
+    folders: Context.get(outside, RunFolders),
     whileOpen: (work) =>
       Effect.scoped(
         Effect.gen(function* () {

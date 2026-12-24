@@ -155,6 +155,13 @@ function paused(progress: Progress, { stepId, why, text }: EventOf<"paused">, at
   }
 }
 
+// The run goes on past a check that did not pass, or a review that did not approve.
+function letThrough(progress: Progress, stepId: string) {
+  progress.letThrough.add(stepId);
+  if (progress.steps.get(stepId)?.state !== "stopped") return;
+  change(progress, stepId, { line: "Stopped, and you went on without it." });
+}
+
 function continued(progress: Progress, { stepId, redo, note }: EventOf<"continued">) {
   progress.pause = null;
   if (redo) countFromStart(progress);
@@ -162,6 +169,7 @@ function continued(progress: Progress, { stepId, redo, note }: EventOf<"continue
   // A check or a review that is to be mended with a note stays as it is: the step before it works.
   if (redo && note !== "" && progress.complaints.has(stepId)) progress.mending = stepId;
   else if (redo) goBack(progress, stepId, null);
+  else if (progress.complaints.has(stepId)) letThrough(progress, stepId);
   else if (progress.steps.get(stepId)?.state === "stopped") {
     change(progress, stepId, { state: "working", line: "", endedAt: null });
   }

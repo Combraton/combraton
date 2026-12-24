@@ -44,22 +44,26 @@ const nothingToWatchYet = () => Stream.fail(notBuiltYet());
 /** Answers every call of the page. Each line names the function that does it, and does no more. */
 export const makeHandlers = Effect.gen(function* () {
   const here = Effect.provideContext(yield* Effect.context<Needs>());
+  // The calls of a page that goes away are interrupted. One that changes something is still done to
+  // its end, or it could be saved and neither shown nor started.
+  const toItsEnd = <A, E, R extends Needs>(work: Effect.Effect<A, E, R>) =>
+    here(Effect.uninterruptible(work));
   const { watchAllWork, watchWork } = yield* Live;
   const handlers: Handlers = {
     watchAllWork,
     watchWork,
     watchTelegram: nothingToWatchYet,
 
-    createWork: flow(createWork, here),
-    changeWorkflow: flow(changeWorkflow, here),
+    createWork: flow(createWork, toItsEnd),
+    changeWorkflow: flow(changeWorkflow, toItsEnd),
     askForChange: notYet,
-    archiveWork: flow(archiveWork, here),
+    archiveWork: flow(archiveWork, toItsEnd),
 
-    startRun: flow(startRun, here),
-    answer: flow(answer, here),
-    stopStep: flow(stopStep, here),
-    continueRun: flow(continueRun, here),
-    endRun: flow(endRun, here),
+    startRun: flow(startRun, toItsEnd),
+    answer: flow(answer, toItsEnd),
+    stopStep: flow(stopStep, toItsEnd),
+    continueRun: flow(continueRun, toItsEnd),
+    endRun: flow(endRun, toItsEnd),
     stepDetails: flow(stepDetails, here),
 
     branchFrom: notYet,
@@ -68,7 +72,7 @@ export const makeHandlers = Effect.gen(function* () {
     receipt: flow(receipt, here),
 
     getProject: flow(getProject, here),
-    saveProjectSetup: flow(saveProjectSetup, here),
+    saveProjectSetup: flow(saveProjectSetup, toItsEnd),
     saveDrawingRules: notYet,
 
     listTemplates: notYet,

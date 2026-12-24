@@ -1,3 +1,4 @@
+import type { Workflow } from "@combraton/drawing";
 import type { ProjectSetup } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -105,6 +106,45 @@ describe("a new piece of work", () => {
   );
 });
 
+describe("an edit", () => {
+  const withBrief = (stepId: string, brief: string): Workflow => ({
+    ...workflow,
+    steps: workflow.steps.map((step) =>
+      step.id === stepId && (step.kind === "agent" || step.kind === "review")
+        ? { ...step, brief }
+        : step,
+    ),
+  });
+
+  it.live("is refused when another page has changed the drawing in the meantime", () =>
+    Effect.gen(function* () {
+      const { whileOpen } = yield* makeTestPlace;
+      yield* whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const { workId } = yield* createWork(server);
+          const [first, second] = [
+            withBrief("build", "Use UTC."),
+            withBrief("review", "Be strict."),
+          ];
+          const edit = { workId, basedOn: workflow, values: {} };
+          yield* server.changeWorkflow({ ...edit, workflow: first });
+          expect(
+            yield* Effect.flip(server.changeWorkflow({ ...edit, workflow: second })),
+          ).toMatchObject({
+            reason: "notNow",
+            message: "This drawing was changed somewhere else in the meantime.",
+            nextAction: "Look at it again, then make your change once more.",
+          });
+          const drawing = watchUntil(server, workId, () => true);
+          expect((yield* drawing).workflow).toEqual(first);
+          yield* server.changeWorkflow({ ...edit, basedOn: first, workflow: second });
+          expect((yield* drawing).workflow).toEqual(second);
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+});
+
 describe("Run is refused with a sentence and one thing to do", () => {
   it.live("when a blank is empty, and the project was never asked about its folders", () =>
     Effect.gen(function* () {
@@ -121,7 +161,12 @@ describe("Run is refused with a sentence and one thing to do", () => {
             step.kind === "agent" ? { ...step, brief: "Mend what fails on {{when}}." } : step,
           );
           const withBlank = { ...workflow, blanks: [blank], steps };
-          yield* server.changeWorkflow({ workId, workflow: withBlank, values: { when: " " } });
+          yield* server.changeWorkflow({
+            workId,
+            basedOn: workflow,
+            workflow: withBlank,
+            values: { when: " " },
+          });
           expect(yield* Effect.flip(server.startRun({ workId }))).toMatchObject({
             reason: "cannotRun",
             message: "This still needs your answer: On which day does it fail?",
@@ -155,7 +200,12 @@ describe("Run is refused with a sentence and one thing to do", () => {
           const { workflow: drawing } = work;
           if (drawing === null) throw new Error("The template has a drawing.");
           const better = { ...values, proof_command: "npm test" };
-          yield* server.changeWorkflow({ workId, workflow: drawing, values: better });
+          yield* server.changeWorkflow({
+            workId,
+            basedOn: drawing,
+            workflow: drawing,
+            values: better,
+          });
           yield* server.startRun({ workId });
           yield* watchUntil(server, workId, ({ runs }) => runs[0]?.now === "The next step starts.");
           const [order] = yield* runner.orders;

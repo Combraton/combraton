@@ -30,8 +30,12 @@ export class Following extends Context.Service<
     readonly launch: (runId: string) => Effect.Effect<void, CallError>;
     /** Ends a run that the runner does not have, or not any more. */
     readonly end: (runId: string) => Effect.Effect<void, CallError>;
-    /** One decision about runs after the other, so that two clicks do not both count. */
-    readonly oneByOne: Semaphore.Semaphore;
+    /** Launches an open run that nobody carries. A paused one waits for the person's "Continue". */
+    readonly carryOn: (runId: string) => Effect.Effect<void, CallError>;
+    /** One decision about a piece of work after the other, so that two clicks do not both count. */
+    readonly oneByOne: (
+      workId: string,
+    ) => <A, E, R>(decision: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
   }
 >()("@combraton/server/following") {}
 
@@ -144,6 +148,15 @@ const carry = Effect.fn("Following.carry")(
     ),
 );
 
+const oneByOne = (): Context.Service.Shape<typeof Following>["oneByOne"] => {
+  const locks = new Map<string, Semaphore.Semaphore>();
+  return (workId) => {
+    const lock = locks.get(workId) ?? Semaphore.makeUnsafe(1);
+    locks.set(workId, lock);
+    return lock.withPermit;
+  };
+};
+
 const make = Effect.gen(function* () {
   const here = Effect.provideContext(yield* Effect.context<Needs>());
   const store = yield* Store;
@@ -158,6 +171,10 @@ const make = Effect.gen(function* () {
     }
     yield* FiberMap.run(fibers, runId, here(carry(known, runId)));
   }, here);
+  const carryOn = Effect.fn("Following.carryOn")(function* (runId: string) {
+    const { trouble } = yield* store.run(runId);
+    if (trouble === null && !(yield* FiberMap.has(fibers, runId))) yield* launch(runId);
+  });
   const end = Effect.fn("Following.end")(function* (runId: string) {
     yield* FiberMap.remove(fibers, runId);
     const endedAt = DateTime.formatIso(yield* DateTime.now);
@@ -172,7 +189,7 @@ const make = Effect.gen(function* () {
     if (trouble !== null && folder === null) continue;
     yield* launch(runId);
   }
-  return Following.of({ launch, end, oneByOne: yield* Semaphore.make(1) });
+  return Following.of({ launch, carryOn, end, oneByOne: oneByOne() });
 });
 
 /** Goes on with every run that was open when the app stopped. */

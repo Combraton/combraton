@@ -3,6 +3,7 @@ import type { AgentId, Step } from "@combraton/drawing";
 import type { OpenRequest, StepView } from "@combraton/drawing/views";
 
 import { type Progress, stepOf } from "./progress.ts";
+import type { Proof } from "./proof.ts";
 
 /** The names people know the agents by. */
 const agentNames: Readonly<Record<AgentId, string>> = {
@@ -36,7 +37,10 @@ const waitedFor = (step: Step) => {
 export function waitingLine(progress: Progress, step: Step): string {
   if (progress.state !== "running") return "Did not run.";
   const missing = progress.workflow.steps.filter(
-    ({ id }) => step.after.includes(id) && progress.steps.get(id)?.state !== "done",
+    ({ id }) =>
+      step.after.includes(id) &&
+      progress.steps.get(id)?.state !== "done" &&
+      !progress.letThrough.has(id),
   );
   return missing.length === 0 ? "Starts next" : `Waits for ${list(missing.map(waitedFor))}`;
 }
@@ -106,21 +110,21 @@ function askingNow(progress: Progress, [request, ...more]: readonly OpenRequest[
     : `${who} asks you something.`;
 }
 
-function finishedNow(progress: Progress): string {
-  if (progress.endingAnswer !== null)
-    return `Finished, because you chose "${progress.endingAnswer}".`;
-  const proofs = progress.workflow.steps.filter(({ id }) => progress.steps.get(id)?.proved);
-  if (proofs.length === 0) return "Finished. No command proved it.";
+function finishedNow({ workflow }: Progress, { began, changedBefore }: Proof): string {
+  if (began.size === 0) return "Finished. No command proved it.";
+  const lastChange = changedBefore(Infinity);
+  const proofs = workflow.steps.filter(({ id }) => (began.get(id) ?? 0) > lastChange);
+  if (proofs.length === 0) return "Finished. No command checked the last change.";
   return `Finished. ${list(proofs.map(({ name }) => `"${name}"`))} passed.`;
 }
 
 /** The one sentence at the top of the drawing: what is happening, or what it waits for. */
-export function nowSentence(progress: Progress): string {
+export function nowSentence(progress: Progress, proof: Proof): string {
   if (progress.state !== "running" && progress.endingAnswer !== null) {
     return `Ended, because you chose "${progress.endingAnswer}".`;
   }
   if (progress.state === "ended") return "You ended this run.";
-  if (progress.state === "done") return finishedNow(progress);
+  if (progress.state === "done") return finishedNow(progress, proof);
   if (progress.pause) {
     const { stepId, why, text } = progress.pause;
     const step = stepId === null ? undefined : stepOf(progress, stepId);

@@ -33,7 +33,7 @@ export interface EndedRound {
 
 /** Every round that an agent ended, in the order they ended. */
 export const endedRounds = (
-  { plan }: RunRecord,
+  { plan }: Pick<RunRecord, "plan">,
   events: readonly NumberedRunEvent[],
 ): readonly EndedRound[] =>
   events.flatMap(({ number, event }) => {
@@ -47,17 +47,18 @@ export const changedBy = ({ step, end }: EndedRound): readonly string[] =>
   step.kind === "agent" && step.files === "changes" ? end.changedFiles : [];
 
 /**
- * The notes of a round. Until memory keeps them, each is named by its place in the run, so that it
+ * The notes of a round. What an agent wrote down as the person's words is still the agent's report,
+ * and nobody has confirmed it. Until memory keeps them, each is named by its place in the run, so that it
  * has the same id every time it is read.
  */
 export const notesOf = (runId: string, { step, round, end }: EndedRound): readonly NoteView[] => {
   const agent = agentOf(step);
   if (agent === null) return [];
-  return end.notes.map(({ kind, by, text, files }, index) => ({
+  return end.notes.map(({ kind, text, files }, index) => ({
     memoryId: `${runId}/${step.id}/${round}/${index + 1}`,
     kind,
     text,
-    by: by === "person" ? "person" : agent,
+    by: agent,
     confirmed: false,
     files,
   }));
