@@ -37,7 +37,7 @@ describe("a failed step", () => {
     }));
     await using screen = await live.show({ stepId: "tests" });
     const wrong = screen.getByRole("region", { name: "What went wrong" });
-    await expect.element(wrong).toHaveTextContent("make: stopped");
+    await expect.poll(() => wrong.element().textContent).toContain("make: stopped");
     await expect
       .element(screen.getByRole("button", { name: "Go to the failing line" }))
       .not.toBeInTheDocument();
