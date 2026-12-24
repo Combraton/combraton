@@ -78,6 +78,16 @@ export const checkReady = Effect.fn("combraton.checkReady")(function* (agent: Ag
   return "why" in now ? yield* new RunnerError(now) : now;
 });
 
+/** Whether a model is in the list of its agent, or the app does not know the list yet. */
+export const offersModel = (agent: AgentId, model: string) =>
+  Effect.map(
+    Effect.flatMap(ProviderRegistry.ProviderRegistry, ({ getProviders }) => getProviders),
+    (providers) => {
+      const models = setUpAgentOf(agent, providers)?.models ?? [];
+      return models.length === 0 || models.some(({ slug }) => slug === model);
+    },
+  );
+
 /** The agents that can work now: the only ones that `authorPrompt` may be given. */
 export const readyAgents = Effect.filter(
   AgentId.literals,

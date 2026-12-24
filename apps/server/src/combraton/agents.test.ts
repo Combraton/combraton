@@ -7,7 +7,14 @@ import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
-import { agentNow, checkReady, nameOfInstance, readyAgents, signInFirst } from "./agents.ts";
+import {
+  agentNow,
+  checkReady,
+  nameOfInstance,
+  offersModel,
+  readyAgents,
+  signInFirst,
+} from "./agents.ts";
 import { miniMaxTroubles } from "./agentsMiniMax.ts";
 
 const ready: ServerProvider = {
@@ -100,6 +107,23 @@ describe("an agent", () => {
       const off = yield* Effect.flip(ask({ ...ready, enabled: false }, Effect.never, looked));
       expect(off.message).toBe("Claude is switched off in the settings.");
       expect(looked).toEqual([]);
+    }),
+  );
+});
+
+describe("a model", () => {
+  it.effect("is offered while it is in the list of its agent, or no list is known", () =>
+    Effect.gen(function* () {
+      const listed = (...slugs: readonly string[]): ServerProvider => ({
+        ...ready,
+        models: slugs.map((slug) => ({ slug, name: slug, isCustom: false, capabilities: null })),
+      });
+      const offers = (known: readonly ServerProvider[]) =>
+        offersModel("claude", "claude-haiku-5-5").pipe(inApp(known, () => Effect.succeed(known)));
+      expect(yield* offers([listed("claude-opus-5-6", "claude-haiku-5-5")])).toBe(true);
+      expect(yield* offers([listed("claude-opus-5-6")])).toBe(false);
+      expect(yield* offers([ready])).toBe(true);
+      expect(yield* offers([])).toBe(true);
     }),
   );
 });

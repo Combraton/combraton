@@ -14,7 +14,7 @@ memory. The four calls for Telegram are answered in
 
 The app's server provides `CombratonServer` once, in `apps/server/src/combraton/layer.ts`, and hands it every call
 of the page but the four for Telegram. The layer needs our database, `Projects` (where the files of a project are), `ReadyAgents` (which agents can
-work now), `Chats` (what only the app knows about its chats), `ProjectMemory` of `@combraton/memory`, and `RunFolders`,
+work now, and with which models), `Chats` (what only the app knows about its chats), `ProjectMemory` of `@combraton/memory`, and `RunFolders`,
 `DrawingRuns`, `StepRunner` and `StepMemory` of `@combraton/runner`. `layerStepMemory` is what the runner and an agent
 that draws ask for what the project knows.
 

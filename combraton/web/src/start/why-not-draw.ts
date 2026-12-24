@@ -13,13 +13,17 @@ export interface Goal {
 const problem = (message: string, nextAction: string) =>
   new CallError({ reason: "wrongInput", message, nextAction });
 
-/** Why the chosen agent cannot draw now, or `null`. No other one draws in its place unasked. */
+/** Why the chosen agent or model cannot draw now, or `null`. No other draws in its place unasked. */
 export function whyAgentCannot(
   from: StartFrom | null,
   agents: readonly ReadyAgent[],
 ): CallError | null {
-  if (from?.kind !== "agent" || agents.some(({ agent }) => agent === from.agent)) return null;
-  return problem(`${agentNames[from.agent]} is not ready.`, "Choose another agent.");
+  if (from?.kind !== "agent") return null;
+  const ready = agents.find(({ agent }) => agent === from.agent);
+  if (!ready) return problem(`${agentNames[from.agent]} is not ready.`, "Choose another agent.");
+  const { model } = from;
+  if (model === null || ready.models.some((one) => one.model === model)) return null;
+  return problem(`${model} is not offered any more.`, "Choose another model.");
 }
 
 /** Why this goal is not sent, or `null` when it can go. Nothing is ever left out in silence. */

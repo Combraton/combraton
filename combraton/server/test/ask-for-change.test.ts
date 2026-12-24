@@ -113,6 +113,28 @@ describe("a change in words", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.live("says that a model is gone before it starts, and then takes the usual one", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      place.agents.answer = says(workflow);
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const from = { kind: "agent", agent: "claude", model: "claude-old" } as const;
+          const goal = { projectId, goal: "Mend the login", chatId: null };
+          const { workId } = yield* server.createWork({ ...goal, from });
+          yield* watchUntil(server, workId, isDrawn);
+          place.agents.goneModel = "claude-old";
+          const refused = yield* Effect.flip(server.askForChange({ workId, words: "Shorter" }));
+          expect(refused.message).toBe("claude-old is not offered any more.");
+          expect(refused.nextAction).toBe("Ask again, and the usual model draws.");
+          expect(place.agents.asked.map(({ model }) => model)).toEqual(["claude-old"]);
+          yield* askFor(server, workId, "Shorter");
+          expect(place.agents.asked.map(({ model }) => model)).toEqual(["claude-old", undefined]);
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
   it.live("is refused in the archive, and without git", () =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;
