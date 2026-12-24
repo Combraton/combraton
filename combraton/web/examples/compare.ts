@@ -1,5 +1,12 @@
 // After the run: its receipt, two paths beside each other, and the merge of one.
-import type { Comparison, MergeResult, Receipt, RunView, WorkView } from "@combraton/drawing/views";
+import type {
+  Comparison,
+  MergeResult,
+  Receipt,
+  RunView,
+  ToMerge,
+  WorkView,
+} from "@combraton/drawing/views";
 
 import {
   firstReceipt,
@@ -30,6 +37,16 @@ const merged = (files: readonly string[], kept: string | null = null): MergeResu
   kept,
 });
 
+/** What a merge of one path would do now, when nothing has happened since its receipt. */
+function toMergeOf(runId: string, receipt: Receipt, files: Comparison["files"]): ToMerge {
+  const side = runId.endsWith("run-2") ? "second" : "first";
+  const changes = files.flatMap((file) => {
+    const one = file[side];
+    return one ? [{ path: file.path, ...one }] : [];
+  });
+  return { state: `seen ${runId}`, files: changes, notProved: receipt.notProved };
+}
+
 function answersOf({
   name,
   receipts = [firstReceipt, secondReceipt],
@@ -50,6 +67,7 @@ function answersOf({
   return {
     compare: () => Promise.resolve(comparison),
     receipt: ({ runId }) => Promise.resolve({ ...receiptFor(runId), runId }),
+    toMerge: ({ runId }) => Promise.resolve(toMergeOf(runId, receiptFor(runId), files)),
     merge: ({ runId }) => Promise.resolve(merge ?? merged(receiptFor(runId).files)),
     decideMemory: nothing,
   } satisfies Answers;
@@ -109,15 +127,18 @@ const noCost = (receipt: Receipt): Receipt => ({
   costMissingFor: ["claude", "codex"],
 });
 
+const changedTo = (path: string, now: string) =>
+  ({ how: "changed", patch: patchOf(path, "return text;", now) }) as const;
+
 const sameFiles: Comparison["files"] = storyFiles.slice(0, 2).map(({ path }) => {
-  const same = patchOf(path, "await send(message);", "await enqueue(message);");
+  const same = changedTo(path, "return queued(text);");
   return { path, first: same, second: same };
 });
 
 const sixtyFiles: Comparison["files"] = Array.from({ length: 60 }, (_, index) => {
   const path = `src/notify/messages/kind-${String(index + 1).padStart(2, "0")}.ts`;
-  const one = patchOf(path, "return text;", "return queued(text);");
-  const other = patchOf(path, "return text;", "return stored(text);");
+  const one = changedTo(path, "return queued(text);");
+  const other = changedTo(path, "return stored(text);");
   if (index < 20) return { path, first: one, second: other };
   if (index < 35) return { path, first: one, second: null };
   if (index < 50) return { path, first: null, second: other };
@@ -190,6 +211,8 @@ const single = (name: string, receipt: Partial<Receipt>, run: RunView = firstRun
   answers: {
     receipt: ({ runId }: { readonly runId: string }) =>
       Promise.resolve({ ...firstReceipt, ...receipt, runId }),
+    toMerge: ({ runId }: { readonly runId: string }) =>
+      Promise.resolve(toMergeOf(runId, { ...firstReceipt, ...receipt }, storyFiles)),
     merge: () => Promise.resolve(merged(receipt.files ?? firstReceipt.files)),
     decideMemory: nothing,
   } satisfies Answers,

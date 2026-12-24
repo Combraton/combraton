@@ -16,17 +16,35 @@ export const patchOf = (path: string, was: string, now: string): string =>
 `;
 
 const sent = "await provider.sendText(owner.phone, body);";
-const file = (path: string, first: string | null, second: string | null) => ({
+
+type InOnePath = NonNullable<Comparison["files"][number]["first"]>;
+
+/** What one path did to a file of an example: new text in an existing file, unless `how` says more. */
+export const inPath = (
+  path: string,
+  now: string,
+  how: InOnePath["how"] = "changed",
+): InOnePath => ({
+  how,
+  patch: patchOf(path, sent, now),
+});
+
+const file = (
+  path: string,
+  first: string | null,
+  second: string | null,
+  how: InOnePath["how"] = "changed",
+) => ({
   path,
-  first: first === null ? null : patchOf(path, sent, first),
-  second: second === null ? null : patchOf(path, sent, second),
+  first: first === null ? null : inPath(path, first, how),
+  second: second === null ? null : inPath(path, second, how),
 });
 
 /** The files of the story: the two paths keep the message that waits in different places. */
 export const storyFiles: Comparison["files"] = [
   file("src/notify/send.ts", "await enqueue(message);", "await outbox.add(parcel, body);"),
-  file("src/notify/queue.ts", "export async function enqueue(message) {}", null),
-  file("db/0012_outgoing.sql", "create table outgoing (key text primary key);", null),
+  file("src/notify/queue.ts", "export async function enqueue(message) {}", null, "added"),
+  file("db/0012_outgoing.sql", "create table outgoing (key text primary key);", null, "added"),
   file("src/parcels/update.ts", null, "await tx.insert(outbox).values(message);"),
   file(
     "test/notify/send.test.ts",

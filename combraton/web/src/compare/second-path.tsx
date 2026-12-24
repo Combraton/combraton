@@ -81,7 +81,7 @@ function NoteForm({
       onSubmit={(event) => {
         event.preventDefault();
         void sending.send(async () => {
-          const made = await branchFrom({ runId, stepId, kind, note: note.trim() });
+          const made = await branchFrom({ runId, stepId, kind, note: note.trim(), by: null });
           onStarted(made.runId);
         });
       }}

@@ -40,11 +40,7 @@ function Merge({
         changed={changed}
         off={sending.off}
         onCancel={onCancel}
-        onMerge={() =>
-          void sending.send(async () =>
-            onAnswer(await merge({ runId, acceptNotProved: notProved.length > 0 })),
-          )
-        }
+        onMerge={() => void sending.send(async () => onAnswer(await merge({ runId, seen: "" })))}
       />
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
     </>
@@ -65,7 +61,7 @@ function TakeDialog({
   readonly onClose: () => void;
 }) {
   const [refused, setRefused] = useState<Exclude<MergeResult, Merged> | null>(null);
-  const notProved = refused?.result === "notProved" ? refused.list : receipt.notProved;
+  const notProved = receipt.notProved;
   const answer = (result: MergeResult) => {
     if (result.result !== "merged") return setRefused(result);
     onTaken(result);

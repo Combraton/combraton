@@ -48,8 +48,8 @@ function FileRow({ file }: { readonly file: File }) {
         <div id={id} className="grid gap-3 py-2 @3xl:grid-cols-2">
           {isText ? (
             <>
-              <Side path="first" patch={file.first} />
-              <Side path="second" patch={file.second} />
+              <Side path="first" patch={file.first?.patch ?? null} />
+              <Side path="second" patch={file.second?.patch ?? null} />
             </>
           ) : (
             <p className="text-sm text-muted-foreground">

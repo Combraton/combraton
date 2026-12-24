@@ -90,10 +90,10 @@ export interface FileGroups {
 /** Sorts the files. A patch is `null` when its path left the file alone. */
 export function fileGroups(files: Comparison["files"]): FileGroups {
   return {
-    different: files.filter(({ first, second }) => first && second && first !== second),
+    different: files.filter(({ first, second }) => first && second && first.patch !== second.patch),
     onlyFirst: files.filter(({ first, second }) => first !== null && second === null),
     onlySecond: files.filter(({ first, second }) => first === null && second !== null),
-    same: files.filter(({ first, second }) => first !== null && first === second),
+    same: files.filter(({ first, second }) => first && second && first.patch === second.patch),
     unknown: files.filter(({ first, second }) => first === null && second === null),
   };
 }
