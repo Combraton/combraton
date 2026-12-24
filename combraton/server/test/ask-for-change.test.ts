@@ -124,6 +124,7 @@ describe("a change in words", () => {
           expect(yield* refused).toMatchObject({
             reason: "notNow",
             message: "This work is in the archive.",
+            nextAction: "Unarchive it first.",
           });
           yield* server.archiveWork({ workId, archived: false });
           Object.assign(place.folders, { inspect: () => Effect.succeed("notGit") });

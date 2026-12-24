@@ -136,7 +136,7 @@ it.live("a copy that could not be removed is tried again after the next start", 
     expect(yield* areThere()).toEqual([true, true]);
     isInUse = false;
     yield* place.whileOpen(() => nextTried);
-    // The newest one stays as long as the work is not put away.
+    // The newest one stays as long as the work is not archived.
     expect(yield* areThere()).toEqual([false, true]);
   }).pipe(Effect.scoped, run),
 );

@@ -1,3 +1,4 @@
+import type { AgentId, Workflow } from "@combraton/drawing";
 import type { WorkView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 import type { ReactNode } from "react";
@@ -95,6 +96,35 @@ describe("Run over a drawing", () => {
 
   it("is on when nothing is missing and nothing waits to be saved", () => {
     expect(drawing("edit")).toContain("Nothing runs until you press Run.");
+  });
+
+  it("stays on when an agent is not ready, and says where the run will wait", () => {
+    const withAgents = (agents: readonly AgentId[]) =>
+      html("edit", (work) => {
+        const steps = work.workflow?.steps.map((step) =>
+          step.id === "build" ? { ...step, agent: "gemini" as const } : step,
+        );
+        const host = { ...fakeHost(none), agents: agents.map((agent) => ({ agent, models: [] })) };
+        return (
+          <HostContext value={host}>
+            <Drawing
+              work={{ ...work, workflow: { ...work.workflow!, steps: steps ?? [] } as Workflow }}
+              place={plainDrawing}
+              onPlace={none}
+              plainChat={null}
+              starting={false}
+              problem={null}
+              onRun={none}
+            />
+          </HostContext>
+        );
+      });
+    const page = withAgents(["claude", "codex"]);
+    expect(page).toContain("Gemini is not ready. The run will wait at “Build the retry queue”.");
+    expect(page).toContain("Nothing runs until you press Run.");
+    expect(withAgents(["claude", "codex", "gemini"])).not.toContain("not ready");
+    // The app has not told the page about any agent yet.
+    expect(withAgents([])).not.toContain("The run will wait");
   });
 
   it("says what it waits for while an agent draws another one", () => {

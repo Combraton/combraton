@@ -3,11 +3,13 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 
 import { asks, ended, proved, started } from "./examples.ts";
 import {
   createWork,
+  layerDatabase,
   makeTestPlace,
   nowHas,
   projectId,
@@ -89,6 +91,39 @@ describe("after the app was started again", () => {
             round: 1,
           });
         }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("makes the other cards anew when one of them breaks", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      const [broken, other] = yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const works = [yield* startWork(server), yield* startWork(server)] as const;
+          for (const { workId, runId } of works) {
+            yield* pushAll(place, runId, [started("build"), stopped]);
+            yield* watchUntil(server, workId, runStateIs("paused"));
+          }
+          return works;
+        }),
+      );
+      yield* Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql`UPDATE runs SET view_json = json_set(view_json, '$.now', 'Old words.')`;
+      }).pipe(Effect.provide(layerDatabase(place.database), { local: true }));
+      const { events } = place.runs;
+      const isRead = yield* Deferred.make<void>();
+      const breaks = Effect.as(Deferred.succeed(isRead, undefined), Stream.die("It is broken."));
+      Object.assign(place.runs, {
+        // The other one is made after this one broke.
+        events: (runId: string) =>
+          Stream.unwrap(
+            runId === broken.runId ? breaks : Effect.as(Deferred.await(isRead), events(runId)),
+          ),
+      });
+      yield* place.whileOpen((server) =>
+        watchUntil(server, other.workId, ({ runs }) => runs[0]?.now !== "Old words."),
       );
     }).pipe(Effect.scoped),
   );
