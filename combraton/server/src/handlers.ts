@@ -70,6 +70,7 @@ export const makeHandlers = Effect.gen(function* () {
 
     branchFrom: notYet,
     compare: notYet,
+    toMerge: notYet,
     merge: notYet,
     receipt: flow(receipt, here),
 
