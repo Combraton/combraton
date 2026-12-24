@@ -98,7 +98,7 @@ describe("a row of work in the sidebar", () => {
     const refused = new CallError({
       reason: "notNow",
       message: "This work is still running.",
-      nextAction: "End the run first, then put it away.",
+      nextAction: "End the run first, then archive it.",
     });
     await using screen = await render(
       <Row state="done" archiveWork={() => Promise.reject(refused)} />,
@@ -107,7 +107,7 @@ describe("a row of work in the sidebar", () => {
     await expect.poll(() => said.mock.calls.length).toBe(1);
     expect(said.mock.calls[0]?.[0]).toMatchObject({
       title: "Failed to archive work",
-      description: "This work is still running. End the run first, then put it away.",
+      description: "This work is still running. End the run first, then archive it.",
     });
     expect(useThreadUndoNotice.getState().notice).toBeNull();
   });

@@ -8,8 +8,7 @@ import {
 
 import type { Finished, RunHistory, StepHistory } from "./history.ts";
 import { mayChangeFiles, onlyReads } from "./next-move.ts";
-import type { RunInput } from "./runs.ts";
-import type { Said } from "./said.ts";
+import type { RunInput, SaidBefore } from "./runs.ts";
 import type { Reminder } from "./step-memory.ts";
 
 /** Longer texts of earlier steps are cut, so that the agent's own task stays in sight. */
@@ -56,7 +55,7 @@ const resultOf = (step: Step, finished: Finished, mark: string): string => {
 };
 
 /** Whether an answer stands with all that the person said. A second path may have it only as a result. */
-const isSaid = (id: string, finished: Finished, said: readonly Said[]) =>
+const isSaid = (id: string, finished: Finished, said: readonly SaidBefore[]) =>
   finished.kind === "question" ||
   (finished.kind === "reused" &&
     said.some(({ answerOf, text }) => answerOf === id && text === finished.result));
@@ -80,16 +79,13 @@ const earlierResults = (input: RunInput, step: Step, history: RunHistory, mark: 
 };
 
 const SAID_LATER = `# What the person said later
-Where it differs from the goal, from anything else above or from your step below, this counts. The last one is the newest. What was said to another step counts for you where it is about the whole work.`;
-
-const IT_COUNTS =
-  "This is newer than the goal and the text of your step. Where it differs from them, this counts.";
+This is newer than the goal and than your step above, and it replaces what they say otherwise. The last one is the newest. What was said to another step is not your task, but the work has to be as it says.`;
 
 /** Words that are not the person's own, inside a sentence about them: one line that cannot end early. */
 const inQuotes = (text: string) => JSON.stringify(oneLine(text));
 
 /** Who the person said it to, so that nobody takes an order to another step for their own. */
-const saidTo = ({ steps }: Workflow, step: Step, { to, asked }: Said) => {
+const saidTo = ({ steps }: Workflow, step: Step, { to, asked }: SaidBefore) => {
   const question = asked === undefined ? "" : inQuotes(keepStart(asked));
   const names = steps.filter(({ id }) => to.includes(id)).map(({ name }) => inQuotes(name));
   if (names.length === 0) {
@@ -101,41 +97,44 @@ const saidTo = ({ steps }: Workflow, step: Step, { to, asked }: Said) => {
 };
 
 /**
- * What the person said, for one step. Words to this step stand at the step itself, but only when
- * nothing newer was said: what stands last counts, also for a reader who knows no dates.
+ * All that the person said, in its order and in one place. It stands after the step and after what a
+ * review wants changed, because small models follow what stands last, and the person counts most.
  */
-const wordsFor = (workflow: Workflow, step: Step, said: readonly Said[]) => {
-  const newest = said.findLastIndex(({ waiting }) => !waiting.includes(step.id)) + 1;
-  const [others, own] = [said.slice(0, newest), said.slice(newest)];
-  return {
-    others: parts(
-      others.length === 0 ? "" : SAID_LATER,
-      ...others.map((one) => {
-        const text = one.to.includes(step.id) ? one.text : keepStart(one.text);
-        return `${saidTo(workflow, step, one)}: ${text}`;
-      }),
-    ),
-    own: parts(
-      ...own.map(({ text, asked }) =>
-        asked === undefined
-          ? `The person says: ${text}`
-          : `The person answers your question ${inQuotes(keepStart(asked))}: ${text}`,
-      ),
-      own.length === 0 ? "" : IT_COUNTS,
-    ),
-  };
-};
+const saidLater = (workflow: Workflow, step: Step, said: readonly SaidBefore[]) =>
+  parts(
+    said.length === 0 ? "" : SAID_LATER,
+    ...said.map((one) => {
+      const text = one.to.includes(step.id) ? one.text : keepStart(one.text);
+      return `${saidTo(workflow, step, one)}: ${text}`;
+    }),
+  );
 
 const MOST_FILES = 10;
 
-/** Without this, a review takes open work of the person for a mistake of the agents. */
-const personsWork = (files: readonly string[], mark: string) => {
-  if (files.length === 0) return "";
+/** The git name of the files that a run began with. An agent can read it in the folder of its run. */
+export const START_POINT = "refs/combraton/start";
+
+// It does not lean on the names of the files: there can be too many, or nobody could look for them.
+// Small models like to write "git diff -- <name>". Git then compares with the last commit, silently.
+const HOW_TO_TELL = `What this work changed is only what \`git diff ${START_POINT} -- .\` shows, and the new files that \`git ls-tree -r --name-only ${START_POINT}\` does not list. Everything else is the person's own work, also when it is not committed and stands in the same file: never remove it, and never send work back because of it, unless the person asks for exactly that. Put no \`--\` before \`${START_POINT}\`: git then takes it for a file and shows the person's work as if it were new.
+A file that is there but looks deleted in that comparison was never added to git. Compare it with \`git diff '${START_POINT}:./<name>' './<name>'\`, and write a ' in its name as '\\''.`;
+
+const CHAT_WORK =
+  "The person, or the chat that this work began in, had changed files here before and not committed them. Never remove that work, and never ask for that, only because it does not belong to your step.";
+
+/**
+ * Without this, an agent compares with the last commit, takes open work of the person for a mistake
+ * and removes it. Nobody has a copy of it. The names alone do not help where both are in one file.
+ */
+const personsWork = (files: readonly string[], mark: string, beganInChat: boolean) => {
+  // What a chat did before can be what has to be judged now.
+  if (beganInChat) return files.length === 0 ? "" : CHAT_WORK;
   // A name can hold anything, also a new line and words that look like ours.
   const names = files.slice(0, MOST_FILES).map((name) => JSON.stringify(oneLine(name)));
   const more = files.length > MOST_FILES ? ` and ${files.length - MOST_FILES} more` : "";
   return lines(
-    "These files were changed or new before this work began. Do not send work back only because they are there, unless the goal or your step is about them:",
+    HOW_TO_TELL,
+    names.length === 0 ? "" : "These files held work of the person before this work began:",
     inMarks(mark, `${names.join(", ")}${more}`),
   );
 };
@@ -161,7 +160,7 @@ const whyAgain = (step: Step, { reason, rounds }: StepHistory): string => {
 
 // Without this the words between the marks are only information, and an agent leaves them alone.
 const PUT_RIGHT =
-  "Put right what the text between the marks finds wrong. That is part of your step now, also when the task above does not name it:";
+  "Put right what the text between the marks finds wrong. That is part of your step now, also when the task above does not name it. Where it goes against what the person said, the person counts:";
 
 /** What must change, also when a round that was told so did not come to its end. */
 const changesText = ({ reason, mustChange }: StepHistory, mark: string) => {
@@ -189,7 +188,10 @@ Then take out each other note that
 - is small talk
 Say in "by" who it comes from, the person or you. Put into "files" only a file whose change could make the note wrong. Often there is none.`;
 
-const handBack = (step: AgentStep | ReviewStep) => {
+const JUDGE_BY_WORDS =
+  "What the person said later replaces what the goal or your step asks otherwise: work that follows it is right, and work that does not goes back. What a step beside or after you has still to do is no reason to send work back.";
+
+const handBack = (step: AgentStep | ReviewStep, hasWords: boolean) => {
   const texts = [
     `# What to hand back`,
     `Hand on: ${step.gives}`,
@@ -197,7 +199,7 @@ const handBack = (step: AgentStep | ReviewStep) => {
   ];
   if (step.kind === "review") {
     texts.push(
-      `You judge the work of others. "verdict" is "approved" when it is good as it is, and "sendBack" when something must change. Then say in "mustChange" what, so clearly that another agent can do it.`,
+      `You judge the work of others. ${hasWords ? `${JUDGE_BY_WORDS} ` : ""}"verdict" is "approved" when it is good as it is, and "sendBack" when something must change. Then say in "mustChange" what, so clearly that another agent can do it.`,
     );
   }
   return texts.join("\n");
@@ -216,30 +218,27 @@ export function writeBrief(about: {
 }): string {
   const { input, step, history, memory, mark } = about;
   const own = history.steps.get(step.id);
-  const words = wordsFor(input.workflow, step, history.said);
   const earlier = earlierResults(input, step, history, mark);
   const changes = own === undefined ? "" : changesText(own, mark);
   const others = inMarks(mark, memory.others);
-  // The files of a chat that the work began in can be what has to be judged now.
-  const open = input.beganInChat === true ? "" : personsWork(about.personsFiles, mark);
+  const open = personsWork(about.personsFiles, mark, input.beganInChat === true);
   const isMarked = `${others}${earlier}${changes}${open}`.includes(`<${mark}>`);
   return parts(
     `You do one step of a larger piece of work. Other agents do the other steps, so do only yours.`,
     isMarked ? aboutMarks(mark) : "",
     `# The goal of the whole work\n${input.goal}`,
     memory.confirmed,
-    words.others,
     others,
     earlier,
     `# Your step: ${step.name}\n${step.brief}`,
     own === undefined ? "" : whyAgain(step, own),
-    words.own,
     changes,
+    saidLater(input.workflow, step, history.said),
     open,
     onlyReads(step)
       ? "You only read. Do not change, make or remove any file in this folder. Changes are undone."
       : "Work only in this folder. Leave your changes in the files and do not commit them.",
     notesText,
-    handBack(step),
+    handBack(step, history.said.length > 0),
   );
 }

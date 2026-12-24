@@ -11,6 +11,7 @@ import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useSend } from "../use-send.ts";
 import { RunEnd } from "./run-end.tsx";
+import { waitSentence } from "./words.ts";
 
 function RunButton({
   work,
@@ -22,6 +23,7 @@ function RunButton({
   readonly onRun: () => void;
 }) {
   const edits = useDrawingEdits(work);
+  const { agents } = useHost();
   const { workflow, values, drawnBy } = work;
   // What runs is what the server has, so it has to be what the page shows, with nothing missing.
   const held = workflow ? whyNotRun(edits, { workflow, values }, work.version) : null;
@@ -32,11 +34,13 @@ function RunButton({
   const off = drawnBy?.isDrawing
     ? `Run is off while ${agentNames[drawnBy.agent]} draws.`
     : why && `Run is off. ${why}`;
+  const waits = off === null ? waitSentence(work, agents) : null;
   return (
     <div className="flex items-center gap-3">
-      <p id="why-not-run" className="min-w-0 flex-1 text-sm">
-        {off ?? "Not started. Nothing runs until you press Run."}
-      </p>
+      <div id="why-not-run" className="min-w-0 flex-1 text-sm">
+        <p>{off ?? "Not started. Nothing runs until you press Run."}</p>
+        {waits === null ? null : <p className="text-muted-foreground">{waits}</p>}
+      </div>
       {/* While starting it stays switched on, so that it keeps the keyboard for afterwards. */}
       <Button
         look="main"

@@ -150,22 +150,22 @@ export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
 });
 
 /**
- * Puts a piece of work away, or takes it back. Nothing that the person made is deleted: only copies
+ * Archives a piece of work, or unarchives it. Nothing that the person made is deleted: only copies
  * of the project go in which an agent drew and nobody changed anything since.
  */
 export const archiveWork = Effect.fn("archiveWork")(function* (input: CallInput<"archiveWork">) {
   const { workId, archived } = input;
   const store = yield* Store;
-  const putAway = Effect.gen(function* () {
+  const change = Effect.gen(function* () {
     const isRunning = (yield* store.runsOf(workId)).some(({ endedAt }) => endedAt === null);
     if (archived && isRunning) {
-      return yield* notNow("This work is still running.", "End the run first, then put it away.");
+      return yield* notNow("This work is still running.", "End the run first, then archive it.");
     }
-    if (archived) yield* (yield* Drawings).putAway(workId);
+    if (archived) yield* (yield* Drawings).archive(workId);
     yield* store.changeWork(workId, (work) => Effect.succeed({ ...work, archived }));
   });
   // Not while a run of it is about to start.
-  yield* (yield* Following).oneByOne(workId)(putAway);
+  yield* (yield* Following).oneByOne(workId)(change);
   yield* (yield* Live).refresh(workId);
   return {};
 });

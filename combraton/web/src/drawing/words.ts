@@ -1,6 +1,15 @@
 // The words a drawing shows, made from what is written in it.
-import { type Answer, fillText, type Loop, type Step, type Workflow } from "@combraton/drawing";
-import type { LoopView, RunView } from "@combraton/drawing/views";
+import {
+  agentNames,
+  type Answer,
+  fillText,
+  type Loop,
+  type Step,
+  type Workflow,
+} from "@combraton/drawing";
+import type { LoopView, RunView, WorkView } from "@combraton/drawing/views";
+
+import type { ReadyAgent } from "../host.ts";
 
 /** A text of the drawing with its blanks filled. An empty blank shows its question in brackets. */
 export function filled(
@@ -34,6 +43,25 @@ export function filledLabels(
     return { ...step, name, answers };
   });
   return { ...workflow, steps };
+}
+
+/**
+ * Where a run would wait because the agent of a step is not ready, or `null`. Run stays on: the agent
+ * can be ready by then. The chat that the work began in is done already.
+ */
+export function waitSentence(
+  { workflow, values, startedFromChat }: WorkView,
+  agents: readonly ReadyAgent[],
+): string | null {
+  // An empty list also means that the app has not looked for them yet.
+  if (workflow === null || agents.length === 0) return null;
+  for (const step of workflow.steps) {
+    if (!("agent" in step) || step.id === startedFromChat?.stepId) continue;
+    if (agents.some(({ agent }) => agent === step.agent)) continue;
+    const name = filled(step.name, workflow, values);
+    return `${agentNames[step.agent]} is not ready. The run will wait at “${name}”.`;
+  }
+  return null;
 }
 
 /** The first paragraph of a brief, which says what an agent is going to do, as one line. */

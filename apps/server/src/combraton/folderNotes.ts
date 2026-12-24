@@ -9,7 +9,6 @@ import * as Schema from "effect/Schema";
 import { writeWhole } from "./folderDisk.ts";
 import { failed, type Place } from "./folderGit.ts";
 import { mergedFile, writeMerged } from "./folderMerged.ts";
-import { runOf } from "./folderRepository.ts";
 import { finishSwap, SwapNote, undoSwap } from "./folderSwap.ts";
 
 const NoteText = Schema.fromJsonString(SwapNote);
@@ -76,7 +75,10 @@ const settle = Effect.fn("combraton.folders.settle")(
     if (note.isDone && tree !== undefined) {
       // Before the note goes, so that at every moment one of the two says what happened.
       const catchDisk = (cause: unknown) => failed("The merge could not be noted.", cause);
-      yield* Effect.tryPromise({ try: () => writeMerged(home, { tree, kept }), catch: catchDisk });
+      yield* Effect.tryPromise({
+        try: () => writeMerged(home, { tree, folder: note.top, kept }),
+        catch: catchDisk,
+      });
     }
     if (left.paths.length === 0) {
       yield* fs.remove(note.work, { recursive: true, force: true }).pipe(Effect.ignore);
@@ -97,10 +99,13 @@ const settle = Effect.fn("combraton.folders.settle")(
 export const hasNote = (home: string) =>
   Effect.flatMap(FileSystem.FileSystem, (fs) => fs.exists(noteOf(home)));
 
-/** Whether a merge of a run left its note or its record, so that files may be in a person's folder. */
-export const mayBeMerged = Effect.fnUntraced(function* (folder: string) {
-  const home = NodePath.dirname((yield* runOf(folder)).top);
+/**
+ * Whether a merge of a run left its note or its record, so that files may be in a person's folder. The
+ * folder of the run itself may be gone. Without `home` nobody can say it any more.
+ */
+export const mayBeMerged = Effect.fnUntraced(function* (home: string) {
   const fs = yield* FileSystem.FileSystem;
+  if (!(yield* fs.exists(home))) return yield* failed(`Nothing is left of this run: ${home}`);
   return (yield* hasNote(home)) || (yield* fs.exists(NodePath.join(home, mergedFile)));
 });
 
@@ -134,7 +139,7 @@ export const settleAll = Effect.fn("combraton.folders.settleAll")(function* (run
 
 /**
  * Before files go from a run into a folder: settles what any run left there, and its own note. If
- * that was a merge of `merges` that went through, its record says all there is to say.
+ * that was a merge of `merges` into this folder that went through, its record says all there is to say.
  */
 export const settleBefore = Effect.fn("combraton.folders.settleBefore")(function* (
   run: Place,
@@ -148,8 +153,8 @@ export const settleBefore = Effect.fn("combraton.folders.settleBefore")(function
     );
     if (home !== own && note?.top !== to.top) continue;
     const left = yield* settleRun(home);
-    const isRecorded =
-      home === own && merges !== null && note?.merges === merges && left?.kept != null;
+    const isMerge = merges !== null && note?.merges === merges && note.top === to.top;
+    const isRecorded = home === own && isMerge && left?.kept != null;
     if (left !== null && !isRecorded) return yield* failed(left.sentence);
   }
 });
