@@ -73,7 +73,7 @@ const howItIsReached = [
 
 /**
  * As above, but left out when the server has none: an empty value would harm ordinary commands.
- * Python believes no certificate at all with an empty `SSL_CERT_FILE`, and a `.env` file does not
+ * Homebrew's Python believes no certificate at all with an empty `SSL_CERT_FILE`, and a `.env` file does not
  * replace an empty variable. Claude Code itself reads no `SSL_CERT_...`, and the others only
  * matter when the server has telemetry on.
  */
