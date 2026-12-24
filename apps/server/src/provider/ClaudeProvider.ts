@@ -58,6 +58,7 @@ import {
   readClaudeSettingsEnv,
 } from "./Drivers/ClaudeSkills.ts";
 import { readClaudeLaunchArgSettings } from "../orchestration-v2/Adapters/ClaudeAdapterSupport.ts";
+import { pinnedSettings } from "../combraton/agentsMiniMaxStart.ts";
 import type { ProviderWorkspaceSnapshot } from "@combraton-base/provider-core/server/driver";
 import { makeUnavailableUsageLimits } from "@combraton-base/provider-core/server/usageLimits";
 import {
@@ -540,6 +541,7 @@ const encodeClaudeProbeSettingsFile = Schema.encodeEffect(
     Schema.Struct({
       disableAllHooks: Schema.Boolean,
       env: Schema.Record(Schema.String, Schema.String),
+      apiKeyHelper: Schema.optionalKey(Schema.String),
     }),
   ),
 );
@@ -559,7 +561,8 @@ const probeClaudeCapabilities = (
   });
   return Effect.gen(function* () {
     const claudeEnvironment = yield* makeClaudeEnvironment(claudeSettings, environment);
-    const launchAuthEnv = yield* readClaudeLaunchArgAuthEnv(claudeSettings);
+    const pinned = pinnedSettings(claudeSettings);
+    const launchAuthEnv = pinned?.env ?? (yield* readClaudeLaunchArgAuthEnv(claudeSettings));
     const executablePath = yield* resolveClaudeSdkExecutablePath(
       claudeSettings.binaryPath,
       claudeEnvironment,
@@ -587,6 +590,7 @@ const probeClaudeCapabilities = (
         yield* encodeClaudeProbeSettingsFile({
           ...CLAUDE_CAPABILITIES_PROBE_SETTINGS,
           env: launchAuthEnv,
+          ...pinned,
         }),
         { mode: 0o600 },
       );
