@@ -101,6 +101,7 @@ import { USAGE_LIMITS_COMMAND } from "@combraton-base/shared/usageLimits";
 import {
   lazy,
   memo,
+  type ReactNode,
   Suspense,
   use,
   useEffect,
@@ -601,6 +602,8 @@ export interface ChatComposerProps {
     | undefined;
 
   onCompactContext: () => void;
+  /** Our choice between one agent and a workflow. */
+  workflowChoice?: ReactNode;
   onSend: (
     e?: { preventDefault: () => void },
     dispatchMode?: ComposerDispatchMode,
@@ -792,6 +795,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     onPageScrollRelease,
     onCompactContext,
     onSend,
+    workflowChoice,
     onSteerNextQueuedMessage,
     captureDetachedSend,
     onResume,
@@ -5289,6 +5293,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 )}
               >
                 {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                {workflowChoice ? <div className="me-2">{workflowChoice}</div> : null}
                 {keys.length > 0 ? (
                   <Button
                     type="button"

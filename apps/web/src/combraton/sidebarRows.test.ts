@@ -1,0 +1,65 @@
+import { EnvironmentId } from "@combraton-base/contracts";
+import type { WorkRow } from "@combraton/drawing/views";
+import { describe, expect, it } from "@effect/vitest";
+
+import { type PlacedRow, placedWork, withoutWorkChats } from "./sidebarRows";
+
+const laptop = EnvironmentId.make("laptop");
+const server = EnvironmentId.make("server");
+
+const placed = (environmentId: EnvironmentId, change: Partial<WorkRow>): PlacedRow => ({
+  environmentId,
+  row: {
+    workId: "work",
+    projectId: "shop",
+    title: "Retry failed pickup messages",
+    state: "running",
+    stepsDone: 3,
+    steps: 5,
+    requests: 0,
+    now: "",
+    updatedAt: "2026-12-24T10:00:00.000Z",
+    archived: false,
+    chats: [],
+    ...change,
+  },
+});
+
+describe("the rows of the sidebar", () => {
+  const chats = [{ stepId: "build", name: "Build it", chatId: "chat-1" }];
+
+  it("do not repeat a chat that is folded under its work", () => {
+    const list = [
+      { environmentId: laptop, id: "chat-1" },
+      { environmentId: laptop, id: "chat-2" },
+      { environmentId: server, id: "chat-1" },
+    ];
+    expect(withoutWorkChats(list, [placed(laptop, { chats })])).toEqual([
+      { environmentId: laptop, id: "chat-2" },
+      { environmentId: server, id: "chat-1" },
+    ]);
+  });
+
+  it("do not bring back the chats of archived work", () => {
+    const list = [{ environmentId: laptop, id: "chat-1" }];
+    expect(withoutWorkChats(list, [placed(laptop, { chats, archived: true })])).toEqual([]);
+  });
+
+  it("are the same list as before when there is no work", () => {
+    const list = [{ environmentId: laptop, id: "chat-1" }];
+    expect(withoutWorkChats(list, [])).toBe(list);
+  });
+
+  it("show only the chosen projects, and tell two servers apart", () => {
+    const here = placed(laptop, { workId: "here" });
+    const there = placed(server, { workId: "there" });
+    expect(placedWork([here, there], new Set(["server:shop"]))).toEqual([there]);
+    expect(placedWork([here, there], null)).toHaveLength(2);
+  });
+
+  it("have what changed last on top, whatever server it is on", () => {
+    const old = placed(laptop, { workId: "old", updatedAt: "2026-12-23T10:00:00.000Z" });
+    const fresh = placed(server, { workId: "fresh" });
+    expect(placedWork([old, fresh], null)).toEqual([fresh, old]);
+  });
+});

@@ -1,0 +1,123 @@
+// Our rows in the sidebar: what waits for the person, and each piece of work with its chats.
+import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@combraton-base/client-runtime/state/shell";
+import { type ScopedProjectRef, ThreadId } from "@combraton-base/contracts";
+import { WaitingItem, waitingForYou, WorkItem } from "@combraton/web";
+import { useNavigate, useParams } from "@tanstack/react-router";
+
+import { useSidebar } from "../components/ui/sidebar";
+import { useProjects } from "../state/entities";
+import { buildThreadRouteParams } from "../threadRoutes";
+import { useUiStateStore } from "../uiStateStore";
+import { usePlacedRows } from "./allWork";
+import { useOpenWork } from "./host";
+import { type PlacedRow, placedWork, withoutWorkChats } from "./sidebarRows";
+
+// Without the servers the person has hidden in the sidebar.
+function useSidebarRows(): readonly PlacedRow[] {
+  const placed = usePlacedRows();
+  const hidden = useUiStateStore((store) => store.sidebarExcludedEnvironmentIds);
+  return placed.filter(({ environmentId }) => !hidden.includes(environmentId));
+}
+
+/** The chat list without the chats that are folded under a piece of work. A search finds them. */
+export function useThreadsWithoutWork(
+  threads: readonly EnvironmentThreadShell[],
+  searching: boolean,
+): readonly EnvironmentThreadShell[] {
+  const placed = useSidebarRows();
+  return searching ? threads : withoutWorkChats(threads, placed);
+}
+
+function PlacedWorkItem({
+  placed: { environmentId, row },
+  named,
+}: {
+  readonly placed: PlacedRow;
+  readonly named: boolean;
+}) {
+  const openWork = useOpenWork(environmentId);
+  const navigate = useNavigate();
+  const { isMobile, setOpenMobile } = useSidebar();
+  const params = useParams({ strict: false });
+  const here = params.environmentId === environmentId;
+  const project = useProjects().find(
+    (one) => one.environmentId === environmentId && one.id === row.projectId,
+  );
+  const leaveSidebar = () => {
+    if (isMobile) setOpenMobile(false);
+  };
+  return (
+    <WorkItem
+      row={row}
+      projectName={named ? (project?.title ?? null) : null}
+      open={here && params.workId === row.workId}
+      openChatId={here ? (params.threadId ?? null) : null}
+      onOpenWork={() => {
+        leaveSidebar();
+        openWork(row.workId);
+      }}
+      onOpenChat={(chatId) => {
+        leaveSidebar();
+        void navigate({
+          to: "/$environmentId/$threadId",
+          params: buildThreadRouteParams(scopeThreadRef(environmentId, ThreadId.make(chatId))),
+        });
+      }}
+    />
+  );
+}
+
+function WorkOfProjects({
+  projectKeys,
+  named,
+}: {
+  readonly projectKeys: ReadonlySet<string> | null;
+  /** Whether a row says its project, because no heading above it does. */
+  readonly named: boolean;
+}) {
+  const shown = placedWork(useSidebarRows(), projectKeys);
+  return shown.map((one) => (
+    <PlacedWorkItem key={`${one.environmentId}:${one.row.workId}`} placed={one} named={named} />
+  ));
+}
+
+/** The work of the projects in view, named as `server:project`. `null` means every project. */
+export const SidebarWork = ({
+  projectKeys,
+}: {
+  readonly projectKeys: ReadonlySet<string> | null;
+}) => <WorkOfProjects projectKeys={projectKeys} named />;
+
+/** The work of one project, below its heading. */
+export function SidebarFolderWork({
+  projects,
+}: {
+  readonly projects: readonly ScopedProjectRef[];
+}) {
+  const keys = projects.map(({ environmentId, projectId }) => `${environmentId}:${projectId}`);
+  return <WorkOfProjects projectKeys={new Set(keys)} named={false} />;
+}
+
+function WaitingOnServer({ count, first }: { readonly count: number; readonly first: PlacedRow }) {
+  const openWork = useOpenWork(first.environmentId);
+  const { isMobile, setOpenMobile } = useSidebar();
+  return (
+    <WaitingItem
+      waiting={{ count, first: first.row }}
+      onOpen={() => {
+        if (isMobile) setOpenMobile(false);
+        openWork(first.row.workId, { page: "needsYou" });
+      }}
+    />
+  );
+}
+
+/** "Waiting for you" at the top of the sidebar, with the open requests of all work. */
+export function SidebarWaiting() {
+  const placed = useSidebarRows();
+  const waiting = waitingForYou(placed.map(({ row }) => row));
+  const first = placed.find(({ row }) => row === waiting?.first);
+  if (waiting === null || first === undefined) return null;
+  return <WaitingOnServer count={waiting.count} first={first} />;
+}

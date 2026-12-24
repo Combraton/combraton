@@ -4,6 +4,7 @@
     "module": "Preserve",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
+    "types": ["node", "vite-plus/client"],
     "lib": ["ES2023", "ESNext.Disposable", "DOM", "DOM.Iterable"]
   },
   "include": ["**/*.ts", "**/*.tsx"]

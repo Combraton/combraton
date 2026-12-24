@@ -1,4 +1,5 @@
 import "@fontsource-variable/inter";
+import "./page.css";
 import { StrictMode, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -13,13 +14,13 @@ import {
 import { ProjectScreen } from "../src/project/project-screen.tsx";
 import { WorkItem } from "../src/sidebar/work-item.tsx";
 import { StartPanel } from "../src/start/start-panel.tsx";
+import { useAllWork } from "../src/use-all-work.ts";
 import { WorkPage } from "../src/work/work-page.tsx";
 import { fakeHost } from "./fake-host.tsx";
 import { fakeCalls } from "./fake-server.ts";
 import { PartsPage } from "./parts-page.tsx";
 import { addressOf, readAddress, type Shown } from "./place.ts";
 import { projectId } from "./runs.ts";
-import { rows } from "./works.ts";
 
 const addressChanged = new Event("popstate");
 
@@ -37,6 +38,7 @@ const host = fakeHost(go);
 
 function Sidebar({ shown }: { readonly shown: Shown }) {
   const { openWork, openChat } = useHost();
+  const { state: rows } = useAllWork();
   const waiting = waitingForYou(rows);
   return (
     <nav aria-label="Examples" className="w-72 shrink-0 overflow-auto border-r bg-sidebar p-2">

@@ -1,8 +1,10 @@
+import { AgentId } from "@combraton/drawing";
 import type { StepState } from "@combraton/drawing/views";
 import { useState } from "react";
 
 import {
   AgentMark,
+  agentNames,
   Badge,
   Button,
   Dialog,
@@ -11,6 +13,8 @@ import {
   stepLook,
   ViewSwitch,
 } from "../src/parts/index.ts";
+import { useAnswer } from "../src/use-answer.ts";
+import { fakeCalls } from "./fake-server.ts";
 
 const states: readonly StepState[] = [
   "waiting",
@@ -21,9 +25,12 @@ const states: readonly StepState[] = [
   "stopped",
 ];
 
+const failingCall = () => fakeCalls.startRun({ workId: "draft" });
+
 /** Every small part of our screens in one place, to compare them in light and dark. */
 export function PartsPage() {
   const [open, setOpen] = useState(false);
+  const { problem } = useAnswer(failingCall);
   const [view, setView] = useState<"chat" | "drawing">("chat");
   return (
     <main className="flex flex-col items-start gap-6 p-6">
@@ -45,18 +52,19 @@ export function PartsPage() {
         <Badge>4</Badge>
         <Badge look="needsYou">2</Badge>
         <Badge look="failed">1</Badge>
-        <AgentMark agent="claude" />
-        <AgentMark agent="codex" />
-        <AgentMark agent="minimax" />
-        <AgentMark agent="gemini" />
+        {AgentId.literals.map((agent) => (
+          <span key={agent} className="flex items-center gap-1 text-sm">
+            <AgentMark agent={agent} named /> {agentNames[agent]}
+          </span>
+        ))}
       </div>
       <ViewSwitch view={view} onChange={setView} />
       <ViewSwitch view="drawing" noChat="No agent has a chat here yet." onChange={setView} />
-      <ProblemNote
-        problem={{ message: "Codex is signed out.", nextAction: "Sign in and continue." }}
-      >
-        <Button size="small">Continue</Button>
-      </ProblemNote>
+      {problem === null ? null : (
+        <ProblemNote problem={problem}>
+          <Button size="small">Continue</Button>
+        </ProblemNote>
+      )}
       {open ? (
         <Dialog title="Before the first run" onClose={() => setOpen(false)}>
           <p className="text-sm">How should a new folder of this project be prepared?</p>

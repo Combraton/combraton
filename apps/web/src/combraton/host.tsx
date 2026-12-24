@@ -1,0 +1,120 @@
+// What our screens need from the app around them, filled from the app.
+import { scopeProjectRef, scopeThreadRef } from "@combraton-base/client-runtime/environment";
+import { type EnvironmentId, ProjectId, ThreadId } from "@combraton-base/contracts";
+import type { AgentId } from "@combraton/drawing";
+import { CallsContext, type Host, HostContext, plainDrawing } from "@combraton/web";
+import { useNavigate, useRouter } from "@tanstack/react-router";
+import { createContext, lazy, type ReactNode, Suspense, use } from "react";
+
+import { ProviderInstanceIcon } from "../components/chat/ProviderInstanceIcon";
+import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
+import { isElectron } from "../env";
+import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
+import { readProject } from "../state/entities";
+import { buildThreadRouteParams } from "../threadRoutes";
+import { driverOfAgent, useReadyAgents } from "./agents";
+import { callsFor } from "./calls";
+
+// The chat and the diff bring a lot of code, and most of our screens show neither.
+const ChatPane = lazy(() => import("../components/workflows/WorkflowThreadPane"));
+const PatchView = lazy(() => import("./Patch"));
+
+const ServerContext = createContext<EnvironmentId | null>(null);
+
+function StepChat({ chatId }: { readonly chatId: string }) {
+  const environmentId = use(ServerContext);
+  if (environmentId === null) return null;
+  return (
+    <Suspense fallback={null}>
+      <ChatPane
+        viaEnvironmentId={environmentId}
+        threadRef={scopeThreadRef(environmentId, ThreadId.make(chatId))}
+      />
+    </Suspense>
+  );
+}
+
+function Patch({ patch }: { readonly patch: string }) {
+  return (
+    <Suspense fallback={null}>
+      <PatchView patch={patch} />
+    </Suspense>
+  );
+}
+
+function AgentPicture({ agent }: { readonly agent: AgentId }) {
+  const driverKind = driverOfAgent[agent];
+  if (driverKind === undefined) return null;
+  return <ProviderInstanceIcon driverKind={driverKind} displayName="" iconClassName="size-4" />;
+}
+
+const PageHeader = ({ children }: { readonly children: ReactNode }) => (
+  <WorkspacePageHeader electron={isElectron} className="border-b">
+    {children}
+  </WorkspacePageHeader>
+);
+
+/** Goes to a place of a piece of work. What is left out is as in the plain drawing. */
+export function useOpenWork(environmentId: EnvironmentId): Host["openWork"] {
+  const navigate = useNavigate();
+  return (workId, place) => {
+    const { page, runId, stepId } = { ...plainDrawing, ...place };
+    void navigate({
+      to: "/work/$environmentId/$workId",
+      params: { environmentId, workId },
+      search: {
+        ...(page === "drawing" ? {} : { page }),
+        ...(runId === null ? {} : { run: runId }),
+        ...(stepId === null ? {} : { step: stepId }),
+      },
+    });
+  };
+}
+
+function useAppHost(environmentId: EnvironmentId): Host {
+  const navigate = useNavigate();
+  const router = useRouter();
+  const agents = useReadyAgents(environmentId);
+  const openWork = useOpenWork(environmentId);
+  return {
+    agents,
+    projectName: (projectId) =>
+      readProject(scopeProjectRef(environmentId, ProjectId.make(projectId)))?.title ?? "",
+    openChat: (chatId) =>
+      void navigate({
+        to: "/$environmentId/$threadId",
+        params: buildThreadRouteParams(scopeThreadRef(environmentId, ThreadId.make(chatId))),
+      }),
+    openWork,
+    openProject: (projectId, page) =>
+      void navigate({
+        to: "/project/$environmentId/$projectId/$page",
+        params: { environmentId, projectId, page },
+      }),
+    back: () => router.history.back(),
+    copyText: async (text) => {
+      await writeTextToClipboard(text);
+    },
+    PageHeader,
+    AgentPicture,
+    StepChat,
+    Patch,
+  };
+}
+
+/** Gives our screens the app and the calls to one server. Everything of ours stands inside it. */
+export function CombratonScreens({
+  environmentId,
+  children,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly children: ReactNode;
+}) {
+  return (
+    <ServerContext value={environmentId}>
+      <HostContext value={useAppHost(environmentId)}>
+        <CallsContext value={callsFor(environmentId)}>{children}</CallsContext>
+      </HostContext>
+    </ServerContext>
+  );
+}
