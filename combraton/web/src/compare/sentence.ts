@@ -1,4 +1,5 @@
 // The one sentence on top of the comparison. It says "passed" only of what is proved.
+import { listed } from "@combraton/drawing";
 import type { Comparison } from "@combraton/drawing/views";
 
 import { capital, counted, thePath } from "../receipt/words.ts";
@@ -24,9 +25,6 @@ function kindOf({ cells }: CheckRow) {
   }
   return "neither";
 }
-
-const listed = (names: readonly string[]) =>
-  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 function proofWords(paths: Paths): readonly string[] {
   const rows = checkRows(paths);

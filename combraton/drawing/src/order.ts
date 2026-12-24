@@ -23,6 +23,23 @@ export function stepsBefore({ steps }: Pick<Workflow, "steps">): StepsBefore {
   return before;
 }
 
+/** Everything that comes after a step, however far away. In a circle, a step is after itself. */
+export function stepsAfter(
+  { steps }: Pick<Workflow, "steps">,
+  stepId: string,
+): ReadonlySet<string> {
+  const found = new Set<string>();
+  const open = [stepId];
+  for (let next = open.pop(); next !== undefined; next = open.pop()) {
+    for (const { id, after } of steps) {
+      if (!after.includes(next) || found.has(id)) continue;
+      found.add(id);
+      open.push(id);
+    }
+  }
+  return found;
+}
+
 /** Whether a step may edit files. Two of these must never run at the same time. */
 export const isWriter = (step: Step): step is AgentStep =>
   step.kind === "agent" && step.files === "changes";

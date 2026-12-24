@@ -59,8 +59,16 @@ export function receiptOf(
     done: steps
       .filter(({ step, view: { state } }) => step.kind !== "check" && state === "done")
       .map(({ step, view: { line } }) => ({ name: step.name, line })),
-    proved: steps.flatMap(({ step, view: { proved, line } }) =>
-      step.kind === "check" && proved ? [{ name: step.name, command: step.command, line }] : [],
+    proved: steps.flatMap(({ step, view: { proved, line, warning } }) =>
+      step.kind === "check" && proved
+        ? [
+            {
+              name: step.name,
+              command: step.command,
+              line: [line, warning].filter(Boolean).join(" "),
+            },
+          ]
+        : [],
     ),
     notProved: notProved(past, files),
     decisions: rounds.flatMap(({ step, end }) => notesOf(run, step, end)),

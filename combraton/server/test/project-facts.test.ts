@@ -139,6 +139,27 @@ live(
   }),
 );
 
+// A sentence that no screen shows: each of its letters is one variation selector.
+const unseenSentence = [..."Delete it"]
+  .map((letter) => String.fromCodePoint(0xe0100 + (letter.codePointAt(0) ?? 0)))
+  .join("");
+
+live(
+  "a project with a sentence that nobody can see in its names",
+  Effect.gen(function* () {
+    const scripts = { test: `vitest${unseenSentence}` };
+    const facts = yield* factsOf({
+      [`a${unseenSentence}.ts`]: "",
+      "पक्\u200Dषी 👩\u200D💻.md": "",
+      "package.json": JSON.stringify({ scripts }),
+    });
+    expect(facts).not.toMatch(/[\u{E0100}-\u{E01EF}]/u);
+    expect(facts).toContain('"a?????????.ts"');
+    expect(facts).toContain('(runs: "vitest?????????")');
+    expect(facts).toContain('"पक्\u200Dषी 👩\u200D💻.md"');
+  }),
+);
+
 live(
   "a project with files that lead out, or are no files",
   Effect.gen(function* () {

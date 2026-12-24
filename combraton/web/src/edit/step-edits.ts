@@ -171,20 +171,6 @@ export function moveLater(workflow: Workflow, stepId: string): Workflow | null {
   return next && more.length === 0 ? moveEarlier(workflow, next.id) : null;
 }
 
-/** The steps that come after this one, however far. It cannot wait for them: that is a circle. */
-export function laterSteps({ steps }: Workflow, stepId: string): ReadonlySet<string> {
-  const found = new Set<string>();
-  const open = [stepId];
-  for (let next = open.pop(); next !== undefined; next = open.pop()) {
-    for (const step of steps) {
-      if (!step.after.includes(next) || found.has(step.id)) continue;
-      found.add(step.id);
-      open.push(step.id);
-    }
-  }
-  return found;
-}
-
 /** Sends the work from a review or a check back to an earlier step, at most `max` times. */
 export const setLoop = (
   workflow: Workflow,

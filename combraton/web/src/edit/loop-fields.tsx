@@ -1,9 +1,9 @@
-import type { Step, Workflow } from "@combraton/drawing";
+import { type Step, stepsAfter, type Workflow } from "@combraton/drawing";
 
 import { filled } from "../drawing/words.ts";
 import { Field, fieldLook } from "../parts/field.tsx";
 import type { Drawing, DrawingStore } from "./drawing-store.ts";
-import { laterSteps, setLoop } from "./step-edits.ts";
+import { setLoop } from "./step-edits.ts";
 
 const limits = [1, 2, 3, 4, 5];
 
@@ -15,7 +15,7 @@ function targetsOf(workflow: Workflow, step: Step, backTo: string | undefined): 
       other.id === backTo ||
       (other.kind === "agent" &&
         other.files === "changes" &&
-        laterSteps(workflow, other.id).has(step.id)),
+        stepsAfter(workflow, other.id).has(step.id)),
   );
 }
 

@@ -13,6 +13,10 @@ export const agentNames: Readonly<Record<AgentId | "unknown", string>> = {
 /** Words that end a sentence. A name or a question in them may end it itself: no second sign. */
 export const asSentence = (words: string): string => (/[.!?]"?$/.test(words) ? words : `${words}.`);
 
+/** Names in a sentence: "A", "A and B" or "A, B and C". */
+export const listed = (names: readonly string[]): string =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
 /** A text in quotes for the middle of a sentence. A very long one is cut. */
 export function quoted(text: string): string {
   const line = text.slice(0, 200).replace(/\s+/g, " ").trim();
@@ -31,15 +35,19 @@ export function countWords(text: string): number {
   return numbered ? words.length - 1 : words.length;
 }
 
+/** Whether a step was stopped in the middle of its work, by the person or because the app stopped. */
+export const stoppedHalfway = (why: Pause["why"]): boolean =>
+  why === "youStopped" || why === "restarted";
+
 /** What the button says that goes on after a pause. Past a failed check or review it says what is given up. */
 export function goingOn(
   steps: readonly Pick<Step, "id" | "kind">[],
   { why, stepId }: Pick<Pause, "why" | "stepId">,
 ): { readonly unproved: "check" | "review" | null; readonly label: string } {
   const kind = steps.find(({ id }) => id === stepId)?.kind;
-  // A check that the person stopped has ended too: going on does not run it again.
+  // A check that was stopped halfway has ended too: going on does not run it again.
   const judged = why === "checkFailed" || why === "loopLimit";
-  if (judged || (why === "youStopped" && kind === "check")) {
+  if (judged || (stoppedHalfway(why) && kind === "check")) {
     if (kind === "check") return { unproved: kind, label: "Go on without this proof" };
     if (kind === "review") return { unproved: kind, label: "Go on without this approval" };
   }

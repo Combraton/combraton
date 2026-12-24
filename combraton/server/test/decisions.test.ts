@@ -5,6 +5,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { receiptOf } from "../src/receipt.ts";
 import { nothingSeen, type RunRecord } from "../src/records.ts";
 import { runView } from "../src/view.ts";
+import { wentWrong } from "../src/went-wrong.ts";
 import {
   asks,
   checked,
@@ -52,6 +53,52 @@ describe("after a check that the person stopped", () => {
       ["waiting", "Waits for the check"],
     ]);
     expect(linesOf([...again, started("tests", 2)])[2]).toEqual(["working", "Runs npm test"]);
+  });
+});
+
+describe("a command that was at work when the app stopped", () => {
+  const text = "The app was stopped while this command ran. It may have done its work.";
+  const again = "The app was stopped while this command ran, and it was started again.";
+  const cutOff = [
+    ...reviewed,
+    started("tests"),
+    checked(null, text),
+    { ...paused("restarted", "tests"), text } as RunEvent,
+  ];
+  const testsOf = (events: readonly RunEvent[]) => viewOf(events).steps[2];
+  const receipt = (events: readonly RunEvent[]) => receiptOf(runRecord(), numbered(events), []);
+
+  it("pauses the run, and the card and the receipt say why, also when the person goes on", () => {
+    const view = viewOf(cutOff);
+    expect([view.state, view.now]).toEqual(["paused", text]);
+    expect(view.pause?.actions).toEqual(["continue", "redo", "end"]);
+    expect(testsOf(cutOff)).toMatchObject({ state: "stopped", line: "Stopped.", warning: text });
+    const without = [...cutOff, goOn("tests"), finished];
+    expect(testsOf(without)).toMatchObject({
+      line: "Stopped, and you went on without it.",
+      warning: text,
+    });
+    const said = `"Login tests" was stopped before its end. ${text}`;
+    expect(receipt(cutOff).notProved).toContain(said);
+    expect(receipt(without).notProved).toContain(said);
+    expect(wentWrong(runRecord(), numbered(cutOff))).toEqual([
+      '"Login tests" was cut off by a stop of the app once.',
+    ]);
+  });
+
+  it("says that it ran twice when the person starts it again", () => {
+    const passed = [...cutOff, goOn("tests", true), started("tests", 2), checked(0, "", 2)];
+    expect(testsOf(passed)).toMatchObject({ state: "done", proved: true, warning: again });
+    expect(receipt(passed).proved).toMatchObject([{ line: `The command passed. ${again}` }]);
+  });
+
+  it("says that it ran twice when it started again by itself", () => {
+    const twice = [...reviewed, started("tests"), started("tests")];
+    expect(testsOf(twice)).toMatchObject({ state: "working", warning: again });
+    // Cut off a second time.
+    const passed = [...twice, started("tests"), checked(0)];
+    expect(testsOf(passed)).toMatchObject({ state: "done", proved: true, warning: again });
+    expect(receipt(passed).proved).toMatchObject([{ line: `The command passed. ${again}` }]);
   });
 });
 

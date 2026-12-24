@@ -8,7 +8,7 @@ import { type Handlers, makeHandlers } from "./handlers.ts";
 import { layerLive } from "./live.ts";
 import { layerStore } from "./store.ts";
 
-/** Our whole server side: one function for every call of the page. */
+/** Our whole server side: one function for every call of the page, apart from those about Telegram. */
 export class CombratonServer extends Context.Service<CombratonServer, Handlers>()(
   "@combraton/server/combraton-server/CombratonServer",
 ) {}

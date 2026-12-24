@@ -43,7 +43,7 @@ describe("what counts as proved", () => {
       started("decide"),
       asks,
       { type: "answered", requestId: "request-2", stepId: "decide", answer: question } as const,
-      sentBack("decide", 2),
+      sentBack("decide", 2, "Not yet"),
     ];
     expect(provedSteps(back)).toEqual([]);
     expect(viewOf([...back, started("build", 2)]).now).toBe(
@@ -84,9 +84,28 @@ describe("loops", () => {
       paused("loopLimit", "tests"),
     ];
     const mend = { type: "continued", stepId: "tests", redo: true, note: "Use UTC" } as const;
-    const again = viewOf([...atLimit, mend, sentBack("tests", 3), started("build", 3)]);
+    const again = viewOf([...atLimit, mend, sentBack("tests", 3, "Use UTC"), started("build", 3)]);
     expect(again.loops.map(({ round }) => round)).toEqual([1, 1]);
     expect(again.now).toBe("You sent it back. Codex works on it again.");
+  });
+
+  it("count a way back of the review also after the person had it done again with a note", () => {
+    const refused = (round: number) => ended("review", { verdict: "sendBack" }, round);
+    const view = viewOf([
+      ...reviewed.slice(0, 3),
+      refused(1),
+      sentBack("review", 2),
+      started("build", 2),
+      ended("build", {}, 2),
+      paused("signedOut", "review"),
+      { type: "continued", stepId: "review", redo: true, note: "Look at the tests too" },
+      started("review", 2),
+      refused(2),
+      sentBack("review", 3),
+      started("build", 3),
+    ]);
+    expect(view.now).toBe("The review sent it back. Codex works on it again, round 2 of 3.");
+    expect(view.loops.map(({ round }) => round)).toEqual([2, 1]);
   });
 });
 
