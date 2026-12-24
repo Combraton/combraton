@@ -32,6 +32,7 @@ it.live("puts decisions first, then rejected ideas, then findings, and confirmed
     expect(texts(yield* ask("Mend the login"))).toEqual([
       "Login needs two steps",
       "The login keeps a session",
+      "Invoices are in euros",
       "Login with a magic link",
       "Login with a phone number",
       "The login page is slow",
@@ -91,6 +92,63 @@ it.live("gives the person's decisions when none fits the goal", () =>
       "Always round down",
       "The provider allows 5 messages",
     ]);
+  }).pipe(Effect.scoped, inMemory),
+);
+
+it.live("adds the newest confirmed decisions that do not fit, and counts the rest", () =>
+  Effect.gen(function* () {
+    const { project, memory, ask } = yield* remember(
+      note("Always round down"),
+      note("The order page is blue"),
+      note("Agents like tabs", { by: "claude" }),
+    );
+    const first = yield* ask("Add GST to the order");
+    expect(texts(first)).toEqual(["The order page is blue", "Always round down"]);
+    expect(first.notSearched).toEqual([]);
+
+    const more = Array.from({ length: 11 }, (_, number) => note(`Rule ${number}`));
+    yield* memory.save({ project, notes: more });
+    const second = yield* ask("Add GST to the order");
+    const newest = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((number) => `Rule ${number}`);
+    expect(texts(second)).toEqual(["The order page is blue", ...newest]);
+    expect(second.notSearched).toEqual([
+      "2 more notes of this project may matter here. They were left out to keep this short.",
+    ]);
+  }).pipe(Effect.scoped, inMemory),
+);
+
+it.live.each<readonly [name: string, letters: string]>([
+  ["Latin", "long words "],
+  ["Hindi", "लंबे शब्द "],
+  ["emoji", "😀"],
+  ["quotes", '"'],
+])("long decisions leave room for each other kind: %s", ([, letters]) =>
+  Effect.gen(function* () {
+    const { project, memory, ask } = yield* remember();
+    const long = letters.repeat(400);
+    const files = ["a", "b", "c", "d"].map((name) => `${name.repeat(200)}.ts`);
+    for (const file of files) put(project, file, "1");
+    const many = (kind: NewMemory["kind"], length: number) =>
+      Array.from({ length }, (_, number) => note(`Login ${number} ${long}`, { kind, files }));
+    const notes = [...many("decision", 12), ...many("rejected", 4), ...many("finding", 4)];
+    yield* memory.save({ project, notes });
+    for (const file of files) put(project, file, "22");
+    const { items, text } = yield* ask("login");
+    const found = items.map((item) => item.memory.kind);
+    expect([...new Set(found)]).toEqual(["decision", "rejected", "finding"]);
+    expect(found).toEqual(
+      found.toSorted((a, b) => (a === b ? 0 : a === "decision" || b === "finding" ? -1 : 1)),
+    );
+    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(6000);
+  }).pipe(Effect.scoped, inMemory),
+);
+
+it.live("removes invisible letters from a quote, but not the joiners of Hindi and emoji", () =>
+  Effect.gen(function* () {
+    const { ask } = yield* remember(
+      note("Lo\u200Bgin \u{E0041}\u00ADक्\u200Dष 👩\u200D💻 \u200Cx\uFEFF"),
+    );
+    expect((yield* ask("")).text).toContain('"Login क्\u200Dष 👩\u200D💻 \u200Cx"');
   }).pipe(Effect.scoped, inMemory),
 );
 

@@ -40,11 +40,18 @@ const whoUsedThem = Effect.gen(function* () {
       agent TEXT NOT NULL,
       work_id TEXT,
       step_id TEXT,
+      round INTEGER,
       chat_id TEXT,
       at TEXT NOT NULL
     )
   `;
-  yield* sql`CREATE INDEX uses_of_memory ON memory_uses (memory_id)`;
+  // An event that is read again must not count twice. SQLite takes two NULLs for different values.
+  yield* sql`
+    CREATE UNIQUE INDEX same_use ON memory_uses (
+      memory_id, how, agent, coalesce(work_id, ''), coalesce(step_id, ''), coalesce(round, -1),
+      coalesce(chat_id, '')
+    )
+  `;
   // Word for word, so it stays true when a memory is changed or dropped later.
   yield* sql`
     CREATE TABLE memory_given (
@@ -54,7 +61,7 @@ const whoUsedThem = Effect.gen(function* () {
       project_id TEXT NOT NULL,
       pack_json TEXT NOT NULL,
       at TEXT NOT NULL,
-      PRIMARY KEY (run_id, step_id, round)
+      PRIMARY KEY (project_id, run_id, step_id, round)
     )
   `;
 });

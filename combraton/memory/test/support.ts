@@ -121,12 +121,12 @@ export const layerMemory = (filename: string) =>
   );
 
 /** Runs `writer.ts` as a process of its own and gives how it ended. */
-export const runWriter = (database: string, folder: string, name: string) =>
+export const runWriter = (database: string, folder: string, name: string, id = "") =>
   Effect.promise<number | string | null>(
     () =>
       new Promise((resolve, reject) => {
         const script = NodeURL.fileURLToPath(new URL("./writer.ts", import.meta.url));
-        NodeChildProcess.spawn(process.execPath, [script, database, folder, name], {
+        NodeChildProcess.spawn(process.execPath, [script, database, folder, name, id], {
           stdio: ["ignore", "inherit", "inherit"],
         })
           .on("error", reject)

@@ -4,7 +4,6 @@ import * as NodeCrypto from "node:crypto";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
-import { noFile } from "./files.ts";
 import type { Memory, NewMemory, Use } from "./memory.ts";
 import { sameText, wordsOf } from "./words.ts";
 
@@ -24,6 +23,7 @@ export interface MemoryRow {
 
 interface UseRow extends Pick<MemoryRow, "memory_id" | "work_id" | "step_id" | "chat_id"> {
   readonly how: Use["how"];
+  readonly round: number | null;
   readonly agent: Use["by"];
   readonly at: string;
 }
@@ -57,6 +57,28 @@ const toMemory = (row: MemoryRow, files: Memory["files"]): Memory => ({
   savedAt: row.saved_at,
 });
 
+// The person's word is what counts now: the spelling, the files, and that the note is in use. The
+// words become the person's when they are other ones than before, or when the note was dropped.
+const renew = Effect.fn("combraton.memory.renew")(function* (
+  sql: SqlClient.SqlClient,
+  id: string,
+  { text }: NoteToWrite,
+  savedAt: string,
+) {
+  yield* sql`
+    UPDATE memories SET text = ${text}, confirmed = 1, dropped_at = NULL, saved_at = ${savedAt},
+      author = CASE WHEN text = ${text} AND dropped_at IS NULL THEN author ELSE 'person' END
+    WHERE memory_id = ${id}`;
+  yield* sql`DELETE FROM memory_files WHERE memory_id = ${id}`;
+});
+
+// An agent may name more files for a note that is still open, and changes nothing else about it.
+const isOpen = (sql: SqlClient.SqlClient, id: string) =>
+  Effect.map(
+    sql`SELECT 1 FROM memories WHERE memory_id = ${id} AND dropped_at IS NULL AND confirmed = 0`,
+    (rows) => rows.length > 0,
+  );
+
 const makeWrite = (sql: SqlClient.SqlClient) => {
   const writeNote = Effect.fn("combraton.memory.writeNote")(function* (
     projectId: string,
@@ -75,17 +97,12 @@ const makeWrite = (sql: SqlClient.SqlClient) => {
       const words = wordsOf(note.text).join(" ");
       yield* sql`INSERT INTO memory_words (memory_id, words) VALUES (${id}, ${words})`;
     }
-    // An agent changes nothing about a memory that is dropped or that the person confirmed.
-    const open = yield* sql`
-      UPDATE memories SET confirmed = ${note.by === "person" ? 1 : 0}
-      WHERE memory_id = ${id} AND dropped_at IS NULL AND (confirmed = 0 OR ${note.by} = 'person')
-      RETURNING memory_id`;
-    if (open.length === 0) return id;
+    if (note.by === "person") yield* renew(sql, id, note, savedAt);
+    else if (!(yield* isOpen(sql, id))) return id;
     for (const { path, hash } of note.files) {
-      yield* sql`
-        INSERT INTO memory_files (memory_id, path, hash) VALUES (${id}, ${path}, ${hash})
-        ON CONFLICT (memory_id, path) DO UPDATE SET hash = excluded.hash
-        WHERE excluded.hash <> ${noFile}`;
+      // A fingerprint that is kept stays: an agent that repeats a note has not looked at it again.
+      yield* sql`INSERT INTO memory_files (memory_id, path, hash) VALUES (${id}, ${path}, ${hash})
+        ON CONFLICT (memory_id, path) DO NOTHING`;
     }
     return id;
   });
@@ -143,9 +160,10 @@ const makeMarks = (sql: SqlClient.SqlClient) => ({
       WHERE memory_id IN (SELECT value FROM json_each(${asList(ids)})) RETURNING memory_id AS id`,
 
   addUse: (ids: Iterable<string>, use: Use) =>
-    sql`INSERT INTO memory_uses (memory_id, how, agent, work_id, step_id, chat_id, at)
-      SELECT value, ${use.how}, ${use.by}, ${use.workId}, ${use.stepId}, ${use.chatId}, ${use.at}
-      FROM json_each(${asList(ids)})`,
+    sql`INSERT INTO memory_uses (memory_id, how, agent, work_id, step_id, round, chat_id, at)
+      SELECT value, ${use.how}, ${use.by}, ${use.workId}, ${use.stepId}, ${use.round},
+        ${use.chatId}, ${use.at}
+      FROM json_each(${asList(ids)}) WHERE true ON CONFLICT DO NOTHING`,
 });
 
 const toUse = (row: UseRow): Use => ({
@@ -153,6 +171,7 @@ const toUse = (row: UseRow): Use => ({
   by: row.agent,
   workId: row.work_id,
   stepId: row.step_id,
+  round: row.round,
   chatId: row.chat_id,
   at: row.at,
 });

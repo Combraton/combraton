@@ -2,37 +2,20 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { makeAsk, makeShow } from "./ask.ts";
-import { now, notFound, saying } from "./errors.ts";
-import { makeProjectFiles, type ProjectFiles } from "./files.ts";
+import { noteNotFound, now, saying } from "./errors.ts";
+import { makeProjectFiles } from "./files.ts";
 import { type FreshnessOf, makeFreshnessOf } from "./freshness.ts";
 import { ProjectMemory } from "./memory.ts";
 import { makeStore, type Store } from "./store.ts";
+import { makeChange, makeSave } from "./writing.ts";
 
 type Service = ProjectMemory["Service"];
 
 /** Fails when one of the ids is not among those found, so that nothing is done by half. */
 const needAll = (ids: readonly string[], found: readonly { readonly id: string }[]) => {
   const there = new Set(found.map(({ id }) => id));
-  return ids.every((id) => there.has(id))
-    ? Effect.void
-    : Effect.fail(notFound("This note is not in the memory."));
+  return ids.every((id) => there.has(id)) ? Effect.void : Effect.fail(noteNotFound());
 };
-
-const makeSave = (store: Store, files: ProjectFiles): Service["save"] =>
-  Effect.fn("combraton.memory.save")(function* ({ project, notes }) {
-    const ready = yield* Effect.forEach(
-      notes.filter((note) => note.text.trim() !== ""),
-      Effect.fnUntraced(function* (note) {
-        const inside = yield* files.insidePaths(project.folder, note.files);
-        const hashes = yield* files.fingerprints(project.folder, inside);
-        const kept = Array.from(hashes, ([path, hash]) => ({ path, hash }));
-        return { ...note, text: note.text.trim(), files: kept };
-      }),
-    );
-    const ids = yield* store.write(project.id, ready, yield* now);
-    const kept = new Set((yield* store.kept(ids)).map(({ id }) => id));
-    return (yield* store.withIds(project.id, ids)).filter(({ id }) => kept.has(id));
-  }, saying("The notes could not be saved."));
 
 const makeReading = (store: Store, freshnessOf: FreshnessOf): Pick<Service, "check" | "list"> => ({
   check: Effect.fn("combraton.memory.check")(function* ({ project, ids }) {
@@ -83,6 +66,7 @@ const make = Effect.gen(function* () {
   const freshnessOf = makeFreshnessOf(files);
   return ProjectMemory.of({
     save: makeSave(store, files),
+    change: makeChange(store, files),
     ask: makeAsk(store, files, freshnessOf),
     show: makeShow(store),
     ...makeReading(store, freshnessOf),

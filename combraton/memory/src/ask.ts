@@ -11,6 +11,19 @@ import { mostWords } from "./words.ts";
 
 type Service = ProjectMemory["Service"];
 
+type Round = Parameters<Service["show"]>[0];
+
+const readGiven = Effect.fn("combraton.memory.readGiven")(function* (
+  sql: Store["sql"],
+  project: Project,
+  { runId, stepId, round }: Omit<Round, "project">,
+) {
+  const [row] = yield* sql<{ pack_json: string }>`
+    SELECT pack_json FROM memory_given WHERE project_id = ${project.id}
+      AND run_id = ${runId} AND step_id = ${stepId} AND round = ${round}`;
+  return row && (yield* packThatWasKept(row.pack_json));
+});
+
 /** Makes `ask`: what matters for a goal, as text for a brief, and kept when it is for a step. */
 export const makeAsk = (
   store: Store,
@@ -41,25 +54,26 @@ export const makeAsk = (
   });
 
   return Effect.fn("combraton.memory.ask")(function* ({ project, goal, files: asked, givenTo }) {
-    const pack = yield* answer(project, goal, asked);
-    if (givenTo === null) return pack;
+    if (givenTo === null) return yield* answer(project, goal, asked);
+    // The same round again means that the step was started again: it gets the same brief.
+    const before = yield* readGiven(store.sql, project, givenTo);
+    if (before) return before;
     const { runId, stepId, round } = givenTo;
+    const pack = yield* answer(project, goal, asked);
     const kept = yield* packToKeep(pack);
     const at = yield* now;
-    // The same round again means that the step was started again: it got this answer.
     yield* store.sql`
-      INSERT OR REPLACE INTO memory_given (run_id, step_id, round, project_id, pack_json, at)
-      VALUES (${runId}, ${stepId}, ${round}, ${project.id}, ${kept}, ${at})`;
-    return pack;
+      INSERT INTO memory_given (run_id, step_id, round, project_id, pack_json, at)
+      VALUES (${runId}, ${stepId}, ${round}, ${project.id}, ${kept}, ${at})
+      ON CONFLICT DO NOTHING`;
+    // Another one may have asked for this round in the meantime. What is kept is what counts.
+    return (yield* readGiven(store.sql, project, givenTo)) ?? pack;
   }, saying("The memory could not be searched."));
 };
 
 /** Makes `show`: word for word what `ask` gave to a step in one round. */
 export const makeShow = ({ sql }: Store): Service["show"] =>
-  Effect.fn("combraton.memory.show")(function* ({ project, runId, stepId, round }) {
-    const [row] = yield* sql<{ pack_json: string }>`
-      SELECT pack_json FROM memory_given WHERE project_id = ${project.id}
-        AND run_id = ${runId} AND step_id = ${stepId} AND round = ${round}`;
-    if (!row) return yield* notFound("This step was given nothing from memory.");
-    return yield* packThatWasKept(row.pack_json);
+  Effect.fn("combraton.memory.show")(function* ({ project, ...round }) {
+    const given = yield* readGiven(sql, project, round);
+    return given ?? (yield* notFound("This step was given nothing from memory."));
   }, saying("What this step was given could not be read."));

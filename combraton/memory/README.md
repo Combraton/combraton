@@ -13,9 +13,13 @@ Effect's `FileSystem` and `Path`. `layerEmpty` keeps nothing and finds nothing, 
 
 - `save` keeps notes with their source and the files they depend on. It gives back what is kept now.
 - `ask` finds what matters for a goal and some files. `text` goes into a brief as it is, and is empty when there is
-  nothing to tell. With `givenTo`, the answer is also kept word for word, and `show` gives exactly that back.
+  nothing to tell. With `givenTo`, the answer is also kept word for word, and `show` gives exactly that back. The same
+  round of a step always gets the answer that was kept, so a step that starts again after a crash has the same brief.
+- `change` puts the person's new text in the place of a note, all of it or nothing, and gives what is kept now. Its id is
+  a new one, unless only spaces and capitals have changed.
 - `check` and `list` say which memories name a file that has changed or is gone.
 - `confirm`, `drop` and `recordUse` do all of their ids or none. An unknown id is the error `notFound`.
+- `recordUse` keeps the same use once: the same memory, way, agent, work, step, round and chat.
 
 ## Rules
 
@@ -28,9 +32,11 @@ What is kept:
 
 - Only the person makes a memory confirmed. What the person writes is confirmed at once.
 - The same note is kept once: the same project, kind and text, apart from spaces and capitals. Its id is made from
-  these three. A dropped note stays dropped, also when it is saved again. A note without text is not kept.
-- Saving a note again takes the new fingerprints of its files, so it counts as fresh. An agent cannot do this to a
-  note that the person confirmed.
+  these three. A note without text is not kept.
+- When the person saves a note that is there, it takes their spelling, exactly their files, and the fingerprints of now.
+  That is how the person says "still true". It also brings a dropped note back.
+- When an agent saves a note again, no fingerprint is renewed and a dropped note stays dropped. It can only add files to
+  a note that is not confirmed. So an event that is read twice changes nothing.
 - A path outside of the project, or a link that leads out, is left out, and the note is kept without it.
 
 What may be out of date:
@@ -45,11 +51,13 @@ What an agent is given:
 
 - Decisions come first, then rejected ideas, then findings. In each, confirmed ones come first, then those that name
   a file of the question or of the goal, then those that fit the words best. At most 15 of each kind are taken.
-- When no confirmed decision fits, the 10 newest come along: a rule like "round down" matters although the goal does
-  not name it.
-- The text has at most 6,000 bytes, about 1,500 tokens. One note shows at most 600 letters. What was left out or not
-  searched is said in `notSearched` and at the end of the text.
+- After the decisions that fit, up to 10 of the newest confirmed ones that do not fit come along: a rule like "round
+  down" matters although the goal does not name it.
+- The text has at most 6,000 bytes, about 1,500 tokens. The first note of each kind always fits, and rejected ideas and
+  findings have 900 bytes each before decisions take the rest. One note shows at most 600 letters or 1,000 bytes. What
+  was left out or not searched is said in `notSearched` and at the end of the text.
 - A note is data. It stands on one line, in quotes, with its author, so it cannot look like an order or another note.
+  Invisible letters are removed.
 - The search knows words, not meanings. Accents and capitals do not matter, English endings neither, and a word of
   four letters or more also finds longer words that start with it.
 
@@ -57,6 +65,7 @@ What an agent is given:
 
 - `src/memory.ts`: the types and the service.
 - `src/project-memory.ts`: the real layer. `src/ask.ts` holds its `ask` and `show`.
+- `src/writing.ts`: `save` and `change`.
 - `src/store.ts`: reads and writes the tables. `src/migration.ts` makes them.
 - `src/search.ts` and `src/words.ts`: which memories fit a goal, and what counts as a word.
 - `src/pack.ts`: the text for an agent, with its limits.

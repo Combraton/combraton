@@ -59,6 +59,8 @@ export interface Use {
   readonly by: Exclude<Author, "person">;
   readonly workId: string | null;
   readonly stepId: string | null;
+  /** Which round of the step it was. `null` when it was not in a step. */
+  readonly round: number | null;
   readonly chatId: string | null;
   readonly at: string;
 }
@@ -83,12 +85,18 @@ type Answer<A> = Effect.Effect<A, MemoryError>;
 export class ProjectMemory extends Context.Service<
   ProjectMemory,
   {
-    /** Gives what is kept now: the same note only once, no dropped one, and no path outside the project. */
+    /**
+     * Gives what is kept now, without paths outside the project. The person's save renews a note that is
+     * there: spelling, files, fingerprints, and it is back when it was dropped. An agent's save does not.
+     */
     readonly save: (input: {
       readonly project: Project;
       readonly notes: readonly NewMemory[];
     }) => Answer<readonly Memory[]>;
-    /** What matters for a goal. With `givenTo`, the answer is also kept word for word, for `show`. */
+    /**
+     * What matters for a goal. With `givenTo`, the answer is kept word for word, for `show`. The same
+     * round of a step always gets the answer that was kept, also for another goal.
+     */
     readonly ask: (input: {
       readonly project: Project;
       readonly goal: string;
@@ -115,9 +123,19 @@ export class ProjectMemory extends Context.Service<
     readonly list: (input: { readonly project: Project }) => Answer<readonly ListedMemory[]>;
     /** Ids are unique over all projects, so this and `drop` need no project. */
     readonly confirm: (input: { readonly ids: readonly string[] }) => Answer<void>;
-    /** For good: a dropped note that is saved again stays dropped. */
+    /** An agent that saves a dropped note again does not bring it back. Only the person does. */
     readonly drop: (input: { readonly ids: readonly string[] }) => Answer<void>;
-    /** Keeps that an agent was given these, looked them up or acted on them. */
+    /**
+     * Keeps the person's new text, confirmed, in place of a note, and gives the memory that is kept now.
+     * Its id is another one, unless only the spelling has changed.
+     */
+    readonly change: (input: {
+      readonly project: Project;
+      readonly id: string;
+      readonly text: string;
+      readonly files: readonly string[];
+    }) => Answer<Memory>;
+    /** Keeps that an agent was given these, looked them up or acted on them. The same use counts once. */
     readonly recordUse: (input: {
       readonly project: Project;
       readonly ids: readonly string[];

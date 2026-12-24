@@ -39,16 +39,24 @@ it.live("shows word for word what a step was given, after the memory has changed
   }).pipe(Effect.scoped),
 );
 
-it.live("keeps the last answer when a round is started again", () =>
+it.live("gives a round that is started again the same answer, word for word", () =>
   Effect.gen(function* () {
     const project = yield* makeProject("project-1");
+    const other = yield* makeProject("project-2");
     const memory = yield* ProjectMemory;
-    const ask = memory.ask({ project, goal: "", files: [], givenTo: { ...step, round: 1 } });
-    yield* ask;
+    const ask = (goal: string, round: number, where = project) =>
+      memory.ask({ project: where, goal, files: [], givenTo: { ...step, round } });
     yield* memory.save({ project, notes: [note("Round down")] });
-    const last = yield* ask;
-    expect(last.items).toHaveLength(1);
-    expect(yield* memory.show({ project, ...step, round: 1 })).toEqual(last);
+    const first = yield* ask("round", 1);
+    yield* memory.drop({ ids: first.items.map((item) => item.memory.id) });
+    yield* memory.save({ project, notes: [note("Round up")] });
+    expect(yield* ask("another goal", 1)).toEqual(first);
+    expect(yield* memory.show({ project, ...step, round: 1 })).toEqual(first);
+    expect((yield* ask("round", 2)).items.map((item) => item.memory.text)).toEqual(["Round up"]);
+    const nothing = yield* ask("round", 1, other);
+    expect(nothing.items).toEqual([]);
+    expect(yield* memory.show({ project: other, ...step, round: 1 })).toEqual(nothing);
+    expect(yield* memory.show({ project, ...step, round: 1 })).toEqual(first);
   }).pipe(Effect.scoped, inMemory),
 );
 
@@ -65,7 +73,14 @@ it.live("keeps two projects apart in every call", () =>
     expect(yield* memory.list({ project: two })).toEqual([]);
     const asked = yield* memory.ask({ project: two, goal: "login", files: ["a"], givenTo: null });
     expect(asked).toEqual({ items: [], notSearched: [], text: "" });
-    const use = { how: "given", by: "codex", workId: null, stepId: null, chatId: null } as const;
+    const use = {
+      how: "given",
+      by: "codex",
+      workId: null,
+      stepId: null,
+      round: null,
+      chatId: null,
+    } as const;
     const fails = [
       yield* Effect.flip(memory.check({ project: two, ids })),
       yield* Effect.flip(memory.show({ project: two, ...step, round: 1 })),
@@ -82,7 +97,7 @@ it.live("lists who used a memory and how, the oldest use first", () =>
     const saved = yield* memory.save({ project, notes: [note("One"), note("Two")] });
     const [one, two] = saved.map(({ id }) => id);
     const ids = [one ?? "", two ?? ""];
-    const place = { workId: "work", stepId: "step", chatId: "chat" };
+    const place = { workId: "work", stepId: "step", round: 1, chatId: "chat" };
     yield* memory.recordUse({ project, ids, use: { how: "given", by: "claude", ...place } });
     const actedOn = { how: "actedOn", by: "codex", ...place, chatId: null } as const;
     yield* memory.recordUse({ project, ids: ids.slice(0, 1), use: actedOn });
@@ -101,5 +116,36 @@ it.live("lists who used a memory and how, the oldest use first", () =>
         ],
       ],
     ]);
+  }).pipe(Effect.scoped, inMemory),
+);
+
+it.live("keeps the same use once, and a use in another round, chat or work too", () =>
+  Effect.gen(function* () {
+    const project = yield* makeProject("project-1");
+    const memory = yield* ProjectMemory;
+    const ids = (yield* memory.save({ project, notes: [note("One")] })).map(({ id }) => id);
+    const use = {
+      how: "given",
+      by: "claude",
+      workId: "work",
+      stepId: "step",
+      chatId: null,
+    } as const;
+    const inRound = { ...use, round: 1 };
+    const inChat = { ...use, how: "lookedUp", stepId: null, round: null, chatId: "chat" } as const;
+    const different = [
+      inRound,
+      { ...inRound, round: 2 },
+      { ...inRound, workId: "other work" },
+      { ...inRound, by: "codex" as const },
+      { ...inRound, how: "actedOn" as const },
+      inChat,
+      { ...inChat, chatId: "other chat" },
+    ];
+    for (const one of [...different, ...different]) {
+      yield* memory.recordUse({ project, ids, use: one });
+    }
+    const [listed] = yield* memory.list({ project });
+    expect(listed?.uses.map(({ at: _, ...rest }) => rest)).toEqual(different);
   }).pipe(Effect.scoped, inMemory),
 );

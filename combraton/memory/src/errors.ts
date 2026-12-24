@@ -11,6 +11,9 @@ export const now = Effect.map(DateTime.now, DateTime.formatIso);
 /** The error for something that was asked for and is not there. */
 export const notFound = (message: string) => new MemoryError({ reason: "notFound", message });
 
+/** The error for an id that no memory in use has. */
+export const noteNotFound = () => notFound("This note is not in the memory.");
+
 /** Turns a fault underneath into one plain sentence for the person. */
 export const saying =
   (message: string) =>

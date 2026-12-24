@@ -84,55 +84,87 @@ it.live("keeps the same note once, whatever its spaces and capitals", () =>
     yield* memory.save({ project: other, notes: [note("Round down")] });
     expect(yield* memory.list({ project })).toHaveLength(2);
 
-    const [byPerson] = yield* save("Round down");
-    expect(byPerson).toMatchObject({ id: first?.id, by: "codex", confirmed: true });
     const both = yield* memory.save({ project, notes: [note("Two"), note("two"), note("  ")] });
-    expect(both.map((saved) => saved.text)).toEqual(["Two"]);
+    expect(both.map((saved) => saved.text)).toEqual(["two"]);
   }).pipe(Effect.scoped, inMemory),
 );
 
-it.live("lets no agent refresh what the person confirmed", () =>
+it.live(
+  "a note that an agent saves again keeps its fingerprints, only the person renews them",
+  () =>
+    Effect.gen(function* () {
+      const project = yield* makeProject();
+      const memory = yield* ProjectMemory;
+      const outdatedAfter = (by: "person" | "claude", content: string, files = ["a.ts"]) =>
+        Effect.gen(function* () {
+          put(project, "a.ts", content);
+          yield* memory.save({ project, notes: [note("Rule", { by, files })] });
+          return (yield* memory.list({ project })).map((entry) => entry.maybeOutdated);
+        });
+      expect(yield* outdatedAfter("claude", "1", ["a.ts", "later.ts"])).toEqual([false]);
+      put(project, "later.ts", "it is there now");
+      expect(yield* outdatedAfter("claude", "22", ["a.ts", "later.ts", "b.ts"])).toEqual([true]);
+      const [entry] = yield* memory.list({ project });
+      expect(entry?.changedFiles).toEqual(["a.ts"]);
+      expect(entry?.memory.files.map(({ path }) => path)).toEqual(["a.ts", "b.ts", "later.ts"]);
+      expect(entry?.memory.files[2]?.hash).toBe("");
+      expect(yield* outdatedAfter("person", "333")).toEqual([false]);
+      expect(yield* outdatedAfter("claude", "4444")).toEqual([true]);
+      expect(yield* outdatedAfter("person", "55555")).toEqual([false]);
+    }).pipe(Effect.scoped, inMemory),
+);
+
+it.live("a save by the person takes the files as they are now, also when one is gone", () =>
   Effect.gen(function* () {
     const project = yield* makeProject();
     const memory = yield* ProjectMemory;
-    const outdatedAfter = (by: "person" | "claude", content: string) =>
+    const filesAfter = (...files: readonly string[]) =>
       Effect.gen(function* () {
-        put(project, "a.ts", content);
-        yield* memory.save({ project, notes: [note("Rule", { by, files: ["a.ts"] })] });
-        return (yield* memory.list({ project })).map((entry) => entry.maybeOutdated);
+        yield* memory.save({ project, notes: [note("Rule", { files })] });
+        const [entry] = yield* memory.list({ project });
+        return [entry?.memory.files.map(({ path }) => path), entry?.maybeOutdated];
       });
-    expect(yield* outdatedAfter("claude", "1")).toEqual([false]);
-    expect(yield* outdatedAfter("claude", "22")).toEqual([false]);
-    expect(yield* outdatedAfter("person", "333")).toEqual([false]);
-    expect(yield* outdatedAfter("claude", "4444")).toEqual([true]);
-    expect(yield* outdatedAfter("person", "55555")).toEqual([false]);
-  }).pipe(Effect.scoped, inMemory),
-);
-
-it.live("keeps the fingerprint of a file that is gone when the note is saved again", () =>
-  Effect.gen(function* () {
-    const project = yield* makeProject();
-    const memory = yield* ProjectMemory;
-    const save = memory.save({ project, notes: [note("Rule", { files: ["a.ts"] })] });
     put(project, "a.ts", "a");
-    const [first] = yield* save;
+    expect(yield* filesAfter("a.ts")).toEqual([["a.ts"], false]);
     remove(project, "a.ts");
-    expect(yield* save).toEqual([first]);
+    put(project, "b.ts", "a");
     expect(yield* memory.list({ project })).toMatchObject([{ changedFiles: ["a.ts"] }]);
+    expect(yield* filesAfter("a.ts")).toEqual([["a.ts"], false]);
+    expect(yield* filesAfter("b.ts")).toEqual([["b.ts"], false]);
+    expect(yield* filesAfter()).toEqual([[], false]);
   }).pipe(Effect.scoped, inMemory),
 );
 
-it.live("a dropped note stays dropped, also when it is saved again", () =>
+it.live("only the person brings a dropped note back, with the new spelling", () =>
   Effect.gen(function* () {
     const project = yield* makeProject();
     const memory = yield* ProjectMemory;
-    const [saved] = yield* memory.save({ project, notes: [note("Use Redis", { by: "claude" })] });
+    const source = { runId: "run" };
+    const byAgent = note("use redis", { by: "claude", files: ["a.ts"], source });
+    const [saved] = yield* memory.save({ project, notes: [byAgent] });
     const ids = [saved?.id ?? ""];
     yield* memory.drop({ ids });
     yield* memory.drop({ ids });
-    expect(yield* memory.save({ project, notes: [note("use redis")] })).toEqual([]);
+    expect(yield* memory.save({ project, notes: [byAgent] })).toEqual([]);
     expect(yield* memory.list({ project })).toEqual([]);
     expect(yield* Effect.flip(memory.confirm({ ids }))).toMatchObject({ reason: "notFound" });
+
+    const back = yield* memory.save({ project, notes: [note("Use  Redis")] });
+    const now = { id: ids[0], text: "Use  Redis", by: "person", confirmed: true, files: [] };
+    expect(back).toEqual([{ ...saved, ...now, savedAt: expect.any(String) }]);
+    expect((yield* memory.list({ project })).map((entry) => entry.memory)).toEqual(back);
+  }).pipe(Effect.scoped, inMemory),
+);
+
+it.live("a note that the person only confirms by saving it again stays by its author", () =>
+  Effect.gen(function* () {
+    const project = yield* makeProject();
+    const memory = yield* ProjectMemory;
+    yield* memory.save({ project, notes: [note("The build is slow", { by: "codex" })] });
+    const [same] = yield* memory.save({ project, notes: [note("The build is slow")] });
+    expect(same).toMatchObject({ by: "codex", confirmed: true });
+    const [spelled] = yield* memory.save({ project, notes: [note("The Build is slow")] });
+    expect(spelled).toMatchObject({ id: same?.id, text: "The Build is slow", by: "person" });
   }).pipe(Effect.scoped, inMemory),
 );
 
