@@ -2,6 +2,7 @@ import { RunnerError } from "@combraton/runner";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 
@@ -12,6 +13,9 @@ const safeSettings = [
   "core.hooksPath=/dev/null",
   "-c",
   "core.safecrlf=false",
+  "-c",
+  // A run's folder lies deep, and on Windows git refuses a path over 260 letters without this.
+  "core.longpaths=true",
   "-c",
   // With a split index, git would put a second file into the person's repository.
   "core.splitIndex=false",
@@ -128,13 +132,16 @@ const folderMissing = (folder: string) =>
 /** Finds the repository of a folder, or gives the reason git has for not finding one. */
 export const findPlace = Effect.fn("combraton.folders.findPlace")(function* (folder: string) {
   const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const isThere = yield* fs.exists(folder).pipe(Effect.orElseSucceed(() => false));
   if (!isThere) return yield* folderMissing(folder);
   const where = ["--show-toplevel", "--show-prefix", "--absolute-git-dir"];
   const args = ["rev-parse", "--path-format=absolute", ...where, "--git-path", "objects"];
   const { exitCode, stdout, stderr } = yield* askGit({ cwd: folder, args });
   const [top = "", prefix = "", gitDir = "", objects = ""] = stdout.split("\n");
-  return exitCode === 0 ? { top, prefix, gitDir, objects } : { reason: stderr };
+  if (exitCode !== 0) return { reason: stderr };
+  // On Windows git writes `C:/a`, and every other part of the app `C:\a`.
+  return { top: path.normalize(top), prefix, gitDir, objects };
 });
 
 /** Where a folder lies. It fails when the folder is in no repository. */

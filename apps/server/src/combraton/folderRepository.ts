@@ -176,6 +176,8 @@ export const makeRepository = Effect.fn("combraton.folders.makeRepository")(
       ...(yield* readSettings(project)),
       ...((yield* fs.exists(lfs)) ? [settingText("lfs.storage", lfs)] : []),
       ...(yield* turnPushingOff(run.gitDir)),
+      // Only git for Windows knows it. An agent uses git here too, and the folder lies deep.
+      settingText("core.longpaths", "true"),
       settingText("combraton.project", project.top),
     ];
     yield* fs.writeFileString(path.join(run.gitDir, "config"), settings.join(""), { flag: "a" });

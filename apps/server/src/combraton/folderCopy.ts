@@ -94,6 +94,9 @@ const copyAll = async (first: Copy) => {
   return kept;
 };
 
+/** A path as git writes it, also on Windows. */
+const asGit = (path: string) => path.replaceAll(NodePath.sep, "/");
+
 const isPlain = (name: string) =>
   !name.startsWith("/") && !/^[a-z]:/i.test(name) && !name.split(/[\\/]/).includes("..");
 
@@ -123,7 +126,7 @@ export const copyIgnored = Effect.fn("combraton.folders.copyIgnored")(function* 
     }),
   );
   const copied = allowed.map((name) =>
-    NodePath.normalize(`${project.prefix}${name}`).replace(/\/$/, ""),
+    asGit(NodePath.normalize(`${project.prefix}${name}`)).replace(/\/$/, ""),
   );
-  return { copied, links: links.flat().map((link) => NodePath.relative(run.top, link)) };
+  return { copied, links: links.flat().map((link) => asGit(NodePath.relative(run.top, link))) };
 });

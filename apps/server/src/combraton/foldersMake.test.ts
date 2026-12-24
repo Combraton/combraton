@@ -13,6 +13,7 @@ import {
   layerFolders,
   makeProject,
   makeRun,
+  mergeSeen,
   read,
   readFiles,
   readProject,
@@ -48,12 +49,55 @@ it.live(
 );
 
 it.live(
+  "never shows or merges a copied file, also from deep inside a folder of the project",
+  () =>
+    Effect.gen(function* () {
+      const folders = yield* RunFolders;
+      const { folder } = yield* makeProject();
+      const home = NodePath.join(folder, "src");
+      write(home, "app/.env", "SECRET=1\n");
+      const run = yield* makeRun(home, { copyFiles: ["app/.env"] });
+      write(run.folder, "app/.env", "SECRET=2\n");
+      write(NodePath.dirname(run.folder), ".gitignore", "nothing\n");
+      const { files } = yield* folders.changes(run.folder);
+      expect(files.map(({ path }) => path)).toEqual(["../.gitignore"]);
+      expect(yield* mergeSeen({ folder: run.folder, projectFolder: home })).toMatchObject({
+        merged: true,
+      });
+      expect(read(home, "app/.env")).toBe("SECRET=1\n");
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
+  "brings a file with a very long path into the run and back",
+  () =>
+    Effect.gen(function* () {
+      const { folder } = yield* makeProject();
+      // In the project it fits into the 260 letters that Windows allows by default, in a run not.
+      const long = `${"long/".repeat(30)}file.txt`;
+      write(folder, long, "by the person\n");
+      yield* git(folder, "add", "--all");
+      yield* git(folder, "commit", "--quiet", "-m", "A long path");
+      const run = yield* makeRun(folder);
+      write(run.folder, long, "by the agent\n");
+      expect(yield* git(run.folder, "status", "--porcelain")).toBe(` M ${long}\n`);
+      expect(yield* mergeSeen({ folder: run.folder, projectFolder: folder })).toMatchObject({
+        merged: true,
+        files: [long],
+      });
+      expect(read(folder, long)).toBe("by the agent\n");
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
   "runs the preparing command once in the new folder, and starts afresh after it failed",
   () =>
     Effect.gen(function* () {
       const folders = yield* RunFolders;
       const { folder } = yield* makeProject();
-      const failing = makeRun(folder, { prepareCommand: "echo out; echo wrong >&2; exit 3" });
+      const failing = makeRun(folder, { prepareCommand: "echo out&& echo wrong>&2&& exit 3" });
       expect(yield* Effect.flip(failing)).toMatchObject({
         why: "prepareFailed",
         message: "The command that prepares the folder failed.",
