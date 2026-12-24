@@ -1,0 +1,134 @@
+import type { CallError } from "@combraton/drawing/views";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
+import * as SqlClient from "effect/sql/SqlClient";
+
+import { broken, notFound } from "./errors.ts";
+import { RunRecord, WorkRecord } from "./records.ts";
+
+type Answer<A> = Effect.Effect<A, CallError>;
+
+/** Work and runs in our database, which is the one truth about both. */
+export class Store extends Context.Service<
+  Store,
+  {
+    /** All of them, the newest first. */
+    readonly works: Answer<readonly WorkRecord[]>;
+    readonly work: (workId: string) => Answer<WorkRecord>;
+    readonly addWork: (work: WorkRecord) => Answer<void>;
+    /**
+     * Reads, changes and saves in one go, so that two changes at once do not undo each other. When
+     * `change` refuses, nothing is saved.
+     */
+    readonly changeWork: (
+      workId: string,
+      change: (work: WorkRecord) => Answer<WorkRecord>,
+    ) => Answer<void>;
+    /** All of them, the oldest first. */
+    readonly runs: Answer<readonly RunRecord[]>;
+    /** The runs of one piece of work, the oldest first. */
+    readonly runsOf: (workId: string) => Answer<readonly RunRecord[]>;
+    readonly run: (runId: string) => Answer<RunRecord>;
+    readonly addRun: (run: RunRecord) => Answer<void>;
+    readonly changeRun: (runId: string, change: (run: RunRecord) => RunRecord) => Answer<void>;
+  }
+>()("@combraton/server/store") {}
+
+const readWork = Schema.decodeUnknownEffect(WorkRecord);
+const writeWork = Schema.encodeEffect(WorkRecord);
+const readRun = Schema.decodeUnknownEffect(RunRecord);
+const writeRun = Schema.encodeEffect(RunRecord);
+
+const cannotRead = broken("Combraton could not read its own data.");
+const cannotSave = broken("Combraton could not save its own data.");
+
+/** Reads what can be read. One broken row must not hide all the others. */
+const readEach = <A, E>(
+  rows: readonly object[],
+  read: (row: unknown) => Effect.Effect<A, E>,
+): Effect.Effect<readonly A[]> =>
+  Effect.forEach(rows, (row) =>
+    read(row).pipe(
+      Effect.map((record) => [record]),
+      Effect.catch((cause) =>
+        Effect.logError("A saved row cannot be read", { cause }).pipe(Effect.as([])),
+      ),
+    ),
+  ).pipe(Effect.map((found) => found.flat()));
+
+/** Changes a row in one go, or not at all. */
+const inOneGo = (sql: SqlClient.SqlClient) => (steps: Answer<void>) =>
+  sql.withTransaction(steps).pipe(Effect.catchTags({ SqlError: cannotSave }));
+
+const storeWorks = (sql: SqlClient.SqlClient) => {
+  const work = Effect.fn("Store.work")(function* (workId: string) {
+    const [row] = yield* sql`SELECT * FROM works WHERE work_id = ${workId}`.pipe(
+      Effect.catch(cannotRead),
+    );
+    if (row === undefined) return yield* notFound("work");
+    return yield* readWork(row).pipe(Effect.catch(cannotRead));
+  });
+  return {
+    work,
+    works: sql`SELECT * FROM works ORDER BY created_at DESC, rowid DESC`.pipe(
+      Effect.catch(cannotRead),
+      Effect.flatMap((rows) => readEach(rows, readWork)),
+    ),
+    addWork: Effect.fn("Store.addWork")(function* (record: WorkRecord) {
+      yield* sql`INSERT INTO works ${sql.insert(yield* writeWork(record))}`;
+    }, Effect.catch(cannotSave)),
+    changeWork: Effect.fn("Store.changeWork")(function* (
+      workId: string,
+      change: (work: WorkRecord) => Answer<WorkRecord>,
+    ) {
+      const changed = yield* change(yield* work(workId));
+      const row = yield* writeWork(changed).pipe(Effect.catch(cannotSave));
+      yield* sql`UPDATE works SET ${sql.update(row)} WHERE work_id = ${workId}`.pipe(
+        Effect.catch(cannotSave),
+      );
+    }, inOneGo(sql)),
+  };
+};
+
+const storeRuns = (sql: SqlClient.SqlClient) => {
+  const run = Effect.fn("Store.run")(function* (runId: string) {
+    const [row] = yield* sql`SELECT * FROM runs WHERE run_id = ${runId}`.pipe(
+      Effect.catch(cannotRead),
+    );
+    if (row === undefined) return yield* notFound("run");
+    return yield* readRun(row).pipe(Effect.catch(cannotRead));
+  });
+  return {
+    run,
+    runsOf: Effect.fn("Store.runsOf")(function* (workId: string) {
+      const rows = yield* sql`
+        SELECT * FROM runs WHERE work_id = ${workId} ORDER BY started_at, rowid
+      `.pipe(Effect.catch(cannotRead));
+      return yield* readEach(rows, readRun);
+    }),
+    runs: sql`SELECT * FROM runs ORDER BY started_at, rowid`.pipe(
+      Effect.catch(cannotRead),
+      Effect.flatMap((rows) => readEach(rows, readRun)),
+    ),
+    addRun: Effect.fn("Store.addRun")(function* (record: RunRecord) {
+      yield* sql`INSERT INTO runs ${sql.insert(yield* writeRun(record))}`;
+    }, Effect.catch(cannotSave)),
+    changeRun: Effect.fn("Store.changeRun")(function* (
+      runId: string,
+      change: (run: RunRecord) => RunRecord,
+    ) {
+      const row = yield* writeRun(change(yield* run(runId))).pipe(Effect.catch(cannotSave));
+      yield* sql`UPDATE runs SET ${sql.update(row)} WHERE run_id = ${runId}`.pipe(
+        Effect.catch(cannotSave),
+      );
+    }, inOneGo(sql)),
+  };
+};
+
+/** The store on our own database file. */
+export const layerStore = Layer.effect(
+  Store,
+  Effect.map(SqlClient.SqlClient, (sql) => ({ ...storeWorks(sql), ...storeRuns(sql) })),
+);
