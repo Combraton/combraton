@@ -55,15 +55,19 @@ does it and saves new events. So a move that was cut off can be made again.
 - **What the person says reaches every agent that works after it**, in their own words and in its order: a note at the start of
   a second path, at a redo or to go on after a pause, a question that they answer or send back, and what they write in the chat
   of a step while its agent works. `said` in the history of a run (`src/said.ts`) is the one place that collects it. The brief
-  says that it counts where it differs from the goal or from the text of the step, and to which step it was said. That step is
-  told at its own place, as long as nothing newer was said, and never twice. The others get at most 4,000 letters of a text.
+  tells it once, in one block after the text of the step and after what a review wants changed, because small models follow what stands last. It says that these
+  words count where they differ from the goal or from the text of the step, and to which step they were said. A review is told
+  the same again where it judges. A step gets what was said to it in full, the others at most 4,000 letters of a text.
 - What the person writes in the chat of a step after the step has ended is not told to anybody else, and neither is what they
   write in the chat of a sub agent. An agent that takes over
   after a crash is not told either what they wrote to the one before it in that round. The steps after it are.
 - A question is never the person's words, only the answer is. So the brief quotes the question on one line.
-- A brief names the files that the person had not committed when the run began, at most ten, and says that no work goes back only
-  because they are there. The folder knows them: its first commit stands on the person's last one. When the work began in a
-  chat the brief says nothing of them, because they can be the work of that chat.
+- A brief says how to tell this work from what the person had not committed: `git diff refs/combraton/start -- .` in the folder of
+  the run. All else is the person's, also in the same file, and is neither removed nor a reason to send work back. It names at
+  most ten files that held such work, but does not lean on the names. A file that was never added to git looks new in `git status`
+  and deleted in that comparison, so the brief also has a command that lists all files of the start, and one that compares such a
+  file. When the work began in a chat the brief only says that nothing goes away for not belonging to the step, because the open
+  work can be that of the chat, and what a review has to judge.
 - A step that goes on in a chat that was deleted starts a new one.
 - A second path goes on in a copy of a chat. Claude, Codex and MiniMax copy the chat itself, with every command in it.
   Antigravity cannot copy one, so Gemini gets the earlier chat as a text in its first message: what was asked, done and
