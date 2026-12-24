@@ -100,7 +100,7 @@ export interface Place {
 }
 
 /** The error for a folder that somebody deleted or moved. */
-export const folderMissing = (folder: string) =>
+const folderMissing = (folder: string) =>
   new RunnerError({ why: "folderMissing", message: `This folder is gone: ${folder}` });
 
 /** Finds the repository of a folder, or gives the reason git has for not finding one. */
