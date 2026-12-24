@@ -182,7 +182,7 @@ produce it, and the same checker runs on all of them.
 The checker proves that the drawing is well formed. It cannot prove that the plan is good. The person can.
 It also refuses unknown fields in a file someone brings, so nothing hidden can come with it.
 
-### The 13 rules
+### The 14 rules
 
 1. Every step is complete.
 2. Names are unique.
@@ -199,6 +199,9 @@ It also refuses unknown fields in a file someone brings, so nothing hidden can c
 13. A command that publishes, deploys, deletes or sends something to another computer comes straight after a
     question to the person, and so does an agent step that is told to publish, deploy, push or delete
     something outside the folder. One answer of that question ends the work, and a loop asks it again.
+
+The last one has the number 18, because it came after the reading rules: a command shows everything that it
+does. It has no control, direction or other invisible signs, and at most 8 spaces or empty lines in a row.
 
 ### The 4 reading rules
 

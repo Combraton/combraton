@@ -64,7 +64,7 @@ a file or a command. The person picks, and `withBlanks` puts the picked ones in.
 - `src/workflow.ts`: the written format and `Template`.
 - `src/read.ts`: rule 0, from an unknown input to a drawing. A missing text becomes empty, so that a rule can name it.
 - `src/check.ts`: runs the rules, with and without the person's answers.
-- `src/rules.ts`: the list of the 17 rules. `src/rules/` holds them by subject.
+- `src/rules.ts`: the list of the 18 rules. `src/rules/` holds them by subject.
 - `src/risky-command.ts` and `src/risky-order.ts`: what publishes, deploys or deletes, in a command and in a brief.
   `src/shell-text.ts` cuts a command into words, `src/risky-programs.ts` knows single programs such as git and curl.
 - `src/fix.ts`: mends one problem. `src/mend.ts` holds the small edits.
