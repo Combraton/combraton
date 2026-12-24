@@ -33,5 +33,7 @@ export function boxOffers(
 ): boolean {
   const box = inBox?.closest(".workflow-box");
   if (!box) return true;
+  // A template is chosen: the whole box is out of sight.
+  if (box.hasAttribute("hidden")) return false;
   return control === "branch" && !box.classList.contains("workflow-box-no-branch");
 }

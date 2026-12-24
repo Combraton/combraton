@@ -107,13 +107,15 @@ describe("the message box while Workflow is chosen", () => {
       box: workflowBoxClass(false, true),
       ran: ["model", "more", "less", "branch", "previous"],
     },
-  ])("answers only the keys of controls in sight, with $where", async ({ box, ran }) => {
+    // A template is chosen: the whole box is out of sight.
+    { where: "a template", box: workflowBoxClass(true), hidden: true, ran: [] },
+  ])("answers only the keys of controls in sight, with $where", async ({ box, hidden, ran }) => {
     await using screen = await render(
-      <div className={box}>
+      <div className={box} hidden={hidden}>
         <form aria-label="Message" />
       </div>,
     );
-    const form = screen.getByRole("form").element();
+    const form = screen.container.querySelector("form");
     const done: string[] = [];
     // The stand-in composer has only what these keys ask for.
     const handle = {
