@@ -29,6 +29,7 @@ describe("the Telegram page", () => {
     const page = show(off);
     expect(page.match(/<li /g)).toHaveLength(3);
     expect(page).toContain("@BotFather");
+    expect(page).toContain("All messages go through Telegram");
     expect(page).toContain('type="password"');
     expect(page).toContain('autoComplete="off"');
     expect(page).not.toContain("Disconnect");
