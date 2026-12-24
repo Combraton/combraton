@@ -64,7 +64,7 @@ const stateOf = ({ state, pause, requests }: Progress): RunState => {
 };
 
 /** Reads all events of a run in their order. Reading them again gives the same. */
-export function progressOf(
+function progressOf(
   { plan }: Pick<RunRecord, "plan">,
   events: readonly NumberedRunEvent[],
 ): Progress {

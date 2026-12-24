@@ -5,7 +5,7 @@ import type { OpenRequest, StepView } from "@combraton/drawing/views";
 import { type Progress, stepOf } from "./progress.ts";
 
 /** The names people know the agents by. */
-export const agentNames: Readonly<Record<AgentId, string>> = {
+const agentNames: Readonly<Record<AgentId, string>> = {
   claude: "Claude Code",
   codex: "Codex",
   minimax: "MiniMax",

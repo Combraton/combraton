@@ -26,7 +26,7 @@ import { workflow } from "./examples.ts";
 export const projectId = "project-1";
 
 /** Opens the database file as the app does. */
-export const layerDatabase = (filename: string) =>
+const layerDatabase = (filename: string) =>
   Layer.effectDiscard(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
