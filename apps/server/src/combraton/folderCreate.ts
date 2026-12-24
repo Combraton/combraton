@@ -11,7 +11,7 @@ import * as Path from "effect/Path";
 import * as ProcessRunner from "../processRunner.ts";
 import { unsetInheritedRepositoryEnv } from "../vcs/VcsProcess.ts";
 import { indexDifference } from "./folderDifference.ts";
-import { askGit, commitOf, failed, git, objectsIn, type Place } from "./folderGit.ts";
+import { askGit, commitOf, failed, git, ignoredOf, objectsIn, type Place } from "./folderGit.ts";
 import { commitTree, openPoint, treeOfNow } from "./folderPoints.ts";
 import {
   copyCommits,
@@ -87,13 +87,6 @@ const copyIgnored = Effect.fnUntraced(function* (
   names: readonly string[],
 ) {
   const path = yield* Path.Path;
-  const stdin = names
-    .filter(isPlain)
-    .map((name) => `${name}\0`)
-    .join("");
-  if (stdin === "") return;
-  const args = ["check-ignore", "-z", "--stdin"];
-  const { stdout } = yield* askGit({ cwd: from, args, stdin });
   const copy = (name: string) =>
     NodeFSP.cp(path.join(from, name), path.join(to, name), {
       recursive: true,
@@ -110,7 +103,7 @@ const copyIgnored = Effect.fnUntraced(function* (
       if (error.code !== "ENOENT") throw error;
     });
   yield* Effect.forEach(
-    stdout.split("\0").filter((name) => name !== ""),
+    yield* ignoredOf(from, names.filter(isPlain)),
     (name) =>
       Effect.tryPromise({
         try: () => copy(name),

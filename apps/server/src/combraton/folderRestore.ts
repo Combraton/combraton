@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
 import { differenceOf, seenFrom } from "./folderDifference.ts";
-import { askGit, failed, gitNames, type Place, placeOf } from "./folderGit.ts";
+import { failed, gitNames, ignoredOf, type Place, placeOf } from "./folderGit.ts";
 import { keepPoint, openPoint, ownPoints, scratchIndex, treeOfNow } from "./folderPoints.ts";
 import { checkOutInto, writeFiles } from "./folderWrite.ts";
 
@@ -30,15 +30,9 @@ const ignoredThen = Effect.fnUntraced(function* (
   });
   const isRules = (name: string) => name === ".gitignore" || name.endsWith("/.gitignore");
   yield* checkOutInto({ from: place, tree, env, paths: names.filter(isRules), into: rules });
-  const found = yield* askGit({
-    cwd: rules,
-    env: { ...(yield* scratchIndex), GIT_DIR: place.gitDir, GIT_WORK_TREE: rules },
-    args: ["check-ignore", "--no-index", "-z", "--stdin"],
-    stdin: paths.map((path) => `${path}\0`).join(""),
-  });
-  // Git ends with 1 when none is ignored, and with more when it could not tell.
-  if (found.exitCode <= 1) return new Set(found.stdout.split("\0"));
-  return yield* failed("Git could not say which files are ignored.", found.stderr);
+  // Git asks the rules only about files that are not in the index, and a new index is empty.
+  const elsewhere = { ...(yield* scratchIndex), GIT_DIR: place.gitDir, GIT_WORK_TREE: rules };
+  return new Set(yield* ignoredOf(rules, paths, elsewhere));
 }, Effect.scoped);
 
 /** Restores a folder and gives the names of the files that were different. */

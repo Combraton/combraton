@@ -106,7 +106,9 @@ it.live(
       const { worktreesDir } = yield* ServerConfig.ServerConfig;
       const { folder: projectFolder } = yield* makeProject();
       const { folder } = yield* makeRun(projectFolder);
-      const runs = NodePath.dirname(folder);
+      const runs = NodePath.resolve(folder, "../..");
+      // For a path of two levels, the app would put a missing folder back as a worktree.
+      expect(NodePath.relative(worktreesDir, folder)).toBe("combraton-runs/run-1/files");
       const chat = NodePath.join(worktreesDir, "project", "chat");
       write(chat, "work.txt", "work\n");
       NodeFS.symlinkSync(projectFolder, NodePath.join(runs, "linked"));
@@ -117,9 +119,11 @@ it.live(
         worktreesDir,
         runs,
         `${runs}/`,
-        `${folder}/../../project/chat`,
+        NodePath.dirname(folder),
+        `${folder}/../../../project/chat`,
         NodePath.join(runs, "linked"),
         NodePath.join(runs, "linked", "src"),
+        NodePath.join(runs, "linked", "files"),
         "run-1",
         "/",
         "",
@@ -140,7 +144,7 @@ it.live(
       yield* event(2, "ended");
       yield* folders.remove(folder);
       yield* folders.remove(folder);
-      expect(NodeFS.existsSync(folder)).toBe(false);
+      expect(NodeFS.readdirSync(runs)).toEqual(["linked"]);
       expect(yield* git(projectFolder, "for-each-ref", "refs/combraton")).toBe("");
       expect(yield* Effect.flip(folders.save(folder))).toMatchObject({ why: "folderMissing" });
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
