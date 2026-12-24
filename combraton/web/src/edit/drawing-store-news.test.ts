@@ -1,18 +1,21 @@
 import { describe, expect, it } from "@effect/vitest";
 
 import type { Drawing } from "./bring-together.ts";
+import { whyNotRun } from "./checks.ts";
+import type { Edit } from "./drawing-store.ts";
 import {
   answered,
   briefed,
   briefOf,
   first,
   named,
+  removed,
   server,
   state,
   summed,
   tick,
 } from "./drawing-store-testkit.ts";
-import { removeStep, setLoop } from "./step-edits.ts";
+import { addStepAfter, changeStep, removeStep, setLoop } from "./step-edits.ts";
 
 describe("an answer that is lost", () => {
   it("knows every text of mine that arrived, also when I have typed on", async () => {
@@ -103,6 +106,83 @@ describe("an answer that the server keeps a little differently", () => {
     await tick();
     expect(there.calls()).toBe(2);
     expect(state(store)).toBe("Saved.");
+  });
+});
+
+// What the step "build" has, and the drawing with those fields of it changed or taken out.
+const build = (drawing: Drawing) => drawing.workflow.steps.find(({ id }) => id === "build");
+const given =
+  (agent: "codex" | "gemini", model?: string): Edit =>
+  (drawing) => ({
+    ...drawing,
+    workflow: changeStep(drawing.workflow, "build", (step) => {
+      if (step.kind !== "agent") return step;
+      const { model: _, ...rest } = step;
+      return model === undefined ? { ...rest, agent } : { ...rest, agent, model };
+    }),
+  });
+const reviewed: Edit = (drawing) => ({
+  ...drawing,
+  workflow: addStepAfter(drawing.workflow, "build", "review", ["codex"]).workflow,
+});
+
+describe("a change of mine that arrived although its answer did not", () => {
+  // Another window changes the summary, so that one piece of news brings both.
+  it.each([
+    ["a step added, then Undo", reviewed, null],
+    ["a step taken out, then Undo", removed, null],
+    ["a model picked, then another agent", given("codex", "opus"), given("gemini")],
+    ["one agent picked, then another", given("codex"), given("gemini")],
+  ])("is agreed on: %s", async (_, change, after) => {
+    const there = server();
+    const store = there.open();
+    there.answerFirst();
+    there.mode("savedButNoAnswer");
+    store.change(change);
+    await tick();
+    there.mode("ok");
+    if (after) store.change(after);
+    else store.undo();
+    await tick();
+    const wanted = store.read().mine;
+    there.other(summed("Theirs"));
+    await tick();
+    expect(store.read().both).toEqual([]);
+    expect(there.now().workflow.steps).toEqual(wanted?.workflow.steps);
+    expect(there.now().workflow.loops).toEqual(wanted?.workflow.loops);
+    expect(build(there.now())).toBeDefined();
+    expect(there.now().workflow.summary).toBe("Theirs");
+  });
+});
+
+describe("Run", () => {
+  it("sends only the number of the drawing that is on the screen", async () => {
+    const there = server();
+    there.answerFirst();
+    const store = there.open();
+    store.change(named("Mine"));
+    await tick();
+    const { blanks } = first.workflow;
+    const values = Object.fromEntries(blanks.map(({ id, example }) => [id, example]));
+    const filled = { ...first, values };
+    // The answer to the save is here, the cards still draw number 1.
+    expect(whyNotRun(store.read(), filled, 1)).toBe("Saving…");
+    expect(whyNotRun(store.read(), filled, 2)).toBeNull();
+  });
+});
+
+describe("a refusal of a change that was taken back", () => {
+  it("leaves nothing that is not saved", async () => {
+    const there = server();
+    const store = there.open();
+    there.hold();
+    store.change(named("Mine"));
+    store.undo();
+    there.mode("refuses");
+    there.go();
+    await tick();
+    expect(store.read().failed).toBeNull();
+    expect(state(store)).not.toBe("Not saved yet.");
   });
 });
 

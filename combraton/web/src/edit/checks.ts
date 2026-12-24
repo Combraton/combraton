@@ -27,10 +27,15 @@ export function whyNotAsk(edits: Edits, drawing: Drawing): string | null {
   return whyNotSent(edits) ?? (answerMissing(drawing) ? "Fill in your answers first." : null);
 }
 
-/** Why the drawing that the server has cannot run as the page shows it, or `null`. */
-export function whyNotRun(edits: Edits, drawing: Drawing): string | null {
+/**
+ * Why the drawing cannot run now, or `null`. Run sends only the number of the drawing that is on the
+ * screen: `shown` is the one that the cards draw.
+ */
+export function whyNotRun(edits: Edits, drawing: Drawing, shown: number): string | null {
   const unsent = whyNotSent(edits);
   if (unsent) return unsent;
+  // The answer to a save can be here before the drawing that it made.
+  if (edits.version !== shown) return "Saving…";
   const [first, ...more] = problemsBeforeRun(drawing).filter(({ level }) => level === "mustFix");
   if (!first) return null;
   return more.length > 0 ? `${first.text} And ${more.length} more to mend.` : first.text;

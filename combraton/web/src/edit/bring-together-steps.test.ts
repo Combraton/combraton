@@ -76,6 +76,20 @@ describe("arrows after both changed", () => {
   });
 });
 
+describe("two steps, of which each side takes out another one", () => {
+  it("do not leave a drawing without a step, without saying so", () => {
+    const base = drawing([a, b]);
+    const mine = { ...base, workflow: removeStep(base.workflow, "a") };
+    const theirs = { ...base, workflow: removeStep(base.workflow, "b") };
+    const merged = bringTogether(base, mine, theirs);
+    expect(merged.drawing.workflow.steps.map(({ id }) => id)).toEqual(["b"]);
+    expect(merged.both).toEqual([{ of: "removed", stepId: "b", by: "theirs" }]);
+    const [removed] = merged.both;
+    if (!removed) throw new Error("Nothing to decide.");
+    expect(takenFrom(merged.drawing, theirs, removed).workflow.steps).toEqual([]);
+  });
+});
+
 describe("two new steps with one id", () => {
   const base = drawing([a, b]);
   const added = (after: string, name = "New step") => step("agent", [after], name);

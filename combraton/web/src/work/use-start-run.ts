@@ -23,21 +23,26 @@ export function useStartRun(work: WorkView): StartRun {
   // The number of the drawing on the screen, which a save of ours can know before the news does.
   const { version } = useDrawingEdits(work);
   const [starting, setStarting] = useState(false);
-  const [problem, setProblem] = useState<CallError | null>(null);
+  // What stood in the way, and the number that the press named.
+  const [refused, setRefused] = useState<{ problem: CallError; seen: number } | null>(null);
+  const problem = refused?.problem ?? null;
+  const setupNeeded = problem?.reason === "setupNeeded";
   const run = async () => {
+    // After the setup question goes what the first press named: the drawing that was looked at.
+    const seen = setupNeeded ? refused?.seen : undefined;
+    const named = seen ?? version;
     setStarting(true);
-    setProblem(null);
-    await startRun({ workId, seen: version }).catch((error: unknown) =>
-      setProblem(asCallError(error)),
+    setRefused(null);
+    await startRun({ workId, seen: named }).catch((error: unknown) =>
+      setRefused({ problem: asCallError(error), seen: named }),
     );
     setStarting(false);
   };
-  const setupNeeded = problem?.reason === "setupNeeded";
   return {
     run,
     starting,
     setupNeeded,
     problem: setupNeeded ? null : problem,
-    giveUp: () => setProblem(null),
+    giveUp: () => setRefused(null),
   };
 }

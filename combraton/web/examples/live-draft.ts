@@ -14,6 +14,9 @@ const elsewhere = () =>
     nextAction: "Look at it again, then make your change once more.",
   });
 
+// The agent that drew is still named, and draws no more.
+const done = ({ drawnBy }: WorkView) => drawnBy && { ...drawnBy, isDrawing: false };
+
 // The agent takes a moment and then hands in another drawing.
 const askedFor =
   (
@@ -32,7 +35,8 @@ const askedFor =
       if (now().state !== "drawing") return;
       const workflow = before && redraw(before);
       const said = before && workflow && describeChange(before, workflow);
-      change({ state: "draft", workflow, lastChange: said ?? "The drawing is as it was." });
+      const lastChange = said ?? "The drawing is as it was.";
+      change({ state: "draft", workflow, lastChange, drawnBy: done(now()) });
     }, 1500);
     return {};
   };
@@ -77,7 +81,10 @@ export function liveDraft(
     askForChange: askedFor(() => work, change, redraw),
     stopDrawing: async () => {
       const lastChange = "The drawing is as it was. You stopped Claude.";
-      change(work.workflow ? { state: "draft", lastChange } : { state: "couldNotDraw" });
+      const next = work.workflow
+        ? { state: "draft" as const, lastChange }
+        : { state: "couldNotDraw" as const };
+      change({ ...next, drawnBy: done(work) });
       return {};
     },
   };

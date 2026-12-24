@@ -2,7 +2,7 @@
 import type { Loop, Step, Workflow } from "@combraton/drawing";
 import * as Equal from "effect/Equal";
 
-import { closeGaps, goneFrom, unwound } from "./arrows.ts";
+import { closeGaps, goneFrom, unwound, woven } from "./arrows.ts";
 import type { Clash } from "./clash.ts";
 import { apart } from "./new-steps.ts";
 import { through, usesBlank } from "./step-edits.ts";
@@ -73,6 +73,13 @@ function whichStay(base: Workflow, mine: Workflow, theirs: Workflow) {
       both.push({ of: "removed", stepId: id, by: a ? "theirs" : "mine" });
     }
   }
+  // Each side took out another one and none would be left: that is not done without a word.
+  if (stay.size === 0 && own!.size > 0 && other!.size > 0) {
+    for (const stepId of own!.keys()) {
+      stay.add(stepId);
+      both.push({ of: "removed", stepId, by: "theirs" });
+    }
+  }
   return { stay, both };
 }
 
@@ -104,14 +111,7 @@ function inOrder(base: Workflow, mine: Workflow, theirs: Workflow, stay: Readonl
     );
   };
   const [spine, other] = !moved(theirs) && moved(mine) ? [mine, theirs] : [theirs, mine];
-  const order = ids(spine).filter((id) => stay.has(id));
-  let previous = -1;
-  for (const id of ids(other)) {
-    const at = order.indexOf(id);
-    if (at >= 0) previous = at;
-    else if (stay.has(id)) order.splice((previous += 1), 0, id);
-  }
-  return order;
+  return woven(ids(spine), ids(other), stay);
 }
 
 function stepsTogether(base: Workflow, mine: Workflow, theirs: Workflow) {

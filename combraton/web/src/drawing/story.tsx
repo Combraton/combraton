@@ -23,7 +23,7 @@ function RunButton({
   const edits = useDrawingEdits(work);
   const { workflow, values, drawnBy } = work;
   // What runs is what the server has, so it has to be what the page shows, with nothing missing.
-  const held = workflow ? whyNotRun(edits, { workflow, values }) : null;
+  const held = workflow ? whyNotRun(edits, { workflow, values }, work.version) : null;
   const broken = work.problems.filter((one) => one.level === "mustFix");
   const more = broken.length > 1 ? ` And ${broken.length - 1} more to mend.` : "";
   const unready = `${broken[0]?.text ?? "This drawing cannot run yet."}${more}`;

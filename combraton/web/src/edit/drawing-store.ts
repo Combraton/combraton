@@ -16,7 +16,7 @@ import {
   type Save,
   sentenceOf,
 } from "./store-state.ts";
-import { blurred, heard } from "./texts.ts";
+import { blurred, heard } from "./fields.ts";
 
 export type { Drawing } from "./bring-together.ts";
 export type { Asked, Edit, Edits } from "./store-state.ts";
@@ -100,7 +100,7 @@ export class DrawingStore {
       this.#base = view;
     } else if (this.#base) {
       this.#expectsAnother = false;
-      // A text of ours that arrived although its answer did not is agreed on.
+      // What of ours arrived although its answer did not is agreed on.
       this.#base = heard(this.#base, view, sent);
       this.#guardTyped();
       this.#joins = false;
@@ -268,7 +268,10 @@ export class DrawingStore {
         if (problem.reason !== "notNow") break;
       }
     }
-    this.#set({ saving: false });
+    // Nothing may be left to send, as when a change was taken back before the refusal came.
+    const { mine, theirs } = this.#now;
+    const done = this.#unanswered.length === 0 && Equal.equals(mine, theirs);
+    this.#set({ saving: false, ...(done ? { failed: null } : {}) });
   }
 
   #arrived({ basedOn, from, next }: Call, version: number) {

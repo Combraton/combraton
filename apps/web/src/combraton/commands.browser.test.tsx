@@ -1,7 +1,8 @@
 // What is left in sight over a draft: every command whole, and what is not saved.
 import "../index.css";
 
-import type { RunView, WorkView } from "@combraton/drawing/views";
+import { CallError, type RunView, type WorkView } from "@combraton/drawing/views";
+import type { Calls } from "@combraton/web";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -62,6 +63,66 @@ describe("the commands of a drawing that has not run", () => {
     await using _screen = await example.show();
     await expect.poll(() => onItsCard("all")).toBe(true);
     await expect.poll(() => overTheDrawing()).not.toContain("npm test");
+  });
+});
+
+// An example whose server keeps what it is sent. `tells` gets each update on its way to the page.
+const changing = (
+  name: string,
+  tells: (pass: () => void) => void = (pass) => pass(),
+  more: Partial<Calls> = {},
+) =>
+  liveExample(name, () => ({
+    watchWork: (input, onUpdate, onProblem) =>
+      callsOf(name).watchWork(input, (update) => tells(() => onUpdate(update)), onProblem),
+    ...more,
+  }));
+
+describe("Run", () => {
+  it("sends only the number of the drawing that is on the screen", async () => {
+    let held: (() => void)[] | null = null;
+    const example = changing("edit-three", (pass) => (held ? held.push(pass) : pass()));
+    await using screen = await example.show({ stepId: "build" });
+    const run = screen.getByRole("button", { name: "Run", exact: true });
+    await expect.element(run).toBeEnabled();
+    // The answer to the save is here, the news of the drawing that it made is still on its way.
+    held = [];
+    await userEvent.type(screen.getByRole("textbox", { name: "Name", exact: true }), "x");
+    await expect.element(screen.getByText("Run is off. Saving…")).toBeVisible();
+    await expect.element(run).toBeDisabled();
+    const late: (() => void)[] = held;
+    held = null;
+    for (const pass of late) pass();
+    await expect.element(run).toBeEnabled();
+  });
+
+  it("sends after the setup question what the first press named", async () => {
+    const named: number[] = [];
+    const example = changing("edit-one", undefined, {
+      startRun: async ({ seen }) => {
+        named.push(seen);
+        if (named.length > 1) return { runId: "run" };
+        throw new CallError({
+          reason: "setupNeeded",
+          message: "This project has never run a drawing.",
+          nextAction: "Say how to prepare a folder.",
+        });
+      },
+    });
+    await using screen = await example.show();
+    await screen.getByRole("button", { name: "Run", exact: true }).click();
+    await expect.element(screen.getByRole("button", { name: "Save and run" })).toBeVisible();
+    // Another window changes the drawing while the question is open.
+    const other = workOf("edit-one");
+    if (!other.workflow) throw new Error("There is no drawing.");
+    await callsOf("edit-one").changeWorkflow({
+      workId: "edit-one",
+      basedOn: other.version,
+      workflow: { ...other.workflow, name: "Changed meanwhile" },
+      values: other.values,
+    });
+    await screen.getByRole("button", { name: "Save and run" }).click();
+    await expect.poll(() => named).toEqual([other.version, other.version]);
   });
 });
 

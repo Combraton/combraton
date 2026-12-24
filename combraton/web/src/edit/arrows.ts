@@ -11,6 +11,22 @@ export function goneFrom(base: Workflow, side: Workflow) {
   return new Map(base.steps.flatMap(({ id, after }) => (there.has(id) ? [] : [[id, after]])));
 }
 
+/** The steps in `stay`: in the order of `spine`, the others after the one they stood after. */
+export function woven(
+  spine: readonly string[],
+  other: readonly string[],
+  stay: ReadonlySet<string>,
+): string[] {
+  const order = spine.filter((id) => stay.has(id));
+  let previous = -1;
+  for (const id of other) {
+    const at = order.indexOf(id);
+    if (at >= 0) previous = at;
+    else if (stay.has(id)) order.splice((previous += 1), 0, id);
+  }
+  return order;
+}
+
 /** No arrow and no loop leads to a step that is not there. `before` tells what those waited for. */
 export function closeGaps(workflow: Workflow, ...before: readonly Workflow[]): Workflow {
   const there = new Set(workflow.steps.map(({ id }) => id));
