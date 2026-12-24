@@ -10,7 +10,7 @@ import * as Schema from "effect/Schema";
 
 import { hasCode } from "./folderDisk.ts";
 import { failed, ignoredOf, type Place } from "./folderGit.ts";
-import { isBelow, isProgram, realPlace } from "./folderLinks.ts";
+import { isBelow, isPythonLink, realPlace } from "./folderLinks.ts";
 
 const isRunnerError = Schema.is(RunnerError);
 
@@ -53,8 +53,8 @@ const copyOne = async (
       const text = await NodeFSP.readlink(file);
       const place = staysRight(file, text) ? null : await realPlace(file);
       if (place === null) kept.push(copy);
-      // A link to a program stays, but not when it is what was ticked.
-      else if (file !== from && NodePath.isAbsolute(text) && (await isProgram(place))) return true;
+      else if (file !== from && NodePath.isAbsolute(text) && (await isPythonLink(file, place)))
+        return true;
       else if (over.includes(place) || isBelow(place, copy)) throw tooMuch(name);
       else next.push({ name, from: place, to: copy, within: place, over: [...over, place] });
       return place === null;

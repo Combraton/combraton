@@ -48,8 +48,8 @@ the computer stops hard while that command runs, it runs a second time after the
 
 A run does not start while your project or its last commit has a link that leads to real files outside of the
 project, because a command could change them there. When a file that you ticked is a link, the copy gets what it
-leads to. Only a link to a program in a ticked folder stays, such as the one to `python` in `.venv`, because some
-programs start only from their own place, and a command could still write into that one file. The app does not see
+leads to. Only the links to programs in a ticked Python environment stay, such as `.venv/bin/python`, because
+some start only from their own place, and a command could still write into those programs. The app does not see
 links that come later: from an older commit or another branch, from your own install command, or to a disk that you
 plug in during the run. Install packages instead of ticking a `node_modules` with links to a shared store, because
 the copy lacks what lies beside them there.

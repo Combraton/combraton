@@ -141,7 +141,7 @@ it.live(
       link(folder, "cache/dead", `${outside}/not there`);
       write(outside, "bin/python", "#!/bin/sh\n");
       NodeFS.chmodSync(NodePath.join(outside, "bin/python"), 0o755);
-      // A program may not start from another place. As a whole folder or by its own, it is copied.
+      // A program is copied too, as long as it does not belong to a Python environment.
       link(folder, "cache/bin/python", `${outside}/bin/python`);
       link(folder, "cache/bin/python3", "python");
       link(folder, "cache/programs", `${outside}/bin`);
@@ -154,7 +154,6 @@ it.live(
       const files = readFiles(run.folder);
       const links = Object.entries(files).filter(([, what]) => what.startsWith("link to"));
       expect(Object.fromEntries(links)).toEqual({
-        "cache/bin/python": `link to ${outside}/bin/python`,
         "cache/bin/python3": "link to python",
         "cache/bin/run": "link to ../tool/run.js",
         "cache/dead": `link to ${outside}/not there`,
@@ -172,9 +171,40 @@ it.live(
 
       runIn(
         run.folder,
-        "echo gone > .env; echo gone > cache/real/a.txt; rm -rf linked/* .program cache/*/*",
+        "echo gone > .env; echo gone > cache/bin/python; echo gone > cache/real/a.txt; rm -rf linked/* .program cache/*/*",
       );
       expect([readFiles(outside), readFiles(folder)]).toEqual(before);
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
+  "keeps the links to programs in a ticked Python environment, and no others there",
+  () =>
+    Effect.gen(function* () {
+      const { folder, outside } = yield* makeOutside;
+      write(folder, ".gitignore", ".venv/\n");
+      write(outside, "bin/python", "#!/bin/sh\necho 1\n");
+      write(outside, "deploy.sh", "deploy\n");
+      for (const name of ["bin/python", "deploy.sh"])
+        NodeFS.chmodSync(NodePath.join(outside, name), 0o755);
+      write(folder, ".venv/pyvenv.cfg", "home = somewhere\n");
+      // Some programs do not start from another place.
+      link(folder, ".venv/bin/python", `${outside}/bin/python`);
+      link(folder, ".venv/bin/python3", "python");
+      link(folder, ".venv/bin/secrets", `${outside}/secrets.env`);
+      link(folder, ".venv/lib/tools/deploy", `${outside}/deploy.sh`);
+      const before = readFiles(outside);
+      const run = yield* makeRun(folder, {
+        copyFiles: [".venv"],
+        prepareCommand:
+          ".venv/bin/python3; echo gone | tee .venv/bin/secrets .venv/lib/tools/deploy",
+      });
+      expect(run.prepareOutput).toBe("1\ngone\n");
+      const files = readFiles(run.folder);
+      expect(files[".venv/bin/python"]).toBe(`link to ${outside}/bin/python`);
+      expect(files[".venv/bin/python3"]).toBe("link to python");
+      expect(readFiles(outside)).toEqual(before);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

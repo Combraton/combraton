@@ -24,11 +24,13 @@ export const realPlace = (path: string) =>
   });
 
 /**
- * Whether a place holds a program, as the one that `.venv/bin/python` leads to. Some do not start from
- * another place, so links to them stay in what the person ticked. That is a hole we leave on purpose:
- * a command can still write into this one file, but not into anything beside it.
+ * Whether a link is one to a program of a Python environment, as `.venv/bin/python` is. Some do not
+ * start from another place, so these stay in what the person ticked. That is a hole we leave on
+ * purpose: a command can still write into such a program.
  */
-export const isProgram = async (place: string) => {
+export const isPythonLink = async (link: string, place: string) => {
+  const settings = NodePath.join(NodePath.dirname(link), "..", "pyvenv.cfg");
+  if ((await realPlace(settings)) === null) return false;
   const found = await NodeFSP.stat(place);
   return found.isFile() && (found.mode & 0o111) !== 0;
 };
@@ -68,15 +70,18 @@ export const refuseLinksOut = Effect.fn("combraton.folders.refuseLinksOut")(func
   run: Place,
   links: readonly string[],
   committed: Links,
-  /** Also for links that the person ticked. Those to a program may stay. */
+  /** Whether the person ticked them. Then those of a Python environment may stay. */
   areTicked = false,
 ) {
   for (const link of links) {
     const name = seenFrom(run, link);
-    const place = yield* look(name, () => placeOutside(run.top, NodePath.join(run.top, link)));
+    const place = yield* look(name, async () => {
+      const path = NodePath.join(run.top, link);
+      const outside = await placeOutside(run.top, path);
+      const stays = areTicked && outside !== null && (await isPythonLink(path, outside));
+      return stays ? null : outside;
+    });
     if (place === null) continue;
-    if (areTicked && (yield* look(name, async () => ((await isProgram(place)) ? place : null))))
-      continue;
     const how = committed.has(link)
       ? "let git forget and ignore it (git rm --cached, then .gitignore), and commit that"
       : "let git ignore it (.gitignore)";
