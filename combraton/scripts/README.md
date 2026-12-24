@@ -13,11 +13,12 @@ From the repository root:
 pnpm combraton                                   # install, build when a file changed, start
 pnpm combraton:check                             # all checks, a few seconds
 node combraton/scripts/check-seams.ts            # one check
-pnpm combraton:clicks                            # after a build: twelve journeys of a person in a browser
+pnpm combraton:clicks                            # after a build: the journeys of a person in a browser
 node combraton/scripts/check-hosts.ts            # after a build: no address of the T3 team
 pnpm combraton:desktop                           # Combraton.app for a Mac with an Apple chip
 node combraton/scripts/check-data-folder.ts      # after a build: T3 Code's data is left alone
 node combraton/scripts/check-no-connect.ts       # after a build: the server refuses Connect
+node combraton/scripts/check-npm.ts              # after a build: npm is never asked for our name
 combraton/scripts/import-upstream.sh v0.1.17     # put a T3 release on the upstream branch
 ```
 
@@ -48,7 +49,8 @@ While a merge is open, `check-seams` compares with the newest release that eithe
 - `check-data-folder.ts`: in a made up home folder, points these at `.t3`: the data folder, the service launcher, the trace file, the ssh helper, the database script, the worktrees folder and a Codex agent's home. It fails unless each is refused, without a stack trace from the built app, and `.t3` stays byte for byte the same. It also starts the server with `CODEX_HOME` and `CLAUDE_CONFIG_DIR` inside `.t3` and stand-in agent programs in PATH, which write into every folder those variables name and must leave `.t3` as it was. The server does not start a Claude whose home would be the variable's, so the check sets up a second Claude with a home of its own. It sets up Muse too, whose library starts `muse` itself. The check fails when a stand-in never ran. Other ways a path can reach `.t3` have unit tests only. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
 - `data-folder-attempts.ts`: the list of commands `check-data-folder.ts` tries.
 - `check-no-connect.ts`: starts the built server in a made up home folder, with a fake tunnel program, and asks it to link to T3 Connect and to install that program. It fails unless both are refused. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
-- `built-server.ts`: starts and calls the built app for `check-data-folder.ts`, `check-no-connect.ts` and the click tests. A call without an answer fails after 30 seconds.
+- `check-npm.ts`: we publish no `combraton` package yet. Starts the built server with stand-ins for npm and its like, asks what the settings page asks and runs `combraton update`. It fails if a stand-in was given the name.
+- `built-server.ts`: starts and calls the built app for `check-data-folder.ts`, `check-no-connect.ts`, `check-npm.ts` and the click tests. A call without an answer fails after 30 seconds.
 - `clicks/`: opens the built app in a browser and walks through it like a person, with made up agents. It has its own [README](clicks/README.md).
 - `source.ts`: the TypeScript parser the checks read code with.
 - `testkit.ts`: temporary git repositories for the tests.

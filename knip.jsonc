@@ -4,10 +4,11 @@
   "rules": { "types": "off", "nsTypes": "off" },
   // These executables are supplied by the OS or installed separately from npm.
   "ignoreBinaries": ["eas", "file", "mkfifo", "pkill", "pkg-config", "plutil", "sips"],
-  // Only code we removed used some exports of these files: upstream's phone apps, relay, evals and
-  // `uninstall`. The files stay as upstream has them.
+  // Only code we removed used some exports of these files: upstream's phone apps, relay, evals,
+  // `install` and `uninstall`. The files stay as upstream has them.
   "ignoreIssues": {
     "apps/server/src/cli/update.ts": ["exports"],
+    "apps/server/src/cli/invocation.ts": ["exports"],
     "apps/server/src/orchestration-v2/PullRequestSyncReactor.ts": ["exports"],
     "apps/server/src/process/windowsVerbatimSpawn.ts": ["exports"],
     "packages/shared/src/dpop.ts": ["exports"],
