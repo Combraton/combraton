@@ -1,0 +1,11 @@
+{
+  "name": "@combraton/brand",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "make-icons": "node make-icons.ts"
+  },
+  "devDependencies": {
+    "sharp": "0.35.5"
+  }
+}

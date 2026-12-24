@@ -1,60 +1,71 @@
 # Combraton
 
-A spatial control plane for building large greenfield and brownfield projects with existing agentic harnesses.
+Combraton is an app for running coding agents on your own computer: a normal agent chat, and the same work
+as an easy drawing. It is built on T3 Code and it is early: the chat is here today, the drawing is not built yet.
 
-> Bootstrap documentation only. No product runtime, released API, installation command or performance claim is established here. The reviewed architecture is `architecture-v1-20260912`, published as `public-development-v1-20260913`. Canonical specifications are available through [the documentation map](docs/README.md). This README is an overview, not the full specification.
+![A chat in Combraton: the message, what the agent did, and its answer](combraton/docs/chat.png)
 
-Combraton keeps the human, agents and running code connected through explicit intent, workflows, evidence, history and steering. Its success is better accepted work and less reconstruction effort than disciplined use of the same harnesses individually, accounting for time, cost and attention.
+The app today. The agent in the picture is a free test agent that plays a recorded answer about a made up
+project.
 
-## System boundaries
+## Start it
 
-| Repository | Responsibility |
-|---|---|
-| [combraton](https://github.com/Combraton/combraton) | Human-steered control plane and desktop application |
-| [pio](https://github.com/Combraton/pio) | Independent native-harness execution and recovery |
-| [cbr](https://github.com/Combraton/cbr) | Independent evidence-backed memory and context |
-| [protocol](https://github.com/Combraton/protocol) | Independent semantic contracts and conformance fixtures |
+You need Git, [Node](https://nodejs.org) 26.14.0, [pnpm](https://pnpm.io) 12.26.0, and a coding agent such
+as Claude Code or Codex with your own account. We try it on macOS. Our automatic checks build it on Linux.
+We have not tried Windows.
 
-Combraton owns selected project direction, workflow readiness, project acceptance and branch adoption. PIO owns execution facts; CBR owns evidence and derived context. They communicate through public protocol profiles, not shared writable tables. Both PIO and CBR are useful without this control plane and can serve other applications.
-
-```mermaid
-flowchart TB
-  H[Human: direction and reserved judgments] --> C[Combraton control plane]
-  C -->|Authorized work| P[PIO]
-  C -->|Context request and requirements| B[CBR]
-  B -->|Cited packet or explicit gaps| C
-  P --> A[Existing agentic harnesses]
-  A --> R[Code and running systems]
-  R -->|Evidence| B
-  P -->|Execution observations| C
-  C -->|Shared steering view| H
+```sh
+git clone https://github.com/Combraton/combraton.git
+cd combraton
+pnpm combraton
 ```
 
-## Product invariants
+`pnpm combraton` installs what the app needs, builds it and starts it. The next time it builds only when a
+file changed. Words after it reach the app, for example `pnpm combraton serve --port 4800`, which starts it
+on another port and opens no browser.
 
-- Routine investigation and repair continue within agreed scope. Intervene for a needed change of direction, authority or reserved judgment. Block specific consequential transitions whose conditions are unmet.
-- Workflow executable nodes are existing harnesses. Their native investigation/edit/test loops remain intact.
-- Templates are optional reusable methodology/configuration; instantiation creates concrete workflow revisions. Stages group workflows and add no canvas level. Standard and user templates use the same operations.
-- Semantic zoom navigates orchestra, project, session and workflow canvases. Alternate views operate on the same semantic model.
-- History retains immutable revisions and alternative branches. Restart creates a successor and explicit reuse; it does not undo external effects.
-- A result receipt is not project acceptance. A displayed restriction is not proof of OS enforcement.
+To sign in, paste the full `pairingUrl:` address from the terminal into the browser tab that the app opens.
+The app then helps you set up an agent. You can also sign in first with `claude auth login` or `codex login`.
+Press Ctrl+C in the terminal to stop. Stop the app before you update it: a build empties the folder that a
+running app reads.
 
-## Development sequence
+The same as single steps:
 
-Complete the agreed standalone Protocol contracts/conformance first. Build PIO and CBR in parallel to their independent release scopes; validate the three together using PIO's CLI/TUI with optional CBR and headless clients. After accepted standalone releases, begin thin Combraton integration and feed versioned improvements back upstream. See [release gates](docs/STANDALONE-RELEASES.md) and [benchmarks](https://github.com/Combraton/benchmarks).
+```sh
+pnpm install
+pnpm exec vp run --filter combraton build
+node apps/server/dist/bin.mjs
+```
 
-The first integrated scenario is a scoped code change with a failed attempt, preserved evidence/context, controller restart and fresh-harness continuation. See [BOOTSTRAP.md](BOOTSTRAP.md) for the work model, unresolved stack selections and deferred dogfooding.
+Where the app says `combraton <command>`, run `node apps/server/dist/bin.mjs <command>` in this folder.
 
-## Loom UI
+Your data is in `~/.combraton` and the app uses port 4773. To keep the data somewhere else, set
+`COMBRATON_HOME` to a folder. Combraton itself never opens `~/.t3`. A command that you type in its terminal
+can. `~/.t3` is T3 Code's folder, so both can be installed.
 
-The existing design prototype is named **Comreton — Loom**. Its source/runtime integration, accessibility, performance and actual service bindings still need assessment before production adoption. Its local preview is not a deployable service or proof that backend state is real. Preserve its semantic zoom and history work instead of starting another generic dashboard.
+## What works today
 
-Older architecture material uses **Comreton**. **Combraton** is the confirmed GitHub namespace. Record any final product/package naming cleanup before publishing packages; it does not change service ownership.
+- Chat with coding agents, with their file changes and terminals, as in T3 Code v0.1.17.
+- Our own name, data folder and port.
+- No usage reports, feedback or updates go to or come from the T3 team.
 
-## Implementation status
+## What does not work yet
 
-Architecture boundaries are settled. Concrete schemas, package versions, qualified models, renderer and enforcement backends require bounded implementation experiments. Do not infer a chosen Pi/Prime SDK or numerical budget from research examples. No license has been selected in this bootstrap; the repository is public.
+- The drawing, the checks inside it and the receipt at the end.
+- Going back to a finished step of a drawing and comparing two ways.
+- Memory that agents share.
+- There is no release or installer. You start it from the source.
+- We do not ship a desktop app or a phone app. T3 Connect, T3's account service, is off.
 
-## Working on this repository
+The [roadmap](https://github.com/Combraton/combraton/issues/1) shows the order of the work, and
+[design.md](combraton/docs/design.md) says what we are making.
 
-Read [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), [the documentation map](docs/README.md), and [verification](docs/VERIFICATION.md). Use existing native harnesses for development. **Combraton self-development is deferred until usable v0.1 releases of all four projects.** Public visibility does not select a license; no project license has been added yet.
+## Take part
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report a security problem as [SECURITY.md](SECURITY.md) says.
+
+## Licence and credit
+
+[MIT](LICENSE).
+
+Based on T3 Code v0.1.17 (MIT licence). Not made or endorsed by T3 Tools.

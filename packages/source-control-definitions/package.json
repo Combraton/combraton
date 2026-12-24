@@ -1,0 +1,22 @@
+{
+  "name": "@combraton-base/source-control-definitions",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./registry": {
+      "types": "./src/registry.ts",
+      "import": "./src/registry.ts"
+    }
+  },
+  "dependencies": {
+    "@combraton-base/source-control-azure-devops": "workspace:*",
+    "@combraton-base/source-control-bitbucket": "workspace:*",
+    "@combraton-base/source-control-core": "workspace:*",
+    "@combraton-base/source-control-cursor-origin": "workspace:*",
+    "@combraton-base/source-control-forgejo": "workspace:*",
+    "@combraton-base/source-control-gitcafe": "workspace:*",
+    "@combraton-base/source-control-github": "workspace:*",
+    "@combraton-base/source-control-gitlab": "workspace:*",
+    "@combraton-base/source-control-tanstack-source": "workspace:*"
+  }
+}

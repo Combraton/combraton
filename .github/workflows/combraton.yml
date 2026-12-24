@@ -1,0 +1,122 @@
+# Our checks, one job for each kind of problem, so a red job says what is wrong.
+# `check:changed` is T3's script. Comparing with `upstream-renamed`, T3's release with our name, it covers
+# everything we changed.
+name: Combraton
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: combraton-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Seams, name, imports and docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # The checks compare with `upstream-renamed`, so they need the whole history.
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter @combraton/scripts
+          save-pnpm-store: "false"
+      - run: node combraton/scripts/check.ts
+
+  our-tests:
+    name: Our tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+      - run: vp run --filter './combraton/*' test
+
+  lint:
+    name: Format, types and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      # The only job that saves the package cache for the next run.
+      - uses: ./.github/actions/setup-ci-deps
+      - run: node scripts/check-changed.ts origin/upstream-renamed --only lint
+
+  unused-and-generated:
+    name: Unused code and generated files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+      - run: node scripts/check-changed.ts origin/upstream-renamed --only other
+
+  # The slowest check, so it runs in parts at the same time. Each test file runs in exactly one part.
+  changed-tests:
+    name: Tests beside changed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+      # The web app's browser tests need Chromium. The same steps and cache key as T3's workflow.
+      - name: Resolve Playwright version
+        id: playwright_version
+        run: echo "version=$(node -p "require('./apps/web/node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Chromium
+        id: chromium_cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright_version.outputs.version }}
+      - name: Install Chromium
+        if: steps.chromium_cache.outputs.cache-hit != 'true'
+        run: node apps/web/node_modules/playwright/cli.js install --only-shell chromium
+      - name: Install missing Chromium system dependencies
+        run: |
+          browser=$(find "$HOME/.cache/ms-playwright" -name chrome-headless-shell -type f -print -quit)
+          test -n "$browser"
+          if ldd "$browser" | grep '=> not found'; then
+            node apps/web/node_modules/playwright/cli.js install-deps chromium
+          fi
+      - run: node scripts/check-changed.ts origin/upstream-renamed --only tests --shard ${{ matrix.part }}/${{ strategy.job-total }}
+
+  build:
+    name: Build, addresses and data folder
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+      - run: vp run --filter combraton build
+      # The built app holds no address of the T3 team, leaves T3 Code's data alone and refuses Connect.
+      - run: node combraton/scripts/check-hosts.ts
+      - run: node combraton/scripts/check-data-folder.ts
+      - run: node combraton/scripts/check-no-connect.ts

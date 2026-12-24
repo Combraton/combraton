@@ -1,46 +1,85 @@
-# Combraton — working instructions
+# Combraton
 
-Build the human-steered spatial control plane and desktop application. Own selected direction, workflow readiness, acceptance and branch adoption. Do not own PIO execution facts or CBR memory truth. Do not require PIO/CBR to run through this desktop, use private sibling imports, or share writable product stores.
+Combraton is an app for running coding agents, built on T3 Code v0.1.17 (MIT licence), which is copied here.
+It runs on your computer and opens in the browser. Today it is a normal agent chat: T3 Code under our name,
+with its own data folder and no contact with the T3 team.
+The plan is to show the same work as an easy drawing. **The drawing does not exist yet.**
+[design.md](combraton/docs/design.md) says what it will be.
+The drawing is for a person to see and understand the work. That decides every choice about it.
 
-## Read the right sources
+## Where things are
 
-Start with [README](README.md) and [the documentation map](docs/README.md), then [baseline](docs/architecture/BASELINE.md), [architecture](docs/architecture/ARCHITECTURE.md), [steering](docs/architecture/STEERING.md), and [UI](docs/architecture/UI.md). Read the [accepted baseline](docs/architecture/BASELINE.md) and relevant shared/domain sections for boundary changes. Follow [the shared development workflow](docs/DEVELOPMENT.md); record its commit/revision for multi-session work. Research and old code are references, not silent overrides of accepted decisions.
+| Path                         | What it holds                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| `combraton/brand/`           | Our mark, version and credit line                                                    |
+| `combraton/upstream/`        | Gives a T3 release our name before we merge it                                       |
+| `combraton/scripts/`         | Our checks, and the script that brings in a T3 release                               |
+| `combraton/docs/`            | Design, glossary, decisions and `SEAMS.md`. `archive/` holds old plans that are void |
+| `apps/server/src/combraton/` | Our code inside T3's server                                                          |
+| `apps/web/src/combraton/`    | Our code inside T3's web app                                                         |
+| `apps/`, `packages/`         | T3 Code. We build and ship only `apps/server` and `apps/web`                         |
+| `docs/`, `skills/`           | T3 Code's own pages and skill                                                        |
+| `.agents/skills/`            | How to run the app, and how to take a newer T3 release                               |
 
-## Preserve these boundaries
+Planned folders, not there yet: `combraton/drawing/` (what a drawing and its steps are, and the checker),
+`combraton/runner/` (runs the steps), `combraton/memory/`, `combraton/server/` and `combraton/web/` (the screen).
+A new kind of step will start in `combraton/drawing/`.
+[design.md](combraton/docs/design.md#where-a-new-kind-of-step-goes) says more.
 
-- Executable workflow nodes are existing harnesses. Template stages group/configure workflows; they add neither fake nodes nor a canvas navigation level.
-- Preserve semantic zoom across orchestra/project/session/workflow, equivalent alternate operations, retained history and explicit successor/reuse. Restart does not undo external effects.
-- Routine investigation and repair continue within agreed scope. Hold only named consequential transitions whose conditions are unmet; direction/authority/reserved judgments stay human-controlled.
-- Keep selected intent, observed execution, memory claims, applicability and human acceptance distinct. Mock states cannot stand in for observations.
+## Three ways to hurt yourself
 
-## Current standalone-first milestone
+1. **Stopping processes by name or pattern.** Never `pkill`, `killall`, `pgrep | kill`, or `kill` of a number
+   you found by searching for a name or path. Other servers and agents run on the same machine. Stop only a
+   process whose number you saved when you started it.
+2. **Starting a server on real data.** `~/.combraton` holds a person's real Combraton data, and `~/.t3` holds
+   an installed T3 Code's. Give every test server a new folder with `--base-dir`, `--home-dir` or
+   `COMBRATON_HOME`. Never use `~/.t3` for anything.
+3. **Setting `VITE_HTTP_URL` or `VITE_WS_URL` for development.** The dev server has one address and passes
+   requests on to the server. These variables build your own address into the web app and break other browsers.
 
-Begin Combraton runtime/service integration only after accepted Protocol/PIO/CBR standalone releases and their combined evaluation. The desktop calls public services directly; it does not embed PIO's TUI. Follow [release gates](https://github.com/Combraton/combraton/blob/main/docs/STANDALONE-RELEASES.md) and [ADR 001](https://github.com/Combraton/combraton/blob/main/docs/decisions/001-standalone-first-and-evaluation.md). Comparative evaluation lives in [benchmarks](https://github.com/Combraton/benchmarks); product acceptance remains evidence-based.
+## Commands
 
-## Work and coordination
+Needs Node 26.14.0 and pnpm 12.26.0. Run these from the repository root.
 
-Inspect the assigned issue/task, branch, head, worktree and uncommitted changes before editing. Preserve unrelated work. For a large task, persist a small plan with outcome, scope, acceptance, dependencies and next step in `docs/work/` or the linked issue; do not rely on chat alone. One owner per task; one isolated worktree per concurrent writer. Agree shared contracts before consumers diverge.
+```sh
+pnpm combraton                            # install, build when a file changed, start on your real data
+pnpm install
+pnpm dev --home-dir <new folder>          # development server, open the pairingUrl it prints
+pnpm exec vp run --filter combraton build        # build what we ship: the server with the web app in it
+node apps/server/dist/bin.mjs serve --base-dir <new folder> --port <free port>    # start the built app
+pnpm combraton:check                      # our checks, a few seconds
+pnpm run check:changed origin/upstream-renamed    # format, types, lint, unused code and tests for what we changed
+pnpm exec vp test run combraton/upstream/rename.test.ts     # one test file
+pnpm exec vp run --filter './combraton/*' test              # the tests of our packages
+pnpm exec vp test run apps/server/src/combraton             # the tests of our server code
+```
 
-Use subagents when a bounded independent investigation or review will help; pass scope, relevant invariants, source revisions and expected evidence explicitly. Prefer read-only helpers. Parallel writers require separate worktrees and non-overlapping scope/resources. Collect and verify results. Use separate top-level sessions for independently owned component implementations; no recursive swarm or permanent model-to-repo assignment is required.
+Do not use `pnpm build`: it also builds other apps, which we do not ship.
 
-Changing authority, graph/region semantics, template/history behavior, persistence/reconciliation, protocol compatibility or the scene renderer requires reading the affected contracts and a bounded primary-source investigation. Record accepted choices and superseded sections in the owning [decision record](docs/decisions/README.md). Escalate a needed change of direction, authority or reserved judgment; routine scoped investigation and repair proceed automatically.
+Some checks look at the built app, so `pnpm combraton:check` does not run them. After a build, run each one
+that [combraton/scripts](combraton/scripts/README.md) marks "after a build".
 
-## Verify and hand off
+T3's files carry our name: `combraton/upstream/` renames each release before we merge it, so `T3CODE_HOME` is
+`COMBRATON_HOME` and `@t3tools/shared` is `@combraton-base/shared`. Write our name in them too. In a comment there,
+call T3 Code "upstream". `pnpm combraton:check` fails on T3's name outside our own folders and guides.
 
-Run `python3 scripts/check_docs.py` from the repository root for documentation changes; see [verification](docs/VERIFICATION.md). Product runtime/build/test commands do not exist yet: do not invent them or report product checks as passed. Add reproducible commands when implementation introduces them.
+## Rules that no check can test
 
-Future product validation must cover authority boundaries, history/restart and real end-to-end journeys. For UI changes, exercise navigation and keyboard/reduced-motion behavior with actual browser evidence; Loom remains a simulated reference.
+- Words on screen are plain English. Use the same word on screen, in code and in documents:
+  [glossary.md](combraton/docs/glossary.md).
+- In the app, show green only when a command passed. An agent's approval is not proof.
+- When a change makes the drawing harder to read, the change is wrong.
+- One idea has one place. Look for an existing helper first, in T3's code too.
+- When you replace something, remove the old thing in the same commit.
+- Names are whole words.
+- Before you change a package, read its `README.md`. Keep it true.
+- Before you change a T3 file, read [upstream-AGENTS.md](combraton/docs/upstream-AGENTS.md), T3's own rules.
+  Add the file's row to [SEAMS.md](combraton/docs/SEAMS.md) in the same commit.
 
-Review the actual diff at recorded base/head. Before a session ends, persist commits/files, commands with exit status and evidence, unresolved facts, active resources and the next action in the task handoff. Treat old handoffs as historical observations; reconcile them with the checkout. Keep public records free of credentials and private transcripts.
+Where T3's rules differ from this file, this file wins. That file still has T3's names: read `.combraton` for
+`.t3` and `COMBRATON_` for `T3CODE_`. Skip what needs `.repos` (we do not carry it), and use `run-combraton` for
+the test skills it names.
 
-Use existing native harnesses to ship v0.1. Combraton self-development is deferred until all four usable v0.1 releases. Do not install ECC/global hooks, select a model or relax runtime permissions merely because a reference suggests it.
-
-## Session state and prompt lifecycle
-
-Read [current session state](docs/work/STATE.md) at startup and reconcile it with the assigned issue, actual branch/head, diff, task handoff and relevant running resources before acting. Maintain this small navigation snapshot at meaningful checkpoints and before pausing, handing off or completing work. Record timestamp/owner, task and PR links, inspected revisions, completed work, remaining work, decisions and unresolved questions, actual checks/evidence and their limits, active resources, and the next action. Link detailed task records instead of copying transcripts or maintaining a second backlog. GitHub issues own live progress; when unavailable, identify the local task record as a temporary fallback and reconcile it later. Separate sessions do not automatically share context.
-
-Give the human a short update at startup and meaningful checkpoints: what changed or was found, what works with evidence, what remains uncertain or needs judgment, and what happens next. Update stale setup/status statements when implementation makes them false. A snapshot is dated evidence, not permission to repeat completed actions.
-
-Treat one-off kickoff and continuation prompts as temporary instructions tied to a task, owner and source revision. When work advances, rewrite the active prompt to the remaining work and link the current state. On completion or supersession, first preserve useful decisions, outcomes, unresolved items and evidence in durable task/decision records; then delete a disposable prompt or replace its executable instructions with a clearly labeled completed/superseded notice and links to the outcome or successor. Remove or update active links to retired prompts. Do not leave an obsolete prompt looking ready to execute.
-
-Preserve reusable templates as templates. Do not delete accepted specifications, decision history, evidence, user source material, or another session's active prompt as cleanup. For local/untracked prompts, preserve necessary context durably before removal; Git cannot recover an untracked file. Limit cleanup to the current task's owned prompts. If a referenced prompt is unavailable, record the unresolved cleanup instead of claiming it was deleted. Fresh sessions must check prompt status and current state rather than blindly replaying a saved prompt.
+Push or open a pull request only when you are asked. Never push to `main` and never force a push.
+`upstream` is T3 Code as released: only `combraton/scripts/import-upstream.sh` changes it. `upstream-renamed` is the
+same with our name: only `combraton/upstream/record-release.ts` changes it.

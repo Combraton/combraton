@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--combraton-font-sans);
+  --font-mono: var(--combraton-font-mono);
+  --color-background: var(--combraton-background);
+  --color-foreground: var(--combraton-foreground);
+  --color-popover: var(--combraton-popover);
+  --color-popover-foreground: var(--combraton-popover-foreground);
+  --color-primary: var(--combraton-primary);
+  --color-primary-foreground: var(--combraton-primary-foreground);
+  --color-muted: var(--combraton-muted);
+  --color-muted-foreground: var(--combraton-muted-foreground);
+  --color-accent: var(--combraton-accent);
+  --color-accent-foreground: var(--combraton-accent-foreground);
+  --color-border: var(--combraton-border);
+  --color-input: var(--combraton-input);
+  --color-ring: var(--combraton-ring);
+  --radius-sm: calc(var(--combraton-radius) - 4px);
+  --radius-md: calc(var(--combraton-radius) - 2px);
+  --radius-lg: var(--combraton-radius);
+  --radius-xl: calc(var(--combraton-radius) + 4px);
+  --radius-2xl: calc(var(--combraton-radius) + 8px);
+}
+
+:host {
+  --combraton-font-sans:
+    "DM Sans Variable", "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
+    sans-serif;
+  --combraton-font-mono:
+    "SF Mono", "SFMono-Regular", "JetBrains Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  --combraton-radius: 0.625rem;
+  --combraton-background: white;
+  --combraton-foreground: oklch(0.269 0 0);
+  --combraton-popover: white;
+  --combraton-popover-foreground: oklch(0.269 0 0);
+  --combraton-primary: oklch(0.488 0.217 264);
+  --combraton-primary-foreground: white;
+  --combraton-destructive: oklch(0.577 0.245 27.325);
+  --combraton-muted: rgb(0 0 0 / 4%);
+  --combraton-muted-foreground: oklch(0.556 0 0);
+  --combraton-accent: rgb(0 0 0 / 4%);
+  --combraton-accent-foreground: oklch(0.269 0 0);
+  --combraton-border: rgb(0 0 0 / 8%);
+  --combraton-input: rgb(0 0 0 / 10%);
+  --combraton-ring: oklch(0.488 0.217 264);
+  color: var(--combraton-foreground);
+  font-family: var(--combraton-font-sans);
+}
+
+* {
+  box-sizing: border-box;
+  border-color: var(--combraton-border);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--combraton-ring) 72%, transparent);
+  outline-offset: -2px;
+}
+
+/* Utility display classes must not override the native hidden state. */
+[hidden] {
+  display: none !important;
+}

@@ -1,0 +1,9 @@
+src/
+pkg/
+*.AppImage
+*.pkg.tar.zst
+.SRCINFO
+combraton-bin-*.png
+combraton-bin-*-LICENSE
+combraton-nightly-bin-*.png
+combraton-nightly-bin-*-LICENSE

@@ -1,15 +1,12 @@
-## Problem and resulting behavior
+## What changed
 
-Explain the concrete trigger, change and scope. Link the task.
+<!-- What this pull request does and why, in a few plain sentences. -->
 
-## Contracts and decisions
+## How I checked it
 
-Affected specs/protocol revision, compatibility and linked repository changes. State none when local-only.
+<!-- The commands or steps you ran, and what you saw. Say what you could not check. -->
 
-## Validation
+## T3 files touched
 
-Actual commands, exit status, tested revision and evidence. Distinguish mocked, real and untested behavior.
-
-## Review and remaining work
-
-Review base/head, resolved findings, limitations and any judgment required. For cross-repository work, link the tested integration combination.
+<!-- Files outside `combraton/` and our two glue folders, each with its row in combraton/docs/SEAMS.md.
+Write "None" if there are none. -->
