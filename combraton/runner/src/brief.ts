@@ -106,15 +106,17 @@ const changesText = ({ reason, mustChange }: StepHistory, mark: string) => {
 
 const notesText = `# Notes for later agents
 Other agents work on this project after you. They will not see this conversation, so what you do not note is lost.
-Go through the goal, the task and what the person says, one sentence at a time, also what has nothing to do with your step. Write one note for each:
+The goal above is in the person's own words. Go through it, your task and what the person says, one sentence at a time, also what has nothing to do with your step. Write one note for each:
 - choice, rule or limit the person stated for this project, even in passing ("decision")
 - idea the person said no to, with the reason ("rejected")
 - fact that took you effort to find and that no file shows ("finding")
-Forgetting something the person decided is the worst mistake.
-Then take out what no later agent needs:
-- what you are asked to do or make now, what you made, and your own choices in it: the files show that
-- what a note above says already, and small talk
-The rules of this message about how to work here are no notes: only reading, staying in this folder, not committing, not asking. They come from the app, not from the person.
+Forgetting something the person decided is the worst mistake: such a note always stays, also when your step did not need it.
+Then take out each other note that
+- repeats a note you were given above, also in other words, or says that you followed it: it is kept already
+- says what you were asked to make, what you made, how it behaves, or what a file holds or did not hold: the files show that
+- is a choice of your own: a decision is always the person's
+- is a rule of this message about how to work here: only reading, staying in this folder, not committing, not asking. The rules of this message come from the app, not from the person.
+- is small talk
 Say in "by" who it comes from, the person or you. Put into "files" only a file whose change could make the note wrong. Often there is none.`;
 
 const handBack = (step: AgentStep | ReviewStep) => {
