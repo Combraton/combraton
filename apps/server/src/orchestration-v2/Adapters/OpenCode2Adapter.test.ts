@@ -112,9 +112,9 @@ const ev = (
 });
 
 const mcpRules = [
-  rule("own-*", "*", "deny"),
-  rule("own-c26f2f1fb6fbbcc2_*", "*", "allow"),
-  rule("user-*", "*", "deny"),
+  rule("cmbr-*", "*", "deny"),
+  rule("cmbr-c26f2f1fb6fbbcc2_*", "*", "allow"),
+  rule("cmbu-*", "*", "deny"),
 ];
 const combratonRules = [rule("*", "*", "allow"), ...mcpRules];
 const buildPaths = [
@@ -2553,10 +2553,10 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
   it.effect.each([
     "html_preview",
     "mcp__acme__edit_document",
-    "user-1a2b3c4d-github_search_issues",
+    "cmbu-1a2b3c4d-github_search_issues",
   ])("keeps MCP %s as a dynamic tool through its lifecycle", (toolName) =>
     Effect.gen(function* () {
-      const name = toolName === "html_preview" ? `own-web_${toolName}` : toolName;
+      const name = toolName === "html_preview" ? `cmbr-web_${toolName}` : toolName;
       const input = { html: "<p>Preview</p>" };
       const { harness, thread } = yield* openResumed([
         ...promptSeq(),
@@ -2692,7 +2692,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       Effect.gen(function* () {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
-        const server = "own-c26f2f1fb6fbbcc2";
+        const server = "cmbr-c26f2f1fb6fbbcc2";
         const pages = [
           { html: "<p>orbits</p>", title: "Orbits", height: 480 },
           { html: "<p>scale</p>", title: "Scale", height: 1490 },
@@ -2769,7 +2769,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
                 tc("search", { query: "html" }),
                 tc(`${server}.html_preview`, { html: pages[0]!.html, width: 728 }),
                 tc(`${server}.html_render`, pages[0]!),
-                tc("own-thread_other.html_render", pages[1]!),
+                tc("cmbr-thread_other.html_render", pages[1]!),
                 tc(`${server}.html_render`, pages[1]!),
               ],
               truncated: false,
@@ -2909,7 +2909,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
         yield* setMcpSession(mcp);
-        const server = "own-c26f2f1fb6fbbcc2";
+        const server = "cmbr-c26f2f1fb6fbbcc2";
         const addCombraton = out("mcp.add", {
           server,
           "location[directory]": WORK,
@@ -2956,12 +2956,12 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         ];
         const names = yield* Effect.forEach(ids, combratonMcpServerName);
         for (const name of names) {
-          assert.match(name, /^own-[0-9a-f]{16}$/);
+          assert.match(name, /^cmbr-[0-9a-f]{16}$/);
           for (const tool of COMBRATON_MCP_TOOL_NAMES)
             assert.isAtMost(`${name}_${tool}`.length, 64);
         }
         assert.equal(new Set(names).size, ids.length);
-        assert.equal(names[0], "own-63abb5df2b188bdd");
+        assert.equal(names[0], "cmbr-63abb5df2b188bdd");
         assert.equal(yield* combratonMcpServerName(threadId), server);
       }),
   );
@@ -2970,7 +2970,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     Effect.gen(function* () {
       const mcp = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcp.clear(threadId));
-      const uMcp = (s: string) => `user-c26f2f1f-${s}`;
+      const uMcp = (s: string) => `cmbu-c26f2f1f-${s}`;
       const setTools = (servers: ReadonlyArray<string>, disabledSkills: ReadonlyArray<string>) =>
         setMcpSession(mcp, {
           servers: servers.map((name) => ({
@@ -3053,7 +3053,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       Effect.gen(function* () {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
-        const uMcp = (s: string) => `user-c26f2f1f-${s}`;
+        const uMcp = (s: string) => `cmbu-c26f2f1f-${s}`;
         const servers = ["alpha", "beta", "gamma", "delta"];
         yield* setMcpSession(mcp, {
           servers: servers.map((name) => ({
@@ -3822,9 +3822,9 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
             sessionID: FORK,
             permissions: [
               rule("*", "*", "allow"),
-              rule("own-*", "*", "deny"),
-              rule("own-7c81f4ba96860743_*", "*", "allow"),
-              rule("user-*", "*", "deny"),
+              rule("cmbr-*", "*", "deny"),
+              rule("cmbr-7c81f4ba96860743_*", "*", "allow"),
+              rule("cmbu-*", "*", "deny"),
             ],
           }),
           ...req("session.move", { sessionID: FORK, directory: target }),

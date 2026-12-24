@@ -314,7 +314,7 @@ it.effect.skipIf(windowsHost)(
       const codePath = path.join(binDir, "code");
       yield* fileSystem.writeFileString(codePath, "#!/bin/sh\n");
       yield* fileSystem.chmod(codePath, 0o755);
-      const appDir = "/tmp/.mount_CombratonAbc";
+      const appDir = "/tmp/.mount_CombraeAbc";
 
       const spawned: ChildProcess.StandardCommand[] = [];
       yield* Effect.gen(function* () {

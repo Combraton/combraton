@@ -33,7 +33,7 @@ describe("resolveFeedbackSubject", () => {
       ["combraton_combraton_feedback", "combraton_feedback"],
       ["combraton-direct.tool_call", "tool_call"],
       ["mcp_combraton_not_a_tool", "general"],
-      ["own-thread_1_not_a_tool", "general"],
+      ["cmbr-thread_1_not_a_tool", "general"],
     ] as const) {
       expect(resolveFeedbackSubject(name, tools), name).toBe(subject);
     }

@@ -187,7 +187,7 @@ it.effect("probes an installed Codex without the server's AppImage runtime", () 
       if (command._tag === "StandardCommand") probeEnvs.push(command.options.env);
       return nodeSpawner.spawn(command);
     });
-    const appDir = "/tmp/.mount_Combraton-CodXXXX";
+    const appDir = "/tmp/.mount_CombraXXXX";
     const h = yield* makeHarness({
       local: { version: "0.156.1" },
       spawner,

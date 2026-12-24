@@ -88,7 +88,7 @@ describe("mergeProviderInstanceEnvironment", () => {
       }),
   );
 
-  const appDir = "/tmp/.mount_Combraton-CodXXXX";
+  const appDir = "/tmp/.mount_CombraXXXX";
   const systemLibraryPath = "/home/ada/lib:/home/ada/.local/lib";
   it.effect.each([
     {

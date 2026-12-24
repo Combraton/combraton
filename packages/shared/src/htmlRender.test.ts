@@ -152,7 +152,7 @@ describe("htmlRenderFromToolItem", () => {
     for (const [toolName, output] of [
       ["mcp__combraton__html_render", [{ type: "text", text: JSON.stringify(result) }]],
       ["combraton.html_render", { structuredContent: result, content: [] }],
-      ["own-thread_1_html_render", JSON.stringify(result)],
+      ["cmbr-thread_1_html_render", JSON.stringify(result)],
       ["html_render", result],
       // OpenCode 2 Code Mode reports a script's nested html_render call as one `execute` item.
       ["execute", JSON.stringify(result)],

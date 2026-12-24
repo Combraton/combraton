@@ -1244,7 +1244,7 @@ export function extractMcpToolCallIdentity(
     if (
       qualified?.[1] &&
       qualified[2] &&
-      /^editor_combraton_?code_[0-9a-f]{8}$/.test(qualified[1]) &&
+      /^editor_combraton_[0-9a-f]{8}$/.test(qualified[1]) &&
       COMBRATON_MCP_TOOL_NAMES.has(qualified[2])
     ) {
       return { server: "combraton", tool: qualified[2] };

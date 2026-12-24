@@ -515,7 +515,7 @@ describe("providerMaintenanceRunner", () => {
 
   it.live("runs the update command without the server's AppImage runtime", () =>
     Effect.gen(function* () {
-      const appDir = "/tmp/.mount_Combraton-CodXXXX";
+      const appDir = "/tmp/.mount_CombraXXXX";
       const runtime = {
         APPIMAGE: "/home/ada/Combraton.AppImage",
         APPDIR: appDir,

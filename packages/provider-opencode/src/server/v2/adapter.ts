@@ -367,12 +367,12 @@ export const combratonMcpServerName = Effect.fn("combratonMcpServerName")(functi
   const digest = yield* crypto
     .digest(Digest.sha256, new TextEncoder().encode(threadId))
     .pipe(Effect.orDie);
-  return `own-${Hex.encode(digest).slice(0, 16)}`;
+  return `cmbr-${Hex.encode(digest).slice(0, 16)}`;
 });
 
 /**
  * The user's servers are registered per directory like Combraton's own, so each
- * thread registers its own copies under `user-<thread digest>-<name>` (at most
+ * thread registers its own copies under `cmbu-<thread digest>-<name>` (at most
  * 61 characters, under OpenCode's 64) and its rules allow only those.
  */
 const userMcpServerPrefix = Effect.fn("userMcpServerPrefix")(function* (threadId: string) {
@@ -380,7 +380,7 @@ const userMcpServerPrefix = Effect.fn("userMcpServerPrefix")(function* (threadId
   const digest = yield* crypto
     .digest(Digest.sha256, new TextEncoder().encode(threadId))
     .pipe(Effect.orDie);
-  return `user-${Hex.encode(digest).slice(0, 8)}`;
+  return `cmbu-${Hex.encode(digest).slice(0, 8)}`;
 });
 
 /**
@@ -397,14 +397,14 @@ const mcpRules = (
   ...(mcpServerName === null
     ? []
     : [
-        { action: "own-*", resource: "*", effect: "deny" as const },
+        { action: "cmbr-*", resource: "*", effect: "deny" as const },
         { action: `${mcpServerName}_*`, resource: "*", effect: "allow" as const },
       ]),
   // Registrations are shared per directory, so another thread's user servers
   // are denied even when this thread has none of its own.
   ...(mcpServerName === null && userMcpServers.length === 0 && staleUserMcpServers.length === 0
     ? []
-    : [rule("user-*", "deny")]),
+    : [rule("cmbu-*", "deny")]),
   // Only the servers settings give the thread, so one Combraton failed to remove stays denied. Names may
   // hold "_", so `docs_*` also matches `docs_wiki`'s tools: the longer pattern goes last and wins.
   ...[
