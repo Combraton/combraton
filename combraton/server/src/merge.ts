@@ -5,7 +5,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
 import { Chats } from "./chats.ts";
-import { fromRunner, notNow } from "./errors.ts";
+import { fromRunner, mayBeMerged, notNow } from "./errors.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
 import type { Look } from "./look.ts";
@@ -77,6 +77,7 @@ const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
       "Start a new run to go on from your files as they are now.",
     );
   }
+  if (other?.seen.merging) return yield* mayBeMerged(other.path);
   if (run.endedAt === null) yield* refuseOpen(run);
   if (run.folder === null) {
     return yield* notNow(
@@ -107,6 +108,10 @@ export const toMerge = Effect.fn("toMerge")(function* ({ runId }: { readonly run
   return toMergeOf(look);
 });
 
+const setMerging = Effect.fnUntraced(function* (runId: string, merging: boolean) {
+  yield* (yield* Store).changeRun(runId, (run) => ({ ...run, seen: { ...run.seen, merging } }));
+});
+
 /** Remembers the merge in the run, its card and its receipt, which says from now on what was taken. */
 const keepMerge = Effect.fnUntraced(function* (
   { run, events, changes }: Look,
@@ -114,13 +119,38 @@ const keepMerge = Effect.fnUntraced(function* (
 ) {
   const mergedAt = DateTime.formatIso(yield* DateTime.now);
   yield* (yield* Store).changeRun(run.runId, (saved) => {
-    const seen = { ...saved.seen, now: changes.state, merged };
+    const seen = { ...saved.seen, now: changes.state, merging: false, merged };
     const changed = { ...saved, seen, mergedAt };
     const receipt = lastReceipt(changed, { events, changes });
     return { ...changed, receipt, view: runView(changed, events) };
   });
   yield* (yield* Live).refresh(run.workId);
 });
+
+/**
+ * Lets the files go over and remembers it. That it begins is saved before, so that after a crash
+ * nobody goes on as if nothing had happened.
+ */
+const bringOver = Effect.fnUntraced(function* (look: Look, folder: string) {
+  const { runId, plan } = look.run;
+  const projectFolder = yield* projectFolderOf(plan.projectId);
+  yield* setMerging(runId, true);
+  const done = yield* (yield* RunFolders)
+    .mergeInto({ folder, projectFolder, seen: look.changes.state })
+    .pipe(
+      Effect.catch(fromRunner),
+      Effect.onError(() => setMerging(runId, false).pipe(Effect.ignore({ log: true }))),
+    );
+  if (!done.merged) {
+    yield* setMerging(runId, false);
+    return done.why === "clash"
+      ? ({ result: "clash", files: done.clash } as const)
+      : ({ result: "notSeen" } as const);
+  }
+  const { files, kept } = done;
+  yield* keepMerge(look, { files, kept });
+  return { result: "merged", files, kept } as const;
+}, Effect.uninterruptible);
 
 /**
  * Merges a path when it is still what the person saw. Files that both changed are never touched, and
@@ -138,18 +168,7 @@ export const merge = Effect.fn("merge")(function* (input: {
     if (run.mergedAt !== null && merged !== null) return { result: "merged", ...merged } as const;
     const { folder, look } = yield* mergeable(run);
     if (toMergeOf(look).state !== input.seen) return { result: "notSeen" } as const;
-    const projectFolder = yield* projectFolderOf(run.plan.projectId);
-    const done = yield* (yield* RunFolders)
-      .mergeInto({ folder, projectFolder, seen: look.changes.state })
-      .pipe(Effect.catch(fromRunner));
-    if (!done.merged) {
-      return done.why === "clash"
-        ? ({ result: "clash", files: done.clash } as const)
-        : ({ result: "notSeen" } as const);
-    }
-    const { files, kept } = done;
-    yield* keepMerge(look, { files, kept });
-    return { result: "merged", files, kept } as const;
+    return yield* bringOver(look, folder);
   });
   const result: MergeResult = yield* (yield* Following).oneByOne(workId)(one);
   // A path that was paused must not go on behind what the person took. If this fails, a second click

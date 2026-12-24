@@ -1,7 +1,7 @@
 // Where a second path leaves the first one, and what its agents are told.
 import type { Workflow } from "@combraton/drawing";
 import type { BranchKind } from "@combraton/drawing/views";
-import type { FilePoint, RunEvent, RunInput } from "@combraton/runner";
+import { type FilePoint, type RunEvent, type RunInput, RunnerError } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -101,9 +101,10 @@ describe("the place where a second path begins", () => {
 const finish = Effect.fnUntraced(function* (
   place: TestPlace,
   server: Parameters<Parameters<TestPlace["whileOpen"]>[0]>[0],
+  events: readonly RunEvent[] = proved,
 ) {
   const work = yield* startWork(server);
-  yield* pushAll(place, work.runId, [...proved, started("decide"), asks]);
+  yield* pushAll(place, work.runId, [...events, started("decide"), asks]);
   yield* pushAll(place, work.runId, [answers(0), { type: "finished" }]);
   yield* watchUntil(server, work.workId, ({ state }) => state === "done");
   return work;
@@ -190,6 +191,53 @@ describe("the second path", () => {
         }),
       );
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.live("copies no chat whose place at the end of the step is not known", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          // Somebody may have said more in this chat since, and nobody knows where that begins.
+          const events = proved.map((event) =>
+            event.type === "stepEnded" && event.stepId === "build"
+              ? { ...event, savePoint: null }
+              : event,
+          );
+          const { runId } = yield* finish(place, server, events);
+          const input = { stepId: "review", kind: "branch", note: "", by: null } as const;
+          const second = yield* server.branchFrom({ runId, ...input });
+          const plan = yield* lastStart(place, second.runId);
+          expect(plan.continueChats.map(({ stepId }) => stepId)).toEqual(["review"]);
+          expect(plan.reused.map(({ stepId }) => stepId)).toEqual(["build", "review"]);
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("without a folder says what helps when another one is wanted", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const { runId, workId } = yield* finish(place, server);
+          const { create } = place.folders;
+          const refusal = new RunnerError({ why: "failed", message: "npm install failed." });
+          Object.assign(place.folders, { create: () => Effect.fail(refusal) });
+          const input = { runId, stepId: "build", kind: "branch", note: "", by: null } as const;
+          const second = yield* server.branchFrom(input);
+          yield* watchUntil(server, workId, ({ runs }) => runs[1]?.state === "paused");
+          expect(yield* Effect.flip(server.branchFrom(input))).toMatchObject({
+            message: "There is a second path already, but it has no folder yet.",
+            nextAction: "Let it go on, or end it and try again.",
+          });
+          Object.assign(place.folders, { create });
+          yield* server.endRun({ runId: second.runId });
+          const third = yield* server.branchFrom(input);
+          expect((yield* lastStart(place, third.runId)).folder).not.toBe("");
+        }),
+      );
+    }).pipe(Effect.scoped),
   );
 
   it.live("says on the card when an agent does not have the earlier chat", () =>

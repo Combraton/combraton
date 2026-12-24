@@ -1,4 +1,4 @@
-// Stopping a step, then going on, doing it again on a second path, or ending the path.
+// Stopping a step or ending the path, then going on or doing it again on a second path.
 import type { FakeAgent } from "@combraton/runner/testing";
 import { describe, expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
@@ -6,12 +6,14 @@ import * as Effect from "effect/Effect";
 
 import {
   agentStep,
+  cards,
   checkStep,
   foldersOf,
   isOver,
   isPaused,
   makePlace,
   onThisComputer,
+  questionStep,
   startWork,
   writes,
 } from "./drawingPathsTestkit.ts";
@@ -84,6 +86,41 @@ describe("a step that was stopped", () => {
           }),
         );
         expect(yield* readProject(project.folder)).toEqual(mine);
+      }).pipe(onThisComputer),
+    slow,
+  );
+
+  it.live(
+    "does not go on past a question that the person answered with the end",
+    () =>
+      Effect.gen(function* () {
+        const { open } = yield* makePlace({});
+        yield* open((app) =>
+          Effect.gen(function* () {
+            const { server, until } = app;
+            const steps = [
+              agentStep("plan"),
+              questionStep("question", ["plan"]),
+              agentStep("build", { after: ["question"] }),
+              checkStep("check", "kept.txt", ["build"]),
+            ];
+            const { workId, runId } = yield* startWork(app, steps);
+            const asking = yield* until(workId, "first", ({ state }) => state === "needsYou");
+            const requestId = asking.requests[0]?.requestId ?? "";
+            yield* server.answer({ runId, requestId, answer: { kind: "choose", index: 1 } });
+            yield* until(workId, "first", isOver);
+            const from = { runId, stepId: "question", note: "", by: null } as const;
+            const refused = yield* Effect.flip(server.branchFrom({ ...from, kind: "branch" }));
+            expect(refused).toMatchObject({
+              message: "Your answer here ended the run, so nothing goes on from it.",
+              nextAction: 'Choose "Redo this step".',
+            });
+            // Asked again, the person can say yes this time.
+            yield* server.branchFrom({ ...from, kind: "redo" });
+            const again = yield* until(workId, "second", ({ state }) => state === "needsYou");
+            expect(cards(again)[0]).toContain("plan taken done");
+          }),
+        );
       }).pipe(onThisComputer),
     slow,
   );

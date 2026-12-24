@@ -1,6 +1,12 @@
 // A small drawing and its events, for the tests of this package.
 import type { Workflow } from "@combraton/drawing";
-import type { CommandFiles, NumberedRunEvent, RunEvent, StepEnd } from "@combraton/runner";
+import type {
+  CommandFiles,
+  NumberedRunEvent,
+  RunEvent,
+  SavePoint,
+  StepEnd,
+} from "@combraton/runner";
 
 import { nothingSeen, type RunRecord } from "../src/records.ts";
 
@@ -98,11 +104,16 @@ export const started = (stepId: string, round = 1): RunEvent => ({
 });
 
 /** An agent's step ends, done unless the test says something else. */
-export const ended = (stepId: string, change: Partial<StepEnd> = {}, round = 1): RunEvent => ({
+export const ended = (
+  stepId: string,
+  change: Partial<StepEnd> = {},
+  round = 1,
+  savePoint: SavePoint | null = { chatId: `chat-${stepId}`, turn: `turn ${round}` },
+): RunEvent => ({
   type: "stepEnded",
   stepId,
   round,
-  savePoint: null,
+  savePoint,
   end: {
     outcome: "done",
     result: `${stepId} is ready`,

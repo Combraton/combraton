@@ -11,7 +11,15 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 
-import { cannotRun, fromRunner, isBeingDrawn, notFound, notNow, wrongInput } from "./errors.ts";
+import {
+  cannotRun,
+  fromRunner,
+  isBeingDrawn,
+  mayBeMerged,
+  notFound,
+  notNow,
+  wrongInput,
+} from "./errors.ts";
 import { Following } from "./following.ts";
 import { fromChat } from "./from-chat.ts";
 import { goalOf } from "./goal.ts";
@@ -181,6 +189,7 @@ export const continueRun = Effect.fn("continueRun")(function* (input: {
         "Start a new run to go on from your files as they are now.",
       );
     }
+    if (run.seen.merging) return yield* mayBeMerged(run.path);
     if (!view.pause) return yield* notNow("This run is not paused.");
     if (!view.pause.actions.includes(input.redo ? "redo" : "continue")) {
       return yield* notNow("The run cannot go on like this.", "Pick one of the buttons there.");

@@ -28,6 +28,13 @@ export const notFound = (what: string) =>
 export const notNow = (message: string, nextAction: string = nextActions.notNow) =>
   new CallError({ reason: "notNow", message, nextAction });
 
+/** After a crash in the middle of a merge. A second click on Merge finds out what became of it. */
+export const mayBeMerged = (path: "first" | "second") =>
+  notNow(
+    `The ${path} path began to go into your folder, and nobody saw the end of it.`,
+    `Press Merge on the ${path} path once more. That clears it up.`,
+  );
+
 /** The drawing cannot run as it is. */
 export const cannotRun = (message: string, nextAction: string) =>
   new CallError({ reason: "cannotRun", message, nextAction });

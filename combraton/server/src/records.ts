@@ -120,6 +120,8 @@ export const Seen = Schema.Struct({
   now: textOrNull,
   /** The steps whose agent got the earlier chat only as a text about it. */
   chatAsText: Schema.Array(Schema.String),
+  /** A merge began, and nobody saw its end yet. After a crash only the person can clear this up. */
+  merging: Schema.Boolean,
   /** What a merge answered, for a second click on it. */
   merged: Schema.NullOr(
     Schema.Struct({ files: Schema.Array(Schema.String), kept: Schema.NullOr(Schema.String) }),
@@ -128,7 +130,7 @@ export const Seen = Schema.Struct({
 export type Seen = typeof Seen.Type;
 
 /** A run at its start. */
-export const nothingSeen: Seen = { now: null, chatAsText: [], merged: null };
+export const nothingSeen: Seen = { now: null, chatAsText: [], merging: false, merged: null };
 
 /** A run as it is saved. */
 export const RunRecord = Schema.Struct({

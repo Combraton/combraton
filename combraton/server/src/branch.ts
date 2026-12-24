@@ -8,7 +8,7 @@ import * as Schedule from "effect/Schedule";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 
 import { branchPoint, isPassed } from "./branch-point.ts";
-import { cannotRun, fromRunner, notFound, notNow, wrongInput } from "./errors.ts";
+import { cannotRun, fromRunner, mayBeMerged, notFound, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
 import { newRun, otherPathOf } from "./new-run.ts";
@@ -55,8 +55,14 @@ const checkRun = Effect.fnUntraced(function* (run: RunRecord) {
       "Start a new run to go on from your files as they are now.",
     );
   }
+  if (run.seen.merging) return yield* mayBeMerged(run.path);
   if (other) {
-    return yield* notNow("There is a second path already.", "Compare the two paths.");
+    return yield* other.folder === null
+      ? notNow(
+          "There is a second path already, but it has no folder yet.",
+          "Let it go on, or end it and try again.",
+        )
+      : notNow("There is a second path already.", "Compare the two paths.");
   }
   const fs = yield* FileSystem.FileSystem;
   const { folder } = run;
@@ -69,8 +75,18 @@ const checkRun = Effect.fnUntraced(function* (run: RunRecord) {
   );
 });
 
+/** Whether the person ended the run with their last answer to this question. */
+const isEndedBy = (step: Step, events: readonly NumberedRunEvent[]) => {
+  const last = events.findLast(
+    ({ event }) => event.type === "answered" && event.stepId === step.id,
+  )?.event;
+  if (step.kind !== "question" || last?.type !== "answered") return false;
+  return last.answer.kind === "choose" && step.answers[last.answer.index]?.then === "end";
+};
+
 /** Whether the second path can leave the first one at this step. */
-const checkStep = Effect.fnUntraced(function* ({ run, step, progress }: First, { kind }: Input) {
+const checkStep = Effect.fnUntraced(function* (first: First, { kind }: Input) {
+  const { run, step, progress, events } = first;
   const state: StepView["state"] = progress.steps.get(step.id)?.state ?? "waiting";
   if (state === "waiting") return yield* notNow("This step has not run yet.", "Wait for its end.");
   if (state === "working" || state === "needsYou") {
@@ -86,6 +102,12 @@ const checkStep = Effect.fnUntraced(function* ({ run, step, progress }: First, {
   if (!isPassed(progress, step.id)) {
     return yield* notNow(
       "This step did not come to a good end, so nothing can go on from it.",
+      'Choose "Redo this step".',
+    );
+  }
+  if (isEndedBy(step, events)) {
+    return yield* notNow(
+      "Your answer here ended the run, so nothing goes on from it.",
       'Choose "Redo this step".',
     );
   }
@@ -155,15 +177,15 @@ const chatsToCopy = (
     readonly kept: readonly string[];
   },
 ): RunInput["continueChats"] => {
+  // Without a saved place, the chat may hold what was said later. Then the results go as text.
   const pointOf = (stepId: string) => {
-    const chatId = progress.steps.get(stepId)?.chatId;
     const saved = events
       .map(({ event }) => event)
       .findLast((event) => event.type === "stepEnded" && event.stepId === stepId);
-    if (saved?.type === "stepEnded" && saved.savePoint !== null) return saved.savePoint;
-    const isTaken = saved === undefined && run.plan.reused.some((one) => one.stepId === stepId);
-    if (isTaken) return run.plan.continueChats.find((one) => one.stepId === stepId)?.from;
-    return chatId == null ? undefined : { chatId };
+    if (saved?.type === "stepEnded") return saved.savePoint ?? undefined;
+    const isTaken = run.plan.reused.some((one) => one.stepId === stepId);
+    if (!isTaken) return undefined;
+    return run.plan.continueChats.find((one) => one.stepId === stepId)?.from;
   };
   return workflow.steps.flatMap((one) => {
     const before = stepOf(progress, one.id);

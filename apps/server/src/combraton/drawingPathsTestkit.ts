@@ -183,7 +183,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
     layerNoMemory,
     Layer.succeed(CommandEnvironment, { current: Effect.succeed({ PATH: "/usr/bin:/bin" }) }),
   );
-  return { project, told, chats, chatsAtWork, open: openerOf(layerAppOn(data, outside)) };
+  return { project, data, told, chats, chatsAtWork, open: openerOf(layerAppOn(data, outside)) };
 });
 
 const watchIn =

@@ -92,7 +92,8 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - The first path never changes. Its events, its folder and its receipt are only read.
 - **A chat is copied only for the same agent**: for the steps right after the one it branched from, and for a step that a loop goes
   back to. A review always starts a new chat. Everybody else gets the results from before as text. The card says so when a
-  chat could not be copied.
+  chat could not be copied. A chat whose place at the end of the step is not known is not copied, because it may hold more.
+- Nothing goes on from a question whose answer ended the run. It can only be asked again.
 - There are at most two paths, and only one of them can be merged. So after a merge no second path begins.
 - **A chat as the first step** (`from-chat.ts`): it counts as done, the run starts with the files as they are now, and an agent
   that goes on there works in a copy. The chat itself is never written into.
@@ -107,6 +108,10 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   nothing goes on behind what the person took. An agent of an ended run that missed its stop is stopped first, and as long as
   one works in a chat of this path, the merge is refused too.
 - A second click gives the answer of the first one.
+- **The run says that a merge begins before the first file goes over.** When the app is ended in between, nobody knows what
+  became of it. Then the other path, a new path and "Continue" are refused, until the person presses Merge on this path once
+  more. The folder of the run remembers a merge that went through, so this click says so and leaves alone what the person
+  wrote into these files since.
 
 ## Old folders
 

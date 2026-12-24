@@ -89,7 +89,7 @@ const whatWasSeen = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`
     ALTER TABLE runs ADD COLUMN seen_json TEXT NOT NULL
-    DEFAULT '{"now":null,"chatAsText":[],"merged":null}'
+    DEFAULT '{"now":null,"chatAsText":[],"merging":false,"merged":null}'
   `;
   // They say what is proved without knowing whether the files changed since, so they are made again.
   yield* sql`UPDATE runs SET receipt_json = NULL WHERE merged_at IS NULL`;
