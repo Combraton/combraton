@@ -16,9 +16,10 @@ import type { Chats } from "./chats.ts";
 import { makeCopy } from "./drawing-copy.ts";
 import { endDrawing, olderCopies, removeCopies } from "./drawing-end.ts";
 import { promptFor } from "./drawing-prompt.ts";
-import { withChat, withCopy, withDrawing, withTrouble } from "./drawn.ts";
+import { withChat, withChatCard, withCopy, withDrawing, withTrouble } from "./drawn.ts";
 import { wrongInput } from "./errors.ts";
 import { oneByOne } from "./following.ts";
+import { chatBefore } from "./from-chat.ts";
 import { Live } from "./live.ts";
 import { projectFolderOf } from "./project-setup.ts";
 import type { Projects } from "./projects.ts";
@@ -129,7 +130,10 @@ const askAndSave = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAge
   );
   const runs = yield* (yield* Store).runsOf(workId);
   const isRunning = runs.some(({ endedAt }) => endedAt === null);
-  yield* changeThis((now) => withDrawing(now, agent, given, isRunning));
+  const chat = yield* chatBefore(work.startedFromChat);
+  yield* changeThis((now) =>
+    withDrawing(now, agent, withChatCard(now, given, chat?.agent ?? null), isRunning),
+  );
 });
 
 const draw = Effect.fn("Drawings.draw")(function* (

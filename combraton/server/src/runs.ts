@@ -1,4 +1,10 @@
-import { checkWorkflow, fillBlanks, problemsWithValues, type Workflow } from "@combraton/drawing";
+import {
+  checkWorkflow,
+  doneFirst,
+  fillBlanks,
+  problemsWithValues,
+  type Workflow,
+} from "@combraton/drawing";
 import {
   CallError,
   type CallInput,
@@ -50,11 +56,11 @@ const checkProject = Effect.fnUntraced(function* (projectId: string) {
 });
 
 /** Whether a run is one of this drawing. The card of a chat has the agent of the chat there. */
-const isOf = ({ workflow, reused }: RunPlan, drawn: Workflow) => {
-  const steps = drawn.steps.map((step) =>
-    reused.some(({ stepId }) => stepId === step.id)
-      ? (workflow.steps.find(({ id }) => id === step.id) ?? step)
-      : step,
+const isOf = ({ workflow, reused: [chat] }: RunPlan, drawn: Workflow) => {
+  if (chat === undefined) return Equal.equals(workflow, drawn);
+  const { stepId } = chat;
+  const steps = doneFirst(drawn, stepId).steps.map((step) =>
+    step.id === stepId ? (workflow.steps.find(({ id }) => id === stepId) ?? step) : step,
   );
   return Equal.equals(workflow, { ...drawn, steps });
 };

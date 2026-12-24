@@ -1,4 +1,11 @@
-import { checkWorkflow, cleanAnswers, describeChange, type Workflow } from "@combraton/drawing";
+import {
+  checkWorkflow,
+  cleanAnswers,
+  describeChange,
+  restoreChatCard,
+  withChatInFront,
+  type Workflow,
+} from "@combraton/drawing";
 import type { CallInput, Origin } from "@combraton/drawing/views";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -8,6 +15,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import { Drawings, newByAgent, wordsForAgent } from "./draw.ts";
 import { isBeingDrawn, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
+import { chatBefore } from "./from-chat.ts";
 import { cardOfChat, titleOf } from "./goal.ts";
 import { Live } from "./live.ts";
 import { folderToRunIn, projectFolderOf } from "./project-setup.ts";
@@ -39,7 +47,10 @@ const startOf = Effect.fnUntraced(function* (input: CallInput<"createWork">) {
   const values = cleanAnswers(from.values);
   const { workflow } = yield* templateOf(projectId, templateId);
   const origin: Origin = { kind: "template", templateId, name: workflow.name };
-  return { origin, workflow, values, byAgent: null } satisfies Start;
+  if (chatId === null) return { origin, workflow, values, byAgent: null } satisfies Start;
+  const chat = yield* chatBefore(chatId);
+  const withChat = withChatInFront(workflow, chat?.agent ?? null);
+  return { origin, workflow: withChat, values, byAgent: null } satisfies Start;
 });
 
 /** Refuses what the checker cannot read at all. Any other mistake is shown at its step. */
@@ -67,7 +78,13 @@ export const createWork = Effect.fn("createWork")(function* (input: CallInput<"c
     title: titleOf(asked),
     drawingState: workflow === null ? "drawing" : "draft",
     startedFromChat: chatId,
-    startedFromStep: chatId === null || workflow === null ? null : cardOfChat(workflow),
+    startedFromStep:
+      workflow === null
+        ? null
+        : cardOfChat(
+            { origin: start.origin, startedFromChat: chatId, startedFromStep: null },
+            workflow,
+          ),
     sentBack: 0,
     lastChange: null,
     archived: false,
@@ -95,15 +112,13 @@ const edited = Effect.fnUntraced(function* (
     );
   }
   const { workflow, values, updatedAt, lastChange } = changed;
-  const hasCard = workflow.steps.some(({ id }) => id === work.startedFromStep);
   const next: WorkRecord = {
     ...work,
     workflow,
     values,
     title: titleOf({ ...work, workflow, values }),
     drawingState: "draft",
-    startedFromStep:
-      work.startedFromChat === null || hasCard ? work.startedFromStep : cardOfChat(workflow),
+    startedFromStep: cardOfChat(work, workflow),
     lastChange: lastChange ?? work.lastChange,
     updatedAt,
   };
@@ -117,10 +132,11 @@ export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
   const { workId, basedOn } = input;
   const values = cleanAnswers(input.values);
   const store = yield* Store;
-  const workflow = yield* readable(input.workflow);
+  const before = yield* store.work(workId);
+  const changed = yield* readable(input.workflow);
+  const workflow = before.workflow === null ? changed : restoreChatCard(before.workflow, changed);
   const { problems, canRun } = checkWorkflow(workflow, "person");
   const isRunning = (yield* store.runsOf(workId)).some(({ endedAt }) => endedAt === null);
-  const before = yield* store.work(workId);
   const said = before.workflow === null ? null : describeChange(before.workflow, workflow);
   const isOther = !Equal.equals(before.workflow, workflow) || !Equal.equals(before.values, values);
   const later = "The run that goes on now keeps its drawing. The next one takes this.";

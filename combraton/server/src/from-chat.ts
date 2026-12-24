@@ -1,5 +1,5 @@
-// A piece of work that began in a normal chat: the chat is its first step, and it is done already.
-import type { Workflow } from "@combraton/drawing";
+// A piece of work that began in a normal chat: the chat is a step of it, and it is done already.
+import { doneFirst, isChatCard, type Workflow } from "@combraton/drawing";
 import * as Effect from "effect/Effect";
 
 import { type ChatNow, Chats } from "./chats.ts";
@@ -16,6 +16,20 @@ const lineOf = (said: string) => {
   const line = said.split("\n", 1)[0]?.trim() ?? "";
   return line.length <= LONGEST_LINE ? line : `${line.slice(0, LONGEST_LINE - 1).trimEnd()}…`;
 };
+
+/** The chat that a work began in, or `null` when there is none, or none that can be read. */
+export const chatBefore = Effect.fn("chatBefore")(function* (chatId: string | null) {
+  if (chatId === null) return null;
+  return yield* (yield* Chats)
+    .look(chatId)
+    .pipe(
+      Effect.catch((error) =>
+        error.why === "notFound"
+          ? Effect.succeed(null)
+          : Effect.logWarning("The chat of a work could not be read", error).pipe(Effect.as(null)),
+      ),
+    );
+});
 
 const refuse = Effect.fnUntraced(function* (chatId: string, chat: ChatNow) {
   if (yield* (yield* Chats).isAtWork(chatId)) {
@@ -34,26 +48,38 @@ const refuse = Effect.fnUntraced(function* (chatId: string, chat: ChatNow) {
 
 /**
  * The chat counts as done, and the steps after it get its last answer. An agent that is the same as
- * the one of the chat goes on in a copy, so that nothing is ever written into the chat itself.
+ * the one of the chat goes on in a copy, so that nothing is ever written into the chat itself. The
+ * card that the app made for a chat never runs, also when there is nothing to take from the chat.
  */
 export const fromChat = Effect.fn("fromChat")(function* (
-  { startedFromChat: chatId, startedFromStep: stepId }: WorkRecord,
-  workflow: Workflow,
+  { startedFromChat: chatId, startedFromStep: stepId, origin }: WorkRecord,
+  drawn: Workflow,
 ) {
-  const nothing: FromChat = { workflow, reused: [], continueChats: [] };
+  const nothing: FromChat = { workflow: drawn, reused: [], continueChats: [] };
+  const workflow = stepId === null ? drawn : doneFirst(drawn, stepId);
   const card = workflow.steps.find(({ id }) => id === stepId);
   if (chatId === null || card?.kind !== "agent") return nothing;
+  const isOurCard = isChatCard(card);
+  if (!isOurCard && origin.kind !== "chat") return nothing;
+  // Its card says why there is nothing. The agents after it are told nothing about it.
+  const without = (opens: string | null): FromChat =>
+    isOurCard
+      ? {
+          workflow,
+          reused: [{ stepId: card.id, result: "", said: "", chatId: opens }],
+          continueChats: [],
+        }
+      : nothing;
   const chat = yield* (yield* Chats).look(chatId).pipe(
-    // Without the chat, its step is done like any other.
     Effect.catchIf(
       ({ why }) => why === "notFound",
       () => Effect.succeed(null),
     ),
     Effect.catch(fromRunner),
   );
-  if (chat === null) return nothing;
+  if (chat === null) return without(null);
   yield* refuse(chatId, chat);
-  if (chat.said === "") return nothing;
+  if (chat.said === "") return without(chatId);
   const { agent } = chat;
   const { model: _drawn, ...same } = card;
   const steps = workflow.steps.map((step) =>
