@@ -1,26 +1,20 @@
 // Makes the folder of a run and puts the person's files, or those of a saved point, into it.
-// oxlint-disable effecttsgo/node-builtin-import -- only Node's copy keeps relative links as they are
-import * as NodeFSP from "node:fs/promises";
-
-import { type FilePoint, type NewRunFolder, RunnerError } from "@combraton/runner";
+import {
+  CommandEnvironment,
+  type FilePoint,
+  type NewRunFolder,
+  RunnerError,
+} from "@combraton/runner";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
 import * as ProcessRunner from "../processRunner.ts";
-import { unsetInheritedRepositoryEnv } from "../vcs/VcsProcess.ts";
 import { indexDifference } from "./folderDifference.ts";
-import {
-  askGit,
-  cannotWrite,
-  commitOf,
-  failed,
-  git,
-  ignoredOf,
-  objectsIn,
-  type Place,
-} from "./folderGit.ts";
+import { copyIgnored } from "./folderCopy.ts";
+import { askGit, cannotWrite, commitOf, failed, git, objectsIn, type Place } from "./folderGit.ts";
+import { linksIn, refuseCommittedLinks, refuseLinksOut } from "./folderLinks.ts";
 import { commitTree, copiedInto, keepCopied, openPoint, treeOfNow } from "./folderPoints.ts";
 import {
   copyCommits,
@@ -89,44 +83,6 @@ const putFiles = Effect.fnUntraced(function* (
   yield* git({ ...call, args: ["read-tree", "-m", "HEAD"] });
 });
 
-const isPlain = (name: string) =>
-  !name.startsWith("/") && !/^[a-z]:/i.test(name) && !name.split(/[\\/]/).includes("..");
-
-/** Copies the ignored files that the person allowed, and no other file. Gives their names. */
-const copyIgnored = Effect.fnUntraced(function* (
-  from: string,
-  to: string,
-  names: readonly string[],
-) {
-  const path = yield* Path.Path;
-  const copy = (name: string) =>
-    NodeFSP.cp(path.join(from, name), path.join(to, name), {
-      recursive: true,
-      force: false,
-      preserveTimestamps: true,
-      verbatimSymlinks: true,
-      mode: NodeFSP.constants.COPYFILE_FICLONE,
-      filter: async (file) => {
-        const found = await NodeFSP.lstat(file);
-        return found.isFile() || found.isDirectory() || found.isSymbolicLink();
-      },
-    }).catch((error: NodeJS.ErrnoException) => {
-      // The person may have deleted it since they were asked.
-      if (error.code !== "ENOENT") throw error;
-    });
-  const allowed = yield* ignoredOf(from, names.filter(isPlain));
-  yield* Effect.forEach(
-    allowed,
-    (name) =>
-      Effect.tryPromise({
-        try: () => copy(name),
-        catch: (cause) => failed(`This file could not be copied: ${name}`, cause),
-      }),
-    { discard: true },
-  );
-  return allowed;
-});
-
 /** Runs the command that prepares a folder, for example an install, and gives what it printed. */
 export const prepareFolder = Effect.fn("combraton.folders.prepareFolder")(function* (
   folder: string,
@@ -134,7 +90,6 @@ export const prepareFolder = Effect.fn("combraton.folders.prepareFolder")(functi
 ) {
   const runner = yield* ProcessRunner.ProcessRunner;
   const isWindows = yield* HostProcess.isWindows;
-  const server = yield* HostProcess.Environment;
   const result = yield* runner
     .run({
       command: isWindows ? "cmd.exe" : "/bin/sh",
@@ -144,7 +99,7 @@ export const prepareFolder = Effect.fn("combraton.folders.prepareFolder")(functi
       ...(isWindows ? { stdin: "" } : {}),
       shell: true,
       cwd: folder,
-      env: unsetInheritedRepositoryEnv(server, yield* HostProcess.Platform),
+      env: yield* (yield* CommandEnvironment).current,
       timeout: "1 hour",
       timeoutBehavior: "timedOutResult",
       maxOutputBytes: 32 * 1024 * 1024,
@@ -166,7 +121,10 @@ export const prepareFolder = Effect.fn("combraton.folders.prepareFolder")(functi
   return yield* new RunnerError({ why: "prepareFailed", message, output });
 });
 
-/** Makes the run's repository in `top` and fills it. Gives the folder to work in. */
+/**
+ * Makes the run's repository in `top` and fills it. Gives the folder to work in, and the last look at
+ * its links once more, for after the command that prepares it.
+ */
 export const makeRunFolder = Effect.fn("combraton.folders.makeRunFolder")(
   function* (input: NewRunFolder, project: Place, head: string, top: string) {
     const fs = yield* FileSystem.FileSystem;
@@ -178,16 +136,26 @@ export const makeRunFolder = Effect.fn("combraton.folders.makeRunFolder")(
         : yield* beginAt(run, project, input.from);
     yield* copyCommits(run, [files, start], head, env);
     yield* refuseNested(run, files);
-    yield* putFiles(run, project, files, (yield* commitOf(run.top, `${files}^1`)) ?? head);
+    const commit = (yield* commitOf(run.top, `${files}^1`)) ?? head;
+    yield* putFiles(run, project, files, commit);
     yield* keepStart(run, start, staged);
+    const [links, committed] = [yield* linksIn(run, files), yield* linksIn(run, commit)];
+    // The names in a refusal are as the person sees them from their folder.
+    const place = { ...run, prefix: project.prefix };
+    // Before anything is copied, because a copy must not go through such a link either.
+    const names = [...links.keys()];
+    yield* refuseLinksOut(place, names, committed);
+    yield* refuseCommittedLinks(place, links, committed);
     const folder = path.resolve(top, project.prefix);
     yield* fs.makeDirectory(folder, { recursive: true });
-    const allowed = yield* copyIgnored(input.projectFolder, folder, input.copyFiles);
-    const names = allowed.map((name) =>
-      path.normalize(`${project.prefix}${name}`).replace(/\/$/, ""),
+    const ignored = yield* copyIgnored(project, run, input.copyFiles);
+    // A link that led nowhere can lead somewhere after files were added.
+    const refuseLinks = refuseLinksOut(place, names, committed).pipe(
+      Effect.andThen(refuseLinksOut(place, ignored.links, committed, true)),
     );
-    yield* keepCopied(run, [...new Set([...copied, ...names])]);
-    return folder;
+    yield* refuseLinks;
+    yield* keepCopied(run, [...new Set([...copied, ...ignored.copied])]);
+    return { folder, refuseLinks };
   },
   Effect.catchTags({
     PlatformError: (cause) =>

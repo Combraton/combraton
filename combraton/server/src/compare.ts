@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 
 import { notNow } from "./errors.ts";
 import type { Look } from "./look.ts";
+import { mergeRisksOf } from "./merge-risks.ts";
 import { lookAndKeep, namesIn, receiptOf } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
 import { endedRounds } from "./run-past.ts";
@@ -28,7 +29,11 @@ const approachOf = ({ run, events }: Look, shared: ReadonlySet<string>) => {
     : "No agent finished a step of its own here.";
 };
 
-const summaryOf = (look: Look, shared: ReadonlySet<string>): PathSummary => {
+const summaryOf = (
+  look: Look,
+  risks: readonly string[],
+  shared: ReadonlySet<string>,
+): PathSummary => {
   const { run, events, changes } = look;
   const { notProved, proved, milliseconds, cost } = receiptOf(run, events, namesIn(look));
   const { steps } = runView(run, events);
@@ -49,7 +54,7 @@ const summaryOf = (look: Look, shared: ReadonlySet<string>): PathSummary => {
     filesChanged: changes.files.length,
     milliseconds,
     cost,
-    notProved,
+    notProved: [...notProved, ...risks],
   };
 };
 
@@ -82,14 +87,18 @@ export const compare = Effect.fn("compare")(function* ({ workId }: { readonly wo
       'Open a finished step and choose "Branch from here" or "Redo this step".',
     );
   }
-  const [one, two] = yield* Effect.all([lookAtPath(first), lookAtPath(second)]);
+  const looks = [lookAtPath(first), lookAtPath(second)] as const;
+  const risks = [mergeRisksOf(first), mergeRisksOf(second)] as const;
+  const [one, two, firstRisks, secondRisks] = yield* Effect.all([...looks, ...risks], {
+    concurrency: 4,
+  });
   const { reused } = second.plan;
   const shared = new Set(reused.map(({ stepId }) => stepId));
   const files = [...one.changes.files, ...two.changes.files];
   const paths = [...new Set(files.map(({ path }) => path))].toSorted();
   const comparison: Comparison = {
     sameUntil: sameUntil(second),
-    paths: [summaryOf(one, shared), summaryOf(two, shared)],
+    paths: [summaryOf(one, firstRisks, shared), summaryOf(two, secondRisks, shared)],
     files: paths.map((path) => ({
       path,
       first: sideOf(one.changes.files, path),
