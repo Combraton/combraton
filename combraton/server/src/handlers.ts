@@ -50,6 +50,13 @@ type Needs = Effect.Services<
 
 const notYet = () => Effect.fail(notBuiltYet());
 const nothingToWatchYet = () => Stream.fail(notBuiltYet());
+// The app answers these itself, in a layer over this one.
+const telegram = {
+  watchTelegram: nothingToWatchYet,
+  connectTelegram: notYet,
+  allowTelegramAccount: notYet,
+  disconnectTelegram: notYet,
+};
 
 /** Answers every call of the page. Each line names the function that does it, and does no more. */
 export const makeHandlers = Effect.gen(function* () {
@@ -62,7 +69,6 @@ export const makeHandlers = Effect.gen(function* () {
   const handlers: Handlers = {
     watchAllWork,
     watchWork,
-    watchTelegram: nothingToWatchYet,
 
     createWork: flow(createWork, toItsEnd),
     changeWorkflow: flow(changeWorkflow, toItsEnd),
@@ -79,6 +85,7 @@ export const makeHandlers = Effect.gen(function* () {
 
     branchFrom: notYet,
     compare: notYet,
+    toMerge: notYet,
     merge: notYet,
     receipt: flow(receipt, here),
 
@@ -96,9 +103,7 @@ export const makeHandlers = Effect.gen(function* () {
     saveMemory: notYet,
     decideMemory: notYet,
 
-    connectTelegram: notYet,
-    allowTelegramAccount: notYet,
-    disconnectTelegram: notYet,
+    ...telegram,
   };
   return handlers;
 });
