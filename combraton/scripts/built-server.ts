@@ -47,7 +47,11 @@ async function waitForPage(url: string): Promise<void> {
 }
 
 /** Calls one method over the app's websocket and gives everything the server sent until the end. */
-export function callOverSocket(socketUrl: string, method: string): Promise<string> {
+export function callOverSocket(
+  socketUrl: string,
+  method: string,
+  payload: object = {},
+): Promise<string> {
   const socket = new WebSocket(socketUrl);
   return new Promise((resolve, reject) => {
     let received = "";
@@ -57,7 +61,7 @@ export function callOverSocket(socketUrl: string, method: string): Promise<strin
       socket.close();
     }, 30_000);
     socket.addEventListener("open", () => {
-      const request = { _tag: "Request", id: "1", tag: method, payload: {}, headers: [] };
+      const request = { _tag: "Request", id: "1", tag: method, payload, headers: [] };
       socket.send(JSON.stringify(request));
     });
     socket.addEventListener("message", (event) => {

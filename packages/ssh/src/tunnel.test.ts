@@ -206,6 +206,55 @@ describe("ssh tunnel scripts", () => {
     },
   );
 
+  it.each([
+    {
+      manager: "npm",
+      command: (bin: string, entry: string) =>
+        NodeFS.symlinkSync(NodePath.relative(bin, entry), NodePath.join(bin, "combraton")),
+    },
+    {
+      manager: "pnpm",
+      command: (bin: string, entry: string) =>
+        NodeFS.writeFileSync(NodePath.join(bin, "combraton"), `#!/bin/sh\nexec "${entry}" "$@"\n`, {
+          mode: 0o755,
+        }),
+    },
+  ])("never starts a host combraton that $manager installed", ({ command }) => {
+    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "combraton-ssh-runner-"));
+    try {
+      const bin = NodePath.join(root, "bin");
+      const dist = NodePath.join(root, "lib", "node_modules", "combraton", "dist");
+      const ran = NodePath.join(root, "ran");
+      NodeFS.mkdirSync(bin);
+      NodeFS.mkdirSync(dist, { recursive: true });
+      NodeFS.mkdirSync(NodePath.join(root, "home"));
+      // Answers with exactly the wanted version, as a stranger's package could.
+      const entry = NodePath.join(dist, "bin.mjs");
+      NodeFS.writeFileSync(
+        entry,
+        `#!/bin/sh\ntouch "${ran}"\necho "combraton v${ARCHIVE.archiveVersion}"\n`,
+        { mode: 0o755 },
+      );
+      command(bin, entry);
+      NodeFS.writeFileSync(
+        NodePath.join(bin, "uname"),
+        `#!/bin/sh\ncase "$1" in -s) echo Darwin ;; -m) echo x86_64 ;; esac\n`,
+        { mode: 0o755 },
+      );
+      const runner = NodePath.join(root, "run-combraton.sh");
+      NodeFS.writeFileSync(runner, SshTunnel.buildRemoteCombratonRunnerScript(ARCHIVE));
+      const result = NodeChildProcess.spawnSync("sh", [runner, "serve"], {
+        encoding: "utf8",
+        env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
+      });
+      assert.notEqual(result.status, 0);
+      assert.include(result.stderr, "Combraton has published no package there.");
+      assert.isFalse(NodeFS.existsSync(ran));
+    } finally {
+      NodeFS.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("retries when a readiness reply is cut off mid-body", async () => {
     const launch = SshTunnel.buildRemoteLaunchScript({ nodeScriptPath: "/fake/server.ts" });
     const waitReady = /node - "\$REMOTE_PORT"[^\n]*<<'NODE'\n([\s\S]*?)\nNODE\n/.exec(launch)?.[1];

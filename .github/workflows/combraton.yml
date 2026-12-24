@@ -116,10 +116,11 @@ jobs:
         with:
           save-pnpm-store: "false"
       - run: vp run --filter combraton build
-      # The built app holds no address of the T3 team, leaves T3 Code's data alone and refuses Connect.
+      # The built app holds no address of the T3 team, leaves T3 Code's data alone, refuses Connect and asks npm nothing.
       - run: node combraton/scripts/check-hosts.ts
       - run: node combraton/scripts/check-data-folder.ts
       - run: node combraton/scripts/check-no-connect.ts
+      - run: node combraton/scripts/check-npm.ts
 
   desktop-addresses:
     name: Desktop app addresses

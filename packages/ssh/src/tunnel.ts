@@ -8,7 +8,10 @@ import type {
   DesktopSshEnvironmentTarget,
 } from "@combraton-base/contracts";
 import { waitForHttpReady as waitForHttpReadyShared } from "@combraton-base/shared/httpReadiness";
-import { cliReleaseDownloadBaseUrl } from "@combraton-base/shared/cliRelease";
+import {
+  cliReleaseDownloadBaseUrl,
+  NPM_PACKAGE_PUBLISHED,
+} from "@combraton-base/shared/cliRelease";
 import { DATA_FOLDER_NAME } from "@combraton-base/shared/devHome";
 import {
   DATABASE_MIGRATION_PROGRESS_MESSAGE,
@@ -508,6 +511,18 @@ if [ -z "$COMBRATON_ARCHIVE_VERSION" ]; then
   exit 1
 fi
 COMBRATON_SYSTEM_EXECUTABLE="$(command -v combraton 2>/dev/null || true)"
+# A copy npm or its like installed, seen without running it.
+combraton_from_npm() {
+  case "$1" in */shims/*|*/.volta/*) return 0 ;; esac
+  case "$(readlink -f "$1" 2>/dev/null || readlink "$1" 2>/dev/null)" in
+    */node_modules/combraton/*) return 0 ;;
+  esac
+  [ "$(head -c 2 "$1" 2>/dev/null)" = "#!" ] && grep -q "node_modules/combraton/" "$1" 2>/dev/null
+}
+if [ @@COMBRATON_NPM_PUBLISHED@@ = no ] && [ -n "$COMBRATON_SYSTEM_EXECUTABLE" ] && combraton_from_npm "$COMBRATON_SYSTEM_EXECUTABLE"; then
+  printf 'Not starting %s: it came from npm, and Combraton has published no package there.\\n' "$COMBRATON_SYSTEM_EXECUTABLE" >&2
+  COMBRATON_SYSTEM_EXECUTABLE=""
+fi
 if [ -n "$COMBRATON_SYSTEM_EXECUTABLE" ] && COMBRATON_SYSTEM_VERSION="$("$COMBRATON_SYSTEM_EXECUTABLE" --version 2>/dev/null)" && [ "$COMBRATON_SYSTEM_VERSION" = "combraton v$COMBRATON_ARCHIVE_VERSION" ]; then
   # A matching host-provided runtime supports platforms such as musl Linux,
   # where the portable release archive cannot run.
@@ -1301,6 +1316,7 @@ export function buildRemoteCombratonRunnerScript(input?: RemoteCombratonRunnerOp
     applyScriptPlaceholders(REMOTE_RUNNER_SCRIPT, {
       COMBRATON_NODE_SCRIPT_PATH: shellSingleQuote(nodeScriptPath),
       COMBRATON_ARCHIVE_VERSION: shellSingleQuote(archiveVersion),
+      COMBRATON_NPM_PUBLISHED: NPM_PACKAGE_PUBLISHED ? "yes" : "no",
       COMBRATON_RELEASE_BASE_URL: shellSingleQuote(releaseBaseUrl),
       // The download error reaches the desktop's error and trace, so it names the mirror
       // without its credentials.
