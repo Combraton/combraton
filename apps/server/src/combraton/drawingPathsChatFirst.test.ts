@@ -10,6 +10,7 @@ import * as Effect from "effect/Effect";
 import {
   cards,
   isOver,
+  isPaused,
   makePlace,
   onThisComputer,
   type OpenApp,
@@ -43,21 +44,22 @@ const agentsOf = (templateId: string) => {
 
 type CannotWatch = Effect.Error<ReturnType<OpenApp["until"]>>;
 
-/** Gives each question of a run its first answer, until the run is over. */
+/** Gives each question of a path its first answer, until the path is over. */
 const answerAll = (
   app: OpenApp,
   workId: string,
+  path: RunView["path"] = "first",
   given: readonly string[] = [],
 ): Effect.Effect<RunView, CannotWatch> =>
   Effect.gen(function* () {
     const { server, until } = app;
     const isNew = ({ requestId }: { readonly requestId: string }) => !given.includes(requestId);
-    const run = yield* until(workId, "first", (one) => isOver(one) || one.requests.some(isNew));
+    const run = yield* until(workId, path, (one) => isOver(one) || one.requests.some(isNew));
     const request = run.requests.find(isNew);
     if (isOver(run) || request === undefined) return run;
     const { requestId } = request;
     yield* server.answer({ runId: run.runId, requestId, answer: { kind: "choose", index: 0 } });
-    return yield* answerAll(app, workId, [...given, requestId]);
+    return yield* answerAll(app, workId, path, [...given, requestId]);
   });
 
 /** Begins in the chat with a template, answers its blanks and presses Run. */
@@ -143,6 +145,83 @@ describe("a template that begins in a chat", () => {
           expect(brief).not.toContain("nothing was taken");
           expect(chatId).toBeUndefined();
         }
+      }).pipe(onThisComputer),
+    slow,
+  );
+
+  it.live(
+    "runs a check again that the person sends back, and never the card of the chat",
+    () =>
+      Effect.gen(function* () {
+        const { project, told, chats, open } = yield* makePlace(agents);
+        write(project.folder, "state.txt", "broken before anybody began");
+        chats.set(theChat, chat);
+        yield* open((app) =>
+          Effect.gen(function* () {
+            const workId = yield* begin(app, "fix-a-bug");
+            const run = yield* app.until(workId, "first", isPaused);
+            expect(run.pause).toMatchObject({ stepId: "before" });
+            const note = "The command is right now.";
+            yield* app.server.continueRun({ runId: run.runId, redo: true, note });
+            const again = yield* app.until(
+              workId,
+              "first",
+              (one) => isPaused(one) && one.steps[1]?.round === 2,
+            );
+            expect(cards(again)[0]).toBe("your_chat taken done: We sort by date.");
+            expect(told).toEqual([]);
+          }),
+        );
+      }).pipe(onThisComputer),
+    slow,
+  );
+
+  it.live(
+    "can leave the first path right after the chat, and at the step after it",
+    () =>
+      Effect.gen(function* () {
+        for (const [stepId, taken, does] of [
+          ["your_chat", ["your_chat"], ["build", "review"]],
+          ["build", ["your_chat", "build"], ["review"]],
+        ] as const) {
+          const { told, chats, open } = yield* makePlace(agents);
+          chats.set(theChat, chat);
+          yield* open((app) =>
+            Effect.gen(function* () {
+              const workId = yield* begin(app, "build-then-review");
+              const { runId } = yield* answerAll(app, workId);
+              const from = { runId, stepId, note: "", by: null } as const;
+              const before = told.length;
+              yield* app.server.branchFrom({ ...from, kind: "branch" });
+              const second = yield* answerAll(app, workId, "second");
+              const reused = second.steps.filter((step) => step.reused);
+              expect(reused.map((step) => step.stepId)).toEqual(taken);
+              expect(told.slice(before)).toHaveLength(does.length);
+              expect(second.state).toBe("done");
+            }),
+          );
+        }
+      }).pipe(onThisComputer),
+    slow,
+  );
+
+  it.live(
+    "refuses to do the chat again",
+    () =>
+      Effect.gen(function* () {
+        const { chats, open } = yield* makePlace(agents);
+        chats.set(theChat, chat);
+        yield* open((app) =>
+          Effect.gen(function* () {
+            const workId = yield* begin(app, "build-then-review");
+            const { runId } = yield* answerAll(app, workId);
+            const redo = { runId, stepId: "your_chat", kind: "redo", note: "", by: null } as const;
+            const refused = yield* Effect.flip(app.server.branchFrom(redo));
+            expect(refused.message).toBe(
+              "This step is your own chat, so it cannot be done again here.",
+            );
+          }),
+        );
       }).pipe(onThisComputer),
     slow,
   );
