@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { checkBoundaries, findBoundaryProblems } from "./check-boundaries.ts";
 import { temporaryRepository } from "./testkit.ts";
 
-const apps = { t3: "apps/server", "@combraton-base/web": "apps/web" };
+const apps = { combraton: "apps/server", "@combraton-base/web": "apps/web" };
 const problemsIn = (path: string, ...lines: ReadonlyArray<string>) =>
   findBoundaryProblems([{ path, text: lines.join("\n") }], apps);
 const from = (module: string) => `import { thing } from "${module}";`;
@@ -26,7 +26,7 @@ describe("findBoundaryProblems", () => {
     ["apps/web/src/combraton/a.ts", "@combraton/drawing"],
     ["apps/web/src/combraton/a.ts", "../../../../combraton/web/src/panel"],
     ["apps/web/src/combraton/a.ts", "~/combraton/other"],
-    ["apps/server/src/combraton/a.ts", "t3/src/combraton/own"],
+    ["apps/server/src/combraton/a.ts", "combraton/src/combraton/own"],
     ["apps/server/src/a.ts", "@combraton-base/web/src/combraton/theirs"],
     ["apps/server/src/a.ts", "./combraton/bridge"],
     ["packages/contracts/src/a.ts", "@combraton/drawing"],
@@ -58,7 +58,7 @@ describe("findBoundaryProblems", () => {
     ["combraton/web/a.ts", "@combraton/server", "may import only drawing"],
     ["combraton/server/a.ts", "@combraton/web", "may import only drawing, runner, memory"],
     ["combraton/drawing/src/a.ts", "../../runner/src/b", "may import none of our packages"],
-    ["combraton/server/a.ts", "t3", "never imports from apps/"],
+    ["combraton/server/a.ts", "combraton", "never imports from apps/"],
     ["combraton/web/a.ts", "@combraton-base/web/thing", "never imports from apps/"],
     ["combraton/web/a.ts", "~/components/ui/button", "never imports from apps/"],
     ["combraton/server/src/a.ts", "../../../apps/server/src/ws", "never imports from apps/"],
@@ -67,7 +67,7 @@ describe("findBoundaryProblems", () => {
     ["apps/web/src/main.tsx", "../../../combraton/web/x", "T3's code may not import our packages"],
     ["packages/shared/src/a.ts", "@combraton/drawing", "T3's code may not import our packages"],
     ["packages/contracts/src/a.ts", "@combraton/runner", "may import only drawing"],
-    ["combraton/loose.ts", "t3", "never imports from apps/"],
+    ["combraton/loose.ts", "combraton", "never imports from apps/"],
     [
       "apps/server/src/combraton/a.ts",
       "@combraton/web",
@@ -78,7 +78,7 @@ describe("findBoundaryProblems", () => {
     ["apps/web/src/combraton/a.ts", "@combraton/memory", "may import only drawing, web, brand."],
     ["apps/server/src/combraton/a.ts", "../../../web/src/combraton/b", "may import only"],
     ["apps/web/src/combraton/a.ts", "../../../server/src/combraton", "may import only"],
-    ["apps/web/src/combraton/a.ts", "t3/src/combraton/b", "may import only"],
+    ["apps/web/src/combraton/a.ts", "combraton/src/combraton/b", "may import only"],
     ["apps/server/src/combraton/a.ts", "@combraton-base/web/src/combraton/b", "may import only"],
     ["apps/server/src/combraton/a.ts", "@combraton-base/web/combraton/b", "may import only"],
     ["apps/server/src/combraton/a.ts", "../../../../combraton/web/x", "may import only"],

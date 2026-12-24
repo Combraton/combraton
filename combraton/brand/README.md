@@ -22,7 +22,7 @@ The pictures `apps/desktop/resources/dmg/*.svg` hold a copy of the mark; change 
 
 | File            | What it holds                                   |
 | --------------- | ----------------------------------------------- |
-| `product.ts`    | The name and our version number                 |
+| `product.ts`    | Our version number                              |
 | `credit.ts`     | The credit line                                 |
 | `mark.svg`      | The logo                                        |
 | `make-icons.ts` | Makes every icon from the mark                  |

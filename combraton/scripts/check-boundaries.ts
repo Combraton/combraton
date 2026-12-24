@@ -128,7 +128,7 @@ export function findBoundaryProblems(
   );
 }
 
-// Only a file that mentions us can import from us, so git picks the few T3 files worth reading.
+// Only a file that mentions us can import from us, so git leaves out the files that do not.
 function filesNamingUs(root: string) {
   const code = ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs"];
   try {

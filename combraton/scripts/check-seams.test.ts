@@ -143,7 +143,7 @@ describe("checkSeams on a repository", () => {
     ]);
   });
 
-  it("uses origin/upstream when there is no local upstream branch", () => {
+  it("uses origin/upstream-renamed when there is no local branch", () => {
     const { root, git } = repository("remote-only");
     git("update-ref", "refs/remotes/origin/upstream-renamed", "upstream-renamed");
     git("branch", "--quiet", "-D", "upstream-renamed");
