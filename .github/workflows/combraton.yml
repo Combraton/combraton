@@ -138,7 +138,12 @@ jobs:
           save-pnpm-store: "false"
       # The tests compare bytes. Git for Windows would change the line ends of the files it writes.
       - run: git config --global core.autocrlf false
-      - run: vp test run combraton apps/server/src/combraton
+      # One run for all our packages, so that a red test in one does not hide those of the next.
+      - run: vp test run --config ../vite.config.ts --dir .
+        working-directory: combraton
+      - if: ${{ !cancelled() }}
+        run: vp test run src/combraton
+        working-directory: apps/server
       # The build step of `pnpm combraton`, and then a first and a second start.
       - if: ${{ !cancelled() }}
         run: node combraton/scripts/build-app.ts
