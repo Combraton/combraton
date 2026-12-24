@@ -2,7 +2,7 @@
 import { scopeProjectRef, scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { type EnvironmentId, ProjectId, ThreadId } from "@combraton-base/contracts";
 import type { AgentId } from "@combraton/drawing";
-import { CallsContext, type Host, HostContext, plainDrawing } from "@combraton/web";
+import { CallsContext, type Host, HostContext, NameTipContext, plainDrawing } from "@combraton/web";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { createContext, lazy, type ReactNode, Suspense, use } from "react";
 
@@ -14,6 +14,7 @@ import { readProject } from "../state/entities";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { driverOfAgent, useReadyAgents } from "./agents";
 import { callsFor } from "./calls";
+import { nameTip } from "./NameTip";
 
 // The chat and the diff bring a lot of code, and most of our screens show neither.
 const ChatPane = lazy(() => import("../components/workflows/WorkflowThreadPane"));
@@ -114,7 +115,9 @@ export function CombratonScreens({
   return (
     <ServerContext value={environmentId}>
       <HostContext value={useAppHost(environmentId)}>
-        <CallsContext value={callsFor(environmentId)}>{children}</CallsContext>
+        <CallsContext value={callsFor(environmentId)}>
+          <NameTipContext value={nameTip}>{children}</NameTipContext>
+        </CallsContext>
       </HostContext>
     </ServerContext>
   );

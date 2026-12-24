@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./examples/*": "./examples/*",
     "./plain-chat": "./src/work/plain-chat-screen.tsx",
     "./project-screen": "./src/project/project-screen.tsx",
     "./start-panel": "./src/start/start-panel.tsx",

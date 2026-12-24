@@ -1,14 +1,11 @@
-import type { AgentId } from "@combraton/drawing";
+import { type AgentId, agentNames as drawingNames } from "@combraton/drawing";
 import { BotIcon } from "lucide-react";
 
 import { useHost } from "../host.ts";
 
-/** The names people know the agents by. A workflow file uses the short ones. */
+/** The names people know the agents by, the same as in the sentences of a drawing. */
 export const agentNames: Readonly<Record<AgentId | "unknown", string>> = {
-  claude: "Claude Code",
-  codex: "Codex",
-  minimax: "MiniMax",
-  gemini: "Gemini",
+  ...drawingNames,
   unknown: "Another agent",
 };
 

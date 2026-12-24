@@ -17,8 +17,10 @@ export {
   type WorkPlace,
 } from "./host.ts";
 export { ViewSwitch } from "./parts/view-switch.tsx";
+export { type NameTip, NameTipContext } from "./parts/whole-name.tsx";
 export { asCallError, connectionLost, outcomeUnknown } from "./problems.ts";
-export { shownRows, waitingForYou, workOfChat } from "./sidebar/rows.ts";
+export { EarlierWork } from "./sidebar/earlier-work.tsx";
+export { shownRows, splitRows, waitingForYou, workOfChat } from "./sidebar/rows.ts";
 export { WaitingItem } from "./sidebar/waiting-item.tsx";
 export { WorkItem } from "./sidebar/work-item.tsx";
 export { KindChoice, type StartKind } from "./start/kind-choice.tsx";

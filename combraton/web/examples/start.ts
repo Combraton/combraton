@@ -21,14 +21,73 @@ export const agentDrawings: Readonly<Record<string, unknown>> = {
   "upgrade-a-dependency": dependency,
 };
 
-/** The templates of the example project, made from the real drawings. */
-export const templates: readonly Template[] = Object.entries(agentDrawings).flatMap(
-  ([templateId, drawing], index) => {
-    const { workflow } = checkWorkflow(drawing, "agent");
-    const place = index < 3 ? "builtIn" : index < 5 ? "project" : "yours";
-    return workflow === null ? [] : [{ templateId, from: place, workflow }];
+/** The first built-in template, as the app offers it. */
+const buildThenReview: Template = {
+  templateId: "build-then-review",
+  from: "builtIn",
+  workflow: {
+    format: "combraton.workflow/1",
+    name: "Build, then review",
+    summary:
+      "Claude builds {{what}}. Codex reviews it, a command proves it, and you decide whether to keep it.",
+    useWhen: "One change that a command can check.",
+    blanks: [
+      { id: "what", ask: "What should be built?", example: "a health check page" },
+      { id: "proof", ask: "Which command proves it?", example: "npm test" },
+    ],
+    steps: [
+      {
+        kind: "agent",
+        id: "build",
+        name: "Build the change",
+        after: [],
+        agent: "claude",
+        files: "changes",
+        brief: "Build {{what}}. Write tests for it.",
+        gives: "the change",
+      },
+      {
+        kind: "review",
+        id: "review",
+        name: "Review the change",
+        after: ["build"],
+        agent: "codex",
+        files: "reads",
+        brief: "Review the change. Look for anything that does not work.",
+        gives: "reviewed change",
+      },
+      {
+        kind: "check",
+        id: "proof",
+        name: "Prove it works",
+        after: ["review"],
+        command: "{{proof}}",
+      },
+      {
+        kind: "question",
+        id: "keep",
+        name: "Keep the change",
+        after: ["proof"],
+        question: "Is this what you wanted?",
+        answers: [
+          { say: "Keep it", then: "continue" },
+          { say: "Stop here", then: "end" },
+        ],
+      },
+    ],
+    loops: [{ from: "review", backTo: "build", max: 2 }],
   },
-);
+};
+
+/** The templates of the example project: the built-in one and some made from the real drawings. */
+export const templates: readonly Template[] = [
+  buildThenReview,
+  ...Object.entries(agentDrawings).flatMap(([templateId, drawing], index): Template[] => {
+    const { workflow } = checkWorkflow(drawing, "agent");
+    const place = index < 2 ? "builtIn" : index < 4 ? "project" : "yours";
+    return workflow === null ? [] : [{ templateId, from: place, workflow }];
+  }),
+];
 
 /** How the server answers before the first run. */
 export const startAnswers = {
@@ -70,7 +129,7 @@ export const start: Lane = {
           rule: 0,
           level: "mustFix",
           stepId: null,
-          text: "Claude Code did not write a drawing we can read, also not after two hints.",
+          text: "Claude did not write a drawing we can read, also not after two hints.",
         },
       ],
     }),
