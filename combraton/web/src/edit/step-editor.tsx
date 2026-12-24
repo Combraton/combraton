@@ -3,7 +3,7 @@ import type { WorkView } from "@combraton/drawing/views";
 import { useState } from "react";
 
 import { filledLabels } from "../drawing/words.ts";
-import type { WorkPlace } from "../host.ts";
+import { ProjectContext, type WorkPlace } from "../host.ts";
 import { keepKeyboard } from "../parts/keep-keyboard.ts";
 import { StepPanel } from "../step/step-panel.tsx";
 import { stepName } from "../work/reading.ts";
@@ -61,6 +61,7 @@ function Saved({ edits }: { readonly edits: Edits & { readonly store: DrawingSto
 
 // The fields of the step that is open, and where it stands.
 function OpenStep({
+  projectId,
   step,
   drawing,
   store,
@@ -68,6 +69,7 @@ function OpenStep({
   onAdded,
   onRemoved,
 }: {
+  readonly projectId: string;
   readonly step: Step;
   readonly drawing: Drawing;
   readonly store: DrawingStore;
@@ -76,7 +78,7 @@ function OpenStep({
   readonly onRemoved: () => void;
 }) {
   return (
-    <>
+    <ProjectContext value={projectId}>
       <StepProblems drawing={drawing} stepId={step.id} store={store} />
       <StepFields key={step.id} step={step} drawing={drawing} store={store} added={added} />
       <BlankAnswers drawing={drawing} store={store} stepId={step.id} />
@@ -87,7 +89,7 @@ function OpenStep({
         onAdded={onAdded}
         onRemoved={onRemoved}
       />
-    </>
+    </ProjectContext>
   );
 }
 
@@ -127,6 +129,7 @@ export function StepEditor({
         <Saved edits={edits} />
         {step ? (
           <OpenStep
+            projectId={work.projectId}
             step={step}
             drawing={drawing}
             store={store}

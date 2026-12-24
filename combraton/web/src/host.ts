@@ -34,11 +34,13 @@ export interface ChatProblem {
 }
 
 /** The pages that belong to a project and not to one piece of work. */
-export type ProjectPage = "memory" | "templates" | "rules";
+export type ProjectPage = "memory" | "templates" | "rules" | "setup";
 
 /** The app around our screens, for the project or work that is open. */
 export interface Host {
   readonly agents: readonly ReadyAgent[];
+  /** The name of the model that an agent uses in a project when nobody picks one, if it is known. */
+  readonly usualModel: (projectId: string, agent: AgentId) => string | null;
   readonly projectName: (projectId: string) => string;
   readonly openChat: (chatId: string) => void;
   /** Without a place, or with a part of one, the rest is the plain drawing. */
@@ -78,6 +80,9 @@ export interface Host {
   /** The difference of one or more files, with colours for its language. */
   readonly Patch: ComponentType<{ readonly patch: string }>;
 }
+
+/** The project of the fields below it, for what depends on the project, such as the usual model. */
+export const ProjectContext = createContext<string | null>(null);
 
 /** Gives the app to every screen below it. */
 export const HostContext = createContext<Host | null>(null);

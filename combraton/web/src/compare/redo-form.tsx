@@ -1,10 +1,10 @@
 // The form of a second path: what will happen, who does the step this time, and a note.
 import type { AgentId, Step } from "@combraton/drawing";
 import type { BranchKind, RunView } from "@combraton/drawing/views";
-import { useId, useState } from "react";
+import { use, useId, useState } from "react";
 
 import { useCalls } from "../calls.ts";
-import { useHost } from "../host.ts";
+import { ProjectContext, useHost } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
@@ -31,10 +31,15 @@ interface Who {
 
 // Every agent that is ready, with its usual model and each other one. `null` is "as before".
 function WhoField({ onChange }: { readonly onChange: (by: Who | null) => void }) {
-  const { agents } = useHost();
+  const { agents, usualModel } = useHost();
+  const projectId = use(ProjectContext);
+  const usualOf = (agent: AgentId) => {
+    const name = projectId === null ? null : usualModel(projectId, agent);
+    return `${agentNames[agent]}, its usual model${name === null ? "" : ` (${name})`}`;
+  };
   const id = useId();
   const options = agents.flatMap(({ agent, models }) => [
-    { agent, model: null, words: `${agentNames[agent]}, its usual model` },
+    { agent, model: null, words: usualOf(agent) },
     ...models.map(({ model, name }) => ({
       agent,
       model,

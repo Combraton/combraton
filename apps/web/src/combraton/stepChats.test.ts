@@ -3,7 +3,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 
 import type { PlacedRow } from "./sidebarRows";
-import { isStepChat } from "./stepChats";
+import { drawingWaits, isStepChat } from "./stepChats";
 
 const here = EnvironmentId.make("server-1");
 const atWork = { state: "working", endedAt: null };
@@ -53,5 +53,24 @@ describe("a chat the app's own notices leave out", () => {
     expect(of("chat-of-step", "system", { environmentId: EnvironmentId.make("server-2") })).toBe(
       false,
     );
+  });
+});
+
+describe("a chat whose message box suggests nothing", () => {
+  const waits = (chatId: string, requests: number, server = here) => {
+    const row = { chats, heldChatIds: ["chat-of-an-earlier-round"], requests };
+    const rows = [{ environmentId: here, row }] as unknown as readonly PlacedRow[];
+    return drawingWaits(rows, server, chatId);
+  };
+
+  it("belongs to a drawing on which a question waits, also when its own step ended", () => {
+    expect(waits("chat-of-ended-step", 1)).toBe(true);
+    expect(waits("chat-of-an-earlier-round", 1)).toBe(true);
+  });
+
+  it("suggests again once nothing waits, and was never quiet elsewhere", () => {
+    expect(waits("chat-of-ended-step", 0)).toBe(false);
+    expect(waits("another-chat", 1)).toBe(false);
+    expect(waits("chat-of-ended-step", 1, EnvironmentId.make("server-2"))).toBe(false);
   });
 });

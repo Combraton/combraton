@@ -19,6 +19,8 @@ export function fakeHost(go: (address: string) => void): Host {
       { agent: "claude", models: [{ model: "claude-opus-5-6", name: "Opus 5.6" }] },
       { agent: "codex", models: [{ model: "gpt-6-sol", name: "GPT-6 Sol" }] },
     ],
+    usualModel: (_projectId, agent) =>
+      ({ claude: "Claude Opus 5.6", codex: "GPT-6 Sol", minimax: null, gemini: null })[agent],
     projectName: (id) => (id === projectId ? "Fernpost" : id),
     openChat: (chatId) => go(addressOf("chat", { chat: chatId })),
     openWork: (workId, place = {}) =>
@@ -34,7 +36,9 @@ export function fakeHost(go: (address: string) => void): Host {
     back: () => history.back(),
     copyText: (text) => navigator.clipboard.writeText(text),
     PageHeader: ({ children }) => (
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b px-4">{children}</header>
+      <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2">
+        {children}
+      </header>
     ),
     AgentPicture: ({ agent }) => (
       <span className="flex size-4 items-center justify-center rounded-sm bg-secondary text-2xs">

@@ -107,12 +107,15 @@ describe("a template from words", () => {
         yield* place.whileOpen(
           Effect.fnUntraced(function* (server) {
             const words = "Mend a login";
-            const check = yield* server.describeTemplate({ projectId, words, agent: "codex" });
+            const by = { agent: "codex", model: "gpt-6-luna" } as const;
+            const check = yield* server.describeTemplate({ projectId, words, ...by });
             expect(check).toEqual({ workflow, problems: [], canRun: true });
             expect(yield* added(server)).toEqual([]);
           }),
         );
-        expect(place.agents.asked).toMatchObject([{ agent: "codex", files: "reads" }]);
+        expect(place.agents.asked).toMatchObject([
+          { agent: "codex", model: "gpt-6-luna", files: "reads" },
+        ]);
         expect(place.agents.asked[0]?.brief).toContain("wants\nMend a login");
       }),
     ),
@@ -123,7 +126,9 @@ describe("a template from words", () => {
       Effect.gen(function* () {
         const place = yield* makeTestPlace;
         const call = place.whileOpen((server) =>
-          Effect.flip(server.describeTemplate({ projectId, words: " \n", agent: "claude" })),
+          Effect.flip(
+            server.describeTemplate({ projectId, words: " \n", agent: "claude", model: null }),
+          ),
         );
         expect((yield* call).message).toBe("Nothing is described yet.");
         expect(place.agents.asked).toEqual([]);
@@ -140,7 +145,12 @@ describe("a template from words", () => {
           Deferred.succeed(isAsked, undefined).pipe(Effect.andThen(Effect.never));
         yield* place.whileOpen(
           Effect.fnUntraced(function* (server) {
-            const input = { projectId, words: "Mend a login", agent: "claude" } as const;
+            const input = {
+              projectId,
+              words: "Mend a login",
+              agent: "claude",
+              model: null,
+            } as const;
             const page = yield* Effect.forkChild(server.describeTemplate(input));
             yield* Deferred.await(isAsked);
             yield* Fiber.interrupt(page);

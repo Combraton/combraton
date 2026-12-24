@@ -46,6 +46,9 @@ which command installs what the project needs, such as `npm install`. Tick files
 `.env`, only if the work needs them: they may hold passwords or keys. Then press **Save and run**. If the app or
 the computer stops hard while that command runs, it runs a second time after the next start, in a new copy.
 
+You can change the answer later: open **Memory** or **Templates** and press **Before a run**. The next run takes
+it. Copies of earlier runs keep the files they got.
+
 A run does not start while your project or its last commit has a link that leads to real files outside of the
 project, because a command could change them there. When a file that you ticked is a link, the copy gets what it
 leads to. Only the links to programs in a ticked Python environment stay, such as `.venv/bin/python`, because
@@ -81,9 +84,10 @@ shows what the agent was told. **Copy for debugging** makes a text to share. Rea
 
 An answer puts nothing into your folder, also not **Keep it**. Only a merge does.
 
-What waits for you is in **Needs you** on the drawing, and under **Waiting for you** in the sidebar. A
-question has numbered answers: press the button or its number. **Send it back with a note** returns the work
-to an earlier step. When an agent asks for a permission, press **Allow** or **Refuse**. When it asks in words,
+What waits for you is in **Needs you** at the top, and under **Waiting for you** in the sidebar. Both are there
+only while something waits. A question has numbered answers: press the button. Its number on the keyboard works
+too, once you have clicked the card of the question or opened **Needs you**. **Send it back with a note** returns
+the work to an earlier step. When an agent asks for a permission, press **Allow** or **Refuse**. When it asks in words,
 press **Answer in the chat**.
 
 What you say during a run, in a note, an answer or the chat of a step, is told to every agent that works after

@@ -3,7 +3,7 @@ import type { Step } from "@combraton/drawing";
 import type { BranchKind, RunView, WorkView } from "@combraton/drawing/views";
 import { useRef, useState } from "react";
 
-import type { WorkPlace } from "../host.ts";
+import { ProjectContext, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { NoteForm, wayNames } from "./redo-form.tsx";
 
@@ -107,12 +107,14 @@ export function SecondPath({
   const kinds: readonly BranchKind[] = state === "done" && hasNext ? ["branch", "redo"] : ["redo"];
   if (run.mergedAt !== null) return <Closed kinds={kinds} />;
   return (
-    <Ways
-      key={`${run.runId} ${stepId}`}
-      run={run}
-      step={step}
-      kinds={kinds}
-      onStarted={(runId) => onPlace({ page: "compare", runId })}
-    />
+    <ProjectContext value={work.projectId}>
+      <Ways
+        key={`${run.runId} ${stepId}`}
+        run={run}
+        step={step}
+        kinds={kinds}
+        onStarted={(runId) => onPlace({ page: "compare", runId })}
+      />
+    </ProjectContext>
   );
 }
