@@ -45,7 +45,8 @@ describe("waitingForYou", () => {
 });
 
 describe("workOfChat", () => {
-  const rows = [row("work", { chats: [{ stepId: "build", name: "Build it", chatId: "chat-1" }] })];
+  const chat = { stepId: "build", name: "Build it", chatId: "chat-1" };
+  const rows = [row("work", { chats: [{ ...chat, beganHere: false, endedAt: null }] })];
 
   it("finds the step a chat belongs to", () => {
     expect(workOfChat(rows, "chat-1")).toEqual({ workId: "work", stepId: "build" });

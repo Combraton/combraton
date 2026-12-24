@@ -170,7 +170,9 @@ const row: WorkRow = {
   now: "Claude reviews the change.",
   updatedAt: at,
   archived: false,
-  chats: [{ stepId: "fix", name: "Mend the bug", chatId: "chat-1" }],
+  chats: [
+    { stepId: "fix", name: "Mend the bug", chatId: "chat-1", beganHere: false, endedAt: null },
+  ],
 };
 
 const note: NoteView = {

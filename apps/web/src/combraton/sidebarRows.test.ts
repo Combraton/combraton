@@ -26,7 +26,8 @@ const placed = (environmentId: EnvironmentId, change: Partial<WorkRow>): PlacedR
 });
 
 describe("the rows of the sidebar", () => {
-  const chats = [{ stepId: "build", name: "Build it", chatId: "chat-1" }];
+  const ofStep = { stepId: "build", name: "Build it", beganHere: false, endedAt: null };
+  const chats = [{ ...ofStep, chatId: "chat-1" }];
 
   it("do not repeat a chat that is folded under its work", () => {
     const list = [
@@ -38,6 +39,15 @@ describe("the rows of the sidebar", () => {
       { environmentId: laptop, id: "chat-2" },
       { environmentId: server, id: "chat-1" },
     ]);
+  });
+
+  it("leave the person's chat in which the work began, also when the work is archived", () => {
+    const mine = { environmentId: laptop, id: "chat-of-mine" };
+    const began = [...chats, { ...ofStep, chatId: "chat-of-mine", beganHere: true }];
+    for (const archived of [false, true]) {
+      const held = heldChats([placed(laptop, { chats: began, archived })], null);
+      expect(withoutWorkChats([mine], held)).toEqual([mine]);
+    }
   });
 
   it("do not bring back the chats of archived work", () => {
@@ -56,7 +66,7 @@ describe("the rows of the sidebar", () => {
     const before = heldChats([placed(laptop, { chats, now: "Codex builds." })], null);
     const after = heldChats([placed(laptop, { chats, now: "Claude reviews." })], before);
     expect(after).toBe(before);
-    const more = [...chats, { stepId: "review", name: "Review it", chatId: "chat-9" }];
+    const more = [...chats, { ...ofStep, stepId: "review", chatId: "chat-9" }];
     expect(heldChats([placed(laptop, { chats: more })], before)).not.toBe(before);
     expect(heldChats([placed(server, { chats })], before)).not.toBe(before);
   });

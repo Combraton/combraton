@@ -79,11 +79,20 @@ describe("what goes over the socket", () => {
       return workRow({ ...work, ...from }, view(from)).chats.filter((one) => one.chatId === chatId);
     };
     const name = workflow.steps.find(({ id }) => id === "build")?.name;
-    const listed = { stepId: "build", name, chatId: "chat-1" };
+    const listed = { stepId: "build", name, chatId: "chat-1", beganHere: true, endedAt: null };
     expect(rowFrom("chat-1", (from) => workView({ ...work, ...from }, []))).toEqual([listed]);
     // A run that names the same chat lists it itself.
     const ran = after(reviewed).runs[0]?.steps.find(({ chatId }) => chatId !== null);
     expect(rowFrom(ran?.chatId ?? "", (from) => after(reviewed, from))).toHaveLength(1);
+  });
+
+  it("says of each chat of a step since when the step is no longer at work", () => {
+    const endOf = (events: readonly RunEvent[], stepId: string) =>
+      workRow(work, after(events)).chats.find((one) => one.stepId === stepId)?.endedAt;
+    const build = after(reviewed).runs[0]?.steps.find((step) => step.stepId === "build");
+    expect(build?.endedAt).not.toBeNull();
+    expect(endOf(reviewed, "build")).toBe(build?.endedAt);
+    expect(endOf(reviewed.slice(0, 1), "build")).toBeNull();
   });
 
   it("is one row for the sidebar, with the number of open requests", () => {
