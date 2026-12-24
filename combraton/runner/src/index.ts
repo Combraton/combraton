@@ -1,7 +1,13 @@
+export * from "./answer.ts";
+export { layerDrawingRuns, RunEngine } from "./drawing-runs.ts";
 export * from "./errors.ts";
 export * from "./folders.ts";
 export { migrations } from "./migration.ts";
+export { CommandEnvironment } from "./run-check.ts";
+export * from "./run-drawing.ts";
 export * from "./run-events.ts";
+export { layerRunLog, RunLog } from "./run-log.ts";
+export { layerRunWork, RunWork } from "./run-work.ts";
 export * from "./runs.ts";
 export * from "./slot.ts";
 export * from "./step-memory.ts";

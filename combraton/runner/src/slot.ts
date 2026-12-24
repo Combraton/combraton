@@ -7,11 +7,12 @@ import * as Schema from "effect/Schema";
 import type * as Stream from "effect/Stream";
 
 import type { RunnerError } from "./errors.ts";
-import { FilePoint } from "./folders.ts";
 
 /** What an agent gets to do one step. `key` is `run/step/round` and names this work for good. */
 export interface StartStep {
   readonly key: string;
+  /** Every chat belongs to a project of the app. */
+  readonly projectId: string;
   /** A "review" must end with a verdict, so the runner asks the agent for one. */
   readonly kind: "agent" | "review";
   readonly folder: string;
@@ -20,7 +21,10 @@ export interface StartStep {
   readonly model?: string;
   readonly brief: string;
   readonly files: "reads" | "changes";
-  /** The chat to go on in, from an earlier round or `branchFrom`. Without it, a new one starts. */
+  /**
+   * The chat to go on in, from an earlier round or `branchFrom`. Without it, a new one starts. When
+   * it was deleted, the step does not start: "notFound".
+   */
   readonly chatId?: string;
 }
 
@@ -62,8 +66,15 @@ export const StepEnd = Schema.Struct({
 });
 export type StepEnd = typeof StepEnd.Type;
 
-/** The conversation of a chat and the files of its folder, as they were after a step. */
-export const SavePoint = Schema.Struct({ chatId: Schema.String, files: FilePoint });
+/**
+ * A place in the conversation of a chat, such as the end of a step. The files of that moment are a
+ * `FilePoint`, and only `RunFolders` saves one.
+ */
+export const SavePoint = Schema.Struct({
+  chatId: Schema.String,
+  /** The last turn before this place, in the runner's own words. Without it, all that has ended. */
+  turn: Schema.optionalKey(Schema.String),
+});
 export type SavePoint = typeof SavePoint.Type;
 
 /** Something an agent waits for while it works. */
@@ -72,6 +83,7 @@ export type AgentRequest =
       readonly kind: "permission";
       readonly requestId: string;
       readonly title: string;
+      /** The command, file or tool itself, and never the agent's own reason. May be empty. */
       readonly detail: string;
     }
   /** A question in words. The person answers it in the agent's chat, not through the runner. */
@@ -98,8 +110,8 @@ export class StepRunner extends Context.Service<
     /** Final: a stopped step ends as "stopped", whatever its agent still says. */
     readonly stopStep: (step: StepHandle) => Effect.Effect<void, RunnerError>;
     /**
-     * Takes any chat, also one that was no step. It holds the files as they were when the chat last
-     * stopped working, also when a later step changed them. Never committed files too, ignored ones not.
+     * The place that the conversation of a chat has reached. A later round in the same chat does not
+     * move it. It takes any chat, also one that was no step.
      */
     readonly savePoint: (chat: {
       readonly chatId: string;
@@ -107,10 +119,12 @@ export class StepRunner extends Context.Service<
     /**
      * Copies only the conversation, and the copy works in `folder` from then on. It never touches a
      * file there: only `RunFolders` does. The folder must be there. The copied step counts as ended.
+     * `key` names the copy: asking twice makes it once, and finishes one that was cut off.
      */
     readonly branchFrom: (
       point: SavePoint,
       folder: string,
+      key: string,
     ) => Effect.Effect<StepHandle, RunnerError>;
   }
 >()("@combraton/runner/slot/StepRunner") {}

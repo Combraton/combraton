@@ -49,6 +49,7 @@ it.live("a second path from step 2 still counts from the start of the first", ()
     const write = Effect.fnUntraced(function* (inFolder: string, name: string) {
       const step = yield* runner.startStep({
         key: `${inFolder}/${name}`,
+        projectId: "project",
         kind: "agent",
         folder: inFolder,
         title: name,
@@ -57,13 +58,12 @@ it.live("a second path from step 2 still counts from the start of the first", ()
         files: "changes",
       });
       yield* runner.waitForStep(step);
-      return step;
     });
     yield* write(folder, "one.txt");
-    const two = yield* write(folder, "two.txt");
+    yield* write(folder, "two.txt");
+    const from = yield* folders.save(folder);
     yield* write(folder, "three.txt");
 
-    const { files: from } = yield* runner.savePoint({ chatId: two.chatId });
     const second = yield* folders.create({ ...input, runId: "run-2", from });
     yield* write(second.folder, "other.txt");
     const names = ["one.txt", "other.txt", "two.txt"];
@@ -89,7 +89,7 @@ it.live("keeps what the person changed after the chat that became step one", () 
       yield* put(projectFolder, "old.txt", "by the person");
       const { folder } = yield* folders.create(input);
 
-      yield* runner.branchFrom(point, folder);
+      yield* runner.branchFrom(point, folder, "run-2/a/1");
       expect((yield* readFolder(folder)).get("old.txt")).toBe("by the person");
       const { state: seen } = yield* folders.changes(folder);
       expect(yield* folders.mergeInto({ folder, projectFolder, seen })).toEqual({

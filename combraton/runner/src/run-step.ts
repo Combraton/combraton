@@ -1,0 +1,182 @@
+import type { AgentStep, ReviewStep } from "@combraton/drawing";
+import * as Deferred from "effect/Deferred";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Random from "effect/Random";
+
+import { stoppedEnd } from "./answer.ts";
+import { keyOf } from "./at-work.ts";
+import { writeBrief } from "./brief.ts";
+import { RunnerError } from "./errors.ts";
+import { type FilePoint, RunFolders } from "./folders.ts";
+import type { RunHistory, StepHistory } from "./history.ts";
+import type { RunEvent } from "./run-events.ts";
+import { RunLog } from "./run-log.ts";
+import type { RunInput } from "./runs.ts";
+import { StepRunner } from "./slot.ts";
+import { StepMemory } from "./step-memory.ts";
+import { troubleOf, waitForAgent } from "./wait-for-agent.ts";
+
+/** What a failed call of the runner means for the run: it pauses there and says why. */
+export const pauseFor = (
+  stepId: string,
+  error: RunnerError,
+): Extract<RunEvent, { type: "paused" }> => ({
+  type: "paused",
+  stepId,
+  why: troubleOf(error),
+  text: error.message,
+});
+
+/** An agent's step in the run it belongs to. */
+interface Place {
+  readonly input: RunInput;
+  readonly history: RunHistory;
+  readonly step: AgentStep | ReviewStep;
+  /** The files before the step. */
+  readonly filesBefore: FilePoint;
+  /** Done when the person stopped the step. */
+  readonly stopped: Deferred.Deferred<void>;
+}
+
+interface Start {
+  readonly round: number;
+  readonly brief: string;
+  /** The second agent after a crash. */
+  readonly again: boolean;
+  /** The chat to go on in, or `null` for a new one. */
+  readonly chatId: string | null;
+}
+
+const historyOf = ({ history, step }: Place): StepHistory => history.steps.get(step.id)!;
+
+/** Whether this start was announced before a restart of the app. Then its agent may be at work. */
+const isAnnounced = (place: Place, { round, again, chatId }: Start) => {
+  const { starting } = historyOf(place);
+  return starting?.round === round && starting.again === again && starting.chatId === chatId;
+};
+
+/** Announces an agent, starts it and saves that it did. One that is not wanted any more is stopped. */
+const start = Effect.fnUntraced(function* (place: Place, how: Start) {
+  const { input, step, filesBefore } = place;
+  const { round, brief, again, chatId } = how;
+  const { runId, projectId, folder } = input;
+  const runner = yield* StepRunner;
+  const log = yield* RunLog;
+  const about = { stepId: step.id, round };
+  const announced =
+    isAnnounced(place, how) ||
+    (yield* log.append(runId, [{ type: "stepStarting", ...about, again, filesBefore, chatId }]));
+  if (!announced) {
+    return yield* new RunnerError({ why: "notNow", message: "This run is over." });
+  }
+  const handle = yield* runner.startStep({
+    key: keyOf(runId, step.id, round, again),
+    projectId,
+    kind: step.kind,
+    folder,
+    title: step.name,
+    agent: step.agent,
+    ...(step.model === undefined ? {} : { model: step.model }),
+    brief,
+    files: step.files,
+    ...(chatId === null ? {} : { chatId }),
+  });
+  const isSaved = yield* log.append(runId, [
+    again
+      ? { type: "agentRestarted", ...about, chatId: handle.chatId }
+      : { type: "stepStarted", ...about, chatId: handle.chatId, brief, filesBefore },
+  ]);
+  if (!isSaved || (yield* Deferred.isDone(place.stopped))) yield* runner.stopStep(handle);
+  return handle;
+});
+
+const newChatIfGone = <A, R>(goOn: Effect.Effect<A, RunnerError, R>, inNew: typeof goOn) =>
+  Effect.catchIf(
+    goOn,
+    ({ why }) => why === "notFound",
+    () => inNew,
+  );
+
+/** The chat to go on in: the one of the round before, or a copy of one of the first path. */
+const chatToGoOnIn = Effect.fnUntraced(function* (place: Place, key: string) {
+  const { input, step } = place;
+  const { reason, chatId } = historyOf(place);
+  if (reason.how === "redo") return null;
+  if (chatId !== null) return chatId;
+  const from = input.continueChats.find(({ stepId }) => stepId === step.id)?.from;
+  if (from === undefined) return null;
+  const copy = (yield* StepRunner).branchFrom(from, input.folder, key);
+  return yield* newChatIfGone<string | null, never>(
+    Effect.map(copy, ({ chatId }) => chatId),
+    Effect.succeed(null),
+  );
+});
+
+const makeBrief = Effect.fnUntraced(function* (place: Place, round: number, key: string) {
+  const { input, history, step, filesBefore } = place;
+  const memory = yield* (yield* StepMemory).textFor({
+    runId: input.runId,
+    stepId: step.id,
+    round,
+    goal: input.goal,
+    brief: step.brief,
+    agent: step.agent,
+  });
+  // The earlier agents ended before these files were saved, so they cannot know the word. After a
+  // restart it is the same again.
+  const seed = `${key} ${filesBefore.ref}`;
+  const number = yield* Random.nextIntBetween(36 ** 7, 36 ** 8).pipe(Random.withSeed(seed));
+  return writeBrief({ input, step, history, memory, mark: `words-${number.toString(36)}` });
+});
+
+const begin = Effect.fn("runStep.begin")(function* (place: Place) {
+  const { rounds, starting } = historyOf(place);
+  const round = rounds + 1;
+  const key = keyOf(place.input.runId, place.step.id, round, false);
+  const brief = yield* makeBrief(place, round, key);
+  const chatId = starting === null ? yield* chatToGoOnIn(place, key) : starting.chatId;
+  const inNew = start(place, { round, brief, again: false, chatId: null });
+  const handle = yield* chatId === null
+    ? inNew
+    : newChatIfGone(start(place, { round, brief, again: false, chatId }), inNew);
+  return { round, chatId: handle.chatId, brief, restarted: false };
+});
+
+/** A command of a crashed agent may still write for a moment, so look until nothing changes. */
+const restoreAfterCrash = Effect.fn("runStep.restoreAfterCrash")(function* (place: Place) {
+  const folders = yield* RunFolders;
+  const restore = folders.restore({ folder: place.input.folder, to: place.filesBefore });
+  yield* restore;
+  for (let look = 0; look < 5; look += 1) {
+    const stopped = yield* Deferred.await(place.stopped).pipe(Effect.timeoutOption("2 seconds"));
+    if (Option.isSome(stopped)) return;
+    if ((yield* restore).length === 0) return;
+  }
+});
+
+/**
+ * Brings one agent step to its end, also when it began before a restart of the app. An agent that
+ * crashed gets one successor, who starts from the files before the step.
+ */
+export const workOn = Effect.fn("runStep.workOn")(function* (place: Place) {
+  const { input, step } = place;
+  const { working, starting, rounds } = historyOf(place);
+  const work =
+    working?.chatId != null && working.brief !== null
+      ? { ...working, chatId: working.chatId, brief: working.brief, round: rounds }
+      : yield* begin(place);
+  const { round, chatId, brief, restarted } = work;
+  const about = { stepId: step.id, round };
+  // Not when the second agent was announced already: then the files are back, and it may be at work.
+  if (starting?.again !== true) {
+    const key = keyOf(input.runId, step.id, round, restarted);
+    const end = yield* waitForAgent(input, step.id, { key, chatId });
+    if (end.why !== "crashed" || restarted) return { ...about, chatId, end };
+    yield* restoreAfterCrash(place);
+    if (yield* Deferred.isDone(place.stopped)) return { ...about, chatId, end: stoppedEnd };
+  }
+  const second = yield* start(place, { round, brief, again: true, chatId: null });
+  const end = yield* waitForAgent(input, step.id, second);
+  return { ...about, chatId: second.chatId, end };
+});

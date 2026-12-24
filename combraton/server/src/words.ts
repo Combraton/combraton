@@ -5,9 +5,6 @@ import type { OpenRequest, StepView } from "@combraton/drawing/views";
 import { type Progress, stepOf } from "./progress.ts";
 import type { Proof } from "./proof.ts";
 
-/** "1 file" or "3 files". */
-export const fileCount = (count: number) => (count === 1 ? "1 file" : `${count} files`);
-
 /** "A", "A and B" or "A, B and C", each name once. */
 const list = (names: readonly string[]) => {
   const all = [...new Set(names)];
@@ -15,6 +12,15 @@ const list = (names: readonly string[]) => {
     ? (all[0] ?? "")
     : `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}`;
 };
+
+const MOST_FILE_NAMES = 2;
+
+/** Names files for a card, which has room for two: "a.ts, b.ts and 3 more files". */
+export function fileNames(files: readonly string[]): string {
+  const more = files.length - MOST_FILE_NAMES;
+  const rest = more > 0 ? [more === 1 ? "1 more file" : `${more} more files`] : [];
+  return list([...files.slice(0, MOST_FILE_NAMES), ...rest]);
+}
 
 const agentOf = (step: Step) =>
   step.kind === "agent" || step.kind === "review" ? agentNames[step.agent] : null;

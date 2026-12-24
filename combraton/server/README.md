@@ -14,7 +14,7 @@ package.
 
 The app's server provides `CombratonServer` once, in `apps/server/src/combraton/layer.ts`, and hands every call of the
 page to it. The layer needs our database, `Projects` (where the files of a project are), and `RunFolders` and
-`DrawingRuns` of `@combraton/runner`. `layerRunnerNotBuiltYet` stands in for the last two where there is no runner.
+`DrawingRuns` of `@combraton/runner`.
 
 To build a call, write one function in the file that owns the idea and name it in its line in `makeHandlers`. A function
 asks for the services it needs, and `makeHandlers` gives them to it.

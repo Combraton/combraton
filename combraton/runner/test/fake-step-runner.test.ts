@@ -6,8 +6,8 @@ import * as Path from "effect/Path";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 
-import { RunFolders, type StartStep, StepRunner } from "../src/index.ts";
-import { type FakeAgent, layerFakeRunFolders, layerFakeStepRunner } from "../src/testing/index.ts";
+import { type StartStep, StepRunner } from "../src/index.ts";
+import { type FakeAgent, layerFakeStepRunner } from "../src/testing/index.ts";
 import { describeSlot, slotBriefs } from "./slot-suite.ts";
 
 const writes = Effect.fnUntraced(function* ({ folder }: StartStep) {
@@ -50,12 +50,6 @@ const obedient: FakeAgent = (step, chat) => {
 };
 
 describeSlot({
-  restore: (how) =>
-    RunFolders.pipe(
-      Effect.flatMap((folders) => folders.restore(how)),
-      Effect.provide(layerFakeRunFolders),
-      Effect.catchTags({ PlatformError: Effect.die }),
-    ),
   name: "the fake runner",
   layer: layerFakeStepRunner(obedient),
   // The fake does not look at git, so a folder with a file is enough.
@@ -70,6 +64,7 @@ describeSlot({
 
 const lookAround = (folder: string): StartStep => ({
   key: "run/look/1",
+  projectId: "project",
   kind: "agent",
   folder,
   title: "Look",
@@ -142,8 +137,8 @@ it.live("saves a chat that was no step, and knows no other", () =>
     Effect.gen(function* () {
       const runner = yield* StepRunner;
       const point = yield* runner.savePoint({ chatId: "a normal chat" });
-      expect(point.files.folder).toBe(folder);
-      const copy = yield* runner.branchFrom(point, folder);
+      expect(point).toEqual({ chatId: "a normal chat" });
+      const copy = yield* runner.branchFrom(point, folder, "run-2/a/1");
       expect(yield* runner.waitForStep(copy)).toMatchObject({ outcome: "done" });
       const error = yield* Effect.flip(runner.savePoint({ chatId: "unknown" }));
       expect(error).toMatchObject({ why: "notFound", output: null });

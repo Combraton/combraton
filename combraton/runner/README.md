@@ -2,14 +2,20 @@
 
 ## What it is
 
-Runs the steps of a drawing. It says what it needs from the app: something that runs one agent, folders to work in,
-and memory for the briefs. So far it holds these calls, the events of a run and the fakes for tests. The part that
-walks through a drawing is not there yet.
+Runs the steps of a drawing, one after the other or side by side, until it is finished or needs the person. It says
+what it needs from the app: something that runs one agent, folders to work in, memory for the briefs, and an engine
+that goes on after a restart.
 
 ## How to use it
 
 The app's server gives orders to `DrawingRuns` and learns everything else from its `events`. It provides
 `StepRunner`, `RunFolders` and `StepMemory` from `apps/server/src/combraton/`.
+
+`layerDrawingRuns` is the real one. It needs a `RunEngine`, `layerRunWork`, `layerRunLog`, the three above and a
+`CommandEnvironment` for the commands of the person.
+
+After a start of the app, call `start` again for each open run. It goes on from its saved events, also when the engine
+had put it to sleep or given it up.
 
 In a test, use the fakes:
 
@@ -24,7 +30,56 @@ import {
 
 `layerFakeStepRunner(agent)` runs a function of the test in place of an agent. The function can change files, ask
 for a permission and crash. `layerFakeRunFolders` makes real folders, without git. The two understand each other's
-saved points. With `layerFakeDrawingRuns`, the test pushes events into a run and reads which orders were given.
+saved points. `layerRunEngineInMemory` and `layerRunLogInMemory` run whole drawings without a database: build them
+again on the same map for a restart. With `layerFakeDrawingRuns`, the test pushes events into a run and reads which
+orders were given.
+
+## How a run goes
+
+The saved events are the only truth. Each move reads them, decides what comes next from them and the drawing alone,
+does it and saves new events. So a move that was cut off can be made again.
+
+- Steps that only read and are ready together work side by side. Everything else works alone.
+- What a reader changed is undone when the last reader beside it has ended. A file that two readers can have changed
+  is named for both, because nobody can tell whose it was.
+- A failed check or an unhappy review goes back along its loop, at most `max` times: 2 means 3 rounds. After that the
+  run pauses with `loopLimit`. The agent goes on in its own chat.
+- Without a loop, a failed check pauses the run. A review is then only an opinion, and the next steps can read it.
+- After a pause the person goes on or wants a redo. To go on past a check or a review lets it through. A redo with a
+  note sends the work back to the loop's target, or to the nearest agent before it, and the loop counts from zero.
+- A redo of an agent's step starts from the files before it, in a new chat. Only an agent that may change files goes
+  back: a check, a review and a reader run again on the files as they are, because the person may have mended them.
+- A redo of a stopped agent step puts the files back to before the step, also what the person changed since.
+- A redo of a round whose agent could not start goes back to the files as they were just before that start.
+- What must change stays in the brief of a step until a round that was told so is done, also after a stop or a redo.
+- A step that goes on in a chat that was deleted starts a new one.
+- A check ends with its command. What the command left running is stopped then. A check gets the environment of the
+  app without what is only for the app.
+- Words of other agents and output of commands stand between marks in a brief. The marks hold a word that differs
+  for each brief, so nobody can write a text that looks like a task of ours.
+- An agent that crashed gets one successor in a new chat, from the files before the step. A second crash pauses.
+- An agent without a login or over its limit pauses the run at once. That is not a crash.
+- The person can end a run from the first second, also before its first event. They wait at most 3 seconds for the
+  agents to stop. An agent that is slower is stopped in the background. When the app closes before that agent got its
+  stop, nobody stops it after the restart: it ends its turn in the folder of the run, and nothing of it is saved.
+- "stepStarting" is saved before each start of an agent. When nothing follows it, the app stopped at that moment: the
+  move is made again with the same key, so the same agent goes on, and no file is put back under it.
+- A mistake in our own code pauses the run with a sentence for the person. It never ends it without a word.
+- A question of the drawing can end the run or send the work back with a note. That does not count for the loop.
+
+## When the version test fails
+
+The engine keeps each open run by replaying the code that the run was started with. Only `src/run-drawing.ts` and
+`drawingWorkflows` in `apps/server/src/combraton/drawingWorkflow.ts` run inside it. Everything else, also every rule
+above, can change at any time: it is read anew with each move.
+
+`drawingWorkflow.test.ts` fails when that code changes. Then:
+
+1. Try to undo it. A new rule belongs into `next-move.ts` or `run-work.ts`, and needs no new version.
+2. If only names or the form changed and the same moves and waits happen in the same order under the same names, put
+   the new hash in the test for the same version.
+3. Otherwise copy the old code, keep it in `drawingWorkflows` with its old number, add the new one with
+   `DRAWING_VERSION` one higher, and add its hash. Remove an old version only when no run of it can be open any more.
 
 ## Rules
 
@@ -42,6 +97,14 @@ saved points. With `layerFakeDrawingRuns`, the test pushes events into a run and
 - `src/step-memory.ts`: `StepMemory`, the text that memory adds to a brief.
 - `src/runs.ts`: `DrawingRuns`, which runs a whole drawing.
 - `src/run-events.ts`: everything that can happen in a run.
+- `src/drawing-runs.ts`: the orders of the person, and `RunEngine`.
+- `src/run-drawing.ts`: the small loop inside the engine.
+- `src/run-work.ts`: makes one move. `src/run-step.ts` does the part with an agent, `src/run-check.ts` a command.
+- `src/run-files.ts`: the files before and after a step. `src/wait-for-agent.ts`: an agent from its start to its end.
+- `src/at-work.ts`: who is at work now, and how the person stops it.
+- `src/history.ts`: reads where a run is from its events. `src/next-move.ts` decides what comes next.
+- `src/brief.ts`: what an agent is told. `src/answer.ts`: what it hands back.
+- `src/run-log.ts`: saves and follows the events.
 - `src/errors.ts`: `RunnerError`, with a sentence for the person.
 - `src/migration.ts`: the table of the events.
 - `src/testing/`: the fakes.

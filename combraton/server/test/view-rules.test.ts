@@ -100,8 +100,14 @@ describe("warnings", () => {
     expect(reviewOf(viewOf(events))).toMatchObject({
       chatId: "chat-again",
       warning:
-        "The agent stopped halfway and was started again. It may only read. What it changed in 2 files was undone.",
+        "The agent stopped halfway and was started again. It may only read. What it changed was undone: a.ts and b.ts.",
     });
+    const files = ["a.ts", "b.ts", "c.ts", "d.ts"];
+    const many = [
+      ...events.slice(0, 4),
+      { type: "changesUndone" as const, stepId: "review", files },
+    ];
+    expect(reviewOf(viewOf(many))?.warning).toMatch(/was undone: a\.ts, b\.ts and 2 more files\.$/);
     const again = [...events, sentBack("review", 2), started("build", 2), ended("build", {}, 2)];
     expect(reviewOf(viewOf([...again, started("review", 2)]))?.warning).toBeNull();
   });
@@ -159,6 +165,18 @@ it("shows what a second path took over as done and not as proved", () => {
     ["done", true, false],
     ["waiting", false, false],
   ]);
+});
+
+it("shows nothing of what only the runner needs", () => {
+  const starting = {
+    type: "stepStarting",
+    stepId: "build",
+    round: 1,
+    again: false,
+    filesBefore: { folder: "/runs/1", ref: "abc" },
+    chatId: null,
+  } as const;
+  expect(viewOf([starting])).toEqual(viewOf([]));
 });
 
 it("names everybody who works at the same time", () => {
