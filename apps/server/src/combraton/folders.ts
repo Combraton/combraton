@@ -1,7 +1,12 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- plain functions walk through a folder
 import * as NodeFSP from "node:fs/promises";
 
-import { type NewRunFolder, RunFolders, RunnerError } from "@combraton/runner";
+import {
+  type CommandEnvironment,
+  type NewRunFolder,
+  RunFolders,
+  RunnerError,
+} from "@combraton/runner";
 import * as KeyedLock from "@combraton-base/shared/KeyedLock";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -14,6 +19,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
+import { layerCommandEnvironment } from "./commandEnvironment.ts";
 import { changesBetween } from "./folderDifference.ts";
 import { askGit, commitOf, failed, findPlace, gitNames, ignoredOf, placeOf } from "./folderGit.ts";
 import { makeRunFolder, prepareFolder } from "./folderCreate.ts";
@@ -219,6 +225,7 @@ const create = Effect.fnUntraced(function* (
 });
 
 type Needs =
+  | CommandEnvironment
   | FileSystem.FileSystem
   | Path.Path
   | VcsProcess.VcsProcess
@@ -278,5 +285,5 @@ const make = Effect.gen(function* () {
 
 /** The folders of the runs as small git repositories below the app's own folder for worktrees. */
 export const layerRunFolders = Layer.effect(RunFolders, make).pipe(
-  Layer.provide(Layer.mergeAll(VcsProcess.layer, ProcessRunner.layer)),
+  Layer.provide(Layer.mergeAll(VcsProcess.layer, ProcessRunner.layer, layerCommandEnvironment)),
 );

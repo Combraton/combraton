@@ -1,12 +1,16 @@
 // Makes the folder of a run and puts the person's files, or those of a saved point, into it.
-import { type FilePoint, type NewRunFolder, RunnerError } from "@combraton/runner";
+import {
+  CommandEnvironment,
+  type FilePoint,
+  type NewRunFolder,
+  RunnerError,
+} from "@combraton/runner";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
 import * as ProcessRunner from "../processRunner.ts";
-import { unsetInheritedRepositoryEnv } from "../vcs/VcsProcess.ts";
 import { indexDifference } from "./folderDifference.ts";
 import { copyIgnored } from "./folderCopy.ts";
 import { askGit, cannotWrite, commitOf, failed, git, objectsIn, type Place } from "./folderGit.ts";
@@ -86,7 +90,6 @@ export const prepareFolder = Effect.fn("combraton.folders.prepareFolder")(functi
 ) {
   const runner = yield* ProcessRunner.ProcessRunner;
   const isWindows = yield* HostProcess.isWindows;
-  const server = yield* HostProcess.Environment;
   const result = yield* runner
     .run({
       command: isWindows ? "cmd.exe" : "/bin/sh",
@@ -96,7 +99,7 @@ export const prepareFolder = Effect.fn("combraton.folders.prepareFolder")(functi
       ...(isWindows ? { stdin: "" } : {}),
       shell: true,
       cwd: folder,
-      env: unsetInheritedRepositoryEnv(server, yield* HostProcess.Platform),
+      env: yield* (yield* CommandEnvironment).current,
       timeout: "1 hour",
       timeoutBehavior: "timedOutResult",
       maxOutputBytes: 32 * 1024 * 1024,
