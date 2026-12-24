@@ -129,6 +129,7 @@ export function work(workId: string, change: Partial<WorkView> = {}): WorkView {
     startedFromChat: null,
     workflow: pickupWorkflow,
     values: {},
+    version: 1,
     problems: [],
     canRun: true,
     drawnBy: null,

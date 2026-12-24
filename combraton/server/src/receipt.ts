@@ -85,7 +85,7 @@ export function receiptOf(
   const millisecondsAt = (at: string) => DateTime.toEpochMillis(DateTime.makeUnsafe(at));
   return {
     runId: run.runId,
-    asked: run.plan.goal || run.plan.workflow.name,
+    asked: run.plan.goal,
     done: steps
       .filter(({ step, view: { state } }) => step.kind !== "check" && state === "done")
       .map(({ step, view: { line } }) => ({ name: step.name, line })),

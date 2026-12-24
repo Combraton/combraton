@@ -42,7 +42,7 @@ it.live("Run is done to its end", () =>
               Effect.as("ready"),
             ),
         });
-        const click = yield* server.startRun({ workId }).pipe(Effect.forkChild);
+        const click = yield* server.startRun({ workId, seen: 1 }).pipe(Effect.forkChild);
         yield* Deferred.await(isAtWork);
         const leaves = yield* Fiber.interrupt(click).pipe(
           Effect.forkChild({ startImmediately: true }),
@@ -64,7 +64,7 @@ it.live("Continue is done to its end", () =>
         const broken = { prepareCommand: "false", copyFiles: [] };
         yield* server.saveProjectSetup({ projectId, setup: broken });
         const { workId } = yield* createWork(server);
-        const { runId } = yield* server.startRun({ workId });
+        const { runId } = yield* server.startRun({ workId, seen: 1 });
         yield* watchUntil(server, workId, runStateIs("paused"));
         yield* server.saveProjectSetup({ projectId, setup });
         const click = yield* server
@@ -108,11 +108,11 @@ it.live("Run once more carries on with an open run that nobody follows", () =>
         Object.assign(place.runs, {
           events: () => Stream.fromEffectDrain(Deferred.succeed(isLeft, undefined)),
         });
-        const { runId } = yield* server.startRun({ workId });
+        const { runId } = yield* server.startRun({ workId, seen: 1 });
         yield* Deferred.await(isLeft);
         Object.assign(place.runs, { events });
         yield* place.runner.push(runId, { type: "finished" });
-        expect(yield* server.startRun({ workId })).toEqual({ runId });
+        expect(yield* server.startRun({ workId, seen: 1 })).toEqual({ runId });
         yield* watchUntil(server, workId, runStateIs("done"));
       }),
     );

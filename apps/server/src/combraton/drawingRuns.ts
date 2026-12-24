@@ -36,5 +36,6 @@ export const layerDrawingRunsOfApp = layerDrawingRuns.pipe(
   Layer.provideMerge(layerStepRunner),
   Layer.provideMerge(layerRunLog),
   Layer.provide(layerCommandEnvironment),
-  Layer.provide(layerNoMemory),
+  // The agent that draws is given memory too.
+  Layer.provideMerge(layerNoMemory),
 );

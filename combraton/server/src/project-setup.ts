@@ -1,4 +1,4 @@
-import type { ProjectSetup, ProjectView } from "@combraton/drawing/views";
+import { CallError, type ProjectSetup, type ProjectView } from "@combraton/drawing/views";
 import { RunFolders } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -44,6 +44,31 @@ export const savedSetup = Effect.fn("savedSetup")(function* (projectId: string) 
   return setup;
 }, Effect.catch(cannotRead));
 
+/** Fails with what the person must do first when no run can get a folder in this project. */
+export const folderToRunIn = Effect.fn("folderToRunIn")(function* (
+  projectId: string,
+  /** What to do after that, such as "press Run". */
+  then: string,
+) {
+  const folder = yield* projectFolderOf(projectId);
+  const state = yield* (yield* RunFolders).inspect(folder).pipe(Effect.catch(fromRunner));
+  if (state === "notGit") {
+    return yield* new CallError({
+      reason: "notGit",
+      message: "This project is not a git repository, so a run cannot get a folder of its own.",
+      nextAction: `Run "git init" in the project and commit your files, then ${then}.`,
+    });
+  }
+  if (state === "noCommit") {
+    return yield* new CallError({
+      reason: "noCommit",
+      message: "This project has no commit yet, so a run has nothing to start from.",
+      nextAction: `Commit your files once, then ${then}.`,
+    });
+  }
+  return folder;
+});
+
 const suggestedCommand = Effect.fnUntraced(function* (folder: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -53,7 +78,14 @@ const suggestedCommand = Effect.fnUntraced(function* (folder: string) {
   return null;
 }, Effect.catch(cannotRead));
 
-const drawingRules = Effect.fnUntraced(function* (projectId: string) {
+/** What gets a new folder ready: the person's answer, or as long as there is none, our suggestion. */
+export const prepareCommandOf = Effect.fnUntraced(function* (projectId: string, folder: string) {
+  const setup = yield* savedSetup(projectId);
+  return setup === null ? yield* suggestedCommand(folder) : setup.prepareCommand;
+});
+
+/** The person's own text for every agent that draws in this project. */
+export const drawingRules = Effect.fn("drawingRules")(function* (projectId: string) {
   const sql = yield* SqlClient.SqlClient;
   const [row] = yield* sql<{ readonly text: string }>`
     SELECT text FROM drawing_rules WHERE project_id = ${projectId}
