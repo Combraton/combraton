@@ -165,13 +165,14 @@ export const permission: RunEvent = {
   title: "Codex wants to run a command",
   detail: "npm install",
 };
-/** The work goes back to Codex. */
-export const sentBack = (from: string, round: number): RunEvent => ({
+/** The work goes back to Codex, by a loop or, with their words, by the person. */
+export const sentBack = (from: string, round: number, personSays?: string): RunEvent => ({
   type: "sentBack",
   from,
   to: "build",
   round,
-  note: "Look again",
+  note: personSays ?? "Look again",
+  ...(personSays === undefined ? {} : { personSays }),
 });
 /** The command failed after a review that approved. */
 export const failedOnce = [

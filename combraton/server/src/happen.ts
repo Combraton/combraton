@@ -133,13 +133,12 @@ function answered(progress: Progress, event: EventOf<"answered">, at: string) {
   change(progress, stepId, { state: "done", line, endedAt: at });
 }
 
-function sentBack(progress: Progress, { from, to }: EventOf<"sentBack">) {
+function sentBack(progress: Progress, { from, to, personSays }: EventOf<"sentBack">) {
   goBack(progress, to, from);
-  const byPerson = stepOf(progress, from)?.kind === "question" || progress.mending === from;
+  const byPerson = personSays !== undefined;
   const isIt = (loop: Loop) => loop.from === from && loop.backTo === to;
   const loop = byPerson ? null : (progress.workflow.loops.find(isIt) ?? null);
   progress.sentBack = { from, to, loop };
-  progress.mending = null;
   if (byPerson) countFromStart(progress);
   if (loop) progress.timesBack.set(loop, (progress.timesBack.get(loop) ?? 0) + 1);
 }
@@ -172,8 +171,8 @@ function continued(progress: Progress, { stepId, redo, note }: EventOf<"continue
   if (redo) countFromStart(progress);
   if (stepId === null) return;
   // A check or a review that is to be mended with a note stays as it is: the step before it works.
-  if (redo && note !== "" && progress.complaints.has(stepId)) progress.mending = stepId;
-  else if (redo) goBack(progress, stepId, null);
+  if (redo && note !== "" && progress.complaints.has(stepId)) return;
+  if (redo) goBack(progress, stepId, null);
   else if (progress.complaints.has(stepId)) letThrough(progress, stepId);
   else if (progress.steps.get(stepId)?.state === "stopped") {
     change(progress, stepId, { state: "working", line: "", endedAt: null });

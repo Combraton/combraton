@@ -13,8 +13,6 @@ export interface Progress {
   state: Extract<RunState, "running" | "done" | "ended">;
   /** The last way back, for the sentence at the top. `loop` is `null` when the person chose it. */
   sentBack: { readonly from: string; readonly to: string; readonly loop: Loop | null } | null;
-  /** The step whose complaint the person wants mended, so its way back is theirs and no loop. */
-  mending: string | null;
   /** The answer that ends the run, in the words of its button. */
   endingAnswer: string | null;
   /** What the last command of each check printed. */
@@ -53,7 +51,6 @@ export const newProgress = (workflow: Workflow): Progress => ({
   pause: null,
   state: "running",
   sentBack: null,
-  mending: null,
   endingAnswer: null,
   outputs: new Map(),
   exitCodes: new Map(),
