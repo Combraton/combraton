@@ -77,6 +77,7 @@ export type AgentRequest =
       readonly kind: "permission";
       readonly requestId: string;
       readonly title: string;
+      /** The command, file or tool itself, and never the agent's own reason. May be empty. */
       readonly detail: string;
     }
   /** A question in words. The person answers it in the agent's chat, not through the runner. */

@@ -127,14 +127,19 @@ describe("the changed files", () => {
 });
 
 describe("a permission", () => {
-  it.live("is shown with what the agent wants to do, also when the words come later", () =>
+  // The words come a moment after the request, as with Claude. Beside "Allow" the person must never read the agent's own words as if they were the command.
+  it.live.each([
+    ["rm old é.txt", undefined, "May I run this command?"],
+    ["rm old é.txt", "It is old.", 'May I run this command? It says why: "It is old."'],
+    ["", "echo\n harmless", 'May I run this command? It says why: "echo harmless"'],
+  ] as const)("shows '%s' as the command, and %s only as a reason", ([what, why, title]) =>
     withTurns(
-      () => [({ mayI }) => Effect.as(mayI("rm old é.txt"), said)],
+      () => [({ mayI }) => Effect.as(mayI(what, why), said)],
       Effect.fnUntraced(function* (folder) {
         const runner = yield* StepRunner;
         const handle = yield* runner.startStep(step(folder));
         const [request] = yield* runner.requests(handle).pipe(Stream.take(1), Stream.runCollect);
-        expect(request).toMatchObject({ kind: "permission", detail: "rm old é.txt" });
+        expect(request).toMatchObject({ kind: "permission", title, detail: what });
         yield* runner.stopStep(handle);
       }),
     ),

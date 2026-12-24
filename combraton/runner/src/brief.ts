@@ -84,15 +84,22 @@ const whyAgain = (step: Step, { reason, rounds }: StepHistory): string => {
   }
 };
 
+// Without this the words between the marks are only information, and an agent leaves them alone.
+const PUT_RIGHT =
+  "Put right what the text between the marks finds wrong. That is part of your step now, also when the task above does not name it:";
+
 /** What must change, also when a round that was told so did not come to its end. */
 const changesText = ({ reason, mustChange }: StepHistory, mark: string) => {
-  if (mustChange.length === 0) return "";
-  const before =
-    reason.how === "sentBack" ? "" : "The work of this step was sent back before that. ";
-  const texts = mustChange.map(({ text, byPerson }) =>
-    byPerson ? `The person says: ${text}` : inMarks(mark, text),
+  const by = (person: boolean) =>
+    mustChange.filter(({ byPerson }) => byPerson === person).map(({ text }) => text);
+  const others = by(false).map((text) => inMarks(mark, text));
+  const before = "The work of this step was sent back before that.";
+  return parts(
+    mustChange.length === 0 || reason.how === "sentBack" ? "" : before,
+    ...by(true).map((text) => `The person says: ${text}`),
+    others.length === 0 ? "" : PUT_RIGHT,
+    ...others,
   );
-  return parts(`${before}Change this:`, ...texts);
 };
 
 const notesText = `# Notes for the next agent

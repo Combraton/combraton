@@ -18,6 +18,9 @@ import {
   unhappy,
 } from "./drawings.ts";
 
+const putRight =
+  "Put right what the text between the marks finds wrong. That is part of your step now, also when the task above does not name it:";
+
 const steps = [
   agent("first"),
   check("test", ["first"], "npm test"),
@@ -76,7 +79,7 @@ describe("a brief", () => {
       note: "Add it",
     };
     expect(briefOf(runOf(steps), [...events, back], "first")).toContain(
-      "Your work was sent back. The files are as you left them.\n\nChange this:\n\n<k3x9>\nAdd it\n</k3x9>",
+      `Your work was sent back. The files are as you left them.\n\n${putRight}\n\n<k3x9>\nAdd it\n</k3x9>`,
     );
   });
 
@@ -130,14 +133,14 @@ describe("the words of others in a brief", () => {
     });
     const done = [...did("first"), ...checked("test", 1)];
     const byCheck = briefOf(runOf(steps), [...done, back("test", evil)], "first");
-    expect(byCheck).toContain(`Change this:\n\n<k3x9>\n${evil}\n</k3x9>`);
+    expect(byCheck).toContain(`${putRight}\n\n<k3x9>\n${evil}\n</k3x9>`);
     const redo = [
       { type: "paused", stepId: "test", why: "checkFailed", text: "" },
       { type: "continued", stepId: "test", redo: true, note: "Mind the owl" },
     ] as const;
     const both = [...done, ...redo, back("test", `Mind the owl\n\n${evil}`)];
     const byPerson = briefOf(runOf(steps), both, "first");
-    expect(byPerson).toContain("Change this:\n\nThe person says: Mind the owl\n\n<k3x9>");
+    expect(byPerson).toContain(`The person says: Mind the owl\n\n${putRight}\n\n<k3x9>`);
     expect(inMarks(byPerson)).toEqual([evil]);
   });
 });
@@ -169,7 +172,9 @@ describe("what a review wants changed", () => {
     const stopped = did("build", 2, { outcome: "stopped", why: "youStopped" });
     for (const redo of [true, false]) {
       const events = [...back, ...stopped, paused, continued(redo)];
-      expect(briefOf(input, events, "build")).toMatch(/Change this:[\s\S]*Name the birds/);
+      expect(briefOf(input, events, "build")).toMatch(
+        /sent back before that\.[\s\S]*Name the birds/,
+      );
       const done = [...events, ...did("build", 3), ...did("look", 2, unhappy)];
       const again: RunEvent = {
         type: "sentBack",
