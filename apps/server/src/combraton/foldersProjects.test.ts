@@ -40,6 +40,7 @@ it.live(
       expect(yield* folders.mergeInto({ folder: run.folder, projectFolder })).toEqual({
         merged: true,
         files,
+        kept: null,
       });
       expect(read(home, "kept.txt")).toBe("by the agent\n");
       expect(yield* folders.restore({ folder: run.folder, to })).toEqual(files);
@@ -64,7 +65,11 @@ it.live(
       expect(yield* folders.changes(folder)).toEqual([]);
       write(folder, "windows.txt", "one\r\n2\r\n");
       const merge = { folder, projectFolder: home };
-      expect(yield* folders.mergeInto(merge)).toEqual({ merged: true, files: ["windows.txt"] });
+      expect(yield* folders.mergeInto(merge)).toEqual({
+        merged: true,
+        files: ["windows.txt"],
+        kept: null,
+      });
       expect(read(home, "windows.txt")).toBe("one\r\n2\r\n");
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,

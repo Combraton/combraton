@@ -80,7 +80,7 @@ describe.each(["plain-", "a project é "])("a merge into a folder named %s", (pr
           "windows.txt",
         ];
         const merge = { folder, projectFolder: home };
-        expect(yield* folders.mergeInto(merge)).toEqual({ merged: true, files });
+        expect(yield* folders.mergeInto(merge)).toEqual({ merged: true, files, kept: null });
         const after = yield* readProject(home);
         const { "kept.txt": kept, "mine.txt": mine, ".env": env, ...merged } = after.files;
         expect([kept, mine, env]).toEqual([
@@ -98,7 +98,7 @@ describe.each(["plain-", "a project é "])("a merge into a folder named %s", (pr
         expect(after).toMatchObject(rest);
 
         // Pressing Merge once more changes nothing.
-        expect(yield* folders.mergeInto(merge)).toEqual({ merged: true, files });
+        expect(yield* folders.mergeInto(merge)).toEqual({ merged: true, files, kept: null });
         expect(yield* readProject(home)).toEqual(after);
       }).pipe(Effect.scoped, Effect.provide(layerFolders)),
     slow,
@@ -164,7 +164,7 @@ it.live(
       yield* git(home, "add", "changed.txt");
       yield* git(home, "commit", "--quiet", "-m", "By the person");
       const files = ["changed.txt", "kept.txt"];
-      expect(yield* folders.mergeInto(merge)).toEqual({ merged: true, files });
+      expect(yield* folders.mergeInto(merge)).toEqual({ merged: true, files, kept: null });
       expect(read(home, "changed.txt")).toBe("by the agent\n");
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
@@ -180,7 +180,11 @@ it.live(
         remove(folder, "deleted.txt");
       };
       const { before, after, merge } = yield* mergeAfter({ run: both, person: both });
-      expect(merge).toEqual({ merged: true, files: ["deleted.txt", "kept.txt", "new.txt"] });
+      expect(merge).toEqual({
+        merged: true,
+        files: ["deleted.txt", "kept.txt", "new.txt"],
+        kept: null,
+      });
       expect(after).toEqual(before);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
@@ -217,7 +221,7 @@ it.live(
       const { folder } = yield* makeRun(home);
       yield* git(folder, "mv", "kept.txt", "KEPT.txt");
       const merge = yield* folders.mergeInto({ folder, projectFolder: home });
-      expect(merge).toEqual({ merged: true, files: ["KEPT.txt", "kept.txt"] });
+      expect(merge).toEqual({ merged: true, files: ["KEPT.txt", "kept.txt"], kept: null });
       const names = NodeFS.readdirSync(home).filter((name) => /kept/i.test(name));
       expect(names).toEqual(["KEPT.txt"]);
       expect(read(home, "KEPT.txt")).toBe("kept\nsecond line\n");

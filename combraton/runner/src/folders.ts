@@ -31,7 +31,12 @@ export interface RunFolder {
 
 /** How a merge went. After a clash nothing in the person's folder was touched. */
 export type FolderMerge =
-  | { readonly merged: true; readonly files: readonly string[] }
+  | {
+      readonly merged: true;
+      readonly files: readonly string[];
+      /** Where old files are that somebody saved once more in that very moment, or `null`. */
+      readonly kept: string | null;
+    }
   | { readonly merged: false; readonly clash: readonly string[] };
 
 /** The separate folders that runs work in, so that the person's own folder stays untouched. */

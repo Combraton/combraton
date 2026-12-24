@@ -90,7 +90,8 @@ it.live(
     Effect.gen(function* () {
       const folders = yield* RunFolders;
       const { folder: first } = yield* makeProject();
-      const { folder: second } = yield* makeProject();
+      const { folder: project } = yield* makeProject();
+      const { folder: second } = yield* makeRun(project);
       write(first, "never committed é.txt", "loose\n");
       const to = yield* folders.save(first);
       write(second, "kept.txt", "precious\n");
@@ -154,7 +155,7 @@ it.live(
       for (const name of names) write(folder, name, "strange\n");
       const to = yield* folders.save(folder);
       const merge = yield* folders.mergeInto({ folder, projectFolder: home });
-      expect(merge).toEqual({ merged: true, files: names });
+      expect(merge).toEqual({ merged: true, files: names, kept: null });
       for (const name of names) expect(read(home, name)).toBe("strange\n");
       for (const name of names) NodeFS.rmSync(NodePath.join(folder, name));
       write(folder, ":new", "new\n");

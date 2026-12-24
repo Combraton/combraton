@@ -43,7 +43,7 @@ const merge = Effect.fnUntraced(function* (start: Files, folder: string, project
   );
   if (clash.length > 0) return { merged: false, clash } as const;
   yield* putFiles(projectFolder, files, theirs);
-  return { merged: true, files } as const;
+  return { merged: true, files, kept: null } as const;
 });
 
 const failWithFolder = (cause: PlatformError.PlatformError) => Effect.fail(folderProblem(cause));
