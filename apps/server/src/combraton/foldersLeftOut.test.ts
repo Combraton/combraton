@@ -78,9 +78,10 @@ it.live(
     Effect.gen(function* () {
       const folders = yield* RunFolders;
       const { folder: home } = yield* makeProject();
+      // The run starts with a file that is in no commit, in the folder that becomes a repository.
+      write(home, "inner/work.txt", "work\n");
       const { folder } = yield* makeRun(home);
       const inner = NodePath.join(folder, "inner");
-      write(inner, "work.txt", "work\n");
       yield* git(inner, "init", "--quiet");
       yield* git(inner, "add", "--all");
       yield* git(inner, ...nobody, "commit", "--quiet", "-m", "Inner");
@@ -89,8 +90,11 @@ it.live(
       yield* git(folder, "worktree", "add", "--quiet", "tree");
       const sentence = (name: string) =>
         `There is a git repository of its own in ${name}, and its files cannot be kept. Remove ${name}/.git and try again.`;
-      const { message } = yield* Effect.flip(folders.save(folder));
-      expect(message).toBe(sentence("inner"));
+      yield* folders.changes(folder);
+      const merge = mergeSeen({ folder, projectFolder: home });
+      for (const call of [Effect.asVoid(folders.save(folder)), Effect.asVoid(merge)]) {
+        expect((yield* Effect.flip(call)).message).toBe(sentence("inner"));
+      }
       NodeFS.rmSync(NodePath.join(inner, ".git"), { recursive: true });
       expect((yield* Effect.flip(folders.save(folder))).message).toBe(sentence("tree"));
       NodeFS.rmSync(NodePath.join(folder, "tree/.git"));
@@ -201,6 +205,27 @@ it.live(
       yield* start.pipe(Effect.provide(layerFoldersIn(baseDir), { local: true }));
       expect(readFiles(home)).toEqual(before);
       expect(NodeFS.existsSync(NodePath.dirname(folder))).toBe(false);
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
+  "goes on when an agent has only a part of the files in its folder",
+  () =>
+    Effect.gen(function* () {
+      const folders = yield* RunFolders;
+      const { folder: home } = yield* makeProject();
+      write(home, "docs/notes.txt", "never committed\n");
+      write(home, "docs/deep/notes.txt", "never committed\n");
+      const { folder } = yield* makeRun(home);
+      yield* git(folder, "sparse-checkout", "set", "src");
+      write(folder, "docs/notes.txt", "by the agent\n");
+      const { files } = yield* folders.changes(folder);
+      expect(files.map(({ path }) => path)).toEqual(["docs/notes.txt"]);
+      yield* folders.save(folder);
+      const merge = yield* mergeSeen({ folder, projectFolder: home });
+      expect(merge).toEqual({ merged: true, files: ["docs/notes.txt"], kept: null });
+      expect(read(home, "docs/deep/notes.txt")).toBe("never committed\n");
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

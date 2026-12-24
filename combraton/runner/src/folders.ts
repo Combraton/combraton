@@ -5,7 +5,10 @@ import * as Schema from "effect/Schema";
 
 import type { RunnerError } from "./errors.ts";
 
-/** The files of a folder as they once were. `folder` is the one they were in, `ref` the moment. */
+/**
+ * The files of a folder as they once were. `folder` is the one they were in, `ref` the moment. In the
+ * folder of a run only `save` makes a point. One that a chat of the app made there is refused.
+ */
 export const FilePoint = Schema.Struct({ folder: Schema.String, ref: Schema.String });
 export type FilePoint = typeof FilePoint.Type;
 

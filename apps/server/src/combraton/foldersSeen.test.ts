@@ -8,10 +8,12 @@ import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
 import {
+  git,
   instead,
   layerFolders,
   makeProject,
   makeRun,
+  mergeSeen,
   read,
   readFiles,
   write,
@@ -68,6 +70,36 @@ it.live(
       expect(read(home, "new.txt")).toBe("seen\n");
       expect(read(home, "later.txt")).toBe(null);
       expect(read(home, "changed.txt")).toBe("changed\nsecond line\n");
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
+  "calls it a clash when a filter hid a part of the person's file from the list",
+  () =>
+    Effect.gen(function* () {
+      const folders = yield* RunFolders;
+      const { folder: home } = yield* makeProject();
+      yield* git(home, "config", "filter.strip.clean", "grep -v OUTPUT");
+      yield* git(home, "config", "filter.strip.smudge", "cat");
+      write(home, ".gitattributes", "*.nb filter=strip\n*.txt text\n");
+      for (const name of ["a.nb", "gone.nb"]) write(home, name, "cell\nOUTPUT 1\n");
+      write(home, "plain.nb", "cell\n");
+      write(home, "windows.txt", "one\r\ntwo\r\n");
+      const { folder } = yield* makeRun(home);
+      write(folder, "plain.nb", "by the agent\n");
+      write(folder, "windows.txt", "one\nby the agent\n");
+      const merge = { folder, projectFolder: home };
+      // Other line ends alone hide nothing.
+      const files = ["plain.nb", "windows.txt"];
+      expect(yield* mergeSeen(merge)).toEqual({ merged: true, files, kept: null });
+      write(folder, "a.nb", "by the agent\n");
+      NodeFS.rmSync(NodePath.join(folder, "gone.nb"));
+      const before = readFiles(home);
+      expect(JSON.stringify(yield* folders.changes(folder))).not.toContain("OUTPUT");
+      const clash = { merged: false, why: "clash", clash: ["a.nb", "gone.nb"] };
+      expect(yield* mergeSeen(merge)).toEqual(clash);
+      expect(readFiles(home)).toEqual(before);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

@@ -1,6 +1,7 @@
 // Brings what a run changed into the person's folder. A mistake here costs a person their work.
 import type { FolderMerge, RunFolders } from "@combraton/runner";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
 import {
@@ -11,6 +12,7 @@ import {
   readRaw,
   seenFrom,
 } from "./folderDifference.ts";
+import { hasSameLines, lookAt } from "./folderDisk.ts";
 import { failed, git, objectsIn, type Place, placeOf } from "./folderGit.ts";
 import { lookAtDisk, type OnDisk, seenOf } from "./folderLook.ts";
 import { settleBefore } from "./folderNotes.ts";
@@ -22,7 +24,7 @@ import {
   type RunRepository,
   stagedAtStart,
 } from "./folderRepository.ts";
-import { writeFiles } from "./folderWrite.ts";
+import { checkOutInto, writeFiles } from "./folderWrite.ts";
 
 const byPath = (parts: readonly string[]) =>
   new Map(readRaw(parts).map((difference) => [difference.path, difference]));
@@ -52,6 +54,34 @@ const compareFiles = Effect.fnUntraced(function* (
   return byPath(yield* indexDifference(project, run.start, env));
 }, Effect.scoped);
 
+/**
+ * Files with a part that git does not see, because a filter leaves it out, as the results in a
+ * notebook. No list shows this part, so the person would lose it without having seen it.
+ */
+const findHidden = Effect.fnUntraced(function* (
+  { run, project }: Merge,
+  env: NodeJS.ProcessEnv,
+  paths: readonly string[],
+) {
+  if (paths.length === 0) return [];
+  const fs = yield* FileSystem.FileSystem;
+  const into = yield* fs
+    .makeTempDirectoryScoped({ prefix: "combraton-start-" })
+    .pipe(Effect.mapError((cause) => failed("There is no room for temporary files.", cause)));
+  yield* checkOutInto({ from: project, tree: run.start, env, paths, into });
+  const hasMore = async (path: string) => {
+    const [here, there] = [`${project.top}/${path}`, `${into}/${path}`];
+    const areFiles = (await lookAt(here))?.isFile() && (await lookAt(there))?.isFile();
+    return areFiles === true && !(await hasSameLines(here, there));
+  };
+  return yield* Effect.filter(paths, (path) =>
+    Effect.tryPromise({
+      try: () => hasMore(path),
+      catch: (cause) => failed("The files of this folder could not be read.", cause),
+    }),
+  );
+}, Effect.scoped);
+
 /** Says which files the person changed too, and which already are what the run made of them. */
 const compare = Effect.fnUntraced(function* (merge: Merge) {
   const { run, project, files } = merge;
@@ -73,9 +103,16 @@ const compare = Effect.fnUntraced(function* (merge: Merge) {
     const here = changed.get(path);
     return here !== undefined && isSame(here.to, to);
   };
+  const open = files.filter((file) => !isDone(file));
+  const clash = files.filter(isClash).map(({ path }) => path);
+  const replaced = open
+    .filter(({ path, from }) => from !== null && onDisk.get(path)?.kind === "file")
+    .map(({ path }) => path)
+    .filter((path) => !clash.includes(path));
+  const hidden = yield* findHidden(merge, objects, replaced);
   return {
-    clash: files.filter(isClash).map(({ path }) => path),
-    open: files.filter((file) => !isDone(file)),
+    clash: [...clash, ...hidden].toSorted(),
+    open,
     seen: seenOf(onDisk),
   };
 });
