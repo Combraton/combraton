@@ -70,7 +70,7 @@ it.live("a second path from step 2 still counts from the start of the first", ()
     const names = ["one.txt", "other.txt", "two.txt"];
     expect((yield* folders.changes(second.folder)).map(({ path }) => path)).toEqual(names);
     const merge = { folder: second.folder, projectFolder: input.projectFolder };
-    expect(yield* folders.mergeInto(merge)).toEqual({ merged: true, files: names });
+    expect(yield* folders.mergeInto(merge)).toEqual({ merged: true, files: names, kept: null });
     const project = yield* readFolder(input.projectFolder);
     expect([...project.keys()]).toEqual(expect.arrayContaining(names));
     expect(project.has("three.txt")).toBe(false);
@@ -94,6 +94,7 @@ it.live("keeps what the person changed after the chat that became step one", () 
       expect(yield* folders.mergeInto({ folder, projectFolder })).toEqual({
         merged: true,
         files: [],
+        kept: null,
       });
       expect((yield* readFolder(projectFolder)).get("old.txt")).toBe("by the person");
     }).pipe(Effect.provide(layerWithChat));
