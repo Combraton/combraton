@@ -41,10 +41,10 @@ const cut = (text: string, longest: number) =>
   text.length > longest ? `${text.slice(0, longest - 1)}…` : text;
 
 /**
- * Words of the project, in quotes and on one line. Anybody can have written them, and they must not
- * look like a part of what we say to the agent.
+ * Words that the person did not type, in quotes and on one line. Anybody can have written them, and
+ * they must not look like a part of what we say to the agent.
  */
-const quoted = (text: string, longest: number) =>
+export const quoted = (text: string, longest: number) =>
   JSON.stringify(cut(text, longest).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, "?"));
 
 // A command is shown as it is typed, so its name has only signs that mean nothing to a shell.

@@ -115,9 +115,15 @@ export interface ChangeOrder {
   readonly isFromAFile: boolean;
 }
 
+// Some programs start a new line at these signs too. In JSON their numbers mean the same.
+const onItsLines = (json: string) =>
+  json.replace(/[\u0085\p{Cf}\p{Zl}\p{Zp}]/gu, (sign) =>
+    sign.replace(/[^]/g, (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`),
+  );
+
 /** The whole text for an agent that changes a drawing, as the person asked for in `words`. */
 export function changePrompt(order: DrawingOrder, change: ChangeOrder): string {
-  const drawing = JSON.stringify(change.workflow, null, 1);
+  const drawing = onItsLines(JSON.stringify(change.workflow, null, 1));
   const why = change.isFromAFile ? "" : ": the person may have written them by hand";
   return `${authorPrompt(order)}${part(
     "The drawing as it is now",
