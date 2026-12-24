@@ -17,6 +17,8 @@ Effect's `FileSystem` and `Path`. `layerEmpty` keeps nothing and finds nothing, 
   round of a step always gets the answer that was kept, so a step that starts again after a crash has the same brief.
 - `otherPaths` in `ask` names runs whose files are elsewhere. What they wrote down is left out until the person confirms it,
   except what the steps in `taken` wrote before that moment.
+- `forWork` in `ask` names the work that asks. Its own quotes, and those that stand in the goal, are nothing older, so these
+  notes are told as hints.
 - `change` puts the person's new text in the place of a note, all of it or nothing, and gives what is kept now. Its id is
   a new one, unless only spaces and capitals have changed.
 - `check` and `list` say which memories name a file that has changed or is gone. With `runFolders`, `list` looks for the

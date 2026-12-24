@@ -33,7 +33,7 @@ export const filters = {
 /** The name of a group of notes. */
 export type Filter = keyof typeof filters;
 
-/** The notes with every word of the search in their text, the person's words, their files or their author's name. */
+/** The notes with every word of the search in their text, a quote, their files or their author's name. */
 export function found(memories: readonly MemoryRow[], search: string): readonly MemoryRow[] {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   return memories.filter((memory) => {

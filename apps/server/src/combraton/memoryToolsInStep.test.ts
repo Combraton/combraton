@@ -72,3 +72,20 @@ it.live("a step that looks something up is told nothing of the files of the othe
     ]);
   }).pipe(Effect.scoped, inApp),
 );
+
+it.live("the person's words are older words only for another piece of work", () =>
+  Effect.gen(function* () {
+    const places = new Map([[codex, at(true)]]);
+    const { call, memory, project } = yield* makeTools({ places });
+    const quote = "Never round GST up.";
+    const source = { workId: "work-1", runId: "run-1", stepId: "read", chatId: null };
+    yield* memory.save({ project, notes: [{ ...rule, by: "codex", files: [], source, quote }] });
+    const question = { question: "How is GST rounded?" };
+    const [own, other] = [
+      yield* call("memory_ask", question),
+      yield* call("memory_ask", question, claude),
+    ];
+    expect(own).toEqual({ known: expect.stringMatching(/not confirmed: "GST is always/) });
+    expect(other).toEqual({ known: expect.stringMatching(/by the person on .*"Never round GST/) });
+  }).pipe(Effect.scoped, inApp),
+);

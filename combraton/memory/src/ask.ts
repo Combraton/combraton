@@ -3,13 +3,25 @@ import * as Effect from "effect/Effect";
 import type { ProjectFiles } from "./files.ts";
 import { now, notFound, saying } from "./errors.ts";
 import type { FreshnessOf } from "./freshness.ts";
-import type { Project, ProjectMemory } from "./memory.ts";
+import type { Memory, Project, ProjectMemory } from "./memory.ts";
 import { makePack, outsideText, packThatWasKept, packToKeep, turnedOff } from "./pack.ts";
 import { makeSearch, possiblePaths } from "./search.ts";
 import type { Store } from "./store.ts";
 import { mostWords } from "./words.ts";
 
 type Service = ProjectMemory["Service"];
+
+/** The notes without the quotes that the work which asks has in its goal, or in what was said in it. */
+const withoutOwnQuotes = (
+  memories: readonly Memory[],
+  { goal, forWork = null }: Pick<Parameters<Service["ask"]>[0], "goal" | "forWork">,
+) => {
+  const now = goal.replace(/\s+/gu, " ");
+  return memories.map(({ quote, ...memory }) => {
+    if (quote === undefined || now.includes(quote)) return memory;
+    return forWork !== null && memory.source.workId === forWork ? memory : { ...memory, quote };
+  });
+};
 
 type Round = Parameters<Service["show"]>[0];
 
@@ -33,7 +45,7 @@ export const makeAsk = (
   const search = makeSearch(store);
 
   const answer = Effect.fn("combraton.memory.answer")(function* (
-    question: Pick<Parameters<Service["ask"]>[0], "project" | "goal" | "files" | "otherPaths">,
+    question: Omit<Parameters<Service["ask"]>[0], "givenTo">,
   ) {
     const { project, goal, files: asked, otherPaths = [] } = question;
     const kept = yield* files.keptPaths(project.folder, asked);
@@ -44,7 +56,7 @@ export const makeAsk = (
     const { memories, leftOut, wordsLeftOut } = yield* search(where, goal, paths);
     const tooManyWords = `Only the first ${mostWords} different words of the goal were searched.`;
     return makePack({
-      found: yield* freshnessOf(project.folder, memories),
+      found: yield* freshnessOf(project.folder, withoutOwnQuotes(memories, question)),
       leftOut,
       notSearched: [
         ...(wordsLeftOut > 0 ? [tooManyWords] : []),

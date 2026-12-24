@@ -22,7 +22,8 @@ interface Where {
 }
 
 const makeFinding = (sql: Store["sql"]) => {
-  // What the person confirmed comes first, then their own words, then what names one of the files, then what fits best.
+  // What the person confirmed comes first, then their own words, then what names one of the files, then
+  // what fits best.
   const bestOf = (kind: Memory["kind"]) => sql`
     SELECT memory_id FROM found WHERE kind = ${kind} AND fits
     ORDER BY trust DESC, by_file DESC, score, saved_at DESC, line DESC LIMIT ${mostOfAKind}`;

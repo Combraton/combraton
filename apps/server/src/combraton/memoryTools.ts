@@ -171,6 +171,7 @@ const ask = Effect.fn("memoryTools.ask")(function* (params: {
       files: params.files ?? [],
       givenTo: null,
       otherPaths: from.otherPaths,
+      forWork: from.step?.workId ?? null,
     })
     .pipe(Effect.catch(unreachable));
   yield* recordUse(

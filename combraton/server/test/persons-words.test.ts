@@ -108,8 +108,11 @@ it.live("keeps the person's own words with a note, and no others", () =>
         const details = yield* server.stepDetails({ runId, stepId: "build", round: 1 });
         expect(details.notes).toEqual(decisions);
 
+        const given = makeGiven(place);
+        // The next step of the same work has these words in its goal and in what the person said.
+        expect((yield* given(runId, "review")).confirmed).toBe("");
         const next = yield* startWork(server);
-        const { confirmed, others } = yield* makeGiven(place)(next.runId, "build");
+        const { confirmed, others } = yield* given(next.runId, "build");
         expect(confirmed).toContain('"Always use UTC here."');
         expect(confirmed).not.toMatch(/From the|Push it|old table/);
         expect(others).toContain('"From the agent"');

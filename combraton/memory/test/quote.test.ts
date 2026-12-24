@@ -119,6 +119,23 @@ it.live("is kept word for word with what a step was given", () =>
   }).pipe(Effect.scoped, inMemory),
 );
 
+it.live("is no older word for the work that it comes from, which has it in its goal", () =>
+  Effect.gen(function* () {
+    const source = { ...open.source, workId: "work-1" };
+    const { project, memory, ask } = yield* remember(note("Say lent", { ...open, source }));
+    const about = { project, goal: "Write a letter", files: [], givenTo: null };
+    for (const pack of [
+      yield* memory.ask({ ...about, forWork: "work-1" }),
+      yield* ask(`Write a letter.\n${quote.replace(" ", "\n")} Thanks.`),
+    ]) {
+      expect(pack.confirmed).toBe("");
+      expect(pack.others).toContain('Decision by codex, not confirmed: "Say lent"');
+      expect(pack.items[0]?.memory).not.toHaveProperty("quote");
+    }
+    expect((yield* memory.ask({ ...about, forWork: "work-2" })).confirmed).toContain(quote);
+  }).pipe(Effect.scoped, inMemory),
+);
+
 it.live("long quotes leave room for each other kind too", () =>
   Effect.gen(function* () {
     const { project, memory, ask } = yield* remember();
