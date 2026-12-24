@@ -85,6 +85,18 @@ const versionsOfDrawings = Effect.gen(function* () {
   yield* sql`ALTER TABLE works ADD COLUMN version INTEGER NOT NULL DEFAULT 1`;
 });
 
+const chatsOfWork = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  // Every chat that was started for a work. Its runs and drawings keep only the latest ones.
+  yield* sql`
+    CREATE TABLE work_chats (
+      work_id TEXT NOT NULL REFERENCES works (work_id) ON DELETE CASCADE,
+      chat_id TEXT NOT NULL,
+      PRIMARY KEY (work_id, chat_id)
+    )
+  `;
+});
+
 /** The tables of the server, in the order they came. Never change one that was released: add one. */
 export const migrations = {
   "0001_work_and_runs": workAndRuns,
@@ -92,4 +104,5 @@ export const migrations = {
   "0003_progress_of_runs": progressOfRuns,
   "0004_drawings_by_agents": drawingsByAgents,
   "0005_versions_of_drawings": versionsOfDrawings,
+  "0006_chats_of_work": chatsOfWork,
 };

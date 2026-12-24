@@ -44,6 +44,14 @@ type Known = Map<string, readonly NumberedRunEvent[]>;
 
 const isTrouble = Schema.is(Trouble);
 
+/** The chats that were started for the steps of a run. */
+const chatsIn = (events: readonly NumberedRunEvent[]) =>
+  events.flatMap(({ event }) =>
+    (event.type === "stepStarted" || event.type === "agentRestarted") && event.chatId !== null
+      ? [event.chatId]
+      : [],
+  );
+
 /** Changes a run, makes its view again and tells the pages. */
 const remake = Effect.fnUntraced(function* (
   known: Known,
@@ -56,7 +64,9 @@ const remake = Effect.fnUntraced(function* (
     const changed = change(run);
     return { ...changed, view: runView(changed, known.get(runId) ?? []) };
   });
-  yield* live.refresh((yield* store.run(runId)).workId);
+  const { workId } = yield* store.run(runId);
+  yield* store.keepChats(workId, chatsIn(known.get(runId) ?? []));
+  yield* live.refresh(workId);
 });
 
 /** Why a run cannot go on, from the runner or from our own calls. */

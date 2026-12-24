@@ -6,8 +6,8 @@ import type { PlacedRow } from "./sidebarRows";
 import { isStepChat } from "./stepChats";
 
 const here = EnvironmentId.make("server-1");
-const atWork = { beganHere: false, endedAt: null };
-const ended = { beganHere: false, endedAt: "2026-12-24T10:00:00.000Z" };
+const atWork = { endedAt: null };
+const ended = { endedAt: "2026-12-24T10:00:00.000Z" };
 const chats = [
   { ...atWork, stepId: "build", name: "Build", chatId: "chat-of-step" },
   { ...atWork, stepId: "look", name: "Look", chatId: "chat-it-began-in" },

@@ -38,6 +38,7 @@ const rowOf = (work: WorkView): WorkRow => ({
   updatedAt: "",
   archived: false,
   chats: [],
+  heldChatIds: [],
 });
 
 /** One decision that reached our server. */

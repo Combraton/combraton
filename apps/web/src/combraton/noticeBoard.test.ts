@@ -16,6 +16,7 @@ const row = (change: Partial<WorkRow>): PlacedRow =>
       archived: false,
       now: "Codex builds.",
       chats: [],
+      heldChatIds: [],
       ...change,
     },
   }) as PlacedRow;

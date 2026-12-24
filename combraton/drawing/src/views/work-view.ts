@@ -49,12 +49,12 @@ export const WorkRow = Schema.Struct({
       stepId: Schema.NullOr(Schema.String),
       name: Schema.String,
       chatId: Schema.String,
-      /** The work began in this chat. It is the person's own, so the chat lists keep it too. */
-      beganHere: Schema.Boolean,
       /** Since when its step is no longer at work. `null` while it works or needs the person. */
       endedAt: Schema.NullOr(Schema.String),
     }),
   ),
+  /** Every chat that the work started, also in earlier rounds and runs. Never the person's own. */
+  heldChatIds: Schema.Array(Schema.String),
 });
 export type WorkRow = typeof WorkRow.Type;
 

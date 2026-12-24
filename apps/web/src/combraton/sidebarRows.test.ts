@@ -22,40 +22,40 @@ const placed = (environmentId: EnvironmentId, change: Partial<WorkRow>): PlacedR
     updatedAt: "2026-12-24T10:00:00.000Z",
     archived: false,
     chats: [],
+    heldChatIds: [],
     ...change,
   },
 });
 
 describe("the rows of the sidebar", () => {
-  const ofStep = { stepId: "build", name: "Build it", beganHere: false, endedAt: null };
-  const chats = [{ ...ofStep, chatId: "chat-1" }];
+  const heldChatIds = ["chat-1"];
 
-  it("do not repeat a chat that is folded under its work", () => {
+  it("do not repeat a chat that work holds", () => {
     const list = [
       { environmentId: laptop, id: "chat-1" },
       { environmentId: laptop, id: "chat-2" },
       { environmentId: server, id: "chat-1" },
     ];
-    expect(withoutWorkChats(list, heldChats([placed(laptop, { chats })], null))).toEqual([
+    expect(withoutWorkChats(list, heldChats([placed(laptop, { heldChatIds })], null))).toEqual([
       { environmentId: laptop, id: "chat-2" },
       { environmentId: server, id: "chat-1" },
     ]);
   });
 
-  it("leave the person's chat in which the work began, also when the work is archived", () => {
+  it("go by all that the work ever started, not by the rows folded under it", () => {
+    // An earlier round's chat has no folded row, and the person's own chat has one.
     const mine = { environmentId: laptop, id: "chat-of-mine" };
-    const began = [...chats, { ...ofStep, chatId: "chat-of-mine", beganHere: true }];
-    for (const archived of [false, true]) {
-      const held = heldChats([placed(laptop, { chats: began, archived })], null);
-      expect(withoutWorkChats([mine], held)).toEqual([mine]);
-    }
+    const earlier = { environmentId: laptop, id: "chat-of-round-1" };
+    const folded = { stepId: "build", name: "Build it", chatId: mine.id, endedAt: null };
+    const row = { chats: [folded], heldChatIds: [earlier.id] };
+    const held = heldChats([placed(laptop, row)], null);
+    expect(withoutWorkChats([mine, earlier], held)).toEqual([mine]);
   });
 
   it("do not bring back the chats of archived work", () => {
     const list = [{ environmentId: laptop, id: "chat-1" }];
-    expect(
-      withoutWorkChats(list, heldChats([placed(laptop, { chats, archived: true })], null)),
-    ).toEqual([]);
+    const archived = placed(laptop, { heldChatIds, archived: true });
+    expect(withoutWorkChats(list, heldChats([archived], null))).toEqual([]);
   });
 
   it("are the same list as before when there is no work", () => {
@@ -64,12 +64,12 @@ describe("the rows of the sidebar", () => {
   });
 
   it("hold the same chats, as the same object, while a run goes on", () => {
-    const before = heldChats([placed(laptop, { chats, now: "Codex builds." })], null);
-    const after = heldChats([placed(laptop, { chats, now: "Claude reviews." })], before);
+    const before = heldChats([placed(laptop, { heldChatIds, now: "Codex builds." })], null);
+    const after = heldChats([placed(laptop, { heldChatIds, now: "Claude reviews." })], before);
     expect(after).toBe(before);
-    const more = [...chats, { ...ofStep, stepId: "review", chatId: "chat-9" }];
-    expect(heldChats([placed(laptop, { chats: more })], before)).not.toBe(before);
-    expect(heldChats([placed(server, { chats })], before)).not.toBe(before);
+    const more = [...heldChatIds, "chat-9"];
+    expect(heldChats([placed(laptop, { heldChatIds: more })], before)).not.toBe(before);
+    expect(heldChats([placed(server, { heldChatIds })], before)).not.toBe(before);
   });
 
   it("show only the chosen projects, and tell two servers apart", () => {

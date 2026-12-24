@@ -16,6 +16,7 @@ const row = (workId: string, change: Partial<WorkRow> = {}): WorkRow => ({
   updatedAt: "2026-12-24T10:00:00.000Z",
   archived: false,
   chats: [],
+  heldChatIds: [],
   ...change,
 });
 
@@ -47,7 +48,7 @@ describe("waitingForYou", () => {
 
 describe("workOfChat", () => {
   const chat = { stepId: "build", name: "Build it", chatId: "chat-1" };
-  const rows = [row("work", { chats: [{ ...chat, beganHere: false, endedAt: null }] })];
+  const rows = [row("work", { chats: [{ ...chat, endedAt: null }] })];
 
   it("finds the step a chat belongs to", () => {
     expect(workOfChat(rows, "chat-1")).toEqual({ workId: "work", stepId: "build" });

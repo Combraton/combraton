@@ -36,6 +36,10 @@ export class Store extends Context.Service<
     readonly run: (runId: string) => Answer<RunRecord>;
     readonly addRun: (run: RunRecord) => Answer<void>;
     readonly changeRun: (runId: string, change: (run: RunRecord) => RunRecord) => Answer<void>;
+    /** Every chat that was started for a work, the oldest first. */
+    readonly chatsOf: (workId: string) => Answer<readonly string[]>;
+    /** Remembers chats that were started for a work. One that is known already stays as it is. */
+    readonly keepChats: (workId: string, chatIds: readonly string[]) => Answer<void>;
   }
 >()("@combraton/server/store") {}
 
@@ -141,8 +145,27 @@ const storeRuns = (sql: SqlClient.SqlClient) => {
   };
 };
 
+const storeChats = (sql: SqlClient.SqlClient) => ({
+  chatsOf: Effect.fn("Store.chatsOf")(function* (workId: string) {
+    const rows = yield* sql<{ readonly chat_id: string }>`
+      SELECT chat_id FROM work_chats WHERE work_id = ${workId} ORDER BY rowid
+    `;
+    return rows.map((row) => row.chat_id);
+  }, Effect.catch(cannotRead)),
+  keepChats: Effect.fn("Store.keepChats")(function* (workId: string, chatIds: readonly string[]) {
+    for (const chatId of chatIds) {
+      const row = { work_id: workId, chat_id: chatId };
+      yield* sql`INSERT OR IGNORE INTO work_chats ${sql.insert(row)}`;
+    }
+  }, Effect.catch(cannotSave)),
+});
+
 /** The store on our own database file. */
 export const layerStore = Layer.effect(
   Store,
-  Effect.map(SqlClient.SqlClient, (sql) => ({ ...storeWorks(sql), ...storeRuns(sql) })),
+  Effect.map(SqlClient.SqlClient, (sql) => ({
+    ...storeWorks(sql),
+    ...storeRuns(sql),
+    ...storeChats(sql),
+  })),
 );

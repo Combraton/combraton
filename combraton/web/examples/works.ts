@@ -41,11 +41,11 @@ export const rows: readonly WorkRow[] = all.map((one) => {
             {
               stepId,
               chatId,
-              beganHere: false,
               endedAt: run?.steps.find((step) => step.stepId === stepId)?.endedAt ?? null,
               name: steps.find(({ id }) => id === stepId)?.name ?? stepId,
             },
           ],
     ),
+    heldChatIds: (run?.steps ?? []).flatMap(({ chatId }) => (chatId === null ? [] : [chatId])),
   };
 });

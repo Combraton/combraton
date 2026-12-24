@@ -133,7 +133,10 @@ describe("the number of a drawing", () => {
   it.live("is 1 for a work that was saved before drawings had numbers", () =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;
-      const { "0005_versions_of_drawings": _, ...older } = migrations;
+      // Only what came before: a database never gets a migration that is older than its newest one.
+      const older = Object.fromEntries(
+        Object.entries(migrations).filter(([name]) => name < "0005"),
+      );
       yield* Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
         const row = {

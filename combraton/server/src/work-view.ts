@@ -98,7 +98,6 @@ const chatOfDrawing = ({ byAgent }: WorkRecord): WorkRow["chats"] =>
           stepId: null,
           name: "The drawing",
           chatId: byAgent.chatId,
-          beganHere: false,
           endedAt: null,
         },
       ];
@@ -113,21 +112,24 @@ function chatsOf(view: WorkView): WorkRow["chats"] {
       const isRepeated = reused && one.path === "second";
       if (chatId === null || name === undefined || isRepeated) return [];
       const isAtWork = state === "working" || state === "needsYou";
-      const beganHere = chatId === from?.chatId;
-      return [{ stepId, name, chatId, beganHere, endedAt: isAtWork ? null : endedAt }];
+      return [{ stepId, name, chatId, endedAt: isAtWork ? null : endedAt }];
     }),
   );
   const card = view.workflow?.steps.find(({ id }) => id === from?.stepId);
-  if (!from || !card || ofRuns.some((one) => one.beganHere)) return ofRuns;
+  if (!from || !card || ofRuns.some((one) => one.chatId === from.chatId)) return ofRuns;
   const began = { stepId: card.id, name: card.name, chatId: from.chatId };
-  return [{ ...began, beganHere: true, endedAt: null }, ...ofRuns];
+  return [{ ...began, endedAt: null }, ...ofRuns];
 }
 
-/** The same piece of work as a row of the sidebar. */
-export function workRow(work: WorkRecord, view: WorkView): WorkRow {
+/** The same piece of work as a row of the sidebar. `kept` are all chats ever started for it. */
+export function workRow(work: WorkRecord, view: WorkView, kept: readonly string[] = []): WorkRow {
   const run = view.runs.at(-1);
   const steps = (run?.workflow ?? view.workflow)?.steps ?? [];
   const requests = view.runs.flatMap((one) => one.requests);
+  const chats = [...chatOfDrawing(work), ...chatsOf(view)];
+  const held = new Set([...kept, ...chats.map(({ chatId }) => chatId)]);
+  // The chat in which the work began is the person's own.
+  if (work.startedFromChat !== null) held.delete(work.startedFromChat);
   return {
     workId: view.workId,
     projectId: view.projectId,
@@ -140,6 +142,7 @@ export function workRow(work: WorkRecord, view: WorkView): WorkRow {
     now: nowOf(work, view),
     updatedAt: lastTouched(work, view.runs),
     archived: work.archived,
-    chats: [...chatOfDrawing(work), ...chatsOf(view)],
+    chats,
+    heldChatIds: [...held],
   };
 }

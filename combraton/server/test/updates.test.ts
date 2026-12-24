@@ -81,7 +81,7 @@ describe("what goes over the socket", () => {
       return workRow({ ...work, ...from }, view(from)).chats.filter((one) => one.chatId === chatId);
     };
     const name = workflow.steps.find(({ id }) => id === "build")?.name;
-    const listed = { stepId: "build", name, chatId: "chat-1", beganHere: true, endedAt: null };
+    const listed = { stepId: "build", name, chatId: "chat-1", endedAt: null };
     expect(rowFrom("chat-1", (from) => workView({ ...work, ...from }, []))).toEqual([listed]);
     // A run that names the same chat lists it itself.
     const ran = after(reviewed).runs[0]?.steps.find(({ chatId }) => chatId !== null);
