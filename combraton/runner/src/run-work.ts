@@ -1,4 +1,11 @@
-import type { AgentStep, CheckStep, QuestionStep, ReviewStep, Step } from "@combraton/drawing";
+import {
+  type AgentStep,
+  type CheckStep,
+  type QuestionStep,
+  type ReviewStep,
+  riskyCommand,
+  type Step,
+} from "@combraton/drawing";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -114,39 +121,49 @@ const doWork = Effect.fn("RunWork.work")(function* (
   });
 });
 
+const byPerson: CommandEnd = { exitCode: null, output: "You stopped this command." };
+const byTheApp: CommandEnd = {
+  exitCode: null,
+  output: "The app was stopped while this command ran. It may have done its work.",
+};
+
+const pausedAfter = (end: CommandEnd, { id: stepId, name }: CheckStep): readonly RunEvent[] => {
+  const text = `You stopped "${name}".`;
+  if (end === byPerson) return [{ type: "paused", stepId, why: "youStopped", text }];
+  return end === byTheApp ? [{ type: "paused", stepId, why: "restarted", text: end.output }] : [];
+};
+
 const doCheck = Effect.fn("RunWork.check")(function* (
   { input, history }: Place,
   step: CheckStep,
   stopped: Deferred.Deferred<void>,
 ) {
   const { runId, folder } = input;
+  const { command } = step;
   yield* checkFolder(folder);
   const known = history.steps.get(step.id);
   const began = known?.working != null;
   const round = (known?.rounds ?? 0) + (began ? 0 : 1);
   const about = { stepId: step.id, round };
   const before = yield* filesBefore(input, history, step);
-  if (!began) {
+  // Nobody knows how far it came. Only the person can say whether it may be done twice.
+  const isCutOff = began && riskyCommand(command);
+  if (!isCutOff) {
+    // Saved also for the second start of the same round, so that the card can tell of it.
     const started = { type: "stepStarted", ...about, chatId: null, brief: null } as const;
     // The run may have ended just now, and then nothing of it starts any more.
     if (!(yield* save(runId, { ...started, filesBefore: before }))) return;
   }
-  const byPerson: CommandEnd = { exitCode: null, output: "You stopped this command." };
   const environment = yield* (yield* CommandEnvironment).current;
-  const end = yield* runCommand(step.command, folder, environment).pipe(
-    Effect.raceFirst(Effect.as(Deferred.await(stopped), byPerson)),
-  );
+  const end = isCutOff
+    ? byTheApp
+    : yield* runCommand(command, folder, environment).pipe(
+        Effect.raceFirst(Effect.as(Deferred.await(stopped), byPerson)),
+      );
   // Before the next step can start, because it may change the files.
   const files = yield* filesOfCommand(folder, before);
-  const { command } = step;
-  const text = `You stopped "${step.name}".`;
-  yield* save(
-    runId,
-    { type: "checkEnded", ...about, command, ...end, ...files },
-    ...(end === byPerson
-      ? [{ type: "paused" as const, stepId: step.id, why: "youStopped" as const, text }]
-      : []),
-  );
+  const ended = { type: "checkEnded", ...about, command, ...end, ...files } as const;
+  yield* save(runId, ended, ...pausedAfter(end, step));
 });
 
 const doAsk = Effect.fn("RunWork.ask")(function* ({ input, history }: Place, step: QuestionStep) {

@@ -7,9 +7,17 @@ export * from "./fix.ts";
 export * from "./propose-blanks.ts";
 export * from "./read-text.ts";
 export * from "./receipt-text.ts";
+export { riskyCommand } from "./risky-command.ts";
 export { rowsOf } from "./rows.ts";
 export { linesOf, oneLine, showCommand, showSentence, showSigns } from "./signs.ts";
 export * from "./templates.ts";
 export { cleanAnswers, cleanLine, replaceUnseen } from "./unseen.ts";
-export { agentNames, asSentence, goingOn, redoSentence, youStopped } from "./words.ts";
+export {
+  agentNames,
+  asSentence,
+  goingOn,
+  redoSentence,
+  stoppedHalfway,
+  youStopped,
+} from "./words.ts";
 export * from "./workflow.ts";
