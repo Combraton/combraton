@@ -26,7 +26,7 @@ understand the work. That decides every choice about it.
 | `combraton/docs/`            | Design, glossary, decisions and `SEAMS.md`. `archive/` holds old plans that are void  |
 | `apps/server/src/combraton/` | Our code inside T3's server                                                           |
 | `apps/web/src/combraton/`    | Our code inside T3's web app                                                          |
-| `apps/`, `packages/`         | T3 Code. We build and ship only `apps/server` and `apps/web`                          |
+| `apps/`, `packages/`         | T3 Code. We ship `apps/server`, `apps/web` and, as a Mac app, `apps/desktop`          |
 | `docs/`, `skills/`           | T3 Code's own pages and skill                                                         |
 | `.agents/skills/`            | How to run the app, and how to take a newer T3 release                                |
 
@@ -56,6 +56,8 @@ pnpm dev --home-dir <new folder>          # development server, open the pairing
 pnpm exec vp run --filter combraton build        # build what we ship: the server with the web app in it
 node apps/server/dist/bin.mjs serve --base-dir <new folder> --port <free port>    # start the built app
 pnpm combraton:check                      # our checks, a few seconds
+pnpm combraton:clicks                     # after a build: a person's journeys in a browser
+pnpm combraton:desktop                    # build Combraton.app, the Mac app (Apple chip)
 pnpm run check:changed origin/upstream-renamed    # format, types, lint, unused code and tests for what we changed
 pnpm exec vp test run combraton/upstream/rename.test.ts     # one test file
 pnpm exec vp run --filter './combraton/*' test              # the tests of our packages
