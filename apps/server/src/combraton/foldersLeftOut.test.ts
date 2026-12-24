@@ -19,6 +19,7 @@ import {
   read,
   readFiles,
   write,
+  mergeSeen,
 } from "./folderTestkit.ts";
 
 const slow = { timeout: 60_000 };
@@ -37,9 +38,9 @@ it.live.each(["a first run", "a chat"])(
       write(home, ".gitignore", "*.log\n.env\n");
       const { folder } = yield* makeRun(home, { runId: "run-2", from, copyFiles: [".env"] });
       write(folder, "new.txt", "by the agent\n");
-      const changes = yield* folders.changes(folder);
+      const { files: changes } = yield* folders.changes(folder);
       expect(changes.map(({ path }) => path)).toEqual(["new.txt"]);
-      const merge = yield* folders.mergeInto({ folder, projectFolder: home });
+      const merge = yield* mergeSeen({ folder, projectFolder: home });
       expect(merge).toEqual({ merged: true, files: ["new.txt"], kept: null });
       expect(read(home, ".env")).toBe("SECRET=1\n");
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
@@ -58,12 +59,12 @@ it.live(
       yield* git(folder, "rm", "--quiet", "--cached", "kept.txt");
       NodeFS.rmSync(NodePath.join(folder, "deleted.txt"));
       const files = [".gitignore", "deleted.txt"];
-      expect((yield* folders.changes(folder)).map(({ path }) => path)).toEqual(files);
+      expect((yield* folders.changes(folder)).files.map(({ path }) => path)).toEqual(files);
       // A second path from here knows the files too.
       const from = yield* folders.save(folder);
       const second = yield* makeRun(home, { runId: "run-2", from });
       expect(read(second.folder, "notes.txt")).toBe("never committed\n");
-      const merge = yield* folders.mergeInto({ folder: second.folder, projectFolder: home });
+      const merge = yield* mergeSeen({ folder: second.folder, projectFolder: home });
       expect(merge).toEqual({ merged: true, files, kept: null });
       expect(read(home, "notes.txt")).toBe("never committed\n");
       expect(read(home, "kept.txt")).toBe("kept\nsecond line\n");
@@ -190,7 +191,7 @@ it.live(
         if (`${from}` === NodePath.join(home, "kept.txt")) NodeFS.renameSync(home, away);
         return real(from, to);
       });
-      const merge = folders.mergeInto({ folder, projectFolder: home });
+      const merge = mergeSeen({ folder, projectFolder: home });
       expect((yield* Effect.flip(merge)).message).toMatch(/Connect its disk and try again\.$/);
       yield* folders.remove(folder);
       expect(NodeFS.existsSync(folder)).toBe(false);

@@ -35,13 +35,21 @@ const prepare = Effect.fnUntraced(function* (command: string | null) {
   });
 });
 
-const merge = Effect.fnUntraced(function* (start: Files, folder: string, projectFolder: string) {
+/** The text of all files is as good a name as any. */
+const stateOf = (files: Files) =>
+  JSON.stringify([...files].toSorted(([one], [other]) => (one < other ? -1 : 1)));
+
+type Merge = Parameters<RunFolders["Service"]["mergeInto"]>[0];
+
+const merge = Effect.fnUntraced(function* (start: Files, how: Merge) {
+  const { folder, projectFolder, seen } = how;
   const [ours, theirs] = yield* Effect.all([readKeptFiles(projectFolder), readKeptFiles(folder)]);
+  if (stateOf(theirs) !== seen) return { merged: false, why: "notSeen" } as const;
   const files = changedNames(start, theirs);
   const clash = files.filter(
     (name) => ours.get(name) !== start.get(name) && ours.get(name) !== theirs.get(name),
   );
-  if (clash.length > 0) return { merged: false, clash } as const;
+  if (clash.length > 0) return { merged: false, why: "clash", clash } as const;
   yield* putFiles(projectFolder, files, theirs);
   return { merged: true, files, kept: null } as const;
 });
@@ -82,7 +90,7 @@ const startOf = Effect.fnUntraced(function* (starts: Starts, folder: string) {
 
 const changes = Effect.fnUntraced(function* (start: Files, folder: string) {
   const now = yield* readKeptFiles(folder);
-  return changedNames(start, now).map(changeOf(start, now));
+  return { state: stateOf(now), files: changedNames(start, now).map(changeOf(start, now)) };
 });
 
 const listIgnored = Effect.fnUntraced(function* (folder: string) {
@@ -116,12 +124,8 @@ const make = Effect.gen(function* () {
     restore: ({ folder, to }) => run(restore(folder, to)),
     changes: (folder) =>
       run(startOf(starts, folder).pipe(Effect.flatMap((start) => changes(start, folder)))),
-    mergeInto: ({ folder, projectFolder }) =>
-      run(
-        startOf(starts, folder).pipe(
-          Effect.flatMap((start) => merge(start, folder, projectFolder)),
-        ),
-      ),
+    mergeInto: (how) =>
+      run(startOf(starts, how.folder).pipe(Effect.flatMap((start) => merge(start, how)))),
     ignoredFiles: (folder) => run(listIgnored(folder)),
     remove: (folder) => run(fs.remove(folder, { recursive: true, force: true })),
   });

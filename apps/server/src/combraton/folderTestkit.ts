@@ -156,3 +156,13 @@ export const makeRun = Effect.fn("makeRun")(function* (
   const plain = { runId: "run-1", copyFiles: [], prepareCommand: null, from: null };
   return yield* folders.create({ ...plain, projectFolder, ...change });
 });
+
+/** Merges as a person does, who looks at the list of changes and then presses Merge. */
+export const mergeSeen = Effect.fn("mergeSeen")(function* (merge: {
+  readonly folder: string;
+  readonly projectFolder: string;
+}) {
+  const folders = yield* RunFolders;
+  const { state } = yield* folders.changes(merge.folder);
+  return yield* folders.mergeInto({ ...merge, seen: state });
+});

@@ -68,8 +68,9 @@ it.live("a second path from step 2 still counts from the start of the first", ()
     const second = yield* folders.create({ ...input, runId: "run-2", from });
     yield* write(second.folder, "other.txt");
     const names = ["one.txt", "other.txt", "two.txt"];
-    expect((yield* folders.changes(second.folder)).map(({ path }) => path)).toEqual(names);
-    const merge = { folder: second.folder, projectFolder: input.projectFolder };
+    const { state: seen, files } = yield* folders.changes(second.folder);
+    expect(files.map(({ path }) => path)).toEqual(names);
+    const merge = { folder: second.folder, projectFolder: input.projectFolder, seen };
     expect(yield* folders.mergeInto(merge)).toEqual({ merged: true, files: names, kept: null });
     const project = yield* readFolder(input.projectFolder);
     expect([...project.keys()]).toEqual(expect.arrayContaining(names));
@@ -91,7 +92,8 @@ it.live("keeps what the person changed after the chat that became step one", () 
 
       yield* runner.branchFrom(point, folder, "run-2/a/1");
       expect((yield* readFolder(folder)).get("old.txt")).toBe("by the person");
-      expect(yield* folders.mergeInto({ folder, projectFolder })).toEqual({
+      const { state: seen } = yield* folders.changes(folder);
+      expect(yield* folders.mergeInto({ folder, projectFolder, seen })).toEqual({
         merged: true,
         files: [],
         kept: null,
@@ -129,8 +131,12 @@ it.live("touches nothing after a clash", () =>
     yield* put(folder, "old.txt", "by the agent");
     yield* put(projectFolder, "old.txt", "by the person");
     const before = yield* readFolder(projectFolder);
-    const merged = yield* folders.mergeInto({ folder, projectFolder });
-    expect(merged).toEqual({ merged: false, clash: ["old.txt"] });
+    const { state: seen } = yield* folders.changes(folder);
+    const merge = { folder, projectFolder, seen };
+    const clash = { merged: false, why: "clash", clash: ["old.txt"] };
+    expect(yield* folders.mergeInto(merge)).toEqual(clash);
+    yield* put(folder, "new.txt", "newer than what the person saw");
+    expect(yield* folders.mergeInto(merge)).toEqual({ merged: false, why: "notSeen" });
     expect(yield* readFolder(projectFolder)).toEqual(before);
   }).pipe(Effect.scoped, Effect.provide(layerFakes)),
 );

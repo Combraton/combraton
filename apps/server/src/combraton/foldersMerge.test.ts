@@ -2,7 +2,6 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-import { RunFolders } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
@@ -16,6 +15,7 @@ import {
   readFiles,
   readProject,
   write,
+  mergeSeen,
 } from "./folderTestkit.ts";
 
 const slow = { timeout: 60_000 };
@@ -29,13 +29,12 @@ const mergeAfter = Effect.fn("mergeAfter")(function* (how: {
   readonly run: (folder: string) => void;
   readonly person?: (home: string) => void;
 }) {
-  const folders = yield* RunFolders;
   const { folder: home } = yield* makeProject(how.prefix);
   const { folder } = yield* makeRun(home, { runId: how.runId ?? "run-1" });
   how.run(folder);
   how.person?.(home);
   const before = yield* readProject(home);
-  const merge = yield* folders.mergeInto({ folder, projectFolder: home });
+  const merge = yield* mergeSeen({ folder, projectFolder: home });
   return { home, folder, before, merge, after: yield* readProject(home) };
 });
 
@@ -44,7 +43,6 @@ describe.each(["plain-", "a project é "])("a merge into a folder named %s", (pr
     "brings every kind of change as uncommitted files, and nothing else moves",
     () =>
       Effect.gen(function* () {
-        const folders = yield* RunFolders;
         const { folder: home } = yield* makeProject(prefix);
         yield* makeEdits(home);
         write(home, "windows.txt", "one\r\ntwo\r\n");
@@ -80,7 +78,7 @@ describe.each(["plain-", "a project é "])("a merge into a folder named %s", (pr
           "windows.txt",
         ];
         const merge = { folder, projectFolder: home };
-        expect(yield* folders.mergeInto(merge)).toEqual({ merged: true, files, kept: null });
+        expect(yield* mergeSeen(merge)).toEqual({ merged: true, files, kept: null });
         const after = yield* readProject(home);
         const { "kept.txt": kept, "mine.txt": mine, ".env": env, ...merged } = after.files;
         expect([kept, mine, env]).toEqual([
@@ -98,7 +96,7 @@ describe.each(["plain-", "a project é "])("a merge into a folder named %s", (pr
         expect(after).toMatchObject(rest);
 
         // Pressing Merge once more changes nothing.
-        expect(yield* folders.mergeInto(merge)).toEqual({ merged: true, files, kept: null });
+        expect(yield* mergeSeen(merge)).toEqual({ merged: true, files, kept: null });
         expect(yield* readProject(home)).toEqual(after);
       }).pipe(Effect.scoped, Effect.provide(layerFolders)),
     slow,
@@ -136,7 +134,7 @@ describe.each(["plain-", "a project é "])("a merge into a folder named %s", (pr
           }
         };
         const { before, after, merge } = yield* mergeAfter({ prefix, run, person });
-        expect(merge).toEqual({ merged: false, clash: [clash] });
+        expect(merge).toEqual({ merged: false, why: "clash", clash: [clash] });
         expect(after).toEqual(before);
       }).pipe(Effect.scoped, Effect.provide(layerFolders)),
     slow,
@@ -147,7 +145,6 @@ it.live(
   "sees a clash in what the person staged, but not in what they committed as it was",
   () =>
     Effect.gen(function* () {
-      const folders = yield* RunFolders;
       const { folder: home } = yield* makeProject();
       yield* makeEdits(home);
       const { folder } = yield* makeRun(home);
@@ -158,13 +155,13 @@ it.live(
       yield* git(home, "add", "kept.txt");
       write(home, "kept.txt", "kept\nsecond line\n");
       const merge = { folder, projectFolder: home };
-      expect(yield* folders.mergeInto(merge)).toEqual({ merged: false, clash: ["kept.txt"] });
+      expect(yield* mergeSeen(merge)).toEqual({ merged: false, why: "clash", clash: ["kept.txt"] });
 
       yield* git(home, "reset", "--quiet", "kept.txt");
       yield* git(home, "add", "changed.txt");
       yield* git(home, "commit", "--quiet", "-m", "By the person");
       const files = ["changed.txt", "kept.txt"];
-      expect(yield* folders.mergeInto(merge)).toEqual({ merged: true, files, kept: null });
+      expect(yield* mergeSeen(merge)).toEqual({ merged: true, files, kept: null });
       expect(read(home, "changed.txt")).toBe("by the agent\n");
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
@@ -206,7 +203,7 @@ it.live(
 
       const person = (home: string) => write(home, "src/a.log", "ignored, but mine\n");
       const { before, after, merge } = yield* mergeAfter({ runId: "run-2", run, person });
-      expect(merge).toEqual({ merged: false, clash: ["src"] });
+      expect(merge).toEqual({ merged: false, why: "clash", clash: ["src"] });
       expect(after).toEqual(before);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
@@ -216,11 +213,10 @@ it.live(
   "does not lose a file whose name only changed its capital letters",
   () =>
     Effect.gen(function* () {
-      const folders = yield* RunFolders;
       const { folder: home } = yield* makeProject();
       const { folder } = yield* makeRun(home);
       yield* git(folder, "mv", "kept.txt", "KEPT.txt");
-      const merge = yield* folders.mergeInto({ folder, projectFolder: home });
+      const merge = yield* mergeSeen({ folder, projectFolder: home });
       expect(merge).toEqual({ merged: true, files: ["KEPT.txt", "kept.txt"], kept: null });
       const names = NodeFS.readdirSync(home).filter((name) => /kept/i.test(name));
       expect(names).toEqual(["KEPT.txt"]);
@@ -233,7 +229,6 @@ it.live(
   "puts everything back when a folder cannot be written halfway",
   () =>
     Effect.gen(function* () {
-      const folders = yield* RunFolders;
       const { folder: home } = yield* makeProject();
       write(home, "locked/file.txt", "locked\n");
       const { folder } = yield* makeRun(home);
@@ -243,7 +238,7 @@ it.live(
       remove(folder, "deleted.txt");
       NodeFS.chmodSync(inside(home, "locked"), 0o555);
       const before = yield* readProject(home);
-      const error = yield* Effect.flip(folders.mergeInto({ folder, projectFolder: home }));
+      const error = yield* Effect.flip(mergeSeen({ folder, projectFolder: home }));
       expect(error.message).toBe("The files could not be written, so nothing was changed.");
       expect(yield* readProject(home)).toEqual(before);
       expect(NodeFS.readdirSync(home).toSorted()).toEqual([
@@ -257,7 +252,7 @@ it.live(
         "staged.txt",
       ]);
       NodeFS.chmodSync(inside(home, "locked"), 0o755);
-      yield* folders.mergeInto({ folder, projectFolder: home });
+      yield* mergeSeen({ folder, projectFolder: home });
       expect(read(home, "locked/file.txt")).toBe("by the agent\n");
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
