@@ -150,6 +150,7 @@ const stays: readonly string[] = [
   "bypass: true",
   "OPENAI_API_KEY is not set.",
   "PRIMARY KEY (work_id, chat_id)",
+  `${"0".repeat(8)} (Not Committed Yet 2026-12-24 10:00:00 +0530 3) it does not send yet`,
   "The STRIPE_KEY environment variable is missing",
   "tests/test_auth.py::test_missing_api_key FAILED",
   "| Tokens used | 1200 |",
@@ -165,6 +166,12 @@ describe("what is hidden before anything is shared", () => {
 
   it.each(stays)("leaves what is not secret alone: %s", (text) => {
     expect(withoutSecrets(text)).toBe(text);
+  });
+
+  // Nobody's name stands before an address that takes no answers, as agents sign their commits.
+  it.each(["noreply", "no-reply"])("takes no name from a line with a %s address", (word) => {
+    const line = `Co-Authored-By: Claude Opus <${address(word, "example.invalid")}>`;
+    expect(withoutSecrets(lines(line, "ask Claude about Opus"))).toContain("ask Claude about Opus");
   });
 
   it("takes only the value of the pair whose name says it is secret", () => {

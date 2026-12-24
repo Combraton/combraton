@@ -30,7 +30,7 @@ const authors = [
 // The words in front of a mail address in `<…>`, which are a person's name.
 function beforeMail(text: string): readonly string[] {
   return Array.from(text.matchAll(/<([^<>\s@]+)@[^<>\s]+>/g), (mail) => {
-    if (/^(?:noreply|no-reply|git)$/i.test(mail[1] ?? "")) return "";
+    if (mail[1]?.toLowerCase() === "git") return "";
     const before = text.slice(Math.max(0, mail.index - 100), mail.index).trimEnd();
     const name = before.split(/[\n:()<>="'\t|,]| {2}/).at(-1) ?? "";
     const words = name.trim().split(" ");
@@ -39,13 +39,21 @@ function beforeMail(text: string): readonly string[] {
   });
 }
 
+// A line with an address that takes no answers names no person: agents sign commits so.
+const unanswered = /^.*<no-?reply[\w.+-]*@.*$/gim;
+// What git blame writes for lines that nobody has committed.
+const nobody = "Not Committed Yet";
+
 // What the paths and author lines of a text give as a name.
-const foundIn = (text: string): readonly string[] => [
-  ...[...homes, ...authors].flatMap((pattern) =>
-    Array.from(text.matchAll(pattern), (match) => match[1]?.trim() ?? ""),
-  ),
-  ...beforeMail(text),
-];
+const foundIn = (text: string): readonly string[] => {
+  const signed = text.replace(unanswered, "");
+  return [
+    ...[...homes, ...authors].flatMap((pattern) =>
+      Array.from(signed.matchAll(pattern), (match) => match[1]?.trim() ?? ""),
+    ),
+    ...beforeMail(signed),
+  ].filter((name) => name !== nobody);
+};
 
 // No name is longer. A line that gives a longer one is left out whole, so that nothing gets through.
 const longest = 80;
