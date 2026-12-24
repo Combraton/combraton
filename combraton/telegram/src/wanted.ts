@@ -292,5 +292,8 @@ export function finishedMessage(work: WorkView, run: RunView, receipt: Receipt |
     ),
     part("Not proved", unproved, "No command checked this work."),
   ];
-  return write([title, `\nThe work is finished.\n\n${cut(parts.join("\n\n"), 3600)}`]);
+  // After one path went into the person's folder, the other one never can.
+  const isWaiting = receipt.files.length > 0 && work.runs.every((one) => one.mergedAt === null);
+  const first = `The work is finished.${isWaiting ? " Not in your folder yet." : ""}`;
+  return write([title, `\n${first}\n\n${cut(parts.join("\n\n"), 3600)}`]);
 }

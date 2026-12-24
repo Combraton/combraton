@@ -200,6 +200,16 @@ describe("a question", () => {
 });
 
 describe("a receipt", () => {
+  it("says when the changes are not in the person's folder yet, and only then", () => {
+    const first = (files: readonly string[], mergedAt: string | null) => {
+      const work = { ...asking, runs: [{ ...run, mergedAt }] };
+      return finishedMessage(work, run, { ...receipt, files }).text.split("\n")[1];
+    };
+    expect(first(["login.ts"], null)).toBe("The work is finished. Not in your folder yet.");
+    expect(first([], null)).toBe("The work is finished.");
+    expect(first(["login.ts"], "2026-12-24T11:00:00.000Z")).toBe("The work is finished.");
+  });
+
   it("never says that something is proved when nothing is", () => {
     const { text } = finishedMessage(asking, run, { ...receipt, proved: [], notProved: [] });
     expect(text).toContain("Proved\nNothing. No command checked the result.");
