@@ -129,3 +129,8 @@ export function SidebarWaiting() {
   if (waiting === null || first === undefined) return null;
   return <WaitingOnServer count={waiting.count} first={first} />;
 }
+
+/** Whether the sidebar lists work of these projects. It is then not empty, whatever the chats. */
+export function useHasWork(projectKeys: ReadonlySet<string> | null): boolean {
+  return placedWork(useSidebarRows(), projectKeys, null).recent.length > 0;
+}

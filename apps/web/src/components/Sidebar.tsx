@@ -4,6 +4,7 @@ import {
   SidebarFolderWork,
   SidebarWaiting,
   SidebarWork,
+  useHasWork,
   useThreadsWithoutWork,
 } from "../combraton/SidebarWork";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
@@ -2461,8 +2462,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   };
   const hasProjectFolders = projectFolders !== null && projectFolders.length > 0;
   // Subscribe to draft content only when an otherwise empty sidebar could toggle its empty state.
+  const hasWork = useHasWork(scopedProjectKeys);
   const canShowEmptyState =
     showThreadList &&
+    !hasWork &&
     draftIds.length === 0 &&
     !hasProjectFolders &&
     pinnedThreads.length + activeThreads.length + workingThreads.length + snoozedThreads.length ===

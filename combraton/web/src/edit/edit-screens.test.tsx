@@ -98,7 +98,7 @@ describe("Run over a drawing", () => {
   });
 
   it("says what it waits for while an agent draws another one", () => {
-    expect(drawing("drawing-change")).toContain("Run is off. An agent is still drawing it.");
+    expect(drawing("drawing-change")).toContain("Run is off while Claude draws.");
   });
 
   it("asks only once to leave the page while an agent draws the first one", () => {

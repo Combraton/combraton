@@ -33,14 +33,14 @@ function otherWindow(workId: string) {
   const drawn = () => {
     const work = now as WorkView | null;
     if (!work?.workflow) throw new Error(`There is no drawing "${workId}".`);
-    return { workflow: work.workflow, values: work.values };
+    return { workflow: work.workflow, values: work.values, version: work.version };
   };
   return {
     saves: async (change: (workflow: Workflow) => Workflow) => {
-      const { workflow, values } = drawn();
+      const { workflow, values, version } = drawn();
       await calls.changeWorkflow({
         workId,
-        basedOn: workflow,
+        basedOn: version,
         workflow: change(workflow),
         values,
       });

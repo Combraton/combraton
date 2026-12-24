@@ -73,9 +73,10 @@ export function Drawing({
   const workflow = shownWorkflow(work, run);
   if (!workflow) return <NoDrawing work={work} />;
   const { values, problems } = work;
+  const { startedFromChat } = work;
   // Before the first run, a card also says when an answer that its step needs is missing.
   const wrong = run ? problems : [...problems, ...problemsBeforeRun({ workflow, values })];
-  const cards = cardsOf({ workflow, run, values, problems: wrong, plainChat });
+  const cards = cardsOf({ workflow, run, values, problems: wrong, plainChat, startedFromChat });
   const open = (stepId: string) => onPlace({ runId: place.runId, stepId });
   return (
     <div className="@container w-full px-4 py-3">

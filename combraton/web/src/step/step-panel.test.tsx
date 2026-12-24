@@ -1,0 +1,167 @@
+import type { RunView, WorkView } from "@combraton/drawing/views";
+import { describe, expect, it } from "@effect/vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { fakeHost } from "../../examples/fake-host.tsx";
+import { callsOf } from "../../examples/fake-server.ts";
+import { works } from "../../examples/works.ts";
+import { CallsContext } from "../calls.ts";
+import { HostContext } from "../host.ts";
+import { plainDrawing } from "../work/reading.ts";
+import { WorkScreen } from "../work/work-screen.tsx";
+import { ChatTab } from "./agent-body.tsx";
+import { AllSteps } from "./all-steps.tsx";
+import { Changes } from "./details.tsx";
+import { failingLine } from "./output.ts";
+
+const work = (name: string): WorkView => {
+  const found = works.get(name);
+  if (!found) throw new Error(`There is no example "${name}".`);
+  return found;
+};
+
+const panel = (of: WorkView, stepId: string) =>
+  renderToStaticMarkup(
+    <HostContext value={fakeHost(() => undefined)}>
+      <CallsContext value={callsOf(of.workId)}>
+        <WorkScreen
+          work={of}
+          place={{ ...plainDrawing, stepId }}
+          onPlace={() => undefined}
+          problem={null}
+          plainChat={null}
+        />
+      </CallsContext>
+    </HostContext>,
+  );
+
+const changeRun = (of: WorkView, change: (run: RunView) => Partial<RunView>): WorkView => ({
+  ...of,
+  runs: of.runs.map((run) => ({ ...run, ...change(run) })),
+});
+
+describe("the step panel", () => {
+  it("shows an agent's own chat with the choice of its lines and a report to copy", () => {
+    const page = panel(work("running"), "read");
+    expect(page).toContain("The app shows its own chat here");
+    for (const words of ["Everything", "Problems", "Messages only", "Copy for debugging"]) {
+      expect(page).toContain(words);
+    }
+  });
+
+  it("says after a step that writing to the agent does not change its result", () => {
+    expect(panel(work("done"), "build")).toContain(
+      "You can ask Codex about this. It does not change the result of the step.",
+    );
+    expect(panel(work("running"), "read")).not.toContain("does not change the result");
+  });
+
+  it("shows the last thing that failed in the chat of a failed step, without calling it the reason", () => {
+    const failed = changeRun(work("stopped"), (run) => ({
+      steps: run.steps.map((one) =>
+        one.stepId === "build"
+          ? { ...one, state: "failed", chatId: "failed-chat-build", line: "Codex is signed out." }
+          : one,
+      ),
+    }));
+    const page = panel(failed, "build");
+    expect(page).toContain("Codex is signed out.");
+    expect(page).toMatch(
+      /aria-label="The last thing that failed in this chat" class="[^"]*bg-muted/,
+    );
+    expect(page).not.toContain("What went wrong");
+    expect(page).toContain("A command failed with exit code 1");
+    expect(page).toContain("expected 1 text message, got 2");
+    expect(page).toContain("Go to it");
+  });
+
+  it("offers nothing to copy for a step that has not started", () => {
+    expect(panel(work("stopped"), "review")).not.toContain("Copy for debugging");
+  });
+
+  it("never shows a result that was taken over as a green pass", () => {
+    const reused = changeRun(work("done"), (run) => ({
+      steps: run.steps.map((one) => (one.stepId === "tests" ? { ...one, reused: true } : one)),
+    }));
+    const page = panel(reused, "tests");
+    expect(page).toContain("From the first path");
+    expect(page).toContain("Taken over from the first path. It did not run here.");
+    expect(page).not.toContain(">Passed<");
+  });
+});
+
+describe("the line of an output that says what failed", () => {
+  it("is the first with a mark with which test runners say so", () => {
+    const passed = "✓ returns an error for a bad id\n  ✔ FAIL is a word it sends\n";
+    expect(failingLine(`${passed}✗ sends twice\n  expected 1`)).toBe(2);
+    expect(failingLine("ok 1 - reports FAIL\nnot ok 2 - restart")).toBe(1);
+    expect(failingLine(" PASS  src/error.test.ts\n FAIL  test/queue.test.ts")).toBe(1);
+    expect(failingLine("running\n   × does not send twice")).toBe(1);
+    expect(failingLine("--- FAIL: TestSendsOnce (0.00s)")).toBe(0);
+    expect(failingLine("test result: FAILED. 37 passed; 1 failed")).toBe(0);
+  });
+
+  it("is none without such a mark, rather than a line that only has a word for it", () => {
+    expect(failingLine("error handling is ready\nexpected 200\n1 failed")).toBeNull();
+    expect(failingLine("38 passed, 0 failed\n3×4 tiles drawn")).toBeNull();
+  });
+});
+
+const problemsTab = (whole: boolean) =>
+  renderToStaticMarkup(
+    <HostContext value={fakeHost(() => undefined)}>
+      <ChatTab
+        chatId="long-chat"
+        who="Codex"
+        ended
+        show="problems"
+        problems={[]}
+        whole={whole}
+        onShow={() => undefined}
+      />
+    </HostContext>,
+  );
+
+describe("the problems of a chat that is loaded in part", () => {
+  it("does not say that nothing went wrong in the chat, and shows the chat to load more of", () => {
+    expect(problemsTab(true)).toContain("Nothing went wrong in this chat.");
+    const part = problemsTab(false);
+    expect(part).toContain("Nothing went wrong in the part that is loaded.");
+    expect(part).not.toContain("in this chat.");
+    expect(part).toContain("Load earlier turns");
+  });
+});
+
+describe("the changes of an earlier round", () => {
+  // The server knows the files as they are now only, so their lines may be a later round's.
+  it("names the files and shows none of their lines", () => {
+    const files = [{ path: "src/queue.ts", how: "changed", patch: "+from round two" }] as const;
+    const of = (earlier: boolean) =>
+      renderToStaticMarkup(
+        <HostContext value={fakeHost(() => undefined)}>
+          <Changes files={files} earlier={earlier} />
+        </HostContext>,
+      );
+    expect(of(true)).toContain("src/queue.ts");
+    expect(of(true)).toContain("The files as they are now are under the newest round.");
+    expect(of(true)).not.toContain("from round two");
+    expect(of(false)).not.toContain("under the newest round");
+  });
+});
+
+describe("all steps", () => {
+  it("gives no time to a step that was taken over, and does not call it not started", () => {
+    const done = work("done");
+    const [run] = done.runs;
+    if (!run) throw new Error("The example has no run.");
+    const taken = { startedAt: null, endedAt: null, reused: true };
+    const steps = run.steps.map((one) => (one.stepId === "tests" ? { ...one, ...taken } : one));
+    const page = renderToStaticMarkup(
+      <HostContext value={fakeHost(() => undefined)}>
+        <AllSteps work={done} run={{ ...run, steps }} openStepId={null} onOpen={() => undefined} />
+      </HostContext>,
+    );
+    expect(page).toContain("From the first path");
+    expect(page).not.toContain("Not started");
+  });
+});

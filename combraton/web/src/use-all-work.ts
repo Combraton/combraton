@@ -19,5 +19,5 @@ export const allWorkStore = ({ watchAllWork }: Calls): WatchedStore<readonly Wor
 export function useAllWork(): Watched<readonly WorkRow[]> {
   const calls = useCalls();
   const store = useMemo(() => allWorkStore(calls), [calls]);
-  return useSyncExternalStore(store.subscribe, store.read);
+  return useSyncExternalStore(store.subscribe, store.read, store.read);
 }

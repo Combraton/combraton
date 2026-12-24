@@ -1,4 +1,4 @@
-import { HandIcon, SquareTerminalIcon } from "lucide-react";
+import { HandIcon, SquareTerminalIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { answering } from "../needs-you/answer-key.ts";
@@ -61,6 +61,12 @@ function Words({ card }: { readonly card: CardModel }) {
       </p>
       {card.leads ? (
         <p className="mt-0.5 text-xs leading-4 text-muted-foreground">{card.leads}</p>
+      ) : null}
+      {card.warning ? (
+        <p className="mt-1 flex gap-1.5 text-xs leading-4 wrap-anywhere">
+          <TriangleAlertIcon className="size-3.5 shrink-0 text-warning" />
+          {card.warning}
+        </p>
       ) : null}
     </div>
   );

@@ -5,6 +5,7 @@ import type { OpenRequest, RunView, StepView, WorkView } from "@combraton/drawin
 import { agentNames } from "../parts/agent-mark.tsx";
 import { type StateLook, stepLook, type Tone } from "../parts/state-word.tsx";
 import type { PlainChat } from "../work/plain-chat.ts";
+import { takenFrom } from "../work/reading.ts";
 import { answersSentence, filled, firstParagraph } from "./words.ts";
 
 /** One card as it is shown: who, a short name and one line in words. */
@@ -20,6 +21,8 @@ export interface CardModel {
   /** Where a question can lead. */
   readonly leads: string | null;
   readonly state: StateLook | null;
+  /** What went against the step's rules, such as a change by a step that may only read. */
+  readonly warning: string | null;
   /** The card that stands out, and why. Only the most urgent kind of a drawing has it. */
   readonly loud: Tone | null;
   /** The run has not come to it yet, so it is drawn quieter. */
@@ -34,6 +37,7 @@ export interface Cards {
   readonly values: WorkView["values"];
   readonly problems: WorkView["problems"];
   readonly plainChat: PlainChat | null;
+  readonly startedFromChat: WorkView["startedFromChat"];
 }
 
 const rank: Readonly<Partial<Record<Tone, number>>> = { needsYou: 3, failed: 2, working: 1 };
@@ -67,18 +71,30 @@ function planOf(step: Step, { workflow, values }: Cards): Pick<CardModel, "line"
   return { line: fill(text), command: null };
 }
 
+/** The state of a step that has run, in the words a card, its panel and the line of time share. */
+export function ranLook(step: Step | undefined, view: StepView, from: string | null): StateLook {
+  if (step?.kind === "question" && view.state === "done")
+    return { word: "Answered", tone: "quiet" };
+  return stepLook(view, from);
+}
+
+// The step that a chat became, in a drawing that has not run: it is done already.
+const isYourChat = (step: Step, { run, startedFromChat }: Cards): boolean =>
+  run === null && startedFromChat?.stepId === step.id;
+
 // A step that has not started says nothing: its quiet card shows that already.
 function stateOf(
   step: Step,
   view: StepView | undefined,
-  { problem, over }: { readonly problem: boolean; readonly over: boolean },
+  { problem, of }: { readonly problem: boolean; readonly of: Cards },
 ): StateLook | null {
   if (problem) return { word: "Needs a fix", tone: "failed" };
+  if (isYourChat(step, of)) return { word: "Done in your chat", tone: "quiet" };
   if (!view || view.state === "waiting") {
-    return step.kind === "question" && !over ? { word: "Stops for you", tone: "needsYou" } : null;
+    const stops = step.kind === "question" && !of.run?.endedAt;
+    return stops ? { word: "Stops for you", tone: "needsYou" } : null;
   }
-  if (step.kind === "question" && view.state === "done") return { word: "Answered", tone: "quiet" };
-  return stepLook(view);
+  return ranLook(step, view, of.run && takenFrom(of, of.run, view));
 }
 
 // How urgent a card is. A step that stands still in a paused run waits for the person too.
@@ -102,7 +118,8 @@ export function cardsOf(of: Cards): readonly CardModel[] {
       ...whoOf(step, plainChat),
       ...(result ? { line: result, command: null } : planOf(step, of)),
       leads: step.kind === "question" && !result ? answersSentence(step.answers) : null,
-      state: stateOf(step, view, { problem: broken, over: Boolean(run?.endedAt) }),
+      state: stateOf(step, view, { problem: broken, of }),
+      warning: view?.warning ?? null,
       loud: null,
       ahead: view?.state === "waiting",
       requests: run?.requests.filter((request) => request.stepId === step.id) ?? [],
@@ -117,13 +134,14 @@ export function cardsOf(of: Cards): readonly CardModel[] {
 
 /** What a screen reader says for a card: everything it shows, and what comes before it. */
 export function spokenLabel(card: CardModel, after: readonly string[]): string {
-  const { step, who, state, line, command, leads } = card;
+  const { step, who, state, line, command, leads, warning } = card;
   return [
     step.name,
     who,
     state?.word ?? "Not started",
     command === null ? line : `Passes only if ${command} does`,
     leads,
+    warning,
     after.length > 0 ? `After ${after.join(" and ")}` : null,
   ]
     .filter((part) => part !== null && part !== "")
