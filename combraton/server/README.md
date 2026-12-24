@@ -8,7 +8,7 @@ hands orders to the runner, turns what happens there into what the page shows, a
 Built: works, their drawings by hand and by agents, templates, runs with their questions and pauses, a second path, the
 comparison of both, merging, the details of a step, the receipt, the setup of a project, its drawing rules and its
 memory. The four calls for Telegram are answered in
-`apps/server/src/combraton/telegram.ts`, which lies over this package.
+`apps/server/src/combraton/telegram.ts`, which stands beside this package.
 
 ## How to use it
 
