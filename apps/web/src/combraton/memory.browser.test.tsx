@@ -121,6 +121,16 @@ describe("the memory page", () => {
     await expect.element(screen.getByText(note.text)).toBeVisible();
   });
 
+  it("shows the person's own words in place of the badge, and can still confirm", async () => {
+    const calls = server([{ ...note, quote: "We never round up." }]);
+    await using screen = await show(memoryPage, calls);
+    await expect.element(screen.getByText("You said: “We never round up.”")).toBeVisible();
+    const list = screen.getByRole("list").first();
+    await expect.element(list.getByText("Not confirmed")).not.toBeInTheDocument();
+    await screen.getByRole("button", { name: "Confirm" }).click();
+    expect(calls.decideMemory).toHaveBeenCalledWith({ memoryIds: ["note-1"], keep: true });
+  });
+
   it("asks before it drops a note", async () => {
     const calls = server([note]);
     await using screen = await show(memoryPage, calls);

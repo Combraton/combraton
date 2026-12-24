@@ -15,11 +15,13 @@ const indented = (text: string) =>
 
 const noteKinds = { decision: "Decided", finding: "Found out", rejected: "Turned down" };
 
-function noteLine({ kind, text, by, confirmed }: NoteView): string {
+function noteLine({ kind, text, by, confirmed, quote }: NoteView): string {
   const said = `${noteKinds[kind]}: ${oneLine(text)}`;
   if (by === "person") return said;
   const agent = by === "unknown" ? "another agent" : agentNames[by];
-  return `${said} (by ${agent}${confirmed ? "" : ", not confirmed"})`;
+  if (confirmed) return `${said} (by ${agent})`;
+  if (quote !== undefined) return `${said} (by ${agent}. You said: "${oneLine(quote)}")`;
+  return `${said} (by ${agent}, not confirmed)`;
 }
 
 const mostFiles = 10;

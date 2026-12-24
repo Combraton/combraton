@@ -58,6 +58,10 @@ describe("a search in the memory", () => {
 
   it("has a group for what nobody confirmed and for what may be out of date", () => {
     expect(filters.unconfirmed.has(note({ confirmed: false }))).toBe(true);
+    // The person said it themselves, so nothing waits for them.
+    const quote = "Never round the tax up.";
+    expect(filters.unconfirmed.has(note({ confirmed: false, quote }))).toBe(false);
+    expect(found([note({ quote })], "never up")).toHaveLength(1);
     expect(filters.outdated.has(note({}))).toBe(false);
   });
 });

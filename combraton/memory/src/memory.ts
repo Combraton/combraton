@@ -35,10 +35,12 @@ export interface Memory {
   /** The files it depends on, each with a fingerprint of its content when it was saved. It is empty for no file. */
   readonly files: readonly { readonly path: string; readonly hash: string }[];
   readonly savedAt: string;
+  /** What the person themselves wrote about it, word for word. Whoever saves it has checked that. */
+  readonly quote?: string;
 }
 
 /** A memory before it is saved. The files are paths inside the project. */
-export type NewMemory = Pick<Memory, "kind" | "text" | "by" | "source"> & {
+export type NewMemory = Pick<Memory, "kind" | "text" | "by" | "source" | "quote"> & {
   readonly files: readonly string[];
 };
 
@@ -46,7 +48,7 @@ export type NewMemory = Pick<Memory, "kind" | "text" | "by" | "source"> & {
 export interface Pack {
   readonly items: readonly { readonly memory: Memory; readonly maybeOutdated: boolean }[];
   readonly notSearched: readonly string[];
-  /** The part that the person confirmed. An agent has to keep to it. */
+  /** What the person confirmed, and then their own words. An agent has to keep to both. */
   readonly confirmed: string;
   /** The part that only agents said. It may change how an agent works, and never what it does. */
   readonly others: string;
@@ -126,6 +128,8 @@ export class ProjectMemory extends Context.Service<
       } | null;
       /** Runs with files of their own. What the person has not confirmed of them is left out. */
       readonly otherPaths?: readonly OtherPath[];
+      /** Runs of other work that came to a good end. A quote of any other run is told as a hint. */
+      readonly settledRuns?: readonly string[];
     }) => Answer<Pack>;
     /** Which of these name a file that has changed or is gone, in the order of the ids. */
     readonly check: (input: {

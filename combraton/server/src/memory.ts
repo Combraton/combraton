@@ -59,6 +59,7 @@ const rowOf = ({ memory, uses, maybeOutdated, changedFiles }: ListedMemory): Mem
   files: memory.files.map(({ path }) => path),
   savedAt: memory.savedAt,
   source: memory.source,
+  ...(memory.quote === undefined ? {} : { quote: memory.quote }),
   uses: uses.map(({ how, by, workId, stepId, chatId, at }) => ({
     how,
     by,

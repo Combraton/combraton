@@ -42,6 +42,8 @@ export const MemoryRow = Schema.Struct({
     chatId: Schema.NullOr(Schema.String),
   }),
   uses: Schema.Array(MemoryUse),
+  /** What the person wrote about it themselves. Missing when nothing of theirs is known. */
+  quote: Schema.optionalKey(Schema.String),
 });
 export type MemoryRow = typeof MemoryRow.Type;
 
@@ -51,5 +53,7 @@ export const GivenMemory = Schema.Struct({
   text: Schema.String,
   confirmed: Schema.Boolean,
   maybeOutdated: Schema.Boolean,
+  /** The person's own words, which the step was told in place of `text`. */
+  quote: Schema.optionalKey(Schema.String),
 });
 export type GivenMemory = typeof GivenMemory.Type;

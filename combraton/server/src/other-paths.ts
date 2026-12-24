@@ -1,4 +1,4 @@
-// Whose notes a step is not told: those of a path that has other files, or that the person did not take.
+// Whose notes a step is not told, and whose quotes of the person count as the person's.
 import type { OtherPath } from "@combraton/memory";
 import * as Effect from "effect/Effect";
 
@@ -15,16 +15,34 @@ const seenFrom = (run: RunRecord, runs: readonly RunRecord[]): OtherPath | null 
   return { runId: other.runId, taken: { steps, before: run.startedAt } };
 };
 
+/** What `ask` of the memory has to know about the runs of a project. */
+export interface WhatCounts {
+  /** Whose notes are not told. */
+  readonly otherPaths: readonly OtherPath[];
+  /** Whose quotes count as the person's: runs of other work, merged, or done and not put away. */
+  readonly settledRuns: readonly string[];
+}
+
 /**
- * The paths that do not count for this run, or for an agent that is in none: its own other path, and
+ * What counts for this run, or for an agent that is in none. Left out are its own other path, and
  * in all other work each path that the person did not take when they merged the one beside it.
  */
-export const pathsLeftOut = Effect.fnUntraced(function* (projectId: string, run: RunRecord | null) {
+export const whatCounts = Effect.fnUntraced(function* (projectId: string, run: RunRecord | null) {
   const runs = (yield* (yield* Store).runs).filter(({ plan }) => plan.projectId === projectId);
   const merged = runs.filter(({ mergedAt }) => mergedAt !== null);
   const own = run === null ? null : seenFrom(run, runs);
   const notTaken = merged.map((one) => seenFrom(one, runs));
-  return [own, ...notTaken]
-    .filter((path) => path !== null)
-    .filter(({ runId }) => runId !== run?.runId);
+  const works = (yield* (yield* Store).works).filter(({ archived }) => archived);
+  const putAway = new Set(works.map(({ workId }) => workId));
+  const isSettled = ({ mergedAt, view, workId }: RunRecord) =>
+    mergedAt !== null || (view?.state === "done" && !putAway.has(workId));
+  const counts: WhatCounts = {
+    otherPaths: [own, ...notTaken]
+      .filter((path) => path !== null)
+      .filter(({ runId }) => runId !== run?.runId),
+    settledRuns: runs
+      .filter((one) => one.workId !== run?.workId && isSettled(one))
+      .map(({ runId }) => runId),
+  };
+  return counts;
 });

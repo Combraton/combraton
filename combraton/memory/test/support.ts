@@ -172,8 +172,8 @@ const unknownSource = { workId: null, runId: null, stepId: null, chatId: null };
 /** A note with only what a test cares about. */
 export const note = (
   text: string,
-  { kind = "decision", by = "person", files = [], source = {} }: NotePart = {},
-): NewMemory => ({ kind, text, by, files, source: { ...unknownSource, ...source } });
+  { kind = "decision", by = "person", files = [], source = {}, ...rest }: NotePart = {},
+): NewMemory => ({ kind, text, by, files, source: { ...unknownSource, ...source }, ...rest });
 
 interface NotePart extends Partial<Omit<NewMemory, "text" | "source">> {
   readonly source?: Partial<NewMemory["source"]>;
@@ -185,6 +185,6 @@ export const remember = Effect.fnUntraced(function* (...notes: readonly NewMemor
   const memory = yield* ProjectMemory;
   yield* memory.save({ project, notes });
   const ask = (goal: string, files: readonly string[] = []) =>
-    memory.ask({ project, goal, files, givenTo: null });
+    memory.ask({ project, goal, files, givenTo: null, settledRuns: ["run-1", "run-2"] });
   return { project, memory, ask };
 });

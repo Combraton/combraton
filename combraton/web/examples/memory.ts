@@ -5,7 +5,7 @@ import { type Answers, fails, type Lane, nothing, slowly } from "./lane.ts";
 
 const from = { workId: "done", runId: "done-run-1", stepId: "read", chatId: "chat-read" };
 
-/** The memory of the example project: confirmed, not confirmed, and one that may be outdated. */
+/** The memory of the example project: confirmed, not confirmed, one in the person's words, and one that may be outdated. */
 const memories: readonly MemoryRow[] = [
   {
     memoryId: "memory-1",
@@ -62,6 +62,20 @@ const memories: readonly MemoryRow[] = [
     savedAt: "2026-12-12T09:00:00.000Z",
     source: from,
     uses: [],
+  },
+  {
+    memoryId: "memory-4",
+    kind: "decision",
+    text: "Write to customers in English and Hindi.",
+    by: "claude",
+    confirmed: false,
+    maybeOutdated: false,
+    changedFiles: [],
+    files: [],
+    savedAt: "2026-12-09T09:00:00.000Z",
+    source: from,
+    uses: [],
+    quote: "Every message to a customer goes out in English and in Hindi.",
   },
 ];
 

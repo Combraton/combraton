@@ -131,11 +131,11 @@ const caller = Effect.gen(function* () {
     folder: chat.worktreePath ?? project.value.workspaceRoot,
   };
   const chatId = thread.threadId;
-  const { step, otherPaths } = yield* (yield* ChatSteps)
+  const { step, ...counts } = yield* (yield* ChatSteps)
     .placeOf({ projectId: chat.projectId, chatId })
     .pipe(Effect.catch(unreachable));
   const by = yield* agentOf(thread.providerInstanceId);
-  return { project: place, chatId, step, otherPaths, by };
+  return { project: place, chatId, step, counts, by };
 });
 
 type Caller = Effect.Success<typeof caller>;
@@ -170,7 +170,7 @@ const ask = Effect.fn("memoryTools.ask")(function* (params: {
       goal: params.question,
       files: params.files ?? [],
       givenTo: null,
-      otherPaths: from.otherPaths,
+      ...from.counts,
     })
     .pipe(Effect.catch(unreachable));
   yield* recordUse(

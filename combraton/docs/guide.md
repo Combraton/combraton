@@ -155,7 +155,12 @@ notes that fit their work, whichever agent wrote them.
 - Under an agent's answer in a chat, **Save to memory** keeps a marked part or the whole answer.
 - **Memory**, at the top of a drawing, opens the page of the project. There you can **Add a note**,
   **Confirm**, **Change** or **Drop** one, and search.
-- A note you have not confirmed is only a hint for the agents. A confirmed one counts like your own words.
+- When a note rests on something you wrote yourself, it says **You said** with your own words. When that work is
+  done, later agents keep to those words without a click of yours, and what you write today counts more.
+- **Drop** or **Change** on such a note takes your words away from every note of the project.
+- A text you paste into a goal counts as your own words, also in later work. If that is wrong, press **Drop** on the
+  **Memory** page.
+- Any other note you have not confirmed is only a hint for the agents. A confirmed one counts like your own words.
 - **May be out of date** means a file that the note is about changed or went away. The button on such a note
   says **Still true**.
 - An agent on one path is not told the notes of the other one, also when it searches. After a merge, no agent

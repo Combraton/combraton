@@ -186,7 +186,7 @@ Then take out each other note that
 - is a choice of your own: a decision is always the person's
 - is a rule of this message about how to work here: only reading, staying in this folder, not committing, not asking. The rules of this message come from the app, not from the person.
 - is small talk
-Say in "by" who it comes from, the person or you. Put into "files" only a file whose change could make the note wrong. Often there is none.`;
+Say in "by" who it comes from, the person or you. When a note is about something the person wrote, copy their exact words for it into "quote": whole sentences, letter by letter, nothing left out or put right. Put into "files" only a file whose change could make the note wrong. Often there is none.`;
 
 const JUDGE_BY_WORDS =
   "What the person said later replaces what the goal or your step asks otherwise: work that follows it is right, and work that does not goes back. What a step beside or after you has still to do is no reason to send work back.";
@@ -226,8 +226,9 @@ export function writeBrief(about: {
   return parts(
     `You do one step of a larger piece of work. Other agents do the other steps, so do only yours.`,
     isMarked ? aboutMarks(mark) : "",
-    `# The goal of the whole work\n${input.goal}`,
+    // Older words of the person stand before the goal, so that what they want today comes last.
     memory.confirmed,
+    `# The goal of the whole work\n${input.goal}`,
     others,
     earlier,
     `# Your step: ${step.name}\n${step.brief}`,

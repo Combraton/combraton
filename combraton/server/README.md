@@ -53,6 +53,13 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **A note of a step is the agent's**, also when the agent says that it reports the person's words. Only a click of the
   person confirms it. Reading the event of a step again saves nothing twice, and brings no dropped note back. Its text
   is cleaned of hidden signs, put on one line and cut at 600 letters, and at most 20 notes of a step are kept.
+- **The person's own words need no click.** An agent can hand in a quote with a note. `src/persons-words.ts` compares it,
+  letter by letter apart from spaces and a first capital, with the goal that the person typed and with what they wrote in
+  the run. It keeps the whole sentences, so that no "never" can be cut off, or nothing. A new line ends no sentence, and
+  after a colon, a question or a line without an end all the rest belongs together: a rule in a list keeps its "Never do
+  this:", but a plain sentence as a heading ("Never do these things. ...") is not seen. A question does not count, and
+  neither does an answer to one, because its words can be a choice that an agent wrote. Other work is told the words as
+  the person's only when the run is merged, or done and not put away. Else the note is a hint.
 - **A note of the person** keeps its lines and is cleaned of hidden signs too: its text can come from a chat.
 - The files of a note are looked at in the folder of its run until that run or its other path is merged, and then in the
   person's folder.
@@ -181,7 +188,7 @@ a folder without a run is found by nobody.
   `taken-over.ts` puts in what came from the first path, `proof.ts` and `standing.ts` say what a command has proved, `not-proved.ts` has the list, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.
 - `src/memory.ts`: the calls of the memory page. `src/step-notes.ts`: the notes that steps write down, on their way into the
   memory and onto a receipt. `src/step-memory.ts`: what a step is given. `src/other-paths.ts`: whose notes are
-  left out of that. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
+  left out of that, and from which runs the person's words count. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
 - `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates.
 - `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
 - `src/run-past.ts`: reads the events of a run again, for its details and its receipt.

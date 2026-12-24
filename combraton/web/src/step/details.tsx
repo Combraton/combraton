@@ -4,6 +4,7 @@ import { useCallback } from "react";
 
 import { useCalls } from "../calls.ts";
 import { useHost } from "../host.ts";
+import { youSaid } from "../memory/memory-words.ts";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { type Answered, useAnswer } from "../use-answer.ts";
 import { Part } from "./step-plan.tsx";
@@ -95,7 +96,12 @@ export function Given({ details }: { readonly details: StepDetails }) {
                   <span className="text-warning-foreground"> May be out of date.</span>
                 ) : null}
                 {memory.confirmed ? null : (
-                  <span className="text-muted-foreground"> Nobody has confirmed it.</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    {memory.quote === undefined
+                      ? "Nobody has confirmed it."
+                      : youSaid(memory.quote)}
+                  </span>
                 )}
               </li>
             ))}

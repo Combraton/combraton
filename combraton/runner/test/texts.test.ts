@@ -86,9 +86,9 @@ describe("a brief", () => {
   it("has what the person confirmed as it is, and what only agents said between marks", () => {
     const memory = { confirmed: "Owls sleep by day.", others: "Owls eat grapes." };
     const brief = briefOf(runOf(steps), [], "first", memory);
-    expect(brief).toContain(
-      "Tidy the list\n\nOwls sleep by day.\n\n<k3x9>\nOwls eat grapes.\n</k3x9>",
-    );
+    // The goal of today comes after older words, because it counts more.
+    expect(brief).toMatch(/Owls sleep by day\.\n\n# The goal of the whole work\nTidy the list\n/);
+    expect(brief).toContain("Tidy the list\n\n<k3x9>\nOwls eat grapes.\n</k3x9>");
     expect(brief).toContain("What stands between <k3x9> and </k3x9> was said by other agents");
     expect(briefOf(runOf(steps), [], "first", { ...memory, others: "" })).not.toContain("k3x9");
   });
@@ -135,10 +135,10 @@ describe("a brief", () => {
     expect(brief.length).toBeLessThan(9000);
   });
 
-  it("says that its own rules are no notes", () => {
-    expect(briefOf(runOf(steps), [], "first")).toContain(
-      "The rules of this message come from the app, not from the person.",
-    );
+  it("says that its own rules are no notes, and asks for the exact words of the person", () => {
+    const brief = briefOf(runOf(steps), [], "first");
+    expect(brief).toContain("The rules of this message come from the app, not from the person.");
+    expect(brief).toContain('copy their exact words for it into "quote"');
   });
 });
 
@@ -261,7 +261,9 @@ describe("what a review wants changed", () => {
 });
 
 describe("an answer", () => {
-  const notes = [{ kind: "finding", by: "agent", text: "Owls are late.", files: ["birds.txt"] }];
+  const notes = [
+    { kind: "finding", by: "agent", text: "Owls are late.", files: ["birds.txt"], quote: "a" },
+  ];
 
   it("is done with a result", () => {
     const end = endOfAnswer("agent", { result: " Sorted ", notes }, "All sorted.");

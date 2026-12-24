@@ -19,22 +19,25 @@ export const possiblePaths = (goal: string): string[] =>
 interface Where {
   readonly projectId: string;
   readonly otherPaths: readonly OtherPath[];
+  readonly settledRuns: readonly string[];
 }
 
+// What the person confirmed comes first, then their own words, then what names one of the files, then
+// what fits best.
 const makeFinding = (sql: Store["sql"]) => {
-  // What the person confirmed comes first, then what names one of the files, then what fits best.
   const bestOf = (kind: Memory["kind"]) => sql`
     SELECT memory_id FROM found WHERE kind = ${kind} AND fits
-    ORDER BY confirmed DESC, by_file DESC, score, saved_at DESC, line DESC LIMIT ${mostOfAKind}`;
+    ORDER BY trust DESC, by_file DESC, score, saved_at DESC, line DESC LIMIT ${mostOfAKind}`;
   const newestOthers = sql`
     SELECT memory_id FROM found WHERE NOT fits
-    ORDER BY confirmed DESC, saved_at DESC, line DESC LIMIT ${mostOtherRules}`;
+    ORDER BY trust DESC, saved_at DESC, line DESC LIMIT ${mostOtherRules}`;
 
   // Decisions come first, then rejected ideas, then findings. Picking the best of each kind before
   // reading whole lines keeps this fast when thousands of memories fit. So does one look at the other
   // paths for all memories together.
-  return ({ projectId, otherPaths }: Where, words: readonly string[], files: readonly string[]) =>
-    sql<MemoryRow & { all_found: number }>`
+  return (where: Where, words: readonly string[], files: readonly string[]) => {
+    const { projectId, otherPaths, settledRuns } = where;
+    return sql<MemoryRow & { all_found: number }>`
       WITH other_paths AS MATERIALIZED (
         SELECT value ->> '$.runId' AS run_id, value ->> '$.taken.before' AS before,
           value -> '$.taken.steps' AS steps
@@ -52,7 +55,10 @@ const makeFinding = (sql: Store["sql"]) => {
         SELECT memory_id, 0, 0, 0 FROM memories
         WHERE project_id = ${projectId} AND kind IN ('decision', 'rejected')
       ), found AS MATERIALIZED (
-        SELECT memory_id, kind, confirmed, saved_at, memories.rowid AS line, min(score) AS score,
+        SELECT memory_id, kind, saved_at,
+          CASE WHEN confirmed THEN 2 WHEN quote IS NULL THEN 0
+            ELSE coalesce(run_id IN (SELECT value FROM json_each(${asList(settledRuns)})), 0) END AS trust,
+          memories.rowid AS line, min(score) AS score,
           max(by_file) AS by_file, max(fits) AS fits
         FROM hits JOIN memories USING (memory_id)
         WHERE project_id = ${projectId} AND dropped_at IS NULL
@@ -64,7 +70,8 @@ const makeFinding = (sql: Store["sql"]) => {
       WHERE memory_id IN (${bestOf("decision")}) OR memory_id IN (${bestOf("rejected")})
         OR memory_id IN (${bestOf("finding")}) OR memory_id IN (${newestOthers})
       ORDER BY CASE found.kind WHEN 'decision' THEN 1 WHEN 'rejected' THEN 2 ELSE 3 END,
-        fits DESC, found.confirmed DESC, by_file DESC, score, found.saved_at DESC, line DESC`;
+        fits DESC, trust DESC, by_file DESC, score, found.saved_at DESC, line DESC`;
+  };
 };
 
 /** Finds the memories that matter for a goal, by its words and by files. */

@@ -6,7 +6,7 @@ import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 
-import { pathsLeftOut } from "./other-paths.ts";
+import { whatCounts } from "./other-paths.ts";
 import { layerStore, Store } from "./store.ts";
 
 const withoutMemory = (error: MemoryError | CallError) =>
@@ -18,14 +18,14 @@ const textFor = Effect.fn("StepMemory.textFor")(function* (step: StepToRemind) {
   const project = { id: projectId, folder };
   // An agent that draws is in no run.
   const run = yield* (yield* Store).run(runId).pipe(Effect.orElseSucceed(() => null));
+  const workId = run?.workId ?? null;
   const { items, confirmed, others } = yield* memory.ask({
     project,
     goal: `${goal}\n${brief}`,
     files: [],
     givenTo: { runId, stepId, round },
-    otherPaths: yield* pathsLeftOut(projectId, run),
+    ...(yield* whatCounts(projectId, run)),
   });
-  const workId = run?.workId ?? null;
   const use = { how: "given", by: agent, workId, runId, stepId, round, chatId: null } as const;
   yield* memory
     .recordUse({ project, ids: items.map((item) => item.memory.id), use })
