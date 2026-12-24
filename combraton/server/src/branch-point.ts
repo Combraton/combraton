@@ -11,6 +11,8 @@ export interface BranchPoint {
   readonly files: FilePoint | null;
   /** The steps whose results the second path takes over, in the order of the drawing. */
   readonly kept: readonly string[];
+  /** What was said in the first path from this event on belongs only to that path. */
+  readonly saidUntil: number;
 }
 
 /** The start of an agent or a command. Its files were saved before it changed any. */
@@ -77,6 +79,7 @@ export function branchPoint(
   }
   return {
     files: next?.files ?? own ?? null,
+    saidUntil: starts.find(({ number }) => number >= place)?.number ?? Infinity,
     kept: workflow.steps.map(({ id }) => id).filter((id) => !again.has(id)),
   };
 }
