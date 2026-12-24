@@ -1,5 +1,5 @@
 // Finds signs in a text that nobody can see, but that a shell or an agent reads.
-import { quoted } from "../words.ts";
+import { quoted } from "./words.ts";
 
 // Signs that control, turn or join others, spaces of another width, and three that are drawn empty.
 const hidden = String.raw`(?![\n\t ])[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Z}\p{Default_Ignorable_Code_Point}\u2800\u{1d159}\u{13441}\u{13442}]`;
@@ -43,4 +43,18 @@ export function unseenIn(
     return { where: `U+${number} ${placeAt(text, index)}`, instead: insteadOf(sign) };
   }
   return null;
+}
+
+/**
+ * The text with every sign that nobody can see replaced, each for itself: written out for a person,
+ * or deleted. With `anySpace`, spaces and line ends of every kind stay as they are.
+ */
+export function replaceUnseen(
+  text: string,
+  { anySpace }: { readonly anySpace: boolean },
+  instead: (sign: string) => string,
+): string {
+  return text.replace(signs, (found, sign: string | undefined) =>
+    sign === undefined || (anySpace && spaceOrLine.test(sign)) ? found : instead(sign),
+  );
 }

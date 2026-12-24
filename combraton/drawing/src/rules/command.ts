@@ -1,8 +1,8 @@
 // The rule that nothing is hidden. A person reads a drawing before it runs, so it must show all it does.
+import { placeAt, unseenIn } from "../unseen.ts";
 import { called } from "../words.ts";
 import type { Step, Workflow } from "../workflow.ts";
 import { at, type Finding, type Rule } from "./rule.ts";
-import { placeAt, unseenIn } from "./unseen.ts";
 
 const MOST_SPACES = 8;
 // What stands before the first sign of a line only moves it to the right, as in Python.
