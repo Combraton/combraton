@@ -19,6 +19,7 @@ import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.t
 import { jsonSchemaOf } from "../workflows/workflow.ts";
 import { nameOfInstance, signInFirst } from "./agents.ts";
 import { endOfMiniMax } from "./agentsMiniMax.ts";
+import { withoutMiniMaxKey } from "./agentsMiniMaxStart.ts";
 import { signedOut } from "./stepAgents.ts";
 import { cannot } from "./stepChats.ts";
 
@@ -44,19 +45,22 @@ const saysSignedOut =
 // The app's own sentences when the program of an agent ended by itself.
 const saysBrokeOff = /provider event stream closed unexpectedly|provider process exited/i;
 const saysNoAccess = /provider process exited[\s\S]*\(EPERM\)/i;
-const saysTooLong = /request is too large for the provider/i;
+const saysTooLong =
+  /request is too large for the provider|exceeds the model's context window|context refilled too quickly/i;
 // The app's own words, which mean nothing to the person.
 const saysOtherwise = /\b(provider|turn|server logs|thread)\b/i;
 
 /** What a failure means for the step, in our words: who, what happened and what to do. */
 const endOfFailure = Effect.fnUntraced(function* (
   { providerInstanceId }: OrchestrationV2Run,
-  failure: OrchestrationV2ProviderFailure | undefined,
+  told: OrchestrationV2ProviderFailure | undefined,
   lastText: string,
 ) {
   const name = nameOfInstance(providerInstanceId);
-  const message = failure?.message ?? "";
-  const ofMiniMax = failure && endOfMiniMax(providerInstanceId, failure, lastText);
+  const message = withoutMiniMaxKey(told?.message ?? "");
+  const failure = told && { ...told, message };
+  const ofMiniMax =
+    failure && endOfMiniMax(providerInstanceId, failure, withoutMiniMaxKey(lastText));
   if (ofMiniMax !== undefined) return failed(ofMiniMax.why, ofMiniMax.message);
   if (failure?.class === "usage_limit") {
     return failed("limitReached", `${name} has reached its limit. Continue when it is reset.`);

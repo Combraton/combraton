@@ -15,8 +15,13 @@ import { slotBriefs } from "../../../../combraton/runner/test/slot-suite.ts";
 import * as ServerConfig from "../config.ts";
 import { createClaudeAdapter } from "../orchestration-v2/Adapters/ClaudeAdapter.ts";
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
-import { type FakeReply, type FakeRequest, startFakeMiniMax } from "./agentsFakeMiniMax.ts";
-import { asMiniMax, type MiniMaxTrouble } from "./agentsMiniMax.ts";
+import {
+  type FakeMode,
+  type FakeReply,
+  type FakeRequest,
+  startFakeMiniMax,
+} from "./agentsFakeMiniMax.ts";
+import { asMiniMax } from "./agentsMiniMax.ts";
 import { claude, key, layerRealClaude, openProject, ownMiniMax } from "./agentsMiniMaxTestkit.ts";
 import { describeAgentSlot, goOnInCopy, watchChat } from "./agentsTestkit.ts";
 import {
@@ -77,11 +82,11 @@ const ready = readyProvider("minimax", "claudeAgent", [
 ]);
 
 /** Our MiniMax as the driver of Claude Code starts it, with this trouble. */
-const layerMiniMax = (requests: FakeRequest[], trouble?: MiniMaxTrouble) =>
+const layerMiniMax = (requests: FakeRequest[], trouble?: FakeMode | "noNetwork") =>
   Layer.unwrap(
     Effect.gen(function* () {
       const miniMax = yield* startFakeMiniMax;
-      if (trouble === "wrongKey" || trouble === "noQuota") miniMax.mode = trouble;
+      if (trouble !== undefined && trouble !== "noNetwork") miniMax.mode = trouble;
       const address = trouble === "noNetwork" ? "http://127.0.0.1:9/anthropic" : miniMax.address;
       const opened = yield* openProject({ miniMax, files: {}, address });
       const { config, inChats, starts, variables } = opened;
@@ -143,12 +148,15 @@ describe.skipIf(claude === undefined)("on the real claude program", () => {
     ["wrongKey", "signedOut", "API key missing or invalid."],
     ["noQuota", "limitReached", "usage limit exceeded, weekly usage limit reached (2056)"],
     ["noNetwork", "agentFailed", "MiniMax cannot be reached. Check your internet connection"],
+    ["tooLong", "agentFailed", "The chat with MiniMax has become too long. Redo the step"],
+    ["tellsKey", "signedOut", 'MiniMax says: "invalid api key: [REDACTED]"'],
   ] as const)("ends a step with the reason: %s", ([trouble, why, words]) =>
     Effect.gen(function* () {
       const folder = yield* makeRunFolder;
       const { end } = yield* doStep(step(folder, { agent: "minimax", brief: slotBriefs.writes }));
       expect(end).toMatchObject({ outcome: "failed", why });
       expect(end.reason).toContain(words);
+      expect(end.reason).not.toContain(key);
     }).pipe(Effect.provide(layerMiniMax([], trouble).pipe(Layer.provideMerge(NodeServices.layer)))),
   );
 

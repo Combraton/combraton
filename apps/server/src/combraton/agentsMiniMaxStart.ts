@@ -38,6 +38,13 @@ const settingsFileOf = ({ launchArgs }: Launched) =>
 export const pinnedSettings = (config: Launched): PinnedSettings | undefined =>
   written.get(settingsFileOf(config));
 
+/** A text from outside without the key of MiniMax, should somebody have repeated it there. */
+export const withoutMiniMaxKey = (text: string): string =>
+  [...written.values()].reduce((left, { env }) => {
+    const key = env["ANTHROPIC_AUTH_TOKEN"];
+    return key ? left.replaceAll(key, "[REDACTED]") : left;
+  }, text);
+
 /** Where such a file must be made, so that nothing stays when the server is killed. */
 export const placeOfSettings = (config: Launched): { readonly directory?: string } => {
   const file = settingsFileOf(config);
