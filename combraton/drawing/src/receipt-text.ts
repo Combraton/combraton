@@ -1,6 +1,6 @@
 import { oneLine } from "./signs.ts";
 import type { NoteView, Receipt } from "./views/receipt.ts";
-import { agentNames } from "./words.ts";
+import { agentNames, listed } from "./words.ts";
 
 // Every text from outside stands on one line behind a "- " or two spaces, so that none of it can
 // look like a heading of the receipt, or like a line under another one.
@@ -30,9 +30,6 @@ function fileLines(files: readonly string[]): readonly string[] {
   const lines = [...files.slice(0, mostFiles).map(oneLine), ...more];
   return [["Changed files:", ...lines].join("\n  ")];
 }
-
-const listed = (names: readonly string[]) =>
-  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 /** What it cost, as one sentence. What no agent reported is never shown as nothing or as zero. */
 export function costLine({ cost, costMissingFor }: Pick<Receipt, "cost" | "costMissingFor">) {
