@@ -10,6 +10,8 @@ import { parseCliArgs } from "@combraton-base/shared/cliArgs";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- a plain function on a path, no file is touched.
+import * as NodePath from "node:path";
 
 import {
   ClaudeAgentSdkQueryRunner,
@@ -21,17 +23,33 @@ import { onlyToMiniMax, type PinnedSettings, type SetUpClaude } from "./agentsMi
 // The files that this server wrote. No agent of a person can be taken for one of them.
 const written = new Map<string, PinnedSettings>();
 
+// The folders that this server made for them. Every other one is from a server that was killed.
+const made = new Set<string>();
+
+type Launched = Pick<ClaudeSettings, "launchArgs">;
+
+const settingsFileOf = ({ launchArgs }: Launched) =>
+  parseCliArgs(launchArgs, claudeLaunchArgParseOptions).flags["settings"] ?? "";
+
 /**
  * The settings our MiniMax must start with, whole, or nothing for every other agent.
  * Whoever starts Claude Code gives it a file with these in it, and never a part of them.
  */
-export const pinnedSettings = ({
-  launchArgs,
-}: Pick<ClaudeSettings, "launchArgs">): PinnedSettings | undefined =>
-  written.get(parseCliArgs(launchArgs, claudeLaunchArgParseOptions).flags["settings"] ?? "");
+export const pinnedSettings = (config: Launched): PinnedSettings | undefined =>
+  written.get(settingsFileOf(config));
 
-const isLeftOver = (name: string) =>
-  name.startsWith("start-") && !name.startsWith(`start-${process.pid}-`);
+/** A text from outside without the key of MiniMax, should somebody have repeated it there. */
+export const withoutMiniMaxKey = (text: string): string =>
+  [...written.values()].reduce((left, { env }) => {
+    const key = env["ANTHROPIC_AUTH_TOKEN"];
+    return key ? left.replaceAll(key, "[REDACTED]") : left;
+  }, text);
+
+/** Where such a file must be made, so that nothing stays when the server is killed. */
+export const placeOfSettings = (config: Launched): { readonly directory?: string } => {
+  const file = settingsFileOf(config);
+  return written.has(file) ? { directory: NodePath.dirname(file) } : {};
+};
 
 /**
  * Writes the settings into a private file in `folder` until the scope closes, names it in the
@@ -45,13 +63,12 @@ export const keepPrivate = Effect.fn("keepPrivate")(function* (
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   yield* files.makeDirectory(folder, { recursive: true });
-  for (const name of (yield* files.readDirectory(folder)).filter(isLeftOver)) {
-    yield* files.remove(path.join(folder, name), { recursive: true });
+  for (const name of yield* files.readDirectory(folder)) {
+    const old = path.join(folder, name);
+    if (name.startsWith("start-") && !made.has(old)) yield* files.remove(old, { recursive: true });
   }
-  const directory = yield* files.makeTempDirectoryScoped({
-    directory: folder,
-    prefix: `start-${process.pid}-`,
-  });
+  const directory = yield* files.makeTempDirectoryScoped({ directory: folder, prefix: "start-" });
+  made.add(directory);
   const write = (name: string, content: object) => {
     const file = path.join(directory, name);
     return files

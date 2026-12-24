@@ -8,6 +8,7 @@ import {
   type ServerProvider,
   type ServerProviderAuth,
 } from "@combraton-base/contracts";
+import { makeProviderFailure } from "@combraton-base/provider-core/server/failure";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -43,13 +44,20 @@ const signs: readonly (readonly [MiniMaxTrouble, RegExp])[] = [
   ["theirFault", /API Error: 5\d\d/i],
 ];
 
+// Another program can have such a number too, so one of MiniMax's words must stand before it.
+const besideItsWords =
+  /(?:(?:usage|rate|token) limit|balance|credit|api key|login|quota|token plan)[^()]{0,80}\((\d{4})\)/i;
+
+const isRefusal = (text: string) => /^(API Error|Failed to authenticate)/.test(text.trim());
+
 /** Nothing for a text that is not surely MiniMax's, such as one about a command or an MCP server. */
 const miniMaxTroubleOf = (errorText: string): MiniMaxTrouble | undefined => {
-  const found = /\((\d{4})\)|"status_code": ?(\d{4})/.exec(errorText);
-  const number = found?.[1] ?? found?.[2] ?? "";
+  const inBrackets = isRefusal(errorText) ? /\((\d{4})\)/ : besideItsWords;
+  const found = inBrackets.exec(errorText) ?? /"status_code": ?(\d{4})/.exec(errorText);
+  const number = found?.[1] ?? "";
   const known = signs.find(([trouble]) => numbers[trouble]?.includes(number));
   if (known) return known[0];
-  if (!/^(API Error|Failed to authenticate)/.test(errorText.trim())) return undefined;
+  if (!isRefusal(errorText)) return undefined;
   return signs.find(([, sign]) => sign.test(errorText))?.[0];
 };
 
@@ -165,13 +173,38 @@ const endings = {
   theirFault: "agentFailed",
 } as const satisfies Record<MiniMaxTrouble, string>;
 
-/** How a step ends that MiniMax could not do. Nothing when the reason is none of MiniMax's own. */
+const longestWords = 300;
+
+// Words from outside: without what looks like a secret, on one line, and with no early end of the
+// quote. The cut may go through the middle of an emoji, which would leave half a character.
+const quoted = (words: string) => {
+  const line = makeProviderFailure({ message: words })
+    .message.replace(/\s+/g, " ")
+    .replaceAll('"', "'");
+  if (line.length <= longestWords) return line;
+  return `${line.slice(0, longestWords - 1).replace(/[\uD800-\uDBFF]$/, "")}…`;
+};
+
+// Only a refusal has words of MiniMax. The other sentences are Claude Code's, about Claude.
+const inItsWords = (text: string) => {
+  const refused = /API Error: (?:Request rejected \(429\) · |4\d\d )([^{]+)$/.exec(text.trim());
+  return refused?.[1] ? ` MiniMax says: "${quoted(refused[1])}"` : "";
+};
+
+/**
+ * How a step ends that MiniMax could not do. Nothing when the reason is none of MiniMax's own.
+ * What MiniMax itself answered is the last text in the chat, when the code says that it refused: the
+ * app puts a sentence about Claude in the place of it.
+ */
 export function endOfMiniMax(
   instanceId: string,
-  failure: Pick<OrchestrationV2ProviderFailure, "class" | "message">,
+  failure: Pick<OrchestrationV2ProviderFailure, "class" | "message" | "code">,
+  lastText: string,
 ) {
   if (instanceId !== instanceOfAgent.minimax) return undefined;
-  const said = miniMaxTroubleOf(failure.message);
-  const trouble = said ?? (failure.class === "usage_limit" ? "busy" : undefined);
-  return trouble && { why: endings[trouble], message: miniMaxTroubles[trouble] };
+  const refused = failure.code?.startsWith("api_error") && isRefusal(lastText);
+  const text = refused ? lastText : failure.message;
+  const trouble = miniMaxTroubleOf(text) ?? (failure.class === "usage_limit" ? "busy" : undefined);
+  if (trouble === undefined) return undefined;
+  return { why: endings[trouble], message: `${miniMaxTroubles[trouble]}${inItsWords(text)}` };
 }
