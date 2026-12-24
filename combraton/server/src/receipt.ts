@@ -15,13 +15,20 @@ interface Past {
   readonly events: readonly NumberedRunEvent[];
 }
 
-/** The place in the run of the last command that passed and still counts, or 0. */
+/** Where in the run the last command began that passed and still counts, or 0. */
 const lastProof = ({ steps, events }: Past): number => {
   const proved = new Set(steps.filter(({ view }) => view.proved).map(({ step }) => step.id));
-  const last = events.findLast(
+  const passed = events.findLast(
     ({ event }) => event.type === "checkEnded" && event.exitCode === 0 && proved.has(event.stepId),
   );
-  return last?.number ?? 0;
+  if (passed?.event.type !== "checkEnded") return 0;
+  const { stepId } = passed.event;
+  // What changed while it was at work may have come too late for it.
+  const began = events.findLast(
+    ({ number, event }) =>
+      number < passed.number && event.type === "stepStarted" && event.stepId === stepId,
+  );
+  return began?.number ?? 0;
 };
 
 const checkProblem = ({ step, view }: Past["steps"][number]) => {

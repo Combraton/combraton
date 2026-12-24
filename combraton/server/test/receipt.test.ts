@@ -49,6 +49,19 @@ describe("the receipt", () => {
     ]);
   });
 
+  it("does not count what changed while the command was at work", () => {
+    const meanwhile = [
+      started("build"),
+      started("tests"),
+      ended("build", { changedFiles: ["a.ts"] }),
+      checked(0),
+      finished,
+    ];
+    expect(receipt(meanwhile).notProved).toEqual([
+      'Nothing checked what "Mend the login" changed.',
+    ]);
+  });
+
   it("says that a check failed and that a review did not approve", () => {
     const events = [
       ...reviewed.slice(0, 3),
