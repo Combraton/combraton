@@ -1,12 +1,8 @@
+import type { goingOn } from "@combraton/drawing";
 import type { Pause } from "@combraton/drawing/views";
 
 import { Button } from "../parts/button.tsx";
 import { couldNotStart } from "./trouble-words.ts";
-
-/** A check or a review that did not pass, when that is what the run stands at. */
-export type Unproved = "check" | "review";
-
-const goOnWords = { check: "Go on without this proof", review: "Go on without this approval" };
 
 /** What each button of a paused run does. */
 export interface Choose {
@@ -30,14 +26,10 @@ function mendOf(pause: Pause, choose: Choose) {
     : null;
 }
 
-const goOnLabel = (pause: Pause, unproved: Unproved | null): string => {
-  if (unproved) return goOnWords[unproved];
-  return pause.why === "prepareFailed" ? "Try again" : "Continue";
-};
-
 interface ChoicesProps {
   readonly pause: Pause;
-  readonly unproved: Unproved | null;
+  /** What going on is called here, and what it gives up. */
+  readonly going: ReturnType<typeof goingOn>;
   readonly off: boolean;
   readonly choose: Choose;
 }
@@ -64,10 +56,10 @@ function Choice({
  * The buttons of a paused run, the next thing to do first and filled. Going on past a check or a
  * review says what is given up, and another try comes first.
  */
-export function Choices({ pause, unproved, off, choose }: ChoicesProps) {
+export function Choices({ pause, going, off, choose }: ChoicesProps) {
   const has = (action: Pause["actions"][number]) => pause.actions.includes(action);
   const mend = mendOf(pause, choose);
-  const redoFirst = unproved !== null || pause.why === "noResult";
+  const redoFirst = going.unproved !== null || pause.why === "noResult";
   const redo =
     has("redo") && !couldNotStart(pause) ? (
       <Choice words="Redo with a note" main={redoFirst} off={off} onClick={choose.redo} />
@@ -78,7 +70,7 @@ export function Choices({ pause, unproved, off, choose }: ChoicesProps) {
       {redoFirst ? redo : null}
       {has("continue") ? (
         <Choice
-          words={goOnLabel(pause, unproved)}
+          words={pause.why === "prepareFailed" ? "Try again" : going.label}
           main={!redoFirst && !mend?.main}
           off={off}
           onClick={choose.goOn}

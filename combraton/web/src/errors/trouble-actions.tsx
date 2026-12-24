@@ -1,4 +1,4 @@
-import type { Step } from "@combraton/drawing";
+import { goingOn } from "@combraton/drawing";
 import type { Pause, RunView } from "@combraton/drawing/views";
 import { useState } from "react";
 
@@ -9,7 +9,7 @@ import { ProblemNote } from "../parts/problem-note.tsx";
 import { SetupQuestion } from "../setup/setup-question.tsx";
 import { useSend } from "../use-send.ts";
 import { RedoNote } from "./redo-note.tsx";
-import { Choices, type Unproved } from "./trouble-choices.tsx";
+import { Choices } from "./trouble-choices.tsx";
 import { couldNotStart, redoSentence } from "./trouble-words.ts";
 
 type Asked = "nothing" | "note" | "end" | "command";
@@ -37,15 +37,8 @@ function AskToEnd({
   );
 }
 
-// What did not pass, when a check or a review is what the run stands at.
-function failedProof(pause: Pause, step: Step | undefined): Unproved | null {
-  if (pause.why !== "checkFailed" && pause.why !== "loopLimit") return null;
-  if (couldNotStart(pause)) return "check";
-  return step?.kind === "check" || step?.kind === "review" ? step.kind : null;
-}
-
 // Where the note of another try goes, when that is not said under the field already.
-function NoteGoes({ pause, unproved }: { readonly pause: Pause; readonly unproved: Unproved }) {
+function NoteGoes({ pause, unproved }: { readonly pause: Pause; readonly unproved: string }) {
   if (!pause.actions.includes("redo") || couldNotStart(pause)) return null;
   return (
     <p className="w-full text-xs text-muted-foreground">
@@ -78,7 +71,7 @@ export function TroubleActions({
   const { openAgentSettings } = useHost();
   const { sending, asked, setAsked, goOn, end, back } = useActions(run);
   const step = run.workflow.steps.find((one) => one.id === pause.stepId);
-  const unproved = failedProof(pause, step);
+  const going = goingOn(run.workflow.steps, pause);
   const choose = {
     goOn: () => goOn(false, ""),
     redo: () => setAsked("note"),
@@ -103,12 +96,14 @@ export function TroubleActions({
       ) : asked === "end" ? (
         <AskToEnd off={sending.off} onEnd={end} onKeep={back} />
       ) : (
-        <Choices pause={pause} unproved={unproved} off={sending.off} choose={choose} />
+        <Choices pause={pause} going={going} off={sending.off} choose={choose} />
       )}
       {asked === "command" ? (
         <SetupQuestion projectId={projectId} onDone={commandChanged} onClose={back} />
       ) : null}
-      {unproved && asked === "nothing" ? <NoteGoes pause={pause} unproved={unproved} /> : null}
+      {going.unproved && asked === "nothing" ? (
+        <NoteGoes pause={pause} unproved={going.unproved} />
+      ) : null}
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
     </div>
   );
