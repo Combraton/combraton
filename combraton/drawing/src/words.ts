@@ -35,15 +35,19 @@ export function countWords(text: string): number {
   return numbered ? words.length - 1 : words.length;
 }
 
+/** Whether a step was stopped in the middle of its work, by the person or because the app stopped. */
+export const stoppedHalfway = (why: Pause["why"]): boolean =>
+  why === "youStopped" || why === "restarted";
+
 /** What the button says that goes on after a pause. Past a failed check or review it says what is given up. */
 export function goingOn(
   steps: readonly Pick<Step, "id" | "kind">[],
   { why, stepId }: Pick<Pause, "why" | "stepId">,
 ): { readonly unproved: "check" | "review" | null; readonly label: string } {
   const kind = steps.find(({ id }) => id === stepId)?.kind;
-  // A check that the person stopped has ended too: going on does not run it again.
+  // A check that was stopped halfway has ended too: going on does not run it again.
   const judged = why === "checkFailed" || why === "loopLimit";
-  if (judged || (why === "youStopped" && kind === "check")) {
+  if (judged || (stoppedHalfway(why) && kind === "check")) {
     if (kind === "check") return { unproved: kind, label: "Go on without this proof" };
     if (kind === "review") return { unproved: kind, label: "Go on without this approval" };
   }

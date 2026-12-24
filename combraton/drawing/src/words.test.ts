@@ -16,6 +16,8 @@ it("says what is given up when a run goes on past a check or a review that did n
   expect(goingOn(steps, { why: "loopLimit", stepId: "look" })).toEqual(approval);
   // A check that the person stopped is not run again by going on.
   expect(goingOn(steps, { why: "youStopped", stepId: "tests" })).toEqual(proof);
+  // Neither is one that was at work when the app was stopped.
+  expect(goingOn(steps, { why: "restarted", stepId: "tests" })).toEqual(proof);
 });
 
 it("only says Continue after every other pause", () => {
@@ -23,6 +25,7 @@ it("only says Continue after every other pause", () => {
   expect(goingOn(steps, { why: "youStopped", stepId: "look" })).toEqual(plain);
   expect(goingOn(steps, { why: "agentFailed", stepId: "build" })).toEqual(plain);
   expect(goingOn(steps, { why: "restarted", stepId: null })).toEqual(plain);
+  expect(goingOn(steps, { why: "restarted", stepId: "build" })).toEqual(plain);
 });
 
 it("ends a sentence with one sign, also when the name in it ends one", () => {

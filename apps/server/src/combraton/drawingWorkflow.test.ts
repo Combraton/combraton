@@ -134,6 +134,39 @@ describe("a drawing in the engine", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
+  it.live.each([
+    ["asks before a deploy that it cut off", "sh deploy.sh", ["checkEnded", "paused"]],
+    [
+      "starts tests again that it cut off",
+      "sh tests.sh",
+      ["stepStarted", "checkEnded", "finished"],
+    ],
+  ] as const)("after a restart %s", ([, command, then]) =>
+    Effect.gen(function* () {
+      const app = yield* makeApp;
+      const fs = yield* FileSystem.FileSystem;
+      const ran = `${app.input.folder}/ran.txt`;
+      // The first time it never comes to its end. The second time it finds the file and ends.
+      const script = "test -f ran.txt && exit 0; echo x > ran.txt; sleep 60";
+      yield* fs.writeFileString(`${app.input.folder}/${command.slice(3)}`, script);
+      const step = { id: "run", name: "Run", after: [], kind: "check", command } as const;
+      const input = {
+        ...app.input,
+        note: null,
+        workflow: { ...app.input.workflow, steps: [step] },
+      };
+      yield* Effect.gen(function* () {
+        yield* (yield* DrawingRuns).start(input);
+        yield* fs.exists(ran).pipe(Effect.repeat({ until: (isThere) => isThere }));
+      }).pipe(Effect.provide(app.layer));
+      yield* Effect.gen(function* () {
+        yield* (yield* DrawingRuns).start(input);
+        yield* app.until(then[then.length - 1]!);
+      }).pipe(Effect.provide(app.layer));
+      expect(app.events().map(({ type }) => type)).toEqual(["stepStarted", ...then]);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
   it.live("tries a run again at the next start that the engine gave up", () =>
     Effect.gen(function* () {
       let fails = true;

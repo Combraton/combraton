@@ -1,5 +1,5 @@
 // What each event of a run changes.
-import { asSentence, isChatCard, type Loop, stepsAfter } from "@combraton/drawing";
+import { asSentence, isChatCard, type Loop, stepsAfter, stoppedHalfway } from "@combraton/drawing";
 import type { OpenRequest } from "@combraton/drawing/views";
 import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
 
@@ -53,6 +53,11 @@ function stepStarted(progress: Progress, event: EventOf<"stepStarted">, at: stri
     warning: isSame ? before.warning : null,
     reused: false,
   });
+  const isCheck = stepOf(progress, stepId)?.kind === "check";
+  if (isCheck && (isSame || progress.cutOff.has(stepId))) {
+    const again = "The app was stopped while this command ran, and it was started again.";
+    warn(progress, stepId, again);
+  }
 }
 
 const addCost = (before: number | null, more: number | null) =>
@@ -150,7 +155,11 @@ function paused(progress: Progress, { stepId, why, text }: EventOf<"paused">, at
   const state = stepId === null ? undefined : progress.steps.get(stepId)?.state;
   if (stepId === null || state === "done") return;
   closeRequests(progress, (request) => request.stepId === stepId);
-  if (why === "youStopped" || why === "restarted") {
+  if (why === "restarted" && stepOf(progress, stepId)?.kind === "check") {
+    progress.cutOff.add(stepId);
+    change(progress, stepId, { state: "stopped", line: "Stopped.", endedAt: at });
+    warn(progress, stepId, text);
+  } else if (stoppedHalfway(why)) {
     const line = why === "youStopped" ? "You stopped it." : text;
     change(progress, stepId, { state: "stopped", line, endedAt: at });
   } else if (state !== "failed") {

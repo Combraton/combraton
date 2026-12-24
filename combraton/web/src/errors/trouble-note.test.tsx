@@ -57,6 +57,12 @@ const examples: ReadonlyArray<readonly [string, Trouble, string, readonly string
     ["*Run the check again", "Go on without this proof", "Redo with a note", "End the run"],
   ],
   [
+    "cut-off-check",
+    "restarted",
+    "The check did not finish, so nothing is proved.",
+    ["*Run the check again", "Go on without this proof", "Redo with a note", "End the run"],
+  ],
+  [
     "signed-out",
     "signedOut",
     "Sign in to Codex in the settings, then press Continue.",
