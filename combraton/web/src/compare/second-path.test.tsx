@@ -40,8 +40,10 @@ describe("starting a second path", () => {
       if (!step) throw new Error(id);
       return redoWords(step);
     };
-    expect(said("build")).toContain("The files go back to how they were before this step");
+    expect(said("build")).toContain("as they were before this step");
+    expect(said("build")).toContain("also by you");
     expect(said("read")).toContain("only reads");
+    expect(said("tests")).toContain("on the files as they are,");
     expect(said("review")).toContain("This review changes no file.");
     expect(said("tests")).toContain("This check changes no file.");
     expect(said("window")).toContain("You are asked again");
