@@ -1,7 +1,7 @@
 import type { AgentId } from "@combraton/drawing";
 
 import type { Host } from "../src/index.ts";
-import { FakeChat, problemsOfChat } from "./fake-chat.tsx";
+import { FakeChat, partlyLoaded, problemsOfChat } from "./fake-chat.tsx";
 import { addressOf } from "./place.ts";
 import { projectId } from "./story.ts";
 
@@ -42,7 +42,8 @@ export function fakeHost(go: (address: string) => void): Host {
       </span>
     ),
     StepChat: FakeChat,
-    ChatProblems: ({ chatId, children }) => children(problemsOfChat[chatId ?? ""] ?? []),
+    ChatProblems: ({ chatId, children }) =>
+      children(problemsOfChat[chatId ?? ""] ?? [], !partlyLoaded.has(chatId ?? "")),
     homeFolder: null,
     versions: (agent) => (agent === null ? "Combraton 0.0.0" : `Combraton 0.0.0, ${agent} 1.0.0`),
     Patch: ({ patch }) => (

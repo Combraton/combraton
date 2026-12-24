@@ -84,7 +84,8 @@ describe("a pause", () => {
     const steps = run.workflow.steps.map((step) =>
       step.id === "build" ? ({ ...step, kind: "review", files: "reads" } as Step) : step,
     );
-    const pause = { stepId, why, text: "", output: null, actions: ["continue", "redo", "end"] };
+    const noCommand = { output: null, exitCode: null };
+    const pause = { stepId, why, text: "", ...noCommand, actions: ["continue", "redo", "end"] };
     const work = workWith({
       state: "paused",
       workflow: { ...run.workflow, steps },
@@ -105,7 +106,12 @@ describe("a pause", () => {
       "Go on without this approval",
       "End the run",
     ]);
-    expect(labels("tests", "youStopped")).toEqual(["Continue", first, "End the run"]);
+    // A check that the person stopped has proved nothing either.
+    expect(labels("tests", "youStopped")).toEqual([
+      first,
+      "Go on without this proof",
+      "End the run",
+    ]);
   });
 });
 

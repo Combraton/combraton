@@ -17,6 +17,7 @@ describe("a failed step", () => {
       .element(panel.getByText("I will add a queue with one row per parcel and event."))
       .not.toBeInTheDocument();
     await expect.element(panel.getByText("To write to Codex, choose Everything.")).toBeVisible();
+    await expect.poll(() => document.activeElement?.textContent).toContain("npm test -- notify");
   });
 
   it("leads from a failed check to the line of its output that failed", async () => {
@@ -24,7 +25,22 @@ describe("a failed step", () => {
     await using screen = await live.show({ stepId: "tests" });
     const panel = screen.getByRole("complementary");
     await panel.getByRole("button", { name: "Go to the failing line" }).click();
-    await expect.poll(() => document.activeElement?.textContent).toContain("1 failed, 37 passed");
+    await expect.poll(() => document.activeElement?.textContent).toContain("does not send twice");
+  });
+
+  it("shows the end of an output in which no line is marked as the failing one", async () => {
+    const live = liveExample("failed", (base) => ({
+      stepDetails: async (input) => ({
+        ...(await base.stepDetails(input)),
+        command: { command: "make", exitCode: 2, output: "one\nexpected a file\nmake: stopped\n" },
+      }),
+    }));
+    await using screen = await live.show({ stepId: "tests" });
+    const wrong = screen.getByRole("region", { name: "What went wrong" });
+    await expect.element(wrong).toHaveTextContent("make: stopped");
+    await expect
+      .element(screen.getByRole("button", { name: "Go to the failing line" }))
+      .not.toBeInTheDocument();
   });
 });
 

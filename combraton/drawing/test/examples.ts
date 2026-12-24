@@ -133,6 +133,7 @@ const run: RunView = {
     why: "agentFailed",
     text: "Codex stopped with an error.",
     output: null,
+    exitCode: null,
     actions: ["continue", "redo", "end"],
   },
   startedAt: at,

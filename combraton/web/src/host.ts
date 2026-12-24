@@ -57,11 +57,19 @@ export interface Host {
    * The chat of a step. With "everything" it is the app's own chat with its message box. The other
    * two show a part of it, to read only.
    */
-  readonly StepChat: ComponentType<{ readonly chatId: string; readonly show: ChatShow }>;
-  /** Hands what went wrong in a chat, oldest first, to `children`. Empty without a chat. */
+  readonly StepChat: ComponentType<{
+    readonly chatId: string;
+    readonly show: ChatShow;
+    /** Grows each time the person asks for its end again, whatever they had scrolled to. */
+    readonly asked?: number;
+  }>;
+  /**
+   * Hands what went wrong in a chat, oldest first, to `children`. Empty without a chat. `whole` is
+   * false while earlier lines of the chat are not loaded.
+   */
   readonly ChatProblems: ComponentType<{
     readonly chatId: string | null;
-    readonly children: (problems: readonly ChatProblem[]) => ReactNode;
+    readonly children: (problems: readonly ChatProblem[], whole: boolean) => ReactNode;
   }>;
   /** The person's home folder on the server, so that a report can leave their name out. */
   readonly homeFolder: string | null;

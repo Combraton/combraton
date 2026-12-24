@@ -7,7 +7,7 @@ const testsFailed: ChatProblem = {
   subject: "npm test -- notify",
   exitCode: 1,
   output: [
-    "x does not send twice when the worker restarts mid send",
+    "× does not send twice when the worker restarts mid send",
     "  expected 1 text message, got 2",
     "  at test/notify/queue.test.ts:88",
     "Tests  1 failed, 37 passed (38)",
@@ -31,11 +31,19 @@ export const problemsOfChat: Readonly<Record<string, readonly ChatProblem[]>> = 
   ],
 };
 
+/** The chats of the examples of which only the newest part is loaded. */
+export const partlyLoaded: ReadonlySet<string> = new Set(["long-chat"]);
+
 /** A chat of two lines, with what went wrong in it. */
 export function FakeChat({ chatId, show }: { readonly chatId: string; readonly show: ChatShow }) {
   const problems = problemsOfChat[chatId] ?? [];
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4 text-sm">
+      {partlyLoaded.has(chatId) ? (
+        <button type="button" className="self-center text-xs text-muted-foreground">
+          Load earlier turns
+        </button>
+      ) : null}
       {show === "problems" ? null : (
         <>
           <p className="self-end rounded-lg bg-secondary px-3 py-2">

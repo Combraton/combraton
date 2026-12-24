@@ -33,7 +33,8 @@ function Ended({ command }: { readonly command: Command }) {
       {failed ? (
         <WentWrong
           sentence={howItEnded(command)}
-          output={null}
+          // With no line to go to, the end of the output stands here: it says most.
+          output={at === null ? command.output : null}
           go={at === null ? null : { words: "Go to the failing line", to: toLine }}
         />
       ) : null}

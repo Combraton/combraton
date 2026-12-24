@@ -2,6 +2,8 @@
 // What the person can do about each reason a run stands still, in words.
 import type { Pause, Trouble } from "@combraton/drawing/views";
 
+import type { ChatProblem } from "../host.ts";
+
 /** What is known about a paused run beyond the server's own sentence. */
 export interface TroubleFacts {
   /** The name of the agent of the step, or `null` when it is no agent's. */
@@ -13,9 +15,21 @@ export interface TroubleFacts {
   readonly now: number;
 }
 
+// A shell ends a command so that it may not run (126) or does not find (127, on Windows 9009).
+const notRun: readonly (number | null)[] = [126, 127, 9009];
+
 /** Whether a check's command never started, so that nothing was checked. */
-export const couldNotStart = ({ why, output }: Pause): boolean =>
-  why === "checkFailed" && (output?.startsWith("The command could not run.") ?? false);
+export const couldNotStart = ({ why, output, exitCode }: Pause): boolean =>
+  (why === "checkFailed" || why === "loopLimit") &&
+  (notRun.includes(exitCode) || (output?.startsWith("The command could not run.") ?? false));
+
+/** Whether going on means that the same thing is tried once more. */
+export const triesAgain = ({ why, stepId }: Pause): boolean =>
+  why === "prepareFailed" || (why === "restarted" && stepId === null);
+
+/** When a usage limit ends: what the agent last told says, or `null` when it does not. */
+export const latestReset = (problems: readonly ChatProblem[]): string | null =>
+  problems.findLast((one) => one.kind === "told")?.resetsAt ?? null;
 
 function resetSentence({ resetsAt, now }: TroubleFacts): string {
   const at = resetsAt === null ? Number.NaN : Date.parse(resetsAt);
@@ -38,11 +52,16 @@ const sentences: Readonly<Partial<Record<Trouble, string>>> = {
   prepareFailed: "Read what it printed. If the command is wrong, change it. If not, try again.",
 };
 
+// A problem of our own, not of the drawing: no command printed anything, and no agent worked.
+const isOurs = ({ why, stepId, output }: Pause): boolean =>
+  (why === "prepareFailed" && output === null) || (why === "restarted" && stepId === null);
+
 /** The one thing to do next, under the server's sentence. `null` for a check that failed. */
 export function nextSentence(pause: Pause, facts: TroubleFacts): string | null {
   if (couldNotStart(pause)) {
     return "The command did not start, so nothing was checked. Make it work on this computer, then run the check again.";
   }
+  if (isOurs(pause)) return "Try again, or end the run.";
   if (pause.why === "youStopped" && facts.unproved === "check") {
     return "The check did not finish, so nothing is proved. Run it again, or go on without this proof.";
   }

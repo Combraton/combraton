@@ -22,6 +22,7 @@ interface BodyProps {
   readonly chatId: string | null;
   readonly who: string | null;
   readonly problems: readonly ChatProblem[];
+  readonly whole: boolean;
   readonly plain: boolean;
   readonly looking: Looking;
   readonly onLook: (looking: Looking) => void;
@@ -29,13 +30,13 @@ interface BodyProps {
 
 // What has happened in the step: its chat, or its command. Before that there is only the plan.
 function Body(props: BodyProps) {
-  const { run, view, step, chatId, problems, looking, onLook } = props;
+  const { run, view, step, chatId, problems, whole, looking, onLook } = props;
   const who = props.who ?? "the agent";
   const started = run && view && view.state !== "waiting" ? { run, view } : null;
   if (started && !props.plain) {
     const { runId } = started.run;
     if (step.kind === "agent" || step.kind === "review") {
-      const about = { runId, view: started.view, who, problems, looking, onLook };
+      const about = { runId, view: started.view, who, problems, whole, looking, onLook };
       return <AgentBody key={step.id} {...about} />;
     }
     if (step.kind === "check") {
@@ -55,7 +56,10 @@ function Body(props: BodyProps) {
         ended={false}
         show={looking.show}
         problems={problems}
-        onShow={(show) => onLook({ tab: "chat", show })}
+        whole={whole}
+        asked={looking.asked}
+        go={looking.go}
+        onShow={(show) => onLook({ ...looking, tab: "chat", show, go: false })}
       />
     );
   }
@@ -83,29 +87,43 @@ interface PanelProps {
   readonly onClose: () => void;
 }
 
+type ContentProps = PanelProps & {
+  readonly chatId: string | null;
+  readonly problems: readonly ChatProblem[];
+  readonly whole: boolean;
+};
+
 // Everything under the panel's title, which is as new as what went wrong in the chat.
 function Content({
   chatId,
   problems,
+  whole,
   work,
   run,
   stepId,
   plainChat = null,
   onPlace,
-}: PanelProps & { readonly chatId: string | null; readonly problems: readonly ChatProblem[] }) {
+}: ContentProps) {
   const [looking, setLooking] = useState(theWholeChat);
   const workflow = shownWorkflow(work, run);
   const step = workflow?.steps.find((one) => one.id === stepId);
   const view = run?.steps.find((one) => one.stepId === stepId);
   const who = agentOf(step, plainChat);
   const plain = plainChat !== null;
-  const shown = { run, view, chatId, who, problems, plain };
+  const shown = { run, view, chatId, who, problems, whole, plain };
   return (
     <>
       {run && view ? (
         <Status
-          {...{ work, run, view, step, who, problems, plain, onPlace }}
-          onProblems={() => setLooking({ tab: "chat", show: "problems" })}
+          {...{ work, run, view, step, who, problems, whole, plain, onPlace }}
+          onProblems={() =>
+            setLooking(({ asked }) => ({
+              tab: "chat",
+              show: "problems",
+              asked: asked + 1,
+              go: true,
+            }))
+          }
         />
       ) : null}
       {workflow && step ? (
@@ -140,7 +158,7 @@ export function StepPanel(props: PanelProps) {
   return (
     <SidePanel title={title} actions={full} onClose={onClose}>
       <ChatProblems chatId={chatId}>
-        {(problems) => <Content {...props} chatId={chatId} problems={problems} />}
+        {(problems, whole) => <Content {...props} {...{ chatId, problems, whole }} />}
       </ChatProblems>
     </SidePanel>
   );

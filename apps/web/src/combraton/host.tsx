@@ -2,14 +2,7 @@
 import { scopeProjectRef, scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { type EnvironmentId, ProjectId, ThreadId } from "@combraton-base/contracts";
 import type { AgentId } from "@combraton/drawing";
-import {
-  CallsContext,
-  type ChatShow,
-  type Host,
-  HostContext,
-  NameTipContext,
-  plainDrawing,
-} from "@combraton/web";
+import { CallsContext, type Host, HostContext, NameTipContext, plainDrawing } from "@combraton/web";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { createContext, lazy, type ReactNode, Suspense, use } from "react";
 
@@ -29,7 +22,7 @@ const PatchView = lazy(() => import("./Patch"));
 
 const ServerContext = createContext<EnvironmentId | null>(null);
 
-function ServerStepChat(props: { readonly chatId: string; readonly show: ChatShow }) {
+function ServerStepChat(props: Omit<Parameters<typeof StepChat>[0], "environmentId">) {
   const environmentId = use(ServerContext);
   return environmentId === null ? null : <StepChat environmentId={environmentId} {...props} />;
 }
@@ -37,7 +30,7 @@ function ServerStepChat(props: { readonly chatId: string; readonly show: ChatSho
 function ServerChatProblems(props: Omit<Parameters<typeof ChatProblems>[0], "environmentId">) {
   const environmentId = use(ServerContext);
   return environmentId === null ? (
-    props.children([])
+    props.children([], true)
   ) : (
     <ChatProblems environmentId={environmentId} {...props} />
   );

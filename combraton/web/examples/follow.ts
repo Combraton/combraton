@@ -171,9 +171,17 @@ const works = [
   work("changing", { runs: [running] }),
 ];
 
+const failedTests = [
+  "✓ returns an error for an unknown parcel",
+  "× does not send twice when the worker restarts mid send",
+  "  expected 1 text message, got 2",
+  "Tests  1 failed, 37 passed (38)",
+  "",
+].join("\n");
+
 const testsResult = (runId: string) =>
   runId.startsWith("failed")
-    ? { command: "npm test -- notify", exitCode: 1, output: "Tests  1 failed, 37 passed (38)\n" }
+    ? { command: "npm test -- notify", exitCode: 1, output: failedTests }
     : { command: "npm test -- notify", exitCode: 0, output: "Tests  38 passed (38)\n" };
 
 /** What one step was given in one of its rounds, and what came out of it. */

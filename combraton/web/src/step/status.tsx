@@ -20,6 +20,8 @@ interface StatusProps {
   /** The agent's name, or `null` for a command and a question. */
   readonly who: string | null;
   readonly problems: readonly ChatProblem[];
+  /** Whether all of the chat is loaded. */
+  readonly whole: boolean;
   /** A normal chat shown as a drawing has no run, so nothing of a run can be done with it. */
   readonly plain: boolean;
   /** Shows the lines of the chat that went wrong. */
@@ -27,15 +29,15 @@ interface StatusProps {
   readonly onPlace: (place: Partial<WorkPlace>) => void;
 }
 
-// What a chat says went wrong matters when its step failed. A review that did not approve has
-// failed for the reason it gave, not because of something in its chat.
+// The last failure of a chat is of use when its step failed, and the step's line says why it did.
+// A review that did not approve has failed for the reason it gave, not for something in its chat.
 function failureOf(view: StepView, problems: readonly ChatProblem[]): ChatProblem | null {
   if (view.state !== "failed" || view.line.startsWith("Not approved")) return null;
   return problems.at(-1) ?? null;
 }
 
 // The report to copy, as soon as there is something to report.
-function Report({ work, run, view, step, who, problems }: StatusProps) {
+function Report({ work, run, view, step, who, problems, whole }: StatusProps) {
   const { versions } = useHost();
   const agent = step && "agent" in step ? step.agent : null;
   if (view.state === "waiting") return null;
@@ -53,6 +55,7 @@ function Report({ work, run, view, step, who, problems }: StatusProps) {
           line: view.line,
           warning: view.warning,
           problems,
+          whole,
           versions: versions(agent),
         }}
       />
@@ -96,6 +99,7 @@ export function Status(props: StatusProps) {
       {plain ? null : <Stop {...props} />}
       {failure && sentence !== null ? (
         <WentWrong
+          ofChat
           sentence={sentence}
           output={failure.output}
           go={{ words: "Go to it", to: onProblems }}

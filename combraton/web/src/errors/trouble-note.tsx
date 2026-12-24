@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { useHost } from "../host.ts";
 import { TroubleActions } from "./trouble-actions.tsx";
-import { nextSentence } from "./trouble-words.ts";
+import { latestReset, nextSentence } from "./trouble-words.ts";
 
 // Another pause than the one before, which starts afresh: no old note, and buttons that work. An
 // update of the run alone leaves it the same. After another try the step has other times.
@@ -62,13 +62,7 @@ export function TroubleNote({
         <span>Paused. {pause.text}</span>
       </p>
       <ChatProblems chatId={limited ? chatId : null}>
-        {(problems) => (
-          <Next
-            run={run}
-            pause={pause}
-            resetsAt={problems.findLast((one) => one.resetsAt)?.resetsAt ?? null}
-          />
-        )}
+        {(problems) => <Next run={run} pause={pause} resetsAt={latestReset(problems)} />}
       </ChatProblems>
       <TroubleActions key={pauseKey(run, pause)} run={run} pause={pause} projectId={projectId} />
       {pause.output === null ? null : (

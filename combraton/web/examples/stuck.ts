@@ -14,6 +14,7 @@ export const stopped = runAt(
       why: "youStopped",
       text: "You stopped this step. Its files are kept.",
       output: null,
+      exitCode: null,
       actions: ["continue", "redo", "end"],
     },
   },
@@ -35,6 +36,7 @@ export const couldNotPrepare = runAt(
         "npm error While resolving: fernpost@2.4.0",
         "npm error Found: react@19.2.0",
       ].join("\n"),
+      exitCode: null,
       actions: ["continue", "end"],
     },
   },
@@ -61,8 +63,9 @@ export const failed = runAt(
       stepId: "tests",
       why: "loopLimit",
       text: "The tests still fail after 3 rounds, so nothing more runs by itself.",
+      exitCode: 1,
       output: [
-        "x does not send twice when the worker restarts mid send",
+        "× does not send twice when the worker restarts mid send",
         "  expected 1 text message, got 2",
         "  at test/notify/queue.test.ts:88",
       ].join("\n"),
@@ -85,7 +88,8 @@ const stoppedCheck = runAt(
       stepId: "tests",
       why: "youStopped",
       text: "You stopped this step. Its files are kept.",
-      output: "You stopped this command.",
+      output: null,
+      exitCode: null,
       actions: ["continue", "redo", "end"],
     },
   },
@@ -100,7 +104,7 @@ function atBuild(
 ) {
   return runAt(text, [step("build", state, { line: text, chatId: "chat-build" })], {
     state: "paused",
-    pause: { stepId: "build", why, text, output: null, actions },
+    pause: { stepId: "build", why, text, output: null, exitCode: null, actions },
   });
 }
 
@@ -122,15 +126,16 @@ export const otherTroubles = {
   "no-result": atBuild("noResult", "The agent ended without a result."),
   "folder-gone": atBuild("folderMissing", "The folder of this run is gone.", "failed", ["end"]),
   "check-not-run": runAt(
-    "The check did not run.",
-    [step("tests", "failed", { line: "Failed: the command did not run to its end." })],
+    "Notification tests did not pass.",
+    [step("tests", "failed", { line: "Failed: the command ended with code 127." })],
     {
       state: "paused",
       pause: {
         stepId: "tests",
         why: "checkFailed",
-        text: "The command of the check could not be started.",
-        output: "The command could not run. spawn pnpm ENOENT",
+        text: 'The check "Notification tests" failed.',
+        output: "sh: pnpm: command not found",
+        exitCode: 127,
         actions: ["continue", "redo", "end"],
       },
     },

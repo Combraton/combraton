@@ -28,6 +28,7 @@ const facts: ReportFacts = {
   ],
   versions: "Combraton 0.1.0, Codex 0.150.0",
   home: null,
+  whole: true,
 };
 
 describe("the report to copy for debugging", () => {
@@ -48,6 +49,12 @@ describe("the report to copy for debugging", () => {
       "",
       "Versions: Combraton 0.1.0, Codex 0.150.0",
     ]);
+  });
+
+  it("says when only a part of the chat was looked through", () => {
+    expect(debugReport({ ...facts, whole: false })).toContain(
+      "What failed, in the part of the chat that was loaded:\n- A command failed",
+    );
   });
 
   it("takes only the end of a long output, and the command of a check with how it ended", () => {

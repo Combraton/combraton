@@ -25,9 +25,34 @@ export function useStepDetails(
   return useAnswer(ask, news);
 }
 
-/** The files a step changed, each with its difference. */
-export function Changes({ files }: { readonly files: StepDetails["changedFiles"] }) {
+// Only the files as they are now can be compared, so the lines shown may be a later round's.
+function Names({ files }: { readonly files: StepDetails["changedFiles"] }) {
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">
+        The files as they are now are under the newest round.
+      </p>
+      <ul className="flex flex-col gap-1">
+        {files.map((file) => (
+          <li key={file.path} className="font-mono text-xs break-all">
+            {file.path}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** The files a step changed, each with its difference. Of an earlier round, their names only. */
+export function Changes({
+  files,
+  earlier = false,
+}: {
+  readonly files: StepDetails["changedFiles"];
+  readonly earlier?: boolean;
+}) {
   const { Patch } = useHost();
+  if (earlier) return <Names files={files} />;
   if (files.length === 0) {
     return <p className="text-sm text-muted-foreground">This step changed no files.</p>;
   }

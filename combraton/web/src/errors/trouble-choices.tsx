@@ -2,7 +2,7 @@ import type { goingOn } from "@combraton/drawing";
 import type { Pause } from "@combraton/drawing/views";
 
 import { Button } from "../parts/button.tsx";
-import { couldNotStart } from "./trouble-words.ts";
+import { couldNotStart, triesAgain } from "./trouble-words.ts";
 
 /** What each button of a paused run does. */
 export interface Choose {
@@ -21,7 +21,8 @@ function mendOf(pause: Pause, going: Going, choose: Choose) {
   if (couldNotStart(pause) || (pause.why === "youStopped" && going.unproved === "check")) {
     return { words: "Run the check again", run: choose.runAgain, main: true };
   }
-  return pause.why === "prepareFailed"
+  // Only a command that ran and printed something is there to be changed.
+  return pause.why === "prepareFailed" && pause.output !== null
     ? { words: "Change the command", run: choose.changeCommand, main: false }
     : null;
 }
@@ -73,7 +74,7 @@ export function Choices({ pause, going, off, choose }: ChoicesProps) {
       {redoFirst ? redo : null}
       {has("continue") ? (
         <Choice
-          words={pause.why === "prepareFailed" ? "Try again" : going.label}
+          words={triesAgain(pause) ? "Try again" : going.label}
           main={!redoFirst && !mend?.main}
           off={off}
           onClick={choose.goOn}

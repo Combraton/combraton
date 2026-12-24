@@ -52,6 +52,15 @@ describe("what counts as proved", () => {
   });
 });
 
+describe("a check that did not pass", () => {
+  it("says how its command ended, so that one that never ran is told apart", () => {
+    const events = [...reviewed, started("tests"), checked(127), paused("checkFailed", "tests")];
+    expect(viewOf(events).pause).toMatchObject({ exitCode: 127 });
+    const stopped = [...reviewed, started("tests"), paused("youStopped", "tests")];
+    expect(viewOf(stopped).pause).toMatchObject({ exitCode: null, output: null });
+  });
+});
+
 describe("loops", () => {
   const roundsOf = (events: readonly RunEvent[]) => viewOf(events).loops.map(({ round }) => round);
   const twice = [...failedOnce, sentBack("tests", 2), started("build", 2)];
@@ -127,7 +136,7 @@ describe("what the server itself says", () => {
     expect(viewOf([], { folder: null, trouble })).toMatchObject({
       state: "paused",
       now: "npm ci failed.",
-      pause: { ...trouble, stepId: null, actions: ["continue", "end"] },
+      pause: { ...trouble, stepId: null, exitCode: null, actions: ["continue", "end"] },
     });
   });
 

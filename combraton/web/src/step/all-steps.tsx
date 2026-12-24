@@ -49,7 +49,7 @@ function Bar({ row, whole }: { readonly row: TimeRow; readonly whole: Span }) {
   const share = (time: number) => `${(100 * time) / length}%`;
   const look = row.waits ? stripes : barLooks[row.state?.tone ?? "quiet"];
   return (
-    <span aria-hidden className="relative h-3 min-w-24 flex-1 rounded-sm bg-muted/64">
+    <span aria-hidden className="relative h-3 min-w-24 flex-1 rounded-sm bg-foreground/8">
       {row.span ? (
         <span
           className={`absolute inset-y-0 min-w-1 rounded-sm ${look}`}
@@ -59,15 +59,26 @@ function Bar({ row, whole }: { readonly row: TimeRow; readonly whole: Span }) {
           }}
         />
       ) : null}
+      {row.asks ? (
+        <span className="absolute end-0 top-1/2 -translate-y-1/2 rounded-sm border border-warning bg-popover px-1 text-xs font-medium">
+          {row.asks}
+        </span>
+      ) : null}
     </span>
   );
 }
 
+// A step that was taken over did not run here: it has no time, and yet it is not one that waits.
+const noTime = (row: TimeRow) => (row.state ? "" : "Not started");
+
 // What a screen reader says for a line: who, how long, from when, and whether it was the person's turn.
 function spoken(row: TimeRow): string {
   const { name, who, state, span, waits } = row;
-  const time = span ? `${duration(span.to - span.from)} from ${clock(span.from)}` : "Not started";
-  const turn = waits && span ? "Waited for you" : null;
+  const time = span ? `${duration(span.to - span.from)} from ${clock(span.from)}` : noTime(row);
+  const asking = row.asks
+    ? `Waiting for your ${row.asks === "Question" ? "answer" : "permission"}`
+    : null;
+  const turn = waits && span ? "Waited for you" : asking;
   return [name, who, state?.word, time, turn].filter(Boolean).join(". ");
 }
 
@@ -86,7 +97,7 @@ function Inside({ row, whole }: { readonly row: TimeRow; readonly whole: Span })
       </span>
       <Bar row={row} whole={whole} />
       <span className="w-20 shrink-0 text-end text-xs text-muted-foreground tabular-nums">
-        {row.span ? duration(row.span.to - row.span.from) : "Not started"}
+        {row.span ? duration(row.span.to - row.span.from) : noTime(row)}
       </span>
     </>
   );

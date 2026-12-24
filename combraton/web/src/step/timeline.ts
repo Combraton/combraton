@@ -23,8 +23,10 @@ export interface TimeRow {
   readonly state: StateLook | null;
   /** `null` while the step has not started. */
   readonly span: Span | null;
-  /** It is the person's turn during this stretch. */
+  /** The whole stretch was the person's turn: a question step, or a pause. */
   readonly waits: boolean;
+  /** What its agent asks the person for now. When it began to ask is not known. */
+  readonly asks: "Permission" | "Question" | null;
 }
 
 /** All lines of a run, on one scale. */
@@ -47,9 +49,14 @@ function whoOf(step: Step): Pick<TimeRow, "who" | "agent"> {
   return { who: agentNames[step.agent], agent: step.agent };
 }
 
+function asksOf(run: RunView, stepId: string): TimeRow["asks"] {
+  const kinds = run.requests.flatMap((one) => (one.stepId === stepId ? [one.kind] : []));
+  if (kinds.includes("permission")) return "Permission";
+  return kinds.includes("agentQuestion") ? "Question" : null;
+}
+
 function rowOf(work: WorkView, run: RunView, step: Step, now: number): TimeRow {
   const view = run.steps.find((one) => one.stepId === step.id);
-  const asked = view?.state === "needsYou";
   return {
     stepId: step.id,
     name: step.name,
@@ -57,7 +64,8 @@ function rowOf(work: WorkView, run: RunView, step: Step, now: number): TimeRow {
     state:
       view && view.state !== "waiting" ? ranLook(step, view, takenFrom(work, run, view)) : null,
     span: spanOf(view, now),
-    waits: step.kind === "question" || asked,
+    waits: step.kind === "question",
+    asks: asksOf(run, step.id),
   };
 }
 
@@ -75,6 +83,7 @@ function pauseRow(run: RunView, now: number): TimeRow | null {
     state: null,
     span: { from, to: Math.max(from, now) },
     waits: true,
+    asks: null,
   };
 }
 

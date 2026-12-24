@@ -2,15 +2,18 @@
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { type EnvironmentId, type ScopedThreadRef, ThreadId } from "@combraton-base/contracts";
 import { turnItemDetailRevision } from "@combraton-base/client-runtime/work-log/item-detail";
-import type { ChatProblem, ChatShow } from "@combraton/web";
-import { lazy, type ReactNode, Suspense, useState } from "react";
+import type { ChatShow, Host } from "@combraton/web";
+import { type ComponentProps, lazy, Suspense, useState } from "react";
 
 import { ExpandedImageDialog } from "../components/chat/ExpandedImageDialog";
 import type { ExpandedImagePreview } from "../components/chat/ExpandedImagePreview";
 import type { TurnItemSource } from "../components/chat/timelineRowContext";
-import { useThreadProjection } from "../state/entities";
+import { useThreadHistory, useThreadProjection } from "../state/entities";
 import { orchestrationEnvironment } from "../state/orchestration";
 import { useTurnItemDetail } from "../state/queries";
+import { threadEnvironment } from "../state/threads";
+import { useAtomCommand } from "../state/use-atom-command";
+import { historyControlsOf, isWhole } from "./chatHistory";
 import { problemsOf, shownItems } from "./chatProblems";
 
 // The chat brings a lot of code, and most of our screens show none.
@@ -19,18 +22,27 @@ const Lines = lazy(async () => ({
   default: (await import("../components/chat/ReadOnlyThreadTimeline")).ReadOnlyThreadTimeline,
 }));
 
+type ChatProblemsProps = ComponentProps<Host["ChatProblems"]>;
+
 const noAttachments = () => new Map<string, string>();
 const nothing = () => null;
 
 function SomeLines({
   threadRef,
   show,
+  asked,
 }: {
   readonly threadRef: ScopedThreadRef;
   readonly show: Exclude<ChatShow, "everything">;
+  readonly asked: number;
 }) {
   const { environmentId, threadId } = threadRef;
   const projection = useThreadProjection(threadRef)?.projection;
+  const history = useThreadHistory(threadRef);
+  const loadEarlier = useAtomCommand(threadEnvironment.loadEarlierHistory, {
+    label: "load earlier thread history",
+    reportFailure: false,
+  });
   const [image, setImage] = useState<ExpandedImagePreview | null>(null);
   // A row that is opened asks the thread's own server for the whole of its output.
   const source: TurnItemSource = {
@@ -41,9 +53,12 @@ function SomeLines({
   return (
     <>
       <Lines
-        threadKey={`step ${threadId} ${show}`}
+        // The timeline remembers where the person was, by this key. A new ask starts at the end.
+        threadKey={`step ${threadId} ${show} ${asked}`}
         projection={{ ...projection, visibleTurnItems }}
-        historyControls={undefined}
+        historyControls={historyControlsOf(history, threadId, (input) =>
+          loadEarlier({ environmentId, input }),
+        )}
         turnItemSource={source}
         attachmentUrls={noAttachments}
         onImageExpand={setImage}
@@ -62,10 +77,12 @@ export function StepChat({
   environmentId,
   chatId,
   show,
+  asked = 0,
 }: {
   readonly environmentId: EnvironmentId;
   readonly chatId: string;
   readonly show: ChatShow;
+  readonly asked?: number;
 }) {
   const threadRef = scopeThreadRef(environmentId, ThreadId.make(chatId));
   return (
@@ -73,7 +90,7 @@ export function StepChat({
       {show === "everything" ? (
         <ChatPane viaEnvironmentId={environmentId} threadRef={threadRef} />
       ) : (
-        <SomeLines threadRef={threadRef} show={show} />
+        <SomeLines threadRef={threadRef} show={show} asked={asked} />
       )}
     </Suspense>
   );
@@ -84,8 +101,9 @@ function ProblemsOfChat({
   children,
 }: {
   readonly threadRef: ScopedThreadRef;
-  readonly children: (problems: readonly ChatProblem[]) => ReactNode;
+  readonly children: ChatProblemsProps["children"];
 }) {
+  const whole = isWhole(useThreadHistory(threadRef));
   const items = useThreadProjection(threadRef)?.projection.visibleTurnItems;
   const found = problemsOf(items ?? []);
   const last = found.at(-1);
@@ -102,7 +120,8 @@ function ProblemsOfChat({
   );
   const item = detail.data?.item;
   const output = item?.type === "command_execution" ? (item.output ?? null) : null;
-  return children(last && output !== null ? [...found.slice(0, -1), { ...last, output }] : found);
+  const problems = last && output !== null ? [...found.slice(0, -1), { ...last, output }] : found;
+  return children(problems, whole);
 }
 
 /** Hands what went wrong in a step's chat to what shows it. */
@@ -113,9 +132,9 @@ export function ChatProblems({
 }: {
   readonly environmentId: EnvironmentId;
   readonly chatId: string | null;
-  readonly children: (problems: readonly ChatProblem[]) => ReactNode;
+  readonly children: ChatProblemsProps["children"];
 }) {
-  if (chatId === null) return children([]);
+  if (chatId === null) return children([], true);
   const threadRef = scopeThreadRef(environmentId, ThreadId.make(chatId));
   return <ProblemsOfChat threadRef={threadRef}>{children}</ProblemsOfChat>;
 }

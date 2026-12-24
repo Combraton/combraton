@@ -7,6 +7,7 @@ import { Dialog } from "../parts/dialog.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAnswer } from "../use-answer.ts";
 import { useSend } from "../use-send.ts";
+import { filesToChoose } from "./files.ts";
 import { mayHoldSecrets } from "./secret.ts";
 
 /** Why a project cannot run a drawing at all. */
@@ -103,7 +104,11 @@ function SetupForm({
       }}
     >
       <CommandField command={command} onChange={setCommand} />
-      <IgnoredFiles files={project.suggestion.ignoredFiles} chosen={chosen} onChange={setChosen} />
+      <IgnoredFiles
+        files={filesToChoose(project.suggestion.ignoredFiles, project.setup?.copyFiles)}
+        chosen={chosen}
+        onChange={setChosen}
+      />
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
       <div className="flex justify-end gap-2">
         <Button onClick={onClose}>Not now</Button>

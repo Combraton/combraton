@@ -12,7 +12,7 @@ import { HostContext } from "../host.ts";
 import { ClashNote } from "./clash-note.tsx";
 import { RedoNote } from "./redo-note.tsx";
 import { TroubleNote } from "./trouble-note.tsx";
-import { nextSentence } from "./trouble-words.ts";
+import { couldNotStart, latestReset, nextSentence } from "./trouble-words.ts";
 
 const workOf = (name: string): WorkView => {
   const found = works.get(name);
@@ -125,7 +125,57 @@ describe("why a run stands still", () => {
 
   it("shows what a failed command printed", () => {
     expect(note("prepare-failed")).toContain("npm error code ERESOLVE");
-    expect(note("check-not-run")).toContain("spawn pnpm ENOENT");
+    expect(note("check-not-run")).toContain("pnpm: command not found");
+  });
+
+  it("knows a command that the shell could not run, by the code it ended with", () => {
+    const ran = (why: Trouble, exitCode: number | null) =>
+      couldNotStart({ ...paused("failed").pause, why, exitCode, output: "x" });
+    // Not found, not allowed, and not found on Windows.
+    for (const code of [127, 126, 9009]) {
+      expect([ran("checkFailed", code), ran("loopLimit", code)]).toEqual([true, true]);
+    }
+    expect([ran("checkFailed", 1), ran("loopLimit", null)]).toEqual([false, false]);
+    expect(ran("agentFailed", 127)).toBe(false);
+  });
+
+  // What stands below the server's sentence and on the buttons, for a problem of our own.
+  const ourOwn = (why: Trouble, text: string) => {
+    const run = workOf("prepare-failed").runs[0]!;
+    const pause = { ...paused("prepare-failed").pause, why, text, output: null };
+    return renderToStaticMarkup(
+      <HostContext value={fakeHost(() => undefined)}>
+        <CallsContext value={callsOf("prepare-failed")}>
+          <TroubleNote run={run} pause={pause} projectId="fernpost" />
+        </CallsContext>
+      </HostContext>,
+    );
+  };
+
+  it.each([
+    ["prepareFailed", "Not all files could be written into the folder of the run."],
+    ["restarted", "Combraton lost sight of this run."],
+  ] as const)("talks of no command when none printed anything: %s", (why, text) => {
+    const page = ourOwn(why, text);
+    expect(page).toContain("Try again, or end the run.");
+    expect(page).not.toContain("command");
+    expect(page).not.toContain("where the agent was");
+    expect(buttons(page)).toEqual(["*Try again", "End the run"]);
+  });
+
+  it("takes the reset time from the last thing the agent told, never from an older one", () => {
+    const told = (resetsAt: string | null) => ({
+      kind: "told" as const,
+      subject: "Limit",
+      exitCode: null,
+      output: null,
+      resetsAt,
+    });
+    const command = { ...told(null), kind: "command" as const };
+    expect(latestReset([told("2026-12-24T10:00:00.000Z"), command])).toBe(
+      "2026-12-24T10:00:00.000Z",
+    );
+    expect(latestReset([told("2026-12-24T10:00:00.000Z"), told(null), command])).toBeNull();
   });
 
   it("says when a usage limit ends, on another day with the date, and when it has ended", () => {

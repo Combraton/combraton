@@ -10,10 +10,14 @@ import { RoundPicker } from "./rounds.tsx";
 export interface Looking {
   readonly tab: "chat" | "changes" | "given";
   readonly show: ChatShow;
+  /** How often the person asked to be taken to the last thing that failed. */
+  readonly asked: number;
+  /** They have just asked, and nothing else has been chosen since. */
+  readonly go: boolean;
 }
 
 /** Where a panel opens: the whole chat. */
-export const theWholeChat: Looking = { tab: "chat", show: "everything" };
+export const theWholeChat: Looking = { tab: "chat", show: "everything", asked: 0, go: false };
 
 const tabs = [
   { value: "chat", label: "Chat" },
@@ -31,6 +35,12 @@ const shows = [
 export const bodyLook = "flex min-h-48 flex-1 flex-col gap-3 overflow-auto p-3";
 
 const over: readonly StepView["state"][] = ["done", "failed", "stopped"];
+
+// The chat opens at its end, where the last thing that failed stands.
+const goThere = (chat: HTMLElement | null) => {
+  chat?.scrollIntoView({ block: "nearest" });
+  chat?.focus();
+};
 
 // What the person can do with the chat they see, in one quiet line.
 function ChatNote({
@@ -53,6 +63,40 @@ function ChatNote({
   );
 }
 
+interface ChatLinesProps {
+  readonly chatId: string;
+  readonly show: ChatShow;
+  readonly asked: number;
+  readonly go: boolean;
+  readonly whole: boolean;
+  /** There is no line of the kind that was asked for among those that are loaded. */
+  readonly none: boolean;
+}
+
+// The chat itself. It is drawn anew for each time the person asks, so that it opens at its end.
+function ChatLines({ chatId, show, asked, go, whole, none }: ChatLinesProps) {
+  const { StepChat } = useHost();
+  const where = whole ? "this chat" : "the part that is loaded";
+  return (
+    <div
+      key={asked}
+      ref={go ? goThere : undefined}
+      tabIndex={go ? -1 : undefined}
+      aria-label={go ? "The chat of this step" : undefined}
+      role={go ? "group" : undefined}
+      className="flex min-h-48 flex-1 flex-col outline-none"
+    >
+      {none ? (
+        <p className="p-3 text-sm text-muted-foreground">Nothing went wrong in {where}.</p>
+      ) : null}
+      {/* With more to load, the chat stays: it is where the rest is asked for. */}
+      {none && whole ? null : (
+        <StepChat key={`${chatId} ${show}`} chatId={chatId} show={show} asked={asked} />
+      )}
+    </div>
+  );
+}
+
 /** The chat of a step, the app's own, with the choice of which lines of it to see. */
 export function ChatTab({
   chatId,
@@ -60,6 +104,9 @@ export function ChatTab({
   ended,
   show,
   problems,
+  whole,
+  asked = 0,
+  go = false,
   onShow,
 }: {
   readonly chatId: string;
@@ -68,21 +115,19 @@ export function ChatTab({
   readonly ended: boolean;
   readonly show: ChatShow;
   readonly problems: readonly ChatProblem[];
+  /** All of the chat is loaded, so what is said about it is about all of it. */
+  readonly whole: boolean;
+  readonly asked?: number;
+  readonly go?: boolean;
   readonly onShow: (show: ChatShow) => void;
 }) {
-  const { StepChat } = useHost();
+  const none = show === "problems" && problems.length === 0;
   return (
     <>
       <div className="flex shrink-0 border-t px-3 py-1.5">
         <Choice label="Which lines of the chat" options={shows} value={show} onChange={onShow} />
       </div>
-      <div className="flex min-h-48 flex-1 flex-col">
-        {show === "problems" && problems.length === 0 ? (
-          <p className="p-3 text-sm text-muted-foreground">Nothing went wrong in this chat.</p>
-        ) : (
-          <StepChat key={`${chatId} ${show}`} chatId={chatId} show={show} />
-        )}
-      </div>
+      <ChatLines {...{ chatId, show, asked, go, whole }} none={none} />
       <ChatNote who={who} show={show} ended={ended} />
     </>
   );
@@ -109,7 +154,7 @@ function Recorded({
       {details === null ? (
         <Waiting answered={answered} />
       ) : tab === "changes" ? (
-        <Changes files={details.changedFiles} />
+        <Changes files={details.changedFiles} earlier={round !== null} />
       ) : (
         <Given details={details} />
       )}
@@ -123,6 +168,7 @@ export function AgentBody({
   view,
   who,
   problems,
+  whole,
   looking,
   onLook,
 }: {
@@ -130,6 +176,7 @@ export function AgentBody({
   readonly view: StepView;
   readonly who: string;
   readonly problems: readonly ChatProblem[];
+  readonly whole: boolean;
   readonly looking: Looking;
   readonly onLook: (looking: Looking) => void;
 }) {
@@ -142,7 +189,7 @@ export function AgentBody({
           label="What to see of this step"
           options={chatId === null ? tabs.slice(1) : tabs}
           value={tab}
-          onChange={(next) => onLook({ ...looking, tab: next })}
+          onChange={(next) => onLook({ ...looking, tab: next, go: false })}
         />
       </div>
       {tab !== "chat" ? (
@@ -154,7 +201,10 @@ export function AgentBody({
           ended={over.includes(state)}
           show={looking.show}
           problems={problems}
-          onShow={(show) => onLook({ tab: "chat", show })}
+          whole={whole}
+          asked={looking.asked}
+          go={looking.go}
+          onShow={(show) => onLook({ ...looking, tab: "chat", show, go: false })}
         />
       )}
     </>

@@ -4,14 +4,17 @@
 export const lastLines = (output: string, count: number): string =>
   output.trimEnd().split("\n").slice(-count).join("\n");
 
-// The words with which common programs begin to say that something is wrong.
-const wrong = /✗|✕|✘|×|^not ok\b|\b(?:fail|failed|failure|error|expected|assertion|panicked)\b/i;
-const nothingWrong = /\b(?:0 (?:failed|failures|errors)|fail 0)\b/i;
+// A line that begins so says that its test passed, whatever other words stand in it.
+const passed = /^(?:✓|✔|ok\b|PASS\b)/;
+// The marks with which common test runners say that something failed. A word like "error" is in
+// the names of many tests that pass, so it marks nothing.
+const failed = /^(?:×|not ok\b)|[✗✕✘✖]|\bFAIL(?:ED)?\b/;
 
-/** The first line of an output that says what went wrong, or `null` when none does. */
+/** The first line of an output that is marked as the one that failed, or `null` when none is. */
 export function failingLine(output: string): number | null {
-  const at = output
-    .split("\n")
-    .findIndex((line) => wrong.test(line.trim()) && !nothingWrong.test(line));
+  const at = output.split("\n").findIndex((line) => {
+    const text = line.trim();
+    return !passed.test(text) && failed.test(text);
+  });
   return at === -1 ? null : at;
 }

@@ -52,6 +52,20 @@ describe("the line of time of a run", () => {
     expect(minutes(waited)).toBe(3);
   });
 
+  it("does not count an agent's working time as waiting, and says what it asks for", () => {
+    for (const [example, asks] of [
+      ["permission", "Permission"],
+      ["agent-question", "Question"],
+    ] as const) {
+      const { rows, waited } = timeline(example);
+      const asking = rows.find((row) => row.asks !== null);
+      expect(asking).toMatchObject({ asks, waits: false });
+      const questions = rows.filter((row) => row.waits && row.span);
+      const theirs = questions.reduce((sum, row) => sum + row.span!.to - row.span!.from, 0);
+      expect(waited).toBe(theirs);
+    }
+  });
+
   it("shows a pause as its own line, from when the step ended until now", () => {
     const { rows, waited } = timeline("failed", at(50));
     const pause = rows.find((row) => row.name === "Paused");

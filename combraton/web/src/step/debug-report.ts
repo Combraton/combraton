@@ -21,6 +21,8 @@ export interface ReportFacts {
   readonly brief: string | null;
   readonly command: StepDetails["command"];
   readonly problems: readonly ChatProblem[];
+  /** All of the chat was there to look through. */
+  readonly whole: boolean;
   readonly versions: string;
   /** The person's home folder, when the app knows it. Its name is hidden everywhere. */
   readonly home: string | null;
@@ -72,6 +74,7 @@ export function debugReport(raw: ReportFacts): string {
   const facts = cleaned(raw);
   const { goal, step, who, round, state, line, warning, brief, command, problems } = facts;
   const failed = failures(facts);
+  const where = facts.whole ? "" : ", in the part of the chat that was loaded";
   const output = command?.output ?? problems.findLast((one) => one.output)?.output ?? null;
   const parts = [
     `Goal: ${goal}`,
@@ -79,7 +82,7 @@ export function debugReport(raw: ReportFacts): string {
     `State: ${state}. ${line}`.trimEnd(),
     warning === null ? null : `Warning: ${warning}`,
     brief === null ? null : `\nWhat it was told:\n${brief}`,
-    failed.length === 0 ? null : `\nWhat failed:\n${failed.join("\n")}`,
+    failed.length === 0 ? null : `\nWhat failed${where}:\n${failed.join("\n")}`,
     output ? `\nLast lines of the output:\n${lastLines(output, MOST_LINES)}` : null,
     `\nVersions: ${facts.versions}`,
   ];
