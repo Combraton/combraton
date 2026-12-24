@@ -11,6 +11,13 @@ export interface Said {
   readonly aboutProof?: boolean;
 }
 
+/** Puts a change into words, with how important it is. */
+export const say = (weight: number, sentence: string, aboutProof = false): Said => ({
+  weight,
+  sentence,
+  aboutProof,
+});
+
 /** A step that is in both drawings. */
 export type Pair = readonly [before: Step, after: Step];
 

@@ -1,8 +1,10 @@
 import * as Schema from "effect/Schema";
 
-import { emptyBlanks, fillBlanks } from "./blanks.ts";
+import { emptyBlanks, fillBlanks, filledLength } from "./blanks.ts";
 import { readWorkflow } from "./read.ts";
 import { rules } from "./rules.ts";
+import { askBeforeRisk } from "./rules/risk.ts";
+import { quoted } from "./words.ts";
 import { Workflow } from "./workflow.ts";
 
 /** The number of a rule. 0: it can be read. 1 to 13: it is well formed. 14 to 17: easy to read. */
@@ -49,17 +51,39 @@ export function checkWorkflow(input: unknown, author: "agent" | "person"): Check
   return { workflow, problems, canRun: problems.every(({ level }) => level === "look") };
 }
 
+// Longer than any drawing that a person can read.
+const LONGEST_ANSWERS = 1_000_000;
+
 /**
- * What still keeps a drawing from running with the person's answers in its blanks: an answer that
- * is missing, or one that breaks a rule, such as a command that publishes. Ask this before a run.
+ * What the person's answers do to a drawing. Ask this before a run. It may start when nothing in the
+ * list is "mustFix". A "look" is worth showing: an answer that seems to ask an agent for publishing,
+ * deploying or deleting. The person wrote it, so it does not stop them.
  */
 export function problemsWithValues(
   workflow: Workflow,
   values: Readonly<Record<string, string>>,
 ): readonly Problem[] {
+  if (filledLength(workflow, values) > LONGEST_ANSWERS) {
+    const text = "With your answers in its blanks, this drawing is too long to run.";
+    return [{ rule: 11, level: "mustFix", stepId: null, text }];
+  }
   // A filled text may hold {{x}} that the person wrote. That is their text and no blank.
   const filled = checkWorkflow(fillBlanks(workflow, values), "person").problems.filter(
     ({ rule, level }) => rule !== 11 && level === "mustFix",
   );
-  return [...emptyBlanks(workflow, values), ...filled];
+  const risky = filled.some(({ rule }) => rule === askBeforeRisk.number);
+  const asksItself = new Set(
+    (risky ? askBeforeRisk.check(workflow) : []).map(({ stepId }) => stepId),
+  );
+  const told = filled.map((problem): Problem => {
+    const step = workflow.steps.find(({ id }) => id === problem.stepId);
+    const byAnswer = step?.kind === "agent" && !asksItself.has(step.id);
+    if (problem.rule !== askBeforeRisk.number || !byAnswer) return problem;
+    return {
+      ...problem,
+      level: "look",
+      text: `Your answer seems to ask for publishing, deploying or deleting. ${quoted(step.name)} then does it without asking you again.`,
+    };
+  });
+  return [...emptyBlanks(workflow, values), ...told];
 }

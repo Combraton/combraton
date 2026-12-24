@@ -44,8 +44,11 @@ export function describeOrderChanges(drawings: Drawings): readonly Said[] {
   const said: Said[] = [];
   let moves = allMoves(drawings);
   while (moves.length > 0) {
-    const count = (pair: Pair) =>
-      moves.filter(({ one, other }) => one === pair || other === pair).length;
+    const counts = new Map<Pair, number>();
+    for (const pair of moves.flatMap(({ one, other }) => [one, other])) {
+      counts.set(pair, (counts.get(pair) ?? 0) + 1);
+    }
+    const count = (pair: Pair) => counts.get(pair) ?? 0;
     const [mover] = drawings.pairs.toSorted(
       (one, other) => count(other) - count(one) || rank(one) - rank(other),
     );

@@ -40,6 +40,8 @@ const looksLikeADrawing = (input: unknown) =>
 
 // A text with more objects than this before its drawing is no answer to our question.
 const MOST_TRIES = 50;
+// Each try reads up to the end of the text again. For a very long text there are fewer tries.
+const MOST_SIGNS = 10_000_000;
 
 /**
  * Finds the drawing in an agent's answer, a file or a pasted text: alone, in a code block, or with
@@ -50,7 +52,8 @@ export function readWorkflowText(text: string): ReadText {
   if (whole.found) return whole;
   let broken: ReadText | null = null;
   let start = text.indexOf("{");
-  for (let tries = 0; start >= 0 && tries < MOST_TRIES; tries += 1) {
+  const mostTries = Math.min(MOST_TRIES, Math.ceil(MOST_SIGNS / (text.length + 1)));
+  for (let tries = 0; start >= 0 && tries < mostTries; tries += 1) {
     const end = endOfObject(text, start);
     const read = parse(text.slice(start, end < 0 ? text.length : end));
     if (read.found && looksLikeADrawing(read.input)) return read;

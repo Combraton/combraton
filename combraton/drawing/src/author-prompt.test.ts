@@ -57,6 +57,12 @@ describe("the text for an agent that draws", () => {
     expect(authorPrompt(order)).toContain("Agents you may use: claude, codex. Give a review to");
   });
 
+  it("names the agents of the templates when none is given", () => {
+    expect(authorPrompt({ ...order, agents: [] })).toContain(
+      "Agents you may use: claude, codex. Give a review to",
+    );
+  });
+
   it("has a part for each thing that is known, and none for what is not", () => {
     const full = authorPrompt({
       ...order,
