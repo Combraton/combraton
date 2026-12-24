@@ -1,5 +1,5 @@
 // The sentences of a run, for a person who sees the drawing for the first time.
-import { agentNames, type Step } from "@combraton/drawing";
+import { agentNames, type Step, youStopped } from "@combraton/drawing";
 import type { OpenRequest, StepView } from "@combraton/drawing/views";
 
 import { type Progress, stepOf } from "./progress.ts";
@@ -130,7 +130,7 @@ export function nowSentence(progress: Progress, proof: Proof): string {
   if (progress.pause) {
     const { stepId, why, text } = progress.pause;
     const step = stepId === null ? undefined : stepOf(progress, stepId);
-    return why === "youStopped" && step ? `You stopped "${step.name}".` : text;
+    return why === "youStopped" && step ? youStopped(step.name) : text;
   }
   if (progress.requests.length > 0) return askingNow(progress, progress.requests);
   return runningNow(progress);

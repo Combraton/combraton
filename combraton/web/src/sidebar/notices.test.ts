@@ -1,8 +1,9 @@
+import { youStopped } from "@combraton/drawing";
 import type { WorkRow } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { rows } from "../../examples/works.ts";
-import { noticeFor, seenOf } from "./notices.ts";
+import { noticeFor, seenOf, stillHolds } from "./notices.ts";
 
 const row = (change: Partial<WorkRow> = {}): WorkRow => {
   const [first] = rows;
@@ -12,26 +13,35 @@ const row = (change: Partial<WorkRow> = {}): WorkRow => {
 };
 
 const before = seenOf(row());
+const asks = row({ state: "needsYou", requests: 1, now: "Codex asks to run rm -rf build." });
+const paused = row({ state: "paused", now: "The tests still fail at /Users/ada/shop." });
+const done = row({ state: "done", now: "Finished. All 3 checks passed." });
 
 describe("telling a person who looks elsewhere", () => {
-  it("says so when something new waits for an answer", () => {
-    const asks = row({ state: "needsYou", requests: 1, now: "Codex asks for your permission." });
-    expect(noticeFor(before, asks)).toEqual({
-      title: "A workflow needs you",
-      body: "Retry messages. Codex asks for your permission.",
-    });
-    expect(noticeFor(seenOf(asks), asks)).toBeNull();
+  it.each([
+    ["asks", asks, "A workflow needs you"],
+    ["paused", paused, "A workflow is paused"],
+    ["finished", done, "A workflow is finished"],
+  ] as const)("says once that a run %s, in our own words only", (about, now, title) => {
+    // The name of the work, never what the row says now: that may quote a command or a path.
+    expect(noticeFor(before, now)).toEqual({ about, title, body: "Retry messages" });
+    expect(noticeFor(seenOf(now), now)).toBeNull();
   });
 
-  it("says so when a run comes to a pause, once", () => {
-    const paused = row({ state: "paused", now: "The tests still fail." });
-    expect(noticeFor(before, paused)?.title).toBe("A workflow is paused");
-    expect(noticeFor(seenOf(paused), paused)).toBeNull();
+  it("says nothing about the person's own Stop", () => {
+    const stopped = row({ state: "paused", now: youStopped("Build the retry queue") });
+    expect(noticeFor(before, stopped)).toBeNull();
   });
 
   it("says nothing about a row it has not seen before, or an archived one", () => {
-    const paused = row({ state: "paused" });
     expect(noticeFor(undefined, paused)).toBeNull();
     expect(noticeFor(before, { ...paused, archived: true })).toBeNull();
+  });
+
+  it("takes a notice back once what it said is no longer so", () => {
+    expect([stillHolds("asks", asks), stillHolds("asks", row())]).toEqual([true, false]);
+    expect([stillHolds("paused", paused), stillHolds("paused", row())]).toEqual([true, false]);
+    expect([stillHolds("finished", done), stillHolds("finished", row())]).toEqual([true, false]);
+    expect(stillHolds("asks", { ...asks, archived: true })).toBe(false);
   });
 });

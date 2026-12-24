@@ -22,7 +22,7 @@ export { ViewSwitch } from "./parts/view-switch.tsx";
 export { type NameTip, NameTipContext } from "./parts/whole-name.tsx";
 export { asCallError, connectionLost, outcomeUnknown } from "./problems.ts";
 export { EarlierWork } from "./sidebar/earlier-work.tsx";
-export { noticeFor, type Seen, seenOf } from "./sidebar/notices.ts";
+export { type About, noticeFor, type Seen, seenOf, stillHolds } from "./sidebar/notices.ts";
 export { shownRows, splitRows, waitingForYou, workOfChat } from "./sidebar/rows.ts";
 export { WaitingItem } from "./sidebar/waiting-item.tsx";
 export { WorkItem } from "./sidebar/work-item.tsx";

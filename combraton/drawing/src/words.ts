@@ -58,3 +58,9 @@ export function redoSentence(
   if (goingOn(steps, pause).unproved === null) return `The ${step.kind} runs again with your note.`;
   return `With a note, the agent before this ${step.kind} works on the files first. Without one, the ${step.kind} runs again on the files as they are.`;
 }
+
+/** What is said about a run that the person stopped themselves. */
+export const youStopped = (stepName: string): string => `You stopped "${stepName}".`;
+
+/** Whether a sentence about now is that one. A person is not told what they did. */
+export const saysYouStopped = (now: string): boolean => now.startsWith('You stopped "');
