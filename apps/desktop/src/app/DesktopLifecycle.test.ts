@@ -3,6 +3,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 
@@ -11,6 +12,7 @@ import * as HostProcess from "@combraton-base/shared/HostProcess";
 import type * as Electron from "electron";
 
 import * as ElectronApp from "../electron/ElectronApp.ts";
+import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
@@ -84,6 +86,12 @@ function layerElectronWindow(destroyAll: Effect.Effect<void> = Effect.void) {
   });
 }
 
+function layerElectronDialog(
+  showMessageBox?: ElectronDialog.ElectronDialog["Service"]["showMessageBox"],
+) {
+  return Layer.mock(ElectronDialog.ElectronDialog)(showMessageBox ? { showMessageBox } : {});
+}
+
 function layerDesktopWindow(
   input: {
     readonly activate?: Effect.Effect<void>;
@@ -138,6 +146,7 @@ describe("DesktopLifecycle", () => {
         Layer.provideMerge(layerEnvironment),
         Layer.provideMerge(DesktopShutdown.layer),
         Layer.provideMerge(DesktopState.layer),
+        Layer.provideMerge(layerElectronDialog()),
       );
 
       return Effect.scoped(
@@ -211,6 +220,7 @@ describe("DesktopLifecycle", () => {
         Layer.provideMerge(layerEnvironment),
         Layer.provideMerge(layerDesktopShutdown),
         Layer.provideMerge(DesktopState.layer),
+        Layer.provideMerge(layerElectronDialog()),
       );
 
       yield* Effect.scoped(
@@ -256,6 +266,7 @@ describe("DesktopLifecycle", () => {
         Layer.provideMerge(layerEnvironment),
         Layer.provideMerge(DesktopShutdown.layer),
         Layer.provideMerge(DesktopState.layer),
+        Layer.provideMerge(layerElectronDialog()),
       );
 
       const options = yield* Effect.gen(function* () {
@@ -299,6 +310,7 @@ describe("DesktopLifecycle", () => {
         // Nothing marks this shutdown complete, so it stays pending.
         Layer.provideMerge(DesktopShutdown.layer),
         Layer.provideMerge(DesktopState.layer),
+        Layer.provideMerge(layerElectronDialog()),
       );
 
       yield* Effect.scoped(
@@ -327,6 +339,92 @@ describe("DesktopLifecycle", () => {
 
           assert.deepEqual(exitCodes, [0]);
           assert.equal(prevented, 4);
+        }),
+      ).pipe(Effect.provide(layer));
+    }),
+  );
+
+  it.effect.each([
+    { atWork: 1, question: "1 run is at work. It goes on when you open Combraton again." },
+    { atWork: 2, question: "2 runs are at work. They go on when you open Combraton again." },
+  ])("asks one question before a quit with $atWork at work", ({ atWork, question }) =>
+    Effect.gen(function* () {
+      const appListeners = new Map<string, (...args: readonly unknown[]) => void>();
+      const asked: Electron.MessageBoxOptions[] = [];
+      const answers = yield* Queue.unbounded<number>();
+      const opacities: number[] = [];
+      let quits = 0;
+      const layer = DesktopLifecycle.layer.pipe(
+        Layer.provideMerge(
+          layerElectronApp(
+            appListeners,
+            Effect.sync(() => void (quits += 1)),
+          ),
+        ),
+        Layer.provideMerge(layerElectronTheme),
+        Layer.provideMerge(
+          Layer.mock(ElectronWindow.ElectronWindow)({
+            destroyAll: Effect.void,
+            syncAllAppearance: (sync) =>
+              sync({ setOpacity: (value: number) => void opacities.push(value) } as never, {
+                titleBarOverlay: true,
+              }),
+          }),
+        ),
+        Layer.provideMerge(layerDesktopWindow()),
+        Layer.provideMerge(
+          Layer.succeed(DesktopEnvironment.DesktopEnvironment, {
+            platform: "darwin",
+            isDevelopment: false,
+          } as DesktopEnvironment.DesktopEnvironment["Service"]),
+        ),
+        Layer.provideMerge(DesktopShutdown.layer),
+        Layer.provideMerge(DesktopState.layer),
+        Layer.provideMerge(
+          layerElectronDialog((options) =>
+            Effect.sync(() => void asked.push(options)).pipe(
+              Effect.andThen(Queue.take(answers)),
+              Effect.map((response) => ({ response, checkboxChecked: false })),
+            ),
+          ),
+        ),
+      );
+
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          yield* (yield* DesktopLifecycle.DesktopLifecycle).register;
+          const state = yield* DesktopState.DesktopState;
+          yield* Ref.set(state.workCounts, { atWork, waiting: 0 });
+          let held = 0;
+          const quit = () =>
+            appListeners.get("before-quit")?.({ preventDefault: () => void (held += 1) });
+          const settle = Effect.repeat(Effect.yieldNow, { times: 10 });
+
+          quit();
+          quit();
+          yield* settle;
+          assert.deepEqual(
+            asked.map(({ message, buttons }) => [message, buttons]),
+            [[question, ["Quit", "Cancel"]]],
+          );
+          yield* Queue.offer(answers, 1);
+          yield* settle;
+          assert.equal(quits, 0);
+          assert.isFalse(yield* Ref.get(state.quitting));
+          // The quit shortcut had made the window invisible.
+          assert.deepEqual(opacities, [1]);
+
+          quit();
+          yield* Queue.offer(answers, 0);
+          yield* settle;
+          assert.equal(quits, 1);
+          assert.equal(asked.length, 2);
+          // The app quits again, and this time goes through with it.
+          quit();
+          yield* settle;
+          assert.isTrue(yield* Ref.get(state.quitting));
+          assert.equal(asked.length, 2);
+          assert.equal(held, 4);
         }),
       ).pipe(Effect.provide(layer));
     }),

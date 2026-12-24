@@ -17,11 +17,13 @@ import { stopChildProcessesBeforeExit, stopZygotesBeforeExit } from "./DesktopEx
 import { makeComponentLogger } from "./DesktopObservability.ts";
 import * as DesktopShutdown from "./DesktopShutdown.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
+import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronProtocol from "../electron/ElectronProtocol.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopState from "./DesktopState.ts";
 import * as DesktopWindow from "../window/DesktopWindow.ts";
+import { quitWithRunsAtWork } from "./runsAtWork.ts";
 
 export class DesktopLifecycleRelaunchError extends Schema.TaggedError<DesktopLifecycleRelaunchError>()(
   "DesktopLifecycleRelaunchError",
@@ -45,10 +47,11 @@ export type DesktopLifecycleRuntimeServices =
 
 type DesktopLifecycleRegistrationServices =
   | DesktopLifecycleRuntimeServices
+  | ElectronDialog.ElectronDialog
   | ElectronWindow.ElectronWindow;
 
 /**
- * @effect-expect-leaking DesktopEnvironment | DesktopShutdown | DesktopState | DesktopWindow | ElectronApp | ElectronTheme | ElectronWindow
+ * @effect-expect-leaking DesktopEnvironment | DesktopShutdown | DesktopState | DesktopWindow | ElectronApp | ElectronDialog | ElectronTheme | ElectronWindow
  */
 export class DesktopLifecycle extends Context.Service<
   DesktopLifecycle,
@@ -112,6 +115,8 @@ const requestDesktopShutdownAndWait = Effect.fn("desktop.lifecycle.requestShutdo
 interface QuitState {
   phase: "running" | "waiting" | "allowed";
   waitingSinceNanos: bigint;
+  /** The question about runs at work is open, or was answered with "Quit". */
+  runs: "notAsked" | "asking" | "agreed";
 }
 
 // Longer than a backend's stop budget (SIGTERM, 5s grace, SIGKILL, 1s wait),
@@ -145,12 +150,37 @@ const exitIfShutdownStalled = Effect.fn("desktop.lifecycle.exitIfShutdownStalled
   yield* electronApp.exit(0);
 });
 
+/** Asks whether to quit on runs at work. A yes quits again, and that one goes through. */
+const askBeforeQuit = Effect.fn("desktop.lifecycle.askBeforeQuit")(function* (quit: QuitState) {
+  const electronDialog = yield* ElectronDialog.ElectronDialog;
+  const state = yield* DesktopState.DesktopState;
+  quit.runs = "asking";
+  const { response } = yield* (
+    electronDialog
+      .showMessageBox({
+        type: "question",
+        message: quitWithRunsAtWork((yield* Ref.get(state.workCounts)).atWork),
+        buttons: ["Quit", "Cancel"],
+        defaultId: 0,
+        cancelId: 1,
+      })
+      // A question that cannot be shown must not keep the app from quitting.
+      .pipe(Effect.orElseSucceed(() => ({ response: 0 })))
+  );
+  quit.runs = response === 0 ? "agreed" : "notAsked";
+  if (response === 0) return yield* (yield* ElectronApp.ElectronApp).quit;
+  // The quit shortcut made the windows invisible before it asked the app to quit.
+  const electronWindow = yield* ElectronWindow.ElectronWindow;
+  yield* electronWindow.syncAllAppearance((window) => Effect.sync(() => window.setOpacity(1)));
+});
+
 function handleBeforeQuit(
   event: Electron.Event,
   runEffect: <A, E>(
     effect: Effect.Effect<A, E, DesktopLifecycleRegistrationServices>,
   ) => Promise<A>,
   quit: QuitState,
+  state: DesktopState.DesktopState["Service"],
 ): void {
   if (quit.phase === "allowed") {
     void runEffect(
@@ -166,6 +196,10 @@ function handleBeforeQuit(
   event.preventDefault();
   if (quit.phase === "waiting") {
     void runEffect(exitIfShutdownStalled(quit, "before-quit"));
+    return;
+  }
+  if (quit.runs !== "agreed" && Ref.getUnsafe(state.workCounts).atWork > 0) {
+    if (quit.runs === "notAsked") void runEffect(askBeforeQuit(quit));
     return;
   }
   void runEffect(
@@ -270,8 +304,9 @@ export const make = DesktopLifecycle.of({
     const electronTheme = yield* ElectronTheme.ElectronTheme;
     const environment = yield* DesktopEnvironment.DesktopEnvironment;
     const context = yield* Effect.context<DesktopLifecycleRegistrationServices>();
+    const state = yield* DesktopState.DesktopState;
     const runEffect = Effect.runPromiseWith(context);
-    const quit: QuitState = { phase: "running", waitingSinceNanos: 0n };
+    const quit: QuitState = { phase: "running", waitingSinceNanos: 0n, runs: "notAsked" };
     yield* electronTheme.onUpdated(() => {
       void runEffect(
         desktopWindow.syncAppearance.pipe(Effect.withSpan("desktop.lifecycle.themeUpdated")),
@@ -297,7 +332,7 @@ export const make = DesktopLifecycle.of({
       );
     });
     yield* electronApp.on("before-quit", (event: Electron.Event) => {
-      handleBeforeQuit(event, runEffect, quit);
+      handleBeforeQuit(event, runEffect, quit, state);
     });
     yield* electronApp.on("activate", () => {
       void runEffect(
