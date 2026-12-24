@@ -16,6 +16,8 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Path from "effect/Path";
 
 import * as Electron from "electron";
 
@@ -67,6 +69,7 @@ import * as DesktopShellEnvironment from "./shell/DesktopShellEnvironment.ts";
 import * as DesktopSshEnvironment from "./ssh/DesktopSshEnvironment.ts";
 import * as DesktopSshPasswordPrompts from "./ssh/DesktopSshPasswordPrompts.ts";
 import * as DesktopState from "./app/DesktopState.ts";
+import { dataFolderRefusal } from "./app/DesktopStatePaths.ts";
 import * as DesktopLegacyLocalStorage from "./app/DesktopLegacyLocalStorage.ts";
 import * as DesktopTelemetryPublisher from "./telemetry/DesktopTelemetryPublisher.ts";
 import * as DesktopRendererHistory from "./telemetry/DesktopRendererHistory.ts";
@@ -96,6 +99,17 @@ if (process.argv.includes("--version")) {
 
 const layerDesktopEnvironment = Layer.unwrap(
   Effect.gen(function* () {
+    // Before anything writes to the data folder. A message box works before Electron is ready.
+    const refusal = dataFolderRefusal({
+      homeDirectory: NodeOS.homedir(),
+      joinPath: (yield* Path.Path).join,
+      combratonHome: Option.fromUndefinedOr((yield* HostProcess.Environment).COMBRATON_HOME),
+    });
+    if (refusal !== undefined) {
+      Electron.dialog.showErrorBox("Combraton", refusal);
+      Electron.app.exit(1);
+      return yield* Effect.interrupt;
+    }
     const metadata = yield* Effect.service(ElectronApp.ElectronApp).pipe(
       Effect.flatMap((app) => app.metadata),
     );
@@ -251,9 +265,8 @@ const layerDesktopApplication = Layer.mergeAll(
   Layer.provideMerge(layerDesktopSnapShot),
   Layer.provideMerge(
     DesktopUpdates.layer.pipe(
-      Layer.provide(DesktopUpdatePolicy.layer),
-      // The same layer as the foundation's, so the policy is still read once.
-      Layer.provide(DesktopManagedPolicy.layer),
+      // Also for the menu, which then offers no update check.
+      Layer.provideMerge(DesktopUpdatePolicy.layerNoSelfUpdate),
     ),
   ),
   // Updates closes the same tunnels the SSH IPC opens before quitAndInstall.

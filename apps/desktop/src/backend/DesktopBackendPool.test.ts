@@ -387,13 +387,13 @@ describe("DesktopBackendPool", () => {
       }),
   );
 
-  it.effect("names the WSL distro's Combraton home when a WSL primary finds it owned", () =>
+  it.effect("names no Windows data folder when a WSL primary finds its own one owned", () =>
     Effect.gen(function* () {
       const errorBox = yield* Deferred.make<string>();
       yield* Effect.gen(function* () {
         yield* (yield* (yield* DesktopBackendPool.DesktopBackendPool).primary).start;
         const message = yield* Deferred.await(errorBox);
-        assert.include(message, "COMBRATON_HOME");
+        assert.include(message, "using this data folder");
         assert.notInclude(message, "/test-home");
       }).pipe(
         Effect.provide(

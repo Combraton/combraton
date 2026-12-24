@@ -197,18 +197,21 @@ describe("DesktopHomeOwner.awaitHomeAvailable", () => {
 });
 
 describe("DesktopHomeOwner.homeOwnedMessage", () => {
-  it("gives a background service owner a stop command that names the Combraton home", () => {
+  it("says in one sentence where the running Combraton is", () => {
     const message = DesktopHomeOwner.homeOwnedMessage(
-      Option.some({ pid: 24684, port: 3773, serviceManaged: true, serverVersion: "0.1.16" }),
-      "C:\\Users\\me\\.combraton",
+      Option.some({ pid: 24684, port: 4773, serviceManaged: false, serverVersion: "0.1.0-dev" }),
     );
-    assert.match(message, /combraton service uninstall --base-dir \S+/);
-    assert.include(message, 'combraton service uninstall --base-dir "C:\\Users\\me\\.combraton"');
+
+    assert.equal(
+      message,
+      "Combraton is already running on this data folder, so use it in your browser at http://localhost:4773, or stop it and then open this app again.",
+    );
   });
 
-  it("names no command that we do not have when no owner is recorded", () => {
-    const message = DesktopHomeOwner.unknownHomeOwnerMessage();
-    assert.include(message, "COMBRATON_HOME");
-    assert.notMatch(message, /`combraton |npx/);
+  it("says in one sentence what to do when the other server is unknown", () => {
+    assert.equal(
+      DesktopHomeOwner.homeOwnedMessage(Option.none()),
+      "Another Combraton is already using this data folder, so stop it and then open this app again.",
+    );
   });
 });

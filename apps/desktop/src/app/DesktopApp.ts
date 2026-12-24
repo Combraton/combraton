@@ -250,8 +250,8 @@ const startLocalBackend = Effect.gen(function* () {
       owner: Option.getOrNull(owner),
     });
     yield* (yield* ElectronDialog.ElectronDialog).showErrorBox(
-      m(msg("This Combraton home is unavailable")),
-      DesktopHomeOwner.homeOwnedMessage(owner, environment.baseDir),
+      m(msg("Combraton is already running")),
+      DesktopHomeOwner.homeOwnedMessage(owner),
     );
     yield* (yield* ElectronApp.ElectronApp).quit;
     return false;

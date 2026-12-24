@@ -227,37 +227,16 @@ export const awaitHomeAvailable = Effect.fn("DesktopHomeOwner.awaitHomeAvailable
 export const unknownHomeOwnerMessage = (): string =>
   m(
     msg(
-      "Another Combraton server is using this data folder. Stop it, then open Combraton again. To run both, set another folder as COMBRATON_HOME for one of them.",
+      "Another Combraton is already using this data folder, so stop it and then open this app again.",
     ),
   );
 
-/** `baseDir` is the Combraton home itself, not its `userdata` state directory. */
-export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: string): string => {
-  const uninstallCommand = `combraton service uninstall --base-dir "${baseDir}"`;
-  return Option.match(owner, {
+/** One sentence for a person who opens the app while a server already serves its data folder. */
+export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
+  Option.match(owner, {
     onNone: unknownHomeOwnerMessage,
-    onSome: (owner) => {
-      const variables = {
-        pid: String(owner.pid),
-        port: String(owner.port),
-        version: owner.serverVersion ?? "",
-      };
-      if (owner.serviceManaged) {
-        return owner.serverVersion
-          ? m(
-              msg`The Combraton background service is using this Combraton home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server.`,
-            )
-          : m(
-              msg`The Combraton background service is using this Combraton home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server.`,
-            );
-      }
-      return owner.serverVersion
-        ? m(
-            msg`Another Combraton server (for example \`combraton serve\`, or one started over SSH) is using this Combraton home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). If a Combraton app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server.`,
-          )
-        : m(
-            msg`Another Combraton server (for example \`combraton serve\`, or one started over SSH) is using this Combraton home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). If a Combraton app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Combraton. You can also set a separate COMBRATON_HOME and pair with the running server.`,
-          );
-    },
+    onSome: ({ port }) =>
+      m(
+        msg`Combraton is already running on this data folder, so use it in your browser at http://localhost:${{ port: String(port) }}, or stop it and then open this app again.`,
+      ),
   });
-};

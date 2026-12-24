@@ -85,5 +85,13 @@ const make = Effect.gen(function* () {
 
 export const layer = Layer.effect(DesktopUpdatePolicy, make);
 
+/** Combraton does not update itself: nothing is published to update from. No policy changes that. */
+export const layerNoSelfUpdate = Layer.succeed(DesktopUpdatePolicy, {
+  mode: "off",
+  feedUrl: undefined,
+  allowNightly: true,
+  message: "Combraton does not update itself. To get a newer version, build the app again.",
+});
+
 export const layerTest = (policy: UpdatePolicy = unmanagedUpdatePolicy) =>
   Layer.succeed(DesktopUpdatePolicy, policy);

@@ -1,6 +1,6 @@
 {
   "078246e2db18542c": "Combraton를 시작하지 못했습니다",
-  "f083aa0b5db19cbb": "이 Combraton 홈을 사용할 수 없습니다",
+  "2d1fe8601f492e70": "Combraton이 이미 실행 중입니다",
   "a296e790f9a214aa": [["requestedApp"], "(으)로 전환하시겠습니까?"],
   "0ce4afa127b42905": [
     "전환하면 ",
@@ -49,42 +49,11 @@
   "6f91e9d414a6c90f": "이번 실행에서는 Combraton가 Windows 백엔드를 사용하고, 다음에 앱을 시작할 때 WSL을 다시 시도합니다.",
   "1d2cdba7f33a334f": "WSL 백엔드를 시작할 수 없습니다",
   "632cd8e048f27953": "Combraton를 열 수 있도록 Windows 백엔드로 전환합니다. WSL 배포판을 고친 후 설정 > 공유 및 액세스에서 WSL 백엔드를 다시 켜세요.",
-  "433b7d39b50aafc0": "다른 Combraton 서버가 이 데이터 폴더를 사용하고 있습니다. 해당 서버를 중지한 다음 Combraton을 다시 여세요. 둘 다 실행하려면 둘 중 하나의 COMBRATON_HOME을 다른 폴더로 설정하세요.",
-  "e47076a4c285ebe1": [
-    "Combraton 백그라운드 서비스가 이 Combraton 홈을 사용 중입니다(PID ",
-    ["pid"],
-    ", 포트 ",
+  "62a9bc1bc5e5bcd2": "다른 Combraton이 이 데이터 폴더를 이미 사용 중이므로, 그것을 중지한 다음 이 앱을 다시 여세요.",
+  "57c074976adcfcd2": [
+    "Combraton이 이 데이터 폴더에서 이미 실행 중이므로, 브라우저에서 http://localhost:",
     ["port"],
-    ", 버전 ",
-    ["version"],
-    "). `",
-    ["command"],
-    "`로 중지한 후 Combraton를 다시 여세요. 별도의 COMBRATON_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."
-  ],
-  "f158d8fec1db0776": [
-    "Combraton 백그라운드 서비스가 이 Combraton 홈을 사용 중입니다(PID ",
-    ["pid"],
-    ", 포트 ",
-    ["port"],
-    "). `",
-    ["command"],
-    "`로 중지한 후 Combraton를 다시 여세요. 별도의 COMBRATON_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."
-  ],
-  "46dc1a4fb8743517": [
-    "다른 Combraton 서버(예: `combraton serve` 또는 SSH로 시작한 서버)가 이 Combraton 홈을 사용 중입니다(PID ",
-    ["pid"],
-    ", 포트 ",
-    ["port"],
-    ", 버전 ",
-    ["version"],
-    "). 다른 머신의 Combraton 앱이 SSH로 시작했다면 그 앱이 서버를 다시 시작합니다. 그 앱에서 해당 SSH 환경을 제거하거나 연결을 끊거나, 앱을 종료하세요. 그런 다음 서버를 중지하고 Combraton를 다시 여세요. 별도의 COMBRATON_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."
-  ],
-  "15a6b6b41d505252": [
-    "다른 Combraton 서버(예: `combraton serve` 또는 SSH로 시작한 서버)가 이 Combraton 홈을 사용 중입니다(PID ",
-    ["pid"],
-    ", 포트 ",
-    ["port"],
-    "). 다른 머신의 Combraton 앱이 SSH로 시작했다면 그 앱이 서버를 다시 시작합니다. 그 앱에서 해당 SSH 환경을 제거하거나 연결을 끊거나, 앱을 종료하세요. 그런 다음 서버를 중지하고 Combraton를 다시 여세요. 별도의 COMBRATON_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."
+    "(으)로 접속해 사용하거나 중지한 다음 이 앱을 다시 여세요."
   ],
   "8d0e24a49eef1cd1": "개발 서버를 확인한 후 다시 시도하세요.",
   "84da4a267b180590": "이 폴더에 웹 앱을 빌드하세요. index.html이 생기면 창이 다시 로드됩니다.",
