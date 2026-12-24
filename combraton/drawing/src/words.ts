@@ -9,6 +9,9 @@ export const agentNames: Readonly<Record<AgentId, string>> = {
   gemini: "Gemini",
 };
 
+/** Words that end a sentence. A name or a question in them may end it itself: no second sign. */
+export const asSentence = (words: string): string => (/[.!?]"?$/.test(words) ? words : `${words}.`);
+
 /** A text in quotes for the middle of a sentence. A very long one is cut. */
 export function quoted(text: string): string {
   const line = text.slice(0, 200).replace(/\s+/g, " ").trim();
@@ -60,4 +63,4 @@ export function redoSentence(
 }
 
 /** What is said about a run that the person stopped themselves. */
-export const youStopped = (stepName: string): string => `You stopped "${stepName}".`;
+export const youStopped = (stepName: string): string => asSentence(`You stopped "${stepName}"`);

@@ -1,3 +1,4 @@
+import { asSentence } from "@combraton/drawing";
 import type { Receipt, RunView } from "@combraton/drawing/views";
 import { type ReactNode, useCallback } from "react";
 
@@ -28,7 +29,7 @@ function Parts({ receipt }: { readonly receipt: Receipt }) {
         <ul className={listLook}>
           {receipt.done.map((step) => (
             <li key={step.name}>
-              <span className="font-medium">{step.name}.</span> {step.line}
+              <span className="font-medium">{asSentence(step.name)}</span> {step.line}
             </li>
           ))}
         </ul>

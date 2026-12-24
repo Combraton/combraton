@@ -109,7 +109,7 @@ describe("describeChange", () => {
       after: changeStep(good, "proof", { command: "npm run all" }),
     },
     {
-      says: 'You are now asked "Ship it?".',
+      says: 'You are now asked "Ship it?"',
       after: changeStep(good, "decide", { question: "Ship it?" }),
     },
     {
