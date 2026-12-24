@@ -1,6 +1,6 @@
 // Small questions about a piece of work that more than one screen asks.
 import type { Workflow } from "@combraton/drawing";
-import type { RunView, WorkView } from "@combraton/drawing/views";
+import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
 
 import { filledLabels } from "../drawing/words.ts";
 import type { WorkPlace } from "../host.ts";
@@ -37,4 +37,15 @@ export function chatToShow(work: WorkView, place: WorkPlace): string | null {
     .toSorted((a, b) => (a.startedAt ?? "").localeCompare(b.startedAt ?? ""))
     .at(-1);
   return last?.chatId ?? work.startedFromChat?.chatId ?? null;
+}
+
+/** Where the result of a step came from when it did not run in this run, or else `null`. */
+export function takenFrom(
+  work: Pick<WorkView, "startedFromChat">,
+  run: Pick<RunView, "path">,
+  view: Pick<StepView, "stepId" | "reused">,
+): "your chat" | "the first path" | null {
+  if (!view.reused) return null;
+  const isChat = run.path === "first" && work.startedFromChat?.stepId === view.stepId;
+  return isChat ? "your chat" : "the first path";
 }

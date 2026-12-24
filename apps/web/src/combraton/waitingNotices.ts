@@ -1,0 +1,84 @@
+// A message about a workflow: the system's for a person whose window is not in front, the app's
+// small one for a person on another page. It speaks for the run, so the app's own messages for
+// chats say nothing about the chats of its steps that are at work.
+import { openWords } from "@combraton/web";
+import type { AtomRegistry } from "effect/reactivity";
+
+import { toastManager } from "../components/ui/toast";
+import { getClientSettings } from "../hooks/useSettings";
+import type { AppRouter } from "../router";
+import {
+  hasDesktopNotifications,
+  hasNotificationSound,
+  playNotificationSound,
+} from "../threadNotifications";
+import { placedRowsAtom } from "./allWork";
+import { noticeBoard, reachOf, type Words } from "./noticeBoard";
+import type { PlacedRow } from "./sidebarRows";
+
+function sound() {
+  if (!hasNotificationSound(getClientSettings().notificationMode)) return;
+  void playNotificationSound("input", () =>
+    hasNotificationSound(getClientSettings().notificationMode),
+  );
+}
+
+const open = (router: AppRouter, { environmentId, row }: PlacedRow) =>
+  void router.navigate({
+    to: "/work/$environmentId/$workId",
+    params: { environmentId, workId: row.workId },
+    search: row.requests > 0 ? { page: "needsYou" } : {},
+  });
+
+function showSystem(router: AppRouter, placed: PlacedRow, { title, body, tag }: Words) {
+  if (!hasDesktopNotifications(getClientSettings().notificationMode)) return null;
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return null;
+  try {
+    const notification = new Notification(title, { body, tag, silent: true });
+    notification.addEventListener("click", () => {
+      notification.close();
+      window.focus();
+      void window.desktopBridge?.revealWindow().catch(() => undefined);
+      open(router, placed);
+    });
+    return notification;
+  } catch {
+    // Some browsers offer notifications and refuse to show them.
+    return null;
+  }
+}
+
+function showInApp(router: AppRouter, placed: PlacedRow, { title, body }: Words) {
+  if (!getClientSettings().inAppNotificationsEnabled) return null;
+  const id: ReturnType<typeof toastManager.add> = toastManager.add({
+    type: "warning",
+    title,
+    description: body,
+    data: { hideCopyButton: true },
+    actionProps: {
+      children: openWords,
+      onClick: () => {
+        toastManager.close(id);
+        open(router, placed);
+      },
+    },
+  });
+  return { close: () => toastManager.close(id) };
+}
+
+/** Watches all work and tells the person what newly came about, where they are. */
+export function startWaitingNotices(
+  registry: AtomRegistry.AtomRegistry,
+  router: AppRouter,
+): () => void {
+  const look = noticeBoard((placed, words) => {
+    const reach = reachOf(words.about, placed, {
+      inFront: document.visibilityState === "visible" && document.hasFocus(),
+      page: router.state.matches.at(-1)?.params ?? {},
+    });
+    if (reach === null) return null;
+    sound();
+    return (reach === "system" ? showSystem : showInApp)(router, placed, words);
+  });
+  return registry.subscribe(placedRowsAtom, (rows) => rows.forEach(look), { immediate: true });
+}

@@ -34,10 +34,13 @@ const work: WorkRow = {
   stepsDone: 1,
   steps: 1,
   requests: 0,
+  requestIds: [],
   now: "",
   updatedAt: "2026-12-24T10:00:00.000Z",
   archived: false,
-  chats: [{ stepId: "build", name: "Build the queue", chatId: "chat-1" }],
+  chats: [
+    { stepId: "build", name: "Build the queue", chatId: "chat-1", beganHere: false, endedAt: null },
+  ],
 };
 
 describe("a search in the memory", () => {
