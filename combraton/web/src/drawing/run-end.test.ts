@@ -15,6 +15,11 @@ describe("what a finished drawing says about the person's folder", () => {
     expect(folderSentence([merged], merged, files)).toBe("Merged into your folder.");
   });
 
+  it("says that a path that was ended early and merged is in the folder", () => {
+    const merged = { ...run, state: "ended" as const, mergedAt: "2026-03-02T10:00:00.000Z" };
+    expect(folderSentence([merged], merged, files)).toBe("Merged into your folder.");
+  });
+
   it("says when no file was changed, and nothing while that is not known yet", () => {
     expect(folderSentence(work.runs, run, [])).toBe("Finished. No file was changed.");
     expect(folderSentence(work.runs, run, undefined)).toBeNull();

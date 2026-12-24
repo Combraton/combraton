@@ -19,9 +19,8 @@ describe("which path a drawing shows", () => {
     expect(line(first)).not.toContain("No new table.");
   });
 
-  it("says which path was taken, only on that one", () => {
+  it("leaves it to the sentence about the folder to say that it was taken", () => {
     const taken = { ...second, mergedAt: "2026-03-02T10:00:00.000Z" };
-    expect(line(taken)).toContain("You took this path.");
-    expect(line()).not.toContain("You took this path.");
+    expect(line(taken)).not.toContain("You took this path.");
   });
 });

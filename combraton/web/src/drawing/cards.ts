@@ -115,7 +115,7 @@ function urgency(card: CardModel, view: StepView | undefined, run: RunView | nul
 function resultOf(step: Step, view: StepView | undefined, run: RunView | null): string {
   const told = toldBy(view);
   if (step.kind !== "question" || !view?.reused || !run?.branchedFrom?.note.trim()) return told;
-  return `On the first path: ${told} Your note for this path is newer.`;
+  return `On the first path: ${told} Your note for this path came later and counts more.`;
 }
 
 /** The cards of a drawing, in the order it is written. */

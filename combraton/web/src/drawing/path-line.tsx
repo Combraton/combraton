@@ -1,4 +1,4 @@
-// Above a drawing with two paths: which one it shows, how the second one came, and which was taken.
+// Above a drawing with two paths: which one it shows, and how the second one came.
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
 import { shownRun } from "../receipt/shown.ts";
@@ -20,7 +20,7 @@ export function PathLine({
   const { branchedFrom, workflow } = shownRun(run);
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex">
         <PathSwitch
           label="Which path this drawing shows"
           runs={work.runs}
@@ -28,7 +28,6 @@ export function PathLine({
           page="drawing"
           onPlace={onPlace}
         />
-        {run.mergedAt === null ? null : <span className="font-medium">You took this path.</span>}
       </div>
       {branchedFrom ? (
         <p className="text-muted-foreground">{branchWords(branchedFrom, workflow)}</p>

@@ -15,8 +15,9 @@ export function folderSentence(
   run: RunView,
   files: readonly string[] | undefined,
 ): string | null {
-  if (run.state !== "done") return null;
+  // A run that was given up can be merged too.
   if (run.mergedAt !== null) return "Merged into your folder.";
+  if (run.state !== "done") return null;
   if (files === undefined) return null;
   if (files.length === 0) return "Finished. No file was changed.";
   // After the other path went there, this one never can.

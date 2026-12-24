@@ -114,16 +114,19 @@ const testFiles = [
   /(Tests?|Spec)\.(java|kt|cs|swift|scala|php)$/,
 ];
 
-/** Names the tests that a run changed: a command that runs them says less about the work then. */
+/**
+ * Names the tests among files that were there before and that a run changed or removed: a command
+ * that runs them says less about the work then. A new test is not named.
+ */
 export const testsChanged = (files: readonly string[]): readonly string[] => {
   const tests = files.filter((file) => testFiles.some((usual) => usual.test(file)));
   if (tests.length === 0) return [];
   const named = someNames({ paths: tests, count: tests.length });
-  return [`The tests were changed in this run: ${named}.`];
+  return [`Tests that were there before were changed in this run: ${named}.`];
 };
 
 /** What the person has to know before they trust the work. It is never empty without a proof. */
-export const notProved = (past: Past, files: readonly string[]): readonly string[] => {
+export const notProved = (past: Past, older: readonly string[]): readonly string[] => {
   const problems = past.steps.flatMap((one) => {
     const how = checkProblem(past, one) ?? stepProblem(past, one) ?? reviewProblem(past, one);
     return [
@@ -135,5 +138,5 @@ export const notProved = (past: Past, files: readonly string[]): readonly string
   const isProved = past.proof.counts.size > 0;
   const unproved =
     problems.length === 0 && !isProved ? ["No command checked this work."] : problems;
-  return [...unproved, ...testsChanged(files)];
+  return [...unproved, ...testsChanged(older)];
 };

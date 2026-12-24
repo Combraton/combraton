@@ -171,7 +171,7 @@ describe("an answer that came from the first path", () => {
   it("says where it was given, and that the note of this path is newer", () => {
     expect(second("Try for a week.")).toMatchObject({
       state: { word: "From the first path" },
-      line: "On the first path: You chose 6 hours. Your note for this path is newer.",
+      line: "On the first path: You chose 6 hours. Your note for this path came later and counts more.",
     });
     expect(second("")).toMatchObject({
       state: { word: "From the first path" },

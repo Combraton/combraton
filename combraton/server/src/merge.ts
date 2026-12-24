@@ -11,7 +11,7 @@ import { Live } from "./live.ts";
 import type { Look } from "./look.ts";
 import { otherPathOf } from "./new-run.ts";
 import { projectFolderOf } from "./project-setup.ts";
-import { lookAndKeep, namesIn, receiptOf } from "./receipt.ts";
+import { lookAndKeep, namesIn, olderIn, receiptOf } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
 import { endRun } from "./runs.ts";
@@ -93,7 +93,7 @@ const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
 /** The receipt of a path that ends here, also when it was only paused. */
 const lastReceipt = (run: RunRecord, { events, changes }: Pick<Look, "events" | "changes">) => {
   const endedAt = run.endedAt ?? events.at(-1)?.at ?? run.startedAt;
-  return receiptOf({ ...run, endedAt }, events, namesIn({ changes }));
+  return receiptOf({ ...run, endedAt }, events, namesIn({ changes }), olderIn({ changes }));
 };
 
 const toMergeOf = (look: Look): ToMerge => {
