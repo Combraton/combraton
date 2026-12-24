@@ -34,34 +34,28 @@ function failureOf(view: StepView, problems: readonly ChatProblem[]): ChatProble
   return problems.at(-1) ?? null;
 }
 
-// Stop while there is something to stop, and the report as soon as there is something to report.
-function Actions({ work, run, view, step, who, problems }: StatusProps) {
+// The report to copy, as soon as there is something to report.
+function Report({ work, run, view, step, who, problems }: StatusProps) {
   const { versions } = useHost();
-  const { runId } = run;
-  const { stepId, state } = view;
   const agent = step && "agent" in step ? step.agent : null;
+  if (view.state === "waiting") return null;
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {state === "working" || state === "needsYou" ? (
-        <StopStep key={`${runId} ${stepId} ${view.startedAt}`} runId={runId} stepId={stepId} />
-      ) : null}
-      {state === "waiting" ? null : (
-        <CopyReport
-          runId={runId}
-          stepId={stepId}
-          facts={{
-            goal: work.goal,
-            step: stepName(run.workflow, stepId),
-            who: who ?? (step?.kind === "question" ? "a question to you" : "a command"),
-            round: view.round,
-            state: stepLook(view, takenFrom(work, run, view)).word,
-            line: view.line,
-            warning: view.warning,
-            problems,
-            versions: versions(agent),
-          }}
-        />
-      )}
+    <div className="flex">
+      <CopyReport
+        runId={run.runId}
+        stepId={view.stepId}
+        facts={{
+          goal: work.goal,
+          step: stepName(run.workflow, view.stepId),
+          who: who ?? (step?.kind === "question" ? "a question to you" : "a command"),
+          round: view.round,
+          state: stepLook(view, takenFrom(work, run, view)).word,
+          line: view.line,
+          warning: view.warning,
+          problems,
+          versions: versions(agent),
+        }}
+      />
     </div>
   );
 }
@@ -84,7 +78,15 @@ export function Status(props: StatusProps) {
       className="flex min-h-0 flex-col gap-3 overflow-auto px-3 py-2 outline-none"
     >
       <Facts view={{ ...view, line }} who={who} state={stepLook(view, from)} takenFrom={from} />
-      {plain ? null : <Actions {...props} />}
+      {!plain && (view.state === "working" || view.state === "needsYou") ? (
+        <div className="flex">
+          <StopStep
+            key={`${runId} ${view.stepId} ${view.startedAt}`}
+            runId={runId}
+            stepId={view.stepId}
+          />
+        </div>
+      ) : null}
       {failure && sentence !== null ? (
         <WentWrong
           sentence={sentence}
@@ -101,6 +103,7 @@ export function Status(props: StatusProps) {
           onOpenChat={(id) => onPlace({ runId, stepId: id })}
         />
       ))}
+      {plain ? null : <Report {...props} />}
     </div>
   );
 }
