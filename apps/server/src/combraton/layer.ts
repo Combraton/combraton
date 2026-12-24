@@ -1,5 +1,5 @@
 import { layer as layerMemory } from "@combraton/memory";
-import { layer } from "@combraton/server";
+import { layer, layerChatSteps } from "@combraton/server";
 import * as Layer from "effect/Layer";
 
 import { layerChats } from "./chats.ts";
@@ -13,8 +13,9 @@ import { layerTelegram } from "./telegram.ts";
 /** Everything of ours that runs in the app's server, put together once for all connections. */
 export const layerCombraton = layerTelegram.pipe(
   Layer.provide(layer),
+  // This and the memory go on to the app too, for the two tools of the agents.
+  Layer.provideMerge(layerChatSteps),
   Layer.provide(layerDrawingRunsOfApp),
-  // Goes on to the app too, for the two tools of the agents.
   Layer.provideMerge(layerMemory),
   Layer.provide(layerRunFolders),
   Layer.provide(layerReadyAgents),
