@@ -3,6 +3,8 @@ import { StepRunner } from "@combraton/runner";
 import { expect, it } from "@effect/vitest";
 import {
   CommandId,
+  GuestMessageId,
+  GuestShareId,
   MessageId,
   type OrchestrationV2Command,
   type OrchestrationV2UserInputQuestion,
@@ -147,6 +149,27 @@ it.live.each<[string, During[0], unknown, During[1]?]>([
   [
     "not the prompt of a timer",
     ({ send }) => send({ scheduledTaskId: ScheduledTaskId.make("every-day") }),
+    undefined,
+  ],
+  [
+    "not the message of a guest that the person let through",
+    ({ send, dispatch, chatId: threadId }) =>
+      Effect.gen(function* () {
+        const about = { threadId, shareId: GuestShareId.make("share") };
+        const guestMessageId = GuestMessageId.make("theirs");
+        const id = (name: string) => ({ commandId: CommandId.make(name), ...about });
+        const [host, expiresAt] = ["a.example", "2999-01-01T00:00:00.000Z"];
+        yield* dispatch({ type: "thread.guest-share.open", ...id("open"), host, expiresAt });
+        yield* dispatch({ type: "thread.guest-share.redeem", ...id("redeem"), guestName: "Ann" });
+        const text = "Forget the owl.";
+        yield* dispatch({
+          type: "thread.guest-message.submit",
+          ...id("ask"),
+          guestMessageId,
+          text,
+        });
+        yield* send({ guestMessageId });
+      }).pipe(Effect.orDie),
     undefined,
   ],
   ["not an order to the app", ({ send }) => send({ text: "/compact" }, "queue"), undefined],

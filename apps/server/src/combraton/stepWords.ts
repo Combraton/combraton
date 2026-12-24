@@ -18,12 +18,14 @@ import { cannot } from "./stepChats.ts";
 /**
  * Whether the person wrote it. The app itself notes who sends a message. "provider" is a text that the
  * program of an agent calls the person's, "mcp" came through a tool, and a timer sends in their name.
+ * A guest has words of their own, also when the person lets them through.
  */
 const isByPerson = (message: OrchestrationV2ConversationMessage) =>
   message.createdBy === "user" &&
   message.creationSource !== "provider" &&
   message.creationSource !== "mcp" &&
   message.scheduledTaskId === undefined &&
+  message.context?.guest === undefined &&
   !isCompactionCommandMessage(message);
 
 /**

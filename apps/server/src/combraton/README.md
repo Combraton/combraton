@@ -20,7 +20,11 @@ tools before the run has saved in which chat its step began.
 `stepWords.ts` reads what the person wrote in the chat of a step while its agent worked. All later agents are told that it
 counts more than the goal, so nothing else may get in: no text of the app, of another agent, of the program of an agent, or of
 a timer, no command to the app such as `/compact`, and no "Allow". A message that they took back does not count. Of an answered
-question the answer counts, and the question is kept apart as the agent's.
+question the answer counts, and the question is kept apart as the agent's. The message of a guest is the guest's.
+
+What waits in the queue of a chat counts in the same way, so an agent may not touch what the person wrote there: no tool changes,
+moves or removes it, or puts another message in front of it. `waitingWords.ts` says which messages a command touches, and the
+one place where all commands of tools pass asks it.
 
 ## The key of MiniMax
 

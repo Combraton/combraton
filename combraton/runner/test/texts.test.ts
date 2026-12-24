@@ -68,6 +68,21 @@ describe("a brief", () => {
     expect(brief).not.toContain("Not before the review");
   });
 
+  it("keeps an answer of the first path that nobody else tells, also beside one to the same question", () => {
+    const twice = [question("ask"), question("again"), agent("build", ["ask", "again"])];
+    const reused = twice.slice(0, 2).map(({ id }, at) => ({
+      stepId: id,
+      result: at === 0 ? "Yes" : "No",
+      said: "",
+      chatId: null,
+    }));
+    const answer = { text: "Yes", asked: "Is this right?", answerOf: "ask", to: [] };
+    const brief = briefOf(runOf(twice, [], { reused, saidBefore: [answer] }), [], "build");
+    expect(brief).toContain('The person was asked "Is this right?" and said: Yes');
+    expect(brief).toContain("## again\nThe person was asked: Is this right?\nThe answer: No");
+    expect(brief).not.toContain("## ask");
+  });
+
   it("has what the person confirmed as it is, and what only agents said between marks", () => {
     const memory = { confirmed: "Owls sleep by day.", others: "Owls eat grapes." };
     const brief = briefOf(runOf(steps), [], "first", memory);

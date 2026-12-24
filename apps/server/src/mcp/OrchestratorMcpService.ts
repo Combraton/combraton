@@ -3664,9 +3664,14 @@ const make = Effect.gen(function* () {
             .filter((message) => message.senderThreadId === scope.thread.threadId)
             .map((message) => message.id),
         );
+        // What the user wrote to the task waits for Resume: only they may remove it.
+        const userMessageIds = new Set(
+          stopped.messages.flatMap(({ id, createdBy }) => (createdBy === "user" ? [id] : [])),
+        );
         for (const run of stopped.runs) {
           if (
             run.status !== "queued" ||
+            userMessageIds.has(run.userMessageId) ||
             (run.delegatedTaskId !== input.taskId &&
               run.id !== current.childRunId &&
               !parentMessageIds.has(run.userMessageId))

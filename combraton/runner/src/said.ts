@@ -3,7 +3,6 @@ import type { RequestAnswer } from "@combraton/drawing/views";
 import type { Step } from "@combraton/drawing";
 
 import type { SaidBefore } from "./runs.ts";
-import type { PersonSaid } from "./slot.ts";
 
 /** Words of the person, which every agent that works after them is told. */
 export interface Said extends SaidBefore {
@@ -14,7 +13,7 @@ export interface Said extends SaidBefore {
 /** All words with new ones at the end, said to these steps. */
 export const withWords = (
   before: readonly Said[],
-  words: PersonSaid,
+  words: Omit<SaidBefore, "to">,
   to: readonly string[],
 ): readonly Said[] =>
   words.text.trim() === "" ? before : [...before, { ...words, to, waiting: to }];
@@ -24,7 +23,7 @@ export const afterDone = (before: readonly Said[], stepId: string): readonly Sai
   before.map((said) => ({ ...said, waiting: said.waiting.filter((id) => id !== stepId) }));
 
 /** What the person chose at a question. A note with which they send the work back is said to a step. */
-export const chosenAt = (step: Step | undefined, answer: RequestAnswer): PersonSaid =>
+export const chosenAt = (step: Step | undefined, answer: RequestAnswer): Omit<SaidBefore, "to"> =>
   step?.kind === "question" && answer.kind === "choose"
-    ? { text: step.answers[answer.index]?.say ?? "", asked: step.question }
+    ? { text: step.answers[answer.index]?.say ?? "", asked: step.question, answerOf: step.id }
     : { text: "" };

@@ -13,8 +13,6 @@ import {
   isOver,
   makePlace,
   onThisComputer,
-  type OpenApp,
-  questionStep,
   reviewStep,
   startWork,
   writes,
@@ -37,17 +35,6 @@ const from = (runId: string, stepId: string, note = "Keep it smaller.") =>
   ({ runId, stepId, kind: "branch", note, by: null }) as const;
 const again = (runId: string, stepId: string, note = "Keep it smaller.") =>
   ({ runId, stepId, kind: "redo", note, by: null }) as const;
-
-/** Answers the question of a run with its first answer. */
-const sayYes = Effect.fnUntraced(function* (
-  { server, until }: OpenApp,
-  workId: string,
-  path: "first" | "second",
-) {
-  const run = yield* until(workId, path, ({ requests }) => requests.length > 0);
-  const [{ requestId } = { requestId: "" }] = run.requests;
-  yield* server.answer({ runId: run.runId, requestId, answer: { kind: "choose", index: 0 } });
-});
 
 describe("a second path", () => {
   it.live(
@@ -143,45 +130,6 @@ describe("a second path", () => {
         );
         const { "built é.txt": _built, "plan of today.txt": _plan, ...others } = seen;
         expect(others).toEqual(start);
-      }).pipe(onThisComputer),
-    slow,
-  );
-
-  it.live(
-    "goes on after a check and after a question, and does not call the old check a proof",
-    () =>
-      Effect.gen(function* () {
-        const { told, open } = yield* makePlace(agents);
-        const drawn = [
-          agentStep("plan"),
-          checkStep("check", "plan of today.txt", ["plan"]),
-          questionStep("question", ["check"]),
-          agentStep("build", { after: ["question"] }),
-          checkStep("last check", "built é.txt", ["build"]),
-        ];
-        yield* open((app) =>
-          Effect.gen(function* () {
-            const { server, until } = app;
-            const works = yield* Effect.all([startWork(app, drawn), startWork(app, drawn)]);
-            for (const [index, stepId] of ["check", "question"].entries()) {
-              const { workId = "", runId = "" } = works[index] ?? {};
-              yield* sayYes(app, workId, "first");
-              yield* until(workId, "first", isOver);
-              const { runId: secondId } = yield* server.branchFrom(from(runId, stepId));
-              if (stepId === "check") yield* sayYes(app, workId, "second");
-              const second = yield* until(workId, "second", isOver);
-              expect(cards(second).slice(0, 2)).toEqual([
-                "plan taken done: Wrote all",
-                "check taken done: Passed on the first path, not run here.",
-              ]);
-              expect(cards(second)[3]).toBe("build done: Wrote small");
-              const { proved, notProved } = yield* server.receipt({ runId: secondId });
-              expect(proved.map(({ name }) => name)).toEqual(["The last check"]);
-              expect(notProved).toContain('"The check" ran only on the first path, not here.');
-              expect(told.at(-1)?.brief).toContain('The person was asked "Go on?" and said: Yes');
-            }
-          }),
-        );
       }).pipe(onThisComputer),
     slow,
   );

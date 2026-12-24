@@ -220,6 +220,7 @@ import {
   runtimeModeCeilingRefusal,
   threadsStartingWork,
 } from "./DispatchModeLimit.ts";
+import { isQueueCommand, ONLY_THE_USER, touchesWordsOfPerson } from "../combraton/waitingWords.ts";
 import {
   applyToProjection,
   emptyProjection,
@@ -13590,7 +13591,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           attachments: Object.values(command.attachmentsByQuestionId ?? {}).flat(),
           // Another agent can answer too, and its words must not pass for the user's.
           createdBy: command.createdBy ?? ("user" as const),
-          creationSource: "server" as const,
+          creationSource:
+            command.createdBy === "agent" ? (command.creationSource ?? "server") : "server",
           ...(answerModel === undefined ? {} : { modelSelection: answerModel }),
           dispatchMode,
         };
@@ -19382,6 +19384,22 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
 
   // dispatchCommandWithReceipt owns the dispatch span; this wrapper selects the thread locks.
   const dispatchWithReceipt = Effect.fnUntraced(function* (command: DispatchCommand) {
+    // Only commands of an agent's tool carry a limit.
+    if (isQueueCommand(command) && (yield* DispatchModeLimit) !== undefined) {
+      const waiting = yield* projectionStore
+        .getThreadRecords(command.threadId, ["runs", "messages"], {
+          runStatuses: ["queued"],
+          messageRoles: ["user"],
+        })
+        .pipe(mapDispatchError(command));
+      if (touchesWordsOfPerson(command, waiting)) {
+        return yield* new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: ONLY_THE_USER,
+        });
+      }
+    }
     // The latest stable run is the one with a checkpoint. Wait for a just-completed run's capture,
     // outside the locks its commit takes, so a fork right after a turn starts from that turn.
     if (

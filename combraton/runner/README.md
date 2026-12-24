@@ -57,7 +57,8 @@ does it and saves new events. So a move that was cut off can be made again.
   of a step while its agent works. `said` in the history of a run (`src/said.ts`) is the one place that collects it. The brief
   says that it counts where it differs from the goal or from the text of the step, and to which step it was said. That step is
   told at its own place, as long as nothing newer was said, and never twice. The others get at most 4,000 letters of a text.
-- What the person writes in the chat of a step after the step has ended is not told to anybody else. An agent that takes over
+- What the person writes in the chat of a step after the step has ended is not told to anybody else, and neither is what they
+  write in the chat of a sub agent. An agent that takes over
   after a crash is not told either what they wrote to the one before it in that round. The steps after it are.
 - A question is never the person's words, only the answer is. So the brief quotes the question on one line.
 - A brief names the files that the person had not committed when the run began, at most ten, and says that no work goes back only

@@ -5,7 +5,7 @@ import type { FilePoint } from "./folders.ts";
 import type { NumberedRunEvent, RunEvent } from "./run-events.ts";
 import type { RunInput, SaidBefore } from "./runs.ts";
 import { afterDone, chosenAt, type Said, withWords } from "./said.ts";
-import type { PersonSaid, StepEnd } from "./slot.ts";
+import type { StepEnd } from "./slot.ts";
 
 /** How the last round of a step came out. "reused" was taken over from a first path. */
 export type Finished =
@@ -113,7 +113,7 @@ interface Draft {
 const change = (draft: Draft, stepId: string, by: Partial<StepHistory>) =>
   draft.steps.set(stepId, { ...(draft.steps.get(stepId) ?? untouched), ...by });
 
-const say = (draft: Draft, words: PersonSaid, to: readonly string[]) => {
+const say = (draft: Draft, words: Omit<SaidBefore, "to">, to: readonly string[]) => {
   draft.said = withWords(draft.said, words, to);
 };
 

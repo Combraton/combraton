@@ -20,7 +20,12 @@ export const ReusedStep = Schema.Struct({
 export type ReusedStep = typeof ReusedStep.Type;
 
 /** Words of the person in a run, and the steps that they were said to. */
-export const SaidBefore = Schema.Struct({ ...PersonSaid.fields, to: Schema.Array(Schema.String) });
+export const SaidBefore = Schema.Struct({
+  ...PersonSaid.fields,
+  to: Schema.Array(Schema.String),
+  /** The question step of the drawing that they answered. */
+  answerOf: Schema.optionalKey(Schema.String),
+});
 export type SaidBefore = typeof SaidBefore.Type;
 
 /** Everything a run needs. It is saved, so that a run can go on after the server restarted. */

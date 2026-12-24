@@ -55,6 +55,12 @@ const resultOf = (step: Step, finished: Finished, mark: string): string => {
   }
 };
 
+/** Whether an answer stands with all that the person said. A second path may have it only as a result. */
+const isSaid = (id: string, finished: Finished, said: readonly Said[]) =>
+  finished.kind === "question" ||
+  (finished.kind === "reused" &&
+    said.some(({ answerOf, text }) => answerOf === id && text === finished.result));
+
 const earlierResults = (input: RunInput, step: Step, history: RunHistory, mark: string) => {
   const { steps } = input.workflow;
   const before = new Set(step.after);
@@ -67,10 +73,8 @@ const earlierResults = (input: RunInput, step: Step, history: RunHistory, mark: 
     .filter(({ id }) => before.has(id))
     .flatMap((earlier) => {
       const finished = history.steps.get(earlier.id)?.finished;
-      // What the person answered stands with all that they said. Older second paths have it only here.
-      const isAnswered = finished?.kind === "question" || input.saidBefore !== undefined;
-      if (earlier.kind === "question" && isAnswered) return [];
-      return finished == null ? [] : [`## ${earlier.name}\n${resultOf(earlier, finished, mark)}`];
+      if (finished == null || isSaid(earlier.id, finished, history.said)) return [];
+      return [`## ${earlier.name}\n${resultOf(earlier, finished, mark)}`];
     });
   return texts.length === 0 ? "" : ["# What the steps before you did", ...texts].join("\n\n");
 };
