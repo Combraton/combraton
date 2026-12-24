@@ -2,6 +2,7 @@ import { AgentId } from "@combraton/drawing";
 import type { StepState } from "@combraton/drawing/views";
 import { useState } from "react";
 
+import { ClashNote } from "../src/errors/clash-note.tsx";
 import {
   AgentMark,
   agentNames,
@@ -45,9 +46,9 @@ export function PartsPage() {
       </div>
       <div className="flex flex-wrap items-center gap-4">
         {states.map((state) => (
-          <StateWord key={state} {...stepLook({ state, proved: false })} />
+          <StateWord key={state} {...stepLook({ state, proved: false, reused: false })} />
         ))}
-        <StateWord {...stepLook({ state: "done", proved: true })} />
+        <StateWord {...stepLook({ state: "done", proved: true, reused: false })} />
       </div>
       <div className="flex items-center gap-3">
         <Badge>4</Badge>
@@ -62,6 +63,7 @@ export function PartsPage() {
       <ViewSwitch view={view} onChange={setView} />
       <ViewSwitch view="drawing" noChat="No agent has a chat here yet." onChange={setView} />
       <StartedNote onOpen={() => setOpen(true)} onClose={() => setOpen(false)} />
+      <ClashNote files={["src/notify/send.ts", "src/notify/queue.ts"]} />
       {problem === null ? null : (
         <ProblemNote problem={problem}>
           <Button size="small">Continue</Button>

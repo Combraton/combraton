@@ -9,6 +9,8 @@ export {
   type WatchName,
 } from "./calls.ts";
 export {
+  type ChatProblem,
+  type ChatShow,
   type Host,
   HostContext,
   type ProjectPage,
@@ -21,6 +23,14 @@ export { ViewSwitch } from "./parts/view-switch.tsx";
 export { type NameTip, NameTipContext } from "./parts/whole-name.tsx";
 export { asCallError, connectionLost, outcomeUnknown } from "./problems.ts";
 export { EarlierWork } from "./sidebar/earlier-work.tsx";
+export {
+  type About,
+  noticeFor,
+  openWords,
+  type Seen,
+  seenOf,
+  stillHolds,
+} from "./sidebar/notices.ts";
 export { shownRows, splitRows, waitingForYou, workOfChat } from "./sidebar/rows.ts";
 export { WaitingItem } from "./sidebar/waiting-item.tsx";
 export { WorkItem } from "./sidebar/work-item.tsx";
@@ -29,6 +39,5 @@ export { StartedNote } from "./start/started-note.tsx";
 export { type Start, useStart } from "./start/use-start.ts";
 export type { Goal } from "./start/why-not-draw.ts";
 export { allWorkStore } from "./use-all-work.ts";
-export { useStateFor } from "./use-state-for.ts";
 export type { Watched, WatchedStore } from "./watched.ts";
 export { plainDrawing } from "./work/reading.ts";

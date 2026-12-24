@@ -7,6 +7,7 @@ import { Dialog } from "../parts/dialog.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAnswer } from "../use-answer.ts";
 import { useSend } from "../use-send.ts";
+import { filesToChoose } from "./files.ts";
 import { mayHoldSecrets } from "./secret.ts";
 
 /** Why a project cannot run a drawing at all. */
@@ -46,6 +47,28 @@ function IgnoredFiles({
   );
 }
 
+function CommandField({
+  command,
+  onChange,
+}: {
+  readonly command: string;
+  readonly onChange: (command: string) => void;
+}) {
+  return (
+    <label className="flex flex-col gap-1 text-sm font-medium">
+      Command that makes a new copy ready
+      <input
+        // The form arrives after the dialog opened, so it asks for the keyboard itself.
+        autoFocus
+        value={command}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Leave empty if none is needed"
+        className="rounded-lg border border-input bg-popover px-2.5 py-1.5 font-mono text-xs font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      />
+    </label>
+  );
+}
+
 // Nothing is ticked beforehand: a file is copied only when the person says so.
 function SetupForm({
   project,
@@ -58,8 +81,13 @@ function SetupForm({
 }) {
   const { saveProjectSetup } = useCalls();
   const sending = useSend();
-  const [command, setCommand] = useState(project.suggestion.prepareCommand ?? "");
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  // A saved answer is what the person changes. Before there is one, the command we suggest.
+  const [command, setCommand] = useState(
+    project.setup
+      ? (project.setup.prepareCommand ?? "")
+      : (project.suggestion.prepareCommand ?? ""),
+  );
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set(project.setup?.copyFiles));
   const save = async () => {
     const setup = { prepareCommand: command.trim() || null, copyFiles: [...chosen] };
     const saved = await sending.send(() =>
@@ -75,18 +103,12 @@ function SetupForm({
         void save();
       }}
     >
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Command that makes a new copy ready
-        <input
-          // The form arrives after the dialog opened, so it asks for the keyboard itself.
-          autoFocus
-          value={command}
-          onChange={(event) => setCommand(event.target.value)}
-          placeholder="Leave empty if none is needed"
-          className="rounded-lg border border-input bg-popover px-2.5 py-1.5 font-mono text-xs font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        />
-      </label>
-      <IgnoredFiles files={project.suggestion.ignoredFiles} chosen={chosen} onChange={setChosen} />
+      <CommandField command={command} onChange={setCommand} />
+      <IgnoredFiles
+        files={filesToChoose(project.suggestion.ignoredFiles, project.setup?.copyFiles)}
+        chosen={chosen}
+        onChange={setChosen}
+      />
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
       <div className="flex justify-end gap-2">
         <Button onClick={onClose}>Not now</Button>
@@ -113,11 +135,14 @@ export function SetupQuestion({
   const ask = useCallback(() => getProject({ projectId }), [getProject, projectId]);
   const { value: project, problem } = useAnswer(ask);
   return (
-    <Dialog title="Before the first run" onClose={onClose}>
+    <Dialog
+      title={project?.setup ? "A new copy of your project" : "Before the first run"}
+      onClose={onClose}
+    >
       <p className="text-sm text-muted-foreground">
         Each run works in its own copy of your project, so your files stay as they are until you
-        merge. A new copy has no installed packages and none of the files that git ignores. This is
-        asked once for this project.
+        merge. A new copy has no installed packages and none of the files that git ignores. The
+        answer is kept for this project.
       </p>
       {problem ? <ProblemNote problem={problem} /> : null}
       {project === null ? null : project.problem ? (

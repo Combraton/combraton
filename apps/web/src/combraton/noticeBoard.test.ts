@@ -1,0 +1,98 @@
+import type { WorkRow } from "@combraton/drawing/views";
+import { describe, expect, it } from "@effect/vitest";
+
+import { noticeBoard, reachOf, type Words } from "./noticeBoard";
+import type { PlacedRow } from "./sidebarRows";
+
+const row = (change: Partial<WorkRow>): PlacedRow =>
+  ({
+    environmentId: "server-1",
+    row: {
+      workId: "work-1",
+      title: "Retry messages",
+      state: "running",
+      requests: 0,
+      requestIds: [],
+      archived: false,
+      now: "Codex builds.",
+      chats: [],
+      ...change,
+    },
+  }) as PlacedRow;
+
+// A board whose messages are written down, and a way to say what a row shows next.
+function watching() {
+  const shown: (Words & { closed: boolean })[] = [];
+  const look = noticeBoard((_placed, words) => {
+    const message = { ...words, closed: false };
+    shown.push(message);
+    return { close: () => void (message.closed = true) };
+  });
+  const see = (change: Partial<WorkRow>) => look(row(change));
+  return { see, shown };
+}
+
+const asking = { state: "needsYou", requests: 1, requestIds: ["first"] } as const;
+const paused = { state: "paused", now: "The tests still fail." } as const;
+
+describe("the system messages about a workflow", () => {
+  it("say that it needs the person, whichever chat of it asks", () => {
+    const { see, shown } = watching();
+    see({});
+    see(asking);
+    see(asking);
+    expect(shown.map(({ title, body }) => [title, body])).toEqual([
+      ["A workflow needs you", "Retry messages"],
+    ]);
+  });
+
+  it("come again when one request is answered as the next one arrives", () => {
+    const { see, shown } = watching();
+    const two = { state: "needsYou", requests: 2 } as const;
+    see({});
+    see({ ...two, requestIds: ["of-first-path", "of-second-path"] });
+    // The new one stands before the one that still waits, as it does with two paths.
+    see({ ...two, requestIds: ["another-of-first-path", "of-second-path"] });
+    expect(shown.map(({ closed }) => closed)).toEqual([true, false]);
+  });
+
+  it("go when the request was answered elsewhere", () => {
+    const { see, shown } = watching();
+    see({});
+    see(asking);
+    see({});
+    expect(shown.map(({ closed }) => closed)).toEqual([true]);
+  });
+
+  it("are never two for one workflow, and never reuse a tag", () => {
+    const { see, shown } = watching();
+    see({});
+    see(asking);
+    see(paused);
+    expect(shown.map(({ closed }) => closed)).toEqual([true, false]);
+    expect(new Set(shown.map(({ tag }) => tag)).size).toBe(2);
+  });
+});
+
+describe("how a message reaches the person", () => {
+  const placed = row({ chats: [{ chatId: "chat-1" }] as unknown as WorkRow["chats"] });
+  const reach = (about: "asks" | "finished", inFront: boolean, page: Record<string, string> = {}) =>
+    reachOf(about, placed, { inFront, page });
+  const here = { environmentId: "server-1" };
+
+  it("is a system message while the window is not in front", () => {
+    expect(reach("asks", false)).toBe("system");
+    expect(reach("finished", false)).toBe("system");
+  });
+
+  it("is the app's small message when a step needs the person and they are on another page", () => {
+    expect(reach("asks", true)).toBe("app");
+    expect(reach("asks", true, { ...here, workId: "another" })).toBe("app");
+  });
+
+  it("is nothing on the page of that work or of one of its chats, or for other news", () => {
+    expect(reach("asks", true, { ...here, workId: "work-1" })).toBeNull();
+    expect(reach("asks", true, { ...here, threadId: "chat-1" })).toBeNull();
+    expect(reach("finished", true)).toBeNull();
+  });
+});

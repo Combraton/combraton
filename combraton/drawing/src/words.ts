@@ -33,9 +33,34 @@ export function goingOn(
   { why, stepId }: Pick<Pause, "why" | "stepId">,
 ): { readonly unproved: "check" | "review" | null; readonly label: string } {
   const kind = steps.find(({ id }) => id === stepId)?.kind;
-  if (why === "checkFailed" || why === "loopLimit") {
+  // A check that the person stopped has ended too: going on does not run it again.
+  const judged = why === "checkFailed" || why === "loopLimit";
+  if (judged || (why === "youStopped" && kind === "check")) {
     if (kind === "check") return { unproved: kind, label: "Go on without this proof" };
     if (kind === "review") return { unproved: kind, label: "Go on without this approval" };
   }
   return { unproved: null, label: "Continue" };
 }
+
+/** What another try of a step does, as it is said before the click. `null` for a question. */
+export function redoSentence(
+  steps: readonly Step[],
+  pause: Pick<Pause, "why" | "stepId">,
+): string | null {
+  const step = steps.find(({ id }) => id === pause.stepId);
+  if (step?.kind === "agent") {
+    return step.files === "changes"
+      ? "The files go back to how they were before this step. What you changed in the run's folder since then goes too."
+      : "It only reads, so it runs again on the files as they are.";
+  }
+  if (step?.kind !== "check" && step?.kind !== "review") return null;
+  // Only one that has given its answer sends a note to the agent before it.
+  if (goingOn(steps, pause).unproved === null) return `The ${step.kind} runs again with your note.`;
+  return `With a note, the agent before this ${step.kind} works on the files first. Without one, the ${step.kind} runs again on the files as they are.`;
+}
+
+/** What is said about a run that the person stopped themselves. */
+export const youStopped = (stepName: string): string => `You stopped "${stepName}".`;
+
+/** Whether a sentence about now is that one. A person is not told what they did. */
+export const saysYouStopped = (now: string): boolean => now.startsWith('You stopped "');

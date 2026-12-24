@@ -91,7 +91,7 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
     happen(progress, { number: 0, at: run.endedAt, event: { type: "ended" } });
   }
   if (run.trouble && progress.state === "running") {
-    progress.pause = { stepId: null, ...run.trouble };
+    progress.pause = { stepId: null, exitCode: null, ...run.trouble };
   }
   const isPreparing = progress.state === "running" && run.folder === null && !progress.pause;
   const workflow: Workflow = progress.workflow;

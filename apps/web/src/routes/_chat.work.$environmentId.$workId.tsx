@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { WorkRoutePage } from "../combraton/pages";
 
-const pages = ["needsYou", "compare", "receipt"] as const;
+const pages = ["steps", "needsYou", "compare", "receipt"] as const;
 const textOf = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
 
 interface WorkSearch {

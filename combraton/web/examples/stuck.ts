@@ -1,4 +1,6 @@
 // Runs that stand still: stopped by the person, not prepared, and tests that fail too often.
+import type { Pause, Trouble } from "@combraton/drawing/views";
+
 import { loops, runAt, step } from "./story.ts";
 
 /** The person pressed Stop on the build. */
@@ -12,6 +14,7 @@ export const stopped = runAt(
       why: "youStopped",
       text: "You stopped this step. Its files are kept.",
       output: null,
+      exitCode: null,
       actions: ["continue", "redo", "end"],
     },
   },
@@ -33,6 +36,7 @@ export const couldNotPrepare = runAt(
         "npm error While resolving: fernpost@2.4.0",
         "npm error Found: react@19.2.0",
       ].join("\n"),
+      exitCode: null,
       actions: ["continue", "end"],
     },
   },
@@ -59,8 +63,9 @@ export const failed = runAt(
       stepId: "tests",
       why: "loopLimit",
       text: "The tests still fail after 3 rounds, so nothing more runs by itself.",
+      exitCode: 1,
       output: [
-        "x does not send twice when the worker restarts mid send",
+        "× does not send twice when the worker restarts mid send",
         "  expected 1 text message, got 2",
         "  at test/notify/queue.test.ts:88",
       ].join("\n"),
@@ -68,3 +73,71 @@ export const failed = runAt(
     },
   },
 );
+
+/** The person stopped the tests, which hung. */
+const stoppedCheck = runAt(
+  "You stopped Notification tests.",
+  [
+    step("build", "done", { line: "All three messages go through the queue." }),
+    step("review", "done", { line: "Approved." }),
+    step("tests", "stopped", { line: "Stopped after 4 minutes." }),
+  ],
+  {
+    state: "paused",
+    pause: {
+      stepId: "tests",
+      why: "youStopped",
+      text: "You stopped this step. Its files are kept.",
+      output: null,
+      exitCode: null,
+      actions: ["continue", "redo", "end"],
+    },
+  },
+);
+
+// A run that stands at the build, for one of the reasons the build itself can give.
+function atBuild(
+  why: Trouble,
+  text: string,
+  state: "failed" | "stopped" = "failed",
+  actions: Pause["actions"] = ["continue", "redo", "end"],
+) {
+  return runAt(text, [step("build", state, { line: text, chatId: "chat-build" })], {
+    state: "paused",
+    pause: { stepId: "build", why, text, output: null, exitCode: null, actions },
+  });
+}
+
+/** One run for each other reason a run can stand still, by the name of its example. */
+export const otherTroubles = {
+  "stopped-check": stoppedCheck,
+  "signed-out": atBuild("signedOut", "Codex is signed out. Sign in, then continue."),
+  "limit-reached": atBuild(
+    "limitReached",
+    "Codex has reached its limit. Continue when it is reset.",
+  ),
+  crashed: atBuild("crashed", "Codex broke off in the middle of the work."),
+  restarted: atBuild(
+    "restarted",
+    "The app was restarted while the agent worked on this step.",
+    "stopped",
+  ),
+  "agent-failed": atBuild("agentFailed", "Codex ended with an error."),
+  "no-result": atBuild("noResult", "The agent ended without a result."),
+  "folder-gone": atBuild("folderMissing", "The folder of this run is gone.", "failed", ["end"]),
+  "check-not-run": runAt(
+    "Notification tests did not pass.",
+    [step("tests", "failed", { line: "Failed: the command ended with code 127." })],
+    {
+      state: "paused",
+      pause: {
+        stepId: "tests",
+        why: "checkFailed",
+        text: 'The check "Notification tests" failed.',
+        output: "sh: pnpm: command not found",
+        exitCode: 127,
+        actions: ["continue", "redo", "end"],
+      },
+    },
+  ),
+};

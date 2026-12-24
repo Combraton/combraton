@@ -95,6 +95,8 @@ export const Pause = Schema.Struct({
   text: Schema.String,
   /** What the failed command printed. `null` when no command was the problem. */
   output: Schema.NullOr(Schema.String),
+  /** How that command ended. `null` when none did. 127 means that it could not be found. */
+  exitCode: Schema.NullOr(Schema.Int),
   actions: Schema.Array(Schema.Literals(["continue", "redo", "end"])),
 });
 export type Pause = typeof Pause.Type;

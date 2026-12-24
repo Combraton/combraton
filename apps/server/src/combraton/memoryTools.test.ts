@@ -81,6 +81,7 @@ const layerApp = (folder: string) => {
       }),
     ),
   );
+  // Only these two fields are read. The whole record has many more.
   const second = {
     instanceId: ProviderInstanceId.make("claude-at-work"),
     driver: ProviderDriverKind.make("claudeAgent"),
