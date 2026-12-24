@@ -40,10 +40,13 @@ export function pairSteps(before: Workflow, after: Workflow): readonly Pair[] {
   return pairs;
 }
 
-/** Who does a step and what they do: "Codex" and "checks", "the tests" and "run". */
+/**
+ * Who does a step and what they do: "Codex" and "checks", "the tests" and "run". `does` is `null`
+ * when these words fit two steps, and `who` is then the name of the step.
+ */
 export interface Doing {
   readonly who: string;
-  readonly does: string;
+  readonly does: string | null;
 }
 
 function plainDoing(step: Step): Doing {
@@ -70,9 +73,9 @@ export function isOnlyOne(step: Step, { steps }: Workflow): boolean {
   });
 }
 
-/** Who does what in a step. When the words fit two steps, it is told by its name. */
+/** The shortest words for a step that can mean no other one. */
 export const doing = (step: Step, workflow: Workflow): Doing =>
-  isOnlyOne(step, workflow) ? plainDoing(step) : { who: quoted(step.name), does: "starts" };
+  isOnlyOne(step, workflow) ? plainDoing(step) : { who: quoted(step.name), does: null };
 
 /** The start of a sentence. */
 export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

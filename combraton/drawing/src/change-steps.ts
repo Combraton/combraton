@@ -65,13 +65,12 @@ function agentChanges([old, step]: Pair, { before, after }: Drawings): readonly 
   const name = quoted(step.name);
   const said: Said[] = [];
   if (old.files !== step.files) {
-    said.push(
-      say(62, `${name} now ${step.files === "changes" ? "may change" : "only reads"} files`),
-    );
+    const files = step.files === "changes" ? "may now change files" : "now only reads files";
+    said.push(say(62, `${name} ${files}`));
   }
   if (old.agent !== step.agent) {
     const plain = isOnlyOne(old, before) && isOnlyOne(step, after) && old.files === step.files;
-    const does = plain ? doing(step, after).does : `does ${name}`;
+    const does = (plain ? doing(step, after).does : null) ?? `does ${name}`;
     said.push(say(60, `${agentNames[step.agent]} now ${does} instead of ${agentNames[old.agent]}`));
   } else if (old.model !== step.model) {
     const model = step.model === undefined ? "its usual model" : `the model ${step.model}`;

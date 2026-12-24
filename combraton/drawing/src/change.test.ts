@@ -122,7 +122,7 @@ describe("describeChange", () => {
       }),
     },
     {
-      says: '"Read the plan" now may change files.',
+      says: '"Read the plan" may now change files.',
       before: addSteps(good, reader("plan")),
       after: addSteps(good, { ...reader("plan"), files: "changes" }),
     },
@@ -143,9 +143,7 @@ describe("describeChange", () => {
     const before = { ...good, loops: [], steps: [...two, writer("site", { after: ["code"] })] };
     const swapped = [reader("code"), reader("plan", ["code"])];
     const after = { ...before, steps: [...swapped, writer("site", { after: ["plan"] })] };
-    expect(describeChange(before, after)).toBe(
-      '"Read the plan" now starts after "Read the code" starts.',
-    );
+    expect(describeChange(before, after)).toBe('"Read the plan" now comes after "Read the code".');
   });
 
   it("says when two steps now run at the same time", () => {

@@ -60,6 +60,14 @@ describe("riskyCommand", () => {
     "find . -name '*.log' | xargs rm",
     "ssh web 'rm -rf cache'",
     "npm publish --dry-run=false",
+    "sudo -u root rm -rf /x",
+    "python -m twine upload dist/*",
+    "npx prisma migrate reset --force",
+    "heroku container:release web",
+    "docker compose push",
+    "(cd dist && npm publish)",
+    "npm publish # now",
+    "find / -name x -exec rm {} \\;",
     "npm publish --dry-run && npm publish",
   ])("finds %s", (command) => {
     expect(riskyCommand(command)).toBe(true);
@@ -84,6 +92,10 @@ describe("riskyCommand", () => {
     "npx vitest run src/publish",
     "node --test scripts/deploy.test.ts",
     "npm run check:publish",
+    "npm run build:release",
+    "cargo test publish",
+    "python -m pytest tests/test_publish.py",
+    "docker compose up -d && npm test",
     "grep -rn publish src",
     'echo "do not publish"',
     "cat docs/deploy.md",
@@ -103,12 +115,12 @@ describe("riskyCommand", () => {
     expect(riskyCommand(command)).toBe(false);
   });
 
-  // A slow pattern would run into the time limit of the test.
-  it("answers for a very long text", () => {
-    const parts = ["rm -rf dist && ", `'"\\`, "$(", "bash -c ", "../", "npm -- ", '"$(', "A= "];
-    expect(parts.map((part) => typeof riskyCommand(part.repeat(20_000)))).toEqual(
-      parts.map(() => "boolean"),
-    );
+  it("survives a command of any length and depth", () => {
+    const parts = ["rm -rf dist && ", `'"\\`, "$(", "bash -c ", "../", "npm exec ", '"$(', "A= "];
+    for (const part of parts) {
+      expect(typeof riskyCommand(part.repeat(10_000 / part.length))).toBe("boolean");
+      expect(riskyCommand(part.repeat(100_000))).toBe(true);
+    }
   });
 });
 

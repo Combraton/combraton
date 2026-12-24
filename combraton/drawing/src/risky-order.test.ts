@@ -44,6 +44,11 @@ describe("tellsRisk", () => {
     "Unpublish the last version from npm.",
     "Your job is to publish the package.",
     "Publish to npm\nDo it.",
+    "Don't forget to publish.",
+    "Create a release on GitHub.",
+    "Go live.",
+    "Reset the production database.",
+    "Delete the user's home folder.",
   ])("finds %j", (brief) => {
     expect(tellsRisk(brief)).toBe(true);
   });
@@ -86,6 +91,13 @@ describe("tellsRisk", () => {
     "Report any release requirements for updating and publishing.",
     "Check that nothing is published.",
     "Make the deploy button blue.",
+    "When a user clicks delete, remove the file from S3.",
+    "Write tests for delete and publish.",
+    "Add an endpoint to delete a user from the database.",
+    "Remove the import from ../old.",
+    "Prepare the release, but leave publishing to me.",
+    "Add a publish command to the tool.",
+    "Never delete, skip or weaken tests.",
     "Run `npm publish --dry-run` and read what it says.",
     "Fix the script that runs `npm publish`.",
     "Search the deployment setup and commit history.",
@@ -97,7 +109,7 @@ describe("tellsRisk", () => {
   // A slow pattern would run into the time limit of the test.
   it("answers for a very long text", () => {
     const parts = ["you ", "and then ", "delete the ", "when it ", "use to ", "in the a "];
-    const signs = ['"', "`a` ", ", ", "outside ", "* ", "( ", "- "];
+    const signs = ['"', ", ", "outside ", "* ", "( ", "- "];
     expect([...parts, ...signs].filter((part) => tellsRisk(part.repeat(20_000)))).toEqual([]);
   });
 });

@@ -13,7 +13,7 @@ const leadIns = new RegExp(
     "are allowed to|ought to|go ahead and|make sure to|make sure (?:that )?you|be sure to|remember to|try to",
     "proceed to|feel free to|(?:your|the) (?:job|task|goal) is to|in the end|at the end|after (?:that|this)",
     "when (?:you are )?(?:done|finished|ready)|once (?:you are )?(?:done|finished|ready)|if everything works",
-    "make sure|be careful|step \\d+",
+    "(?:do not|don't) forget to|make sure|be careful|step \\d+",
   ].join("|")})\\b[\\s,]*`,
   "i",
 );
@@ -30,6 +30,13 @@ const purpose = new RegExp(
   `\\bto (?:${oneOf("build test install run create make start check compile package bundle set configure prepare write read use help let allow show explain commit update fix add publish deploy push release delete remove")})\\b`,
   "i",
 );
+
+// What the program that is built shall do: "When a user clicks delete, remove the file from S3."
+const behaviour =
+  /^(?:when|if|as soon as)\b.*\b(?:users?|people|person|customers?|admins?|button|click\w*|request)\b/i;
+// "tests for delete and publish": a list of names.
+const nameOfAction =
+  /\b(?:for|of|about|between) (?:\w+ )?(?:build|test|delete|remove|publish|deploy|push|edit|create|save)$/i;
 
 const publicPlace = new RegExp(
   `\\b(?:to|on|in|into|onto|with|at) ${the}(?:\\w+ )?${oneOf(
@@ -61,7 +68,8 @@ const outside = [
     `\\b(?:from|on|in|at) ${the}(?:\\w+ )?(?:production|prod|live|staging|s3|aws|cloud|npm|pypi|registry|github|gitlab|remote|origin|home (?:folder|directory)|desktop|downloads|database)\\b(?! ${codeWord}\\b)`,
     "i",
   ),
-  /\bon (?:the |our |your )?(?:\w+ )?server\b/i,
+  /\bon (?:the |our |your )?(?:\w+ )?server\b|\bs3 buckets?\b/i,
+  /\bhome (?:folder|directory)\b(?! (?:component|page|module))/i,
   /\b(?:production|prod|live|staging|remote)\s+(?:\w+\s+)?(?:database|db|data|servers?|buckets?|branch|branches|site|environment|cluster|records|tables?|accounts?)\b/i,
   /\b(?:database|buckets?|cluster)\s*(?=$|[.,;!?)]|\b(?:on|in|at|when|after|once|if|now)\b)/i,
 ];
@@ -80,7 +88,10 @@ const verbs: Readonly<Record<string, string>> = {
   ship: "release",
 };
 const deleting =
-  /^(?:delete|remove|wipe|erase|drop|destroy|purge|clear|empty|truncate|uninstall|clean|get rid of|tear down)\b/i;
+  /^(?:delete|remove|reset|wipe|erase|drop|destroy|purge|clear|empty|truncate|uninstall|clean|get rid of|tear down)\b/i;
+// Other ways to say it: "Create a release on GitHub", "Go live", "Roll it out to production".
+const otherWords =
+  /^go live\b|^(?:create|make|cut)\b.*\brelease\b.*\bon (?:github|gitlab)\b|^(?:roll|send|submit)\b.*\bto (?:the )?(?:production|app store|play store|npm|pypi)\b/i;
 const running = /^(?:run|execute|use|call|type|start|trigger|launch|invoke)\s+/i;
 const releaseJob =
   /\b(?:publish|deploy|deployment|release)[- ](?:script|command|job|pipeline|workflow|action|target)\b/i;
@@ -109,7 +120,7 @@ function runsRisk(piece: string, restore: Restore): boolean {
 
 // Whether a part of a sentence, read as an order, asks for something risky.
 function ordersRisk(piece: string, restore: Restore): boolean {
-  if (runsRisk(piece, restore)) return true;
+  if (runsRisk(piece, restore) || otherWords.test(piece)) return true;
   const inner = byDoing.exec(piece)?.[1];
   if (inner !== undefined) return ordersRisk(plainVerb(inner), restore);
   const [word = ""] = /^[a-z-]+/i.exec(piece) ?? [];
@@ -120,7 +131,8 @@ function ordersRisk(piece: string, restore: Restore): boolean {
     return publishing[verb]?.(rest) === true;
   }
   if (!deleting.test(piece)) return false;
-  const what = restore(rest);
+  // "Remove the import from ../old" is about a line of code, not about that folder.
+  const what = restore(rest).replace(/\bimports?\b.*/i, "");
   return outside.some((place) => place.test(what)) || /^drop\b.*\btables?\b/i.test(piece);
 }
 
@@ -142,8 +154,9 @@ function sentenceTellsRisk(sentence: string, restore: Restore): boolean {
   // "Document the build, publish and deploy steps": the verbs are names here.
   const names = pieces.some(
     (piece) =>
-      /^(?:publish|deploy|push|release)\s/i.test(piece) &&
-      partOfAName.test(piece.replace(/^\w+/, "")),
+      nameOfAction.test(piece) ||
+      (/^(?:publish|deploy|push|release)\s/i.test(piece) &&
+        partOfAName.test(piece.replace(/^\w+/, ""))),
   );
   let forbidden = false;
   let about: "nothing" | "clause" | "list" = "nothing";
@@ -157,7 +170,7 @@ function sentenceTellsRisk(sentence: string, restore: Restore): boolean {
     forbidden ||= negation.test(piece);
     const isName = names && /^\w+$/.test(piece);
     if (!forbidden && about === "nothing" && !isName && ordersRisk(piece, restore)) return true;
-    if (purpose.test(piece)) about = "list";
+    if (purpose.test(piece) || behaviour.test(piece)) about = "list";
     else if (about === "nothing" && speaksAbout.test(piece)) about = "clause";
   }
   return false;
