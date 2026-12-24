@@ -1,0 +1,233 @@
+// A run's folder is a small repository of its own. It borrows the objects of the person's repository,
+// so nothing large is copied, and it has settings of its own, so pushing can be off only there.
+import { RunnerError } from "@combraton/runner";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
+
+import {
+  alternatesLine,
+  askGit,
+  commitOf,
+  failed,
+  git,
+  gitNames,
+  type Place,
+  placeOf,
+} from "./folderGit.ts";
+
+const startRef = "refs/combraton/start";
+const alternatesOf = (run: Place) => `${run.objects}/info/alternates`;
+const stagedFile = "combraton-staged";
+
+/** The repository of a run, and the commit that holds the files it started with. */
+export interface RunRepository extends Place {
+  readonly start: string;
+}
+
+/** The commit a run started with, or `null` when this is no folder of a run. */
+export const startOf = (place: Place) => commitOf(place.top, startRef);
+
+/** Finds the run's repository of a folder. */
+export const runOf = Effect.fn("combraton.folders.runOf")(function* (folder: string) {
+  const place = yield* placeOf(folder);
+  const start = yield* startOf(place);
+  if (start !== null) return { ...place, start } satisfies RunRepository;
+  return yield* new RunnerError({ why: "notFound", message: "This is no folder of a run." });
+});
+
+/** What the person had staged when the run began, as git said it then. */
+export const stagedAtStart = Effect.fn("combraton.folders.stagedAtStart")(function* (run: Place) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const text = yield* fs
+    .readFileString(path.join(run.gitDir, stagedFile))
+    .pipe(Effect.orElseSucceed(() => ""));
+  return text.split("\0").filter((part) => part !== "");
+});
+
+/** Keeps the start of a run in its repository, where every later path finds it. */
+export const keepStart = Effect.fn("combraton.folders.keepStart")(function* (
+  run: Place,
+  start: string,
+  staged: readonly string[],
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  yield* git({ cwd: run.top, args: ["update-ref", startRef, start] });
+  yield* fs.writeFileString(path.join(run.gitDir, stagedFile), staged.join("\0"));
+});
+
+/** Holds on to the person's commit, so that git never throws away objects that the run borrows. */
+export const pinCommit = (project: Place, runId: string, commit: string) =>
+  git({ cwd: project.top, args: ["update-ref", `refs/combraton/runs/${runId}`, commit] });
+
+/** The person's repository that a run came from, or `null` when nobody can say any more. */
+export const projectOf = Effect.fn("combraton.folders.projectOf")(function* (runFolder: string) {
+  const args = ["config", "--local", "combraton.project"];
+  return yield* git({ cwd: runFolder, args }).pipe(
+    Effect.map((stdout) => stdout.replace(/\n$/, "")),
+    Effect.orElseSucceed(() => null),
+  );
+});
+
+/** Whether a run borrows from this project. Any worktree of the same repository is fine. */
+export const isOfProject = Effect.fn("combraton.folders.isOfProject")(
+  function* (run: Place, project: Place) {
+    const fs = yield* FileSystem.FileSystem;
+    const lines = yield* fs.readFileString(alternatesOf(run));
+    return lines.includes(alternatesLine(project.objects));
+  },
+  Effect.mapError((cause) => failed("The project of this run could not be found.", cause)),
+);
+
+/** Takes the pin of a run out again. It does not matter when the repository is gone. */
+export const unpinCommit = (project: string, runId: string) =>
+  git({ cwd: project, args: ["update-ref", "-d", `refs/combraton/runs/${runId}`] }).pipe(
+    Effect.ignore,
+  );
+
+// The settings that decide which bytes git writes and which files it sees, and who commits.
+const settingsToCopy =
+  "^(core\\.(autocrlf|eol|filemode|symlinks|ignorecase|precomposeunicode|longpaths|attributesfile|excludesfile)|filter\\..*|user\\..*)$";
+
+const inQuotes = (text: string) =>
+  `"${text.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\n", "\\n")}"`;
+
+/** One setting as git writes it: `filter.lfs.clean` is `clean` in the section `[filter "lfs"]`. */
+const settingText = (name: string, value: string) => {
+  const [first, last] = [name.indexOf("."), name.lastIndexOf(".")];
+  const middle = first === last ? "" : ` ${inQuotes(name.slice(first + 1, last))}`;
+  return `[${name.slice(0, first)}${middle}]\n\t${name.slice(last + 1)} = ${inQuotes(value)}\n`;
+};
+
+const readSettings = Effect.fnUntraced(function* (project: Place) {
+  const args = ["config", "--null", "--get-regexp", settingsToCopy];
+  const { stdout } = yield* askGit({ cwd: project.top, args });
+  return stdout
+    .split("\0")
+    .filter((line) => line !== "")
+    .map((line) => {
+      const end = line.indexOf("\n");
+      return end === -1
+        ? settingText(line, "true")
+        : settingText(line.slice(0, end), line.slice(end + 1));
+    });
+});
+
+// The address that git pushes to instead of any other. No program of git knows this kind.
+const pushNowhere = "pushing-is-off-in-the-folder-of-a-run://";
+
+const refusingHook = `#!/bin/sh
+echo "Pushing is off in the folder of a run. The person merges and pushes." >&2
+exit 1
+`;
+
+/** Two locks: the address for every normal push, and a hook where the person's rules win over it. */
+const turnPushingOff = Effect.fnUntraced(function* (gitDir: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const hooks = path.join(gitDir, "hooks");
+  yield* fs.makeDirectory(hooks, { recursive: true });
+  yield* fs.writeFileString(path.join(hooks, "pre-push"), refusingHook, { mode: 0o755 });
+  return [
+    settingText("core.hooksPath", hooks),
+    settingText(`url.${pushNowhere}.pushInsteadOf`, ""),
+  ];
+});
+
+const copyIfThere = Effect.fnUntraced(function* (from: string, to: string) {
+  const fs = yield* FileSystem.FileSystem;
+  if (yield* fs.exists(from)) yield* fs.copyFile(from, to);
+});
+
+/** The names of the person's branches and tags, so that an agent can compare with them. */
+const readBranches = Effect.fnUntraced(function* (project: Place) {
+  const format = "--format=%(if)%(symref)%(then)%(else)%(objectname) %(refname)%(end)";
+  const kinds = ["refs/heads", "refs/remotes", "refs/tags"];
+  const lines = yield* git({ cwd: project.top, args: ["for-each-ref", format, ...kinds] });
+  return lines.split("\n").filter((line) => line !== "");
+});
+
+/** Makes the empty repository of a run in a folder that is not there yet. */
+export const makeRepository = Effect.fn("combraton.folders.makeRepository")(
+  function* (project: Place, top: string) {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    yield* fs.makeDirectory(top, { recursive: true });
+    const format = yield* git({ cwd: project.top, args: ["rev-parse", "--show-object-format"] });
+    const kind = ["--template=", `--object-format=${format.trim()}`];
+    yield* git({
+      cwd: top,
+      args: ["-c", "init.defaultRefFormat=files", "init", "--quiet", ...kind],
+      env: { GIT_DEFAULT_REF_FORMAT: "files" },
+    });
+    const run = yield* placeOf(top);
+    const theirs = path.dirname(project.objects);
+    const info = path.join(run.gitDir, "info");
+    yield* fs.makeDirectory(info, { recursive: true });
+    yield* copyIfThere(path.join(theirs, "info", "exclude"), path.join(info, "exclude"));
+    yield* copyIfThere(path.join(theirs, "info", "attributes"), path.join(info, "attributes"));
+    yield* copyIfThere(path.join(theirs, "shallow"), path.join(run.gitDir, "shallow"));
+    yield* fs.writeFileString(alternatesOf(run), alternatesLine(project.objects));
+    const branches = yield* readBranches(project);
+    yield* fs.writeFileString(path.join(run.gitDir, "packed-refs"), `${branches.join("\n")}\n`);
+    const lfs = path.join(theirs, "lfs");
+    const settings = [
+      ...(yield* readSettings(project)),
+      ...((yield* fs.exists(lfs)) ? [settingText("lfs.storage", lfs)] : []),
+      ...(yield* turnPushingOff(run.gitDir)),
+      settingText("combraton.project", project.top),
+    ];
+    yield* fs.writeFileString(path.join(run.gitDir, "config"), settings.join(""), { flag: "a" });
+    return run;
+  },
+  Effect.catchTags({
+    PlatformError: (cause) =>
+      Effect.fail(failed("The folder of the run could not be made.", cause)),
+  }),
+);
+
+/** Copies commits with their files into a run's repository, as far as the pinned commit lacks them. */
+export const copyCommits = Effect.fn("combraton.folders.copyCommits")(function* (
+  run: Place,
+  commits: readonly string[],
+  pinned: string,
+  env: NodeJS.ProcessEnv,
+) {
+  const stdin = `${commits.join("\n")}\n^${pinned}\n`;
+  const args = ["pack-objects", "--revs", "--quiet", "--non-empty", `${run.objects}/pack/pack`];
+  yield* git({ cwd: run.top, env, args, stdin });
+  yield* git({ cwd: run.top, args: ["prune-packed", "--quiet"] });
+});
+
+/** The first repository inside a tree, or `null`. Git keeps only its name and none of its files. */
+const findInner = Effect.fnUntraced(function* (place: Place, tree: string) {
+  const files = yield* gitNames({ cwd: place.top, args: ["ls-tree", "-r", "-z", tree] });
+  const inner = files.find((line) => line.startsWith("160000 "));
+  return inner === undefined ? null : inner.slice(inner.indexOf("\t") + 1);
+});
+
+/** Refuses to begin a run in a project with another repository inside. */
+export const refuseNested = Effect.fn("combraton.folders.refuseNested")(function* (
+  place: Place,
+  tree: string,
+) {
+  const name = yield* findInner(place, tree);
+  if (name === null) return;
+  return yield* failed(
+    `This project has another git repository inside it (${name}). A workflow cannot run in such a project yet.`,
+  );
+});
+
+/** Refuses to go on when a run made a repository inside its folder, because a point would lack it. */
+export const refuseInner = Effect.fn("combraton.folders.refuseInner")(function* (
+  place: Place,
+  tree: string,
+) {
+  const name = yield* findInner(place, tree);
+  if (name === null) return;
+  return yield* failed(
+    `There is a git repository of its own in ${name}, and its files cannot be kept. Remove ${name}/.git and try again.`,
+  );
+});
