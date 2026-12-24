@@ -1,0 +1,36 @@
+# Our part of the web app
+
+The glue between T3 Code's web app and our screens. The drawing itself, its panels and pages are in
+`combraton/web/`, which knows nothing of this app. Each file here says at its top what it does.
+Files of T3 Code import from this folder, and each of them has a row in `combraton/docs/SEAMS.md`.
+
+## What starts where
+
+| The person                          | T3 Code's file                                 | Ours                                    |
+| ----------------------------------- | ---------------------------------------------- | --------------------------------------- |
+| chooses controls at the message box | `components/chat/ChatComposer.tsx`             | `workflowBox.ts`                        |
+| picks "One agent" or "Workflow"     | `components/ChatView.tsx`                      | `WorkflowStart.tsx`, `sendGoal.ts`      |
+| switches between chat and drawing   | `components/chat/ChatHeader.tsx`               | `ChatDrawingSwitch.tsx`                 |
+| opens a drawing, work or project    | `routes/_chat.*.tsx`                           | `pages.tsx`                             |
+| sees work in the sidebar            | `components/Sidebar.tsx`                       | `SidebarWork.tsx`, `sidebarRows.ts`     |
+| saves an answer to the memory       | `components/chat/TimelineAssistantRows.tsx`    | `AnswerActions.tsx`                     |
+| looks at archived work              | `components/settings/ArchivedThreadsPanel.tsx` | `ArchivedWork.tsx`, `archiveWork.ts`    |
+| sets up Telegram                    | `routes/_chat.settings.telegram.tsx`           | `TelegramSettingsPage.tsx`              |
+| is away when work needs them        | `appInit.tsx`                                  | `waitingNotices*.ts*`, `noticeBoard.ts` |
+| reads the About page                | `components/settings/SettingsPanels.tsx`       | `AboutCredit.tsx`                       |
+
+## Behind the screens
+
+- `host.tsx` hands `combraton/web` what it needs from the app: diffs, the chat of a step, tooltips.
+  `StepChat.tsx` and the `chat*.ts` files are that chat.
+- `calls.ts` sends our calls over the app's own connection to the server. `allWork.ts` keeps the rows of
+  all work of all servers, for the sidebar, the chat header and the messages.
+- The chats of a workflow stand under their work. `allWork.ts` and `stepChats.ts` let T3 Code leave
+  them out of its recent chats and its messages.
+- `agents.ts` says which agents of this server can work. `CombratonMark.tsx` is our mark.
+
+## Tests
+
+A `.test.ts` runs in Node. A `.browser.test.tsx` runs in a real browser, with a server that the test
+speaks for (`liveExample.tsx`, `twoPathsExample.tsx`). The journeys through the built app are in
+`combraton/scripts/clicks/`.

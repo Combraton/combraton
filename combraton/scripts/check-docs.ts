@@ -12,6 +12,13 @@ export interface SourceFile {
   readonly text: string;
 }
 
+// The folders where our code meets T3's say in a README what is in them.
+const unexplained = (paths: ReadonlyArray<string>) =>
+  glueFolders
+    .filter((folder) => paths.some((path) => path.startsWith(folder)))
+    .filter((folder) => !paths.includes(`${folder}README.md`))
+    .map((folder) => `${folder}README.md: is missing. Say what is in the folder.`);
+
 // Every package of ours has a README, and every such README answers the same five questions.
 function readmeProblems(files: ReadonlyArray<SourceFile>) {
   const texts = new Map(files.map((file) => [file.path, file.text]));
@@ -81,8 +88,8 @@ function declarationsOf(statement: ts.Statement): Declaration[] {
   return names.map((name) => ({ name, statement }));
 }
 
-// The names a statement makes visible to other files, apart from re-exports.
-function exportedNames(statement: ts.Statement): string[] {
+/** The names that a statement makes visible to other files, apart from re-exports from a module. */
+export function exportedNames(statement: ts.Statement): string[] {
   if (ts.isExportAssignment(statement)) {
     return ts.isIdentifier(statement.expression) ? [statement.expression.text] : ["default"];
   }
@@ -130,6 +137,7 @@ function undocumentedExports({ path, text }: SourceFile) {
 
 /** Names every missing README, every undocumented export and every file over its limit. */
 export const findDocProblems = (files: ReadonlyArray<SourceFile>): string[] => [
+  ...unexplained(files.map(({ path }) => path)),
   ...readmeProblems(files),
   ...files.flatMap((file) => [...undocumentedExports(file), ...tooLong(file)]),
 ];
