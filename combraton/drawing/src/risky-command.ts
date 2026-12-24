@@ -160,7 +160,10 @@ const MOST_STARTS = 20;
 function startsRisky(words: Words, place: Place): boolean {
   const isProgram = (word: string) =>
     isKnownProgram(word) || (scriptRunners.has(word) && !has([".", "source"], word));
-  const starts = words.flatMap((word, index) => (isProgram(baseName(word)) ? [index] : []));
+  // Not the first word, because that is the one we do not know, or `npx`.
+  const starts = words.flatMap((word, index) =>
+    index > 0 && isProgram(baseName(word)) ? [index] : [],
+  );
   // Looking at each of very many takes long, and nobody writes that.
   if (starts.length > MOST_STARTS) return true;
   return starts.some((index) => isRisky(words.slice(index), within(place)));
