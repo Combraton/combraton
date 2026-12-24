@@ -60,6 +60,18 @@ describe("a drawing that breaks off", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.live("says it when something of ours broke", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      Object.assign(place.folders, { save: () => Effect.die(new Error("a bug")) });
+      const work = yield* drawnWith(place, says(good));
+      expect(work).toMatchObject({
+        state: "couldNotDraw",
+        problems: [{ text: "Combraton lost sight of this drawing. Let it draw again." }],
+      });
+    }).pipe(Effect.scoped),
+  );
+
   it.live("refuses what the agent wants to do, and ends when it asks something in words", () =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;

@@ -71,6 +71,15 @@ describe("an agent that draws", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.live("may give itself work, also when it seems not to be ready", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      place.agents.ready = ["codex"];
+      yield* drawnWith(place, says(good));
+      expect(place.agents.asked[0]?.brief).toContain("Agents you may use: claude, codex.");
+    }).pipe(Effect.scoped),
+  );
+
   it.live("finds the drawing between other words", () =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;

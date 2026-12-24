@@ -91,6 +91,17 @@ export interface TestPlace {
   ) => Effect.Effect<A, E, R>;
 }
 
+/** Notes each step at its start, before the chat is known. The agent itself begins a moment later. */
+const noteAsked = (steps: TestPlace["steps"], { asked }: TestAgents) => {
+  const { startStep } = steps;
+  Object.assign(steps, {
+    startStep: (step: StartStep) => {
+      asked.push(step);
+      return startStep(step);
+    },
+  });
+};
+
 /**
  * Makes a place for a server. The runner stays when the server closes, as the events of the real
  * one do, and sends all of them again from the start.
@@ -109,12 +120,11 @@ export const makeTestPlace = Effect.gen(function* () {
       layerProjects(project),
       layerNoMemory,
       Layer.succeed(ReadyAgents, { list: Effect.sync(() => agents.ready) }),
-      layerFakeStepRunner((step, chat) => {
-        agents.asked.push(step);
-        return agents.answer(step, chat);
-      }),
+      layerFakeStepRunner((step, chat) => agents.answer(step, chat)),
     ),
   );
+  const steps = Context.get(outside, StepRunner);
+  noteAsked(steps, agents);
   const services = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
   const place: TestPlace = {
     project,
@@ -122,7 +132,7 @@ export const makeTestPlace = Effect.gen(function* () {
     runs: Context.get(outside, DrawingRuns),
     folders: Context.get(outside, RunFolders),
     agents,
-    steps: Context.get(outside, StepRunner),
+    steps,
     whileOpen: (work) =>
       Effect.scoped(
         Effect.gen(function* () {
