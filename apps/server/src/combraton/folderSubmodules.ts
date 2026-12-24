@@ -129,13 +129,19 @@ const copyFile = async (from: string, to: string, path: string) => {
 
 /** What git needs to compare the files of one submodule in a run with those that it began with. */
 const callFor = Effect.fnUntraced(function* (run: Place, path: string, at: number) {
-  const names = ["config", "--null", "--name-only", "--get-regexp", "^filter\\..*\\.clean$"];
+  const names = [
+    "config",
+    "--null",
+    "--name-only",
+    "--get-regexp",
+    "^filter\\..*\\.(clean|process)$",
+  ];
   const { stdout } = yield* askGit({ cwd: run.top, args: names });
   const filters = stdout.split("\0").filter((name) => name !== "");
   // Bytes are enough to tell a change, and a filter such as the one of Git LFS keeps files elsewhere.
   const noFilters = filters.flatMap((name) => {
-    const filter = name.slice(0, -".clean".length);
-    return ["-c", `${name}=`, "-c", `${filter}.process=`, "-c", `${filter}.required=false`];
+    const filter = name.slice(0, name.lastIndexOf("."));
+    return ["-c", `${name}=`, "-c", `${filter}.required=false`];
   });
   const cwd = `${run.top}/${path}`;
   const GIT_INDEX_FILE = `${run.gitDir}/${listFile}-${at}`;
