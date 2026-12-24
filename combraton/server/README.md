@@ -190,5 +190,7 @@ pnpm exec vp test run combraton/server
 ```
 
 The tests use a real database file, and the made up runner and folders of `@combraton/runner/testing`. `test/testkit.ts`
-opens and closes the whole server like a start and stop of the app. `apps/server/src/combraton/projectWork.test.ts` goes
+opens and closes the whole server like a start and stop of the app. `test/two-readers.test.ts` gives the same made up runs
+to the runner and to `happen.ts`: how often a loop went back, what was let through and who sent the work back must be the
+same in both. `apps/server/src/combraton/projectWork.test.ts` goes
 through the app's real socket, and `drawingPaths*.test.ts` beside it use real folders, commands and database files.

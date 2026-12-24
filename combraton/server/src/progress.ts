@@ -98,13 +98,13 @@ const waitsAgain = { state: "waiting", line: "", proved: false, warning: null } 
 
 /**
  * The work goes back to a step. What came after it has to be done anew, so an old pass proves
- * nothing any more. The step that sent the work back goes on showing why.
+ * nothing any more. The card of the step that sent the work back goes on showing why.
  */
 export function goBack(progress: Progress, to: string, from: string | null): void {
   for (const id of [to, ...stepsAfter(progress.workflow, to)]) {
+    forgetVerdict(progress, id);
     if (id === from) continue;
     change(progress, id, { ...waitsAgain, startedAt: null, endedAt: null, reused: false });
-    forgetVerdict(progress, id);
   }
 }
 
