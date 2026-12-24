@@ -1,0 +1,63 @@
+import { Workflow } from "@combraton/drawing";
+import type { RequestAnswer } from "@combraton/drawing/views";
+import * as Context from "effect/Context";
+import type * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import type * as Stream from "effect/Stream";
+
+import type { RunnerError } from "./errors.ts";
+import type { NumberedRunEvent } from "./run-events.ts";
+import { SavePoint } from "./slot.ts";
+
+/** A step that a second path takes over from the first. It does not run, but hands on its result. */
+export const ReusedStep = Schema.Struct({
+  stepId: Schema.String,
+  result: Schema.String,
+  said: Schema.String,
+});
+export type ReusedStep = typeof ReusedStep.Type;
+
+/** Everything a run needs. It is saved, so that a run can go on after the server restarted. */
+export const RunInput = Schema.Struct({
+  runId: Schema.String,
+  projectId: Schema.String,
+  projectFolder: Schema.String,
+  /** The run's own folder, ready to work in. */
+  folder: Schema.String,
+  goal: Schema.String,
+  /** With its blanks filled. */
+  workflow: Workflow,
+  reused: Schema.Array(ReusedStep),
+  /** What the person wants different, for the brief of that step. */
+  note: Schema.NullOr(Schema.Struct({ stepId: Schema.String, text: Schema.String })),
+  /** The step whose agent goes on in a copy of an earlier chat. */
+  continueChat: Schema.NullOr(Schema.Struct({ stepId: Schema.String, from: SavePoint })),
+});
+export type RunInput = typeof RunInput.Type;
+
+/** Runs whole drawings. The server gives orders here and learns everything else from `events`. */
+export class DrawingRuns extends Context.Service<
+  DrawingRuns,
+  {
+    /** The same runId starts once. After a restart, the same call goes on where the run was. */
+    readonly start: (input: RunInput) => Effect.Effect<void, RunnerError>;
+    readonly answer: (to: {
+      readonly runId: string;
+      readonly requestId: string;
+      readonly answer: RequestAnswer;
+    }) => Effect.Effect<void, RunnerError>;
+    readonly stopStep: (step: {
+      readonly runId: string;
+      readonly stepId: string;
+    }) => Effect.Effect<void, RunnerError>;
+    /** Goes on after a pause. `redo` runs the step it paused at again, with the note. */
+    readonly continueRun: (how: {
+      readonly runId: string;
+      readonly redo: boolean;
+      readonly note: string;
+    }) => Effect.Effect<void, RunnerError>;
+    readonly endRun: (runId: string) => Effect.Effect<void, RunnerError>;
+    /** All events from the start, then each new one. It ends after "finished" or "ended". */
+    readonly events: (runId: string) => Stream.Stream<NumberedRunEvent, RunnerError>;
+  }
+>()("@combraton/runner/runs/DrawingRuns") {}

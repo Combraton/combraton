@@ -1,7 +1,8 @@
 # Design of Combraton V1
 
-**Almost all of this page is a plan.** Only stage 1 exists: T3 Code under our name, with its own data
-folder, no contact with the T3 team, and our checks. There is no drawing, no runner and no memory yet. The
+**Almost all of this page is a plan.** Only stage 1 works: T3 Code under our name, with its own data
+folder, no contact with the T3 team, and our checks. Of the drawing, the runner and memory there are the types,
+calls and tables, but nothing behind them yet. The
 [build order](#build-order) says what comes when. Words are explained in the [glossary](glossary.md).
 
 ## What we are making, and why
@@ -55,27 +56,27 @@ they need, and the joining code provides it.
 
 | Folder                       | What it holds                                                  | Today                                             |
 | ---------------------------- | -------------------------------------------------------------- | ------------------------------------------------- |
-| `combraton/drawing/`         | What a drawing is, its rules, templates, the text of a receipt | Planned                                           |
-| `combraton/runner/`          | The runner's calls, and the version that uses T3               | Planned                                           |
-| `combraton/memory/`          | CBR v1: save, ask, check, show                                 | Planned                                           |
-| `combraton/server/`          | Joins the three to T3's server                                 | Planned                                           |
-| `combraton/web/`             | The drawing screen, side panel, compare, receipt, memory       | Planned                                           |
+| `combraton/drawing/`         | What a drawing is, its rules, templates, the text of a receipt | Types and calls                                   |
+| `combraton/runner/`          | The runner's calls, and the version that uses T3               | Calls, events and fakes                           |
+| `combraton/memory/`          | CBR v1: save, ask, check, show                                 | Calls and tables                                  |
+| `combraton/server/`          | Joins the three to T3's server                                 | Every call answers "not built yet"                |
+| `combraton/web/`             | The drawing screen, side panel, compare, receipt, memory       | An empty package                                  |
 | `combraton/brand/`           | Our name and mark                                              | Exists                                            |
 | `combraton/scripts/`         | Checks and the T3 update script                                | Exists                                            |
 | `combraton/docs/`            | This design, decisions, glossary, `SEAMS.md`                   | Exists                                            |
 | `apps/server/src/combraton/` | Will give our code T3's chats, folders and saved points        | Rules that keep T3 Code's data and T3 Connect out |
 | `apps/web/src/combraton/`    | Will give our screens T3's chat view and message box           | Mark and credit                                   |
 
-Our own data (drawings, branches, memory) will be in our own SQLite file, `combraton.sqlite`, with our own
-database changes. We never add to T3's numbered ones, because the next T3 release would use the same
+Our own data (drawings, branches, memory) has its own SQLite file, `combraton.sqlite`, with our own
+database changes. Its tables are there, still empty. We never add to T3's numbered ones, because the next T3 release would use the same
 numbers. [SEAMS.md](SEAMS.md) lists every T3 file we changed, and a check fails when one is missing. That
 is what keeps updates from T3 possible.
 
 ## Where a new kind of step goes
 
 A drawing will have four kinds of step: an agent, a check (a command), a question to the person, and a
-review by a second agent. **None of them is built yet,** and there is no code for steps. When there is, a new
-kind of step touches these places:
+review by a second agent. **None of them runs yet.** The written format is there. A new kind of step touches these
+places:
 
 1. `combraton/drawing/`: the written format and the checker's rules for it.
 2. `combraton/runner/`: how it runs and how it ends.

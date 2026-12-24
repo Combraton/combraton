@@ -1,0 +1,87 @@
+// What happens in a run. The events are saved, and the screen and the receipt are made from them.
+import { RequestAnswer, Trouble } from "@combraton/drawing/views";
+import * as Schema from "effect/Schema";
+
+import { StepEnd } from "./slot.ts";
+
+const inStep = { stepId: Schema.String, round: Schema.Int };
+const stepOrNull = Schema.NullOr(Schema.String);
+
+/** One thing that happened in a run. A saved event is never changed, so add fields as optional. */
+export const RunEvent = Schema.Union([
+  /** `brief` is word for word what the agent was given. A check and a question have no agent. */
+  Schema.Struct({
+    type: Schema.Literal("stepStarted"),
+    ...inStep,
+    chatId: Schema.NullOr(Schema.String),
+    brief: Schema.NullOr(Schema.String),
+  }),
+  Schema.Struct({ type: Schema.Literal("stepEnded"), ...inStep, end: StepEnd }),
+  /** `exitCode` is `null` when the command could not start or was stopped. */
+  Schema.Struct({
+    type: Schema.Literal("checkEnded"),
+    ...inStep,
+    command: Schema.String,
+    exitCode: Schema.NullOr(Schema.Int),
+    output: Schema.String,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("asked"),
+    requestId: Schema.String,
+    stepId: Schema.String,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("answered"),
+    requestId: Schema.String,
+    stepId: Schema.String,
+    answer: RequestAnswer,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("permissionAsked"),
+    requestId: Schema.String,
+    stepId: Schema.String,
+    chatId: Schema.String,
+    title: Schema.String,
+    detail: Schema.String,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("permissionAnswered"),
+    requestId: Schema.String,
+    allowed: Schema.Boolean,
+  }),
+  /** The work went back to the step `to`, by a loop or by the person. `round` is its new round. */
+  Schema.Struct({
+    type: Schema.Literal("sentBack"),
+    from: Schema.String,
+    to: Schema.String,
+    round: Schema.Int,
+    note: Schema.String,
+  }),
+  Schema.Struct({ type: Schema.Literal("agentRestarted"), ...inStep, chatId: Schema.String }),
+  /** A step that only reads had changed these files, and they were put back. */
+  Schema.Struct({
+    type: Schema.Literal("changesUndone"),
+    stepId: Schema.String,
+    files: Schema.Array(Schema.String),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("paused"),
+    stepId: stepOrNull,
+    why: Trouble,
+    text: Schema.String,
+  }),
+  Schema.Struct({ type: Schema.Literal("continued"), stepId: stepOrNull, redo: Schema.Boolean }),
+  /** The drawing reached its end. Nothing follows. */
+  Schema.Struct({ type: Schema.Literal("finished") }),
+  /** The person gave the run up. Nothing follows. */
+  Schema.Struct({ type: Schema.Literal("ended") }),
+]);
+export type RunEvent = typeof RunEvent.Type;
+
+/** A saved event: its place in the run, counted from 1 without a gap, and when it happened. */
+export const NumberedRunEvent = Schema.Struct({
+  number: Schema.Int,
+  at: Schema.String,
+  event: RunEvent,
+});
+export type NumberedRunEvent = typeof NumberedRunEvent.Type;

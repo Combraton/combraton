@@ -18,6 +18,8 @@ export interface StartStep {
   readonly model?: string;
   readonly brief: string;
   readonly files: "reads" | "changes";
+  /** The chat to go on in, from an earlier round or `branchFrom`. Without it, a new one starts. */
+  readonly chatId?: string;
 }
 
 /** A started step, and the chat its agent works in. */
@@ -49,6 +51,8 @@ export const StepEnd = Schema.Struct({
   verdict: Schema.NullOr(Schema.Literals(["approved", "sendBack"])),
   /** What the review wants changed. The step it goes back to gets this text. */
   mustChange: Schema.NullOr(Schema.String),
+  /** US dollars. `null` when the agent does not report it. */
+  cost: Schema.NullOr(Schema.Finite),
 });
 export type StepEnd = typeof StepEnd.Type;
 
@@ -67,7 +71,10 @@ export class StepRunner extends Context.Service<
     readonly stopStep: (step: StepHandle) => Effect.Effect<void, RunnerError>;
     /** Also holds files that were never committed, but not ignored ones. */
     readonly savePoint: (step: StepHandle) => Effect.Effect<SavePoint, RunnerError>;
-    /** Copies files and conversation into `folder`. The first folder stays as it is. */
+    /**
+     * Copies the conversation, and `folder` then holds the files of the point. The folder may be
+     * there already. The first folder stays as it is. The copied step counts as ended.
+     */
     readonly branchFrom: (
       point: SavePoint,
       folder: string,
