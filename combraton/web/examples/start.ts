@@ -11,6 +11,7 @@ import { edit } from "./edit.ts";
 import { type Answers, type Lane, nothing } from "./lane.ts";
 import { drawingRows } from "./live-draft.ts";
 import { twelveSteps } from "./pickup.ts";
+import { rulesStates } from "./rules-states.ts";
 import { startStates } from "./start-states.ts";
 import { templateStates } from "./template-states.ts";
 import { work } from "./story.ts";
@@ -146,12 +147,14 @@ export const start: Lane = {
   pages: {
     ...startStates(templates).pages,
     ...templateStates(templates).pages,
+    ...rulesStates.pages,
     templates: "templates",
     rules: "rules",
   },
   answers: {
     ...startStates(templates).answers,
     ...templateStates(templates).answers,
+    ...rulesStates.answers,
     ...edit.answers,
     drawing: drawingRows(beingDrawn),
   },
