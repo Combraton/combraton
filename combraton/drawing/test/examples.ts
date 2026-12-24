@@ -152,6 +152,7 @@ const work: WorkView = {
   values: { test_command: "npm test" },
   problems: [problem],
   canRun: true,
+  drawnBy: { agent: "claude", chatId: "chat-0", startedAt: at },
   sentBack: 1,
   lastChange: "Codex now checks before Claude builds.",
   runs: [run],
