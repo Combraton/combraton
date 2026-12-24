@@ -3,6 +3,7 @@
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
+import * as NodeURL from "node:url";
 
 import { RunFolders } from "@combraton/runner";
 import { expect, it } from "@effect/vitest";
@@ -22,6 +23,7 @@ import {
 } from "./folderTestkit.ts";
 
 const slow = { timeout: 90_000 };
+const child = NodeURL.fileURLToPath(new URL("./folderCutOff.testkit.ts", import.meta.url));
 const names = ["changed.txt", "kept.txt", "mine.txt", "new/one.txt", "staged.txt"];
 const workFolders = (home: string) =>
   NodeFS.readdirSync(home).filter((name) => name.startsWith(".combraton-"));
@@ -46,7 +48,6 @@ it.live.each([1, 2, 3, 5, 6])(
       const { baseDir } = yield* ServerConfig.ServerConfig;
       const { home, folder } = yield* makeBoth();
       const before = yield* readProject(home);
-      const child = NodePath.join(import.meta.dirname, "folderCutOff.testkit.ts");
       const ended = NodeChildProcess.spawnSync(
         process.execPath,
         [child, baseDir, folder, home, `${renames}`],
@@ -78,7 +79,6 @@ it.live(
       const folders = yield* RunFolders;
       const { baseDir } = yield* ServerConfig.ServerConfig;
       const { home, folder } = yield* makeBoth();
-      const child = NodePath.join(import.meta.dirname, "folderCutOff.testkit.ts");
       NodeChildProcess.spawnSync(process.execPath, [child, baseDir, folder, home, "4"]);
       write(home, "changed.txt", "typed after the power cut\n");
       const merge = folders.mergeInto({ folder, projectFolder: home });
