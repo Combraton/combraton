@@ -44,7 +44,7 @@ export const askForChange = Effect.fn("askForChange")(function* (input: {
       return yield* wrongInput("Nothing is asked for yet.", "Say what should be different.");
     }
     yield* folderToRunIn(work.projectId, "ask again");
-    const byAgent = yield* newByAgent(yield* whoDraws(work), words, work.byAgent?.folder);
+    const byAgent = yield* newByAgent(yield* whoDraws(work), words, work.byAgent?.copies);
     const updatedAt = DateTime.formatIso(yield* DateTime.now);
     yield* store.changeWork(workId, (now) =>
       now.drawingState === "drawing"

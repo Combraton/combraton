@@ -3,8 +3,15 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import { workflow } from "./examples.ts";
-import { ask, rowOf } from "./drawing-agents.ts";
-import { makeTestPlace, startWork, type TestPlace, untilAtWork, watchUntil } from "./testkit.ts";
+import { ask, good, isDrawn, rowOf, says } from "./drawing-agents.ts";
+import {
+  createWork,
+  makeTestPlace,
+  startWork,
+  type TestPlace,
+  untilAtWork,
+  watchUntil,
+} from "./testkit.ts";
 
 const isAtWork = { drawnBy: { agent: "claude", isDrawing: true, startedAt: expect.any(String) } };
 
@@ -66,6 +73,39 @@ describe("a drawing that a person stops", () => {
           yield* Deferred.succeed(goesOn, undefined);
           yield* Fiber.join(stop);
           expect((yield* endOf(place)).outcome).toBe("stopped");
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("leaves no agent at work, at whatever moment the stop comes", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          place.agents.answer = () => Effect.never;
+          for (let moment = 0; moment < 80; moment += 1) {
+            const { workId } = yield* createWork(server);
+            const asking = yield* Effect.forkChild(
+              server.askForChange({ workId, words: "Shorter" }),
+            );
+            for (let turn = 0; turn < moment; turn += 1) yield* Effect.yieldNow;
+            yield* server.stopDrawing({ workId });
+            yield* Fiber.join(asking);
+            const { drawnBy } = yield* watchUntil(server, workId, () => true);
+            // The stop can come before anybody draws. Then the drawing goes on, and can be stopped.
+            if (drawnBy?.isDrawing) yield* server.stopDrawing({ workId });
+          }
+          // It takes longer than what is left of the others.
+          const stopped = place.agents.asked.length;
+          place.agents.answer = () => Effect.succeed(says(good));
+          const last = yield* ask(server);
+          yield* watchUntil(server, last.workId, isDrawn);
+          expect(place.agents.asked.length).toBeLessThanOrEqual(stopped + 1);
+          for (const { key } of place.agents.asked) {
+            const end = place.steps.waitForStep({ key, chatId: "" });
+            expect((yield* end.pipe(Effect.timeout("2 seconds"))).outcome).not.toBe("failed");
+          }
         }),
       );
     }).pipe(Effect.scoped),

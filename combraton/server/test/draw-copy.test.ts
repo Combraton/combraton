@@ -5,32 +5,21 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
-import * as Queue from "effect/Queue";
 import type * as Scope from "effect/Scope";
-import type { Handlers } from "../src/index.ts";
-import { ask, drawnWith, good, isDrawn, says, wrong } from "./drawing-agents.ts";
-import { makeTestPlace, projectId, type TestPlace, untilAtWork, watchUntil } from "./testkit.ts";
+import {
+  ask,
+  askAgain,
+  drawnWith,
+  good,
+  isDrawn,
+  says,
+  watchRemoved,
+  wrong,
+} from "./drawing-agents.ts";
+import { makeTestPlace, projectId, untilAtWork, watchUntil } from "./testkit.ts";
 
 const scoped = <A, E>(test: Effect.Effect<A, E, FileSystem.FileSystem | Scope.Scope>) =>
   test.pipe(Effect.scoped, Effect.provide(NodeServices.layer));
-
-/** Tells of each folder that somebody wants to remove, as soon as that is done. */
-const watchRemoved = Effect.fnUntraced(function* (
-  place: TestPlace,
-  remove: TestPlace["folders"]["remove"] = place.folders.remove,
-) {
-  const removed = yield* Queue.unbounded<string>();
-  Object.assign(place.folders, {
-    remove: (folder: string) => remove(folder).pipe(Effect.ensuring(Queue.offer(removed, folder))),
-  });
-  return Queue.take(removed);
-});
-
-/** Asks for a change and waits until it is there. */
-const askAgain = Effect.fnUntraced(function* (server: Handlers, workId: string) {
-  yield* server.askForChange({ workId, words: "Shorter" });
-  yield* watchUntil(server, workId, isDrawn);
-});
 
 describe("the copy of the project that an agent draws in", () => {
   it.live("is as it was for each answer, whatever the agent changed", () =>
@@ -73,8 +62,8 @@ describe("the copy of the project that an agent draws in", () => {
             yield* watchUntil(server, workId, isDrawn);
             expect(yield* areThere()).toEqual([true]);
             yield* askAgain(server, workId);
-            expect(yield* areThere()).toEqual([false, true]);
             yield* nextRemoved;
+            expect(yield* areThere()).toEqual([false, true]);
             yield* server.archiveWork({ workId, archived: true });
             expect(yield* nextRemoved).toBe(place.agents.asked[1]?.folder);
             expect(yield* areThere()).toEqual([false, false]);
@@ -109,7 +98,8 @@ describe("the copy of the project that an agent draws in", () => {
             place.agents.answer = () => Effect.succeed(says(good));
             yield* askAgain(server, workId);
             const [first, second] = place.agents.asked;
-            expect(yield* nextRemoved).toBe(first?.folder);
+            // The first agent is still at work in it.
+            expect(yield* fs.exists(first?.folder ?? "")).toBe(true);
             yield* Deferred.succeed(mayStop, undefined);
             expect(yield* nextRemoved).toBe(first?.folder);
             expect(yield* fs.exists(second?.folder ?? "")).toBe(true);

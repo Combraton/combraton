@@ -9,7 +9,7 @@ import {
   RunView,
   Trouble,
 } from "@combraton/drawing/views";
-import { RunInput } from "@combraton/runner";
+import { FilePoint, RunInput } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -20,6 +20,17 @@ const json = Schema.fromJsonString;
 // Something we can make again. A version that cannot read what an older one saved makes it anew.
 const canBeMadeAgain = <S extends Schema.Top>(schema: S) =>
   Schema.NullOr(json(schema)).pipe(Schema.catchDecoding(() => Effect.succeedSome(null)));
+
+/** A copy of the project that an agent drew in. */
+export const DrawingCopy = Schema.Struct({
+  drawingId: Schema.String,
+  folder: Schema.String,
+  /** Its files before the agent began. */
+  start: FilePoint,
+  /** The chat that works in it. `null` before the agent has one. */
+  chatId: textOrNull,
+});
+export type DrawingCopy = typeof DrawingCopy.Type;
 
 /** The last time that an agent drew or changed a drawing. */
 export const ByAgent = Schema.Struct({
@@ -32,8 +43,8 @@ export const ByAgent = Schema.Struct({
   words: Schema.String,
   chatId: textOrNull,
   startedAt: Schema.String,
-  /** The copy of the project that it draws in. `null` before it is made and after it is removed. */
-  folder: textOrNull,
+  /** Its copy of the project, and those of drawings before it that could not go yet. */
+  copies: Schema.Array(DrawingCopy),
   /** Why no drawing came out of it. */
   trouble: Schema.NullOr(Schema.Struct({ message: Schema.String, nextAction: Schema.String })),
 });

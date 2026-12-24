@@ -2,6 +2,7 @@ import { layerNotBuiltYet } from "@combraton/memory";
 import { layer } from "@combraton/server";
 import * as Layer from "effect/Layer";
 
+import { layerChats } from "./chats.ts";
 import { layerDatabase } from "./database.ts";
 import { layerDrawingRunsOfApp } from "./drawingRuns.ts";
 import { layerRunFolders } from "./folders.ts";
@@ -16,6 +17,7 @@ export const layerCombraton = layerTelegram.pipe(
   Layer.provide(layerDrawingRunsOfApp),
   Layer.provide(layerRunFolders),
   Layer.provide(layerReadyAgents),
+  Layer.provide(layerChats),
   Layer.provide(layerDatabase),
   // After our database, because the projects are in the one of the app.
   Layer.provide(layerProjectFolders),

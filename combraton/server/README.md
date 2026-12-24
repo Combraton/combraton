@@ -14,7 +14,7 @@ which lies over this package.
 
 The app's server provides `CombratonServer` once, in `apps/server/src/combraton/layer.ts`, and hands every call of the
 page to it. The layer needs our database, `Projects` (where the files of a project are), `ReadyAgents` (which agents can
-work now), and `RunFolders`, `DrawingRuns`, `StepRunner` and `StepMemory` of `@combraton/runner`.
+work now), `Chats` (which chats are at work), and `RunFolders`, `DrawingRuns`, `StepRunner` and `StepMemory` of `@combraton/runner`.
 
 To build a call, write one function in the file that owns the idea and name it in its line in `makeHandlers`. A function
 asks for the services it needs, and `makeHandlers` gives them to it.
@@ -44,8 +44,12 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **An agent that draws works in a copy of the project.** It is told to only read, but no lock makes it: the copy protects
   the person's files. After each answer the copy is made as it was, so what the agent changed there never counts. What it
   asks to do is refused, and a question in words ends the drawing.
-- **There is at most one such copy for each piece of work.** The next drawing removes the one before, the archive removes
-  the last one, and a template from words removes its own when the answer is there. If that fails, the log says so.
+- **There is normally one such copy for each piece of work.** The next drawing removes the one before, the archive removes
+  the last one, and a template from words removes its own when the answer is there. The agent in it has to end first.
+- **A copy in which the person made something is never removed.** They can go on in the chat of a drawing. So a copy stays
+  as long as its chat is at work or a file in it is different. Ignored files do not count.
+- A copy of a drawing that had to stay, or could not be removed, is looked at again at the next drawing, at the archive and
+  at the next start of the app. One of a template is not.
 - **A drawing can be stopped at any time**, also while a run goes on with the older drawing. `drawnBy` says who draws.
 - **An agent that draws keeps every rule, and gets its mistakes back at most twice.** After that the person sees the last
   drawing with what is wrong in it. For the person the reading rules are only hints, as for a drawing of their own.
@@ -74,7 +78,8 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - `src/works.ts`, `src/runs.ts`, `src/project-setup.ts`, `src/step-details.ts`, `src/receipt.ts`: the calls.
 - `src/draw.ts`: which agents draw right now, and what becomes of their drawings. `src/ask-to-draw.ts` is the talk with
   one agent, `src/drawing-prompt.ts` what it is told, `src/project-facts.ts` the part about the project, and
-  `src/drawing-copy.ts` the copy it works in. `src/ask-for-change.ts`: a change in words, and stopping.
+  `src/drawing-copy.ts` the copy it works in. `src/drawn.ts` is what a drawing changes in its work, and
+  `src/drawing-end.ts` ends its agent and removes copies. `src/ask-for-change.ts`: a change in words, and stopping.
 - `src/templates.ts`: the calls about templates. `src/shared-templates.ts`: those that are files of the project.
 - `src/project-file.ts`: how a file of a project is read.
 - `src/rules.ts`: the project's own rules for every drawing.

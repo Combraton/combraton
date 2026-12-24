@@ -8,12 +8,13 @@ import {
   readWorkflowText,
 } from "@combraton/drawing";
 import { CallError, type Trouble } from "@combraton/drawing/views";
-import { RunFolders, type RunnerError, type StepHandle, StepRunner } from "@combraton/runner";
+import { type RunnerError, type StepHandle, StepRunner } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 
-import { fromRunner } from "./errors.ts";
+import { putBack } from "./drawing-copy.ts";
+import type { DrawingCopy } from "./records.ts";
 
 /** How often a drawing goes back to its agent before the person gets it as it is. */
 const MOST_SENT_BACK = 2;
@@ -28,7 +29,7 @@ export interface DrawingTask {
   readonly drawingId: string;
   readonly projectId: string;
   /** A copy of the project, only for this drawing. */
-  readonly folder: string;
+  readonly copy: DrawingCopy;
   readonly agent: AgentId;
   readonly model: string | null;
   /** The name of the chat. */
@@ -120,7 +121,7 @@ const refuseRequests = Effect.fnUntraced(function* (agent: AgentId, step: StepHa
   );
 });
 
-/** Waits for one answer and reads it. An agent that is not wanted any more is stopped. */
+/** Waits for one answer and reads it. */
 const answerOf = Effect.fnUntraced(function* (agent: AgentId, handle: StepHandle) {
   const runner = yield* StepRunner;
   const end = yield* runner.waitForStep(handle).pipe(
@@ -131,7 +132,6 @@ const answerOf = Effect.fnUntraced(function* (agent: AgentId, handle: StepHandle
       orElse: () =>
         Effect.fail(couldNot(`${agentNames[agent]} gave no answer for ${LONGEST_WAIT}.`)),
     }),
-    Effect.tapError(() => Effect.forkDetach(Effect.ignore(runner.stopStep(handle)))),
   );
   // Without a result as data, the drawing can still be there in words.
   if (end.outcome !== "done" && end.why !== "noResult") {
@@ -161,23 +161,22 @@ const betterOf = (older: CheckResult, newer: CheckResult): CheckResult => {
 
 /**
  * Asks an agent for a drawing, in a chat of its own. What the checker finds goes back to it at most
- * twice, and each time the files of the copy are as they were: only the drawing counts. After that this gives the last drawing that can run, or the last
- * one with what is wrong in it, or none when no answer held one.
+ * twice, and each time the files of the copy are as they were: only the drawing counts. After that
+ * this gives the last drawing that can run, or the last one with what is wrong in it, or none when no
+ * answer held one. When it fails, the agent can still be at work, and the caller has to stop it.
  */
 export const askToDraw = Effect.fn("askToDraw")(function* <R>(
   task: DrawingTask,
   news: DrawingNews<R>,
 ) {
-  const { drawingId, projectId, folder, agent, model, title } = task;
-  const folders = yield* RunFolders;
-  const start = yield* folders.save(folder).pipe(Effect.catch(fromRunner));
+  const { drawingId, projectId, copy, agent, model, title } = task;
   const ask = Effect.fnUntraced(function* (sentBack: number, text: string, chatId?: string) {
     const handle = yield* (yield* StepRunner)
       .startStep({
         key: answerKey(drawingId, sentBack),
         projectId,
         kind: "agent",
-        folder,
+        folder: copy.folder,
         title,
         agent,
         ...(model === null ? {} : { model }),
@@ -193,11 +192,7 @@ export const askToDraw = Effect.fn("askToDraw")(function* <R>(
 
   const answerTo = Effect.fnUntraced(function* (handle: StepHandle) {
     const answer = yield* answerOf(agent, handle);
-    yield* folders
-      .restore({ folder, to: start })
-      .pipe(
-        Effect.catch((error) => Effect.logWarning("A copy could not be made as it was", error)),
-      );
+    yield* putBack({ ...copy, chatId: handle.chatId });
     return checkAnswer(answer);
   });
 

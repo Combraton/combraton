@@ -2,6 +2,7 @@
 import { type StartFrom, type WorkView } from "@combraton/drawing/views";
 import type { FakeAgent, FakeAnswer } from "@combraton/runner/testing";
 import * as Effect from "effect/Effect";
+import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import type { Handlers } from "../src/index.ts";
 import { workflow } from "./examples.ts";
@@ -53,4 +54,22 @@ export const drawnWith = Effect.fnUntraced(function* (
       return yield* watchUntil(server, workId, isDrawn);
     }),
   );
+});
+
+/** Tells of each folder that somebody wants to remove, as soon as that is done. */
+export const watchRemoved = Effect.fnUntraced(function* (
+  place: TestPlace,
+  remove: TestPlace["folders"]["remove"] = place.folders.remove,
+) {
+  const removed = yield* Queue.unbounded<string>();
+  Object.assign(place.folders, {
+    remove: (folder: string) => remove(folder).pipe(Effect.ensuring(Queue.offer(removed, folder))),
+  });
+  return Queue.take(removed);
+});
+
+/** Asks for a change and waits until it is there. */
+export const askAgain = Effect.fnUntraced(function* (server: Handlers, workId: string) {
+  yield* server.askForChange({ workId, words: "Shorter" });
+  yield* watchUntil(server, workId, isDrawn);
 });

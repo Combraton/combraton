@@ -17,9 +17,10 @@ import * as SqlClient from "effect/sql/SqlClient";
 
 import { askToDraw } from "./ask-to-draw.ts";
 import { wordsForAgent } from "./draw.ts";
-import { makeCopy, removeCopy } from "./drawing-copy.ts";
+import { makeCopy, putBack, removeCopy } from "./drawing-copy.ts";
 import { broken, notFound, wrongInput } from "./errors.ts";
 import { folderToRunIn, projectFolderOf } from "./project-setup.ts";
+import type { DrawingCopy } from "./records.ts";
 import {
   isShared,
   readSharedTemplates,
@@ -172,9 +173,9 @@ export const describeTemplate = Effect.fn("describeTemplate")(function* (input: 
   const title = "Drawing: a template";
   const prompt = templatePrompt(words);
   let atWork: StepHandle | null = null;
-  const drawIn = (folder: string) =>
+  const drawIn = (copy: DrawingCopy) =>
     askToDraw(
-      { drawingId, projectId, folder, agent, model: null, title, prompt },
+      { drawingId, projectId, copy, agent, model: null, title, prompt },
       {
         started: (handle) =>
           Effect.sync(() => {
@@ -184,10 +185,16 @@ export const describeTemplate = Effect.fn("describeTemplate")(function* (input: 
       },
     );
   // Nobody has to wait until the agent has really stopped and the copy is gone.
-  const cleanUp = (folder: string, exit: Exit.Exit<unknown, unknown>) =>
-    (atWork !== null && Exit.hasInterrupts(exit)
-      ? Effect.ignore(runner.stopStep(atWork))
-      : Effect.void
-    ).pipe(Effect.andThen(removeCopy(folder)), Effect.forkDetach);
+  const cleanUp = Effect.fnUntraced(
+    function* (made: DrawingCopy, exit: Exit.Exit<unknown, unknown>) {
+      const copy = { ...made, chatId: atWork?.chatId ?? null };
+      if (atWork !== null && Exit.isFailure(exit)) {
+        yield* Effect.ignore(runner.stopStep(atWork));
+        yield* putBack(copy);
+      }
+      yield* removeCopy(copy);
+    },
+    (cleaning) => Effect.forkDetach(cleaning),
+  );
   return yield* Effect.acquireUseRelease(makeCopy(drawingId, project), drawIn, cleanUp);
 });

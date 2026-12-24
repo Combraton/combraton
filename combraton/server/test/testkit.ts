@@ -29,7 +29,7 @@ import * as Migrator from "effect/sql/Migrator";
 import * as Stream from "effect/Stream";
 
 import type { Handlers } from "../src/index.ts";
-import { CombratonServer, layer, migrations, Projects, ReadyAgents } from "../src/index.ts";
+import { Chats, CombratonServer, layer, migrations, Projects, ReadyAgents } from "../src/index.ts";
 import { workflow } from "./examples.ts";
 
 /** The project of all tests. */
@@ -74,6 +74,8 @@ export interface TestAgents {
   ready: readonly AgentId[];
   /** Everything that agents were asked, the first one first. */
   readonly asked: StartStep[];
+  /** The chats in which a person wrote and the agent works on it. */
+  readonly chatsAtWork: Set<string>;
 }
 
 /** What a test works with. */
@@ -112,6 +114,7 @@ export const makeTestPlace = Effect.gen(function* () {
     answer: () => Effect.succeed({}),
     ready: ["claude", "codex"],
     asked: [],
+    chatsAtWork: new Set(),
   };
   const outside = yield* Layer.build(
     Layer.mergeAll(
@@ -120,6 +123,7 @@ export const makeTestPlace = Effect.gen(function* () {
       layerProjects(project),
       layerNoMemory,
       Layer.succeed(ReadyAgents, { list: Effect.sync(() => agents.ready) }),
+      Layer.succeed(Chats, { isAtWork: (id) => Effect.sync(() => agents.chatsAtWork.has(id)) }),
       layerFakeStepRunner((step, chat) => agents.answer(step, chat)),
     ),
   );

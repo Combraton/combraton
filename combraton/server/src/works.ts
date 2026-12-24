@@ -129,7 +129,10 @@ export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
   return { problems, canRun, change: sentence === null ? null : { sentence } };
 });
 
-/** Puts a piece of work away, or takes it back. Nothing of it is deleted. */
+/**
+ * Puts a piece of work away, or takes it back. Nothing that the person made is deleted: only copies
+ * of the project go in which an agent drew and nobody changed anything since.
+ */
 export const archiveWork = Effect.fn("archiveWork")(function* (input: CallInput<"archiveWork">) {
   const { workId, archived } = input;
   const store = yield* Store;
