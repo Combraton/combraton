@@ -11,7 +11,7 @@ const row = (workId: string, change: Partial<WorkRow> = {}): WorkRow => ({
   stepsDone: 3,
   steps: 5,
   requests: 0,
-  newestRequest: null,
+  requestIds: [],
   now: "",
   updatedAt: "2026-12-24T10:00:00.000Z",
   archived: false,

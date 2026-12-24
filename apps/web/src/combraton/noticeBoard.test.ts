@@ -12,7 +12,7 @@ const row = (change: Partial<WorkRow>): PlacedRow =>
       title: "Retry messages",
       state: "running",
       requests: 0,
-      newestRequest: null,
+      requestIds: [],
       archived: false,
       now: "Codex builds.",
       chats: [],
@@ -32,7 +32,7 @@ function watching() {
   return { see, shown };
 }
 
-const asking = { state: "needsYou", requests: 1, newestRequest: "first" } as const;
+const asking = { state: "needsYou", requests: 1, requestIds: ["first"] } as const;
 const paused = { state: "paused", now: "The tests still fail." } as const;
 
 describe("the system messages about a workflow", () => {
@@ -48,9 +48,11 @@ describe("the system messages about a workflow", () => {
 
   it("come again when one request is answered as the next one arrives", () => {
     const { see, shown } = watching();
+    const two = { state: "needsYou", requests: 2 } as const;
     see({});
-    see(asking);
-    see({ ...asking, newestRequest: "second" });
+    see({ ...two, requestIds: ["of-first-path", "of-second-path"] });
+    // The new one stands before the one that still waits, as it does with two paths.
+    see({ ...two, requestIds: ["another-of-first-path", "of-second-path"] });
     expect(shown.map(({ closed }) => closed)).toEqual([true, false]);
   });
 

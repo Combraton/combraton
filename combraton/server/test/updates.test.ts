@@ -105,7 +105,7 @@ describe("what goes over the socket", () => {
     expect(updates).toMatchObject([
       {
         type: "row",
-        row: { requests: 1, newestRequest: "request-1", state: "needsYou", stepsDone: 2, steps: 4 },
+        row: { requests: 1, requestIds: ["request-1"], state: "needsYou", stepsDone: 2, steps: 4 },
       },
     ]);
     expect(updates.reduce(applyWorkListUpdate, [...before.values()])).toEqual([...now.values()]);

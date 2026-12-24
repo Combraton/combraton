@@ -179,4 +179,21 @@ describe("what is hidden before anything is shared", () => {
       expect(withoutSecrets(text, path("Users", "sam")).length).toBeGreaterThan(0);
     }
   });
+
+  // Each needed minutes, or threw, before: far over the project's time limit for one test.
+  it.each([
+    ["spaces between a name and a word", `a:${" ".repeat(200_000)}x`],
+    ["spaces before a line end of Windows", `name: API_KEY\nvalue:${" ".repeat(200_000)}\r`],
+    [
+      "thirty thousand home folders",
+      Array.from({ length: 30_000 }, (_, at) => path("Users", `name${at}`, "x")).join("\n"),
+    ],
+  ])("takes no longer for %s", (_what, text) => {
+    expect(withoutSecrets(text).length).toBeGreaterThan(0);
+  });
+
+  it.each([100, 100_000])("leaves out a line that gives a name of %i letters", (length) => {
+    const author = `Author: ${"ab".repeat(length / 2)}`;
+    expect(withoutSecrets(lines(author, "next"))).toBe("[hidden]\nnext");
+  });
 });

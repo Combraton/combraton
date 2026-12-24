@@ -8,12 +8,13 @@ import { noticeFor, seenOf, stillHolds } from "./notices.ts";
 const row = (change: Partial<WorkRow> = {}): WorkRow => {
   const [first] = rows;
   if (!first) throw new Error("There is no example row.");
-  const running = { ...first, state: "running" as const, requests: 0, archived: false };
-  return { ...running, title: "Retry messages", now: "Codex builds.", ...change };
+  const running = { ...first, state: "running" as const, requests: 0, requestIds: [] };
+  return { ...running, archived: false, title: "Retry messages", now: "Codex builds.", ...change };
 };
 
 const before = seenOf(row());
-const asks = row({ state: "needsYou", requests: 1, now: "Codex asks to run rm -rf build." });
+const waiting = { state: "needsYou", requests: 1, requestIds: ["request-1"] } as const;
+const asks = row({ ...waiting, now: "Codex asks to run rm -rf build." });
 const paused = row({ state: "paused", now: "The tests still fail in shop/send.ts." });
 const done = row({ state: "done", now: "Finished. All 3 checks passed." });
 

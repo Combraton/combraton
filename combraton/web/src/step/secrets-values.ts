@@ -10,13 +10,14 @@ const isSecretName = (name: string): boolean =>
   /key|cookie|credential|secret|token|pwd/i.test(name) ||
   name.split(/[_.:-]|(?<=[a-z0-9])(?=[A-Z])/).some((part) => passOrAuth.test(part));
 
-// A name that ends its line: the value stands below. `|` and `>` begin a YAML block.
+// A name that ends its line: the value stands below. `|` and `>` begin a YAML block. No two runs of
+// spaces stand side by side, here or below, since a long line would then take minutes.
 const opens =
-  /^([ \t]*(?:-[ \t]+)?)\\?["']?([\w.-]+)\\?["']?[ \t]*[:=][ \t]*(?:[|>][-+\d]*|[[{])?[ \t]*\r?$/;
+  /^([ \t]*(?:-[ \t]+)?)\\?["']?([\w.-]+)\\?["']?[ \t]*[:=][ \t]*(?:(?:[|>][-+\d]*|[[{])[ \t]*)?\r?$/;
 // `name: DB_PASSWORD`, whose value follows as `value: …`.
 const names =
   /^[ \t]*(?:-[ \t]+)?["']?(?:name|key)["']?[ \t]*[:=][ \t]*["']?([\w.-]+)["']?,?[ \t]*\r?$/i;
-const valueLine = /^([ \t]*(?:-[ \t]+)?["']?value["']?[ \t]*[:=][ \t]*)(.*)$/i;
+const valueLine = /^([ \t]*(?:-[ \t]+)?["']?value["']?[ \t]*[:=][ \t]*)([\s\S]*)$/i;
 // One word or one string alone on its line.
 const alone = /^[ \t]*(?:"[^"\n]*"|'[^'\n]*'|\S+),?[ \t]*\r?$/;
 

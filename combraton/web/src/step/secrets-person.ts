@@ -39,18 +39,25 @@ function beforeMail(text: string): readonly string[] {
   });
 }
 
+// What the paths and author lines of a text give as a name.
+const foundIn = (text: string): readonly string[] => [
+  ...[...homes, ...authors].flatMap((pattern) =>
+    Array.from(text.matchAll(pattern), (match) => match[1]?.trim() ?? ""),
+  ),
+  ...beforeMail(text),
+];
+
+// No name is longer. A line that gives a longer one is left out whole, so that nothing gets through.
+const longest = 80;
+const isOverlong = (line: string) =>
+  line.length > longest && foundIn(line).some((one) => one.length > longest);
+
 /** The names of the person, as `home` and the paths and author lines of the texts say them. */
 export function namesIn(texts: readonly string[], home: string | null): readonly string[] {
-  const found = [home?.split(/[/\\]/).findLast(Boolean) ?? ""];
-  for (const text of texts) {
-    for (const pattern of [...homes, ...authors]) {
-      found.push(...Array.from(text.matchAll(pattern), (match) => match[1]?.trim() ?? ""));
-    }
-    found.push(...beforeMail(text));
-  }
+  const found = [home?.split(/[/\\]/).findLast(Boolean) ?? "", ...texts.flatMap(foundIn)];
   const parts = found.flatMap((one) => [one, ...one.split(" ")]);
   return [...new Set(parts)]
-    .filter((one) => one.length > 2 && one.toLowerCase() !== "root")
+    .filter((one) => one.length > 2 && one.length <= longest && one.toLowerCase() !== "root")
     .toSorted((left, right) => right.length - left.length);
 }
 
@@ -58,14 +65,16 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** A text with `~` for a home folder, and without disks' names and the person's `names`. */
 export function hidePerson(text: string, names: readonly string[]): string {
+  const lines = text.split("\n").map((line) => (isOverlong(line) ? hidden : line));
   const short = homes
-    .reduce((so, pattern) => so.replace(pattern, "~"), text)
+    .reduce((so, pattern) => so.replace(pattern, "~"), lines.join("\n"))
     .replace(rootHome, "~")
     .replace(disk, `$1${hidden}`)
     .replace(oneWord, `$1${hidden}`);
-  // Whole words only, so that a short name does not take "maximum" apart. An `s` may follow.
-  return names.reduce((so, one) => {
-    const word = `(?<![\\p{L}\\p{N}])${escaped(one)}(?=(?:'?s)?(?![\\p{L}\\p{N}]))`;
-    return so.replace(new RegExp(word, "giu"), hidden);
-  }, short);
+  if (names.length === 0) return short;
+  // Whole words only, so that a short name does not take "maximum" apart. An `s` may follow. One
+  // pattern for all names, the longest first, so that the text is gone through once.
+  const any = names.map(escaped).join("|");
+  const word = `(?<![\\p{L}\\p{N}])(?:${any})(?=(?:'?s)?(?![\\p{L}\\p{N}]))`;
+  return short.replace(new RegExp(word, "giu"), hidden);
 }

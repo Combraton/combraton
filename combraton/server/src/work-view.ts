@@ -136,7 +136,7 @@ export function workRow(work: WorkRecord, view: WorkView): WorkRow {
     stepsDone: run?.steps.filter(({ state }) => state === "done").length ?? 0,
     steps: steps.length,
     requests: requests.length,
-    newestRequest: requests.at(-1)?.requestId ?? null,
+    requestIds: requests.map((one) => one.requestId),
     now: nowOf(work, view),
     updatedAt: lastTouched(work, view.runs),
     archived: work.archived,
