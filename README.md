@@ -131,6 +131,13 @@ pnpm combraton:desktop
 The command ends by saying where `Combraton.app` is. The app has the same chats as `pnpm combraton` and keeps
 them in the same place, so use one of the two at a time.
 
+- **Closing the window stops nothing.** Click Combraton in the Dock to come back.
+- **Quitting stops the agents.** The app asks once. A run goes on when you open Combraton again.
+- **It can tell you when a run needs you.** Choose **Tell me when it needs me** at a run, or set it in
+  **Settings**, **General**. The number on the Dock icon shows what waits, with or without messages. We have
+  not seen whether macOS shows the messages of an app that Apple has not signed.
+- **A `combraton://work/…` link opens that run.** A link starts, answers and allows nothing.
+
 Apple has not signed the app, so if macOS refuses to open it, open **System Settings**, then **Privacy &
 Security**, and click **Open Anyway**. You need to do this only once.
 
