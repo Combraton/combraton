@@ -17,8 +17,7 @@ function storeOf(
   const store =
     known.get(workId) ??
     new DrawingStore(
-      (basedOn, { workflow, values }) =>
-        changeWorkflow({ workId, basedOn: basedOn.workflow, workflow, values }),
+      (basedOn, { workflow, values }) => changeWorkflow({ workId, basedOn, workflow, values }),
       lastChange,
     );
   known.set(workId, store);
@@ -30,10 +29,11 @@ export function useDrawingEdits(work: WorkView) {
   const { changeWorkflow } = useCalls();
   const store = storeOf(changeWorkflow, work);
   const edits = useSyncExternalStore(store.subscribe, store.read, store.read);
-  const { workflow, values } = work;
+  const { workflow, values, version } = work;
   useEffect(() => {
-    if (workflow) store.see({ workflow, values });
-  }, [store, workflow, values]);
+    if (workflow) store.see({ workflow, values }, version);
+  }, [store, workflow, values, version]);
   const drawing: Drawing | null = edits.mine ?? (workflow ? { workflow, values } : null);
-  return { ...edits, drawing, store };
+  // The number of the drawing that is on the screen.
+  return { ...edits, version: edits.mine ? edits.version : version, drawing, store };
 }

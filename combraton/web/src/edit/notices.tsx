@@ -38,7 +38,7 @@ function ToDecide({ edits }: { readonly edits: Shown }) {
 
 /** What the person must know about saving: what to decide, why it failed, or who else was here. */
 export function Notices({ edits }: { readonly edits: Shown }) {
-  const { store, both, failed, news } = edits;
+  const { store, both, failed, news, loopGone } = edits;
   if (both.length > 0) return <ToDecide edits={edits} />;
   if (failed) {
     return (
@@ -49,12 +49,15 @@ export function Notices({ edits }: { readonly edits: Shown }) {
       </ProblemNote>
     );
   }
-  if (!news) return null;
+  const elsewhere =
+    news === "together"
+      ? "Somebody else changed this drawing too. Both changes are in it."
+      : news && "This drawing was changed somewhere else. You see it as it is now.";
+  const line = loopGone ?? elsewhere;
+  if (!line) return null;
   return (
     <p role="status" className="rounded-lg border border-warning px-3 py-2 text-sm">
-      {news === "together"
-        ? "Somebody else changed this drawing too. Both changes are in it."
-        : "This drawing was changed somewhere else. You see it as it is now."}
+      {line}
     </p>
   );
 }

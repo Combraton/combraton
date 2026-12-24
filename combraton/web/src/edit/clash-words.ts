@@ -1,5 +1,5 @@
 // What the person reads about a place that was changed here and somewhere else.
-import { agentNames, type Step, type Workflow } from "@combraton/drawing";
+import { agentNames, type Loop, type Step, type Workflow } from "@combraton/drawing";
 
 import type { Drawing } from "./bring-together.ts";
 import type { Clash } from "./clash.ts";
@@ -73,6 +73,18 @@ const loopText = (theirs: Workflow, stepId: string) =>
 
 const choice = { keep: "Keep mine", take: "Take theirs" };
 
+// What their arrows say, one sentence for each step.
+const arrowText = (theirs: Workflow, stepIds: readonly string[]) =>
+  stepIds
+    .map((id) => `"${nameOf(id, theirs)}" comes after: ${fieldText(theirs, id, "after") ?? ""}`)
+    .join("\n");
+
+/** The line about a loop of mine that went with a step that was removed elsewhere. */
+export function loopGoneWords({ from, backTo }: Loop, { workflow }: Drawing): string {
+  const gone = nameOf(backTo, workflow);
+  return `Your loop from "${nameOf(from, workflow)}" back to "${gone}" is gone: "${gone}" was removed elsewhere.`;
+}
+
 /** The words for one clash between what the person has and what the server has. */
 export function clashWords(clash: Clash, mine: Drawing, theirs: Drawing): ClashWords {
   const changed = (what: string, text: string | null) => ({
@@ -92,6 +104,11 @@ export function clashWords(clash: Clash, mine: Drawing, theirs: Drawing): ClashW
       `Your answer to "${ask ?? clash.blankId}"`,
       theirs.values[clash.blankId] || "Nothing",
     );
+  }
+  if (clash.of === "arrows") {
+    const names = clash.stepIds.map((id) => `"${nameOf(id, mine.workflow, theirs.workflow)}"`);
+    const what = `What ${names.join(" and ")} come${names.length === 1 ? "s" : ""} after`;
+    return changed(what, arrowText(theirs.workflow, clash.stepIds));
   }
   const name = nameOf(clash.stepId, mine.workflow, theirs.workflow);
   if (clash.of === "loop") {

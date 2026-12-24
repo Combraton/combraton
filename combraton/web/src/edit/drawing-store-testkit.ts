@@ -22,44 +22,26 @@ const changedElsewhere = () =>
     nextAction: "Look.",
   });
 
-/** A server that refuses an edit of a drawing that is not there any more, and tells every window. */
-export function server() {
-  let now = first;
+// News to every window: at once, or on its way until `deliver` lets the oldest of it arrive.
+function newsTo(windows: readonly DrawingStore[]) {
+  const onTheWay: (readonly [Drawing, number])[] = [];
+  const tell = (drawing: Drawing, version: number) =>
+    windows.forEach((store) => store.see(drawing, version));
+  return {
+    tell,
+    queue: (drawing: Drawing, version: number) => onTheWay.push([drawing, version]),
+    deliver: () => {
+      const next = onTheWay.shift();
+      if (next) tell(...next);
+    },
+  };
+}
+
+// The line to the server: calls on it wait, get lost, lose their answer or are refused.
+function line() {
   let mode: "ok" | "down" | "savedButNoAnswer" | "never" | "refuses" = "ok";
   let held: (() => void)[] | null = null;
-  const windows: DrawingStore[] = [];
-  const push = () => windows.forEach((store) => store.see(now));
-  const accept = (basedOn: Drawing, next: Drawing) => {
-    if (!Equal.equals(basedOn, now)) throw changedElsewhere();
-    now = next;
-    push();
-  };
-  const save = async (basedOn: Drawing, next: Drawing) => {
-    const waiting = held;
-    if (waiting) await new Promise<void>((go) => waiting.push(go));
-    if (mode === "never") return new Promise<never>(() => {});
-    if (mode === "down") throw lost();
-    if (mode === "refuses") throw changedElsewhere();
-    accept(basedOn, next);
-    if (mode === "savedButNoAnswer") throw lost();
-  };
   return {
-    open: () => {
-      const store = new DrawingStore(save);
-      store.subscribe(() => {});
-      store.see(now);
-      windows.push(store);
-      return store;
-    },
-    now: () => now,
-    /** Another window or an agent saves, and this page hears of it. */
-    other: (edit: Edit) => {
-      now = edit(now);
-      push();
-    },
-    /** The same, but the news has not arrived yet. */
-    quietly: (edit: Edit) => (now = edit(now)),
-    push,
     mode: (next: typeof mode) => (mode = next),
     hold: () => (held = []),
     go: () => {
@@ -67,6 +49,72 @@ export function server() {
       held = null;
       for (const go of waiting) go();
     },
+    /** What happens to a call before the server has it. */
+    before: async () => {
+      const waiting = held;
+      if (waiting) await new Promise<void>((go) => waiting.push(go));
+      if (mode === "never") return new Promise<never>(() => {});
+      if (mode === "down") throw lost();
+      if (mode === "refuses") throw changedElsewhere();
+    },
+    /** What happens to its answer. */
+    after: () => {
+      if (mode === "savedButNoAnswer") throw lost();
+    },
+  };
+}
+
+/**
+ * A server that numbers its drawings, refuses an edit of one that is not there any more, and tells
+ * every window: before it answers, or only when `push` or `deliver` says so.
+ */
+export function server() {
+  let now = first;
+  let version = 1;
+  let newsFirst = true;
+  const windows: DrawingStore[] = [];
+  const news = newsTo(windows);
+  const wire = line();
+  const push = () => news.tell(now, version);
+  const change = (next: Drawing) => {
+    if (Equal.equals(next, now)) return;
+    now = next;
+    version += 1;
+  };
+  const save = async (basedOn: number, next: Drawing) => {
+    await wire.before();
+    if (basedOn !== version) throw changedElsewhere();
+    change(next);
+    const answer = { version };
+    if (newsFirst) push();
+    else news.queue(now, version);
+    wire.after();
+    return answer;
+  };
+  return {
+    open: () => {
+      const store = new DrawingStore(save);
+      store.subscribe(() => {});
+      store.see(now, version);
+      windows.push(store);
+      return store;
+    },
+    now: () => now,
+    /** Another window or an agent saves, and this page hears of it. */
+    other: (edit: Edit) => {
+      change(edit(now));
+      push();
+    },
+    /** The same, but the news has not arrived yet. */
+    quietly: (edit: Edit) => {
+      change(edit(now));
+      news.queue(now, version);
+    },
+    push,
+    deliver: news.deliver,
+    /** From now on the answer to a save comes first, and its news when it is delivered. */
+    answerFirst: () => (newsFirst = false),
+    ...wire,
   };
 }
 

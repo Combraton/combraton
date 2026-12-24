@@ -57,11 +57,11 @@ describe("over a drawing that has not run", () => {
     expect(page).toContain("[Which command proves that it works?]</code>");
   });
 
-  it("shows whole what no card can show, and a short command not a second time", () => {
+  // Which of them a card shows to the end only the browser knows: the list leaves those out there.
+  it("shows every command whole before the screen is measured", () => {
     const page = bar("edit-commands");
     expect(page).toContain("npm run lint\ncp -R reports ../somewhere-else</code>");
-    expect(page).not.toContain(">npm test</code>");
-    expect(bar("edit-one")).not.toContain("Commands it runs on your computer");
+    expect(page).toContain(">npm test</code>");
   });
 
   it("says who draws and for how long, with its chat and Stop", () => {

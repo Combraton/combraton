@@ -1,6 +1,7 @@
 // A place that two sides changed differently, and how one side's answer is taken over for it.
 import type { Step, Workflow } from "@combraton/drawing";
 
+import { closeGaps } from "./arrows.ts";
 import type { Drawing } from "./bring-together.ts";
 import { through } from "./step-edits.ts";
 
@@ -10,6 +11,8 @@ export type Clash =
   | { readonly of: "answer"; readonly blankId: string }
   | { readonly of: "step"; readonly stepId: string; readonly field: string }
   | { readonly of: "loop"; readonly stepId: string }
+  /** The arrows of these steps go round in a circle when each side's own are taken. */
+  | { readonly of: "arrows"; readonly stepIds: readonly string[] }
   /** One side took the step out, the other had worked on it. `by` is the side that took it out. */
   | { readonly of: "removed"; readonly stepId: string; readonly by: "theirs" | "mine" };
 
@@ -56,6 +59,15 @@ function workflowPart(into: Workflow, from: Workflow, clash: Clash): Workflow {
   if (clash.of === "drawing") return { ...into, [clash.field]: from[clash.field] };
   if (clash.of === "removed") return withStep(into, from, clash.stepId);
   if (clash.of === "answer") return into;
+  if (clash.of === "arrows") {
+    const theirs = new Map(from.steps.map(({ id, after }) => [id, after]));
+    const steps = into.steps.map((step) =>
+      clash.stepIds.includes(step.id)
+        ? { ...step, after: theirs.get(step.id) ?? step.after }
+        : step,
+    );
+    return { ...into, steps };
+  }
   if (clash.of === "loop") {
     const here = into.loops.filter((loop) => loop.from !== clash.stepId);
     return {
@@ -81,6 +93,12 @@ export function copyPart(into: Drawing, from: Drawing, clash: Clash): Drawing {
   if (value === undefined) values.delete(clash.blankId);
   else values.set(clash.blankId, value);
   return { ...into, values: Object.fromEntries(values) };
+}
+
+/** The person takes the other side's answer: `mine` with it, and no arrow left to a step gone. */
+export function takenFrom(mine: Drawing, theirs: Drawing, clash: Clash): Drawing {
+  const taken = copyPart(mine, theirs, clash);
+  return { ...taken, workflow: closeGaps(taken.workflow, theirs.workflow, mine.workflow) };
 }
 
 /**

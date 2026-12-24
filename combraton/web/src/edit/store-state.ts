@@ -19,8 +19,9 @@ interface Done {
 export interface Edits {
   /** What the person sees and types into, or `null` before the drawing is here. */
   readonly mine: Drawing | null;
-  /** What the server has. */
+  /** What the server has, and its number. */
   readonly theirs: Drawing | null;
+  readonly version: number;
   readonly past: readonly Done[];
   readonly future: readonly Done[];
   /** What is different since the last change, in one sentence. */
@@ -29,6 +30,8 @@ export interface Edits {
   readonly typing: boolean;
   /** Somebody else changed the drawing, and nothing is left to decide. */
   readonly news: "elsewhere" | "together" | null;
+  /** A loop of the person's that went with a step somebody else removed, in one line. */
+  readonly loopGone: string | null;
   /** What both changed differently. While there is one, nothing is sent. */
   readonly both: readonly Clash[];
   /** Why the last call did not save. */
@@ -49,18 +52,20 @@ export interface Asked {
   readonly drawnAt: string | null;
 }
 
-/** Saves a drawing. `basedOn` is what the server had. */
-export type Save = (basedOn: Drawing, next: Drawing) => Promise<unknown>;
+/** Saves a drawing. `basedOn` is the number of the one the server had. Gives the new number. */
+export type Save = (basedOn: number, next: Drawing) => Promise<{ readonly version: number }>;
 
 /** A store before it has seen a drawing. */
 export const nothing: Edits = {
   mine: null,
   theirs: null,
+  version: 0,
   past: [],
   future: [],
   said: null,
   typing: false,
   news: null,
+  loopGone: null,
   both: [],
   failed: null,
   saving: false,

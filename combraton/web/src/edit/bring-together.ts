@@ -2,8 +2,10 @@
 import type { Loop, Step, Workflow } from "@combraton/drawing";
 import * as Equal from "effect/Equal";
 
+import { closeGaps, goneFrom, unwound } from "./arrows.ts";
 import type { Clash } from "./clash.ts";
-import { firstFree, through, usesBlank } from "./step-edits.ts";
+import { apart } from "./new-steps.ts";
+import { through, usesBlank } from "./step-edits.ts";
 
 /** A drawing with the person's answers in its blanks: what an edit changes. */
 export interface Drawing {
@@ -40,12 +42,6 @@ const byId = <T extends { readonly id: string }>(list: readonly T[]) =>
 
 const loopsFrom = ({ loops }: Workflow) =>
   new Map(loops.map(({ from }) => [from, loops.filter((loop) => loop.from === from)]));
-
-// The steps of `base` that one side took out, each with what it waited for.
-const goneFrom = (base: Workflow, side: Workflow) => {
-  const there = byId(side.steps);
-  return new Map(base.steps.flatMap(({ id, after }) => (there.has(id) ? [] : [[id, after]])));
-};
 
 // Nobody worked on this step: it is as it was, but for what taking out other steps did to it.
 function untouched(base: Workflow, side: Workflow, step: Step): boolean {
@@ -138,7 +134,7 @@ function stepsTogether(base: Workflow, mine: Workflow, theirs: Workflow) {
     const one = stepTogether(was?.get(id), a, b);
     both.push(...one.both);
     const after = myArrows.get(id);
-    return [after ? { ...one.step, after } : one.step];
+    return [after ? { ...one.step, after: through(after, gone) } : one.step];
   });
   return { steps, both, kept };
 }
@@ -179,46 +175,16 @@ function blanksTogether(
   return { blanks: [...merged.kept.values()], both: merged.both.slice(0, 1) };
 }
 
-const withId = (workflow: Workflow, from: string, to: string): Workflow => {
-  const renamed = (id: string) => (id === from ? to : id);
-  return {
-    ...workflow,
-    steps: workflow.steps.map((step): Step => ({
-      ...step,
-      id: renamed(step.id),
-      after: step.after.map(renamed),
-    })),
-    loops: workflow.loops.map((loop) => ({
-      ...loop,
-      from: renamed(loop.from),
-      backTo: renamed(loop.backTo),
-    })),
-  };
-};
-
-// Two different new steps can get the same id, as when two windows add one. Both stay.
-function apart(base: Workflow, mine: Workflow, theirs: Workflow): Workflow {
-  const was = byId(base.steps);
-  const own = byId(mine.steps);
-  let result = theirs;
-  for (const step of theirs.steps) {
-    const twin = own.get(step.id);
-    if (was.has(step.id) || !twin || Equal.equals({ ...twin, after: step.after }, step)) continue;
-    const taken = byId([...base.steps, ...mine.steps, ...result.steps]);
-    result = withId(
-      result,
-      step.id,
-      firstFree(step.kind, (id) => taken.has(id), "_"),
-    );
-  }
-  return result;
-}
-
 const words = ({ name, summary, useWhen }: Workflow) =>
   new Map(Object.entries({ name, summary, useWhen }));
 
-function workflowTogether(base: Workflow, mine: Workflow, other: Workflow) {
-  const theirs = apart(base, mine, other);
+function workflowTogether(
+  base: Workflow,
+  mine: Workflow,
+  other: Workflow,
+  sent: readonly Workflow[],
+) {
+  const theirs = apart(base, mine, other, sent);
   const sides = [base, mine, theirs] as const;
   const head = eachOf(words(base), words(mine), words(theirs), (field) => ({
     of: "drawing",
@@ -227,33 +193,61 @@ function workflowTogether(base: Workflow, mine: Workflow, other: Workflow) {
   const steps = stepsTogether(...sides);
   const loops = loopsTogether(sides, steps.steps, steps.kept);
   const blanks = blanksTogether(sides, steps.steps);
-  const workflow: Workflow = {
+  const merged: Workflow = {
     ...mine,
     ...Object.fromEntries(head.kept),
     steps: steps.steps,
     loops: loops.loops,
     blanks: blanks.blanks,
   };
-  return { workflow, both: [...head.both, ...steps.both, ...loops.both, ...blanks.both] };
+  const straight = unwound(merged, mine, theirs);
+  const workflow = closeGaps({ ...merged, steps: straight.steps }, base, theirs, mine);
+  // Arrows that are part of a circle are decided with it, not once more on their own.
+  const fields = steps.both.filter(
+    (one) => !(one.of === "step" && one.field === "after" && straight.stepIds.has(one.stepId)),
+  );
+  const both = [...head.both, ...fields, ...straight.both, ...loops.both, ...blanks.both];
+  return { workflow, both };
+}
+
+/** My loops that went because the other side took out the step that they went back to. */
+export function loopsGone(base: Drawing, mine: Drawing, theirs: Drawing, result: Drawing) {
+  const has = ({ workflow }: Drawing, stepId: string) =>
+    workflow.steps.some(({ id }) => id === stepId);
+  return mine.workflow.loops.filter(
+    (loop) =>
+      !base.workflow.loops.some((one) => Equal.equals(one, loop)) &&
+      has(result, loop.from) &&
+      !has(theirs, loop.backTo) &&
+      !has(result, loop.backTo),
+  );
 }
 
 /**
  * `base` is what both began with. A field that one side changed takes that side. Where both changed
- * one differently, `drawing` keeps mine and `both` names it.
+ * one differently, `drawing` keeps mine and `both` names it. `sent`: saves of mine with no answer.
  */
-export function bringTogether(base: Drawing, mine: Drawing, theirs: Drawing) {
-  if (Equal.equals(mine, base)) return { drawing: theirs, both: [] as readonly Clash[] };
-  if (Equal.equals(theirs, base) || Equal.equals(theirs, mine)) {
-    return { drawing: mine, both: [] as readonly Clash[] };
-  }
-  const workflow = workflowTogether(base.workflow, mine.workflow, theirs.workflow);
+export function bringTogether(
+  base: Drawing,
+  mine: Drawing,
+  theirs: Drawing,
+  sent: readonly Drawing[] = [],
+) {
+  const oneSide = Equal.equals(mine, base)
+    ? theirs
+    : Equal.equals(theirs, base) || Equal.equals(theirs, mine)
+      ? mine
+      : null;
+  if (oneSide) return { drawing: oneSide, both: [] as readonly Clash[] };
+  const sentFlows = sent.map(({ workflow }) => workflow);
+  const merged = workflowTogether(base.workflow, mine.workflow, theirs.workflow, sentFlows);
   const answers = (drawing: Drawing) => new Map(Object.entries(drawing.values));
   const values = eachOf(answers(base), answers(mine), answers(theirs), (blankId) => ({
     of: "answer",
     blankId,
   }));
   return {
-    drawing: { workflow: workflow.workflow, values: Object.fromEntries(values.kept) },
-    both: [...workflow.both, ...values.both] as readonly Clash[],
+    drawing: { workflow: merged.workflow, values: Object.fromEntries(values.kept) },
+    both: [...merged.both, ...values.both] as readonly Clash[],
   };
 }

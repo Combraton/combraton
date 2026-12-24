@@ -51,10 +51,13 @@ export function liveDraft(
   const listeners = new Set<Parameters<Calls["watchWork"]>[1]>();
   const change = (next: Partial<WorkView>) => {
     const changed = { ...work, ...next };
+    // The number goes up when the drawing or an answer is another one, as on the server.
+    const isOther = !Equal.equals([changed.workflow, changed.values], [work.workflow, work.values]);
+    const version = work.version + (isOther ? 1 : 0);
     const { problems, canRun } = changed.workflow
       ? checkWorkflow(changed.workflow, "person")
       : { problems: changed.problems, canRun: false };
-    work = { ...changed, problems, canRun };
+    work = { ...changed, problems, canRun, version };
     for (const listener of listeners) listener({ type: "whole", work });
   };
   return {
@@ -66,10 +69,10 @@ export function liveDraft(
     changeWorkflow: async ({ basedOn, workflow, values }) => {
       if (other && work.workflow) change({ workflow: other(work.workflow) });
       other = undefined;
-      if (!Equal.equals(basedOn, work.workflow)) throw elsewhere();
-      const sentence = basedOn && describeChange(basedOn, workflow);
+      if (basedOn !== work.version) throw elsewhere();
+      const sentence = work.workflow && describeChange(work.workflow, workflow);
       change({ workflow, values, lastChange: sentence ?? work.lastChange });
-      return { problems: work.problems, canRun: work.canRun, change: null };
+      return { problems: work.problems, canRun: work.canRun, change: null, version: work.version };
     },
     askForChange: askedFor(() => work, change, redraw),
     stopDrawing: async () => {

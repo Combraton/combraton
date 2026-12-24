@@ -124,7 +124,7 @@ export const edit: Pick<Lane, "works" | "answers"> = {
     "edit-gone": liveDraft(drafts["edit-gone"], redraw, takesBuild),
     "edit-failed": { changeWorkflow: fails("The connection was lost.", "Try again.") },
     "edit-slow": {
-      changeWorkflow: slowly({ problems: [], canRun: true, change: null }, 3_600_000),
+      changeWorkflow: slowly({ problems: [], canRun: true, change: null, version: 2 }, 3_600_000),
     },
   },
 };

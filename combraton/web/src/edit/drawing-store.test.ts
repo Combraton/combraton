@@ -1,6 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { DrawingStore } from "./drawing-store.ts";
 import { answered, first, named, server, state, summed, tick } from "./drawing-store-testkit.ts";
 import { addStepAfter } from "./step-edits.ts";
 
@@ -149,17 +148,29 @@ describe("news of the drawing", () => {
     expect(store.read().news).toBeNull();
   });
 
-  it("takes an old drawing that another window went back to, on the way back to the page", async () => {
-    let now = first;
-    const store = new DrawingStore(async (_, next) => void (now = next));
-    const leave = store.subscribe(() => {});
-    store.see(first);
+  it.each(["news first", "answer first"])(
+    "takes a drawing that somebody took back to what it was (%s)",
+    async (order) => {
+      const there = server();
+      if (order === "answer first") there.answerFirst();
+      const store = there.open();
+      store.change(named("Mine"));
+      await tick();
+      there.push();
+      there.other(named(first.workflow.name));
+      expect(store.read().mine?.workflow.name).toBe(first.workflow.name);
+      expect(store.read().version).toBe(3);
+    },
+  );
+
+  it("drops news that is older than what it knows", async () => {
+    const there = server();
+    there.answerFirst();
+    const store = there.open();
     store.change(named("Mine"));
     await tick();
-    leave();
-    now = first;
-    store.subscribe(() => {});
-    store.see(now);
-    expect(store.read().mine?.workflow.name).toBe(first.workflow.name);
+    store.see(first, 1);
+    expect(store.read().mine?.workflow.name).toBe("Mine");
+    expect(state(store)).toBe("Saved.");
   });
 });

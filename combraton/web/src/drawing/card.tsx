@@ -28,7 +28,9 @@ function Mark({ card }: { readonly card: CardModel }) {
 function Words({ card }: { readonly card: CardModel }) {
   const line = card.ahead && !card.loud ? "text-muted-foreground" : "text-foreground";
   // What the person is asked is never cut.
-  const clamp = card.requests.length > 0 ? "" : "line-clamp-2";
+  // A command gets one line more, and the drawing shows whole what is cut all the same.
+  const usual = card.command === null ? "line-clamp-2" : "line-clamp-3";
+  const clamp = card.requests.length > 0 ? "" : usual;
   return (
     <div className="min-w-0 flex-1">
       {/* In a narrow card the state goes under the name, so that the name keeps its width. */}
@@ -45,7 +47,10 @@ function Words({ card }: { readonly card: CardModel }) {
           </span>
         ) : null}
       </div>
-      <p className={`mt-0.5 ${clamp} text-[0.8125rem] leading-4.5 wrap-anywhere ${line}`}>
+      <p
+        data-command-line={card.command === null ? undefined : card.step.id}
+        className={`mt-0.5 ${clamp} text-[0.8125rem] leading-4.5 wrap-anywhere ${line}`}
+      >
         {card.command === null ? (
           card.line
         ) : (

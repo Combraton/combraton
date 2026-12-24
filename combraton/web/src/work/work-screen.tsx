@@ -4,6 +4,7 @@ import { ComparePage } from "../compare/compare-page.tsx";
 import { Drawing } from "../drawing/drawing.tsx";
 import { EditBar } from "../edit/edit-bar.tsx";
 import { StepEditor } from "../edit/step-editor.tsx";
+import { LeftUnsaved } from "../edit/left-unsaved.tsx";
 import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { ReceiptPage } from "../receipt/receipt-page.tsx";
@@ -66,7 +67,11 @@ function DrawingWithPanel(props: WorkScreenProps) {
     <div className="relative flex min-h-0 flex-1" onKeyDown={escape}>
       <main className="flex min-w-0 flex-1 flex-col overflow-auto">
         {start.problem === null ? null : <ProblemNote problem={start.problem} />}
-        {draft ? <EditBar work={work} place={place} onPlace={onPlace} /> : null}
+        {draft ? (
+          <EditBar work={work} place={place} onPlace={onPlace} />
+        ) : (
+          <LeftUnsaved work={work} />
+        )}
         <Drawing {...props} starting={start.starting} onRun={() => void start.run()} />
       </main>
       {place.page === "needsYou" ? (

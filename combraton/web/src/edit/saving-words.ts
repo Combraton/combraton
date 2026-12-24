@@ -4,8 +4,8 @@ import * as Equal from "effect/Equal";
 import type { Edits } from "./drawing-store.ts";
 
 /** Whether the server does not have what the page shows. */
-export const isUnsaved = ({ mine, theirs, saving, both }: Edits) =>
-  saving || both.length > 0 || (mine !== null && !Equal.equals(mine, theirs));
+export const isUnsaved = ({ mine, theirs, saving, both, failed }: Edits) =>
+  saving || failed !== null || both.length > 0 || (mine !== null && !Equal.equals(mine, theirs));
 
 /** What is said about saving. */
 export function savedWord(edits: Edits): "Saving…" | "Saved." | "Not saved yet." | null {
