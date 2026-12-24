@@ -14,7 +14,7 @@ const row = (change: Partial<WorkRow> = {}): WorkRow => {
 
 const before = seenOf(row());
 const asks = row({ state: "needsYou", requests: 1, now: "Codex asks to run rm -rf build." });
-const paused = row({ state: "paused", now: "The tests still fail at /Users/ada/shop." });
+const paused = row({ state: "paused", now: "The tests still fail in shop/send.ts." });
 const done = row({ state: "done", now: "Finished. All 3 checks passed." });
 
 describe("telling a person who looks elsewhere", () => {
