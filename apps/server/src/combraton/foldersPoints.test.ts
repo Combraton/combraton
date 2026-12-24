@@ -14,7 +14,6 @@ import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import {
   git,
   layerFolders,
-  makeEdits,
   makeProject,
   makeRun,
   read,
@@ -40,25 +39,26 @@ const savePointOfChat = Effect.fn("savePointOfChat")(function* (folder: string, 
 });
 
 it.live(
-  "understands the points that a chat makes in the folder of a run",
+  "refuses a point that a chat made in the folder of a run, because ignored files are missing in it",
   () =>
     Effect.gen(function* () {
       const folders = yield* RunFolders;
       const { folder: home } = yield* makeProject();
-      yield* makeEdits(home);
+      write(home, "notes.txt", "never committed\n");
       const { folder } = yield* makeRun(home);
-      write(folder, "one.txt", "one\n");
-      const to = yield* savePointOfChat(folder, 1);
-      const atPoint = readFiles(folder);
-      write(folder, "one.txt", "later\n");
-      write(folder, "two.txt", "two\n");
-
-      const second = yield* makeRun(home, { runId: "run-2", from: to });
-      expect(readFiles(second.folder)).toEqual(atPoint);
-      const { files: changes } = yield* folders.changes(second.folder);
-      expect(changes.map(({ path }) => path)).toEqual(["one.txt"]);
-      expect(yield* folders.restore({ folder, to })).toEqual(["one.txt", "two.txt"]);
-      expect(readFiles(folder)).toEqual(atPoint);
+      write(folder, ".gitignore", "notes.txt\n");
+      const point = yield* savePointOfChat(folder, 1);
+      const before = readFiles(folder);
+      const calls = [
+        Effect.asVoid(makeRun(home, { runId: "run-2", from: point })),
+        Effect.asVoid(folders.restore({ folder, to: point })),
+      ];
+      for (const call of calls) {
+        expect((yield* Effect.flip(call)).message).toBe(
+          "This point was made by a chat and not by the run, so files may be missing in it. Choose a point of the run.",
+        );
+      }
+      expect(readFiles(folder)).toEqual(before);
     }).pipe(Effect.scoped, Effect.provide(layerWithChats)),
   slow,
 );
