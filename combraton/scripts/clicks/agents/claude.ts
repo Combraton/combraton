@@ -4,6 +4,7 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeReadline from "node:readline";
 
+import { isSaved, saveChat } from "./chats.ts";
 import type { McpServer } from "./mcp.ts";
 import { movesFor, perform, type Voice } from "./play.ts";
 
@@ -22,7 +23,8 @@ const usage = {
   cache_creation_input_tokens: 0,
   cache_read_input_tokens: 0,
 };
-const session = after("--resume") ?? after("--session-id") ?? NodeCrypto.randomUUID();
+const resumed = after("--resume");
+const session = resumed ?? after("--session-id") ?? NodeCrypto.randomUUID();
 
 const write = (frame: object) => process.stdout.write(`${JSON.stringify(frame)}\n`);
 const tell = (frame: object) =>
@@ -113,6 +115,7 @@ const textOf = (content: Content) =>
   typeof content === "string" ? content : content.map(({ text = "" }) => text).join("\n");
 
 async function turn(content: Content) {
+  saveChat(session);
   stop = new AbortController();
   tell({
     type: "system",
@@ -163,10 +166,32 @@ function read(line: string) {
   }
 }
 
+// What Claude Code answers when it does not find the chat to go on in: it says so and ends.
+function refuse(id: string) {
+  const missing = `No conversation found with session ID: ${id}`;
+  tell({
+    type: "result",
+    subtype: "error_during_execution",
+    is_error: true,
+    duration_ms: 0,
+    duration_api_ms: 0,
+    num_turns: 0,
+    total_cost_usd: 0,
+    usage,
+    modelUsage: {},
+    permission_denials: [],
+    errors: [missing],
+  });
+  process.stderr.write(`${missing}\n`);
+  process.exitCode = 1;
+}
+
 if (args.includes("--version")) {
   process.stdout.write(`${VERSION} (Claude Code)\n`);
 } else if (args[0] === "auth") {
   write({ loggedIn: true, authMethod: "claude.ai", email: "person@example.invalid" });
+} else if (resumed !== undefined && !isSaved(resumed)) {
+  refuse(resumed);
 } else if (after("--input-format") === "stream-json") {
   NodeReadline.createInterface({ input: process.stdin }).on("line", read);
 } else {

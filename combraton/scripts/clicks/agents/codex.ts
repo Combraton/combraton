@@ -6,6 +6,7 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeReadline from "node:readline";
 
+import { isSaved, saveChat } from "./chats.ts";
 import type { McpServer } from "./mcp.ts";
 import { movesFor, perform, type Voice } from "./play.ts";
 
@@ -224,12 +225,27 @@ function answer(method: string, params: Params): object {
   }
 }
 
+// What Codex says instead of an answer when it does not find the thread that the app names.
+function refusal(method: string, { threadId = "" }: Params): string | undefined {
+  if (threads.has(threadId)) return undefined;
+  if (method === "turn/start") return `thread not found: ${threadId}`;
+  const needsSaved = ["thread/resume", "thread/fork", "thread/read"].includes(method);
+  return needsSaved && !isSaved(threadId)
+    ? `no rollout found for thread id ${threadId}`
+    : undefined;
+}
+
 function read(line: string) {
   const { id, method, params } = JSON.parse(line);
   if (id === undefined || method === undefined) return;
-  if (method === "turn/start") {
-    const thread = threads.get(params.threadId);
-    if (thread === undefined) throw new Error("A turn in a thread that was never opened.");
+  const message = refusal(method, params ?? {});
+  if (message !== undefined) {
+    write({ id, error: { code: -32600, message } });
+    return;
+  }
+  const thread = threads.get(params?.threadId);
+  if (method === "turn/start" && thread !== undefined) {
+    saveChat(thread.id);
     const turnId = NodeCrypto.randomUUID();
     write({ id, result: { turn: turnView(turnId, "inProgress") } });
     const texts = (params as Params).input?.map(({ text = "" }) => text) ?? [];
