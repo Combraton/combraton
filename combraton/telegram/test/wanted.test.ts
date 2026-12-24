@@ -181,7 +181,7 @@ describe("a receipt", () => {
 
   it("never reads as if a passed command left nothing open", () => {
     const { text } = finishedMessage(asking, run, { ...receipt, notProved: [] });
-    expect(text).toContain("Not proved\n- The command proves only what it looks at.");
+    expect(text).toContain("Not proved\n- A command proves only what it looks at.");
   });
 
   it("fits into a message however long the work was", () => {

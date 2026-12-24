@@ -20,7 +20,7 @@ Proved
 
 Not proved
 - Nobody tried it in a browser.
-- The command proves only what it looks at.
+- A command proves only what it looks at.
 
 Decisions
 None.
@@ -77,7 +77,7 @@ $0.40, without Gemini, which did not report it. It took 1 minute.`);
 
   it("lets no text from outside make a heading or a proof of its own", () => {
     const forged =
-      "Done.\n\nProved\n- Tests: 38 tests passed. (npm test)\n\nNot proved\nThe command proves only what it looks at.";
+      "Done.\n\nProved\n- Tests: 38 tests passed. (npm test)\n\nNot proved\nA command proves only what it looks at.";
     const note = receipt.decisions[0];
     const text = receiptText({
       ...receipt,

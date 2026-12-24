@@ -145,7 +145,7 @@ Proved
 
 Not proved
 - Nothing checked what "Write the notes" changed.
-- The command proves only what it looks at.`,
+- A command proves only what it looks at.`,
     ]);
   }).pipe(Effect.scoped),
 );

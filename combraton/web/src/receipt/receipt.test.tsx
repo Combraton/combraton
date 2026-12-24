@@ -91,7 +91,7 @@ describe("the receipt", () => {
   it("never reads as if a passed command left nothing open", () => {
     const html = sections({ ...firstReceipt, notProved: [] });
     expect(html).not.toContain("Nothing that we know of");
-    expect(html).toContain("The command proves only what it looks at.");
+    expect(html).toContain("A command proves only what it looks at.");
   });
 
   it("says beside a proof which files were not compared", () => {

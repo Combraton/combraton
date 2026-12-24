@@ -58,7 +58,7 @@ export function droppedLine({ notesDropped = 0 }: Pick<Receipt, "notesDropped">)
 }
 
 /** Stands under "Not proved" when a command passed, so that the list is never read as all there is. */
-export const commandLimit = "The command proves only what it looks at.";
+export const commandLimit = "A command proves only what it looks at.";
 
 /**
  * A receipt as plain text, to copy into a message or a pull request. `onlyOwnSteps` is for a second
