@@ -43,7 +43,9 @@ your computer**. What agents run themselves is not listed.
 
 The first run in a project shows **Before the first run**. Each run works in a fresh copy of your project. Say
 which command installs what the project needs, such as `npm install`. Tick files that git leaves out, such as
-`.env`, only if the work needs them: they may hold passwords or keys. Then press **Save and run**.
+`.env`, only if the work needs them: they may hold passwords or keys. Then press **Save and run**. You can
+change the answer later: open **Memory** or **Templates** and press **Before a run**. The next run takes it.
+Copies of earlier runs keep the files they got.
 
 ## The cards and their colours
 

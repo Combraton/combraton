@@ -1,5 +1,5 @@
 import type { ProjectView } from "@combraton/drawing/views";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 
 import { useCalls } from "../calls.ts";
 import { Button } from "../parts/button.tsx";
@@ -7,69 +7,8 @@ import { Dialog } from "../parts/dialog.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAnswer } from "../use-answer.ts";
 import { useSend } from "../use-send.ts";
-import { filesToChoose } from "./files.ts";
-import { mayHoldSecrets } from "./secret.ts";
+import { noRun, SetupFields, useSetupDraft } from "./setup-fields.tsx";
 
-/** Why a project cannot run a drawing at all. */
-const noRun = {
-  notGit: "This folder is not a git repository, so no run can get its own copy of it.",
-  noCommit: "This project has no commit yet, so no run can get its own copy of it.",
-};
-
-function IgnoredFiles({
-  files,
-  chosen,
-  onChange,
-}: {
-  readonly files: readonly string[];
-  readonly chosen: ReadonlySet<string>;
-  readonly onChange: (chosen: ReadonlySet<string>) => void;
-}) {
-  if (files.length === 0) return null;
-  const toggle = (file: string) => {
-    const next = new Set(chosen);
-    if (!next.delete(file)) next.add(file);
-    onChange(next);
-  };
-  return (
-    <fieldset className="flex flex-col gap-1.5 text-sm">
-      <legend className="mb-1 font-medium">Copy these files that git ignores</legend>
-      {files.map((file) => (
-        <label key={file} className="flex items-center gap-2">
-          <input type="checkbox" checked={chosen.has(file)} onChange={() => toggle(file)} />
-          <span className="font-mono text-xs">{file}</span>
-          {mayHoldSecrets(file) ? (
-            <span className="text-xs text-warning-foreground">May hold passwords or keys.</span>
-          ) : null}
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
-function CommandField({
-  command,
-  onChange,
-}: {
-  readonly command: string;
-  readonly onChange: (command: string) => void;
-}) {
-  return (
-    <label className="flex flex-col gap-1 text-sm font-medium">
-      Command that makes a new copy ready
-      <input
-        // The form arrives after the dialog opened, so it asks for the keyboard itself.
-        autoFocus
-        value={command}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder="Leave empty if none is needed"
-        className="rounded-lg border border-input bg-popover px-2.5 py-1.5 font-mono text-xs font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      />
-    </label>
-  );
-}
-
-// Nothing is ticked beforehand: a file is copied only when the person says so.
 function SetupForm({
   project,
   onDone,
@@ -81,18 +20,10 @@ function SetupForm({
 }) {
   const { saveProjectSetup } = useCalls();
   const sending = useSend();
-  // A saved answer is what the person changes. Before there is one, the command we suggest.
-  const [command, setCommand] = useState(
-    project.setup
-      ? (project.setup.prepareCommand ?? "")
-      : (project.suggestion.prepareCommand ?? ""),
-  );
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set(project.setup?.copyFiles));
+  const draft = useSetupDraft(project);
   const save = async () => {
-    const setup = { prepareCommand: command.trim() || null, copyFiles: [...chosen] };
-    const saved = await sending.send(() =>
-      saveProjectSetup({ projectId: project.projectId, setup }),
-    );
+    const { projectId } = project;
+    const saved = await sending.send(() => saveProjectSetup({ projectId, setup: draft.setup }));
     if (saved) onDone();
   };
   return (
@@ -103,12 +34,7 @@ function SetupForm({
         void save();
       }}
     >
-      <CommandField command={command} onChange={setCommand} />
-      <IgnoredFiles
-        files={filesToChoose(project.suggestion.ignoredFiles, project.setup?.copyFiles)}
-        chosen={chosen}
-        onChange={setChosen}
-      />
+      <SetupFields project={project} draft={draft} takesKeyboard />
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
       <div className="flex justify-end gap-2">
         <Button onClick={onClose}>Not now</Button>
@@ -142,7 +68,8 @@ export function SetupQuestion({
       <p className="text-sm text-muted-foreground">
         Each run works in its own copy of your project, so your files stay as they are until you
         merge. A new copy has no installed packages and none of the files that git ignores. The
-        answer is kept for this project.
+        answer is kept for this project, and you can change it under Before a run, beside Memory and
+        Templates.
       </p>
       {problem ? <ProblemNote problem={problem} /> : null}
       {project === null ? null : project.problem ? (

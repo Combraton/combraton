@@ -24,19 +24,19 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 
 - `src/work/`: the page of a piece of work. `work-screen.tsx` puts the places together, `side-panel.tsx` is the panel on the right, `archived-note.tsx` says that a work is archived.
 - `src/drawing/`: the drawing. `cards.ts` decides what a card says and which one stands out, `words.ts` makes the sentences, `canvas.tsx` sets the cards in the rows of `rowsOf` and `arrows.tsx` draws over the measured cards. No canvas library.
-- `src/step/`, `src/needs-you/`, `src/errors/`, `src/setup/`: what a click on a card opens, what waits for the person, why a run is paused and the question before the first run.
+- `src/step/`, `src/needs-you/`, `src/errors/`, `src/setup/`: what a click on a card opens, what waits for the person, why a run is paused, and the question before the first run with the page of the project where its answer is changed.
   - `step/debug-report.ts` writes the text to copy when something went wrong. It goes out of the app, so it holds no keys and no home folder: a new kind of secret gets a line there and a test.
   - `step/all-steps.tsx` is the page "All steps": every step of the run on one line of time. It knows only the latest round of each step.
   - `errors/trouble-words.ts` says what to do next for each reason a run stands still, and what another try does to the files.
 - `src/edit/`: changing a drawing before its first run, by hand or in words. A click on a card then opens `step-editor.tsx` instead of `src/step/`. `drawing-store.ts` saves every edit at once and keeps undo and redo. When the drawing was changed somewhere else too, `bring-together.ts` joins the two field by field, and what both changed waits for the person. "Go back" after a change in words is offered only until the page is loaded anew.
 - `src/compare/`, `src/receipt/`: the other two pages of a piece of work.
-- `src/project/`: the frame of `src/memory/` and `src/templates/`.
+- `src/project/`: the frame of the pages of a project, from `src/memory/`, `src/templates/` and `src/setup/`.
 - `src/memory/`: the notes of a project. `memory-words.ts` holds what a note says about itself, and `save-note.tsx` is also the dialog behind "Save to memory" under an answer.
 - `src/templates/`: the templates page with the four ways to make one, and the drawing rules page.
 - `src/start/`: the panel above the message box, why a goal is not sent, and what stands over a drawing while an agent makes it. While a template is chosen the app hides the message box.
 - `src/sidebar/`: the rows in the sidebar with their archive button (the app does the archiving and offers Undo), and `notices.ts`, when a person who looks elsewhere is told.
 - `src/parts/`: button, badge, state word, dialog and the other small parts.
-- `examples/`: recorded work in every state, with a fake server and a fake app. Each part of the product has a file: `start.ts`, `follow.ts`, `compare.ts` and `memory.ts`. `start.ts` takes its states from `start-states.ts`, `edit.ts`, `template-states.ts` and `rules-states.ts`. In `edit.ts` the server keeps what it is sent, so editing can be tried.
+- `examples/`: recorded work in every state, with a fake server and a fake app. Each part of the product has a file: `start.ts`, `follow.ts`, `compare.ts` and `memory.ts`. `start.ts` takes its states from `start-states.ts`, `edit.ts`, `template-states.ts`, `rules-states.ts` and `setup-states.ts`. In `edit.ts` the server keeps what it is sent, so editing can be tried.
 
 ## How to test it
 

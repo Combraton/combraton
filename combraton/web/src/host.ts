@@ -34,7 +34,7 @@ export interface ChatProblem {
 }
 
 /** The pages that belong to a project and not to one piece of work. */
-export type ProjectPage = "memory" | "templates" | "rules";
+export type ProjectPage = "memory" | "templates" | "rules" | "setup";
 
 /** The app around our screens, for the project or work that is open. */
 export interface Host {

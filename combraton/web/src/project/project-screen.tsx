@@ -1,10 +1,11 @@
 import { type ProjectPage, useHost } from "../host.ts";
 import { MemoryPage } from "../memory/memory-page.tsx";
 import { Button, Choice } from "../parts/index.ts";
+import { SetupPage } from "../setup/setup-page.tsx";
 import { DrawingRulesPage } from "../templates/drawing-rules-page.tsx";
 import { TemplatesPage } from "../templates/templates-page.tsx";
 
-/** The pages of a project: its memory, its templates and the rules for its drawings. */
+/** The pages of a project: its memory, its templates, the rules for its drawings and its new copies. */
 export function ProjectScreen({
   projectId,
   page,
@@ -26,6 +27,7 @@ export function ProjectScreen({
               { value: "memory", label: "Memory" },
               { value: "templates", label: "Templates" },
               { value: "rules", label: "Drawing rules" },
+              { value: "setup", label: "Before a run" },
             ]}
           />
         </div>
@@ -38,6 +40,8 @@ export function ProjectScreen({
           <MemoryPage projectId={projectId} />
         ) : page === "templates" ? (
           <TemplatesPage projectId={projectId} />
+        ) : page === "setup" ? (
+          <SetupPage projectId={projectId} />
         ) : (
           <DrawingRulesPage projectId={projectId} />
         )}

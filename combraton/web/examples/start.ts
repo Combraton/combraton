@@ -13,6 +13,7 @@ import { changing, drawingWorks } from "./drawing-states.ts";
 import { liveDraft } from "./live-draft.ts";
 import { twelveSteps } from "./pickup.ts";
 import { rulesStates } from "./rules-states.ts";
+import { setupStates } from "./setup-states.ts";
 import { startStates } from "./start-states.ts";
 import { templateStates } from "./template-states.ts";
 import { work } from "./story.ts";
@@ -128,6 +129,7 @@ export const start: Lane = {
     ...startStates(templates).pages,
     ...templateStates(templates).pages,
     ...rulesStates.pages,
+    ...setupStates.pages,
     templates: "templates",
     rules: "rules",
   },
@@ -135,6 +137,7 @@ export const start: Lane = {
     ...startStates(templates).answers,
     ...templateStates(templates).answers,
     ...rulesStates.answers,
+    ...setupStates.answers,
     ...edit.answers,
     "drawing-change": liveDraft(changing),
   },
