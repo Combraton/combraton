@@ -16,6 +16,7 @@ import { HttpClient } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
 import { makeUnavailableUsageLimits } from "@combraton-base/provider-core/server/usageLimits";
 
+import { asMiniMax, checkMiniMax } from "../../combraton/agentsMiniMax.ts";
 import { makeClaudeTextGeneration } from "../../textGeneration/ClaudeTextGeneration.ts";
 import * as ProviderLatestVersions from "@combraton-base/provider-core/server/ProviderLatestVersions";
 import * as ProviderHost from "@combraton-base/provider-core/server/ProviderHost";
@@ -330,10 +331,12 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
               : Effect.void,
           ),
           Effect.map(stampIdentity),
+          Effect.flatMap((provider) => checkMiniMax(provider, environment)),
         ),
       ),
       // Disabled, failed version checks and interruption never reach the probe.
       Effect.ensuring(modelRoutes.settle),
+      Effect.provideService(HttpClient.HttpClient, httpClient),
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(Path.Path, path),
@@ -414,6 +417,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
         modelCatalog.pipe(
           Effect.flatMap((catalog) => makePendingClaudeProvider(settings.provider, catalog)),
           Effect.map(stampIdentity),
+          Effect.map(asMiniMax),
         ),
       checkProvider,
       checkUsageLimits,

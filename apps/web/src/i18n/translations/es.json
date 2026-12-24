@@ -17769,6 +17769,13 @@
   "0be6b2546df12f66": "Detener",
   "7dbd7e8943e8931f": "Abriendo micrófono…",
   "efa31f38b611e912": "No se pudo reproducir esta grabación. Vuelve a grabar.",
+  "0ca7eceff9209e7f": "Clave de MiniMax",
+  "ca803608b454d8c6": "Pega tu clave de MiniMax",
+  "727bc3e934cdd026": "No se pudo guardar la clave. Inténtalo de nuevo.",
+  "02ca74ceac84173a": "Usa tu suscripción de MiniMax. La clave está en «Plan Details», en platform.minimax.io.",
+  "56eb11c689d0f1a2": "Añadir MiniMax",
+  "8adb29d8e3fb0340": "Tu inicio de sesión de Claude nunca se usa para MiniMax.",
+  "6305649ea34ab00a": "MiniMax",
   "0091393e5bd84d4b": [
     "No recomendamos gestionar varias cuentas de ",
     {

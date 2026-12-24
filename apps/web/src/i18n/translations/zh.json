@@ -16520,6 +16520,13 @@
   "0be6b2546df12f66": "停止",
   "7dbd7e8943e8931f": "正在打开麦克风…",
   "efa31f38b611e912": "无法播放此录音，请重新录音。",
+  "0ca7eceff9209e7f": "MiniMax 密钥",
+  "ca803608b454d8c6": "粘贴你的 MiniMax 密钥",
+  "727bc3e934cdd026": "无法保存密钥。请重试。",
+  "02ca74ceac84173a": "使用你的 MiniMax 订阅。密钥位于 platform.minimax.io 的“Plan Details”中。",
+  "56eb11c689d0f1a2": "添加 MiniMax",
+  "8adb29d8e3fb0340": "你的 Claude 登录信息绝不会用于 MiniMax。",
+  "6305649ea34ab00a": "MiniMax",
   "0091393e5bd84d4b": [
     "我们不建议在 Combraton 中管理多个 ",
     {

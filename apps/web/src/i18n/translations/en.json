@@ -17559,6 +17559,13 @@
   "0be6b2546df12f66": "Stop",
   "7dbd7e8943e8931f": "Opening microphone…",
   "efa31f38b611e912": "Could not play this recording. Try recording again.",
+  "0ca7eceff9209e7f": "MiniMax key",
+  "ca803608b454d8c6": "Paste your MiniMax key",
+  "727bc3e934cdd026": "The key could not be saved. Try again.",
+  "02ca74ceac84173a": "Use your MiniMax subscription. The key is under Plan Details at platform.minimax.io.",
+  "56eb11c689d0f1a2": "Add MiniMax",
+  "8adb29d8e3fb0340": "Your Claude login is never used for MiniMax.",
+  "6305649ea34ab00a": "MiniMax",
   "0091393e5bd84d4b": [
     "We do not recommend managing multiple ",
     {

@@ -7,6 +7,7 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { createContext, lazy, type ReactNode, Suspense, use } from "react";
 
 import { ProviderInstanceIcon } from "../components/chat/ProviderInstanceIcon";
+import { MiniMaxMark } from "../components/settings/MiniMaxMark";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
 import { isElectron } from "../env";
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
@@ -43,6 +44,7 @@ function Patch({ patch }: { readonly patch: string }) {
 }
 
 function AgentPicture({ agent }: { readonly agent: AgentId }) {
+  if (agent === "minimax") return <MiniMaxMark aria-hidden className="size-4" />;
   const driverKind = driverOfAgent[agent];
   if (driverKind === undefined) return null;
   return <ProviderInstanceIcon driverKind={driverKind} displayName="" iconClassName="size-4" />;
