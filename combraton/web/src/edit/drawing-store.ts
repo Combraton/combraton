@@ -21,6 +21,13 @@ import { blurred, heard } from "./texts.ts";
 export type { Drawing } from "./bring-together.ts";
 export type { Asked, Edit, Edits } from "./store-state.ts";
 
+// One save: what is sent, and what the server has by then, with its number.
+interface Call {
+  readonly basedOn: number;
+  readonly from: Drawing;
+  readonly next: Drawing;
+}
+
 /** The edits of one drawing. `see` gives it each drawing that the server sends. */
 export class DrawingStore {
   #save: Save;
@@ -233,7 +240,7 @@ export class DrawingStore {
   };
 
   // What is to be sent now, or `null`.
-  #next() {
+  #next(): Call | null {
     const { mine, theirs, both, version } = this.#now;
     if (!mine || !theirs || both.length > 0 || version === this.#refused) return null;
     // A save with no answer is followed by another, also of what was there before it.
@@ -249,7 +256,7 @@ export class DrawingStore {
       this.#set({ saving: true, failed: null });
       try {
         const { version } = await this.#save(call.basedOn, call.next);
-        this.#arrived(call.from, call.next, version);
+        this.#arrived(call, version);
       } catch (error) {
         const problem = asCallError(error);
         // Refused is not saved. Anything else may have arrived although its answer did not.
@@ -264,14 +271,21 @@ export class DrawingStore {
     this.#set({ saving: false });
   }
 
-  #arrived(from: Drawing, next: Drawing, version: number) {
+  #arrived({ basedOn, from, next }: Call, version: number) {
     this.#refused = null;
     this.#unanswered = [];
-    // What was sent is agreed on now, also when something newer has been heard of meanwhile.
-    if (this.#base) this.#base = bringTogether(from, this.#base, next).drawing;
-    const newest = version >= this.#now.version;
-    if (!newest) this.#guardTyped();
-    this.#set({ saved: true, ...(newest ? { theirs: next, version } : {}) });
+    const { version: known, mine, theirs } = this.#now;
+    if (version === known && version > basedOn && mine && theirs) {
+      // The news of this save came first. What it says is our drawing as the server keeps it, which
+      // can differ from what was sent: it takes invisible signs out of the answers.
+      this.#base = theirs;
+      this.#set({ mine: bringTogether(next, mine, theirs).drawing, both: [], saved: true });
+    } else {
+      // What was sent is agreed on now, also when something newer has been heard of meanwhile.
+      if (this.#base) this.#base = bringTogether(from, this.#base, next).drawing;
+      if (version < known) this.#guardTyped();
+      this.#set({ saved: true, ...(version < known ? {} : { theirs: next, version }) });
+    }
     this.#bring();
   }
 }

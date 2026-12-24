@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
+import type { Drawing } from "./bring-together.ts";
 import {
   answered,
   briefed,
@@ -64,6 +65,42 @@ describe("an answer that is lost", () => {
     there.push();
     await tick();
     expect(there.now().workflow.name).toBe(first.workflow.name);
+    expect(state(store)).toBe("Saved.");
+  });
+});
+
+// The server takes invisible signs out of the answers, so it can keep another one than was sent.
+const cleaned = (drawing: Drawing): Drawing => ({
+  ...drawing,
+  values: Object.fromEntries(
+    Object.entries(drawing.values).map(([id, text]) => [id, text.replaceAll("\u200b", "")]),
+  ),
+});
+const answer = (drawing: Drawing | null) => drawing?.values["what_to_build"];
+
+describe("an answer that the server keeps a little differently", () => {
+  it.each(["news first", "answer first"])("is sent once (%s)", async (order) => {
+    const there = server(cleaned);
+    if (order === "answer first") there.answerFirst();
+    const store = there.open();
+    store.change(answered("what_to_build", "A page\u200b"));
+    await tick();
+    there.deliver();
+    await tick();
+    expect(there.calls()).toBe(1);
+    expect(answer(there.now())).toBe("A page");
+    expect(store.read().both).toEqual([]);
+    expect(state(store)).toBe("Saved.");
+  });
+
+  it("is not sent again and again when only such a sign was added", async () => {
+    const there = server(cleaned);
+    const store = there.open();
+    store.change(answered("what_to_build", "A page"));
+    await tick();
+    store.change(answered("what_to_build", "A page\u200b"));
+    await tick();
+    expect(there.calls()).toBe(2);
     expect(state(store)).toBe("Saved.");
   });
 });

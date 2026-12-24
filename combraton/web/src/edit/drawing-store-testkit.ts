@@ -41,7 +41,10 @@ function newsTo(windows: readonly DrawingStore[]) {
 function line() {
   let mode: "ok" | "down" | "savedButNoAnswer" | "never" | "refuses" = "ok";
   let held: (() => void)[] | null = null;
+  let calls = 0;
   return {
+    /** How often the server was called. */
+    calls: () => calls,
     mode: (next: typeof mode) => (mode = next),
     hold: () => (held = []),
     go: () => {
@@ -51,6 +54,7 @@ function line() {
     },
     /** What happens to a call before the server has it. */
     before: async () => {
+      calls += 1;
       const waiting = held;
       if (waiting) await new Promise<void>((go) => waiting.push(go));
       if (mode === "never") return new Promise<never>(() => {});
@@ -66,9 +70,10 @@ function line() {
 
 /**
  * A server that numbers its drawings, refuses an edit of one that is not there any more, and tells
- * every window: before it answers, or only when `push` or `deliver` says so.
+ * every window: before it answers, or only when `push` or `deliver` says so. `keeps` is what it makes
+ * of a drawing that it saves.
  */
-export function server() {
+export function server(keeps: Edit = (drawing) => drawing) {
   let now = first;
   let version = 1;
   let newsFirst = true;
@@ -84,7 +89,7 @@ export function server() {
   const save = async (basedOn: number, next: Drawing) => {
     await wire.before();
     if (basedOn !== version) throw changedElsewhere();
-    change(next);
+    change(keeps(next));
     const answer = { version };
     if (newsFirst) push();
     else news.queue(now, version);
