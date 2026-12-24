@@ -177,8 +177,9 @@ it.live(
       yield* git(home, "config", "filter.person.smudge", "cat");
       const { folder } = yield* makeRun(home);
       write(folder, "kept.txt", "by the agent\n");
-      const types = `echo "typed just now" > "${home}/kept.txt"; cat`;
-      yield* git(folder, "config", "filter.person.smudge", types);
+      // It types only while the file of the agent is made, so after the first look at the project.
+      const types = `text=$(cat); case "$text" in *agent*) echo "typed just now" > "${home}/kept.txt";; esac; echo "$text"`;
+      yield* git(home, "config", "filter.person.smudge", types);
       const merge = yield* mergeSeen({ folder, projectFolder: home });
       expect(merge).toEqual({ merged: false, why: "clash", clash: ["kept.txt"] });
       expect(read(home, "kept.txt")).toBe("typed just now\n");
