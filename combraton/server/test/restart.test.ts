@@ -101,7 +101,7 @@ describe("after the app was started again", () => {
           const broken = { prepareCommand: "false", copyFiles: [] };
           yield* server.saveProjectSetup({ projectId, setup: broken });
           const work = yield* createWork(server);
-          yield* server.startRun(work);
+          yield* server.startRun({ ...work, seen: 1 });
           yield* watchUntil(server, work.workId, runStateIs("paused"));
           return work.workId;
         }),

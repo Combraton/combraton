@@ -61,7 +61,7 @@ describe("a run", () => {
         Effect.fnUntraced(function* (server) {
           yield* server.saveProjectSetup({ projectId, setup });
           const { workId } = yield* createWork(server);
-          const click = server.startRun({ workId });
+          const click = server.startRun({ workId, seen: 1 });
           const [first, second] = yield* Effect.all([click, click], { concurrency: 2 });
           expect(second).toEqual(first);
           yield* watchUntil(server, workId, nowHas("The next step starts"));
@@ -88,7 +88,7 @@ describe("a run", () => {
           const changed = { ...workflow, name: "Mend it better", steps };
           const { change } = yield* server.changeWorkflow({
             workId,
-            basedOn: workflow,
+            basedOn: 1,
             workflow: changed,
             values: {},
           });
@@ -100,12 +100,12 @@ describe("a run", () => {
             "Mend it better",
             "Mend the login",
           ]);
-          const refused = yield* Effect.flip(server.startRun({ workId }));
+          const refused = yield* Effect.flip(server.startRun({ workId, seen: 2 }));
           expect(refused.reason).toBe("notNow");
 
           yield* place.runner.push(runId, { type: "finished" });
           yield* watchUntil(server, workId, runStateIs("done"));
-          const second = yield* server.startRun({ workId });
+          const second = yield* server.startRun({ workId, seen: 2 });
           expect(second.runId).not.toBe(runId);
           const after = yield* watchUntil(server, workId, () => true);
           expect(after.runs.map((run) => [run.runId, run.workflow.name])).toEqual([
@@ -126,7 +126,7 @@ describe("a run", () => {
           const broken = { prepareCommand: "false", copyFiles: [] };
           yield* server.saveProjectSetup({ projectId, setup: broken });
           const { workId } = yield* createWork(server);
-          const { runId } = yield* server.startRun({ workId });
+          const { runId } = yield* server.startRun({ workId, seen: 1 });
           const paused = yield* watchUntil(server, workId, runStateIs("paused"));
           expect(paused.runs[0]?.pause).toEqual({
             stepId: null,
@@ -154,7 +154,7 @@ describe("a run", () => {
           const broken = { prepareCommand: "false", copyFiles: [] };
           yield* server.saveProjectSetup({ projectId, setup: broken });
           const { workId } = yield* createWork(server);
-          const { runId } = yield* server.startRun({ workId });
+          const { runId } = yield* server.startRun({ workId, seen: 1 });
           yield* watchUntil(server, workId, runStateIs("paused"));
           yield* server.endRun({ runId });
           yield* server.endRun({ runId });
@@ -163,7 +163,7 @@ describe("a run", () => {
           expect((yield* server.receipt({ runId })).notProved).toEqual([
             '"Login tests" did not run.',
           ]);
-          expect((yield* server.startRun({ workId })).runId).not.toBe(runId);
+          expect((yield* server.startRun({ workId, seen: 1 })).runId).not.toBe(runId);
         }),
       );
     }).pipe(Effect.scoped),

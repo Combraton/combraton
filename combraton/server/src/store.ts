@@ -1,6 +1,7 @@
 import type { CallError } from "@combraton/drawing/views";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -17,15 +18,17 @@ export class Store extends Context.Service<
     /** All of them, the newest first. */
     readonly works: Answer<readonly WorkRecord[]>;
     readonly work: (workId: string) => Answer<WorkRecord>;
-    readonly addWork: (work: WorkRecord) => Answer<void>;
+    /** Its drawing gets the number 1. */
+    readonly addWork: (work: Omit<WorkRecord, "version">) => Answer<void>;
     /**
      * Reads, changes and saves in one go, so that two changes at once do not undo each other. When
-     * `change` refuses, nothing is saved.
+     * `change` refuses, nothing is saved. A drawing or an answer that is different gets the next
+     * number, whoever changed it. It gives the work as it is saved.
      */
     readonly changeWork: (
       workId: string,
       change: (work: WorkRecord) => Answer<WorkRecord>,
-    ) => Answer<void>;
+    ) => Answer<WorkRecord>;
     /** All of them, the oldest first. */
     readonly runs: Answer<readonly RunRecord[]>;
     /** The runs of one piece of work, the oldest first. */
@@ -59,8 +62,13 @@ const readEach = <A, E>(
   ).pipe(Effect.map((found) => found.flat()));
 
 /** Changes a row in one go, or not at all. */
-const inOneGo = (sql: SqlClient.SqlClient) => (steps: Answer<void>) =>
-  sql.withTransaction(steps).pipe(Effect.catchTags({ SqlError: cannotSave }));
+const inOneGo =
+  (sql: SqlClient.SqlClient) =>
+  <A>(steps: Answer<A>): Answer<A> =>
+    sql.withTransaction(steps).pipe(Effect.catchTags({ SqlError: cannotSave }));
+
+const isSameDrawing = (one: WorkRecord, other: WorkRecord) =>
+  Equal.equals(one.workflow, other.workflow) && Equal.equals(one.values, other.values);
 
 const storeWorks = (sql: SqlClient.SqlClient) => {
   const work = Effect.fn("Store.work")(function* (workId: string) {
@@ -76,18 +84,24 @@ const storeWorks = (sql: SqlClient.SqlClient) => {
       Effect.catch(cannotRead),
       Effect.flatMap((rows) => readEach(rows, readWork)),
     ),
-    addWork: Effect.fn("Store.addWork")(function* (record: WorkRecord) {
-      yield* sql`INSERT INTO works ${sql.insert(yield* writeWork(record))}`;
+    addWork: Effect.fn("Store.addWork")(function* (record: Omit<WorkRecord, "version">) {
+      yield* sql`INSERT INTO works ${sql.insert(yield* writeWork({ ...record, version: 1 }))}`;
     }, Effect.catch(cannotSave)),
     changeWork: Effect.fn("Store.changeWork")(function* (
       workId: string,
       change: (work: WorkRecord) => Answer<WorkRecord>,
     ) {
-      const changed = yield* change(yield* work(workId));
-      const row = yield* writeWork(changed).pipe(Effect.catch(cannotSave));
+      const before = yield* work(workId);
+      const changed = yield* change(before);
+      const saved = {
+        ...changed,
+        version: before.version + (isSameDrawing(before, changed) ? 0 : 1),
+      };
+      const row = yield* writeWork(saved).pipe(Effect.catch(cannotSave));
       yield* sql`UPDATE works SET ${sql.update(row)} WHERE work_id = ${workId}`.pipe(
         Effect.catch(cannotSave),
       );
+      return saved;
     }, inOneGo(sql)),
   };
 };
