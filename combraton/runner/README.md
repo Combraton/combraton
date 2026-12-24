@@ -62,7 +62,7 @@ does it and saves new events. So a move that was cut off can be made again.
   write in the chat of a sub agent. An agent that takes over
   after a crash is not told either what they wrote to the one before it in that round. The steps after it are.
 - A question is never the person's words, only the answer is. So the brief quotes the question on one line.
-- A brief says how to tell this work from what the person had not committed: `git diff refs/combraton/start` in the folder of the
+- A brief says how to tell this work from what the person had not committed: `git diff refs/combraton/start -- .` in the folder of the
   run. All else is the person's, also in the same file, and is neither removed nor a reason to send work back. It names at most ten
   files that held such work. One that was never added to git looks deleted in that comparison, so the brief has a command for it
   too. When the work began in a chat the brief only says that nothing goes away for not belonging to the step, because the open

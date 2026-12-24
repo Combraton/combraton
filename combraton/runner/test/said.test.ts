@@ -94,7 +94,7 @@ This is newer than the goal and than your step above, and it replaces what they 
 
 The person said to the step "read": Put kingfisher at the front of the list.
 
-What this work changed is only what \`git diff refs/combraton/start\` shows, and the new files in \`git status\`. Everything else is the person's own work, also when it is not committed and stands in the same file: never remove it, and never send work back because of it, unless the person asks for exactly that.
+What this work changed is only what \`git diff refs/combraton/start -- .\` shows, and the new files in \`git status\`. Everything else is the person's own work, also when it is not committed and stands in the same file: never remove it, and never send work back because of it, unless the person asks for exactly that. Put no \`--\` before \`refs/combraton/start\`: git then takes it for a file and shows the person's work as if it were new.
 
 Work only in this folder. Leave your changes in the files and do not commit them.`);
   });

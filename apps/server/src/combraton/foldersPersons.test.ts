@@ -61,8 +61,14 @@ it.live(
         const diff = (...what: readonly string[]) =>
           Effect.map(git(folder, "diff", ...what), linesOf);
         expect(yield* diff("refs/combraton/start", "--", "changed.txt")).toEqual(["+by the agent"]);
+        // Why a brief warns of this: git takes the name for a file and says nothing.
+        const wrong = yield* diff("--", "refs/combraton/start", "--", "changed.txt");
+        expect(wrong).toContain("+by the person");
         // Git compares only files that were added to it, so this one looks deleted.
-        expect(yield* diff("refs/combraton/start")).toEqual(["+by the agent", "-by the person"]);
+        expect(yield* diff("refs/combraton/start", "--", ".")).toEqual([
+          "+by the agent",
+          "-by the person",
+        ]);
         const one = ["refs/combraton/start:./open é.txt", "./open é.txt"];
         expect(yield* diff(...one)).toEqual([]);
         expect(yield* git(folder, "-c", "core.quotePath=false", "status", "--short")).toBe(

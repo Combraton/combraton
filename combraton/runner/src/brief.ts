@@ -125,7 +125,8 @@ const personsWork = (files: readonly string[], mark: string, beganInChat: boolea
   // What a chat did before can be what has to be judged now.
   if (beganInChat) return files.length === 0 ? "" : CHAT_WORK;
   const newFiles = files.length === 0 ? "" : " that are not named here";
-  const whose = `What this work changed is only what \`git diff ${START_POINT}\` shows, and the new files in \`git status\`${newFiles}. Everything else is the person's own work, also when it is not committed and stands in the same file: never remove it, and never send work back because of it, unless the person asks for exactly that.`;
+  // Small models like to write "git diff -- <name>". Git then compares with the last commit, silently.
+  const whose = `What this work changed is only what \`git diff ${START_POINT} -- .\` shows, and the new files in \`git status\`${newFiles}. Everything else is the person's own work, also when it is not committed and stands in the same file: never remove it, and never send work back because of it, unless the person asks for exactly that. Put no \`--\` before \`${START_POINT}\`: git then takes it for a file and shows the person's work as if it were new.`;
   if (files.length === 0) return whose;
   // A name can hold anything, also a new line and words that look like ours.
   const names = files.slice(0, MOST_FILES).map((name) => JSON.stringify(oneLine(name)));
