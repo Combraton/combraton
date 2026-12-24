@@ -127,8 +127,8 @@ const makeWork = Effect.fnUntraced(function* (home: string, to: Place, anyOld: b
 
 /**
  * Writes the files and removes those that should be gone. It gives the files that were in the way,
- * and in `kept` where old files are that somebody saved while they were taken away. If one was in the way, or if it fails, all is as it was before. It never looks away from a file that
- * the person saved meanwhile: that one goes back, or the error says where it is.
+ * and in `kept` where old files are that somebody saved while they were taken away. If one was in
+ * the way, or if it fails, all is as it was before.
  */
 export const writeFiles = Effect.fn("combraton.folders.writeFiles")(function* <R = never>(
   what: FilesToWrite<R>,

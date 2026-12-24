@@ -5,7 +5,10 @@ import * as Schema from "effect/Schema";
 
 import type { RunnerError } from "./errors.ts";
 
-/** The files of a folder as they once were. `folder` is the one they were in, `ref` the moment. */
+/**
+ * The files of a folder as they once were. `folder` is the one they were in, `ref` the moment. In the
+ * folder of a run only `save` makes a point. One that a chat of the app made there is refused.
+ */
 export const FilePoint = Schema.Struct({ folder: Schema.String, ref: Schema.String });
 export type FilePoint = typeof FilePoint.Type;
 
@@ -29,7 +32,13 @@ export interface RunFolder {
   readonly prepareOutput: string | null;
 }
 
-/** How a merge went. After a clash nothing in the person's folder was touched. */
+/** What a run changed. `state` is the name of exactly these files. */
+export interface FolderChanges {
+  readonly state: string;
+  readonly files: readonly FileChange[];
+}
+
+/** How a merge went. When it is not merged, nothing in the person's folder was touched. */
 export type FolderMerge =
   | {
       readonly merged: true;
@@ -37,7 +46,9 @@ export type FolderMerge =
       /** Where old files are that somebody saved once more in that very moment, or `null`. */
       readonly kept: string | null;
     }
-  | { readonly merged: false; readonly clash: readonly string[] };
+  | { readonly merged: false; readonly why: "clash"; readonly clash: readonly string[] }
+  /** The files of the run are others than the person saw. They must look again. */
+  | { readonly merged: false; readonly why: "notSeen" };
 
 /** The separate folders that runs work in, so that the person's own folder stays untouched. */
 export class RunFolders extends Context.Service<
@@ -57,10 +68,13 @@ export class RunFolders extends Context.Service<
       readonly to: FilePoint;
     }) => Effect.Effect<readonly string[], RunnerError>;
     /** What is different from the start of the run. */
-    readonly changes: (folder: string) => Effect.Effect<readonly FileChange[], RunnerError>;
+    readonly changes: (folder: string) => Effect.Effect<FolderChanges, RunnerError>;
+    /** Brings exactly the changes that the person saw into their folder, and nothing else. */
     readonly mergeInto: (merge: {
       readonly folder: string;
       readonly projectFolder: string;
+      /** The `state` of the changes that the person saw. */
+      readonly seen: string;
     }) => Effect.Effect<FolderMerge, RunnerError>;
     /** The ignored files a person may want in a run's folder, to ask about them once. */
     readonly ignoredFiles: (projectFolder: string) => Effect.Effect<readonly string[], RunnerError>;

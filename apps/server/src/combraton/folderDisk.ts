@@ -48,6 +48,15 @@ export const hasRealFolders = async (top: string, path: string) => {
 const isCopyOf = async (one: string, other: string) =>
   (await NodeFSP.readFile(one)).equals(await NodeFSP.readFile(other));
 
+/** Whether two files have the same bytes, apart from the ends of their lines. */
+export const hasSameLines = async (one: string, other: string) => {
+  if (await isCopyOf(one, other)) return true;
+  // In `latin1` every byte is one character.
+  const read = async (path: string) => (await NodeFSP.readFile(path)).toString("latin1");
+  const plain = (text: string) => text.replaceAll("\r\n", "\n");
+  return plain(await read(one)) === plain(await read(other));
+};
+
 /**
  * Moves a file to a path where nothing is, and says what `seenAt` gives there now. It gives `null`,
  * and moves nothing, when something is there by now. A plain rename would write over it.

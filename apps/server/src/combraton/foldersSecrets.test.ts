@@ -7,7 +7,15 @@ import { RunFolders } from "@combraton/runner";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import { git, layerFolders, makeProject, makeRun, read, tryGit, write } from "./folderTestkit.ts";
+import {
+  git,
+  layerFolders,
+  makeProject,
+  makeRun,
+  read,
+  write,
+  mergeSeen,
+} from "./folderTestkit.ts";
 
 const slow = { timeout: 60_000 };
 
@@ -79,36 +87,10 @@ it.live.each([
       expect(JSON.stringify(yield* folders.changes(second.folder))).not.toContain("SECRET");
 
       NodeFS.rmSync(NodePath.join(home, ".env"));
-      const merge = yield* folders.mergeInto({ folder, projectFolder: home });
+      const merge = yield* mergeSeen({ folder, projectFolder: home });
       expect(merge.merged).toBe(true);
       expect(read(home, ".env")).toBe(null);
       expect(read(home, "config [1]/key.txt")).toBe("SECRET=1\n");
-    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
-  slow,
-);
-
-it.live(
-  "leaves a copied file out when the point of a chat has it",
-  () =>
-    Effect.gen(function* () {
-      const folders = yield* RunFolders;
-      const { folder: home } = yield* makeProject();
-      write(home, ".env", "SECRET=1\n");
-      const { folder } = yield* makeRun(home, { copyFiles: [".env"] });
-      yield* git(folder, "add", "--force", ".env");
-      const tree = (yield* git(folder, "write-tree")).trim();
-      const commit = (yield* git(folder, "commit-tree", tree, "-m", "A chat")).trim();
-      yield* git(folder, "update-ref", "refs/chat", commit);
-      const from = { folder, ref: "refs/chat" };
-      const second = yield* makeRun(home, { runId: "run-2", from });
-      expect(read(second.folder, ".env")).toBe(null);
-      expect(read(second.folder, "kept.txt")).toBe("kept\nsecond line\n");
-      expect(
-        (yield* tryGit(second.folder, "cat-file", "-e", `${commit}^{commit}`)).exitCode,
-      ).not.toBe(0);
-      write(folder, ".env", "SECRET=2\n");
-      expect(yield* folders.restore({ folder, to: from })).toEqual([]);
-      expect(read(folder, ".env")).toBe("SECRET=2\n");
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );
@@ -132,7 +114,7 @@ it.live(
       const calls = [
         Effect.asVoid(folders.save(folder)),
         Effect.asVoid(folders.restore({ folder, to })),
-        Effect.asVoid(folders.mergeInto({ folder, projectFolder: home })),
+        Effect.asVoid(mergeSeen({ folder, projectFolder: home })),
       ];
       for (const call of calls) {
         expect((yield* Effect.flip(call)).message).toBe(sentence);

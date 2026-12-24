@@ -17,6 +17,7 @@ import {
   readFiles,
   readProject,
   write,
+  mergeSeen,
 } from "./folderTestkit.ts";
 
 const slow = { timeout: 60_000 };
@@ -49,7 +50,6 @@ it.live.each([0, 1, 2, 3, 5, 8])(
   "brings all files back wherever a merge breaks, also when the undo breaks after %d steps",
   (undone) =>
     Effect.gen(function* () {
-      const folders = yield* RunFolders;
       const { baseDir } = yield* ServerConfig.ServerConfig;
       const { folder: home } = yield* makeProject();
       write(home, "changed.txt", "not committed\n");
@@ -64,7 +64,7 @@ it.live.each([0, 1, 2, 3, 5, 8])(
       write(folder, "kept.txt/inner.txt", "now a folder\n");
       const before = yield* readProject(home);
       const disk = yield* breakDisk(home);
-      const merge = folders.mergeInto({ folder, projectFolder: home });
+      const merge = mergeSeen({ folder, projectFolder: home });
 
       let isMerged = false;
       let failures = 0;

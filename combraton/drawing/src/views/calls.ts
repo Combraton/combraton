@@ -3,7 +3,7 @@ import * as Schema from "effect/Schema";
 
 import { CheckResult, Problem } from "../check.ts";
 import { AgentId, Template, Workflow } from "../workflow.ts";
-import { Comparison, MergeResult } from "./comparison.ts";
+import { Comparison, MergeResult, ToMerge } from "./comparison.ts";
 import { MemoryRow, NoteKind } from "./memory-view.ts";
 import { Change, ProjectSetup, ProjectView } from "./project.ts";
 import { Receipt } from "./receipt.ts";
@@ -122,12 +122,22 @@ export const calls = {
   /** `round` is `null` for the latest one. */
   stepDetails: read({ runId: text, stepId: text, round: Schema.NullOr(Schema.Int) }, StepDetails),
 
+  /** `by` is who does the step of a "redo" this time. `null` is the same agent and model as before. */
   branchFrom: operate(
-    { runId: text, stepId: text, kind: BranchKind, note: text },
+    {
+      runId: text,
+      stepId: text,
+      kind: BranchKind,
+      note: text,
+      by: Schema.NullOr(Schema.Struct({ agent: AgentId, model: textOrNull })),
+    },
     Schema.Struct({ runId: text }),
   ),
   compare: read({ workId: text }, Comparison),
-  merge: operate({ runId: text, acceptNotProved: Schema.Boolean }, MergeResult),
+  /** What a merge would do now. The person sees this before they say yes. */
+  toMerge: read({ runId: text }, ToMerge),
+  /** `seen` is the `state` that the person saw. Anything else is never merged. */
+  merge: operate({ runId: text, seen: text }, MergeResult),
   receipt: read({ runId: text }, Receipt),
 
   getProject: read({ projectId: text }, ProjectView),
