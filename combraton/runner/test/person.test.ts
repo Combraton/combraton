@@ -47,8 +47,8 @@ describe("the person", () => {
           .flatMap((event) => (event.type === "stepStarted" ? [event.chatId] : []));
         expect(chats[1]).toBe(chats[0]);
         expect(chats[2]).not.toBe(chats[0]);
-        expect(run.told[1]?.brief).toContain("The person says: Go on, please");
-        expect(run.told[2]?.brief).toContain("The person says: From the start");
+        expect(run.told[1]?.brief).toContain("The person said to your step: Go on, please");
+        expect(run.told[2]?.brief).toContain("The person said to your step: From the start");
       }),
     ),
   );

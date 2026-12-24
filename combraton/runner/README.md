@@ -55,8 +55,9 @@ does it and saves new events. So a move that was cut off can be made again.
 - **What the person says reaches every agent that works after it**, in their own words and in its order: a note at the start of
   a second path, at a redo or to go on after a pause, a question that they answer or send back, and what they write in the chat
   of a step while its agent works. `said` in the history of a run (`src/said.ts`) is the one place that collects it. The brief
-  says that it counts where it differs from the goal or from the text of the step, and to which step it was said. That step is
-  told at its own place, as long as nothing newer was said, and never twice. The others get at most 4,000 letters of a text.
+  tells it once, in one block after the text of the step, because small models follow what stands last. It says that these
+  words count where they differ from the goal or from the text of the step, and to which step they were said. A review is told
+  the same again where it judges. A step gets what was said to it in full, the others at most 4,000 letters of a text.
 - What the person writes in the chat of a step after the step has ended is not told to anybody else, and neither is what they
   write in the chat of a sub agent. An agent that takes over
   after a crash is not told either what they wrote to the one before it in that round. The steps after it are.

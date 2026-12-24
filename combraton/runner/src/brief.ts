@@ -8,8 +8,7 @@ import {
 
 import type { Finished, RunHistory, StepHistory } from "./history.ts";
 import { mayChangeFiles, onlyReads } from "./next-move.ts";
-import type { RunInput } from "./runs.ts";
-import type { Said } from "./said.ts";
+import type { RunInput, SaidBefore } from "./runs.ts";
 import type { Reminder } from "./step-memory.ts";
 
 /** Longer texts of earlier steps are cut, so that the agent's own task stays in sight. */
@@ -56,7 +55,7 @@ const resultOf = (step: Step, finished: Finished, mark: string): string => {
 };
 
 /** Whether an answer stands with all that the person said. A second path may have it only as a result. */
-const isSaid = (id: string, finished: Finished, said: readonly Said[]) =>
+const isSaid = (id: string, finished: Finished, said: readonly SaidBefore[]) =>
   finished.kind === "question" ||
   (finished.kind === "reused" &&
     said.some(({ answerOf, text }) => answerOf === id && text === finished.result));
@@ -80,16 +79,13 @@ const earlierResults = (input: RunInput, step: Step, history: RunHistory, mark: 
 };
 
 const SAID_LATER = `# What the person said later
-Where it differs from the goal, from anything else above or from your step below, this counts. The last one is the newest. What was said to another step counts for you where it is about the whole work.`;
-
-const IT_COUNTS =
-  "This is newer than the goal and the text of your step. Where it differs from them, this counts.";
+This is newer than the goal and than your step above, and it replaces what they say otherwise. The last one is the newest. What was said to another step is not your task, but the work has to be as it says.`;
 
 /** Words that are not the person's own, inside a sentence about them: one line that cannot end early. */
 const inQuotes = (text: string) => JSON.stringify(oneLine(text));
 
 /** Who the person said it to, so that nobody takes an order to another step for their own. */
-const saidTo = ({ steps }: Workflow, step: Step, { to, asked }: Said) => {
+const saidTo = ({ steps }: Workflow, step: Step, { to, asked }: SaidBefore) => {
   const question = asked === undefined ? "" : inQuotes(keepStart(asked));
   const names = steps.filter(({ id }) => to.includes(id)).map(({ name }) => inQuotes(name));
   if (names.length === 0) {
@@ -101,30 +97,17 @@ const saidTo = ({ steps }: Workflow, step: Step, { to, asked }: Said) => {
 };
 
 /**
- * What the person said, for one step. Words to this step stand at the step itself, but only when
- * nothing newer was said: what stands last counts, also for a reader who knows no dates.
+ * All that the person said, in its order and in one place. It stands after the step, because small
+ * models follow what stands last, and a step was drawn before these words.
  */
-const wordsFor = (workflow: Workflow, step: Step, said: readonly Said[]) => {
-  const newest = said.findLastIndex(({ waiting }) => !waiting.includes(step.id)) + 1;
-  const [others, own] = [said.slice(0, newest), said.slice(newest)];
-  return {
-    others: parts(
-      others.length === 0 ? "" : SAID_LATER,
-      ...others.map((one) => {
-        const text = one.to.includes(step.id) ? one.text : keepStart(one.text);
-        return `${saidTo(workflow, step, one)}: ${text}`;
-      }),
-    ),
-    own: parts(
-      ...own.map(({ text, asked }) =>
-        asked === undefined
-          ? `The person says: ${text}`
-          : `The person answers your question ${inQuotes(keepStart(asked))}: ${text}`,
-      ),
-      own.length === 0 ? "" : IT_COUNTS,
-    ),
-  };
-};
+const saidLater = (workflow: Workflow, step: Step, said: readonly SaidBefore[]) =>
+  parts(
+    said.length === 0 ? "" : SAID_LATER,
+    ...said.map((one) => {
+      const text = one.to.includes(step.id) ? one.text : keepStart(one.text);
+      return `${saidTo(workflow, step, one)}: ${text}`;
+    }),
+  );
 
 const MOST_FILES = 10;
 
@@ -189,7 +172,10 @@ Then take out each other note that
 - is small talk
 Say in "by" who it comes from, the person or you. Put into "files" only a file whose change could make the note wrong. Often there is none.`;
 
-const handBack = (step: AgentStep | ReviewStep) => {
+const JUDGE_BY_WORDS =
+  "What the person said later replaces what the goal or your step asks otherwise: work that follows it is right, and work that does not goes back.";
+
+const handBack = (step: AgentStep | ReviewStep, hasWords: boolean) => {
   const texts = [
     `# What to hand back`,
     `Hand on: ${step.gives}`,
@@ -197,7 +183,7 @@ const handBack = (step: AgentStep | ReviewStep) => {
   ];
   if (step.kind === "review") {
     texts.push(
-      `You judge the work of others. "verdict" is "approved" when it is good as it is, and "sendBack" when something must change. Then say in "mustChange" what, so clearly that another agent can do it.`,
+      `You judge the work of others. ${hasWords ? `${JUDGE_BY_WORDS} ` : ""}"verdict" is "approved" when it is good as it is, and "sendBack" when something must change. Then say in "mustChange" what, so clearly that another agent can do it.`,
     );
   }
   return texts.join("\n");
@@ -216,7 +202,6 @@ export function writeBrief(about: {
 }): string {
   const { input, step, history, memory, mark } = about;
   const own = history.steps.get(step.id);
-  const words = wordsFor(input.workflow, step, history.said);
   const earlier = earlierResults(input, step, history, mark);
   const changes = own === undefined ? "" : changesText(own, mark);
   const others = inMarks(mark, memory.others);
@@ -228,18 +213,17 @@ export function writeBrief(about: {
     isMarked ? aboutMarks(mark) : "",
     `# The goal of the whole work\n${input.goal}`,
     memory.confirmed,
-    words.others,
     others,
     earlier,
     `# Your step: ${step.name}\n${step.brief}`,
     own === undefined ? "" : whyAgain(step, own),
-    words.own,
+    saidLater(input.workflow, step, history.said),
     changes,
     open,
     onlyReads(step)
       ? "You only read. Do not change, make or remove any file in this folder. Changes are undone."
       : "Work only in this folder. Leave your changes in the files and do not commit them.",
     notesText,
-    handBack(step),
+    handBack(step, history.said.length > 0),
   );
 }

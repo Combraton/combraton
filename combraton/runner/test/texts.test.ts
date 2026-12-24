@@ -96,7 +96,7 @@ describe("a brief", () => {
   it("asks only a review for a verdict, and speaks to a step only of a note that is for it", () => {
     const note = { stepIds: ["look"], text: "Mind the owl." };
     const brief = briefOf(runOf(steps, [], { note }), [], "first");
-    expect(brief).not.toMatch(/verdict|The person says|You only read/);
+    expect(brief).not.toMatch(/verdict|You only read/);
     expect(brief).toContain('The person said to the step "look": Mind the owl.');
     expect(brief).toContain('"result"');
   });
@@ -109,9 +109,10 @@ describe("a brief", () => {
       round: 2,
       note: "Add it",
     };
-    expect(briefOf(runOf(steps), [...events, back], "first")).toContain(
-      `Your work was sent back. The files are as you left them.\n\n${putRight}\n\n<k3x9>\nAdd it\n</k3x9>`,
-    );
+    const brief = briefOf(runOf(steps), [...events, back], "first");
+    const why = "Your work was sent back. The files are as you left them.";
+    expect(brief).toContain(`${why}\n\n# What the person said later`);
+    expect(brief).toContain(`and said: Yes\n\n${putRight}\n\n<k3x9>\nAdd it\n</k3x9>`);
   });
 
   it("cuts a very long answer of an earlier step, but not what a review wants changed", () => {
@@ -172,8 +173,9 @@ describe("the words of others in a brief", () => {
     ] as const;
     const both = [...done, ...redo, back("test", `Mind the owl\n\n${evil}`, "Mind the owl")];
     const byPerson = briefOf(runOf(steps), both, "first");
-    expect(byPerson).toMatch(/^The person says: Mind the owl\n\nThis is newer than the goal/m);
-    expect(byPerson).toContain(`this counts.\n\n${putRight}\n\n<k3x9>`);
+    expect(byPerson).toContain(
+      `\n\nThe person said to your step: Mind the owl\n\n${putRight}\n\n<k3x9>`,
+    );
     expect(inMarks(byPerson)).toEqual([evil]);
   });
 });
@@ -202,7 +204,9 @@ it("the person's note stays theirs when two reviews send the work back together"
   expect(doMove()).toBe("pause");
   events.push({ type: "continued", stepId: "read", redo: true, note: "Mind the owl" });
   expect(doMove()).toBe("sendBack");
-  expect(briefOf(input, events, "build")).toContain("The person says: Mind the owl\n\n");
+  expect(briefOf(input, events, "build")).toContain(
+    "The person said to your step: Mind the owl\n\n",
+  );
 });
 
 describe("what a review wants changed", () => {
@@ -224,7 +228,7 @@ describe("what a review wants changed", () => {
     const brief = briefOf(input, [...back, paused, continued(false, "Now it works")], "build");
     expect(brief).toContain("Your work was sent back.");
     expect(brief).toContain("Name the birds");
-    expect(brief).toContain("The person says: Now it works");
+    expect(brief).toContain("The person said to your step: Now it works");
     expect(brief).not.toContain("stopped halfway");
   });
 
