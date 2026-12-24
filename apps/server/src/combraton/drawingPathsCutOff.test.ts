@@ -62,7 +62,7 @@ const around = (
 };
 
 const unknown = "The first path began to go into your folder, and nobody saw the end of it.";
-const cutOff = `${unknown} Press Merge on the first path once more. That clears it up. If that does not help, start a new run.`;
+const cutOff = `${unknown} Merge the first path once more. That clears it up. If that does not help, start a new run.`;
 const sayNo = <A, E extends { readonly message: string }>(call: Effect.Effect<A, E>) =>
   Effect.map(Effect.flip(call), ({ message }) => message);
 

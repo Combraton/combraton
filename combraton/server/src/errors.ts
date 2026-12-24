@@ -32,7 +32,7 @@ export const notNow = (message: string, nextAction: string = nextActions.notNow)
 export const mayBeMerged = (path: "first" | "second") =>
   notNow(
     `The ${path} path began to go into your folder, and nobody saw the end of it.`,
-    `Press Merge on the ${path} path once more. That clears it up. If that does not help, start a new run.`,
+    `Merge the ${path} path once more. That clears it up. If that does not help, start a new run.`,
   );
 
 /** The drawing cannot run as it is. */
