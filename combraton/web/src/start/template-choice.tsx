@@ -60,7 +60,7 @@ function Outline({
 }
 
 /** What a template does with the answers so far: every command first, then the story and its steps. */
-export function TemplatePreview({
+function TemplatePreview({
   template,
   values,
 }: {
