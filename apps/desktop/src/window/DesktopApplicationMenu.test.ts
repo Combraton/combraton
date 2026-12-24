@@ -265,7 +265,7 @@ describe("DesktopApplicationMenu", () => {
         applicationMenuTemplate,
         { platform: "darwin" },
         {},
-        DesktopUpdatePolicy.layerNoSelfUpdate,
+        DesktopUpdatePolicy.layer,
       );
 
       const labels = (yield* Deferred.await(applicationMenuTemplate)).flatMap((menu) =>

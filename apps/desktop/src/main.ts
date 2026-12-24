@@ -266,7 +266,7 @@ const layerDesktopApplication = Layer.mergeAll(
   Layer.provideMerge(
     DesktopUpdates.layer.pipe(
       // Also for the menu, which then offers no update check.
-      Layer.provideMerge(DesktopUpdatePolicy.layerNoSelfUpdate),
+      Layer.provideMerge(DesktopUpdatePolicy.layer),
     ),
   ),
   // Updates closes the same tunnels the SSH IPC opens before quitAndInstall.
