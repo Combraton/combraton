@@ -81,7 +81,7 @@ const untouched: StepHistory = {
 };
 
 /** A step and all that come after it, over any number of arrows. */
-export function fromHereOn(steps: readonly Step[], stepId: string): ReadonlySet<string> {
+function fromHereOn(steps: readonly Step[], stepId: string): ReadonlySet<string> {
   const found = new Set([stepId]);
   for (let size = 0; size !== found.size;) {
     size = found.size;
