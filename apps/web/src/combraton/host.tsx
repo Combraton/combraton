@@ -2,7 +2,15 @@
 import { scopeProjectRef, scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { type EnvironmentId, ProjectId, ThreadId } from "@combraton-base/contracts";
 import type { AgentId } from "@combraton/drawing";
-import { CallsContext, type Host, HostContext, NameTipContext, plainDrawing } from "@combraton/web";
+import {
+  CallsContext,
+  ConnectedContext,
+  type Host,
+  HostContext,
+  NameTipContext,
+  plainDrawing,
+} from "@combraton/web";
+import { useAtomValue } from "@effect/atom-react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { createContext, lazy, type ReactNode, Suspense, use } from "react";
 
@@ -12,6 +20,7 @@ import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
 import { isElectron } from "../env";
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
 import { readProject, useServerConfigs } from "../state/entities";
+import { environmentPresentations } from "../state/presentation";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { driverOfAgent, useReadyAgents, useVersions } from "./agents";
 import { callsFor } from "./calls";
@@ -120,11 +129,14 @@ export function CombratonScreens({
   readonly environmentId: EnvironmentId;
   readonly children: ReactNode;
 }) {
+  const phase = useAtomValue(environmentPresentations.connectionPhaseAtom(environmentId));
   return (
     <ServerContext value={environmentId}>
       <HostContext value={useAppHost(environmentId)}>
         <CallsContext value={callsFor(environmentId)}>
-          <NameTipContext value={nameTip}>{children}</NameTipContext>
+          <ConnectedContext value={phase === "connected"}>
+            <NameTipContext value={nameTip}>{children}</NameTipContext>
+          </ConnectedContext>
         </CallsContext>
       </HostContext>
     </ServerContext>

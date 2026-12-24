@@ -4,13 +4,17 @@ import type { Calls } from "../calls.ts";
 import type { ReadyAgent } from "../host.ts";
 import { asCallError } from "../problems.ts";
 import { useStateFor } from "../use-state-for.ts";
-import { type Goal, whyNotDraw } from "./why-not-draw.ts";
+import { type Goal, whyAgentCannot, whyNotDraw } from "./why-not-draw.ts";
 
 /** What stands between the message box and a new piece of work. */
 export interface Start {
   /** Who draws, or what is there already. `null` while no agent is ready and nothing is chosen. */
   readonly from: StartFrom | null;
   readonly setFrom: (from: StartFrom) => void;
+  /** What "An agent draws it" goes back to: the agent and model chosen last. */
+  readonly byAgent: StartFrom | null;
+  /** Why Send is off: the chosen agent is not ready. `null` while nothing is wrong with it. */
+  readonly sendOff: string | null;
   /** What was last typed into the blanks of a template, so that a look elsewhere loses nothing. */
   readonly typedFor: (templateId: string) => Readonly<Record<string, string>>;
   /** The goal was sent and the server has not answered yet. */
@@ -22,12 +26,19 @@ export interface Start {
 
 interface Choice {
   readonly chosen: StartFrom | null;
+  readonly drawer: StartFrom | null;
   readonly typed: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly sending: boolean;
   readonly problem: CallError | null;
 }
 
-const nothingChosen: Choice = { chosen: null, typed: {}, sending: false, problem: null };
+const nothingChosen: Choice = {
+  chosen: null,
+  drawer: null,
+  typed: {},
+  sending: false,
+  problem: null,
+};
 
 /** Keeps the choice above one message box, and starts the work when the person presses Send. */
 export function useStart({
@@ -45,12 +56,14 @@ export function useStart({
   /** The chat the person is in, so that the agent that draws knows what was said there. */
   readonly chatId: string | null;
 }): Start {
-  const [{ chosen, typed, sending, problem }, change] = useStateFor(boxKey, nothingChosen);
+  const [{ chosen, drawer, typed, sending, problem }, change] = useStateFor(boxKey, nothingChosen);
   const agent = agents[0]?.agent;
-  const from = chosen ?? (agent ? { kind: "agent" as const, agent, model: null } : null);
+  const byAgent = drawer ?? (agent ? { kind: "agent" as const, agent, model: null } : null);
+  const from = chosen ?? byAgent;
+  const off = whyAgentCannot(from, agents);
   const draw = async (goal: Goal) => {
     if (projectId === null || sending) return null;
-    const notSent = whyNotDraw({ ...goal, from });
+    const notSent = off ?? whyNotDraw({ ...goal, from });
     if (notSent !== null || from === null) {
       change({ problem: notSent });
       return null;
@@ -68,8 +81,10 @@ export function useStart({
   const setFrom = (next: StartFrom) =>
     change({
       chosen: next,
+      drawer: next.kind === "agent" ? next : drawer,
       typed: next.kind === "template" ? { ...typed, [next.templateId]: next.values } : typed,
     });
   const typedFor = (templateId: string) => typed[templateId] ?? {};
-  return { from, setFrom, typedFor, sending, problem, draw };
+  const sendOff = off === null ? null : `${off.message} ${off.nextAction}`;
+  return { from, setFrom, byAgent, sendOff, typedFor, sending, problem, draw };
 }

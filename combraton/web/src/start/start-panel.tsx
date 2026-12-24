@@ -3,13 +3,17 @@ import { useCallback } from "react";
 
 import { useCalls } from "../calls.ts";
 import { useHost } from "../host.ts";
-import { agentNames } from "../parts/agent-mark.tsx";
+import { AgentOptions } from "../parts/agent-options.tsx";
 import { Button } from "../parts/button.tsx";
+import { ModelSelect } from "../parts/model-select.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAnswer } from "../use-answer.ts";
 import { Pick, TemplateCards, TemplateForm } from "./template-choice.tsx";
 import type { Start } from "./use-start.ts";
 
+const drawerLook = "max-w-56 rounded-lg border border-input bg-popover px-2 py-1 text-sm";
+
+// Who draws, and with which of its models.
 function AgentChoice({ start }: { readonly start: Start }) {
   const { agents, openAgentSettings } = useHost();
   if (agents.length === 0) {
@@ -22,28 +26,35 @@ function AgentChoice({ start }: { readonly start: Start }) {
       </p>
     );
   }
-  const chosen = start.from?.kind === "agent" ? start.from.agent : null;
+  const chosen = start.from?.kind === "agent" ? start.from : null;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       <label className="flex items-center gap-2">
         Drawn by
         <select
-          value={chosen ?? ""}
+          value={chosen?.agent ?? ""}
           onChange={(event) => {
             const agent = agents.find((one) => one.agent === event.target.value)?.agent;
             if (agent) start.setFrom({ kind: "agent", agent, model: null });
           }}
-          className="rounded-lg border border-input bg-popover px-2 py-1 text-sm"
+          className={drawerLook}
         >
-          {agents.map(({ agent }) => (
-            <option key={agent} value={agent}>
-              {agentNames[agent]}
-            </option>
-          ))}
+          <AgentOptions chosen={chosen?.agent ?? null} />
         </select>
       </label>
-      <span className="text-xs text-muted-foreground">
-        It draws the steps from your words. Nothing runs until you press Run.
+      {chosen ? (
+        <label className="flex items-center gap-2">
+          Model
+          <ModelSelect
+            agent={chosen.agent}
+            model={chosen.model}
+            onChange={(model) => start.setFrom({ ...chosen, model })}
+            className={drawerLook}
+          />
+        </label>
+      ) : null}
+      <span role="status" className="text-xs text-muted-foreground">
+        {start.sendOff ?? "It draws the steps from your words. Nothing runs until you press Run."}
       </span>
     </div>
   );
@@ -100,11 +111,9 @@ function Ways({
   readonly loading: boolean;
   readonly goalSoFar: () => string;
 }) {
-  const { agents } = useHost();
   const templateId = start.from?.kind === "template" ? start.from.templateId : null;
   const byAgent = () => {
-    const agent = agents[0]?.agent;
-    if (agent) start.setFrom({ kind: "agent", agent, model: null });
+    if (start.byAgent) start.setFrom(start.byAgent);
   };
   // The message box goes away, so what stands in it moves to the first question.
   const pick = (id: string) => {

@@ -10,6 +10,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
+import chatView from "../components/ChatView.tsx?raw";
 
 type Calls = ReturnType<typeof callsOf>;
 const host = fakeHost(() => undefined);
@@ -44,6 +45,110 @@ function Above({ goal }: { readonly goal: string }) {
     <StartPanel projectId="pickup" start={start} onDraw={() => undefined} goalSoFar={() => goal} />
   );
 }
+
+// The panel with a button that sends a goal, as Send in the message box does.
+function Sends({
+  calls,
+  agents = host.agents,
+}: {
+  readonly calls: Calls;
+  readonly agents?: typeof host.agents;
+}) {
+  const start = useStart({
+    boxKey: "sends",
+    createWork: calls.createWork,
+    agents,
+    projectId: "pickup",
+    chatId: null,
+  });
+  const send = () => void start.draw({ goal: "A status page", onlyText: true });
+  return (
+    <HostContext value={{ ...host, agents }}>
+      <CallsContext value={calls}>
+        <StartPanel projectId="pickup" start={start} onDraw={send} />
+        <button type="button" onClick={send} disabled={start.sendOff !== null}>
+          Send
+        </button>
+      </CallsContext>
+    </HostContext>
+  );
+}
+
+describe("who draws", () => {
+  it("takes the chosen model with it, and the usual one again with another agent", async () => {
+    const sent: unknown[] = [];
+    const calls: Calls = {
+      ...callsOf("start"),
+      createWork: async ({ from }) => {
+        sent.push(from);
+        return { workId: "made" };
+      },
+    };
+    await using screen = await render(<Sends calls={calls} />);
+    const model = screen.getByRole("combobox", { name: "Model" });
+    await expect.element(model).toHaveDisplayValue("The usual one");
+    await userEvent.selectOptions(model, "Opus 5.6");
+    await screen.getByRole("button", { name: "Send" }).click();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Drawn by" }), "Codex");
+    await expect.element(model).toHaveDisplayValue("The usual one");
+    await screen.getByRole("button", { name: "Send" }).click();
+    await expect
+      .poll(() => sent)
+      .toEqual([
+        { kind: "agent", agent: "claude", model: "claude-opus-5-6" },
+        { kind: "agent", agent: "codex", model: null },
+      ]);
+  });
+});
+
+describe("who draws, later", () => {
+  const kept = () => {
+    const sent: unknown[] = [];
+    const calls: Calls = {
+      ...callsOf("start"),
+      createWork: async ({ from }) => {
+        sent.push(from);
+        return { workId: "made" };
+      },
+    };
+    return { sent, calls };
+  };
+
+  it("is still the chosen agent and model after a look at a template", async () => {
+    await using screen = await render(<Sends {...kept()} />);
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Drawn by" }), "Codex");
+    const model = screen.getByRole("combobox", { name: "Model" });
+    await userEvent.selectOptions(model, "GPT-6 Sol");
+    await screen.getByText("Build, then review").first().click();
+    await screen.getByText("An agent draws it").click();
+    await expect
+      .element(screen.getByRole("combobox", { name: "Drawn by" }))
+      .toHaveDisplayValue("Codex");
+    await expect.element(model).toHaveDisplayValue("GPT-6 Sol");
+  });
+
+  it("says that the chosen agent is not ready, and sends nothing to it", async () => {
+    const { sent, calls } = kept();
+    await using screen = await render(<Sends calls={calls} />);
+    const drawnBy = screen.getByRole("combobox", { name: "Drawn by" });
+    await userEvent.selectOptions(drawnBy, "Codex");
+    const claude = host.agents.filter(({ agent }) => agent === "claude");
+    await screen.rerender(<Sends calls={calls} agents={claude} />);
+    await expect.element(drawnBy).toHaveDisplayValue("Codex (not ready)");
+    await expect
+      .element(screen.getByText("Codex is not ready. Choose another agent."))
+      .toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    await userEvent.selectOptions(drawnBy, "Claude");
+    await screen.getByRole("button", { name: "Send" }).click();
+    await expect.poll(() => sent).toEqual([{ kind: "agent", agent: "claude", model: null }]);
+  });
+
+  // The message box is upstream's, so its Send button takes the reason from the chat.
+  it("turns the Send button of the message box off with the same words", () => {
+    expect(chatView).toContain("workflowStart.sendOff ??");
+  });
+});
 
 describe("what was typed", () => {
   it("is still in the dialog of a template after Escape", async () => {

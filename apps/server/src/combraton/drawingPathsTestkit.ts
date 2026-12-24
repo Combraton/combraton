@@ -3,6 +3,7 @@
 import type { Step, Workflow } from "@combraton/drawing";
 import type { CallError, RunView, WorkUpdate, WorkView } from "@combraton/drawing/views";
 import { applyWorkUpdate } from "@combraton/drawing/views";
+import { layer as layerMemory } from "@combraton/memory";
 import {
   CommandEnvironment,
   layerDrawingRuns,
@@ -128,6 +129,7 @@ const layerAppOn = (data: string, outside: Layer.Layer<Outside>) =>
         Layer.provideMerge(layerRunLog),
       ),
     ),
+    Layer.provideMerge(layerMemory),
     Layer.provideMerge(layerRunFolders),
     Layer.provideMerge(outside),
     Layer.provideMerge(layerFromPath(`${data}/combraton.sqlite`)),

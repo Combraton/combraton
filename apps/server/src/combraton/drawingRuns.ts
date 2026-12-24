@@ -1,4 +1,5 @@
-import { layerDrawingRuns, layerNoMemory, layerRunLog, layerRunWork } from "@combraton/runner";
+import { layerDrawingRuns, layerRunLog, layerRunWork } from "@combraton/runner";
+import { layerStepMemory } from "@combraton/server";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -27,7 +28,7 @@ const layerEngine = Layer.unwrap(
 );
 
 /**
- * Runs drawings with the app's chats. It needs our own database and `RunFolders`.
+ * Runs drawings with the app's chats. It needs our own database, `RunFolders` and the memory.
  * After a start of the app, each open run goes on when its `start` is called once more.
  */
 export const layerDrawingRunsOfApp = layerDrawingRuns.pipe(
@@ -37,5 +38,5 @@ export const layerDrawingRunsOfApp = layerDrawingRuns.pipe(
   Layer.provideMerge(layerRunLog),
   Layer.provide(layerCommandEnvironment),
   // The agent that draws is given memory too.
-  Layer.provideMerge(layerNoMemory),
+  Layer.provideMerge(layerStepMemory),
 );

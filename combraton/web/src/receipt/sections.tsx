@@ -1,12 +1,12 @@
 // The parts of a receipt, in the order a colleague who was not there needs them.
-import { asSentence, timeLine } from "@combraton/drawing";
+import { asSentence, droppedLine, timeLine } from "@combraton/drawing";
 import type { Receipt, RunView } from "@combraton/drawing/views";
 import { type ReactNode, useId } from "react";
 
 import { StateWord } from "../parts/state-word.tsx";
 import { answersGiven, doneLines } from "./account.ts";
 import { FileNames } from "./file-changes.tsx";
-import { shownReceipt, shownRun } from "./shown.ts";
+import { shownLine, shownReceipt, shownRun } from "./shown.ts";
 import { type Decided, Notes } from "./notes.tsx";
 import { branchWords, costWords, counted } from "./words.ts";
 
@@ -37,8 +37,14 @@ function Asked({ receipt, run }: { readonly receipt: Receipt; readonly run: RunV
   );
 }
 
-function Done({ receipt, run }: { readonly receipt: Receipt; readonly run: RunView }) {
-  const lines = doneLines(receipt, run);
+/** A receipt and its run as they came: their names say which line is the person's own answer. */
+interface Told {
+  readonly told: Receipt;
+  readonly as: RunView;
+}
+
+function Done({ told, as, receipt }: Told & { readonly receipt: Receipt }) {
+  const lines = doneLines(told, as).map(shownLine);
   return (
     <Section title="Done">
       {lines.length === 0 ? <p>Nothing was finished.</p> : null}
@@ -104,8 +110,8 @@ function NotProved({ receipt }: { readonly receipt: Receipt }) {
   );
 }
 
-function Decisions({ receipt, run }: { readonly receipt: Receipt; readonly run: RunView }) {
-  const answers = answersGiven(receipt, run);
+function Decisions({ told, as, receipt }: Told & { readonly receipt: Receipt }) {
+  const answers = answersGiven(told, as).map(shownLine);
   const own = receipt.decisions.filter(({ by }) => by === "person");
   return (
     <Section title="Decisions">
@@ -151,15 +157,19 @@ export function Sections({
 }) {
   const [receipt, run] = [shownReceipt(told), shownRun(as)];
   const notes = receipt.decisions.filter(({ by }) => by !== "person");
+  const dropped = droppedLine(receipt);
   return (
     <div className="flex flex-col text-sm">
       <Asked receipt={receipt} run={run} />
-      <Done receipt={receipt} run={run} />
+      <Done told={told} as={as} receipt={receipt} />
       <Proved receipt={receipt} />
       <NotProved receipt={receipt} />
-      <Decisions receipt={receipt} run={run} />
+      <Decisions told={told} as={as} receipt={receipt} />
       <Section title="Notes from the agents">
-        <Notes notes={notes} decided={decided} onDecided={onDecided} />
+        {notes.length === 0 && dropped !== null ? null : (
+          <Notes notes={notes} decided={decided} onDecided={onDecided} />
+        )}
+        {dropped === null ? null : <p className="text-muted-foreground">{dropped}</p>}
       </Section>
       <Cost receipt={receipt} run={run} />
     </div>

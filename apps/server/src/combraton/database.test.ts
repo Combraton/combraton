@@ -40,6 +40,7 @@ it.live("makes our tables, and opening the file again changes nothing", () =>
       "memories",
       "memory_files",
       "memory_given",
+      "memory_turned_off",
       "memory_uses",
       "memory_words",
       "memory_words_config",
