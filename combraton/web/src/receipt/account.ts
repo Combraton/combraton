@@ -53,14 +53,14 @@ export const unfinished = (run: RunView): readonly string[] =>
   isOver(run) ? stepsWithViews(run).flatMap(notFinished) : [];
 
 /** The first words of a receipt that is read somewhere else: which path, and how the run stands. */
-export function headline(run: RunView, paths: number): string {
+function headline(run: RunView, paths: number): string {
   const named = paths > 1 ? `${pathNames[run.path]}. ` : "";
   const open = isOver(run) ? "" : " This run is not over, so this may still change.";
   return `${named}${run.now}${open}`;
 }
 
 /** The notes as the person has left them on screen: kept is confirmed, dropped is gone. */
-export function decidedNotes(
+function decidedNotes(
   notes: readonly NoteView[],
   decided: ReadonlyMap<string, boolean>,
 ): readonly NoteView[] {

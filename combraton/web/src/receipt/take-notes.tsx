@@ -26,7 +26,7 @@ export function FileNames({ files }: { readonly files: readonly string[] }) {
   );
 }
 
-// Every item in words, because a count alone tells nobody what they take on.
+// Every item in words and none cut off: a long list makes the dialog scroll, not the list.
 function NotProvedBox({ items }: { readonly items: readonly string[] }) {
   return (
     <div className="rounded-lg border border-warning/48 bg-warning/8 px-3 py-2 text-sm">
@@ -34,11 +34,7 @@ function NotProvedBox({ items }: { readonly items: readonly string[] }) {
         <TriangleAlertIcon aria-hidden className="size-4 shrink-0 text-warning" />
         Not proved
       </p>
-      <ul
-        tabIndex={0}
-        aria-label="Not proved"
-        className="mt-1 max-h-40 list-disc overflow-auto pl-5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
+      <ul aria-label="Not proved" className="mt-1 list-disc pl-5">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
