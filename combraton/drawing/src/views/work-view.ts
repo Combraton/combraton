@@ -70,13 +70,12 @@ export const WorkView = Schema.Struct({
   values: Schema.Record(Schema.String, Schema.String),
   problems: Schema.Array(Problem),
   canRun: Schema.Boolean,
-  /**
-   * The last time that an agent drew here, or changed the drawing. It is at work now while `state`
-   * is "drawing". `null` when no agent ever did.
-   */
+  /** The last time that an agent drew here, or changed the drawing. `null` when none ever did. */
   drawnBy: Schema.NullOr(
     Schema.Struct({
       agent: AgentId,
+      /** Whether it is at work now. That can be during a run too, and then `state` is the run's. */
+      isDrawing: Schema.Boolean,
       chatId: Schema.NullOr(Schema.String),
       startedAt: Schema.String,
     }),
