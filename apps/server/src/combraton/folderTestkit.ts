@@ -2,6 +2,7 @@
 // oxlint-disable effecttsgo/node-builtin-import -- the tests look at modes, links and bytes themselves
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
+import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -18,13 +19,33 @@ import { layerRunFolders } from "./folders.ts";
 // The setup of all server tests tells git to look at no file mode, and a run must keep the modes.
 process.env.GIT_CONFIG_COUNT = "0";
 
+/** The real service with its data in this folder, or in a new one that begins like this. */
+export const layerFoldersIn = (data: string | { readonly prefix: string }) =>
+  layerRunFolders.pipe(
+    Layer.provideMerge(layerFromPath(":memory:")),
+    Layer.provideMerge(VcsProcess.layer),
+    Layer.provideMerge(ServerConfig.layerTest(process.cwd(), data)),
+    Layer.provideMerge(NodeServices.layer),
+  );
+
 /** The real service with a data folder and a database of its own. */
-export const layerFolders = layerRunFolders.pipe(
-  Layer.provideMerge(layerFromPath(":memory:")),
-  Layer.provideMerge(VcsProcess.layer),
-  Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "run folders é " })),
-  Layer.provideMerge(NodeServices.layer),
-);
+export const layerFolders = layerFoldersIn({ prefix: "run folders é " });
+
+type FilesModule = typeof NodeFS.promises;
+
+/** Does something else than Node's own `rename` or `link`, until the test ends. */
+export const instead = Effect.fn("instead")(function* <K extends "rename" | "link" | "unlink">(
+  name: K,
+  make: (real: FilesModule[K]) => FilesModule[K],
+) {
+  const real = NodeFS.promises[name];
+  const use = (what: FilesModule[K]) =>
+    Effect.sync(() => {
+      NodeFS.promises[name] = what;
+      NodeModule.syncBuiltinESMExports();
+    });
+  yield* Effect.acquireRelease(use(make(real)), () => use(real));
+});
 
 /** Runs git as an agent or a person would, and gives also a failure. */
 export const tryGit = Effect.fn("tryGit")(function* (cwd: string, ...args: readonly string[]) {

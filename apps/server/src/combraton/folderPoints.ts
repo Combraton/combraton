@@ -28,6 +28,52 @@ const identity = {
   GIT_COMMITTER_EMAIL: nobody.email,
 };
 
+const copiedFile = "combraton-copied";
+
+/** The names of the ignored files that a run got as copies. Nothing of ours may hold them. */
+export const copiedInto = Effect.fn("combraton.folders.copiedInto")(
+  function* (place: Place) {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const file = path.join(place.gitDir, copiedFile);
+    if (!(yield* fs.exists(file))) return [];
+    const text = yield* fs.readFileString(file);
+    return text.split("\0").filter((name) => name !== "");
+  },
+  Effect.mapError((cause) => failed("The list of copied files could not be read.", cause)),
+);
+
+/** Keeps those names, and lets git ignore the files in the run's folder whatever `.gitignore` says. */
+export const keepCopied = Effect.fn("combraton.folders.keepCopied")(
+  function* (place: Place, names: readonly string[]) {
+    if (names.length === 0) return;
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    yield* fs.writeFileString(path.join(place.gitDir, copiedFile), names.join("\0"));
+    const rules = names
+      .filter((name) => !name.includes("\n"))
+      .map((name) => `/${name.replaceAll(/[\\*?[\] ]/g, "\\$&")}\n`);
+    const exclude = path.join(place.gitDir, "info", "exclude");
+    yield* fs.writeFileString(exclude, `\n${rules.join("")}`, { flag: "a" });
+  },
+  Effect.mapError((cause) => failed("The list of copied files could not be written.", cause)),
+);
+
+/** Takes files out of an index of ours, and whole folders too. The files themselves stay. */
+const takeOut = Effect.fnUntraced(function* (
+  call: { readonly cwd: string; readonly env: NodeJS.ProcessEnv },
+  names: readonly string[],
+) {
+  if (names.length === 0) return;
+  const list = ["--pathspec-from-file=-", "--pathspec-file-nul"];
+  yield* git({
+    cwd: call.cwd,
+    env: { ...call.env, GIT_LITERAL_PATHSPECS: "1" },
+    args: ["rm", "--cached", "-r", "--force", "--quiet", "--ignore-unmatch", ...list],
+    stdin: names.map((name) => `${name}\0`).join(""),
+  });
+});
+
 /** A new index of our own that is gone when the scope closes, as a setting for git. */
 export const scratchIndex = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -79,13 +125,21 @@ const cannotRead = (stderr: string) => {
     : `The folder ${nested} is a git repository of its own without a commit. Give it one or remove its .git folder.`;
 };
 
+/** How to read the files of a folder. */
+interface HowToRead {
+  /** Where new objects go. Without it, that is the folder's own repository. */
+  readonly env?: NodeJS.ProcessEnv;
+  /** Ignored files to keep nevertheless. */
+  readonly also?: readonly string[];
+}
+
 /**
- * Gives the files as they are now as a tree: all but the ignored ones. Neither the folder nor its
- * index changes. `env` says where new objects go, which is the folder's own repository without it.
+ * Gives the files as they are now as a tree: all but the ignored ones, and never one that a run got
+ * as a copy. Neither the folder nor its index changes.
  */
 export const treeOfNow = Effect.fn("combraton.folders.treeOfNow")(function* (
   place: Place,
-  env: NodeJS.ProcessEnv = {},
+  { env = {}, also = [] }: HowToRead = {},
 ) {
   const index = yield* scratchIndex;
   const call = { cwd: place.top, env: { ...env, ...index } };
@@ -105,7 +159,33 @@ export const treeOfNow = Effect.fn("combraton.folders.treeOfNow")(function* (
     ),
     Effect.retry({ times: 2, schedule: Schedule.spaced("200 millis") }),
   );
+  if (also.length > 0) {
+    const stdin = also.map((name) => `${name}\0`).join("");
+    yield* git({ ...call, args: ["update-index", "-z", "--add", "--remove", "--stdin"], stdin });
+  }
+  yield* takeOut(call, yield* copiedInto(place));
   return (yield* git({ ...call, args: ["write-tree"] })).trim();
+}, Effect.scoped);
+
+/** Gives a commit without some files: the same one when it has none of them, or a new one. */
+export const withoutFiles = Effect.fn("combraton.folders.withoutFiles")(function* (
+  place: Place,
+  commit: string,
+  names: readonly string[],
+  env: NodeJS.ProcessEnv,
+) {
+  if (names.length === 0) return commit;
+  const call = { cwd: place.top, env: { ...env, ...(yield* scratchIndex) } };
+  yield* git({ ...call, args: ["read-tree", commit] });
+  yield* takeOut(call, names);
+  const tree = (yield* git({ ...call, args: ["write-tree"] })).trim();
+  const [before, parent = null] = (yield* git({
+    ...call,
+    args: ["show", "--no-patch", "--format=%T%n%P", commit],
+  }))
+    .split(/\s+/)
+    .filter((part) => part !== "");
+  return tree === before ? commit : yield* commitTree({ cwd: place.top, tree, parent, env });
 }, Effect.scoped);
 
 /** Makes a commit of a tree. No branch, no history and no hook sees it. */
