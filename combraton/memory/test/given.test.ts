@@ -77,6 +77,7 @@ it.live("keeps two projects apart in every call", () =>
       how: "given",
       by: "codex",
       workId: null,
+      runId: null,
       stepId: null,
       round: null,
       chatId: null,
@@ -97,7 +98,7 @@ it.live("lists who used a memory and how, the oldest use first", () =>
     const saved = yield* memory.save({ project, notes: [note("One"), note("Two")] });
     const [one, two] = saved.map(({ id }) => id);
     const ids = [one ?? "", two ?? ""];
-    const place = { workId: "work", stepId: "step", round: 1, chatId: "chat" };
+    const place = { workId: "work", runId: "run", stepId: "step", round: 1, chatId: "chat" };
     yield* memory.recordUse({ project, ids, use: { how: "given", by: "claude", ...place } });
     const actedOn = { how: "actedOn", by: "codex", ...place, chatId: null } as const;
     yield* memory.recordUse({ project, ids: ids.slice(0, 1), use: actedOn });
@@ -119,7 +120,7 @@ it.live("lists who used a memory and how, the oldest use first", () =>
   }).pipe(Effect.scoped, inMemory),
 );
 
-it.live("keeps the same use once, and a use in another round, chat or work too", () =>
+it.live("keeps the same use once, and a use in another round, chat, run or work too", () =>
   Effect.gen(function* () {
     const project = yield* makeProject("project-1");
     const memory = yield* ProjectMemory;
@@ -128,15 +129,24 @@ it.live("keeps the same use once, and a use in another round, chat or work too",
       how: "given",
       by: "claude",
       workId: "work",
+      runId: "run",
       stepId: "step",
       chatId: null,
     } as const;
     const inRound = { ...use, round: 1 };
-    const inChat = { ...use, how: "lookedUp", stepId: null, round: null, chatId: "chat" } as const;
+    const inChat = {
+      ...use,
+      how: "lookedUp",
+      runId: null,
+      stepId: null,
+      round: null,
+      chatId: "chat",
+    } as const;
     const different = [
       inRound,
       { ...inRound, round: 2 },
       { ...inRound, workId: "other work" },
+      { ...inRound, runId: "other run" },
       { ...inRound, by: "codex" as const },
       { ...inRound, how: "actedOn" as const },
       inChat,

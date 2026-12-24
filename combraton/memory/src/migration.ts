@@ -39,6 +39,7 @@ const whoUsedThem = Effect.gen(function* () {
       how TEXT NOT NULL,
       agent TEXT NOT NULL,
       work_id TEXT,
+      run_id TEXT,
       step_id TEXT,
       round INTEGER,
       chat_id TEXT,
@@ -48,8 +49,8 @@ const whoUsedThem = Effect.gen(function* () {
   // An event that is read again must not count twice. SQLite takes two NULLs for different values.
   yield* sql`
     CREATE UNIQUE INDEX same_use ON memory_uses (
-      memory_id, how, agent, coalesce(work_id, ''), coalesce(step_id, ''), coalesce(round, -1),
-      coalesce(chat_id, '')
+      memory_id, how, agent, coalesce(work_id, ''), coalesce(run_id, ''),
+      coalesce(step_id, ''), coalesce(round, -1), coalesce(chat_id, '')
     )
   `;
   // Word for word, so it stays true when a memory is changed or dropped later.

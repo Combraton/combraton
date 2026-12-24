@@ -21,7 +21,10 @@ export interface MemoryRow {
   readonly saved_at: string;
 }
 
-interface UseRow extends Pick<MemoryRow, "memory_id" | "work_id" | "step_id" | "chat_id"> {
+interface UseRow extends Pick<
+  MemoryRow,
+  "memory_id" | "work_id" | "run_id" | "step_id" | "chat_id"
+> {
   readonly how: Use["how"];
   readonly round: number | null;
   readonly agent: Use["by"];
@@ -160,9 +163,10 @@ const makeMarks = (sql: SqlClient.SqlClient) => ({
       WHERE memory_id IN (SELECT value FROM json_each(${asList(ids)})) RETURNING memory_id AS id`,
 
   addUse: (ids: Iterable<string>, use: Use) =>
-    sql`INSERT INTO memory_uses (memory_id, how, agent, work_id, step_id, round, chat_id, at)
-      SELECT value, ${use.how}, ${use.by}, ${use.workId}, ${use.stepId}, ${use.round},
-        ${use.chatId}, ${use.at}
+    sql`INSERT INTO memory_uses
+        (memory_id, how, agent, work_id, run_id, step_id, round, chat_id, at)
+      SELECT value, ${use.how}, ${use.by}, ${use.workId}, ${use.runId}, ${use.stepId},
+        ${use.round}, ${use.chatId}, ${use.at}
       FROM json_each(${asList(ids)}) WHERE true ON CONFLICT DO NOTHING`,
 });
 
@@ -170,6 +174,7 @@ const toUse = (row: UseRow): Use => ({
   how: row.how,
   by: row.agent,
   workId: row.work_id,
+  runId: row.run_id,
   stepId: row.step_id,
   round: row.round,
   chatId: row.chat_id,

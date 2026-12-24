@@ -19,7 +19,7 @@ Effect's `FileSystem` and `Path`. `layerEmpty` keeps nothing and finds nothing, 
   a new one, unless only spaces and capitals have changed.
 - `check` and `list` say which memories name a file that has changed or is gone.
 - `confirm`, `drop` and `recordUse` do all of their ids or none. An unknown id is the error `notFound`.
-- `recordUse` keeps the same use once: the same memory, way, agent, work, step, round and chat.
+- `recordUse` keeps the same use once: the same memory, way, agent, work, run, step, round and chat.
 
 ## Rules
 

@@ -58,6 +58,7 @@ export interface Use {
   readonly how: "given" | "lookedUp" | "actedOn";
   readonly by: Exclude<Author, "person">;
   readonly workId: string | null;
+  readonly runId: string | null;
   readonly stepId: string | null;
   /** Which round of the step it was. `null` when it was not in a step. */
   readonly round: number | null;
