@@ -17,7 +17,9 @@ import * as Effect from "effect/Effect";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { jsonSchemaOf } from "../workflows/workflow.ts";
-import { nameOfInstance, signedOut, signInFirst } from "./stepAgents.ts";
+import { nameOfInstance, signInFirst } from "./agents.ts";
+import { endOfMiniMax } from "./agentsMiniMax.ts";
+import { signedOut } from "./stepAgents.ts";
 import { cannot } from "./stepChats.ts";
 
 /** What an agent is told to hand back as data at the end of a step. */
@@ -50,14 +52,17 @@ const saysOtherwise = /\b(provider|turn|server logs|thread)\b/i;
 const endOfFailure = Effect.fnUntraced(function* (
   { providerInstanceId }: OrchestrationV2Run,
   failure: OrchestrationV2ProviderFailure | undefined,
+  lastText: string,
 ) {
   const name = nameOfInstance(providerInstanceId);
   const message = failure?.message ?? "";
+  const ofMiniMax = failure && endOfMiniMax(providerInstanceId, failure, lastText);
+  if (ofMiniMax !== undefined) return failed(ofMiniMax.why, ofMiniMax.message);
   if (failure?.class === "usage_limit") {
     return failed("limitReached", `${name} has reached its limit. Continue when it is reset.`);
   }
   if (saysSignedOut.test(message) || (yield* signedOut(providerInstanceId))) {
-    return failed("signedOut", signInFirst(name));
+    return failed("signedOut", signInFirst(providerInstanceId));
   }
   // A second agent would be refused too, so this is no crash.
   if (saysNoAccess.test(message)) {
@@ -107,12 +112,17 @@ export const endOfTurn = Effect.fn("stepRunner.endOfTurn")(function* (turn: Orch
   const { turnItems } = yield* threads
     .getThreadRecords(turn.threadId, ["turnItems"], {
       turnItemRunId: turn.id,
-      turnItemTypes: ["error", "system_notice"],
+      turnItemTypes: ["error", "system_notice", "assistant_message"],
     })
     .pipe(unread);
   if (turn.status === "failed") {
     const error = turnItems.findLast((item) => item.type === "error");
-    return yield* endOfFailure(turn, error?.type === "error" ? error.failure : undefined);
+    const last = turnItems.findLast((item) => item.type === "assistant_message");
+    return yield* endOfFailure(
+      turn,
+      error?.type === "error" ? error.failure : undefined,
+      last?.type === "assistant_message" ? last.text : "",
+    );
   }
   // The app writes this notice into each turn that it cut off, and no turn it could go on with.
   const cutOff = turnItems.some(

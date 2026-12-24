@@ -10,6 +10,7 @@ import {
   type ServerProvider,
   type ThreadId,
 } from "@combraton-base/contracts";
+import type * as ProviderAdapter from "@combraton-base/provider-core/server/ProviderAdapter";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -37,26 +38,32 @@ export type HandBack = (chatId: ThreadId, value: unknown) => Effect.Effect<void>
 
 const writeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-const codex: ServerProvider = {
-  instanceId: ProviderInstanceId.make("codex"),
-  driver: ProviderDriverKind.make("codex"),
+/** A set-up agent that is ready for steps. */
+export const readyProvider = (
+  instanceId: string,
+  driver: string,
+  models: ServerProvider["models"] = [],
+): ServerProvider => ({
+  instanceId: ProviderInstanceId.make(instanceId),
+  driver: ProviderDriverKind.make(driver),
   enabled: true,
   installed: true,
   version: "1.0.0",
   status: "ready",
   auth: { status: "authenticated" },
   checkedAt: "2026-12-24T10:00:00.000Z",
-  models: [],
+  models,
   slashCommands: [],
   skills: [],
-};
+});
 
-const layerProviders = Layer.effect(
-  ProviderRegistry.ProviderRegistry,
-  Effect.map(ProviderRegistry.ProviderRegistry, (empty) =>
-    ProviderRegistry.ProviderRegistry.of({ ...empty, getProviders: Effect.succeed([codex]) }),
-  ),
-).pipe(Layer.provide(ProviderRegistry.layerEmpty));
+const layerProviders = (provider: ServerProvider) =>
+  Layer.effect(
+    ProviderRegistry.ProviderRegistry,
+    Effect.map(ProviderRegistry.ProviderRegistry, (empty) =>
+      ProviderRegistry.ProviderRegistry.of({ ...empty, getProviders: Effect.succeed([provider]) }),
+    ),
+  ).pipe(Layer.provide(ProviderRegistry.layerEmpty));
 
 const layerCheckpoints = CheckpointStore.layer.pipe(
   Layer.provide(VcsDriverRegistry.layer),
@@ -77,10 +84,21 @@ const layerProject = Layer.effectDiscard(
   }),
 );
 
-/** The step runner of the app. `makeAgent` gets a way to hand results back. */
+/** The step runner of the app with a made up agent in the place of Codex. */
 export const layerStepRunnerWith = (makeAgent: (handBack: HandBack) => MadeUpAgent) =>
+  layerStepRunnerOn(readyProvider("codex", "codex"), (handBack) =>
+    Effect.succeed(madeUpAdapter(makeAgent(handBack))),
+  );
+
+/** The step runner of the app on one adapter. `makeAdapter` gets a way to hand results back. */
+export const layerStepRunnerOn = <R>(
+  provider: ServerProvider,
+  makeAdapter: (
+    handBack: HandBack,
+  ) => Effect.Effect<ProviderAdapter.ProviderAdapter["Service"], never, R>,
+) =>
   Layer.unwrap(
-    Effect.sync(() => {
+    Effect.gen(function* () {
       // The agent is needed to build the chats, and it hands its results back through them.
       const threads = Deferred.makeUnsafe<ThreadManagement.ThreadManagementService["Service"]>();
       let handed = 0;
@@ -92,7 +110,10 @@ export const layerStepRunnerWith = (makeAgent: (handBack: HandBack) => MadeUpAge
         yield* submitRunOutput({ commandId, threadId, json });
       }, Effect.orDie);
       const layerApp = makeScheduledTaskServiceLayer({
-        adapters: [madeUpAdapter(makeAgent(handBack))],
+        adapters: [yield* makeAdapter(handBack)],
+        settings: {
+          providerInstances: { [provider.instanceId]: { driver: provider.driver, enabled: true } },
+        },
       });
       const layerWork = Layer.effectDiscard(
         Effect.gen(function* () {
@@ -105,7 +126,7 @@ export const layerStepRunnerWith = (makeAgent: (handBack: HandBack) => MadeUpAge
         Layer.provide(layerWork),
         Layer.provide([
           layerProject,
-          layerProviders,
+          layerProviders(provider),
           layerCheckpoints,
           layerFolders,
           ServerSettings.layerTest(),

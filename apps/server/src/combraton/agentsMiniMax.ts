@@ -43,13 +43,15 @@ const signs: readonly (readonly [MiniMaxTrouble, RegExp])[] = [
   ["theirFault", /API Error: 5\d\d/i],
 ];
 
+const isRefusal = (text: string) => /^(API Error|Failed to authenticate)/.test(text.trim());
+
 /** Nothing for a text that is not surely MiniMax's, such as one about a command or an MCP server. */
 const miniMaxTroubleOf = (errorText: string): MiniMaxTrouble | undefined => {
   const found = /\((\d{4})\)|"status_code": ?(\d{4})/.exec(errorText);
   const number = found?.[1] ?? found?.[2] ?? "";
   const known = signs.find(([trouble]) => numbers[trouble]?.includes(number));
   if (known) return known[0];
-  if (!/^(API Error|Failed to authenticate)/.test(errorText.trim())) return undefined;
+  if (!isRefusal(errorText)) return undefined;
   return signs.find(([, sign]) => sign.test(errorText))?.[0];
 };
 
@@ -165,13 +167,25 @@ const endings = {
   theirFault: "agentFailed",
 } as const satisfies Record<MiniMaxTrouble, string>;
 
-/** How a step ends that MiniMax could not do. Nothing when the reason is none of MiniMax's own. */
+// Only a refusal has words of MiniMax. The other sentences are Claude Code's, about Claude.
+const inItsWords = (text: string) => {
+  const refused = /API Error: (?:Request rejected \(429\) · |4\d\d )([^{]+)$/.exec(text.trim());
+  return refused?.[1] ? ` MiniMax says: "${refused[1].slice(0, 300)}"` : "";
+};
+
+/**
+ * How a step ends that MiniMax could not do. Nothing when the reason is none of MiniMax's own.
+ * What MiniMax itself answered is the last text in the chat: the app puts a sentence about Claude
+ * in the place of it.
+ */
 export function endOfMiniMax(
   instanceId: string,
   failure: Pick<OrchestrationV2ProviderFailure, "class" | "message">,
+  lastText: string,
 ) {
   if (instanceId !== instanceOfAgent.minimax) return undefined;
-  const said = miniMaxTroubleOf(failure.message);
-  const trouble = said ?? (failure.class === "usage_limit" ? "busy" : undefined);
-  return trouble && { why: endings[trouble], message: miniMaxTroubles[trouble] };
+  const text = isRefusal(lastText) ? lastText : failure.message;
+  const trouble = miniMaxTroubleOf(text) ?? (failure.class === "usage_limit" ? "busy" : undefined);
+  if (trouble === undefined) return undefined;
+  return { why: endings[trouble], message: `${miniMaxTroubles[trouble]}${inItsWords(text)}` };
 }

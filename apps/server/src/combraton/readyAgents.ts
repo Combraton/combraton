@@ -1,10 +1,9 @@
-import { AgentId } from "@combraton/drawing";
 import { ReadyAgents } from "@combraton/server";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
-import { checkReady } from "./stepAgents.ts";
+import { readyAgents } from "./agents.ts";
 
 /** Tells our server which agents of the app can work now. */
 export const layerReadyAgents = Layer.effect(
@@ -12,12 +11,7 @@ export const layerReadyAgents = Layer.effect(
   Effect.gen(function* () {
     const registry = yield* ProviderRegistry.ProviderRegistry;
     return ReadyAgents.of({
-      list: Effect.filter(AgentId.literals, (agent) =>
-        checkReady(agent).pipe(
-          Effect.as(true),
-          Effect.orElseSucceed(() => false),
-        ),
-      ).pipe(Effect.provideService(ProviderRegistry.ProviderRegistry, registry)),
+      list: Effect.map(registry.getProviders, readyAgents),
     });
   }),
 );

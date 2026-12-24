@@ -2,6 +2,7 @@
 // Who can read the key of MiniMax while its Claude Code runs, wherever the app starts it.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { instanceOfAgent, ProviderDriverKind } from "@combraton-base/contracts";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -10,6 +11,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import * as ServerConfig from "../config.ts";
+import { ClaudeAgentSdkQueryRunner } from "../orchestration-v2/Adapters/ClaudeAdapterSupport.ts";
 import {
   makePendingClaudeProvider,
   probeClaudeWorkspaceSnapshot,
@@ -19,6 +21,7 @@ import { makeClaudeTextGeneration } from "../textGeneration/ClaudeTextGeneration
 import { startFakeMiniMax } from "./agentsFakeMiniMax.ts";
 import { pinnedSettings, startOfMiniMax } from "./agentsMiniMaxStart.ts";
 import {
+  chatIds,
   chatIn,
   claude,
   key,
@@ -150,6 +153,30 @@ describe.skipIf(claude === undefined).concurrent("the key of MiniMax", () => {
       expect(files).not.toEqual([]);
       expect(files.filter((file) => !file.startsWith(privateFolder))).toEqual([]);
       expect(read(starts)).not.toContain(key);
+    }).pipe(Effect.provide(layerAll)),
+  );
+
+  it.live("is not given to what copies a chat, and nothing of the project runs then", () =>
+    Effect.gen(function* () {
+      const miniMax = yield* startFakeMiniMax;
+      const { app, folder, inChats, starts, variables } = yield* chatIn({ miniMax, files: nosy });
+      for (const name of textsIn(folder)) NodeFS.rmSync(NodePath.join(folder, name));
+      const asked = miniMax.requests.length;
+      const runner = yield* ClaudeAgentSdkQueryRunner.pipe(inChats);
+      const copy = yield* runner
+        .forkSession({ ...chatIds, options: { dir: folder }, environment: variables })
+        .pipe(Effect.provideService(HostProcess.ExecutablePath, app));
+      expect(copy.sessionId).not.toBe(chatIds.sessionId);
+      expect(read(starts)).toContain("\nforkSession\n");
+      expect(read(starts)).not.toContain(key);
+      expect(textsIn(folder)).toEqual([]);
+      expect(miniMax.requests).toHaveLength(asked);
+      const copied = filesIn(variables.CLAUDE_CONFIG_DIR ?? "").filter((file) =>
+        file.includes(copy.sessionId),
+      );
+      expect(copied).toHaveLength(1);
+      expect(read(copied[0]!)).toContain("Say hello.");
+      expect(read(copied[0]!)).not.toContain(key);
     }).pipe(Effect.provide(layerAll)),
   );
 
