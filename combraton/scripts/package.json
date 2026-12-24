@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:desktop-app": "node build-desktop-app.ts",
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "devDependencies": {
