@@ -12,7 +12,6 @@
     "apps/server/src/process/windowsVerbatimSpawn.ts": ["exports"],
     "packages/shared/src/dpop.ts": ["exports"],
     "packages/shared/src/hostRequest.ts": ["exports"],
-    "packages/shared/src/mobileSourceMaps.ts": ["exports"],
     "packages/shared/src/relayJwt.ts": ["exports"],
     "packages/client-runtime/src/connection/routes.ts": ["exports"],
     "packages/client-runtime/src/errors/translatable.ts": ["exports"],
