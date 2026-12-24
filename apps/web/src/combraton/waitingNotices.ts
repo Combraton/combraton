@@ -15,6 +15,7 @@ import {
 import { placedRowsAtom } from "./allWork";
 import { noticeBoard, reachOf, type Words } from "./noticeBoard";
 import type { PlacedRow } from "./sidebarRows";
+import { countReporter } from "./waitingNoticesCounts";
 
 function sound() {
   if (!hasNotificationSound(getClientSettings().notificationMode)) return;
@@ -80,5 +81,13 @@ export function startWaitingNotices(
     sound();
     return (reach === "system" ? showSystem : showInApp)(router, placed, words);
   });
-  return registry.subscribe(placedRowsAtom, (rows) => rows.forEach(look), { immediate: true });
+  const report = countReporter(window.combratonDesktop);
+  return registry.subscribe(
+    placedRowsAtom,
+    (rows) => {
+      rows.forEach(look);
+      report(rows);
+    },
+    { immediate: true },
+  );
 }
