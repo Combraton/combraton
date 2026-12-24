@@ -1,0 +1,106 @@
+// What the page shows after the person went on, and what it says about proof.
+import type { RunEvent } from "@combraton/runner";
+import { describe, expect, it } from "@effect/vitest";
+
+import { receiptOf } from "../src/receipt.ts";
+import type { RunRecord } from "../src/records.ts";
+import { runView } from "../src/view.ts";
+import {
+  asks,
+  checked,
+  ended,
+  failedOnce,
+  numbered,
+  paused,
+  reviewed,
+  runRecord,
+  started,
+  workflow,
+} from "./examples.ts";
+
+const viewOf = (events: readonly RunEvent[], run: Partial<RunRecord> = {}) =>
+  runView(runRecord(run), numbered(events));
+const linesOf = (events: readonly RunEvent[], run: Partial<RunRecord> = {}) =>
+  viewOf(events, run).steps.map(({ state, line }) => [state, line]);
+const goOn = (stepId: string, redo = false): RunEvent => ({
+  type: "continued",
+  stepId,
+  redo,
+  note: "",
+});
+const finished: RunEvent = { type: "finished" };
+
+describe("after a check that the person stopped", () => {
+  const stopped = [...reviewed, started("tests"), checked(null), paused("youStopped", "tests")];
+  const without = ["stopped", "Stopped, and you went on without it."];
+
+  it("going on leaves it stopped, also when the next step is at work", () => {
+    const view = viewOf([...stopped, goOn("tests")]);
+    expect(view.now).toBe("The next step starts.");
+    expect(linesOf([...stopped, goOn("tests")]).slice(2)).toEqual([
+      without,
+      ["waiting", "Starts next"],
+    ]);
+    const asking = [...stopped, goOn("tests"), started("decide"), asks];
+    expect(linesOf(asking).slice(2)).toEqual([without, ["needsYou", "Keep this work?"]]);
+  });
+
+  it("doing it again shows it at work", () => {
+    const again = [...stopped, goOn("tests", true)];
+    expect(linesOf(again).slice(2)).toEqual([
+      ["waiting", "Starts next"],
+      ["waiting", "Waits for the check"],
+    ]);
+    expect(linesOf([...again, started("tests", 2)])[2]).toEqual(["working", "Runs npm test"]);
+  });
+});
+
+it("an agent that was stopped works on", () => {
+  const stopped = [started("build"), ended("build", { outcome: "stopped" })];
+  const events = [...stopped, paused("youStopped", "build"), goOn("build")];
+  expect(linesOf(events)[0]).toEqual(["working", "Working"]);
+});
+
+it("a check that failed and was let through holds nothing back", () => {
+  const events = [...failedOnce, paused("loopLimit", "tests"), goOn("tests")];
+  expect(linesOf(events).slice(2)).toEqual([
+    ["failed", "Failed: 1 of 38"],
+    ["waiting", "Starts next"],
+  ]);
+});
+
+describe("a check from before the change", () => {
+  const { plan } = runRecord();
+  const [build, review, tests] = workflow.steps;
+  if (build?.kind !== "agent" || review?.kind !== "review" || tests?.kind !== "check") {
+    throw new Error("The drawing starts with an agent, a review and a check.");
+  }
+  const old = { ...tests, id: "old", name: "Old tests", after: [] };
+  const planOf = (steps: typeof workflow.steps) => ({
+    plan: { ...plan, workflow: { ...workflow, loops: [], steps } },
+  });
+  const ranOld: readonly RunEvent[] = [
+    { ...started("tests"), stepId: "old" } as RunEvent,
+    { ...checked(0), stepId: "old" } as RunEvent,
+  ];
+
+  it("proves nothing in the review, in the last sentence and in the receipt", () => {
+    const run = planOf([old, { ...build, after: ["old"] }, review]);
+    const events = [...ranOld, ...reviewed, finished];
+    const view = viewOf(events, run);
+    expect(view.now).toBe("Finished. No command checked the last change.");
+    expect(view.steps[0]).toMatchObject({ proved: true, line: "The command passed." });
+    expect(view.steps[2]?.line).toBe("Approved, no command checked it");
+    expect(receiptOf(runRecord(run), numbered(events), []).notProved).toEqual([
+      'An agent approved what "Mend the login" changed, but no command checked it.',
+    ]);
+  });
+
+  it("is not named beside the one that came after the change", () => {
+    const run = planOf([old, { ...build, after: ["old"] }, review, tests]);
+    const events = [...ranOld, ...reviewed, started("tests"), checked(0), finished];
+    const view = viewOf(events, run);
+    expect(view.now).toBe('Finished. "Login tests" passed.');
+    expect(view.steps[2]?.line).toBe("Approved: All good");
+  });
+});
