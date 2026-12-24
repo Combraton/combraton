@@ -31,13 +31,17 @@ const makeFinding = (sql: Store["sql"]) => {
     ORDER BY confirmed DESC, saved_at DESC, line DESC LIMIT ${mostOtherRules}`;
 
   // Decisions come first, then rejected ideas, then findings. Picking the best of each kind before
-  // reading whole lines keeps this fast when thousands of memories fit.
+  // reading whole lines keeps this fast when thousands of memories fit. So does one look at the other
+  // paths for all memories together.
   return ({ projectId, otherPaths }: Where, words: readonly string[], files: readonly string[]) =>
     sql<MemoryRow & { all_found: number }>`
-      WITH left_out AS MATERIALIZED (
+      WITH other_paths AS MATERIALIZED (
         SELECT value ->> '$.runId' AS run_id, value ->> '$.taken.before' AS before,
           value -> '$.taken.steps' AS steps
         FROM json_each(${JSON.stringify(otherPaths)})
+      ), left_out AS MATERIALIZED (
+        SELECT memory_id FROM memories JOIN other_paths USING (run_id)
+        WHERE NOT (saved_at <= before AND step_id IN (SELECT value FROM json_each(steps)))
       ), hits AS (
         SELECT memory_id, rank AS score, 0 AS by_file, 1 AS fits FROM memory_words
         WHERE memory_words MATCH ${searchQuery(words)}
@@ -51,10 +55,8 @@ const makeFinding = (sql: Store["sql"]) => {
         SELECT memory_id, kind, confirmed, saved_at, memories.rowid AS line, min(score) AS score,
           max(by_file) AS by_file, max(fits) AS fits
         FROM hits JOIN memories USING (memory_id)
-          LEFT JOIN left_out ON left_out.run_id = memories.run_id
         WHERE project_id = ${projectId} AND dropped_at IS NULL
-          AND (confirmed OR left_out.run_id IS NULL
-            OR (saved_at <= before AND step_id IN (SELECT value FROM json_each(steps))))
+          AND (confirmed OR memory_id NOT IN (SELECT memory_id FROM left_out))
         GROUP BY memory_id
       )
       SELECT memories.*, (SELECT count(*) FROM found) AS all_found
