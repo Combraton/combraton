@@ -19,9 +19,12 @@ journey(
     await see(page, 'Finished. "Prove that it works" passed.');
     await press(page, "See the receipt");
     await expect(page.getByRole("heading", { name: "Receipt" })).toBeVisible();
-    await see(page, "Proved");
-    await see(page, PROOF);
-    await see(page, "1 test passed.");
+    const proved = page.getByRole("region", { name: "Proved", exact: true });
+    await see(proved, PROOF);
+    await see(proved, "1 test passed.");
+    const notProved = page.getByRole("region", { name: "Not proved", exact: true });
+    await expect(notProved).toBeVisible();
+    await expect(notProved).not.toContainText(PROOF);
     await see(page, 'You chose "Keep it".');
   },
 );
