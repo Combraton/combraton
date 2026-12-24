@@ -133,6 +133,10 @@ const pausedAfter = (end: CommandEnd, { id: stepId, name }: CheckStep): readonly
   return end === byTheApp ? [{ type: "paused", stepId, why: "restarted", text: end.output }] : [];
 };
 
+/** Whether a second start may do harm. Who asks right before a command does not want it twice. */
+const mayDoHarm = ({ workflow: { steps } }: RunInput, { command, after }: CheckStep) =>
+  riskyCommand(command) || steps.some(({ id, kind }) => kind === "question" && after.includes(id));
+
 const doCheck = Effect.fn("RunWork.check")(function* (
   { input, history }: Place,
   step: CheckStep,
@@ -147,7 +151,7 @@ const doCheck = Effect.fn("RunWork.check")(function* (
   const about = { stepId: step.id, round };
   const before = yield* filesBefore(input, history, step);
   // Nobody knows how far it came. Only the person can say whether it may be done twice.
-  const isCutOff = began && riskyCommand(command);
+  const isCutOff = began && mayDoHarm(input, step);
   if (!isCutOff) {
     // Saved also for the second start of the same round, so that the card can tell of it.
     const started = { type: "stepStarted", ...about, chatId: null, brief: null } as const;

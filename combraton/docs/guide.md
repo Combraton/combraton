@@ -179,8 +179,9 @@ receipt go through Telegram's servers.
 - Closing the browser tab stops nothing. Ctrl+C in the terminal stops the app. In the Mac app, closing the
   window stops nothing and quitting stops the runs.
 - After a start, open runs go on. Some pause and wait for **Continue**. An open question stays.
-- A command that was at work when the app stopped runs again after the start, and its card says so. One that can
-  publish, deploy, send or delete something does not: the run pauses there and you decide.
+- A command that was at work when the app stopped runs again after the start, and its card says so. One
+  that looks as if it can publish, deploy, send or delete something, or that you were asked about right before,
+  does not: the run pauses there and you decide.
 - A drawing that was still being drawn is not drawn again by itself. Press **Let it draw again**.
 - To put work away, point at its row in the sidebar and press the archive button. It shows only then, and not
   while a run is open. **Unarchive** is on the work's page, and in **Settings** under **Archive**.

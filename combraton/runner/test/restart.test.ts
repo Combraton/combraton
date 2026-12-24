@@ -1,12 +1,12 @@
 // Moves that are made again, because the app stopped just before their event was saved.
 import type * as NodeServices from "@effect/platform-node/NodeServices";
-import { describe, expect } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import type { PlatformError } from "effect/PlatformError";
 
 import { RunFolders, RunnerError, RunWork, StepRunner } from "../src/index.ts";
 import type { FakeAgent } from "../src/testing/index.ts";
-import { agent, check, reader } from "./drawings.ts";
+import { agent, check, question, reader } from "./drawings.ts";
 import { live, makeMoves, provided, put, types } from "./run-kit.ts";
 
 const step = { kind: "agent", title: "a", agent: "claude", brief: "b", projectId: "p" } as const;
@@ -131,13 +131,19 @@ describe("a command that was at work when the app stopped", () => {
       run: Effect.Success<ReturnType<typeof makeMoves>>,
       move: ReturnType<RunWork["Service"]["move"]>,
     ) => Effect.Effect<void, RunnerError | PlatformError, NodeServices.NodeServices>,
+    asked = false,
   ) =>
     provided(
       Effect.gen(function* () {
-        const run = yield* makeMoves([check("a", [], command)]);
+        const steps = asked
+          ? [question("go"), check("a", ["go"], command)]
+          : [check("a", [], command)];
+        const run = yield* makeMoves(steps);
         yield* put(run.folder, "deploy.sh", "echo x >> ran.txt\n");
         yield* Effect.gen(function* () {
           const filesBefore = yield* (yield* RunFolders).save(run.folder);
+          const answer = { kind: "choose", index: 0 } as const;
+          if (asked) run.save({ type: "answered", requestId: "1", stepId: "go", answer });
           run.save({ type: "stepStarted", ...inStep, chatId: null, brief: null, filesBefore });
           yield* test(run, (yield* RunWork).move(run.input));
         }).pipe(Effect.provide(run.layer));
@@ -162,6 +168,35 @@ describe("a command that was at work when the app stopped", () => {
         yield* move;
         expect((yield* run.files).get("ran.txt")).toBe("x\n");
         expect(run.events().at(-1)).toMatchObject({ type: "checkEnded", round: 2, exitCode: 0 });
+      }),
+    ),
+  );
+
+  live("does not run again by itself right after a question, whatever its name is", () =>
+    cutOffRun(
+      "sh ship.sh",
+      Effect.fnUntraced(function* (run, move) {
+        yield* move;
+        expect(run.events().at(-1)).toMatchObject({ type: "paused", why: "restarted" });
+      }),
+      true,
+    ),
+  );
+
+  it.live.each([
+    ["to go on", false],
+    ["a redo", true],
+  ] as const)("asks also at %s after its end could not be saved", ([, redo]) =>
+    cutOffRun(
+      "sh deploy.sh",
+      Effect.fnUntraced(function* (run, move) {
+        run.save(
+          { type: "paused", stepId: "a", why: "agentFailed", text: "The disk is full." },
+          { type: "continued", stepId: "a", redo, note: "" },
+        );
+        yield* move;
+        expect([...(yield* run.files).keys()]).not.toContain("ran.txt");
+        expect(run.events().at(-1)).toMatchObject({ why: "restarted", text: cutOff });
       }),
     ),
   );
