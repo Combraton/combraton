@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 
 import { RunFolders, RunWork, StepRunner } from "../src/index.ts";
 import { agent, did } from "./drawings.ts";
-import { makeMoves, provided } from "./run-kit.ts";
+import { live, makeMoves, provided } from "./run-kit.ts";
 
 const step = {
   kind: "agent",
@@ -59,4 +59,46 @@ it.live.each([
       }).pipe(Effect.provide(moves.layer));
     }),
   ),
+);
+
+live(
+  "tells the later steps once what both agents heard, when the app stops while the second works",
+  () =>
+    provided(
+      Effect.gen(function* () {
+        const told: string[] = [];
+        let starts = 0;
+        const moves = yield* makeMoves([agent("a"), agent("b", ["a"])], {
+          a: Effect.fnUntraced(function* (_step, chat) {
+            starts += 1;
+            yield* chat.personSays(`Wish ${starts}`);
+            return starts === 1 ? yield* Effect.die("crash") : { result: "Did it" };
+          }),
+          b: ({ brief }) => Effect.sync(() => told.push(brief)).pipe(Effect.as({ result: "Done" })),
+        });
+        yield* Effect.gen(function* () {
+          const filesBefore = yield* (yield* RunFolders).save(moves.folder);
+          const runner = yield* StepRunner;
+          const key = "run-1/a/1";
+          const first = yield* runner.startStep({ ...step, folder: moves.folder, key });
+          yield* runner.waitForStep(first);
+          const again = { ...step, folder: moves.folder, key: `${key}/again` };
+          const second = yield* runner.startStep(again);
+          const about = { stepId: "a", round: 1 };
+          moves.save(
+            { type: "stepStarted", ...about, chatId: first.chatId, brief: "b", filesBefore },
+            { type: "agentRestarted", ...about, chatId: second.chatId, brief: "b" },
+          );
+          const { move } = yield* RunWork;
+          yield* move(moves.input);
+          expect(starts).toBe(2);
+          const personSaid = [{ text: "Wish 1" }, { text: "Wish 2" }];
+          expect(moves.events().at(-1)).toMatchObject({ end: { outcome: "done", personSaid } });
+          yield* move(moves.input);
+          const lines = [1, 2].map((wish) => `The person said to the step "a": Wish ${wish}`);
+          expect(told[0]).toContain(lines.join("\n\n"));
+          expect(told[0]?.match(/Wish/g)).toHaveLength(2);
+        }).pipe(Effect.provide(moves.layer));
+      }),
+    ),
 );

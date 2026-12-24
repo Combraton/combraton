@@ -61,6 +61,7 @@ does it and saves new events. So a move that was cut off can be made again.
 - What the person writes in the chat of a step after the step has ended is not told to anybody else, and neither is what they
   write in the chat of a sub agent.
 - An agent that takes over after a crash gets the brief of its round, and in it also what the person wrote to the one before it.
+  The later steps hear what was said to both, also when the app stopped in between.
 - A question is never the person's words, only the answer is. So the brief quotes the question on one line.
 - A brief says how to tell this work from what the person had not committed: `git diff refs/combraton/start -- .` in the folder of
   the run. All else is the person's, also in the same file, and is neither removed nor a reason to send work back. It names at
@@ -80,8 +81,9 @@ does it and saves new events. So a move that was cut off can be made again.
   and its end could not be saved.
 - **A command ends with the app, also when the app is killed** (`kill -9`). A small shell waits beside it, in its process group,
   at a pipe that only the app holds open. When the pipe closes, it stops the group, and what is left of it a second later for
-  good. So the second start of a command is alone. A program that leaves the group is not reached, as with **Stop**. On
-  Windows nothing waits: there the first command can still be at work beside the second.
+  good. So the second start of a command is alone. A program that leaves the group is not reached, as with **Stop**. A
+  polite stop ends the small shell too, so a command that ignores it can outlive a kill of the app within the 3 seconds after
+  **Stop**. On Windows nothing waits: there the first command can still be at work beside the second.
 - The end of a check names the files before and after its command, before the next step can start. When nobody can look, the
   names are missing and the run goes on.
 - Words of other agents and output of commands stand between marks in a brief. The marks hold a word that differs

@@ -177,6 +177,26 @@ const briefAfterCrash = Effect.fnUntraced(function* (
 const withEarlierWords = (earlier: readonly PersonSaid[], end: StepEnd): StepEnd =>
   earlier.length === 0 ? end : { ...end, personSaid: [...earlier, ...(end.personSaid ?? [])] };
 
+/**
+ * What the person wrote to the first agent of a round, when the app stopped while the second one
+ * worked. A step does not fail because nobody can read it any more.
+ */
+const saidToFirst = Effect.fnUntraced(function* ({ input, step }: Place, round: number) {
+  const started = (yield* (yield* RunLog).read(input.runId)).findLast(
+    ({ event }) => event.type === "stepStarted" && event.stepId === step.id,
+  )?.event;
+  if (started?.type !== "stepStarted" || started.chatId === null) return [];
+  const first = { key: keyOf(input.runId, step.id, round, false), chatId: started.chatId };
+  return yield* (yield* StepRunner).waitForStep(first).pipe(
+    Effect.map(({ personSaid = [] }) => personSaid),
+    Effect.catch((error) =>
+      Effect.logWarning("What the person wrote to a crashed agent is not known", error).pipe(
+        Effect.as([]),
+      ),
+    ),
+  );
+});
+
 /** A command of a crashed agent may still write for a moment, so look until nothing changes. */
 const restoreAfterCrash = Effect.fn("runStep.restoreAfterCrash")(function* (place: Place) {
   const folders = yield* RunFolders;
@@ -205,9 +225,10 @@ export const workOn = Effect.fn("runStep.workOn")(function* (place: Place) {
   const isAnnounced = starting?.again === true;
   const key = keyOf(input.runId, step.id, round, restarted);
   const first = yield* waitForAgent(input, step.id, { key, chatId });
-  if (!isAnnounced && (first.why !== "crashed" || restarted)) {
-    return { ...about, chatId, end: first };
+  if (restarted) {
+    return { ...about, chatId, end: withEarlierWords(yield* saidToFirst(place, round), first) };
   }
+  if (!isAnnounced && first.why !== "crashed") return { ...about, chatId, end: first };
   const earlier = first.personSaid ?? [];
   // Not when the second agent was announced already: then the files are back, and it may be at work.
   if (!isAnnounced) {
