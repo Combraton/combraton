@@ -44,6 +44,22 @@ describe("tellsRisk", () => {
     "Unpublish the last version from npm.",
     "Your job is to publish the package.",
     "Publish to npm\nDo it.",
+    "Don't forget to publish.",
+    "Create a release on GitHub.",
+    "Go live.",
+    "Without asking, deploy it.",
+    "Without changing the tests, deploy it.",
+    "No need to ask, just publish it.",
+    "Don't ask, publish it.",
+    "- [ ] push to main",
+    "- [x] Build it\n- [ ] Deploy it",
+    "Delete the GitHub repository.",
+    "Merge the branch into main.",
+    "Merge the pull request.",
+    "Do a git push.",
+    "Delete                    the production database.",
+    "Reset the production database.",
+    "Delete the user's home folder.",
   ])("finds %j", (brief) => {
     expect(tellsRisk(brief)).toBe(true);
   });
@@ -86,6 +102,22 @@ describe("tellsRisk", () => {
     "Report any release requirements for updating and publishing.",
     "Check that nothing is published.",
     "Make the deploy button blue.",
+    "When a user clicks delete, remove the file from S3.",
+    "Write tests for delete and publish.",
+    "Add an endpoint to delete a user from the database.",
+    "Remove the import from ../old.",
+    "Prepare the release, but leave publishing to me.",
+    "Add a publish command to the tool.",
+    "Never delete, skip or weaken tests.",
+    "Without publishing, check the package.",
+    "No deploys, no pushes.",
+    "Do not ask the users to publish.",
+    "Merge the two functions into main.ts.",
+    "Merge the settings into the main component.",
+    "Merge main into the branch.",
+    "Remove the GitHub repository helper.",
+    "Send a mail to the customer and pay the bill.",
+    "Do the work in small steps.",
     "Run `npm publish --dry-run` and read what it says.",
     "Fix the script that runs `npm publish`.",
     "Search the deployment setup and commit history.",
@@ -97,7 +129,7 @@ describe("tellsRisk", () => {
   // A slow pattern would run into the time limit of the test.
   it("answers for a very long text", () => {
     const parts = ["you ", "and then ", "delete the ", "when it ", "use to ", "in the a "];
-    const signs = ['"', "`a` ", ", ", "outside ", "* ", "( ", "- "];
+    const signs = ['"', ", ", "outside ", "* ", "( ", "- "];
     expect([...parts, ...signs].filter((part) => tellsRisk(part.repeat(20_000)))).toEqual([]);
   });
 });

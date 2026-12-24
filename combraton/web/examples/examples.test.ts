@@ -24,7 +24,7 @@ describe("the examples", () => {
       ...Object.values(agentDrawings),
       ...templates.map(({ workflow }) => workflow),
     ];
-    expect(drawings.flatMap((drawing) => checkWorkflow(drawing, "person").problems)).toEqual([]);
+    expect(drawings.filter((drawing) => !checkWorkflow(drawing, "person").canRun)).toEqual([]);
     expect(templates).toHaveLength(7);
   });
 

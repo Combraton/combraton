@@ -31,9 +31,11 @@ const replace = (workflow: Workflow, step: Step, changed: Step): Workflow => ({
 export const giveNumber = (workflow: Workflow, step: Step): Workflow =>
   replace(workflow, step, { ...step, name: freeName(workflow, step.name.trim()) });
 
-/** Removes the arrow from one step to another. */
-export const removeArrow = (workflow: Workflow, step: Step, from: string): Workflow =>
-  replace(workflow, step, { ...step, after: step.after.filter((id) => id !== from) });
+/** Removes the arrow from one step to another, or nothing: without any arrow, it would start first. */
+export function removeArrow(workflow: Workflow, step: Step, from: string): Workflow | null {
+  const after = step.after.filter((id) => id !== from);
+  return after.length === 0 ? null : replace(workflow, step, { ...step, after });
+}
 
 /** Lets a step wait for one more. */
 export const waitFor = (workflow: Workflow, step: Step, from: string): Workflow =>

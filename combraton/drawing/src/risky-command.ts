@@ -1,60 +1,14 @@
-// Finds commands that publish, deploy or delete something outside the project folder. It reads the
-// command as text, so it cannot see what a script does inside. When it cannot tell, it says yes.
-
-type Words = readonly string[];
-
-const has = (words: Words, ...wanted: Words) => words.some((word) => wanted.includes(word));
-const withoutFlags = (words: Words) => words.filter((word) => !word.startsWith("-"));
-
-/** Cuts a shell text into its commands, and each command into words. Quotes are followed. */
-export function splitCommands(text: string): readonly Words[] {
-  const commands: string[][] = [];
-  let command: string[] = [];
-  let word: string | null = null;
-  let quote = "";
-  const endWord = () => {
-    if (word !== null) command.push(word);
-    word = null;
-  };
-  const endCommand = () => {
-    endWord();
-    if (command.length > 0) commands.push(command);
-    command = [];
-  };
-  for (let index = 0; index < text.length; index += 1) {
-    const sign = text.charAt(index);
-    if (sign === "\\" && quote !== "'") {
-      index += 1;
-      if (text.charAt(index) !== "\n") word = (word ?? "") + text.charAt(index);
-    } else if (quote !== "") {
-      if (sign === quote) quote = "";
-      else word = (word ?? "") + sign;
-    } else if (sign === '"' || sign === "'") {
-      quote = sign;
-      word ??= "";
-    } else if (sign === "&" && (word?.endsWith(">") || text.charAt(index + 1) === ">")) {
-      word = (word ?? "") + sign;
-    } else if (/[;&|()`\n]/.test(sign)) endCommand();
-    else if (/\s/.test(sign)) endWord();
-    else word = (word ?? "") + sign;
-  }
-  endCommand();
-  return commands;
-}
-
-// How many folders below the project folder a path ends, seen from `depth`. Below 0 it is outside,
-// and stays there. A path that starts with a variable or a blank can lead anywhere.
-function depthAfter(path: string, depth: number): number {
-  const inside = path.replace(/^\$\{?PWD\}?(?=\/|$)/, ".");
-  if (/^([~/$\\]|\{\{|[a-z]:)/i.test(inside)) return -1;
-  let now = depth;
-  for (const part of inside.split("/")) {
-    if (now < 0) return now;
-    if (part === "..") now -= 1;
-    else if (part !== "" && part !== ".") now += 1;
-  }
-  return now;
-}
+// Finds commands that publish, deploy, send or delete something outside the project folder. It reads
+// the command as text, so it cannot see what a script does inside. When it cannot tell, it says yes.
+import { programs } from "./risky-programs.ts";
+import {
+  baseName,
+  depthAfter,
+  has,
+  splitCommands,
+  withoutFlags,
+  type Words,
+} from "./shell-text.ts";
 
 const wholeFolder = /^(\.\/)*(\*|\.\*|\.git|\.)?\/*$/;
 const deletesOutside = (paths: Words, depth: number) =>
@@ -83,120 +37,114 @@ const scriptRunners = new Set(
   "node bash sh zsh python python3 deno tsx ts-node ruby php make just task rake".split(" "),
 );
 const before = new Set(
-  "then do else if while until ! { time sudo env command exec nohup npx bunx pnpx xvfb-run".split(
+  "then do else if while until ! { time timeout nice sudo env command exec eval nohup npx bunx pnpx xvfb-run".split(
     " ",
   ),
 );
-
-// The first word that is no flag, without the values of git's own flags.
-function gitCommand(args: Words): string | undefined {
-  return args.find(
-    (word, index) => !word.startsWith("-") && !has(["-C", "-c"], args[index - 1] ?? ""),
-  );
-}
-
-const infrastructure = (args: Words) =>
-  has(
-    args,
-    ..."apply delete destroy install uninstall upgrade rollback replace create scale up patch remove drain".split(
-      " ",
-    ),
-  );
-const cloud = (args: Words) => {
-  const plain = withoutFlags(args);
-  const last = plain.at(-1) ?? "";
-  return (
-    plain.some((word) => /^(rm|rb|del|delete|remove|purge|destroy|terminate)([_-]|$)/.test(word)) ||
-    (has(plain, "sync", "cp", "mv", "copy") && /^\w+:/.test(last))
-  );
-};
-const copyFar = (args: Words) => /^[^/]+:/.test(withoutFlags(args).at(-1) ?? "");
-const containers = (args: Words) =>
-  has(args, "push", "--push", "prune", "rm", "rmi") ||
-  (has(args, "down") && has(args, "-v", "--volumes"));
-
-// Programs with their own words for publishing and deleting. The answer is final for them.
-const programs: Readonly<Record<string, (args: Words) => boolean>> = {
-  git: (args) => {
-    const command = gitCommand(args);
-    if (command === "push") return !has(args, "-n");
-    if (command === "reset") return has(args, "--hard");
-    if (command === "clean") return !args.some((word) => /^-[a-z]*n/.test(word));
-    return command === "branch" && has(args, "-D");
-  },
-  gh: (args) =>
-    /^(release (create|delete|edit|upload)|repo (delete|archive)|pr (create|merge|close)|workflow run)/.test(
-      withoutFlags(args).join(" "),
-    ),
-  docker: containers,
-  podman: containers,
-  kubectl: infrastructure,
-  helm: infrastructure,
-  terraform: infrastructure,
-  tofu: infrastructure,
-  pulumi: infrastructure,
-  aws: cloud,
-  gcloud: (args) => cloud(args) || has(args, "deploy"),
-  az: cloud,
-  gsutil: cloud,
-  rclone: cloud,
-  rsync: copyFar,
-  scp: copyFar,
-  twine: (args) => has(args, "upload"),
-  gem: (args) => has(args, "push", "yank"),
-  goreleaser: (args) => has(args, "release"),
-  vercel: (args) =>
-    withoutFlags(args).length === 0 ||
-    has(args, "--prod", "deploy", "remove", "rm", "promote", "rollback", "alias", "redeploy"),
-  "redis-cli": (args) => args.some((word) => /^flush(all|db)$/i.test(word)),
-  curl: (args) =>
-    /(-X ?|--request[ =])DELETE\b/.test(args.join(" ")) &&
-    !/localhost|127\.0\.0\.1/.test(args.join(" ")),
-};
+const databases = new Set("psql mysql mariadb sqlite3 sqlcmd".split(" "));
 
 const takesValue = new Set("--filter -F --workspace -w --prefix --dir -C --cwd".split(" "));
+/** Where a command runs: how deep below the project folder, and inside of how many other commands. */
+interface Place {
+  readonly depth: number;
+  readonly nested: number;
+}
+const within = ({ depth, nested }: Place): Place => ({ depth, nested: nested + 1 });
+// `sudo sh -c "xargs npm exec ..."`: nobody writes more commands into each other than this.
+const MOST_NESTED = 5;
+
 // `npm run deploy`, `pnpm publish`, but not `npm test deploy`: what follows a test are its files.
-function packageManager(args: Words, depth: number): boolean {
+function packageManager(args: Words, place: Place): boolean {
   const end = args.indexOf("--");
   const own = (end < 0 ? args : args.slice(0, end)).filter(
     (word, index) => !word.startsWith("-") && !takesValue.has(args[index - 1] ?? ""),
   );
   const run = own.findIndex((word) => has(["exec", "dlx", "x"], word));
-  if (run >= 0) return isRisky(args.slice(args.indexOf(own[run] ?? "") + 1), depth);
+  if (run >= 0) return isRisky(args.slice(args.indexOf(own[run] ?? "") + 1), within(place));
   const test = own.findIndex((word) => word === "t" || onlyLooks.test(word));
   return (test < 0 ? own : own.slice(0, test)).some(isReleaseScript);
 }
 
 const deletesData = /\b(drop\s+(table|database|schema)|truncate\s+table|delete\s+from)\b/i;
+const emptiesTable = /\btruncate\s/i;
 const dryRun = /^--dry-?run(=(?!none$|false$).*)?$/i;
-const baseName = (word: string) => word.split("/").at(-1) ?? "";
+
+// The names of tests: `pytest -k deploy` runs the tests of deploying. `make test deploy` does both.
+const tester = /^(pytest|vitest|jest|mocha|playwright|rspec|phpunit|unittest)$/;
+const testWord = /^tests?$|(^|[._-])(tests?|spec)\.\w+$/;
+const runsTargets = new Set("make just task rake".split(" "));
+function withoutTestNames(program: string, args: Words): Words {
+  if (runsTargets.has(program)) return withoutFlags(args);
+  const test = args.findIndex((word, index) => {
+    const name = baseName(word);
+    // After a flag it may be a value: `--env test deploy`.
+    return tester.test(name) || (testWord.test(name) && !args[index - 1]?.startsWith("-"));
+  });
+  return withoutFlags(test < 0 ? args : args.slice(0, test));
+}
+
+// Where the real command starts: after `sudo -u root`, `timeout 60`, `nice -n 10` or `FOO=1`.
+function commandIn(all: Words): Words {
+  const start = all.findIndex(
+    (word, index) =>
+      !(
+        before.has(word) ||
+        /^\w+=/.test(word) ||
+        (index > 0 && /^(-|\d+(\.\d+)?[smhd]?$)/.test(word)) ||
+        has(["-u", "-g"], all[index - 1] ?? "")
+      ),
+  );
+  return start < 0 ? [] : all.slice(start);
+}
+
+// `xargs -n 1 git push` runs `git push`. What it deletes comes from elsewhere, so that is a risk.
+function xargs(args: Words, place: Place): boolean {
+  const start = args.findIndex(
+    (word, index) => !word.startsWith("-") && !/^-[InPLsadE]$/.test(args[index - 1] ?? ""),
+  );
+  if (start < 0) return false;
+  const command = args.slice(start);
+  return command.some((word) => deleters.has(baseName(word))) || isRisky(command, within(place));
+}
+
+function find(args: Words, depth: number): boolean {
+  const own = args.slice(args.findIndex((word) => !/^-[LHPEXdsx]+$/.test(word)));
+  const deletes = has(own, "-delete") || own.some((word) => deleters.has(word));
+  const flag = own.findIndex((word) => word.startsWith("-"));
+  return deletes && own.slice(0, flag).some((path) => depthAfter(path, depth) < 0);
+}
+
+// The shell text that a command runs in its turn, and how deep it runs: `bash -c "git push"`.
+function innerText(program: string, args: Words, place: Place): readonly [string, Place] | null {
+  if (program === "ssh") return [args.slice(1).join(" "), { ...place, depth: -1 }];
+  const inline = args.findIndex((word) => /^-\w*c$/.test(word));
+  if (/^(ba|z|da)?sh$/.test(program) && inline >= 0) return [args[inline + 1] ?? "", place];
+  return null;
+}
 
 // Whether one command, as words, does something that cannot be taken back.
-function isRisky(all: Words, depth: number): boolean {
-  let start = all.findIndex(
-    (word, index) =>
-      !(before.has(word) || /^\w+=/.test(word) || (index > 0 && word.startsWith("-"))),
-  );
-  if (start < 0) start = all.length;
-  const program = baseName(all[start] ?? "").toLowerCase();
-  const args = all.slice(start + 1);
+function isRisky(all: Words, place: Place): boolean {
+  if (place.nested > MOST_NESTED) return true;
+  const [first = "", ...args] = commandIn(all);
+  // `eval "git push"`: one word that holds a whole command.
+  if (/\s/.test(first) && has(all.slice(0, all.indexOf(first)), "eval")) {
+    return riskyIn([first, ...args].join(" "), within(place));
+  }
+  const program = baseName(first).toLowerCase();
   if (program === "" || harmless.has(program) || all.some((word) => dryRun.test(word)))
     return false;
-  if (deleters.has(program)) return deletesOutside(targetsOf(args), depth);
-  if (program === "find") {
-    const deletes = has(args, "-delete") || args.some((word) => deleters.has(word));
-    const flag = args.findIndex((word) => word.startsWith("-"));
-    return deletes && args.slice(0, flag).some((path) => depthAfter(path, depth) < 0);
-  }
-  if (program === "xargs") return args.some((word) => deleters.has(baseName(word)));
-  if (program === "ssh") return riskyIn(args.slice(1).join(" "), -1);
-  const inline = args.findIndex((word) => /^-\w*c$/.test(word));
-  if (/^(ba|z|da)?sh$/.test(program) && inline >= 0) return riskyIn(args[inline + 1] ?? "", depth);
+  if (deleters.has(program)) return deletesOutside(targetsOf(args), place.depth);
+  if (program === "find") return find(args, place.depth);
+  if (program === "xargs") return xargs(args, place);
+  const inner = innerText(program, args, within(place));
+  if (inner) return riskyIn(...inner);
   const own = Object.hasOwn(programs, program) ? programs[program] : undefined;
   if (own) return own(args);
-  if (packageManagers.has(program)) return packageManager(args, depth);
+  if (packageManagers.has(program)) return packageManager(args, place);
+  if (args[0] === "-m" && program.startsWith("python"))
+    return isRisky(args.slice(1), within(place));
   if (alwaysRisky.has(program) || deletesData.test(args.join(" "))) return true;
-  const names = withoutFlags(args);
+  const names = withoutTestNames(program, args);
   if (scriptRunners.has(program) && isReleaseScript(baseName(names[0] ?? ""))) return true;
   return (
     isReleaseScript(program) || names.some((word) => !word.includes("/") && isReleaseWord(word))
@@ -210,20 +158,33 @@ const targetsOf = (args: Words) =>
       !/^\d*&?[<>]/.test(word) && !/^\d*&?[<>]+$/.test(words[index - 1] ?? ""),
   );
 
-function riskyIn(text: string, from: number): boolean {
-  let depth = from;
-  return splitCommands(text).some((command) => {
+// `echo "DROP TABLE users" | psql`: what a database is told may stand in the command before it.
+const tellsDatabase = (text: string, commands: readonly Words[]) =>
+  (deletesData.test(text) || emptiesTable.test(text)) &&
+  commands.some((command) => databases.has(baseName(commandIn(command)[0] ?? "")));
+
+function riskyIn(text: string, from: Place): boolean {
+  let { depth } = from;
+  const commands = splitCommands(text);
+  if (tellsDatabase(text, commands)) return true;
+  return commands.some((command) => {
     if (command[0] === "cd") depth = depthAfter(command[1] ?? "~", depth);
-    const inQuotes = command.some((word) => {
-      const inner = word.indexOf("$(");
-      return inner >= 0 && riskyIn(word.slice(inner + 2), depth);
-    });
-    return inQuotes || isRisky(command, depth);
+    const inQuotes = command.some((word) =>
+      word
+        .split("$(")
+        .slice(1)
+        .some((inner) => riskyIn(inner, within({ ...from, depth }))),
+    );
+    return inQuotes || isRisky(command, { ...from, depth });
   });
 }
 
-/** Whether a command publishes, deploys or deletes something outside the project folder. */
-export const riskyCommand = (command: string): boolean => riskyIn(command, 0);
+/** A longer command is not read any more. It counts as risky. */
+export const LONGEST_COMMAND = 10_000;
+
+/** Whether a command publishes, deploys, sends or deletes something outside the project folder. */
+export const riskyCommand = (command: string): boolean =>
+  command.length > LONGEST_COMMAND || riskyIn(command, { depth: 0, nested: 0 });
 
 /** Whether a word is the name of a program whose commands we can judge, also inside a sentence. */
 export const isKnownProgram = (word: string): boolean =>

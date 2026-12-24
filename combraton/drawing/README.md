@@ -12,8 +12,8 @@ import { checkWorkflow, rowsOf, type Workflow } from "@combraton/drawing";
 import { applyWorkUpdate, calls, type WorkView } from "@combraton/drawing/views";
 ```
 
-**Reading a file or an agent's answer:** parse the JSON and give it to `checkWorkflow`. It refuses a field that the
-format does not have and names it, so nothing hidden can come with a drawing. Do not decode it with the `Workflow`
+**Reading a file or an agent's answer:** give the text to `readWorkflowText`, which finds the drawing also between
+other words, and what it found to `checkWorkflow`. That one refuses a field that the format does not have and names it, so nothing hidden can come with a drawing. Do not decode it with the `Workflow`
 schema yourself, and do not send it to the server unchecked: a schema silently drops the fields it does not know.
 
 **A screen that follows a piece of work:** start with `null` and give every answer of `watchWork` to
@@ -21,14 +21,24 @@ schema yourself, and do not send it to the server unchecked: a schema silently d
 same for the list in the sidebar.
 
 **A run:** `checkWorkflow` says if the drawing is right, `problemsWithValues` if the person's answers fit into its
-blanks. When both have nothing to mend, `fillBlanks` gives the drawing that runs. Never run one with a `{{blank}}` left.
+blanks. A run may start when neither list has a "mustFix". A "look" does not stop it, but show it. `fillBlanks` gives the drawing that runs. Never run one with a `{{blank}}` left.
 
 **A blank in a command is run by a shell.** Whatever the person types there is carried out on their computer, so it is
 not only a word in a sentence. The page must show the whole command, with the answer in it, before the run starts, and
-again when an answer changes. An answer that publishes, deploys or deletes breaks rule 13: `problemsWithValues` says so.
+again when an answer changes. A command that publishes, deploys, sends or deletes because of an answer is a "mustFix" of
+rule 13. A task for an agent that seems to ask for this because of an answer is a "look": the person wrote it, and the
+step does it without asking again. Show that sentence before the run starts.
 
 **An edit by hand:** `describeChange` says in one sentence what is different now, or `null` when the same will happen.
 `fixProblem` gives a mended drawing, or `null` when only the person can decide. Show its button only when it has one.
+
+**An agent that draws:** `authorPrompt` is its whole text, `correctionPrompt` sends its drawing back with the problems.
+Give `authorPrompt` only the agents that are ready. `templatePrompt` asks for a template, and
+`instructionsForYourAgent` is the text that a person copies into any other agent.
+
+**A receipt:** `receiptText` is the whole receipt as plain text, to copy. What is not proved comes from the server.
+
+**The name of an agent** is in `agentNames`. The server and the page use this one list.
 
 ## Rules
 
@@ -39,6 +49,9 @@ again when an answer changes. An answer that publishes, deploys or deletes break
   from it, and the types then ask for a handler in `combraton/server`.
 - Only a command that passed sets `proved`.
 - A rule is one small function with its number and the sentence that agents read. No rule knows another.
+- For rule 13, a question counts only when one of its answers ends the work. A step that a loop repeats has its question
+  in the repeated part too. A review only reads, so rule 13 leaves it out.
+- An input of 1 MB takes less than a second. `src/limits.test.ts` finds a pattern that is much too slow. A list with more than 100 entries is refused.
 - Rule 13 reads commands and briefs as text. It finds "then deploy it" and lets "explain how we deploy" pass, but it
   cannot see what a script does. It is a guard, not a proof: pushing is switched off in a run's folder as well.
 - A mended drawing never has a problem that it did not have before. `fixProblem` checks that itself.
@@ -50,10 +63,16 @@ again when an answer changes. An answer that publishes, deploys or deletes break
 - `src/check.ts`: runs the rules, with and without the person's answers.
 - `src/rules.ts`: the list of the 17 rules. `src/rules/` holds them by subject.
 - `src/risky-command.ts` and `src/risky-order.ts`: what publishes, deploys or deletes, in a command and in a brief.
+  `src/shell-text.ts` cuts a command into words, `src/risky-programs.ts` knows single programs such as git and curl.
 - `src/fix.ts`: mends one problem. `src/mend.ts` holds the small edits.
 - `src/order.ts`: what comes before what. `src/rows.ts`: which steps stand side by side.
 - `src/blanks.ts`: finds and fills blanks.
-- `src/change.ts`: the sentence about an edit, from `change-steps.ts` and `change-order.ts`.
+- `src/change.ts`: the sentence about an edit, from `change-steps.ts`, `change-loops.ts` and `change-order.ts`.
+- `src/author-prompt.ts`: what agents are told that draw. Its rules are the sentences in `src/rules/`, so they cannot
+  differ from the checker's. The example in it is checked by a test.
+- `src/read-text.ts`: finds a drawing in a text.
+- `src/receipt-text.ts`: the words of a receipt.
+- `src/words.ts`: how a sentence names a step or an agent.
 - `src/templates.ts`: the templates that come with the app, one file each in `src/templates/`.
 - `src/views/`: what page and server say to each other, one file per subject. `calls.ts` is the list of calls.
 - `test/examples.ts`: one full example of everything on the wire.

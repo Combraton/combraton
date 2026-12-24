@@ -5,7 +5,7 @@ import type { AgentStep, CheckStep, Step, Workflow } from "./workflow.ts";
 export type StepsBefore = ReadonlyMap<string, ReadonlySet<string>>;
 
 /** Follows the arrows back from every step. Arrows from steps that do not exist lead nowhere. */
-export function stepsBefore({ steps }: Workflow): StepsBefore {
+export function stepsBefore({ steps }: Pick<Workflow, "steps">): StepsBefore {
   const after = new Map<string, readonly string[]>();
   for (const step of steps) after.set(step.id, [...(after.get(step.id) ?? []), ...step.after]);
   const before = new Map<string, ReadonlySet<string>>();

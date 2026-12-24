@@ -122,12 +122,75 @@ describe("describeChange", () => {
       }),
     },
     {
-      says: '"Read the plan" now may change files.',
+      says: '"Read the plan" may now change files.',
       before: addSteps(good, reader("plan")),
       after: addSteps(good, { ...reader("plan"), files: "changes" }),
     },
   ])("says: $says", ({ before = good, after, says }) => {
     expect(describeChange(before, after)).toBe(says);
+  });
+
+  it("tells every loop of a review by itself", () => {
+    const well = writer("well", { name: "Build it well", after: ["build"] });
+    const before = {
+      ...addSteps(changeStep(good, "review", { after: ["well"] }), well),
+      loops: [
+        { from: "review", backTo: "build", max: 3 },
+        { from: "review", backTo: "well", max: 3 },
+      ],
+    };
+    const after = { ...before, loops: before.loops.slice(0, 1) };
+    expect(describeChange(before, after)).toBe(
+      'The review no longer sends the work back to "Build it well".',
+    );
+    expect(describeChange(after, before)).toBe(
+      'The review can now also send the work back to "Build it well", at most 3 times.',
+    );
+    const moved = { ...before, loops: before.loops.slice(1) };
+    expect(describeChange(after, moved)).toBe('The review now goes back to "Build it well".');
+  });
+
+  it("tells it when a loop that led nowhere is gone", () => {
+    const before = { ...good, loops: [{ from: "review", backTo: "ghost", max: 3 }] };
+    expect(describeChange(before, { ...good, loops: [] })).toBe(
+      "The review no longer sends the work back.",
+    );
+  });
+
+  it("tells a new limit of one of two loops", () => {
+    const well = writer("well", { name: "Build it well", after: ["build"] });
+    const twice = (max: number) => ({
+      ...addSteps(changeStep(good, "review", { after: ["well"] }), well),
+      loops: [
+        { from: "review", backTo: "build", max: 3 },
+        { from: "review", backTo: "well", max },
+      ],
+    });
+    expect(describeChange(twice(3), twice(1))).toBe(
+      'The review now goes back to "Build it well" at most once.',
+    );
+  });
+
+  it("tells a new review together with its loop", () => {
+    const before = { ...order("build", "proof", "decide"), loops: [] };
+    expect(describeChange(before, good)).toBe(
+      "Codex now checks the work and can send it back, at most 3 times.",
+    );
+  });
+
+  it("names the answer that now does something else", () => {
+    const answers = (then: "continue" | "end") => [
+      { say: "Keep it", then: "continue" as const },
+      { say: "Stop", then },
+    ];
+    const ends = changeStep(good, "decide", { answers: answers("end") });
+    const goesOn = changeStep(good, "decide", { answers: answers("continue") });
+    expect(describeChange(ends, goesOn)).toBe(
+      'At "Decide what happens", "Stop" now lets the work go on.',
+    );
+    expect(describeChange(goesOn, ends)).toBe(
+      'At "Decide what happens", "Stop" now ends the work.',
+    );
   });
 
   it("tells the most important change first and counts the others", () => {
@@ -143,9 +206,7 @@ describe("describeChange", () => {
     const before = { ...good, loops: [], steps: [...two, writer("site", { after: ["code"] })] };
     const swapped = [reader("code"), reader("plan", ["code"])];
     const after = { ...before, steps: [...swapped, writer("site", { after: ["plan"] })] };
-    expect(describeChange(before, after)).toBe(
-      '"Read the plan" now starts after "Read the code" starts.',
-    );
+    expect(describeChange(before, after)).toBe('"Read the plan" now comes after "Read the code".');
   });
 
   it("says when two steps now run at the same time", () => {

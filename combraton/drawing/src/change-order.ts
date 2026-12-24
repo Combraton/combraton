@@ -1,4 +1,4 @@
-import { capital, doing, type Drawings, type Pair, type Said } from "./change-words.ts";
+import { capital, doing, type Doing, type Drawings, type Pair, type Said } from "./change-words.ts";
 import { isCheck, isWriter, stepsBefore, type StepsBefore } from "./order.ts";
 import type { Step } from "./workflow.ts";
 
@@ -31,13 +31,24 @@ function allMoves({ before, after, pairs }: Drawings): readonly Moved[] {
   );
 }
 
+// "Codex now checks before Claude builds", or with names: '"Read the plan" now comes after "Build it"'.
+function orderSentence(me: Doing, they: Doing, now: Relation): string {
+  const together = now === "while";
+  const start = `${capital(me.who)} now ${me.does ?? (together ? "runs" : "comes")} ${now}`;
+  if (they.does === null) return `${start} ${they.who}${together ? " runs" : ""}`;
+  return `${start} ${they.who === me.who ? "it" : they.who} ${they.does}`;
+}
+
 /** What is different in the order: "Codex now checks before Claude builds". One for each moved step. */
 export function describeOrderChanges(drawings: Drawings): readonly Said[] {
   const said: Said[] = [];
   let moves = allMoves(drawings);
   while (moves.length > 0) {
-    const count = (pair: Pair) =>
-      moves.filter(({ one, other }) => one === pair || other === pair).length;
+    const counts = new Map<Pair, number>();
+    for (const pair of moves.flatMap(({ one, other }) => [one, other])) {
+      counts.set(pair, (counts.get(pair) ?? 0) + 1);
+    }
+    const count = (pair: Pair) => counts.get(pair) ?? 0;
     const [mover] = drawings.pairs.toSorted(
       (one, other) => count(other) - count(one) || rank(one) - rank(other),
     );
@@ -49,12 +60,13 @@ export function describeOrderChanges(drawings: Drawings): readonly Said[] {
       );
     const best = own.find(({ to }) => (isWriter(mover[1]) ? isCheck(to) : isWriter(to))) ?? own[0];
     if (best === undefined) break;
-    const me = doing(mover[1], drawings.after);
-    const they = doing(best.to, drawings.after);
-    const them = they.who === me.who ? "it" : they.who;
     said.push({
       weight: 65,
-      sentence: `${capital(me.who)} now ${me.does} ${best.now} ${them} ${they.does}`,
+      sentence: orderSentence(
+        doing(mover[1], drawings.after),
+        doing(best.to, drawings.after),
+        best.now,
+      ),
       aboutProof: isCheck(mover[1]) || isCheck(best.to),
     });
     moves = moves.filter(({ one, other }) => one !== mover && other !== mover);
