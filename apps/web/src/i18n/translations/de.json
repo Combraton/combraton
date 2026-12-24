@@ -23722,5 +23722,14 @@
   "db7510b9fd01d062": "Überschreibungen",
   "4b0d04596075e4c8": "Jedes Repository verwendet das Standardkonto. Füge eine Überschreibung hinzu, um für einen Besitzer oder ein Repository eine andere Anmeldung zu verwenden.",
   "1c62629150f90c20": "Alle Repositorys dieses Besitzers",
-  "d474542c17ada902": "Überschreibung hinzufügen"
+  "d474542c17ada902": "Überschreibung hinzufügen",
+  "7c3fa9f4e7e1bd5a": [
+    ["count", "plural", { "one": [["count"], " Aufgabe"], "other": [["count"], " Aufgaben"] }],
+    " archiviert"
+  ],
+  "ec30eeb40d9dbb39": [
+    "Archivieren von ",
+    ["count", "plural", { "one": [["count"], " Aufgabe"], "other": [["count"], " Aufgaben"] }],
+    " rückgängig gemacht"
+  ]
 }

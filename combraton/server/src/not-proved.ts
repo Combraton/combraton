@@ -106,8 +106,27 @@ const reviewProblem = (past: Past, one: OneStep) => {
   return lastRound(past, one)?.end.verdict === "sendBack" ? "did not approve the work" : null;
 };
 
+// The usual places and names of tests in common languages. A file that they miss does no harm.
+const code = String.raw`\.(?:[cm]?[jt]sx?|py|go|rb|rs|java|kt|cs|swift|scala|php|exs?|c|cc|cpp)$`;
+const testFiles = [
+  new RegExp(String.raw`(^|/)(tests?|__tests__)/.*${code}`),
+  new RegExp(String.raw`([._-](test|spec)|(^|/)test_[^/]*)${code}`),
+  /(Tests?|Spec)\.(java|kt|cs|swift|scala|php)$/,
+];
+
+/**
+ * Names the tests among files that were there before and that a run changed or removed: a command
+ * that runs them says less about the work then. A new test is not named.
+ */
+export const testsChanged = (files: readonly string[]): readonly string[] => {
+  const tests = files.filter((file) => testFiles.some((usual) => usual.test(file)));
+  if (tests.length === 0) return [];
+  const named = someNames({ paths: tests, count: tests.length });
+  return [`Tests that were there before were changed in this run: ${named}.`];
+};
+
 /** What the person has to know before they trust the work. It is never empty without a proof. */
-export const notProved = (past: Past): readonly string[] => {
+export const notProved = (past: Past, older: readonly string[]): readonly string[] => {
   const problems = past.steps.flatMap((one) => {
     const how = checkProblem(past, one) ?? stepProblem(past, one) ?? reviewProblem(past, one);
     return [
@@ -117,5 +136,7 @@ export const notProved = (past: Past): readonly string[] => {
     ];
   });
   const isProved = past.proof.counts.size > 0;
-  return problems.length === 0 && !isProved ? ["No command checked this work."] : problems;
+  const unproved =
+    problems.length === 0 && !isProved ? ["No command checked this work."] : problems;
+  return [...unproved, ...testsChanged(older)];
 };

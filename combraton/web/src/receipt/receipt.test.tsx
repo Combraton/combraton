@@ -88,6 +88,12 @@ describe("the receipt", () => {
     expect(html).not.toContain("text-success");
   });
 
+  it("never reads as if a passed command left nothing open", () => {
+    const html = sections({ ...firstReceipt, notProved: [] });
+    expect(html).not.toContain("Nothing that we know of");
+    expect(html).toContain("A command proves only what it looks at.");
+  });
+
   it("says beside a proof which files were not compared", () => {
     const ignored = "Files that git ignores were not compared.";
     expect(sections()).toContain(ignored);

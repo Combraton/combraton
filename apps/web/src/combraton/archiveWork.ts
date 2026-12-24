@@ -49,7 +49,7 @@ export async function archive({ key, workId, archiveWork }: ArchiveTarget): Prom
     return;
   }
   showThreadUndoNotice({
-    action: "Archived",
+    action: "ArchivedWork",
     claim,
     failureTitle: msg("Failed to undo archive"),
     undo: async () => {

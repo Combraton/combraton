@@ -72,6 +72,6 @@ describe("the words of a card", () => {
         { say: "Neither", then: "end" },
         { say: "Stop", then: "end" },
       ]),
-    ).toBe("Small or Large goes on. Neither or Stop ends the work.");
+    ).toBe('The work goes on with "Small" or "Large". "Neither" or "Stop" ends the work.');
   });
 });

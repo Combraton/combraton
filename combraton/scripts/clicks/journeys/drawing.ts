@@ -16,7 +16,7 @@ journey(
     await runFirst(page);
     await see(page, "Waiting for your answer: Decide what happens.");
     await press(page, "Keep it");
-    await see(page, 'Finished. "Prove that it works" passed.');
+    await see(page, '"Prove that it works" passed.');
     await press(page, "See the receipt");
     await expect(page.getByRole("heading", { name: "Receipt" })).toBeVisible();
     const proved = page.getByRole("region", { name: "Proved", exact: true });
@@ -38,7 +38,11 @@ journey(
     await expect(card(page, "Run the tests. Proof. Not started.")).toBeVisible();
     expect(asked()).toEqual(["drawing"]);
     await runFirst(page);
-    await see(page, 'Finished. "Run the tests" passed.');
+    await see(page, "Finished. Not in your folder yet.");
+    await see(page, '"Run the tests" passed.');
+    await press(page, "Merge into your folder");
+    await press(page.getByRole("dialog"), "Merge into your folder");
+    await see(page, "This work was merged into your folder.");
     expect(asked()).toEqual(["Add the bird", "drawing"]);
   },
 );

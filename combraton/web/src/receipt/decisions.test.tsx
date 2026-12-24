@@ -1,0 +1,41 @@
+import { describe, expect, it } from "@effect/vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { firstReceipt, firstRun, secondReceipt, secondRun } from "../../examples/compare-data.ts";
+import { callsOf } from "../../examples/fake-server.ts";
+import { CallsContext } from "../calls.ts";
+import { textToCopy } from "./account.ts";
+import { Sections } from "./sections.tsx";
+
+const sections = (receipt = firstReceipt, run = firstRun) =>
+  renderToStaticMarkup(
+    <CallsContext value={callsOf("done")}>
+      <Sections receipt={receipt} run={run} decided={new Map()} onDecided={() => undefined} />
+    </CallsContext>,
+  );
+
+const noted = "No new table. Keep it on the parcel.";
+
+// A first path whose first step was taken from the chat that the work started in.
+const fromChat = {
+  ...firstRun,
+  steps: firstRun.steps.map((step) => (step.stepId === "read" ? { ...step, reused: true } : step)),
+};
+
+describe("what the receipt says of decisions and of what was taken over", () => {
+  it("has the note of a second path under the decisions, after the answer it may overrule", () => {
+    const html = sections(secondReceipt, secondRun());
+    const decisions = html.slice(html.indexOf(">Decisions<"), html.indexOf(">Notes from"));
+    expect(decisions.indexOf(noted)).toBeGreaterThan(decisions.indexOf("You chose"));
+    const copy = textToCopy(secondReceipt, { run: secondRun(), paths: 2, decided: new Map() });
+    expect(copy).toContain(`- Decided: Your note for the second path: "${noted}"`);
+    expect(sections()).not.toContain("Your note for the second path");
+  });
+
+  it("says on a first path that the step came from your chat", () => {
+    expect(sections(firstReceipt, fromChat)).toContain("From your chat.");
+    expect(sections(firstReceipt, fromChat)).not.toContain("first path");
+    const copy = textToCopy(firstReceipt, { run: fromChat, paths: 1, decided: new Map() });
+    expect(copy).toContain("(from your chat)");
+  });
+});

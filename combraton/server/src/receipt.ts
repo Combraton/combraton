@@ -38,6 +38,8 @@ export function receiptOf(
   run: RunRecord,
   events: readonly NumberedRunEvent[],
   files: readonly string[],
+  /** Those of them that were there before. Empty when only the names are known. */
+  older: readonly string[] = [],
 ): Receipt {
   const view = runView(run, events);
   const steps = view.steps.flatMap((one) => {
@@ -71,7 +73,7 @@ export function receiptOf(
           ]
         : [],
     ),
-    notProved: notProved(past),
+    notProved: notProved(past, older),
     decisions: rounds.flatMap(({ step, end }) => notesOf(run, step, end)),
     files,
     ...costOf(rounds),
@@ -84,6 +86,10 @@ export function receiptOf(
 export const namesIn = ({ changes }: Pick<Look, "changes">) =>
   changes.files.map(({ path }) => path);
 
+/** Of the files that a run changed, those that were there before it: changed or removed. */
+export const olderIn = ({ changes }: Pick<Look, "changes">) =>
+  namesIn({ changes: { ...changes, files: changes.files.filter(({ how }) => how !== "added") } });
+
 /** The run as it is now. Without its folder, what the agents said they changed is the best there is. */
 const makeReceipt = Effect.fnUntraced(function* (run: RunRecord) {
   const events = yield* eventsOf(run);
@@ -91,7 +97,10 @@ const makeReceipt = Effect.fnUntraced(function* (run: RunRecord) {
   const without = { run, events, receipt: receiptOf(run, events, files) };
   if (run.folder === null) return without;
   return yield* lookAt(run, run.folder).pipe(
-    Effect.map((look) => ({ ...look, receipt: receiptOf(look.run, look.events, namesIn(look)) })),
+    Effect.map((look) => ({
+      ...look,
+      receipt: receiptOf(look.run, look.events, namesIn(look), olderIn(look)),
+    })),
     // The reason is in the log already.
     Effect.orElseSucceed(() => without),
   );
@@ -137,7 +146,7 @@ export const lookAndKeep = Effect.fn("lookAndKeep")(function* (run: RunRecord, f
   const isOver = run.endedAt !== null;
   const rests = isOver || run.view?.state === "paused";
   if (rests && run.mergedAt === null && run.seen.now !== look.run.seen.now) {
-    const receipt = isOver ? receiptOf(look.run, look.events, namesIn(look)) : null;
+    const receipt = isOver ? receiptOf(look.run, look.events, namesIn(look), olderIn(look)) : null;
     yield* Effect.uninterruptible(keep(look, receipt));
   }
   return look;
