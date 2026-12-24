@@ -1,0 +1,80 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Decide on search service move",
+  "summary": "Claude reads today's search and Codex lists what search must do. Codex compares Postgres with search services, and Claude checks that comparison. Tests confirm current search works. Then you decide, with no code changed.",
+  "useWhen": "You want a checked recommendation on whether Postgres full text search is still enough, before anyone changes code.",
+  "blanks": [
+    {
+      "id": "test_command",
+      "ask": "Which command runs the search tests?",
+      "example": "npm test"
+    }
+  ],
+  "steps": [
+    {
+      "id": "read",
+      "kind": "agent",
+      "name": "Read today's search setup",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Read the code, queries, indexes, config and docs for search. Describe how Postgres full text search is used today, including data volume, update frequency, slow queries and known limits. Change nothing.",
+      "gives": "how search works today",
+      "after": []
+    },
+    {
+      "id": "needs",
+      "kind": "agent",
+      "name": "List search needs",
+      "agent": "codex",
+      "files": "reads",
+      "brief": "Read the product docs, tickets and code that show what users need from search. List required features such as ranking, typo tolerance, filters, facets, languages, latency targets and cost limits. Mark which needs are confirmed by the sources and which are guesses. Change nothing.",
+      "gives": "search requirements",
+      "after": []
+    },
+    {
+      "id": "baseline",
+      "kind": "check",
+      "name": "Confirm search tests pass",
+      "command": "{{test_command}}",
+      "after": ["read"]
+    },
+    {
+      "id": "compare",
+      "kind": "agent",
+      "name": "Compare search options",
+      "agent": "codex",
+      "files": "reads",
+      "brief": "Using the setup and the requirements, compare keeping Postgres full text search with moving to a search service. Cover fit with each requirement, migration effort, running cost, operational load, data sync risk and reversibility. Give a clear recommendation and say what evidence would change it. Change nothing.",
+      "gives": "compared options",
+      "after": ["read", "needs"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Check the comparison",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Check every claim in the comparison against the code and the requirements. Flag unsupported numbers, missing risks and any recommendation the evidence does not back. Say whether the recommendation holds, and list what must be fixed.",
+      "gives": "checked comparison",
+      "after": ["compare"]
+    },
+    {
+      "id": "decide",
+      "kind": "question",
+      "name": "Decide on the move",
+      "question": "Do you trust this recommendation enough to act on it?",
+      "answers": [
+        {
+          "say": "Keep Postgres",
+          "then": "end"
+        },
+        {
+          "say": "Move to a search service",
+          "then": "end"
+        }
+      ],
+      "after": ["review", "baseline"]
+    }
+  ],
+  "loops": []
+}
