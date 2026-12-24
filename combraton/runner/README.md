@@ -62,7 +62,7 @@ does it and saves new events. So a move that was cut off can be made again.
   for each brief, so nobody can write a text that looks like a task of ours.
 - An agent that crashed gets one successor in a new chat, from the files before the step. A second crash pauses.
 - An agent without a login or over its limit pauses the run at once. That is not a crash. MiniMax asks again for about
-  half a minute before that, because it can also be busy for a moment.
+  40 seconds before that, because it can also be busy for a moment.
 - MiniMax gets all tools of the app from the start, because its pages name no way to look for them later. The price is
   about 95,000 characters more in each of its requests.
 - The person can end a run from the first second, also before its first event. They wait at most 3 seconds for the
