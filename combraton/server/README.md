@@ -95,7 +95,8 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - `src/following.ts`: gets a run's folder ready, starts the run and follows it.
 - `src/view.ts`: a drawing and its events in, what the page shows out. `progress.ts` and `happen.ts` go through the events,
   `proof.ts` says which changes a command has checked, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.
-- `src/memory.ts`: the calls of the memory page and the notes of the steps. `src/step-memory.ts`: what a step is given.
+- `src/memory.ts`: the calls of the memory page. `src/step-notes.ts`: the notes that steps write down, on their way into the
+  memory and onto a receipt. `src/step-memory.ts`: what a step is given.
 - `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates.
 - `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
 - `src/run-past.ts`: reads the events of a run again, for its details and its receipt.

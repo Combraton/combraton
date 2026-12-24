@@ -14,11 +14,11 @@ import type * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 
 import { Live } from "./live.ts";
-import { keepNotes } from "./memory.ts";
 import { projectFolderOf, savedSetup } from "./project-setup.ts";
 import type { Projects } from "./projects.ts";
 import { keepReceipt } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
+import { keepNotes } from "./step-notes.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
 
@@ -113,7 +113,7 @@ const takeIn = (known: Known, runId: string, seen: number) =>
     known.set(runId, events);
     if (event.number <= seen) return;
     // Before the pages hear of it, because the details of a step name its notes.
-    yield* keepNotes(runId, events);
+    if (event.event.type === "stepEnded") yield* keepNotes(runId, events);
     const endedAt = isLast(event) ? event.at : null;
     yield* remake(known, runId, (run) => ({
       ...run,

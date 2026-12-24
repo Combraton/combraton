@@ -7,8 +7,8 @@ const part = (title: string, lines: readonly string[], empty: string) =>
 const noteKinds = { decision: "Decided", finding: "Found out", rejected: "Turned down" };
 
 function noteLine({ kind, text, by, confirmed }: NoteView): string {
-  const author = by === "person" ? "you" : agentNames[by];
-  return `${noteKinds[kind]}: ${text} (by ${author}${confirmed || by === "person" ? "" : ", not confirmed by you"})`;
+  const names = { ...agentNames, person: "you", unknown: "another agent" };
+  return `${noteKinds[kind]}: ${text} (by ${names[by]}${confirmed || by === "person" ? "" : ", not confirmed by you"})`;
 }
 
 const mostFiles = 10;
@@ -32,6 +32,11 @@ function timeLine(milliseconds: number): string {
   return `It took ${Math.floor(minutes / 60)} h ${minutes % 60} min.`;
 }
 
+const droppedLines = ({ notesDropped = 0 }: Receipt) =>
+  notesDropped === 0
+    ? []
+    : [`You dropped ${notesDropped === 1 ? "1 note" : `${notesDropped} notes`}.`];
+
 /** A receipt as plain text, to copy into a message or a pull request. */
 export function receiptText(receipt: Receipt): string {
   const done = receipt.done.map(({ name, line }) => (line === "" ? name : `${name}: ${line}`));
@@ -41,7 +46,7 @@ export function receiptText(receipt: Receipt): string {
     part("Done", [...done, ...fileLines(receipt.files)], "Nothing."),
     part("Proved", proved, "Nothing. No command checked the result."),
     part("Not proved", receipt.notProved, "Nothing that we know of."),
-    part("Decisions", receipt.decisions.map(noteLine), "None."),
+    part("Decisions", [...receipt.decisions.map(noteLine), ...droppedLines(receipt)], "None."),
     `Cost\n${costLine(receipt)} ${timeLine(receipt.milliseconds)}`,
   ].join("\n\n");
 }

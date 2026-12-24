@@ -61,17 +61,21 @@ const toMemory = (row: MemoryRow, files: Memory["files"]): Memory => ({
 });
 
 // The person's word is what counts now: the spelling, the files, and that the note is in use. Other
-// words than before, or those of a note that was dropped, are the person's own, written today.
+// words than before are the person's own, written today. So is a dropped note that comes back.
 const renew = Effect.fn("combraton.memory.renew")(function* (
   sql: SqlClient.SqlClient,
   id: string,
-  { text }: NoteToWrite,
+  { text, source }: NoteToWrite,
   savedAt: string,
 ) {
   yield* sql`
+    UPDATE memories SET author = 'person', saved_at = ${savedAt}, work_id = ${source.workId},
+      run_id = ${source.runId}, step_id = ${source.stepId}, chat_id = ${source.chatId}
+    WHERE memory_id = ${id} AND dropped_at IS NOT NULL`;
+  yield* sql`
     UPDATE memories SET text = ${text}, confirmed = 1, dropped_at = NULL, replaced_by = NULL,
-      saved_at = CASE WHEN text = ${text} AND dropped_at IS NULL THEN saved_at ELSE ${savedAt} END,
-      author = CASE WHEN text = ${text} AND dropped_at IS NULL THEN author ELSE 'person' END
+      saved_at = CASE WHEN text = ${text} THEN saved_at ELSE ${savedAt} END,
+      author = CASE WHEN text = ${text} THEN author ELSE 'person' END
     WHERE memory_id = ${id}`;
   yield* sql`DELETE FROM memory_files WHERE memory_id = ${id}`;
 });

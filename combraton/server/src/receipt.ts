@@ -4,10 +4,10 @@ import { type NumberedRunEvent, RunFolders } from "@combraton/runner";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
-import { notesNow, notesOf } from "./memory.ts";
 import { type Proof, proofOf } from "./proof.ts";
 import type { RunRecord } from "./records.ts";
 import { agentOf, changedBy, type EndedRound, endedRounds, eventsOf } from "./run-past.ts";
+import { keepNotes, notesNow, notesOf } from "./step-notes.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
 
@@ -124,7 +124,9 @@ const makeReceipt = Effect.fnUntraced(function* (run: RunRecord) {
 /** Makes the receipt of a run that has ended, and keeps it as it is from then on. */
 export const keepReceipt = Effect.fn("keepReceipt")(function* (runId: string) {
   const store = yield* Store;
-  const made = yield* makeReceipt(yield* store.run(runId));
+  const ended = yield* store.run(runId);
+  yield* keepNotes(runId, yield* eventsOf(ended));
+  const made = yield* makeReceipt(ended);
   yield* store.changeRun(runId, (run) => ({ ...run, receipt: run.receipt ?? made }));
   return made;
 });
@@ -133,6 +135,7 @@ export const keepReceipt = Effect.fn("keepReceipt")(function* (runId: string) {
 export const receipt = Effect.fn("receipt")(function* ({ runId }: { readonly runId: string }) {
   const run = yield* (yield* Store).run(runId);
   const made = run.receipt ?? (yield* run.endedAt === null ? makeReceipt(run) : keepReceipt(runId));
-  const decisions = yield* notesNow(run, made.decisions);
-  return { ...made, decisions, mergedAt: run.mergedAt };
+  const { notes: decisions, dropped } = yield* notesNow(run, made.decisions);
+  const notesDropped = dropped === 0 ? {} : { notesDropped: dropped };
+  return { ...made, decisions, ...notesDropped, mergedAt: run.mergedAt };
 });

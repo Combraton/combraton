@@ -1,12 +1,13 @@
 import type { Pause } from "./views/run-view.ts";
 import type { AgentId, Step } from "./workflow.ts";
 
-/** How a sentence calls an agent. */
-export const agentNames: Readonly<Record<AgentId, string>> = {
+/** How a sentence calls an agent. "unknown" is one that no drawing can use. */
+export const agentNames: Readonly<Record<AgentId | "unknown", string>> = {
   claude: "Claude",
   codex: "Codex",
   minimax: "MiniMax",
   gemini: "Gemini",
+  unknown: "Another agent",
 };
 
 /** A text in quotes for the middle of a sentence. A very long one is cut. */

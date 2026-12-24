@@ -94,6 +94,13 @@ export const withoutUnseen = (text: string, kind: Kind): string =>
 
 const marks = new RegExp(mark, "gu");
 
+/** What an agent wrote down, as it is saved: on one line, and without any sign that nobody sees. */
+export const cleanLine = (text: string): string =>
+  withoutUnseen(text, { anySpace: true })
+    .replace(marks, "")
+    .replace(/[\s\u0085]+/gu, " ")
+    .trim();
+
 /**
  * The person's answers as they are saved: without the marks that come along with copied text. They
  * mean nothing there, and an answer can become a part of a command.

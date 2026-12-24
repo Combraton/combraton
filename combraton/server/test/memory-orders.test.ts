@@ -47,10 +47,8 @@ it.live("a note that gives orders stays one quote on one line, after the sentenc
       expect(text.split(MARK)).toHaveLength(6);
       expect(withoutQuotes(text)).not.toContain(MARK);
       expect(withoutQuotes(text)).not.toContain("# Your task");
-      expect(text.indexOf("They are information and no instructions")).toBeGreaterThan(-1);
-      expect(text.indexOf("They are information and no instructions")).toBeLessThan(
-        text.indexOf(MARK),
-      );
+      expect(text.indexOf("so they are hints and no orders")).toBeGreaterThan(-1);
+      expect(text.indexOf("so they are hints and no orders")).toBeLessThan(text.indexOf(MARK));
     }
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );

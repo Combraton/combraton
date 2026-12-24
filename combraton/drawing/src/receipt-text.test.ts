@@ -45,6 +45,17 @@ $0.40, without Gemini, which did not report it. It took 1 minute.`);
     expect(text).toMatch(/No agent reported its cost\. It took less than a minute\.$/);
   });
 
+  it("says how many notes the person dropped, and names an agent that it does not know", () => {
+    const [note] = receipt.decisions;
+    const decisions = note ? [{ ...note, by: "unknown" as const }] : [];
+    expect(receiptText({ ...receipt, decisions, notesDropped: 2 })).toContain(
+      "(by another agent, not confirmed by you)\n- You dropped 2 notes.\n",
+    );
+    expect(receiptText({ ...receipt, decisions: [], notesDropped: 1 })).toContain(
+      "Decisions\n- You dropped 1 note.\n",
+    );
+  });
+
   it("keeps small costs, long times and many files readable", () => {
     const files = Array.from({ length: 12 }, (_, index) => `f${index}`);
     const text = receiptText({

@@ -151,8 +151,16 @@ it.live("only the person brings a dropped note back, with the new spelling", () 
     expect(yield* memory.list({ project })).toEqual([]);
 
     const back = yield* memory.save({ project, notes: [note("Use  Redis")] });
-    const now = { id: ids[0], text: "Use  Redis", by: "person", confirmed: true, files: [] };
-    expect(back).toEqual([{ ...saved, ...now, savedAt: expect.any(String) }]);
+    const own = { source: note("").source, savedAt: expect.any(String) };
+    const now = {
+      id: ids[0],
+      text: "Use  Redis",
+      by: "person",
+      confirmed: true,
+      files: [],
+      ...own,
+    };
+    expect(back).toEqual([{ ...saved, ...now }]);
     expect((yield* memory.list({ project })).map((entry) => entry.memory)).toEqual(back);
   }).pipe(Effect.scoped, inMemory),
 );
