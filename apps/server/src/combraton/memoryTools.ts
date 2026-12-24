@@ -184,7 +184,7 @@ const ask = Effect.fn("memoryTools.ask")(function* (params: {
 });
 
 const handBack =
-  'Not saved here: hand it back at the end of your step, under "notes". Then it is kept once.';
+  'Not saved here: hand it back at the end of your step, under "notes". Only then is it kept.';
 
 const note = Effect.fn("memoryTools.note")(function* (params: {
   readonly kind: NoteKind;

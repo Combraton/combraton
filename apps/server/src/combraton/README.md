@@ -11,7 +11,7 @@ project has no memory. When memory fails, the agent gets one sentence and goes o
 
 `ChatSteps` of `@combraton/server` says from the events of the runs which step is done in a chat. While that step is at
 work, `memory_note` saves nothing and says that the note belongs to the end of the step, because it would stand there
-twice. `memory_ask` leaves out what the brief of a step leaves out too, also in a normal chat. The tools are offered in
+twice. So a step that fails, or that is stopped and never goes on, leaves no notes. `memory_ask` leaves out what the brief of a step leaves out too, also in a normal chat. The tools are offered in
 every chat: an agent reads its list of tools before the run has saved in which chat its step began.
 
 ## The key of MiniMax
