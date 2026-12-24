@@ -3739,6 +3739,7 @@ export default function ChatView(props: ChatViewProps) {
     projectId: activeProject?.id ?? null,
     chatId: isServerThread ? threadId : null,
     offered: !embedded && !activePendingUserInput && !queuedRunEdit.isEditing,
+    ownWorkspace: envMode === "worktree",
   });
   const onComposerSendStable = useStableCallback(workflowStart.send ?? onSend);
   const sendPreviewAnnotation = (
@@ -4467,7 +4468,7 @@ export default function ChatView(props: ChatViewProps) {
                   >
                     <ChildThreadApprovals threadRef={activeThreadRef} />
                     {workflowStart.panel}
-                    <div className="relative" hidden={workflowStart.hidesBox}>
+                    <div className={workflowStart.boxClass} hidden={workflowStart.hidesBox}>
                       <ComposerSurface.Shell contextRow={showComposerContextStrip}>
                         <ComposerSurface.Host
                           inert={queuedRunEdit.isSaving}
@@ -4543,7 +4544,8 @@ export default function ChatView(props: ChatViewProps) {
                                 sendDisabledReason={
                                   !canOperateThread
                                     ? gt`This connection cannot change threads.`
-                                    : ((missingWorkspace && !queuedRunEdit.isEditing
+                                    : (workflowStart.sendOff ??
+                                      (missingWorkspace && !queuedRunEdit.isEditing
                                         ? gt`Workspace folder missing`
                                         : null) ??
                                       threadHandoffSendBlockReason(activeThreadShell, messages) ??
@@ -4721,7 +4723,7 @@ export default function ChatView(props: ChatViewProps) {
                                       : undefined
                                   }
                                   availableEnvironments={logicalProjectEnvironments}
-                                  {...(isServerThread
+                                  {...(isServerThread || workflowStart.send
                                     ? {}
                                     : {
                                         trailing: (

@@ -33,7 +33,7 @@ export {
   seenOf,
   stillHolds,
 } from "./sidebar/notices.ts";
-export { shownRows, splitRows, waitingForYou, workOfChat } from "./sidebar/rows.ts";
+export { canArchive, shownRows, splitRows, waitingForYou, workOfChat } from "./sidebar/rows.ts";
 export { WaitingItem } from "./sidebar/waiting-item.tsx";
 export { WorkItem } from "./sidebar/work-item.tsx";
 export { KindChoice, type StartKind } from "./start/kind-choice.tsx";

@@ -1,5 +1,8 @@
 import { CallError, type StartFrom } from "@combraton/drawing/views";
 
+import type { ReadyAgent } from "../host.ts";
+import { agentNames } from "../parts/agent-mark.tsx";
+
 /** What Send would give to the server, and whether the draft holds more than that. */
 export interface Goal {
   readonly goal: string;
@@ -9,6 +12,15 @@ export interface Goal {
 
 const problem = (message: string, nextAction: string) =>
   new CallError({ reason: "wrongInput", message, nextAction });
+
+/** Why the chosen agent cannot draw now, or `null`. No other one draws in its place unasked. */
+export function whyAgentCannot(
+  from: StartFrom | null,
+  agents: readonly ReadyAgent[],
+): CallError | null {
+  if (from?.kind !== "agent" || agents.some(({ agent }) => agent === from.agent)) return null;
+  return problem(`${agentNames[from.agent]} is not ready.`, "Choose another agent.");
+}
 
 /** Why this goal is not sent, or `null` when it can go. Nothing is ever left out in silence. */
 export function whyNotDraw({

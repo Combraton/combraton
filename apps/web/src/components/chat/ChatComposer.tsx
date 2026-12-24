@@ -97,6 +97,7 @@ import {
 } from "./folderDrop";
 import { splitTransferredFiles } from "./workspaceFileDrop";
 import { createModelSelection, normalizeModelSlug } from "@combraton-base/shared/model";
+import { boxOffers } from "../../combraton/workflowBox";
 import { USAGE_LIMITS_COMMAND } from "@combraton-base/shared/usageLimits";
 import {
   lazy,
@@ -454,6 +455,8 @@ export interface ChatComposerHandle {
   stepReasoningEffort: (direction: 1 | -1) => void;
   toggleModelPicker: () => void;
   openControl: (command: KeybindingCommand) => void;
+  /** Ours: whether the control of a key is in sight. With Workflow some are not. */
+  offers?: (control: Parameters<typeof boxOffers>[1]) => boolean;
   isModelPickerOpen: () => boolean;
   isVoiceInputActive: () => boolean;
   /** Stops the running turn through the visible Stop button; false when none is mounted. */
@@ -2631,7 +2634,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         });
         if (applied) {
           setComposerHighlightedItemId(null);
-          setIsComposerModelPickerOpen(true);
+          setIsComposerModelPickerOpen(boxOffers(composerFormRef.current, "model"));
         }
         return;
       }
@@ -4497,6 +4500,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         focusComposer();
         return true;
       },
+      offers: (control) => boxOffers(composerFormRef.current, control),
       openModelPicker: openModelPickerStable,
       stepReasoningEffort: (direction) => {
         if (noProviderAvailable || pendingUserInputs.length > 0 || isEditingQueuedMessage) {

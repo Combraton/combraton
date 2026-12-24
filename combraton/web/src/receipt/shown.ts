@@ -6,14 +6,16 @@ import type { PathSummary, Receipt, RunView } from "@combraton/drawing/views";
 /** A text of several lines as the screens show it. It keeps its lines. */
 export const shownLines = (text: string) => linesOf(text).map(showSentence).join("\n");
 
+/** A line of what was done as the screens show it. */
+export const shownLine = <Line extends { readonly name: string; readonly line: string }>(
+  told: Line,
+): Line => ({ ...told, name: showSentence(told.name), line: showSentence(told.line) });
+
 /** A receipt as the screens show it. The text to copy is made from the receipt as it came. */
 export const shownReceipt = (receipt: Receipt): Receipt => ({
   ...receipt,
   asked: shownLines(receipt.asked),
-  done: receipt.done.map(({ name, line }) => ({
-    name: showSentence(name),
-    line: showSentence(line),
-  })),
+  done: receipt.done.map(shownLine),
   proved: receipt.proved.map(({ name, command, line }) => ({
     name: showSentence(name),
     command: showCommand(command),
