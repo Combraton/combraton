@@ -38,8 +38,10 @@ import * as Stream from "effect/Stream";
 import type { Handlers } from "../src/index.ts";
 import {
   type ChatNow,
+  ChatSteps,
   CombratonServer,
   layer,
+  layerChatSteps,
   layerStepMemory,
   migrations,
   Projects,
@@ -70,6 +72,7 @@ export const layerDatabase = (filename: string, known: Partial<typeof migrations
 
 const layerWithMemory = layer.pipe(
   Layer.provideMerge(layerStepMemory),
+  Layer.provideMerge(layerChatSteps),
   Layer.provideMerge(layerMemory),
 );
 
@@ -122,7 +125,7 @@ export interface TestPlace {
   /** Opens the server, does the work and closes it, as one start and stop of the app. */
   readonly whileOpen: <A, E, R>(
     work: (server: Handlers) => Effect.Effect<A, E, R>,
-  ) => Effect.Effect<A, E, Exclude<R, ProjectMemory | StepMemory>>;
+  ) => Effect.Effect<A, E, Exclude<R, ProjectMemory | StepMemory | ChatSteps>>;
 }
 
 const makeAgents = (): TestAgents => ({
@@ -208,7 +211,7 @@ export const makeTestPlace = Effect.gen(function* () {
             ),
           );
           return yield* work(Context.get(server, CombratonServer)).pipe(
-            Effect.provideContext(Context.pick(ProjectMemory, StepMemory)(server)),
+            Effect.provideContext(Context.pick(ProjectMemory, StepMemory, ChatSteps)(server)),
           );
         }),
       ),

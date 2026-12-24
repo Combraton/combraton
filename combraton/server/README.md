@@ -53,8 +53,8 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **A note of a step is the agent's**, also when the agent says that it reports the person's words. Only a click of the
   person confirms it. Reading the event of a step again saves nothing twice, and brings no dropped note back. Its text
   is cleaned of hidden signs, put on one line and cut at 600 letters, and at most 20 notes of a step are kept.
-- The files of a note are looked at in the folder of its run until one path of the work is merged, and then in the person's
-  folder, also for the notes of the path that was not taken.
+- The files of a note are looked at in the folder of its run until that run or its other path is merged, and then in the
+  person's folder.
 - **Each path has its own notes.** The receipt of a second path has only what its own steps wrote. What came from the
   steps that it took over is on the first receipt. A step is not given what the other path wrote down until the person
   confirms it, because that is about other files. Only what the steps that were taken over wrote before the second path
@@ -176,7 +176,8 @@ a folder without a run is found by nobody.
 - `src/view.ts`: a drawing and its events in, what the page shows out. `progress.ts` and `happen.ts` go through the events,
   `taken-over.ts` puts in what came from the first path, `proof.ts` and `standing.ts` say what a command has proved, `not-proved.ts` has the list, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.
 - `src/memory.ts`: the calls of the memory page. `src/step-notes.ts`: the notes that steps write down, on their way into the
-  memory and onto a receipt. `src/step-memory.ts`: what a step is given.
+  memory and onto a receipt. `src/step-memory.ts`: what a step is given. `src/other-paths.ts`: whose notes are
+  left out of that. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
 - `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates.
 - `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
 - `src/run-past.ts`: reads the events of a run again, for its details and its receipt.

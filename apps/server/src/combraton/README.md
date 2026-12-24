@@ -9,6 +9,12 @@ the author from its agent, never from what the agent says. So an agent cannot re
 person or drop a note. An agent that no drawing can use has the tools too, and is saved as "unknown". A chat without a
 project has no memory. When memory fails, the agent gets one sentence and goes on.
 
+`ChatSteps` of `@combraton/server` says from the events of the runs which step is done in a chat. While that step is at
+work, `memory_note` saves nothing and says that the note belongs to the end of the step, because it would stand there
+twice. So a step that fails, or that is stopped and never goes on, leaves no notes. `memory_ask` leaves out what the
+brief of a step leaves out too, also in a normal chat. The tools are offered in every chat: an agent reads its list of
+tools before the run has saved in which chat its step began.
+
 ## What the person writes to a step
 
 `stepWords.ts` reads what the person wrote in the chat of a step while its agent worked. All later agents are told that it

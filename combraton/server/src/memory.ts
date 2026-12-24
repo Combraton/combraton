@@ -6,6 +6,7 @@ import * as FileSystem from "effect/FileSystem";
 
 import { broken, notFound, wrongInput } from "./errors.ts";
 import { projectFolderOf } from "./project-setup.ts";
+import { otherPathOf } from "./new-run.ts";
 import type { RunRecord } from "./records.ts";
 import { saveMissing } from "./step-notes.ts";
 import { Store } from "./store.ts";
@@ -22,13 +23,13 @@ const projectOf = Effect.fnUntraced(function* (projectId: string) {
 
 /**
  * The folders of the runs whose changes may still come into the person's folder. What their notes say
- * is about the files there. A merge settles that for every run of the work that began before it.
+ * is about the files there. A merge settles that for its run and for the other path of it.
  */
 const runFoldersOf = Effect.fnUntraced(function* (projectId: string) {
   const fs = yield* FileSystem.FileSystem;
   const runs = (yield* (yield* Store).runs).filter(({ plan }) => plan.projectId === projectId);
-  const isOpen = ({ workId, startedAt }: RunRecord) =>
-    !runs.some((one) => one.workId === workId && one.mergedAt !== null && one.mergedAt > startedAt);
+  const isOpen = (run: RunRecord) =>
+    [run, otherPathOf(run, runs)].every((path) => (path?.mergedAt ?? null) === null);
   const open = runs.flatMap((run) =>
     run.folder !== null && isOpen(run) ? [[run.runId, run.folder] as const] : [],
   );
