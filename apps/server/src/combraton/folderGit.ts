@@ -1,3 +1,6 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- a plain function takes a path apart
+import * as NodePath from "node:path";
+
 import { RunnerError } from "@combraton/runner";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as Effect from "effect/Effect";
@@ -43,8 +46,23 @@ export const cannotWrite = (stderr: string) => {
     ? " The disk is full."
     : isPartial
       ? " Git has not downloaded all files of this project yet. Clone it without a filter to run a workflow."
-      : "";
+      : /git-lfs|filter lfs/.test(stderr)
+        ? " Git LFS does not have a large file that is needed. Run git lfs pull in your project and try again."
+        : "";
   return failed(`Not all files could be written.${why}`, stderr);
+};
+
+/**
+ * Git LFS writes the files it reads, and a setting, into the repository that it runs in. Where git
+ * writes objects into the folder of a run, Git LFS does too, and never into the person's repository.
+ * It finds the files of both, because git tells it which repositories the run borrows from.
+ */
+const largeFilesInRun = ({ GIT_OBJECT_DIRECTORY: objects }: NodeJS.ProcessEnv = {}) => {
+  if (objects === undefined) return [];
+  // Git gives the command to a shell.
+  const gitDir = `'${NodePath.dirname(objects).replaceAll("'", "'\\''")}'`;
+  const process = `filter.lfs.process=GIT_DIR=${gitDir} git-lfs filter-process`;
+  return ["-c", process, "-c", "filter.lfs.required=true"];
 };
 
 /** Runs git and gives everything it said, also when it failed. */
@@ -55,7 +73,7 @@ export const askGit = Effect.fn("combraton.folders.askGit")(function* (call: Git
       operation: "combraton.folders",
       command: "git",
       cwd: call.cwd,
-      args: [...safeSettings, ...call.args],
+      args: [...safeSettings, ...largeFilesInRun(call.env), ...call.args],
       // With `git replace`, an agent could show one content under the name of another.
       env: { ...call.env, GIT_OPTIONAL_LOCKS: "0", GIT_NO_REPLACE_OBJECTS: "1" },
       ...(call.stdin === undefined ? {} : { stdin: call.stdin }),

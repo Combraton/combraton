@@ -14,6 +14,7 @@ import {
 } from "./folderDifference.ts";
 import { hasCode, hasSameLines, lookAt } from "./folderDisk.ts";
 import { failed, git, objectsIn, type Place, placeOf } from "./folderGit.ts";
+import { refuseWithoutLfs } from "./folderLfs.ts";
 import { lookAtDisk, type OnDisk, seenOf } from "./folderLook.ts";
 import { readMerged } from "./folderMerged.ts";
 import { settleBefore } from "./folderNotes.ts";
@@ -156,6 +157,7 @@ export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* ({
   if (!(yield* isOfProject(run, project))) {
     return yield* failed("This run belongs to another project, so it cannot be merged here.");
   }
+  yield* refuseWithoutLfs(run, project);
   yield* settleBefore(run, project, seen);
   // From here on only this tree counts. Git writes the new files from it, whatever the run does now.
   const tree = yield* treeOfNow(run);

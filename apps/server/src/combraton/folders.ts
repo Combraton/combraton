@@ -21,9 +21,10 @@ import * as ProcessRunner from "../processRunner.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { layerCommandEnvironment } from "./commandEnvironment.ts";
 import { changesBetween } from "./folderDifference.ts";
-import { askGit, commitOf, failed, findPlace, gitNames, ignoredOf, placeOf } from "./folderGit.ts";
+import { commitOf, failed, gitNames, ignoredOf, placeOf } from "./folderGit.ts";
 import { makeRunFolder, prepareFolder } from "./folderCreate.ts";
 import { hasCode } from "./folderDisk.ts";
+import { inspect } from "./folderInspect.ts";
 import { mergeRun } from "./folderMerge.ts";
 import { hasNote, mayBeMerged, settleAll, settleRun, workPrefix } from "./folderNotes.ts";
 import { countedIn, keepPoint, treeOfNow } from "./folderPoints.ts";
@@ -34,27 +35,6 @@ import { filesSince, personsFiles } from "./folderSince.ts";
 import { acceptPrepared, submodulesSeen } from "./folderSubmodules.ts";
 
 const isRunId = (text: string) => /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(text);
-
-/** Whether git ignores the whole folder, so that a run would find no file in it. */
-const isIgnored = (folder: string) =>
-  askGit({ cwd: folder, args: ["check-ignore", "--quiet", "."] }).pipe(
-    Effect.map(({ exitCode }) => exitCode === 0),
-  );
-
-const inspect = Effect.fnUntraced(function* (projectFolder: string) {
-  const place = yield* findPlace(projectFolder);
-  if ("reason" in place) {
-    if (
-      /not a git repository|must be run in a work tree|cannot use bare repository/.test(
-        place.reason,
-      )
-    )
-      return "notGit";
-    return yield* failed("Git refuses to work with this folder.", place.reason);
-  }
-  if (place.prefix !== "" && (yield* isIgnored(projectFolder))) return "notGit";
-  return (yield* commitOf(place.top, "HEAD")) === null ? "noCommit" : "ready";
-});
 
 const ignoredFiles = Effect.fnUntraced(function* (folder: string) {
   yield* placeOf(folder);

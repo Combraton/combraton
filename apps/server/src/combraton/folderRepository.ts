@@ -148,6 +148,13 @@ const readBranches = Effect.fnUntraced(function* (project: Place) {
   return lines.split("\n").filter((line) => line !== "");
 });
 
+// A run has all large files that are on this computer, also when the person told Git LFS to skip them.
+// For one that was never downloaded it has the same small text as they do.
+const largeFiles = [
+  settingText("filter.lfs.process", "git-lfs filter-process"),
+  settingText("lfs.skipdownloaderrors", "true"),
+];
+
 /** Makes the empty repository of a run in a folder that is not there yet. */
 export const makeRepository = Effect.fn("combraton.folders.makeRepository")(
   function* (project: Place, top: string) {
@@ -171,10 +178,11 @@ export const makeRepository = Effect.fn("combraton.folders.makeRepository")(
     yield* fs.writeFileString(alternatesOf(run), alternatesLine(project.objects));
     const branches = yield* readBranches(project);
     yield* fs.writeFileString(path.join(run.gitDir, "packed-refs"), `${branches.join("\n")}\n`);
-    const lfs = path.join(theirs, "lfs");
+    const copied = yield* readSettings(project);
+    const hasLargeFiles = copied.some((text) => text.startsWith('[filter "lfs"]'));
     const settings = [
-      ...(yield* readSettings(project)),
-      ...((yield* fs.exists(lfs)) ? [settingText("lfs.storage", lfs)] : []),
+      ...copied,
+      ...(hasLargeFiles ? largeFiles : []),
       ...(yield* turnPushingOff(run.gitDir)),
       settingText("combraton.project", project.top),
     ];

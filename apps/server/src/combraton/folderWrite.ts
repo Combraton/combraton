@@ -23,13 +23,23 @@ export const checkOutInto = Effect.fn("combraton.folders.checkOutInto")(function
   readonly paths: readonly string[];
   readonly into: string;
   readonly env?: NodeJS.ProcessEnv;
+  /** Fails when Git LFS lacks a large file, instead of writing the small text that git has of it. */
+  readonly onlyWhole?: boolean;
 }) {
-  const { from, tree, paths, into } = files;
+  const { from, tree, paths, into, onlyWhole = false } = files;
   if (paths.length === 0) return;
   const index = yield* scratchIndex;
-  const env = { ...files.env, ...index, GIT_DIR: from.gitDir, GIT_WORK_TREE: into };
+  const whole = { GIT_LFS_SKIP_SMUDGE: "0", GIT_LFS_SKIP_DOWNLOAD_ERRORS: "0" };
+  const env = {
+    ...files.env,
+    ...index,
+    ...(onlyWhole ? whole : {}),
+    GIT_DIR: from.gitDir,
+    GIT_WORK_TREE: into,
+  };
   yield* git({ cwd: into, env, args: ["read-tree", tree] });
-  const args = ["checkout-index", "-z", "--stdin"];
+  const settings = onlyWhole ? ["-c", "lfs.skipdownloaderrors=false"] : [];
+  const args = [...settings, "checkout-index", "-z", "--stdin"];
   const { exitCode, stderr } = yield* askGit({ cwd: into, env, args, stdin: nulls(paths) });
   if (exitCode !== 0) return yield* cannotWrite(stderr);
 }, Effect.scoped);
@@ -144,7 +154,8 @@ export const writeFiles = Effect.fn("combraton.folders.writeFiles")(function* <R
       ...(isMerge ? { merges: tree } : {}),
     });
     const paths = files.filter((file) => file.to !== null).map(({ path }) => path);
-    yield* checkOutInto({ from, tree, env, paths, into: NodePath.join(note.work, "new") });
+    const into = NodePath.join(note.work, "new");
+    yield* checkOutInto({ from, tree, env, paths, into, onlyWhole: isMerge });
     const found = yield* look;
     if (found.clash.length > 0) return found.clash;
     const plan = yield* tryIt(() => planSteps(note, files, found));

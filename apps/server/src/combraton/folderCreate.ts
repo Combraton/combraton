@@ -14,6 +14,7 @@ import * as ProcessRunner from "../processRunner.ts";
 import { indexDifference } from "./folderDifference.ts";
 import { copyIgnored } from "./folderCopy.ts";
 import { askGit, cannotWrite, commitOf, failed, git, objectsIn, type Place } from "./folderGit.ts";
+import { copyLargeFiles, refuseWithoutLfs } from "./folderLfs.ts";
 import { linksIn, refuseCommittedLinks, refuseLinksOut } from "./folderLinks.ts";
 import { commitTree, copiedInto, keepCopied, openPoint, treeOfNow } from "./folderPoints.ts";
 import {
@@ -54,6 +55,7 @@ const beginAt = Effect.fnUntraced(function* (run: Place, project: Place, point: 
   const first = yield* runOf(source.top).pipe(Effect.orElseSucceed(() => null));
   // A point of a normal chat belongs to no run, so the new run starts there.
   if (first !== null) {
+    yield* copyLargeFiles(first, run, project);
     const copied = yield* copiedInto(first);
     return { files: commit, start: first.start, staged: yield* stagedAtStart(first), env, copied };
   }
@@ -129,6 +131,7 @@ export const makeRunFolder = Effect.fn("combraton.folders.makeRunFolder")(
   function* (input: NewRunFolder, project: Place, head: string, top: string) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    yield* refuseWithoutLfs(project);
     const run = yield* makeRepository(project, top);
     const { files, start, staged, env, copied } =
       input.from === null
