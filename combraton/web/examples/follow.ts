@@ -17,7 +17,11 @@ const running = runAt("Claude and Codex read at the same time.", [
 /** The plan is ready, and a question of the drawing waits for the person. */
 const asksQuestion = runAt(
   "Waiting for your answer: how long to try.",
-  [step("window", "needsYou", { line: "How long should we keep trying?" })],
+  [
+    step("window", "needsYou", {
+      line: "How long should we keep trying to send a pickup message?",
+    }),
+  ],
   {
     state: "needsYou",
     requests: [

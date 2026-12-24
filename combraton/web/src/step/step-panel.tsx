@@ -11,6 +11,7 @@ import { shownWorkflow, stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
 import { AgentBody, bodyLook, ChatTab, type Looking, theWholeChat } from "./agent-body.tsx";
 import { CheckBody } from "./check-body.tsx";
+import { RunChanges } from "./run-changes.tsx";
 import { Status } from "./status.tsx";
 import { StepPlan } from "./step-plan.tsx";
 
@@ -33,6 +34,14 @@ interface BodyProps {
 function Body(props: BodyProps) {
   const { run, view, step, chatId, problems, whole, looking, onLook } = props;
   const who = props.who ?? "the agent";
+  // A question that waits stands above already. What it is asked about belongs here.
+  if (run && step.kind === "question" && view?.state === "needsYou") {
+    return (
+      <div className={`${bodyLook} border-t empty:hidden`}>
+        <RunChanges run={run} />
+      </div>
+    );
+  }
   const started = run && view && view.state !== "waiting" ? { run, view } : null;
   if (started && !props.plain) {
     const { runId } = started.run;

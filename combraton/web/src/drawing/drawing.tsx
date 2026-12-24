@@ -3,8 +3,10 @@ import type { RunView } from "@combraton/drawing/views";
 
 import { problemsBeforeRun } from "../edit/checks.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
+import { Button } from "../parts/button.tsx";
 import { EmptyPlace } from "../parts/empty-place.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { changersOf } from "../step/run-changes.tsx";
 import { shownRun, shownWorkflow } from "../work/reading.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import { Announce } from "./announce.tsx";
@@ -23,21 +25,30 @@ function widthOf(workflow: Workflow): string {
   return `calc(${widths[widest] ?? widths.at(-1)}${side})`;
 }
 
-// The answers inside the card that asks.
+// The answers inside the card that asks, with the way to what a question is asked about.
 const answersOf =
-  (run: RunView | null, onOpenChat: (stepId: string) => void) =>
-  ({ requests }: CardModel) =>
-    !run || requests.length === 0
-      ? null
-      : requests.map((request) => (
+  (run: RunView | null, onOpen: (stepId: string) => void) =>
+  ({ step, requests }: CardModel) =>
+    !run || requests.length === 0 ? null : (
+      <>
+        {requests.map((request) => (
           <RequestButtons
             key={request.requestId}
             runId={run.runId}
             request={request}
             titled={requests.length > 1}
-            onOpenChat={onOpenChat}
+            onOpenChat={onOpen}
           />
-        ));
+        ))}
+        {step.kind === "question" && changersOf(run).length > 0 ? (
+          <div>
+            <Button look="quiet" size="small" onClick={() => onOpen(step.id)}>
+              See the changes
+            </Button>
+          </div>
+        ) : null}
+      </>
+    );
 
 // While there is nothing to draw yet, one plain sentence says why.
 function NoDrawing({ work }: Pick<WorkScreenProps, "work">) {

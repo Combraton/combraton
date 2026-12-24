@@ -110,7 +110,8 @@ export function Status(props: StatusProps) {
           key={request.requestId}
           runId={runId}
           request={request}
-          titled
+          // What the line above says already is not said a second time.
+          titled={requests.length > 1 || request.title !== view.line}
           onOpenChat={(id) => onPlace({ runId, stepId: id })}
         />
       ))}
