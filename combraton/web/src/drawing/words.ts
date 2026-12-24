@@ -80,7 +80,7 @@ export function answersSentence(answers: readonly Answer[]): string {
   // In quotes, because an answer is often a sentence of its own.
   const quoted = (some: readonly Answer[]) => some.map(({ say }) => `"${say}"`);
   const goOn = quoted(answers.filter(({ then }) => then === "continue"));
-  if (goOn.length === 0) return `The work finishes with ${either(quoted(answers))}.`;
+  if (goOn.length === 0) return `The work goes to its end with ${either(quoted(answers))}.`;
   const end = quoted(answers.filter(({ then }) => then === "end"));
   return [
     `The work goes on with ${either(goOn)}.`,

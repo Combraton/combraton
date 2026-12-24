@@ -172,6 +172,21 @@ describe("the panel of a step", () => {
     expect(panel("edit", "tests")).toContain("If the command fails, send the work back to");
   });
 
+  it("says of an answer that ends what the card says, also where no answer goes on", () => {
+    expect(panel("edit", "window")).toContain(">Work ends<");
+    const page = html("edit", (work) => {
+      const steps = work.workflow!.steps.map((step) =>
+        step.kind === "question"
+          ? { ...step, answers: step.answers.map(({ say }) => ({ say, then: "end" as const })) }
+          : step,
+      );
+      const last = { ...work, workId: "last-question", workflow: { ...work.workflow!, steps } };
+      return <StepEditor work={last} stepId="window" onPlace={none} onClose={none} />;
+    });
+    expect(page).toContain(">Work goes to its end<");
+    expect(page).not.toContain(">Work ends<");
+  });
+
   it("says so when the step is gone", () => {
     expect(panel("edit", "nothing")).toContain("This step is not in the drawing any more.");
   });

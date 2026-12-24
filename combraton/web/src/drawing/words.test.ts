@@ -89,7 +89,7 @@ describe("the words of a card", () => {
         { say: "Keep it", then: "end" },
         { say: "Stop here", then: "end" },
       ]),
-    ).toBe('The work finishes with "Keep it" or "Stop here".');
+    ).toBe('The work goes to its end with "Keep it" or "Stop here".');
   });
 });
 
