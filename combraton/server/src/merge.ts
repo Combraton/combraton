@@ -9,6 +9,7 @@ import { fromRunner, mayBeMerged, notNow } from "./errors.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
 import type { Look } from "./look.ts";
+import { mergeRisksOf } from "./merge-risks.ts";
 import { otherPathOf } from "./new-run.ts";
 import { projectFolderOf } from "./project-setup.ts";
 import { lookAndKeep, namesIn, receiptOf } from "./receipt.ts";
@@ -86,19 +87,27 @@ const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
     );
   }
   yield* refuseAtWork(run);
-  const look = yield* lookAndKeep(run, run.folder);
-  return { folder: run.folder, look };
+  const looks = [lookAndKeep(run, run.folder), mergeRisksOf(run)] as const;
+  const [look, risks] = yield* Effect.all(looks, { concurrency: 2 });
+  return { folder: run.folder, look, risks };
 });
 
+/** A path as it can go over, and what nobody can prove about that. */
+interface Mergeable {
+  readonly look: Look;
+  readonly risks: readonly string[];
+}
+
 /** The receipt of a path that ends here, also when it was only paused. */
-const lastReceipt = (run: RunRecord, { events, changes }: Pick<Look, "events" | "changes">) => {
+const lastReceipt = (run: RunRecord, { look: { events, changes }, risks }: Mergeable) => {
   const endedAt = run.endedAt ?? events.at(-1)?.at ?? run.startedAt;
-  return receiptOf({ ...run, endedAt }, events, namesIn({ changes }));
+  const receipt = receiptOf({ ...run, endedAt }, events, namesIn({ changes }));
+  return { ...receipt, notProved: [...receipt.notProved, ...risks] };
 };
 
-const toMergeOf = (look: Look): ToMerge => {
-  const { files, state } = look.changes;
-  const { notProved } = lastReceipt(look.run, look);
+const toMergeOf = (path: Mergeable): ToMerge => {
+  const { files, state } = path.look.changes;
+  const { notProved } = lastReceipt(path.look.run, path);
   return { state: JSON.stringify([state, notProved]), files, notProved };
 };
 
@@ -125,20 +134,20 @@ export const toMerge = Effect.fn("toMerge")(function* ({ runId }: { readonly run
   if (seen.merging && folder !== null) {
     yield* (yield* Following).oneByOne(workId)(unmark(runId, folder));
   }
-  const { look } = yield* mergeable(yield* (yield* Store).run(runId));
-  return toMergeOf(look);
+  return toMergeOf(yield* mergeable(yield* (yield* Store).run(runId)));
 });
 
 /** Remembers the merge in the run, its card and its receipt, which says from now on what was taken. */
 const keepMerge = Effect.fnUntraced(function* (
-  { run, events, changes }: Look,
+  path: Mergeable,
   merged: NonNullable<RunRecord["seen"]["merged"]>,
 ) {
+  const { run, events, changes } = path.look;
   const mergedAt = DateTime.formatIso(yield* DateTime.now);
   yield* (yield* Store).changeRun(run.runId, (saved) => {
     const seen = { ...saved.seen, now: changes.state, merging: false, merged };
     const changed = { ...saved, seen, mergedAt };
-    const receipt = lastReceipt(changed, { events, changes });
+    const receipt = lastReceipt(changed, path);
     return { ...changed, receipt, view: runView(changed, events) };
   });
   yield* (yield* Live).refresh(run.workId);
@@ -148,7 +157,8 @@ const keepMerge = Effect.fnUntraced(function* (
  * Lets the files go over and remembers it. That it begins is saved before, so that after a crash
  * nobody goes on as if nothing had happened.
  */
-const bringOver = Effect.fnUntraced(function* (look: Look, folder: string) {
+const bringOver = Effect.fnUntraced(function* (path: Mergeable, folder: string) {
+  const { look } = path;
   const { runId, plan } = look.run;
   const projectFolder = yield* projectFolderOf(plan.projectId);
   yield* setMerging(runId, true);
@@ -165,7 +175,7 @@ const bringOver = Effect.fnUntraced(function* (look: Look, folder: string) {
       : ({ result: "notSeen" } as const);
   }
   const { files, kept } = done;
-  yield* keepMerge(look, { files, kept });
+  yield* keepMerge(path, { files, kept });
   return { result: "merged", files, kept } as const;
 }, Effect.uninterruptible);
 
@@ -183,9 +193,9 @@ export const merge = Effect.fn("merge")(function* (input: {
     const run = yield* store.run(input.runId);
     const { merged } = run.seen;
     if (run.mergedAt !== null && merged !== null) return { result: "merged", ...merged } as const;
-    const { folder, look } = yield* mergeable(run);
-    if (toMergeOf(look).state !== input.seen) return { result: "notSeen" } as const;
-    return yield* bringOver(look, folder);
+    const { folder, ...path } = yield* mergeable(run);
+    if (toMergeOf(path).state !== input.seen) return { result: "notSeen" } as const;
+    return yield* bringOver(path, folder);
   });
   const result: MergeResult = yield* (yield* Following).oneByOne(workId)(one);
   // A path that was paused must not go on behind what the person took. If this fails, a second click

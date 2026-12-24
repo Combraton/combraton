@@ -101,6 +101,9 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   bring it either.
 - **One list of what is not proved**, made by `notProved` for the receipt, the comparison and the merge alike. It also names steps
   that were stopped, failed or never ran.
+- **What a merge would do to the person's own files stands in that list too** (`merge-risks.ts`): lines that they had not
+  committed and that go away, and that their folder has moved on. It is asked anew each time until the merge, and then kept.
+  When nobody can tell within five seconds, the list says so.
 - A check that a second path took over is `reused` and never `proved`: it did not run on these files.
 
 ## Two paths

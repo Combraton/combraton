@@ -46,9 +46,13 @@ which command installs what the project needs, such as `npm install`. Tick files
 `.env`, only if the work needs them: they may hold passwords or keys. Then press **Save and run**. If the app or
 the computer stops hard while that command runs, it runs a second time after the next start, in a new copy.
 
-A run does not start while the project has a link that leads to real files outside of it, because a command
-could change them there. When a file that you ticked is a link, the copy gets what it leads to. Only a link to a
-program in a ticked folder stays, such as the one to `python` in `.venv`.
+A run does not start while your project or its last commit has a link that leads to real files outside of the
+project, because a command could change them there. When a file that you ticked is a link, the copy gets what it
+leads to. Only a link to a program in a ticked folder stays, such as the one to `python` in `.venv`, because some
+programs start only from their own place, and a command could still write into that one file. The app does not see
+links that come later: from an older commit or another branch, from your own install command, or to a disk that you
+plug in during the run. Install packages instead of ticking a `node_modules` with links to a shared store, because
+the copy lacks what lies beside them there.
 
 ## The cards and their colours
 
@@ -118,6 +122,8 @@ has a folder of its own, and the first one stays as it is. There is room for one
 **Compare** puts both side by side: what each tried, each check, what is not proved, size, time and cost.
 Press **Take this path** to merge one. With only one path, press **Merge into your folder**. You see the files
 and what is not proved first. If something is not proved, the button says **Merge with N things not proved**.
+That list also names files in which the path takes away lines that you had not committed, because git has no
+copy of them, and it says when your folder has changed since the work started.
 The changes are not committed. Merging a paused run ends it. After a merge, both ways to start a second path
 are off.
 

@@ -59,6 +59,16 @@ export type FolderMerge =
   /** The files of the run are others than the person saw. They must look again. */
   | { readonly merged: false; readonly why: "notSeen" };
 
+/** What a merge would do that no list of files shows. */
+export interface MergeRisks {
+  /** Files that lose lines the person had at the start of the run and had not committed. */
+  readonly linesLost: readonly string[];
+  /** Files the person had at the start and never committed, and that are gone. */
+  readonly filesLost: readonly string[];
+  /** Whether files that the run did not change are others now than at its start. */
+  readonly hasMovedOn: boolean;
+}
+
 /** The separate folders that runs work in, so that the person's own folder stays untouched. */
 export class RunFolders extends Context.Service<
   RunFolders,
@@ -85,6 +95,11 @@ export class RunFolders extends Context.Service<
       readonly folder: string;
       readonly from: FilePoint;
     }) => Effect.Effect<FilesSince, RunnerError>;
+    /** What a merge would do that no list of files shows, for a warning before it. */
+    readonly mergeRisks: (merge: {
+      readonly folder: string;
+      readonly projectFolder: string;
+    }) => Effect.Effect<MergeRisks, RunnerError>;
     /** Brings exactly the changes that the person saw into their folder, and nothing else. */
     readonly mergeInto: (merge: {
       readonly folder: string;
