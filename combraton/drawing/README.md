@@ -49,6 +49,9 @@ a file or a command. The person picks, and `withBlanks` puts the picked ones in.
 `oneLine` also puts the text on one line. `showSentence` is for a sentence and leaves the spaces of a language
 alone. `showCommand` is for a command and keeps its lines.
 
+`cleanText` is what the person wrote as it is saved, `cleanLine` the same on one line for what an agent wrote. Both
+delete what nobody can see and leave what a language or an emoji needs.
+
 **The name of an agent** is in `agentNames`. The server and the page use this one list.
 
 ## Rules
