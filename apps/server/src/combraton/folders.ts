@@ -209,9 +209,12 @@ const create = Effect.fnUntraced(function* (
   return yield* Effect.gen(function* () {
     yield* pinCommit(project, runId, head);
     // In the middle of a merge, the person's files are half old and half new.
-    const folder = yield* betweenMerges.withPermits(1)(makeRunFolder(input, project, head, top));
+    const { folder, refuseLinks } = yield* betweenMerges.withPermits(1)(
+      makeRunFolder(input, project, head, top),
+    );
     if (prepareCommand === null) return { folder, prepareOutput: null };
     const prepareOutput = yield* prepareFolder(folder, prepareCommand);
+    yield* refuseLinks;
     yield* fs.writeFileString(path.join(top, ".git", outputFile), prepareOutput);
     return { folder, prepareOutput };
   }).pipe(

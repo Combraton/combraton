@@ -14,7 +14,7 @@ import * as ProcessRunner from "../processRunner.ts";
 import { indexDifference } from "./folderDifference.ts";
 import { copyIgnored } from "./folderCopy.ts";
 import { askGit, cannotWrite, commitOf, failed, git, objectsIn, type Place } from "./folderGit.ts";
-import { isProgram, linksIn, refuseLinksOut } from "./folderLinks.ts";
+import { linksIn, refuseCommittedLinks, refuseLinksOut } from "./folderLinks.ts";
 import { commitTree, copiedInto, keepCopied, openPoint, treeOfNow } from "./folderPoints.ts";
 import {
   copyCommits,
@@ -121,7 +121,10 @@ export const prepareFolder = Effect.fn("combraton.folders.prepareFolder")(functi
   return yield* new RunnerError({ why: "prepareFailed", message, output });
 });
 
-/** Makes the run's repository in `top` and fills it. Gives the folder to work in. */
+/**
+ * Makes the run's repository in `top` and fills it. Gives the folder to work in, and the last look at
+ * its links once more, for after the command that prepares it.
+ */
 export const makeRunFolder = Effect.fn("combraton.folders.makeRunFolder")(
   function* (input: NewRunFolder, project: Place, head: string, top: string) {
     const fs = yield* FileSystem.FileSystem;
@@ -133,19 +136,26 @@ export const makeRunFolder = Effect.fn("combraton.folders.makeRunFolder")(
         : yield* beginAt(run, project, input.from);
     yield* copyCommits(run, [files, start], head, env);
     yield* refuseNested(run, files);
-    const links = yield* linksIn(run, files);
-    yield* putFiles(run, project, files, (yield* commitOf(run.top, `${files}^1`)) ?? head);
+    const commit = (yield* commitOf(run.top, `${files}^1`)) ?? head;
+    yield* putFiles(run, project, files, commit);
     yield* keepStart(run, start, staged);
-    // Also before anything is copied, because a copy must not go through such a link either.
-    yield* refuseLinksOut(run, project, links);
+    const [links, committed] = [yield* linksIn(run, files), yield* linksIn(run, commit)];
+    // The names in a refusal are as the person sees them from their folder.
+    const place = { ...run, prefix: project.prefix };
+    // Before anything is copied, because a copy must not go through such a link either.
+    const names = [...links.keys()];
+    yield* refuseLinksOut(place, names, committed);
+    yield* refuseCommittedLinks(place, links, committed);
     const folder = path.resolve(top, project.prefix);
     yield* fs.makeDirectory(folder, { recursive: true });
     const ignored = yield* copyIgnored(project, run, input.copyFiles);
-    // A link that led nowhere may lead somewhere now.
-    yield* refuseLinksOut(run, project, links);
-    yield* refuseLinksOut(run, project, ignored.links, isProgram);
+    // A link that led nowhere can lead somewhere after files were added.
+    const refuseLinks = refuseLinksOut(place, names, committed).pipe(
+      Effect.andThen(refuseLinksOut(place, ignored.links, committed, true)),
+    );
+    yield* refuseLinks;
     yield* keepCopied(run, [...new Set([...copied, ...ignored.copied])]);
-    return folder;
+    return { folder, refuseLinks };
   },
   Effect.catchTags({
     PlatformError: (cause) =>

@@ -1,6 +1,5 @@
 // Links that lead out of the project. A command in a run must never reach the real files there.
 // oxlint-disable effecttsgo/node-builtin-import -- the tests make links and look at them themselves
-import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
@@ -11,33 +10,17 @@ import * as Effect from "effect/Effect";
 import {
   git,
   layerFolders,
-  makeProject,
+  link,
+  makeOutside,
   makeRun,
   mergeSeen,
   read,
   readFiles,
+  runIn,
   write,
 } from "./folderTestkit.ts";
 
 const slow = { timeout: 60_000 };
-
-const link = (folder: string, name: string, target: string) => {
-  NodeFS.mkdirSync(NodePath.dirname(NodePath.join(folder, name)), { recursive: true });
-  NodeFS.symlinkSync(target, NodePath.join(folder, name));
-};
-
-/** A project, and real files beside it that belong to nobody's run. */
-const makeOutside = Effect.gen(function* () {
-  const { folder, parent } = yield* makeProject();
-  const outside = NodePath.join(parent, "outside");
-  write(outside, "real/a.txt", "real\n");
-  write(outside, "real/deep/b.txt", "deep\n");
-  write(outside, "secrets.env", "SECRET=1\n");
-  return { folder, outside };
-});
-
-const runIn = (folder: string, command: string) =>
-  NodeChildProcess.execFileSync("/bin/sh", ["-c", command], { cwd: folder });
 
 const leadsOut: Record<string, (folder: string, outside: string) => string> = {
   "with an absolute path": (folder, outside) => {
@@ -80,7 +63,9 @@ it.live.each(Object.entries(leadsOut))(
         expect(why).toBe("failed");
         expect(message).toContain(`leads to ${target}, outside`);
         expect(message).toContain("could change the real files there");
-        expect(message).toContain("git rm --cached");
+        // For a link that git never had, this command only fails.
+        expect(message.includes("git rm --cached")).toBe(commit);
+        expect(message.includes("and commit that")).toBe(commit);
       }
       expect([readFiles(outside), readFiles(folder)]).toEqual(before);
       expect(yield* git(folder, "for-each-ref", "refs/combraton")).toBe("");
