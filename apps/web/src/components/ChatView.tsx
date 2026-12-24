@@ -4467,7 +4467,7 @@ export default function ChatView(props: ChatViewProps) {
                   >
                     <ChildThreadApprovals threadRef={activeThreadRef} />
                     {workflowStart.panel}
-                    <div className="relative" hidden={workflowStart.hidesBox}>
+                    <div className={workflowStart.boxClass} hidden={workflowStart.hidesBox}>
                       <ComposerSurface.Shell contextRow={showComposerContextStrip}>
                         <ComposerSurface.Host
                           inert={queuedRunEdit.isSaving}
@@ -4721,7 +4721,7 @@ export default function ChatView(props: ChatViewProps) {
                                       : undefined
                                   }
                                   availableEnvironments={logicalProjectEnvironments}
-                                  {...(isServerThread
+                                  {...(isServerThread || workflowStart.send
                                     ? {}
                                     : {
                                         trailing: (

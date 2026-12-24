@@ -8,6 +8,7 @@ import { useReadyAgents } from "./agents";
 import { callsFor } from "./calls";
 import { CombratonScreens, useOpenWork } from "./host";
 import { leftAsItIs, type MessageBox, sendGoal } from "./sendGoal";
+import { workflowBoxClass } from "./workflowBox";
 
 const StartPanel = lazy(() =>
   import("@combraton/web/start-panel").then((module) => ({ default: module.StartPanel })),
@@ -19,6 +20,8 @@ export interface WorkflowStart {
   readonly panel: ReactNode;
   /** A template is chosen: its questions take the place of a goal, so the box is out of sight. */
   readonly hidesBox: boolean;
+  /** For the box around the message box: with Workflow it hides the controls of a normal chat. */
+  readonly boxClass: string;
   /** `null` while one agent is chosen: the chat then sends as always. */
   readonly send: ((event?: { preventDefault: () => void }) => Promise<void>) | null;
 }
@@ -80,10 +83,10 @@ export function useWorkflowStart({
   const { createWork } = callsFor(environmentId);
   const start = useStart({ boxKey, createWork, agents, projectId, chatId });
   const note = startedNote(startedWorkId, () => change({ startedWorkId: null }), openWork);
-  if (!offered || projectId === null)
-    return { choice: null, panel: note, send: null, hidesBox: false };
+  const asAlways = { panel: note, send: null, hidesBox: false, boxClass: workflowBoxClass(false) };
+  if (!offered || projectId === null) return { choice: null, ...asAlways };
   const choice = <KindChoice kind={kind} onChange={(next) => change({ kind: next })} />;
-  if (kind === "agent") return { choice, panel: note, send: null, hidesBox: false };
+  if (kind === "agent") return { choice, ...asAlways };
   const hidesBox = start.from?.kind === "template";
   const send = (event?: { preventDefault: () => void }) => {
     event?.preventDefault();
@@ -105,5 +108,5 @@ export function useWorkflowStart({
       </CombratonScreens>
     </Suspense>
   );
-  return { choice, panel, hidesBox, send };
+  return { choice, panel, hidesBox, send, boxClass: workflowBoxClass(true) };
 }
