@@ -152,16 +152,16 @@ export function combratonAcpPromptWithInstructions(input: {
 }
 
 // An agent's own session file may hold a prompt from before we changed the name of the app, so these
-// patterns accept any name.
+// patterns accept the old name too.
 const PROMPT_INSTRUCTIONS_ENVELOPE =
-  /^<([a-z0-9]+(?:_[a-z0-9]+)*_instructions)>[\s\S]*?<\/\1>\s*<user_request>(?:\r?\n([\s\S]*)\r?\n|([\s\S]*))<\/user_request>(?=\s*$|\s*<runtime_info>)/;
+  /^<((?:combraton|t3_code)(?:_orchestration)?_instructions)>[\s\S]*?<\/\1>\s*<user_request>(?:\r?\n([\s\S]*)\r?\n|([\s\S]*))<\/user_request>(?=\s*$|\s*<runtime_info>)/;
 // buildRuntimeInstructions' block always opens with this and is always the prompt's last block.
 const RUNTIME_INSTRUCTIONS =
-  /^\s*<runtime_info>In case you're asked: you are running in [^<\n]{1,40}? through the /;
+  /^\s*<runtime_info>In case you're asked: you are running in (?:Combraton|T3 Code)/;
 
 /** Whether text opens like Combraton's prompt envelope, before its end has been seen. */
 export function startsWithCombratonPromptInstructions(text: string): boolean {
-  return /^<[a-z0-9]+(?:_[a-z0-9]+)*_instructions>/.test(text);
+  return /^<(?:combraton|t3_code)(?:_orchestration)?_instructions>/.test(text);
 }
 
 /** Unwraps Combraton's prompt envelope and drops its runtime block when a provider echoes or replays a user prompt. */

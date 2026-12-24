@@ -187,11 +187,13 @@ describe("Combraton device instructions", () => {
   it("strips the block of a session from before the app had its name", () => {
     const runtimeBlock = buildRuntimeInstructions({ harness: "acpRegistry", model: "default" });
     const earlier = (text: string) =>
-      text.replaceAll("combraton_", "old_name_").replaceAll("Combraton", "Old Name");
+      text.replaceAll("combraton_", "t3_code_").replaceAll("Combraton", "T3 Code");
     const wrapped =
       "<combraton_instructions>\nUse Combraton.\n</combraton_instructions>\n\n<user_request>\nHi.\n</user_request>";
     assert.equal(stripCombratonPromptInstructions(earlier(`${wrapped}\n${runtimeBlock}`)), "Hi.");
     assert.equal(stripCombratonPromptInstructions(earlier(runtimeBlock)), "");
     assert.isTrue(startsWithCombratonPromptInstructions(earlier(wrapped)));
+    const ofAPerson = wrapped.replaceAll("combraton_", "my_");
+    assert.equal(stripCombratonPromptInstructions(ofAPerson), ofAPerson);
   });
 });
