@@ -8,8 +8,7 @@
   --blume-border: rgba(255, 255, 255, 0.08);
   --blume-accent: oklch(0.68 0.17 264);
   --blume-code-background: #0a0a0a;
-  /* The font stack. Blume self-hosts Inter (the -src variable) where the
-     marketing site loads @fontsource-variable/inter. */
+  /* The font stack. Blume self-hosts Inter (the -src variable). */
   --blume-font-display:
     -apple-system, BlinkMacSystemFont, var(--blume-font-body-src, "Segoe UI", system-ui, sans-serif);
   --blume-font-body:
@@ -129,7 +128,7 @@
   display: none;
 }
 
-/* Prose: our legal-page type scale (LegalPage.astro). */
+/* Prose: our type scale. */
 .prose {
   font-size: 0.98rem;
   line-height: 1.75;

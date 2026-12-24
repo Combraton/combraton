@@ -4,7 +4,10 @@ Run Combraton as a background user service on Linux, macOS, or Windows so your h
 
 ## Manage the service
 
-Combraton has no release yet, and it does not offer these commands until there is one. Then run these commands on the host machine:
+> Combraton has no release yet, and none of the commands on this page exist today. The page says how the background
+> service will work. Until then, keep `pnpm combraton serve` open in a terminal on the host machine.
+
+These will be the commands:
 
 | Task                                    | Command                                                                 |
 | --------------------------------------- | ----------------------------------------------------------------------- |
@@ -22,7 +25,7 @@ Combraton has no release yet, and it does not offer these commands until there i
 
 ## Local network access
 
-New services bind to localhost only. Run `combraton up --lan` (sets `COMBRATON_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `combraton up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `COMBRATON_HOST` overrides `COMBRATON_LAN`.
+New services bind to localhost only. Run `combraton up --lan` (sets `COMBRATON_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct connections, or `combraton up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `COMBRATON_HOST` overrides `COMBRATON_LAN`.
 
 ## Configure the service environment
 
@@ -52,8 +55,7 @@ combraton service protect
 
 It previews system changes, asks for confirmation and `sudo`, and optionally protects Tailscale and SSH too. Run `combraton service restart` for OOM-killer protection to take effect, or `combraton service protect --undo` to remove it.
 
-When the host is in trouble, the sidebar (or a pill at the bottom of the thread
-list on mobile) says so: **Low on memory** (this can happen before
+When the host is in trouble, the sidebar says so: **Low on memory** (this can happen before
 memory runs out), **Almost out of disk space** (where Combraton keeps its data and
 worktrees), **Machine overloaded** (work waiting for a CPU), or **Disk I/O waits**
 (some tasks are waiting for disk reads or writes).
@@ -62,8 +64,7 @@ one notice covers them all. On Linux the warning names the agents using the most
 memory or CPU, and you can force stop one there to free the machine for the
 rest. Their threads also show a warning icon in the thread list.
 
-You can hide the notice until the problem clears, for an hour, or until tomorrow
-(on mobile, swipe the pill away to hide it until the problem clears). Hiding
+You can hide the notice until the problem clears, for an hour, or until tomorrow. Hiding
 lasts only on that device, and a different problem always shows. A notice hidden
 until the problem clears also shows again if the problem comes back later, or if
 no device was connected to that machine for a while. The thread warning icons

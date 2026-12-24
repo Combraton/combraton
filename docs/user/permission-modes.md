@@ -17,7 +17,7 @@ Permission modes never stop an agent from asking clarifying questions. Subagent 
 
 When Codex asks to run a built-in Combraton tool, such as starting a delegate, choose **Always allow in this project** to remember your approval for that tool and Codex instance. New threads in the same project use the saved approval.
 
-Open **Settings → Tools → Combraton tools** to revoke an approval. On mobile, open **Settings → Threads → Combraton tools**. **Reset all** clears the approvals shown by your current filters.
+Open **Settings → Tools → Combraton tools** to revoke an approval. **Reset all** clears the approvals shown by your current filters.
 
 ## Git push hooks below Full access
 

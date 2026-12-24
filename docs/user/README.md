@@ -103,7 +103,7 @@ Combraton is an open-source control plane for coding agents. It gives the coding
 - [fx](./providers-fx.md) — fx backends, effort, skills, and permissions.
 - [ACP providers](./providers-acp.md) — ACP Registry agents and local ACP commands.
 
-### Remote, mobile & integrations
+### Remote & integrations
 
 - [Remote access](./remote-access.md) — LAN/Tailscale pairing, desktop SSH, multi-route failover, load balancing, and linked environments.
 - [Connect troubleshooting](./combraton-connect-troubleshooting.md) — For the messages of Connect, which is switched off.
@@ -119,6 +119,6 @@ Combraton is an open-source control plane for coding agents. It gives the coding
 - [Usage and limits](./usage.md) — Token/cost tracking, custom model pricing, pooled subscription quotas, CLIProxyAPI hubs, and HTTP quota sources.
 - [Maintenance, power, and diagnostics](./diagnostics.md) — Background activity profiles, keep awake, Diagnostics UI, and `combraton trace`.
 - [CLI reference (`combraton`)](./cli.md) — Complete overview of `combraton` subcommands.
-- [Product usage data and diagnostics](./telemetry.md) — Telemetry opt-outs, agent feedback, mobile diagnostics, and OTLP export.
+- [Product usage data and diagnostics](./telemetry.md) — Telemetry opt-outs, agent feedback, and OTLP export.
 - [Managed policy](./managed-policy.md) — Machine-wide enterprise configuration via JSON, macOS profiles, and Windows GPO/registry.
 - [Open source licenses](./open-source-licenses.md) — Viewing third-party license notices in the app.
