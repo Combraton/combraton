@@ -1,7 +1,6 @@
 packages:
   - apps/*
   - combraton/*
-  - evals
   - oxlint-plugin-combraton
   - packages/*
   - scripts

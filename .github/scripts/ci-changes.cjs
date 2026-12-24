@@ -33,8 +33,6 @@ const RUST = /^native\/(resource-monitor|kde-snap-shot|hyprland-snap-shot)\//;
 
 // These tests read other packages without declaring dependencies.
 const TEST_ONLY_DEPS = {
-  // Evals import the server's source to test its real model-facing text.
-  "@combraton-base/evals": ["combraton"],
   "@combraton-base/provider-pi": ["@combraton-base/client-runtime"],
   "@combraton-base/scripts": [
     "@combraton-base/desktop",
