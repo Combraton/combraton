@@ -45,9 +45,13 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - A pause that the server itself made is the `trouble` of a run: its folder could not be prepared, or the runner lost it.
   "Continue" then prepares the folder or starts the run again. After such a failure, a folder is prepared again only when the person says so.
 - Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
-- The receipt is made when a run ends, and stays as it was then. Only its notes follow what the person says about them.
+- The receipt is made when a run ends, and stays as it was then. Only its notes follow what the person says about them:
+  the dropped ones are counted and not shown, and one that memory does not have, or cannot give, stays as it came out of
+  its step. "Keep" on such a note saves it first.
 - **A note of a step is the agent's**, also when the agent says that it reports the person's words. Only a click of the
-  person confirms it. Reading the event of a step again saves nothing twice, and brings no dropped note back.
+  person confirms it. Reading the event of a step again saves nothing twice, and brings no dropped note back. Its text
+  is cleaned of hidden signs, put on one line and cut at 600 letters, and at most 20 notes of a step are kept.
+- The files of a note are looked at in the folder of its run until that run is merged, and then in the person's folder.
 - **An agent that draws works in a copy of the project.** It is told to only read, but no lock makes it: the copy protects
   the person's files. After each answer the copy is made as it was, so what the agent changed there does not count. What it
   asks to do is refused, and a question in words ends the drawing.
