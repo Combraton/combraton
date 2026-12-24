@@ -102,14 +102,31 @@ const toMergeOf = (look: Look): ToMerge => {
   return { state: JSON.stringify([state, notProved]), files, notProved };
 };
 
-/** What a merge would bring into the person's folder now. They see this before they say yes. */
-export const toMerge = Effect.fn("toMerge")(function* ({ runId }: { readonly runId: string }) {
-  const { look } = yield* mergeable(yield* (yield* Store).run(runId));
-  return toMergeOf(look);
-});
-
 const setMerging = Effect.fnUntraced(function* (runId: string, merging: boolean) {
   yield* (yield* Store).changeRun(runId, (run) => ({ ...run, seen: { ...run.seen, merging } }));
+});
+
+/**
+ * Takes back that a merge began, but only when the folder says that nothing went over. When it cannot
+ * be asked, the mark stays, or both paths could end up in the person's folder.
+ */
+const unmark = Effect.fnUntraced(
+  function* (runId: string, folder: string) {
+    if (yield* (yield* RunFolders).mayBeMerged(folder)) return;
+    yield* setMerging(runId, false);
+  },
+  Effect.ignore({ log: true }),
+);
+
+/** What a merge would bring into the person's folder now. They see this before they say yes. */
+export const toMerge = Effect.fn("toMerge")(function* ({ runId }: { readonly runId: string }) {
+  const { workId, folder, seen } = yield* (yield* Store).run(runId);
+  // The app was ended in a merge. When nothing went over, the person may take the other path.
+  if (seen.merging && folder !== null) {
+    yield* (yield* Following).oneByOne(workId)(unmark(runId, folder));
+  }
+  const { look } = yield* mergeable(yield* (yield* Store).run(runId));
+  return toMergeOf(look);
 });
 
 /** Remembers the merge in the run, its card and its receipt, which says from now on what was taken. */
@@ -139,10 +156,10 @@ const bringOver = Effect.fnUntraced(function* (look: Look, folder: string) {
     .mergeInto({ folder, projectFolder, seen: look.changes.state })
     .pipe(
       Effect.catch(fromRunner),
-      Effect.onError(() => setMerging(runId, false).pipe(Effect.ignore({ log: true }))),
+      Effect.onError(() => unmark(runId, folder)),
     );
   if (!done.merged) {
-    yield* setMerging(runId, false);
+    yield* unmark(runId, folder);
     return done.why === "clash"
       ? ({ result: "clash", files: done.clash } as const)
       : ({ result: "notSeen" } as const);

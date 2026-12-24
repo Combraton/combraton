@@ -1,11 +1,13 @@
 import * as Electron from "electron";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
 
+import * as DesktopState from "../../app/DesktopState.ts";
 import * as ElectronApp from "../../electron/ElectronApp.ts";
 import * as DesktopIpc from "../DesktopIpc.ts";
-import { SET_NOTIFICATION_BADGE_CHANNEL } from "../channels.ts";
+import { SET_NOTIFICATION_BADGE_CHANNEL, SET_WORK_COUNTS_CHANNEL } from "../channels.ts";
 
 const NotificationBadge = Schema.Struct({
   count: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2_147_483_647 })),
@@ -17,10 +19,20 @@ const NotificationBadge = Schema.Struct({
   ),
 });
 
+const WorkCounts = Schema.Struct({
+  atWork: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000 })),
+  waiting: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000 })),
+});
+
+/**
+ * Shows the unread number of chats, plus what waits for the person in all work. A focused window
+ * has read the first, while the second stays until it is answered. Returns the unread number.
+ */
 function applyNotificationBadge(
   platform: NodeJS.Platform,
   { count, image }: typeof NotificationBadge.Type,
-): void {
+  waiting: number,
+): number {
   try {
     if (Electron.BrowserWindow.getFocusedWindow()) count = 0;
     if (platform === "win32") {
@@ -34,20 +46,34 @@ function applyNotificationBadge(
         }
       }
     } else if (platform === "darwin" || platform === "linux") {
-      Electron.app.setBadgeCount(count);
+      Electron.app.setBadgeCount(count + waiting);
     }
   } catch (error) {
     Effect.runSync(Effect.logWarning("Could not update notification badge", error));
   }
+  return count;
 }
+
+/** Forgets what a page said of all work, once that page is gone: nobody would take it back. */
+export const forgetWorkCounts = Effect.fn("desktop.ipc.forgetWorkCounts")(function* () {
+  const state = yield* DesktopState.DesktopState;
+  yield* Ref.set(state.workCounts, { atWork: 0, waiting: 0 });
+  // The page's unread chats are gone with it, so no number is left to show.
+  yield* Effect.sync(() => Electron.app.setBadgeCount(0)).pipe(Effect.ignoreCause({ log: true }));
+});
 
 export const installNotificationBadge = Effect.fn("desktop.ipc.installNotificationBadge")(
   function* () {
     const ipc = yield* DesktopIpc.DesktopIpc;
     const app = yield* ElectronApp.ElectronApp;
     const platform = yield* HostProcess.Platform;
+    const state = yield* DesktopState.DesktopState;
+    let unread = 0;
+    const show = (badge: typeof NotificationBadge.Type) => {
+      unread = applyNotificationBadge(platform, badge, Ref.getUnsafe(state.workCounts).waiting);
+    };
     const clear = () => {
-      applyNotificationBadge(platform, { count: 0, image: null });
+      show({ count: 0, image: null });
       for (const window of Electron.BrowserWindow.getAllWindows()) {
         if (!window.isDestroyed()) window.webContents.send(SET_NOTIFICATION_BADGE_CHANNEL);
       }
@@ -60,8 +86,20 @@ export const installNotificationBadge = Effect.fn("desktop.ipc.installNotificati
         handler: (badge) =>
           Effect.sync(() => {
             if (badge.count > 0 && Electron.BrowserWindow.getFocusedWindow()) clear();
-            else applyNotificationBadge(platform, badge);
+            else show(badge);
           }),
+      }),
+    );
+    yield* ipc.handle(
+      DesktopIpc.makeIpcMethod({
+        channel: SET_WORK_COUNTS_CHANNEL,
+        payload: WorkCounts,
+        result: Schema.Void,
+        handler: Effect.fn("desktop.ipc.setWorkCounts")(function* (counts) {
+          yield* Ref.set(state.workCounts, counts);
+          // Windows draws its number from a picture that only the page can make.
+          if (platform !== "win32") show({ count: unread, image: null });
+        }),
       }),
     );
     yield* app.on("browser-window-focus", clear);

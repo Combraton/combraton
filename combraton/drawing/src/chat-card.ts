@@ -82,10 +82,13 @@ export function doneFirst(workflow: Workflow, stepId: string): Workflow {
   };
 }
 
-/** The drawing without the card, for a template: other work begins in another chat, or in none. */
+/**
+ * The drawing without the card, for a template: other work begins in another chat, or in none. A file
+ * from outside can hold more than one, and nobody may run any of them.
+ */
 export function withoutChatCard(workflow: Workflow): Workflow {
   const card = workflow.steps.find(isChatCard);
   if (card === undefined) return workflow;
   const steps = workflow.steps.filter((step) => step !== card);
-  return { ...workflow, steps: steps.map(waitPast(workflow, card, false)) };
+  return withoutChatCard({ ...workflow, steps: steps.map(waitPast(workflow, card, false)) });
 }

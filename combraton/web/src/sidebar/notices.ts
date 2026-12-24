@@ -11,11 +11,18 @@ export interface Seen {
   readonly state: WorkRow["state"];
 }
 
-const titles: Readonly<Record<About, string>> = {
-  asks: "A workflow needs you",
-  paused: "A workflow is paused",
-  finished: "A workflow is finished",
+const what: Readonly<Record<About, string>> = {
+  asks: "a workflow needs you",
+  paused: "a workflow is paused",
+  finished: "a workflow is finished",
 };
+
+// The project's name and our own words. The name of a work may be an agent's words, and what a
+// row says may quote a command or a path: neither may stand on a locked screen.
+const titleFor = (about: About, project: string | null) =>
+  project === null
+    ? `${what[about].charAt(0).toUpperCase()}${what[about].slice(1)}`
+    : `${project}: ${what[about]}`;
 
 /** The word on the button of the app's small message, which leads to the work. */
 export const openWords = "Open";
@@ -32,12 +39,12 @@ function newsIn(before: Seen, row: WorkRow): About | null {
 export function noticeFor(
   before: Seen | undefined,
   row: WorkRow,
+  project: string | null,
 ): { readonly about: About; readonly title: string; readonly body: string } | null {
   // A row seen for the first time says nothing: it may have waited for days.
   if (before === undefined || row.archived) return null;
   const about = newsIn(before, row);
-  // The name of the work only: what it does now may quote a command, a path or an agent.
-  return about === null ? null : { about, title: titles[about], body: row.title };
+  return about === null ? null : { about, title: titleFor(about, project), body: "" };
 }
 
 /** Whether what a notice said is still so. A request answered elsewhere no longer waits. */

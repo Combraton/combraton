@@ -77,6 +77,12 @@ describe("a card of the chat that stands in the middle", () => {
   it("leaves no gap in a template, and no arrow twice", () => {
     expect(afterOf(withoutChatCard(moved(["one", "your_chat"])))).toEqual([[], ["one"]]);
   });
+
+  it("is left out of a template with every other step like it", () => {
+    const twice = withChatInFront(withChatInFront(build, "claude"), "codex");
+    expect(twice.steps).toHaveLength(build.steps.length + 2);
+    expect(withoutChatCard(twice)).toEqual(build);
+  });
 });
 
 describe("a drawing that the person changed", () => {

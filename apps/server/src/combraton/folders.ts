@@ -19,7 +19,7 @@ import { askGit, commitOf, failed, findPlace, gitNames, ignoredOf, placeOf } fro
 import { makeRunFolder, prepareFolder } from "./folderCreate.ts";
 import { hasCode } from "./folderDisk.ts";
 import { mergeRun } from "./folderMerge.ts";
-import { hasNote, settleAll, settleRun, workPrefix } from "./folderNotes.ts";
+import { hasNote, mayBeMerged, settleAll, settleRun, workPrefix } from "./folderNotes.ts";
 import { countedIn, keepPoint, treeOfNow } from "./folderPoints.ts";
 import { pinCommit, projectOf, refuseInner, runOf, unpinCommit } from "./folderRepository.ts";
 import { restoreFolder } from "./folderRestore.ts";
@@ -267,6 +267,7 @@ const make = Effect.gen(function* () {
       (merge) => oneMerge.withPermits(1)(mergeRun(merge)),
       run,
     ),
+    mayBeMerged: Effect.fn("RunFolders.mayBeMerged")(mayBeMerged, run),
     ignoredFiles: Effect.fn("RunFolders.ignoredFiles")(ignoredFiles, run),
     remove: Effect.fn("RunFolders.remove")(
       (folder) => oneMerge.withPermits(1)(remove(runs, folder)),

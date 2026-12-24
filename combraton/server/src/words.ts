@@ -7,7 +7,7 @@ import { type Progress, stepOf } from "./progress.ts";
 import type { Proof } from "./proof.ts";
 
 /** "A", "A and B" or "A, B and C", each name once. */
-const list = (names: readonly string[]) => {
+export const list = (names: readonly string[]) => {
   const all = [...new Set(names)];
   return all.length < 2
     ? (all[0] ?? "")

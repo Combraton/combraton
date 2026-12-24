@@ -143,15 +143,15 @@ export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* ({
   if (tree !== seen) return { merged: false, why: "notSeen" } satisfies FolderMerge;
   const files = (yield* differenceOf(run, run.start, tree)).filter(yield* countedIn(run));
   const merge = { run, project, files };
-  const first = yield* compare(merge);
   const home = path.dirname(run.top);
   const names = (paths: readonly string[]) => paths.map((name) => seenFrom(project, name));
   const changed = names(files.map((file) => file.path));
   const before = yield* readMerged(home, tree);
-  if (first.clash.length > 0 && before !== null) {
-    // It went through, and nobody heard of it. What the person wrote into these files since stays.
+  // It went through, and nobody heard of it. What the person did with these files since is theirs.
+  if (before !== null) {
     return { merged: true, files: changed, kept: before.kept } satisfies FolderMerge;
   }
+  const first = yield* compare(merge);
   // Writing the new files next to the old ones takes a moment, and the person may be typing.
   const look = compare(merge);
   // With the person's own settings, because an agent can change those of the run's folder.
@@ -170,6 +170,6 @@ export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* ({
   const clash = written?.inTheWay ?? first.clash;
   if (clash.length > 0)
     return { merged: false, why: "clash", clash: names(clash) } satisfies FolderMerge;
-  const kept = written?.kept ?? before?.kept ?? null;
+  const kept = written?.kept ?? null;
   return { merged: true, files: changed, kept } satisfies FolderMerge;
 });

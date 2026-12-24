@@ -109,8 +109,55 @@ describe("a green check", () => {
         expect(proved).toEqual(["The tests", "The report"]);
         expect(run.now).toBe('Finished. "The tests" and "The report" passed.');
         expect(notProved).toEqual([
-          '"The report" made 1 new file itself, and no command ran on it: the report.txt.',
+          '"The report" made 1 new file, and "The tests" ran before that: the report.txt.',
         ]);
+      }).pipe(onThisComputer),
+    slow,
+  );
+
+  const noBad = `${good} && ! test -f bad.txt`;
+  const sawNot = '"The report" made 1 new file, and "The tests" ran before that: bad.txt.';
+
+  it.live(
+    "stays, and the list says which command never saw a new file, also when a later one did",
+    () =>
+      Effect.gen(function* () {
+        const commands = { tests: noBad, report: "echo x > bad.txt", last: "true" };
+        const { notProved, proved } = yield* runAll(commands);
+        expect(proved).toEqual(["The tests", "The report", "The last"]);
+        expect(notProved).toEqual([sawNot]);
+        const alone = yield* runAll({ report: `${good} && echo x > bad.txt` });
+        expect(alone.notProved).toEqual([
+          '"The report" made 1 new file itself, and no command ran on it: bad.txt.',
+        ]);
+        const seen = yield* runAll({ report: "echo x > bad.txt", tests: good });
+        expect(seen.notProved).toEqual([]);
+      }).pipe(onThisComputer),
+    slow,
+  );
+
+  it.live(
+    "stays, and the list names the new file of a command that failed, also after its next try",
+    () =>
+      Effect.gen(function* () {
+        const { open } = yield* makePlace(agents);
+        const report = "test -f bad.txt && exit 0; echo x > bad.txt; exit 1";
+        const steps = [
+          agentStep("build"),
+          command("tests", noBad, "build"),
+          command("report", report, "tests"),
+        ];
+        yield* open((app) =>
+          Effect.gen(function* () {
+            const { workId, runId } = yield* startWork(app, steps);
+            yield* app.until(workId, "first", isPaused);
+            const { notProved } = yield* app.server.toMerge({ runId });
+            expect(notProved).toEqual(['"The report" did not pass.', sawNot]);
+            yield* app.server.continueRun({ runId, redo: true, note: "" });
+            yield* app.until(workId, "first", isOver);
+            expect((yield* app.server.toMerge({ runId })).notProved).toEqual([sawNot]);
+          }),
+        );
       }).pipe(onThisComputer),
     slow,
   );

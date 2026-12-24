@@ -21,11 +21,25 @@ export interface Proof {
   readonly passed: ReadonlyMap<string, PassedCommand>;
   /** The steps whose command passed here, and on exactly the files that the run has now. */
   readonly counts: ReadonlySet<string>;
+  /** Where the last round of a step's command ended that made new files, also when it failed. */
+  readonly made: ReadonlyMap<
+    string,
+    { readonly end: number; readonly added: CommandFiles["added"] }
+  >;
   /** Where the last command that passed began, or `null`. What changed later was checked by nothing. */
   readonly last: number | null;
   /** Where the last change of files came before this place, or `null`. */
   readonly changedBefore: (place: number) => number | null;
 }
+
+const newFilesIn = (events: readonly NumberedRunEvent[]): Proof["made"] =>
+  new Map(
+    events.flatMap(({ number, event }) =>
+      event.type === "checkEnded" && event.files !== undefined && event.files.added.count > 0
+        ? [[event.stepId, { end: number, added: event.files.added }] as const]
+        : [],
+    ),
+  );
 
 const latest = (places: readonly number[]) => (places.length === 0 ? null : Math.max(...places));
 
@@ -55,8 +69,10 @@ export function proofOf(
     if (end.event.exitCode !== 0) continue;
     const { files } = end.event;
     const later = all.filter(({ number }) => number > end.number);
-    // Until somebody looks at the files, what the agents say they changed is all there is.
-    const isOlder = now === null && changes.some((number) => number > start.number);
+    // Until somebody looks at the files, and for a command that named none, what the agents say they
+    // changed is all there is.
+    const isOlder =
+      (now === null || files === undefined) && changes.some((number) => number > start.number);
     const byNames = standingOf(files, later, now);
     const standing = isOlder && byNames !== "changedFiles" ? "older" : byNames;
     passed.set(stepId, { start: start.number, end: end.number, standing, files });
@@ -66,6 +82,7 @@ export function proofOf(
   return {
     passed,
     counts: new Set(counts.map(([stepId]) => stepId)),
+    made: newFilesIn(all),
     last: latest([...passed.values()].map(({ start }) => start)),
     changedBefore: (place) => latest(changes.filter((number) => number < place)),
   };

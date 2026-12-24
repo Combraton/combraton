@@ -278,6 +278,7 @@ describe("DesktopClerk", () => {
     const received: string[] = [];
     const first = "combraton://new?prompt=first";
     const second = "combraton://threads/env-1/thread-1";
+    const run = "combraton://work/env-1/work-1?run=run-1";
     const later = "combraton://new?prompt=later";
     const launchPair = "combraton://pair?pairingUrl=https%3A%2F%2Fvps.example.com%2F%23token%3Dabc";
     const delivered = Promise.withResolvers<void>();
@@ -292,6 +293,7 @@ describe("DesktopClerk", () => {
       const clerk = yield* DesktopClerk.DesktopClerk;
       listeners.get("second-instance")?.({}, ["combraton", first]);
       listeners.get("second-instance")?.({}, ["combraton", second]);
+      listeners.get("second-instance")?.({}, ["combraton", run]);
       listeners.get("open-url")?.({ preventDefault: () => undefined }, launchPair);
       assert.deepEqual(received, []);
 
@@ -299,7 +301,7 @@ describe("DesktopClerk", () => {
       listeners.get("second-instance")!({}, ["combraton", later]);
       yield* Effect.promise(() => delivered.promise);
 
-      assert.deepEqual(received, [launchPair, first, second, later]);
+      assert.deepEqual(received, [launchPair, first, second, run, later]);
     }).pipe(
       Effect.scoped,
       Effect.provide(layerDesktopClerk(true, [], "darwin", undefined, undefined, listeners)),

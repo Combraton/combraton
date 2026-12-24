@@ -141,6 +141,8 @@ const make = Effect.gen(function* () {
     since: ({ folder, from }) => run(since(folder, from)),
     mergeInto: (how) =>
       run(startOf(starts, how.folder).pipe(Effect.flatMap((start) => merge(start, how)))),
+    // No merge here is ever cut off.
+    mayBeMerged: () => Effect.succeed(false),
     ignoredFiles: (folder) => run(listIgnored(folder)),
     remove: (folder) => run(fs.remove(folder, { recursive: true, force: true })),
   });

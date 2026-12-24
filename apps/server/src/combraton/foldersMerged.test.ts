@@ -80,16 +80,28 @@ it.live(
   slow,
 );
 
-it.live(
-  "is done again when the person took all of it back",
-  () =>
+const takenBack: Record<string, (home: string) => void> = {
+  "took one file away": (home) => NodeFS.rmSync(NodePath.join(home, "new/one.txt")),
+  "took all of it back": (home) => {
+    write(home, "changed.txt", "changed\nsecond line\n");
+    NodeFS.rmSync(NodePath.join(home, "new"), { recursive: true });
+  },
+  "took all of it back and wrote their own": (home) => {
+    write(home, "changed.txt", "by the person\n");
+    write(home, "new/one.txt", "by the person\n");
+  },
+};
+
+it.live.each(Object.entries(takenBack))(
+  "writes nothing more when the person %s since",
+  ([, change]) =>
     Effect.gen(function* () {
       const { home, folder, start } = yield* mergeAndEnd();
       yield* start;
-      write(home, "changed.txt", "changed\nsecond line\n");
-      NodeFS.rmSync(NodePath.join(home, "new"), { recursive: true });
+      change(home);
+      const before = readFiles(home);
       expect(yield* mergeSeen({ folder, projectFolder: home })).toMatchObject({ merged: true });
-      expect(readFiles(home)).toEqual(readFiles(folder));
+      expect(readFiles(home)).toEqual(before);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );
