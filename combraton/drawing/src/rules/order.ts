@@ -9,7 +9,7 @@ import {
   waitFor,
 } from "../mend.ts";
 import { isWriter, stepsBefore } from "../order.ts";
-import { called, quoted } from "../words.ts";
+import { asSentence, called, quoted } from "../words.ts";
 import type { Step } from "../workflow.ts";
 import { at, type Finding, type Rule } from "./rule.ts";
 
@@ -158,7 +158,7 @@ export const changesAreChecked: Rule = {
         const last = lastChangeAfter(workflow, step, before);
         return at(
           step,
-          `Nothing checks the work of ${called(step, steps)}.`,
+          asSentence(`Nothing checks the work of ${called(step, steps)}`),
           () => checkAgain(workflow, last),
           () => reviewAfter(workflow, last),
           () => reviewAfter(workflow, step),

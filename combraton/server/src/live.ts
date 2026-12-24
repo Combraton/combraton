@@ -48,7 +48,7 @@ const readAll = Effect.gen(function* () {
       all.filter(({ workId }) => workId === work.workId),
     );
     works.set(work.workId, view);
-    rows.push([work.workId, workRow(work, view)]);
+    rows.push([work.workId, workRow(work, view, yield* store.chatsOf(work.workId))]);
   }
   const shown: Shown = { works, rows: new Map(rows) };
   return shown;
@@ -90,7 +90,7 @@ const make = Effect.gen(function* () {
   const refresh = Effect.fn("Live.refresh")(function* (workId: string) {
     const record = yield* store.work(workId);
     const view = workView(record, yield* store.runsOf(workId));
-    const row = [workId, workRow(record, view)] as const;
+    const row = [workId, workRow(record, view, yield* store.chatsOf(workId))] as const;
     const isNew = !shown.rows.has(workId);
     shown = {
       works: new Map(shown.works).set(workId, view),

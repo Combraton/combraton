@@ -34,9 +34,11 @@ export function reachOf(
 ): "system" | "app" | null {
   if (!inFront) return "system";
   if (about !== "asks") return null;
-  const isHere =
-    page.environmentId === environmentId &&
-    (page.workId === row.workId || row.chats.some(({ chatId }) => chatId === page.threadId));
+  // The chat of another step does not show what is asked.
+  const asksHere = row.chats.some(
+    ({ chatId, state }) => chatId === page.threadId && state === "needsYou",
+  );
+  const isHere = page.environmentId === environmentId && (page.workId === row.workId || asksHere);
   return isHere ? null : "app";
 }
 

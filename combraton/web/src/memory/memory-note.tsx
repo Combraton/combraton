@@ -1,3 +1,4 @@
+import { showSentence, showSigns } from "@combraton/drawing";
 import type { MemoryRow, WorkRow } from "@combraton/drawing/views";
 import { TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
@@ -5,6 +6,7 @@ import { useState } from "react";
 import { useCalls } from "../calls.ts";
 import { useHost } from "../host.ts";
 import { AgentMark, Badge, Button, Dialog, ProblemNote } from "../parts/index.ts";
+import { shownLines } from "../receipt/shown.ts";
 import { useDoing } from "../telegram/use-doing.ts";
 import { ChangeNote } from "./change-note.tsx";
 import {
@@ -29,7 +31,8 @@ function PlaceLink({
   readonly rows: readonly WorkRow[];
 }) {
   const { openChat, openWork } = useHost();
-  const name = placeName(place, rows);
+  const said = placeName(place, rows);
+  const name = said === null ? null : showSentence(said);
   const { workId, stepId, chatId } = place;
   if (name === null) return null;
   const open = rows.some((row) => row.workId === workId)
@@ -73,13 +76,17 @@ function Uses({ memory, rows }: { readonly memory: MemoryRow; readonly rows: rea
   );
 }
 
+const Files = ({ files }: { readonly files: readonly string[] }) => (
+  <span className="font-mono text-xs break-all">{files.map(showSigns).join(", ")}</span>
+);
+
 function Outdated({ files }: { readonly files: readonly string[] }) {
   return (
     <p className="flex gap-2 rounded-lg bg-warning/8 px-2.5 py-1.5 text-warning-foreground dark:bg-warning/16">
       <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
       <span>
         May be out of date. {files.length === 1 ? "This file" : "These files"} changed or went away
-        since: <span className="font-mono text-xs break-all">{files.join(", ")}</span>
+        since: <Files files={files} />
       </span>
     </p>
   );
@@ -174,7 +181,7 @@ function Facts({
       </p>
       {files.length === 0 ? null : (
         <p>
-          About <span className="font-mono text-xs break-all">{files.join(", ")}</span>
+          About <Files files={files} />
         </p>
       )}
     </>
@@ -212,7 +219,7 @@ export function MemoryNote({
       </div>
       {problem ? <ProblemNote problem={problem} /> : null}
       <p className="max-w-[70ch] text-base leading-6 break-words whitespace-pre-wrap">
-        {memory.text}
+        {shownLines(memory.text)}
       </p>
       {memory.maybeOutdated ? <Outdated files={memory.changedFiles} /> : null}
       <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">

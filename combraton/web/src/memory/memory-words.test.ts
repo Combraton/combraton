@@ -35,11 +35,13 @@ const work: WorkRow = {
   steps: 1,
   requests: 0,
   requestIds: [],
+  pausedRunIds: [],
+  heldChatIds: [],
   now: "",
   updatedAt: "2026-12-24T10:00:00.000Z",
   archived: false,
   chats: [
-    { stepId: "build", name: "Build the queue", chatId: "chat-1", beganHere: false, endedAt: null },
+    { stepId: "build", name: "Build the queue", chatId: "chat-1", state: "done", endedAt: null },
   ],
 };
 

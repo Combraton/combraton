@@ -1,0 +1,168 @@
+// The parts of a receipt, in the order a colleague who was not there needs them.
+import { asSentence, droppedLine, timeLine } from "@combraton/drawing";
+import type { Receipt, RunView } from "@combraton/drawing/views";
+import { type ReactNode, useId } from "react";
+
+import { StateWord } from "../parts/state-word.tsx";
+import { answersGiven, doneLines } from "./account.ts";
+import { FileNames } from "./file-changes.tsx";
+import { shownReceipt, shownRun } from "./shown.ts";
+import { type Decided, Notes } from "./notes.tsx";
+import { branchWords, costWords, counted } from "./words.ts";
+
+/** A title on the left and what it says on the right, one below the other in a narrow window. */
+function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+  const id = useId();
+  return (
+    <section
+      aria-labelledby={id}
+      className="grid gap-x-4 gap-y-1 border-t py-3 @xl:grid-cols-[10rem_1fr]"
+    >
+      <h3 id={id} className="font-semibold">
+        {title}
+      </h3>
+      <div className="flex min-w-0 flex-col gap-2">{children}</div>
+    </section>
+  );
+}
+
+function Asked({ receipt, run }: { readonly receipt: Receipt; readonly run: RunView }) {
+  return (
+    <Section title="Asked">
+      <p className="whitespace-pre-line">{receipt.asked}</p>
+      {run.branchedFrom ? (
+        <p className="text-muted-foreground">{branchWords(run.branchedFrom, run.workflow)}</p>
+      ) : null}
+    </Section>
+  );
+}
+
+function Done({ receipt, run }: { readonly receipt: Receipt; readonly run: RunView }) {
+  const lines = doneLines(receipt, run);
+  return (
+    <Section title="Done">
+      {lines.length === 0 ? <p>Nothing was finished.</p> : null}
+      <ul className="flex flex-col gap-1">
+        {lines.map(({ name, line, takenOver }) => (
+          <li key={name}>
+            <span className="font-medium">{asSentence(name)}</span> {line}
+            {takenOver ? (
+              <span className="text-muted-foreground"> Taken over from the first path.</span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {receipt.files.length === 0 ? (
+        <p className="text-muted-foreground">No file changed.</p>
+      ) : (
+        <details>
+          <summary className="cursor-pointer text-muted-foreground">
+            {counted(receipt.files.length, "file")} changed
+          </summary>
+          <div className="mt-1">
+            <FileNames files={receipt.files} boxed />
+          </div>
+        </details>
+      )}
+    </Section>
+  );
+}
+
+function Proved({ receipt }: { readonly receipt: Receipt }) {
+  return (
+    <Section title="Proved">
+      {receipt.proved.length === 0 ? <p>Nothing. No command passed.</p> : null}
+      <ul className="flex flex-col gap-2">
+        {receipt.proved.map(({ name, command, line }) => (
+          <li key={name} className="flex flex-col gap-0.5">
+            <span className="flex flex-wrap items-center gap-2">
+              <StateWord word="Passed" tone="proved" />
+              <span className="font-medium">{name}</span>
+            </span>
+            <code className="font-mono text-xs break-all whitespace-pre-wrap">{command}</code>
+            <span className="text-muted-foreground">{line}</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function NotProved({ receipt }: { readonly receipt: Receipt }) {
+  return (
+    <Section title="Not proved">
+      {receipt.notProved.length === 0 ? <p>Nothing that we know of.</p> : null}
+      <ul className="flex flex-col gap-1">
+        {receipt.notProved.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function Decisions({ receipt, run }: { readonly receipt: Receipt; readonly run: RunView }) {
+  const answers = answersGiven(receipt, run);
+  const own = receipt.decisions.filter(({ by }) => by === "person");
+  return (
+    <Section title="Decisions">
+      {answers.length + own.length === 0 ? <p>You made no decision on the way.</p> : null}
+      <ul className="flex flex-col gap-1">
+        {answers.map(({ name, line }) => (
+          <li key={name}>
+            <span className="font-medium">{asSentence(name)}</span> {line}
+          </li>
+        ))}
+        {own.map(({ memoryId, text }) => (
+          <li key={memoryId}>{text}</li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function Cost({ receipt, run }: { readonly receipt: Receipt; readonly run: RunView }) {
+  const isSecond = run.path === "second";
+  return (
+    <Section title="Cost and time">
+      <p>
+        {costWords(receipt)}
+        {isSecond ? " Only the steps this path ran itself." : ""}
+      </p>
+      <p>{timeLine(receipt.milliseconds)}</p>
+    </Section>
+  );
+}
+
+/** The whole receipt. `notes` of the agents are kept or dropped here, one by one or all at once. */
+export function Sections({
+  receipt: told,
+  run: as,
+  decided,
+  onDecided,
+}: {
+  readonly receipt: Receipt;
+  readonly run: RunView;
+  readonly decided: Decided;
+  readonly onDecided: (memoryIds: readonly string[], keep: boolean) => void;
+}) {
+  const [receipt, run] = [shownReceipt(told), shownRun(as)];
+  const notes = receipt.decisions.filter(({ by }) => by !== "person");
+  const dropped = droppedLine(receipt);
+  return (
+    <div className="flex flex-col text-sm">
+      <Asked receipt={receipt} run={run} />
+      <Done receipt={receipt} run={run} />
+      <Proved receipt={receipt} />
+      <NotProved receipt={receipt} />
+      <Decisions receipt={receipt} run={run} />
+      <Section title="Notes from the agents">
+        {notes.length === 0 && dropped !== null ? null : (
+          <Notes notes={notes} decided={decided} onDecided={onDecided} />
+        )}
+        {dropped === null ? null : <p className="text-muted-foreground">{dropped}</p>}
+      </Section>
+      <Cost receipt={receipt} run={run} />
+    </div>
+  );
+}

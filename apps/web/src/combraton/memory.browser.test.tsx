@@ -166,6 +166,13 @@ describe("the memory page", () => {
     await expect.element(screen.getByText("Another agent was given it")).toBeVisible();
   });
 
+  it("writes out what hides in a note, and keeps its lines", async () => {
+    const hides = { ...note, text: "Round\u202E down.\nAlways.", files: ["a\u202Eb.ts"] };
+    await using screen = await show(memoryPage, server([hides]));
+    await expect.element(screen.getByText(/^Round<U\+202E> down\.\s+Always\.$/)).toBeVisible();
+    await expect.element(screen.getByText("a<U+202E>b.ts")).toBeVisible();
+  });
+
   it("finds a note by its words and by its kind", async () => {
     const other: MemoryRow = { ...note, memoryId: "b", kind: "finding", text: "Mail is slow." };
     await using screen = await show(memoryPage, server([note, other]));

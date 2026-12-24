@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { type MessageBox, sendGoal } from "./sendGoal";
+import { leftAsItIs, type MessageBox, sendGoal } from "./sendGoal";
 
 // A message box and a server that answers when the test says so.
 function pressSend(first: Partial<{ text: string; onlyText: boolean }> = {}) {
@@ -80,5 +80,30 @@ describe("Send with Workflow chosen", () => {
     expect(drawn).toEqual([{ goal: "Retry failed messages", onlyText: false }]);
     expect(now.text).toBe(" Retry failed messages ");
     expect(started).toEqual([]);
+  });
+});
+
+describe("a template chosen above the box", () => {
+  it("sends no goal, and leaves what stands in the box", async () => {
+    const written: string[] = [];
+    const goals: string[] = [];
+    const started: unknown[] = [];
+    const box: MessageBox = {
+      readText: () => "Half a thought",
+      holdsOnlyText: () => false,
+      isOnScreen: () => true,
+      write: (text) => void written.push(text),
+    };
+    await sendGoal(
+      leftAsItIs(box),
+      async ({ goal }) => {
+        goals.push(goal);
+        return "work-1";
+      },
+      (work) => started.push(work),
+    );
+    expect(goals).toEqual([""]);
+    expect(written).toEqual([]);
+    expect(started).toEqual([{ workId: "work-1", open: true }]);
   });
 });

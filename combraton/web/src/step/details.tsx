@@ -1,3 +1,4 @@
+import { showSentence } from "@combraton/drawing";
 import type { StepDetails } from "@combraton/drawing/views";
 import { useCallback } from "react";
 
@@ -89,7 +90,7 @@ export function Given({ details }: { readonly details: StepDetails }) {
           <ul className="flex list-disc flex-col gap-1 ps-4 text-sm">
             {memoryGiven.map((memory) => (
               <li key={memory.memoryId}>
-                {memory.text}
+                {showSentence(memory.text)}
                 {memory.maybeOutdated ? (
                   <span className="text-warning-foreground"> May be out of date.</span>
                 ) : null}
@@ -105,14 +106,14 @@ export function Given({ details }: { readonly details: StepDetails }) {
         <Part title="What it wrote down">
           <ul className="flex list-disc flex-col gap-1 ps-4 text-sm">
             {details.notes.map((note) => (
-              <li key={note.memoryId}>{note.text}</li>
+              <li key={note.memoryId}>{showSentence(note.text)}</li>
             ))}
           </ul>
         </Part>
       )}
       {notSearched.length === 0 ? null : (
         <Part title="Not looked through">
-          <p className="text-sm">{notSearched.join(", ")}</p>
+          <p className="text-sm">{showSentence(notSearched.join(" "))}</p>
         </Part>
       )}
     </>
