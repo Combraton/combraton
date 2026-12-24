@@ -1,15 +1,9 @@
 // Which agents of a drawing can work now, and what a person reads about the ones that cannot.
-import type { AgentId } from "@combraton/drawing";
+import { type AgentId, agentNames } from "@combraton/drawing";
 import { instanceOfAgent, type ServerProvider } from "@combraton-base/contracts";
 
 import { miniMaxTroubles } from "./agentsMiniMax.ts";
 
-const names: Readonly<Record<AgentId, string>> = {
-  claude: "Claude",
-  codex: "Codex",
-  minimax: "MiniMax",
-  gemini: "Gemini",
-};
 const agentIds: readonly AgentId[] = ["claude", "codex", "minimax", "gemini"];
 
 const agentOfInstance = (instanceId: string): AgentId | undefined =>
@@ -18,7 +12,7 @@ const agentOfInstance = (instanceId: string): AgentId | undefined =>
 /** What the person calls the agent that works in this set-up agent of the app. */
 export function nameOfInstance(instanceId: string): string {
   const agent = agentOfInstance(instanceId);
-  return agent === undefined ? "The agent" : names[agent];
+  return agent === undefined ? "The agent" : agentNames[agent];
 }
 
 /** What a person reads when an agent has no login. MiniMax has a key instead of a login. */
@@ -40,7 +34,7 @@ export function agentNow(
 ): ServerProvider | NotReady {
   const instanceId = instanceOfAgent[agent];
   const provider = providers.find((candidate) => candidate.instanceId === instanceId);
-  const name = names[agent];
+  const name = agentNames[agent];
   const notReady = (message: string): NotReady => ({ why: "agentFailed", message });
   if (provider === undefined) return notReady(`${name} is not set up in the settings.`);
   if (!provider.enabled) return notReady(`${name} is switched off in the settings.`);
