@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Stream from "effect/Stream";
 
-import { askForChange } from "./ask-for-change.ts";
+import { askForChange, stopDrawing } from "./ask-for-change.ts";
 import { notBuiltYet } from "./errors.ts";
 import { Live } from "./live.ts";
 import { getProject, saveProjectSetup } from "./project-setup.ts";
@@ -43,6 +43,7 @@ type Needs = Effect.Services<
     | typeof saveTemplate
     | typeof startRun
     | typeof stepDetails
+    | typeof stopDrawing
     | typeof stopStep
   >
 >;
@@ -66,7 +67,7 @@ export const makeHandlers = Effect.gen(function* () {
     createWork: flow(createWork, toItsEnd),
     changeWorkflow: flow(changeWorkflow, toItsEnd),
     askForChange: flow(askForChange, toItsEnd),
-    stopDrawing: notYet,
+    stopDrawing: flow(stopDrawing, toItsEnd),
     archiveWork: flow(archiveWork, toItsEnd),
 
     startRun: flow(startRun, toItsEnd),

@@ -39,6 +39,12 @@ const shownRuns = (runs: readonly RunRecord[]): readonly RunRecord[] => {
   return [first, second].filter((run) => run !== undefined);
 };
 
+const drawnBy = ({ byAgent, drawingState }: WorkRecord): WorkView["drawnBy"] => {
+  if (byAgent === null) return null;
+  const { agent, chatId, startedAt } = byAgent;
+  return { agent, isDrawing: drawingState === "drawing", chatId, startedAt };
+};
+
 /** Everything the drawing screen shows of a piece of work. `runs` are all of its runs. */
 export function workView(work: WorkRecord, runs: readonly RunRecord[]): WorkView {
   const { startedFromChat: chatId, startedFromStep: stepId, workflow } = work;
@@ -57,7 +63,7 @@ export function workView(work: WorkRecord, runs: readonly RunRecord[]): WorkView
     values: work.values,
     problems,
     canRun: work.drawingState === "draft" && problems.every(({ level }) => level === "look"),
-    drawnBy: null,
+    drawnBy: drawnBy(work),
     sentBack: work.sentBack,
     lastChange: work.lastChange,
     runs: views,
@@ -75,15 +81,18 @@ const lastTouched = (work: WorkRecord, runs: readonly RunView[]) =>
   ].reduce((latest, at) => (at > latest ? at : latest));
 
 const nowOf = (work: WorkRecord, { state, runs }: WorkView): string => {
-  if (state === "drawing") return drawingWords(work);
-  return (runs.find((run) => run.state === state) ?? runs.at(-1))?.now ?? drawingWords(work);
+  const drawing = drawingWords(work);
+  if (state === "drawing") return drawing;
+  const now = (runs.find((run) => run.state === state) ?? runs.at(-1))?.now ?? drawing;
+  // An agent can change the drawing while a run goes on with the old one.
+  return work.drawingState === "drawing" ? `${now} ${drawing}` : now;
 };
 
-/** The chat of the agent that drew. It belongs to no step, so the id of its step is empty. */
+/** The chat of the agent that drew. It belongs to no step. */
 const chatOfDrawing = ({ byAgent }: WorkRecord): WorkRow["chats"] =>
   byAgent === null || byAgent.chatId === null
     ? []
-    : [{ stepId: "", name: "The drawing", chatId: byAgent.chatId }];
+    : [{ stepId: null, name: "The drawing", chatId: byAgent.chatId }];
 
 /** The same piece of work as a row of the sidebar. */
 export function workRow(work: WorkRecord, view: WorkView): WorkRow {

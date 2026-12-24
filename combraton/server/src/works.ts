@@ -138,7 +138,7 @@ export const archiveWork = Effect.fn("archiveWork")(function* (input: CallInput<
     if (archived && isRunning) {
       return yield* notNow("This work is still running.", "End the run first, then put it away.");
     }
-    if (archived) yield* (yield* Drawings).stop(workId);
+    if (archived) yield* (yield* Drawings).putAway(workId);
     yield* store.changeWork(workId, (work) => Effect.succeed({ ...work, archived }));
   });
   // Not while a run of it is about to start.

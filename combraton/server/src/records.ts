@@ -31,6 +31,9 @@ export const ByAgent = Schema.Struct({
   /** What the person wanted different. Empty when there was no drawing yet. */
   words: Schema.String,
   chatId: textOrNull,
+  startedAt: Schema.String,
+  /** The copy of the project that it draws in. `null` before it is made and after it is removed. */
+  folder: textOrNull,
   /** Why no drawing came out of it. */
   trouble: Schema.NullOr(Schema.Struct({ message: Schema.String, nextAction: Schema.String })),
 });

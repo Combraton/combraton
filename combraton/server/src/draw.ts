@@ -2,15 +2,12 @@
 import {
   type AgentId,
   agentNames,
-  authorPrompt,
-  changePrompt,
   type CheckResult,
   describeChange,
-  type DrawingOrder,
   type Workflow,
 } from "@combraton/drawing";
 import { CallError } from "@combraton/drawing/views";
-import { type RunFolders, StepMemory, StepRunner } from "@combraton/runner";
+import { type RunFolders, type StepMemory, StepRunner } from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -23,13 +20,14 @@ import type * as Path from "effect/Path";
 import type * as SqlClient from "effect/sql/SqlClient";
 
 import { answerKey, askToDraw, drawingCutOff } from "./ask-to-draw.ts";
+import { makeCopy, removeCopy } from "./drawing-copy.ts";
+import { promptFor } from "./drawing-prompt.ts";
 import { wrongInput } from "./errors.ts";
-import { cardOfChat, goalOf, titleOf } from "./goal.ts";
+import { cardOfChat, titleOf } from "./goal.ts";
 import { Live } from "./live.ts";
-import { projectFacts } from "./project-facts.ts";
-import { drawingRules, projectFolderOf } from "./project-setup.ts";
+import { projectFolderOf } from "./project-setup.ts";
 import type { Projects } from "./projects.ts";
-import { ReadyAgents } from "./ready-agents.ts";
+import type { ReadyAgents } from "./ready-agents.ts";
 import type { ByAgent, WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
 
@@ -56,6 +54,8 @@ export class Drawings extends Context.Service<
     readonly begin: (workId: string) => Effect.Effect<void, CallError>;
     /** Stops the agent of a work. When none draws there, nothing happens. */
     readonly stop: (workId: string) => Effect.Effect<void, CallError>;
+    /** The same, and then removes the copy of the project. Nobody waits for that. */
+    readonly putAway: (workId: string) => Effect.Effect<void, CallError>;
   }
 >()("@combraton/server/draw/Drawings") {}
 
@@ -63,9 +63,19 @@ export class Drawings extends Context.Service<
 export const newByAgent = Effect.fnUntraced(function* (
   who: Pick<ByAgent, "agent" | "model">,
   words: string,
+  /** The copy of the drawing before this one. It goes when this one begins. */
+  folder: string | null = null,
 ) {
-  const drawingId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
-  const byAgent: ByAgent = { ...who, drawingId, words, chatId: null, trouble: null };
+  const byAgent: ByAgent = {
+    agent: who.agent,
+    model: who.model,
+    drawingId: yield* (yield* SecureRandom.SecureRandom).uuidV4(),
+    words,
+    chatId: null,
+    startedAt: DateTime.formatIso(yield* DateTime.now),
+    folder,
+    trouble: null,
+  };
   return byAgent;
 });
 
@@ -79,41 +89,24 @@ export const wordsForAgent = Effect.fnUntraced(function* (text: string) {
   );
 });
 
-const orderFor = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAgent) {
-  const { projectId } = work;
-  const goal = goalOf(work);
-  const ready = yield* (yield* ReadyAgents).list;
-  const memoryText = yield* (yield* StepMemory).textFor({
-    runId: byAgent.drawingId,
-    stepId: "drawing",
-    round: 1,
-    goal,
-    brief: byAgent.words,
-    agent: byAgent.agent,
-  });
-  const order: DrawingOrder = {
-    goal: work.workflow === null ? [goal, byAgent.words].filter(Boolean).join("\n\n") : goal,
-    agents: ready.includes(byAgent.agent) ? ready : [byAgent.agent, ...ready],
-    drawingRules: yield* drawingRules(projectId),
-    projectFacts: yield* projectFacts(projectId, yield* projectFolderOf(projectId)),
-    memoryText,
-  };
-  return order;
-});
-
 const saidAboutChange = (agent: AgentId, before: Workflow, after: Workflow): string => {
   if (Equal.equals(before, after)) return `${agentNames[agent]} left the drawing as it was.`;
   return describeChange(before, after) ?? "Only names and descriptions are different now.";
 };
+
+/** The work with something new about the agent that draws. */
+const withAgent = (work: WorkRecord, news: Partial<ByAgent>): WorkRecord => ({
+  ...work,
+  byAgent: work.byAgent && { ...work.byAgent, ...news },
+});
 
 /** The work with a trouble. A drawing that was there before stays, and can still run. */
 const withTrouble = (
   work: WorkRecord,
   { message, nextAction }: Pick<CallError, "message" | "nextAction">,
 ): WorkRecord => ({
-  ...work,
+  ...withAgent(work, { trouble: { message, nextAction } }),
   drawingState: work.workflow === null ? "couldNotDraw" : "draft",
-  byAgent: work.byAgent && { ...work.byAgent, trouble: { message, nextAction } },
   lastChange:
     work.workflow === null ? work.lastChange : `The drawing is as it was. ${message} ${nextAction}`,
 });
@@ -159,25 +152,33 @@ const change = Effect.fnUntraced(function* (
 });
 
 const draw = Effect.fn("Drawings.draw")(function* (work: WorkRecord, byAgent: ByAgent) {
-  const { workId, projectId, workflow } = work;
-  const { drawingId, agent, model, words } = byAgent;
+  const { workId, projectId } = work;
+  const { drawingId, agent, model } = byAgent;
   const changeThis = (how: (work: WorkRecord) => WorkRecord) => change(workId, drawingId, how);
   const givenUp = (trouble: Pick<CallError, "message" | "nextAction">) =>
     changeThis((now) => withTrouble(now, trouble));
   yield* Effect.gen(function* () {
-    const order = yield* orderFor(work, byAgent);
+    const prompt = yield* promptFor(work, byAgent);
+    if (byAgent.folder !== null) yield* removeCopy(byAgent.folder);
+    // A copy that was made is always known, so that it can be removed.
+    const folder = yield* Effect.uninterruptibleMask((interruptible) =>
+      projectFolderOf(projectId).pipe(
+        Effect.flatMap((project) => interruptible(makeCopy(drawingId, project))),
+        Effect.tap((made) => changeThis((now) => withAgent(now, { folder: made }))),
+      ),
+    );
     const given = yield* askToDraw(
       {
         drawingId,
         projectId,
-        projectFolder: yield* projectFolderOf(projectId),
+        folder,
         agent,
         model,
         title: `Drawing: ${work.title}`,
-        prompt: workflow === null ? authorPrompt(order) : changePrompt(order, workflow, words),
+        prompt,
       },
       {
-        started: ({ chatId }) => changeThis((now) => ({ ...now, byAgent: { ...byAgent, chatId } })),
+        started: ({ chatId }) => changeThis((now) => withAgent(now, { chatId })),
         sentBack: (times) => changeThis((now) => ({ ...now, sentBack: times })),
       },
     );
@@ -200,15 +201,24 @@ const draw = Effect.fn("Drawings.draw")(function* (work: WorkRecord, byAgent: By
   );
 });
 
-/** Stops the agent itself. That can take a while, and nobody has to wait for it. */
+/** Stops the agent itself. That can take half a minute. */
 const stopAgent = Effect.fnUntraced(function* ({ byAgent, sentBack }: WorkRecord) {
   if (byAgent === null || byAgent.chatId === null) return;
   const { drawingId, chatId } = byAgent;
-  yield* (yield* StepRunner).stopStep({ key: answerKey(drawingId, sentBack), chatId }).pipe(
-    Effect.catch((error) =>
-      Effect.logWarning("An agent that draws could not be stopped", { drawingId, error }),
-    ),
-    Effect.forkDetach,
+  yield* (yield* StepRunner)
+    .stopStep({ key: answerKey(drawingId, sentBack), chatId })
+    .pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("An agent that draws could not be stopped", { drawingId, error }),
+      ),
+    );
+});
+
+/** Removes the copy of a work, and forgets it unless a new one has come meanwhile. */
+const removeCopyOf = Effect.fnUntraced(function* (workId: string, folder: string) {
+  if (!(yield* removeCopy(folder))) return;
+  yield* (yield* Store).changeWork(workId, (work) =>
+    Effect.succeed(work.byAgent?.folder === folder ? withAgent(work, { folder: null }) : work),
   );
 });
 
@@ -217,11 +227,18 @@ const make = Effect.gen(function* () {
   const store = yield* Store;
   const fibers = yield* FiberMap.make<string>();
 
-  const cutOff = Effect.fnUntraced(function* (workId: string, why: "restarted" | "youStopped") {
+  // Nobody has to wait until the agent has really stopped. Only `then` does.
+  const cutOff = Effect.fnUntraced(function* (
+    workId: string,
+    why: "restarted" | "youStopped",
+    then: Effect.Effect<void, never, Needs> = Effect.void,
+  ) {
     const work = yield* store.work(workId);
-    if (work.drawingState !== "drawing" || work.byAgent === null) return;
+    if (work.drawingState !== "drawing" || work.byAgent === null) {
+      return yield* Effect.asVoid(Effect.forkDetach(then));
+    }
     const { drawingId, agent } = work.byAgent;
-    yield* stopAgent(work);
+    yield* Effect.forkDetach(Effect.andThen(stopAgent(work), then));
     yield* change(workId, drawingId, (now) => withTrouble(now, drawingCutOff(agent, why)));
   }, here);
 
@@ -231,7 +248,8 @@ const make = Effect.gen(function* () {
   return Drawings.of({
     begin: Effect.fn("Drawings.begin")(function* (workId) {
       const work = yield* store.work(workId);
-      if (work.byAgent === null) return;
+      // It can have been stopped before it began.
+      if (work.byAgent === null || work.drawingState !== "drawing") return;
       // The call that starts it cannot be interrupted, but the drawing can.
       const drawing = Effect.interruptible(here(draw(work, work.byAgent)));
       yield* FiberMap.run(fibers, workId, drawing);
@@ -239,6 +257,13 @@ const make = Effect.gen(function* () {
     stop: Effect.fn("Drawings.stop")(function* (workId) {
       yield* FiberMap.remove(fibers, workId);
       yield* cutOff(workId, "youStopped");
+    }),
+    putAway: Effect.fn("Drawings.putAway")(function* (workId) {
+      yield* FiberMap.remove(fibers, workId);
+      // Read now: when the agent has stopped, there can be a new drawing with a copy of its own.
+      const folder = (yield* store.work(workId)).byAgent?.folder ?? null;
+      const then = folder === null ? Effect.void : Effect.ignore(removeCopyOf(workId, folder));
+      yield* cutOff(workId, "youStopped", then);
     }),
   });
 });

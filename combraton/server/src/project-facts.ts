@@ -4,11 +4,16 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
+import { readProjectFile } from "./project-file.ts";
 import { prepareCommandOf } from "./project-setup.ts";
 
 const MOST_FILES = 60;
 const MOST_COMMANDS = 30;
 const LONGEST_LINE = 160;
+const LONGEST_NAME = 60;
+const LONGEST_SCRIPT = 100;
+const LONGEST_FACTS = 6000;
+const MORE = "There is more that is not listed here.";
 
 const languages: readonly (readonly [file: string, language: string])[] = [
   ["tsconfig.json", "TypeScript"],
@@ -32,6 +37,19 @@ const scriptRunners: readonly (readonly [file: string, runner: string])[] = [
   ["bun.lock", "bun"],
 ];
 
+const cut = (text: string, longest: number) =>
+  text.length > longest ? `${text.slice(0, longest - 1)}…` : text;
+
+/**
+ * Words of the project, in quotes and on one line. Anybody can have written them, and they must not
+ * look like a part of what we say to the agent.
+ */
+const quoted = (text: string, longest: number) =>
+  JSON.stringify(cut(text, longest).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, "?"));
+
+// A command is shown as it is typed, so its name has only signs that mean nothing to a shell.
+const plainName = /^[a-zA-Z0-9_@][\w:@./+-]{0,59}$/;
+
 /** The files at the top of a project, and how to read one of them. A missing one is an empty text. */
 interface Top {
   readonly files: ReadonlySet<string>;
@@ -52,7 +70,8 @@ const scriptCommands = Effect.fnUntraced(function* ({ files, read }: Top) {
   return Object.entries(scripts).flatMap(([name, script]) => {
     // What `npm init` writes. It only says that there is no test.
     if (typeof script !== "string" || script.includes("no test specified")) return [];
-    return [`${runner} run ${name} (runs: ${script})`];
+    if (!plainName.test(name)) return [];
+    return [`${runner} run ${name} (runs: ${quoted(script, LONGEST_SCRIPT)})`];
   });
 });
 
@@ -96,17 +115,28 @@ const topOf = Effect.fnUntraced(function* (folder: string) {
     fs.stat(path.join(folder, name)).pipe(
       Effect.map(({ type }) => (type === "Directory" ? `${name}/` : name)),
       Effect.orElseSucceed(() => name),
+      Effect.map((shownName) => quoted(shownName, LONGEST_NAME)),
     ),
   );
   const read = (name: string) =>
-    fs.readFileString(path.join(folder, name)).pipe(Effect.orElseSucceed(() => ""));
+    readProjectFile(folder, name).pipe(
+      Effect.map((file) => ("text" in file ? file.text : "")),
+      Effect.orElseSucceed(() => ""),
+      Effect.provideService(FileSystem.FileSystem, fs),
+      Effect.provideService(Path.Path, path),
+    );
   const more = names.length - shown.length;
   const top: Top = { files: new Set(names), read };
   return { top, line: [...shown, ...(more > 0 ? [`and ${more} more`] : [])].join(", ") };
 });
 
-const cut = (line: string) =>
-  line.length > LONGEST_LINE ? `${line.slice(0, LONGEST_LINE - 1)}…` : line;
+/** As many whole lines as fit. */
+const cutLines = (lines: readonly string[]) => {
+  const kept = [...lines];
+  const isTooLong = () => [...kept, MORE].join("\n").length > LONGEST_FACTS;
+  while (isTooLong()) kept.pop();
+  return kept.length === lines.length ? lines.join("\n") : [...kept, MORE].join("\n");
+};
 
 /** Short facts about a project: its files at the top, its language, and the commands that are there. */
 export const projectFacts = Effect.fn("projectFacts")(
@@ -120,14 +150,16 @@ export const projectFacts = Effect.fn("projectFacts")(
       ...(yield* makeTargets(top)),
     ].slice(0, MOST_COMMANDS);
     const language = languages.find(([file]) => top.files.has(file))?.[1];
-    return [
+    return cutLines([
       `Files at the top: ${line === "" ? "none, it is empty" : line}`,
       ...(language === undefined ? [] : [`Language: ${language}`]),
-      ...(prepare === null ? [] : [`Done already before the first step: ${cut(prepare)}`]),
+      ...(prepare === null
+        ? []
+        : [`Done already before the first step: ${cut(prepare, LONGEST_LINE)}`]),
       ...(commands.length === 0
         ? ["No command that runs tests was found at the top of the project."]
-        : ["Commands that are there:", ...commands.map((command) => `- ${cut(command)}`)]),
-    ].join("\n");
+        : ["Commands that are there:", ...commands.map((command) => `- ${command}`)]),
+    ]);
   },
   // An agent can look for itself, so a folder that cannot be read is no reason not to draw.
   Effect.catch((cause) =>

@@ -19,6 +19,12 @@ describe("an agent that draws", () => {
         canRun: true,
         sentBack: 0,
         lastChange: null,
+        drawnBy: {
+          agent: "claude",
+          isDrawing: false,
+          chatId: "chat-1",
+          startedAt: expect.stringMatching(/^\d{4}-/),
+        },
       });
       expect(place.agents.asked).toMatchObject([
         { kind: "agent", files: "reads", agent: "claude", model: "claude-haiku-5-5" },
@@ -29,7 +35,7 @@ describe("an agent that draws", () => {
       expect(asked?.brief).toContain(`The goal\n${goal}`);
       expect(asked?.brief).toContain("Agents you may use: claude, codex.");
       expect(yield* place.whileOpen(rowOf)).toMatchObject({
-        chats: [{ stepId: "", name: "The drawing", chatId: "chat-1" }],
+        chats: [{ stepId: null, name: "The drawing", chatId: "chat-1" }],
       });
     }).pipe(Effect.scoped),
   );
@@ -43,6 +49,7 @@ describe("an agent that draws", () => {
           const { workId } = yield* ask(server);
           const work = yield* watchUntil(server, workId, () => true);
           expect(work).toMatchObject({ state: "drawing", workflow: null, canRun: false });
+          expect(work.drawnBy).toMatchObject({ agent: "claude", isDrawing: true });
           expect(yield* rowOf(server)).toMatchObject({
             title: goal,
             state: "drawing",

@@ -24,10 +24,11 @@ const HOW_TO_ANSWER = `How to answer: the JSON object is the text of your last m
 
 /** One drawing that an agent is asked for. */
 export interface DrawingTask {
-  /** Names its folder and each of its answers. */
+  /** Names each of its answers. */
   readonly drawingId: string;
   readonly projectId: string;
-  readonly projectFolder: string;
+  /** A copy of the project, only for this drawing. */
+  readonly folder: string;
   readonly agent: AgentId;
   readonly model: string | null;
   /** The name of the chat. */
@@ -159,24 +160,17 @@ const betterOf = (older: CheckResult, newer: CheckResult): CheckResult => {
 };
 
 /**
- * Asks an agent for a drawing, in a chat of its own and in a copy of the project. What the checker
- * finds goes back to it at most twice. After that this gives the last drawing that can run, or the last
+ * Asks an agent for a drawing, in a chat of its own. What the checker finds goes back to it at most
+ * twice, and each time the files of the copy are as they were: only the drawing counts. After that this gives the last drawing that can run, or the last
  * one with what is wrong in it, or none when no answer held one.
  */
 export const askToDraw = Effect.fn("askToDraw")(function* <R>(
   task: DrawingTask,
   news: DrawingNews<R>,
 ) {
-  const { drawingId, projectFolder, agent, model, title } = task;
-  const { folder } = yield* (yield* RunFolders)
-    .create({
-      runId: drawingId,
-      projectFolder,
-      copyFiles: [],
-      prepareCommand: null,
-      from: null,
-    })
-    .pipe(Effect.catch(fromRunner));
+  const { drawingId, folder, agent, model, title } = task;
+  const folders = yield* RunFolders;
+  const start = yield* folders.save(folder).pipe(Effect.catch(fromRunner));
   const ask = Effect.fnUntraced(function* (sentBack: number, text: string, chatId?: string) {
     const handle = yield* (yield* StepRunner)
       .startStep({
@@ -196,13 +190,23 @@ export const askToDraw = Effect.fn("askToDraw")(function* <R>(
     // An agent that has started is always known, so that it can be stopped.
   }, Effect.uninterruptible);
 
+  const answerTo = Effect.fnUntraced(function* (handle: StepHandle) {
+    const answer = yield* answerOf(agent, handle);
+    yield* folders
+      .restore({ folder, to: start })
+      .pipe(
+        Effect.catch((error) => Effect.logWarning("A copy could not be made as it was", error)),
+      );
+    return checkAnswer(answer);
+  });
+
   let handle = yield* ask(0, task.prompt);
-  let last = checkAnswer(yield* answerOf(agent, handle));
+  let last = yield* answerTo(handle);
   let best = forPerson(last);
   for (let times = 1; times <= MOST_SENT_BACK && !last.canRun; times += 1) {
     yield* news.sentBack(times);
     handle = yield* ask(times, correctionPrompt(last.problems), handle.chatId);
-    last = checkAnswer(yield* answerOf(agent, handle));
+    last = yield* answerTo(handle);
     best = betterOf(best, forPerson(last));
   }
   return best;

@@ -118,6 +118,19 @@ describe("a template from words", () => {
     ),
   );
 
+  it.live("is refused at once when nothing is described", () =>
+    scoped(
+      Effect.gen(function* () {
+        const place = yield* makeTestPlace;
+        const call = place.whileOpen((server) =>
+          Effect.flip(server.describeTemplate({ projectId, words: " \n", agent: "claude" })),
+        );
+        expect((yield* call).message).toBe("Nothing is described yet.");
+        expect(place.agents.asked).toEqual([]);
+      }),
+    ),
+  );
+
   it.live("stops the agent when the page goes away", () =>
     scoped(
       Effect.gen(function* () {

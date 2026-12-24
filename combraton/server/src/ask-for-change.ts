@@ -44,7 +44,7 @@ export const askForChange = Effect.fn("askForChange")(function* (input: {
       return yield* wrongInput("Nothing is asked for yet.", "Say what should be different.");
     }
     yield* folderToRunIn(work.projectId, "ask again");
-    const byAgent = yield* newByAgent(yield* whoDraws(work), words);
+    const byAgent = yield* newByAgent(yield* whoDraws(work), words, work.byAgent?.folder);
     const updatedAt = DateTime.formatIso(yield* DateTime.now);
     yield* store.changeWork(workId, (now) =>
       now.drawingState === "drawing"
@@ -63,5 +63,14 @@ export const askForChange = Effect.fn("askForChange")(function* (input: {
   });
   // Not while a run of it is about to start.
   yield* (yield* Following).oneByOne(workId)(ask);
+  return {};
+});
+
+/**
+ * Stops the agent that draws, also while a run goes on. A drawing that was there before stays. Where
+ * nobody draws, nothing happens.
+ */
+export const stopDrawing = Effect.fn("stopDrawing")(function* (input: { readonly workId: string }) {
+  yield* (yield* Drawings).stop(input.workId);
   return {};
 });

@@ -10,15 +10,22 @@ import type { CallInput } from "@combraton/drawing/views";
 import { type StepHandle, StepRunner } from "@combraton/runner";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import { askToDraw } from "./ask-to-draw.ts";
 import { wordsForAgent } from "./draw.ts";
+import { makeCopy, removeCopy } from "./drawing-copy.ts";
 import { broken, notFound, wrongInput } from "./errors.ts";
 import { folderToRunIn, projectFolderOf } from "./project-setup.ts";
-import { readSharedTemplates, writeSharedTemplate } from "./shared-templates.ts";
+import {
+  isShared,
+  readSharedTemplates,
+  sharedTemplateOf,
+  writeSharedTemplate,
+} from "./shared-templates.ts";
 
 const cannotRead = broken("Combraton could not read your templates.");
 const cannotSave = broken("Combraton could not save this template.");
@@ -65,7 +72,9 @@ export const listTemplates = Effect.fn("listTemplates")(function* (input: {
 
 /** One template of a project. It fails when it is gone or broken by now. */
 export const templateOf = Effect.fnUntraced(function* (projectId: string, templateId: string) {
-  const { templates } = yield* listTemplates({ projectId });
+  const folder = yield* projectFolderOf(projectId);
+  if (isShared(templateId)) return yield* sharedTemplateOf(folder, templateId);
+  const templates = [...builtInTemplates, ...(yield* ownTemplates())];
   const template = templates.find((one) => one.templateId === templateId);
   return template ?? (yield* notFound("template"));
 });
@@ -158,25 +167,27 @@ export const describeTemplate = Effect.fn("describeTemplate")(function* (input: 
   if (words === "") {
     return yield* wrongInput("Nothing is described yet.", "Say what the template is for.");
   }
+  const project = yield* folderToRunIn(projectId, "describe the template again");
+  const drawingId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
+  const title = "Drawing: a template";
+  const prompt = templatePrompt(words);
   let atWork: StepHandle | null = null;
-  const task = {
-    drawingId: yield* (yield* SecureRandom.SecureRandom).uuidV4(),
-    projectId,
-    projectFolder: yield* folderToRunIn(projectId, "describe the template again"),
-    agent,
-    model: null,
-    title: "Drawing: a template",
-    prompt: templatePrompt(words),
-  };
-  return yield* askToDraw(task, {
-    started: (handle) =>
-      Effect.sync(() => {
-        atWork = handle;
-      }),
-    sentBack: () => Effect.void,
-  }).pipe(
-    Effect.onInterrupt(() =>
-      atWork === null ? Effect.void : Effect.forkDetach(Effect.ignore(runner.stopStep(atWork))),
-    ),
-  );
+  const drawIn = (folder: string) =>
+    askToDraw(
+      { drawingId, projectId, folder, agent, model: null, title, prompt },
+      {
+        started: (handle) =>
+          Effect.sync(() => {
+            atWork = handle;
+          }),
+        sentBack: () => Effect.void,
+      },
+    );
+  // Nobody has to wait until the agent has really stopped and the copy is gone.
+  const cleanUp = (folder: string, exit: Exit.Exit<unknown, unknown>) =>
+    (atWork !== null && Exit.hasInterrupts(exit)
+      ? Effect.ignore(runner.stopStep(atWork))
+      : Effect.void
+    ).pipe(Effect.andThen(removeCopy(folder)), Effect.forkDetach);
+  return yield* Effect.acquireUseRelease(makeCopy(drawingId, project), drawIn, cleanUp);
 });
