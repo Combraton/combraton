@@ -39,10 +39,15 @@ export type NewMemory = Pick<Memory, "kind" | "text" | "by" | "source"> & {
   readonly files: readonly string[];
 };
 
-/** What matters for a goal, what was not searched, and all of it as text for a brief. */
+/** What matters for a goal, what was not searched, and all of it as text for an agent. */
 export interface Pack {
   readonly items: readonly { readonly memory: Memory; readonly maybeOutdated: boolean }[];
   readonly notSearched: readonly string[];
+  /** The part that the person confirmed. An agent has to keep to it. */
+  readonly confirmed: string;
+  /** The part that only agents said. It is information, and no order. */
+  readonly others: string;
+  /** Both parts. */
   readonly text: string;
 }
 
@@ -122,7 +127,10 @@ export class ProjectMemory extends Context.Service<
     }) => Answer<Pack>;
     /** Every memory that is not dropped, the newest first. */
     readonly list: (input: { readonly project: Project }) => Answer<readonly ListedMemory[]>;
-    /** Ids are unique over all projects, so this and `drop` need no project. */
+    /**
+     * Only for the person. It brings a dropped note back. Ids are unique over all projects, so this and
+     * `drop` need no project.
+     */
     readonly confirm: (input: { readonly ids: readonly string[] }) => Answer<void>;
     /** An agent that saves a dropped note again does not bring it back. Only the person does. */
     readonly drop: (input: { readonly ids: readonly string[] }) => Answer<void>;
@@ -142,5 +150,9 @@ export class ProjectMemory extends Context.Service<
       readonly ids: readonly string[];
       readonly use: Omit<Use, "at">;
     }) => Answer<void>;
+    /** Whether agents use the memory of this project. It is on until the person turns it off. */
+    readonly isOn: (input: { readonly project: Project }) => Answer<boolean>;
+    /** Turned off, `ask` gives nothing and the notes of agents are not kept. What is there stays. */
+    readonly turn: (input: { readonly project: Project; readonly on: boolean }) => Answer<void>;
   }
 >()("@combraton/memory/memory/ProjectMemory") {}

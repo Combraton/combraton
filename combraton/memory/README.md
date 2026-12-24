@@ -3,8 +3,8 @@
 ## What it is
 
 What agents and the person decided, found and rejected in a project, with its source. Every agent shares it, and it
-says what may be out of date. It is a small module on SQLite. The app does not use it yet: the server still takes
-`layerNotBuiltYet`.
+says what may be out of date. It is a small module on SQLite. `combraton/server` puts it into every brief and answers
+the memory page, and `apps/server/src/combraton/memoryTools.ts` gives agents their two tools.
 
 ## How to use it
 
@@ -12,13 +12,17 @@ says what may be out of date. It is a small module on SQLite. The app does not u
 Effect's `FileSystem` and `Path`. `layerEmpty` keeps nothing and finds nothing, for tests of other packages.
 
 - `save` keeps notes with their source and the files they depend on. It gives back what is kept now.
-- `ask` finds what matters for a goal and some files. `text` goes into a brief as it is, and is empty when there is
-  nothing to tell. With `givenTo`, the answer is also kept word for word, and `show` gives exactly that back. The same
+- `ask` finds what matters for a goal and some files. `confirmed` is what the person stands behind, `others` is what
+  only agents said, and `text` is both. Each is empty when there is nothing to tell. With `givenTo`, the answer is also kept word for word, and `show` gives exactly that back. The same
   round of a step always gets the answer that was kept, so a step that starts again after a crash has the same brief.
 - `change` puts the person's new text in the place of a note, all of it or nothing, and gives what is kept now. Its id is
   a new one, unless only spaces and capitals have changed.
 - `check` and `list` say which memories name a file that has changed or is gone.
-- `confirm`, `drop` and `recordUse` do all of their ids or none. An unknown id is the error `notFound`.
+- `confirm`, `drop` and `recordUse` do all of their ids or none. An unknown id is the error `notFound`. `confirm` brings a
+  dropped note back. Both are for the person only: no agent may reach them.
+- `turn` turns the memory of a project off and on, and `isOn` says which. Off means that agents get nothing and their
+  notes are not kept. What is there stays, and the person can still read and add.
+- `idOf` gives the id a note has in a project, without looking it up.
 - `recordUse` keeps the same use once: the same memory, way, agent, work, run, step, round and chat.
 
 ## Rules
@@ -53,6 +57,7 @@ What an agent is given:
   a file of the question or of the goal, then those that fit the words best. At most 15 of each kind are taken.
 - After the decisions that fit, up to 10 of the newest confirmed ones that do not fit come along: a rule like "round
   down" matters although the goal does not name it.
+- What the person confirmed stands in a part of its own, because an agent has to keep to it. The rest is information.
 - The text has at most 6,000 bytes, about 1,500 tokens. The first note of each kind always fits, and rejected ideas and
   findings have 900 bytes each before decisions take the rest. One note shows at most 600 letters or 1,000 bytes. What
   was left out or not searched is said in `notSearched` and at the end of the text.

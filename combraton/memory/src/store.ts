@@ -34,8 +34,8 @@ interface UseRow extends Pick<
 /** A note that is ready to be written: its files are checked and have their fingerprints. */
 export type NoteToWrite = Omit<NewMemory, "files"> & Pick<Memory, "files">;
 
-/** One id for one note: the same project, kind and text always give the same one. */
-const memoryId = (projectId: string, { kind, text }: Pick<NewMemory, "kind" | "text">) =>
+/** The id of a note, also of one that is not kept: the same project, kind and text give the same one. */
+export const idOf = (projectId: string, { kind, text }: Pick<NewMemory, "kind" | "text">): string =>
   NodeCrypto.createHash("sha256")
     .update([projectId, kind, sameText(text)].join("\0"))
     .digest("hex")
@@ -88,7 +88,7 @@ const makeWrite = (sql: SqlClient.SqlClient) => {
     note: NoteToWrite,
     savedAt: string,
   ) {
-    const id = memoryId(projectId, note);
+    const id = idOf(projectId, note);
     const { workId, runId, stepId, chatId } = note.source;
     const added = yield* sql`
       INSERT INTO memories (memory_id, project_id, kind, text, author, confirmed,
@@ -155,8 +155,8 @@ const makeReads = (sql: SqlClient.SqlClient) => {
 
 const makeMarks = (sql: SqlClient.SqlClient) => ({
   confirm: (ids: readonly string[]) =>
-    sql`UPDATE memories SET confirmed = 1
-      WHERE memory_id IN (SELECT value FROM json_each(${asList(ids)}))`,
+    sql<{ id: string }>`UPDATE memories SET confirmed = 1, dropped_at = NULL
+      WHERE memory_id IN (SELECT value FROM json_each(${asList(ids)})) RETURNING memory_id AS id`,
 
   drop: (ids: readonly string[], at: string) =>
     sql<{ id: string }>`UPDATE memories SET dropped_at = coalesce(dropped_at, ${at})
@@ -168,6 +168,18 @@ const makeMarks = (sql: SqlClient.SqlClient) => ({
       SELECT value, ${use.how}, ${use.by}, ${use.workId}, ${use.runId}, ${use.stepId},
         ${use.round}, ${use.chatId}, ${use.at}
       FROM json_each(${asList(ids)}) WHERE true ON CONFLICT DO NOTHING`,
+});
+
+const makeSwitch = (sql: SqlClient.SqlClient) => ({
+  isOn: (projectId: string) =>
+    Effect.map(
+      sql`SELECT 1 FROM memory_turned_off WHERE project_id = ${projectId}`,
+      (rows) => rows.length === 0,
+    ),
+  turn: (projectId: string, on: boolean) =>
+    on
+      ? sql`DELETE FROM memory_turned_off WHERE project_id = ${projectId}`
+      : sql`INSERT INTO memory_turned_off (project_id) VALUES (${projectId}) ON CONFLICT DO NOTHING`,
 });
 
 const toUse = (row: UseRow): Use => ({
@@ -197,6 +209,7 @@ export const makeStore = Effect.map(SqlClient.SqlClient, (sql) => ({
   sql,
   ...makeReads(sql),
   ...makeMarks(sql),
+  ...makeSwitch(sql),
   uses: makeUses(sql),
   /** Writes all the notes or none, and gives their ids. */
   write: makeWrite(sql),

@@ -31,13 +31,23 @@ const makeReading = (store: Store, freshnessOf: FreshnessOf): Pick<Service, "che
   }, saying("The memory could not be read.")),
 });
 
+const makeSwitch = (store: Store): Pick<Service, "isOn" | "turn"> => ({
+  isOn: Effect.fn("combraton.memory.isOn")(
+    ({ project }) => store.isOn(project.id),
+    saying("The memory could not be read."),
+  ),
+  turn: Effect.fn("combraton.memory.turn")(
+    ({ project, on }) => Effect.asVoid(store.turn(project.id, on)),
+    saying("The memory could not be turned on or off."),
+  ),
+});
+
 const makeDeciding = (store: Store): Pick<Service, "confirm" | "drop" | "recordUse"> => {
   const { withTransaction } = store.sql;
   return {
     confirm: Effect.fn("combraton.memory.confirm")(
       function* ({ ids }) {
-        yield* needAll(ids, yield* store.kept(ids));
-        yield* store.confirm(ids);
+        yield* needAll(ids, yield* store.confirm(ids));
       },
       withTransaction,
       saying("The notes could not be confirmed."),
@@ -71,6 +81,7 @@ const make = Effect.gen(function* () {
     show: makeShow(store),
     ...makeReading(store, freshnessOf),
     ...makeDeciding(store),
+    ...makeSwitch(store),
   });
 });
 

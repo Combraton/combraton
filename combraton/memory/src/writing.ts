@@ -30,8 +30,9 @@ const inUse = Effect.fn("combraton.memory.inUse")(function* (
 /** Makes `save`: keeps all of the notes or none. */
 export const makeSave = (store: Store, files: ProjectFiles): Service["save"] =>
   Effect.fn("combraton.memory.save")(function* ({ project, notes }) {
+    const isOn = yield* store.isOn(project.id);
     const ready = yield* Effect.forEach(
-      notes.filter((note) => note.text.trim() !== ""),
+      notes.filter(({ text, by }) => text.trim() !== "" && (isOn || by === "person")),
       (note) =>
         Effect.map(makeReady(files, project.folder, note), (kept) => ({ ...note, ...kept })),
     );

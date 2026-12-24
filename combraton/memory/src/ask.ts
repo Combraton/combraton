@@ -4,7 +4,7 @@ import type { ProjectFiles } from "./files.ts";
 import { now, notFound, saying } from "./errors.ts";
 import type { FreshnessOf } from "./freshness.ts";
 import type { Project, ProjectMemory } from "./memory.ts";
-import { makePack, outsideText, packThatWasKept, packToKeep } from "./pack.ts";
+import { makePack, outsideText, packThatWasKept, packToKeep, turnedOff } from "./pack.ts";
 import { makeSearch, possiblePaths } from "./search.ts";
 import type { Store } from "./store.ts";
 import { mostWords } from "./words.ts";
@@ -37,6 +37,7 @@ export const makeAsk = (
     goal: string,
     asked: readonly string[],
   ) {
+    if (!(yield* store.isOn(project.id))) return turnedOff;
     const kept = yield* files.keptPaths(project.folder, asked);
     const outside = asked.filter((_, index) => kept[index] === undefined);
     const inGoal = yield* files.keptPaths(project.folder, possiblePaths(goal));

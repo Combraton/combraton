@@ -2,7 +2,7 @@ import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
-import { ProjectMemory } from "../src/index.ts";
+import { idOf, ProjectMemory } from "../src/index.ts";
 import { layerMemory, link, makeFolder, note, put, remove, runWriter } from "./support.ts";
 
 const inMemory = Effect.provide(layerMemory(":memory:"));
@@ -40,6 +40,7 @@ it.live("keeps a note with its source and the fingerprint of each file as it is 
       ],
       savedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT.*Z$/),
     });
+    expect(idOf(project.id, { kind: "decision", text: " round  DOWN" })).toBe(saved?.id);
     expect((yield* memory.list({ project })).map((entry) => entry.memory)).toEqual([saved]);
   }).pipe(Effect.scoped, inMemory),
 );
@@ -147,7 +148,6 @@ it.live("only the person brings a dropped note back, with the new spelling", () 
     yield* memory.drop({ ids });
     expect(yield* memory.save({ project, notes: [byAgent] })).toEqual([]);
     expect(yield* memory.list({ project })).toEqual([]);
-    expect(yield* Effect.flip(memory.confirm({ ids }))).toMatchObject({ reason: "notFound" });
 
     const back = yield* memory.save({ project, notes: [note("Use  Redis")] });
     const now = { id: ids[0], text: "Use  Redis", by: "person", confirmed: true, files: [] };
@@ -165,6 +165,20 @@ it.live("a note that the person only confirms by saving it again stays by its au
     expect(same).toMatchObject({ by: "codex", confirmed: true });
     const [spelled] = yield* memory.save({ project, notes: [note("The Build is slow")] });
     expect(spelled).toMatchObject({ id: same?.id, text: "The Build is slow", by: "person" });
+  }).pipe(Effect.scoped, inMemory),
+);
+
+it.live("a dropped note that the person confirms after all is back, still by its author", () =>
+  Effect.gen(function* () {
+    const project = yield* makeProject();
+    const memory = yield* ProjectMemory;
+    const byAgent = note("The build is slow", { by: "codex", files: ["a.ts"] });
+    const [saved] = yield* memory.save({ project, notes: [byAgent] });
+    const ids = [saved?.id ?? ""];
+    yield* memory.drop({ ids });
+    yield* memory.confirm({ ids });
+    const kept = (yield* memory.list({ project })).map((entry) => entry.memory);
+    expect(kept).toEqual([{ ...saved, confirmed: true }]);
   }).pipe(Effect.scoped, inMemory),
 );
 
