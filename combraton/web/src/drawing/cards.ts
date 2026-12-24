@@ -39,7 +39,7 @@ export interface Cards {
 const rank: Readonly<Partial<Record<Tone, number>>> = { needsYou: 3, failed: 2, working: 1 };
 
 function whoOf(step: Step, plainChat: PlainChat | null): Pick<CardModel, "agent" | "who"> {
-  if (step.kind === "check") return { agent: null, who: "Command" };
+  if (step.kind === "check") return { agent: null, who: "Proof" };
   if (step.kind === "question") return { agent: null, who: "You" };
   const agent = plainChat?.agent ?? step.agent;
   return { agent, who: agentNames[agent] };
@@ -54,10 +54,14 @@ function planOf(step: Step, { workflow, values }: Cards): Pick<CardModel, "line"
 }
 
 // A step that has not started says nothing: its quiet card shows that already.
-function stateOf(step: Step, view: StepView | undefined, problem: boolean): StateLook | null {
+function stateOf(
+  step: Step,
+  view: StepView | undefined,
+  { problem, over }: { readonly problem: boolean; readonly over: boolean },
+): StateLook | null {
   if (problem) return { word: "Needs a fix", tone: "failed" };
   if (!view || view.state === "waiting") {
-    return step.kind === "question" ? { word: "Stops for you", tone: "needsYou" } : null;
+    return step.kind === "question" && !over ? { word: "Stops for you", tone: "needsYou" } : null;
   }
   if (step.kind === "question" && view.state === "done") return { word: "Answered", tone: "quiet" };
   return stepLook(view);
@@ -65,7 +69,6 @@ function stateOf(step: Step, view: StepView | undefined, problem: boolean): Stat
 
 // How urgent a card is. A step that stands still in a paused run waits for the person too.
 function urgency(card: CardModel, view: StepView | undefined, run: RunView | null): Tone | null {
-  if (card.state?.word === "Needs a fix") return "failed";
   if (!view || view.state === "waiting") return null;
   if (run?.pause?.stepId === view.stepId && view.state !== "failed") return "needsYou";
   const tone = card.state?.tone;
@@ -79,18 +82,19 @@ export function cardsOf(of: Cards): readonly CardModel[] {
     const view = run?.steps.find((one) => one.stepId === step.id);
     const broken =
       run === null && problems.some((one) => one.level === "mustFix" && one.stepId === step.id);
-    const result = view?.line;
+    // A step that waits says what it will do, whatever the server says it waits for.
+    const result = view && view.state !== "waiting" ? view.line : "";
     const card: CardModel = {
       step,
       ...whoOf(step, plainChat),
       ...(result ? { line: result, command: null } : planOf(step, of)),
       leads: step.kind === "question" && !result ? answersSentence(step.answers) : null,
-      state: stateOf(step, view, broken),
+      state: stateOf(step, view, { problem: broken, over: Boolean(run?.endedAt) }),
       loud: null,
       ahead: view?.state === "waiting",
       requests: run?.requests.filter((request) => request.stepId === step.id) ?? [],
     };
-    return { card, urgent: urgency(card, view, run) };
+    return { card, urgent: broken ? ("failed" as const) : urgency(card, view, run) };
   });
   const most = Math.max(0, ...cards.map(({ urgent }) => (urgent ? (rank[urgent] ?? 0) : 0)));
   return cards.map(({ card, urgent }) =>

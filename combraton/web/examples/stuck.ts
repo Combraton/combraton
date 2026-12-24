@@ -64,7 +64,7 @@ export const failed = runAt(
         "  expected 1 text message, got 2",
         "  at test/notify/queue.test.ts:88",
       ].join("\n"),
-      actions: ["redo", "end"],
+      actions: ["continue", "redo", "end"],
     },
   },
 );

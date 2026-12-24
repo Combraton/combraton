@@ -6,9 +6,10 @@ import { useState } from "react";
 import { useCalls } from "../calls.ts";
 import { useHost, type WorkPlace } from "../host.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
-import { pressAnswerKey } from "../needs-you/answer-key.ts";
+import { forgetAnswer, pressAnswerKey } from "../needs-you/answer-key.ts";
 import { Button } from "../parts/button.tsx";
 import { Choice } from "../parts/choice.tsx";
+import { ProblemNote } from "../parts/problem-note.tsx";
 import { useSend } from "../use-send.ts";
 import { stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
@@ -29,9 +30,11 @@ const bodyLook = "flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3";
 // An agent's step: its own chat, what it changed and what it was given.
 function AgentBody({ run, view }: { readonly run: RunView; readonly view: StepView }) {
   const { StepChat } = useHost();
-  const answered = useStepDetails(run.runId, view.stepId, `${view.round} ${view.state}`);
   const [chosen, setChosen] = useState<Tab>("chat");
   const tab = view.chatId === null && chosen === "chat" ? "given" : chosen;
+  // Asked again when the changes are opened: a working agent has changed more since.
+  const news = `${view.round} ${view.state} ${tab === "changes"}`;
+  const answered = useStepDetails(run.runId, view.stepId, news);
   const options = view.chatId === null ? tabs.slice(1) : tabs;
   const details = answered.value;
   return (
@@ -80,14 +83,60 @@ function StopStep({ runId, stepId }: { readonly runId: string; readonly stepId: 
   const { stopStep } = useCalls();
   const sending = useSend();
   return (
-    <Button
-      size="small"
-      disabled={sending.off}
-      onClick={() => void sending.send(() => stopStep({ runId, stepId }))}
+    <>
+      <Button
+        size="small"
+        disabled={sending.off}
+        onClick={() => void sending.send(() => stopStep({ runId, stepId }))}
+      >
+        <SquareIcon aria-hidden />
+        Stop
+      </Button>
+      {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
+    </>
+  );
+}
+
+// The state of the step and what the person can do about it now: answer it, or stop it.
+function Status({
+  run,
+  view,
+  step,
+  onPlace,
+}: {
+  readonly run: RunView;
+  readonly view: StepView;
+  readonly step: Step | undefined;
+  readonly onPlace: (place: Partial<WorkPlace>) => void;
+}) {
+  const { runId } = run;
+  const { stepId } = view;
+  const requests = run.requests.filter((request) => request.stepId === stepId);
+  const atWork = view.state === "working" || view.state === "needsYou";
+  return (
+    <div
+      tabIndex={-1}
+      data-answers="card"
+      onKeyDown={pressAnswerKey}
+      onBlur={forgetAnswer}
+      className="flex flex-col gap-3 px-3 py-2 outline-none"
     >
-      <SquareIcon aria-hidden />
-      Stop
-    </Button>
+      <Facts view={view} step={step} />
+      {atWork ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <StopStep key={`${runId} ${stepId} ${view.startedAt}`} runId={runId} stepId={stepId} />
+        </div>
+      ) : null}
+      {requests.map((request) => (
+        <RequestButtons
+          key={request.requestId}
+          runId={runId}
+          request={request}
+          titled
+          onOpenChat={(id) => onPlace({ runId, stepId: id })}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -139,30 +188,9 @@ export function StepPanel({
   const workflow = run?.workflow ?? work.workflow;
   const step = workflow?.steps.find((one) => one.id === stepId);
   const view = run?.steps.find((one) => one.stepId === stepId);
-  const requests = run?.requests.filter((request) => request.stepId === stepId) ?? [];
-  const runId = run?.runId ?? "";
-  const stoppable = run && view?.state === "working" && !run.pause;
   return (
-    <SidePanel
-      title={stepName(workflow, stepId)}
-      actions={stoppable ? <StopStep runId={run.runId} stepId={stepId} /> : null}
-      onClose={onClose}
-    >
-      {view ? (
-        <div className="flex flex-col gap-2 px-3 py-2">
-          <Facts view={view} step={step} />
-          {requests.map((request) => (
-            <div key={request.requestId} onKeyDown={pressAnswerKey}>
-              <p className="mb-1.5 text-sm font-medium">{request.title}</p>
-              <RequestButtons
-                runId={runId}
-                request={request}
-                onOpenChat={(id) => onPlace({ runId, stepId: id })}
-              />
-            </div>
-          ))}
-        </div>
-      ) : null}
+    <SidePanel title={stepName(workflow, stepId)} onClose={onClose}>
+      {run && view ? <Status run={run} view={view} step={step} onPlace={onPlace} /> : null}
       {workflow && step ? (
         <Body run={run} view={view} step={step} workflow={workflow} values={work.values} />
       ) : null}

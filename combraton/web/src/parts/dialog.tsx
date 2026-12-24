@@ -12,6 +12,8 @@ export function Dialog({
 }) {
   const box = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // Text marked inside and let go beside the dialog is not a click beside it.
+  const pressedBeside = useRef(false);
   useLayoutEffect(() => {
     const dialog = box.current;
     // Only `showModal` keeps the keyboard inside and the page behind it still.
@@ -27,8 +29,11 @@ export function Dialog({
         event.preventDefault();
         onClose();
       }}
+      onPointerDown={(event) => {
+        pressedBeside.current = event.target === box.current;
+      }}
       onClick={(event) => {
-        if (event.target === box.current) onClose();
+        if (pressedBeside.current && event.target === box.current) onClose();
       }}
       className="m-auto w-full max-w-lg rounded-2xl border bg-popover p-0 text-popover-foreground shadow-lg backdrop:bg-black/40"
     >

@@ -1,6 +1,6 @@
 // The words a drawing shows, made from what is written in it.
-import type { Answer, Loop, Step, Workflow } from "@combraton/drawing";
-import type { LoopView } from "@combraton/drawing/views";
+import { type Answer, fillText, type Loop, type Step, type Workflow } from "@combraton/drawing";
+import type { LoopView, RunView } from "@combraton/drawing/views";
 
 /** A text of the drawing with its blanks filled. An empty blank shows its question in brackets. */
 export function filled(
@@ -8,10 +8,11 @@ export function filled(
   { blanks }: Pick<Workflow, "blanks">,
   values: Readonly<Record<string, string>>,
 ): string {
-  return text.replaceAll(/\{\{(\w+)\}\}/g, (whole, id) => {
-    const blank = blanks.find((one) => one.id === id);
-    return values[id] || (blank ? `[${blank.ask}]` : whole);
+  const shown = blanks.map(({ id, ask }) => {
+    const value = Object.hasOwn(values, id) ? values[id] : undefined;
+    return [id, value?.trim() ? value : `[${ask}]`] as const;
   });
+  return fillText(text, Object.fromEntries(shown));
 }
 
 /** The first sentence of a brief, which says what an agent is going to do. */
@@ -46,7 +47,15 @@ export interface LoopWords {
   readonly gone: boolean;
 }
 
-/** `now` is what the run says about the loop, and is missing before the first run. */
+/** What the run counts for a loop, once one of its two steps has started. */
+export function loopNow(run: RunView | null, { from, backTo }: Loop): LoopView | undefined {
+  const begun = run?.steps.some(
+    ({ stepId, state }) => (stepId === from || stepId === backTo) && state !== "waiting",
+  );
+  return begun ? run?.loops.find((one) => one.from === from && one.backTo === backTo) : undefined;
+}
+
+/** `now` is what the run counts for the loop, and is missing until its first round is on. */
 export function loopWords(from: Step | undefined, loop: Loop, now?: LoopView): LoopWords {
   const why =
     from?.kind === "review"
@@ -54,7 +63,7 @@ export function loopWords(from: Step | undefined, loop: Loop, now?: LoopView): L
       : "Goes back if the check fails.";
   return {
     why,
-    round: now ? `Round ${now.round} of ${now.rounds}` : `At most ${loop.max + 1} rounds`,
+    round: now ? `Round ${now.round} of ${now.rounds}` : `Up to ${loop.max + 1} rounds`,
     gone: (now?.round ?? 1) > 1,
   };
 }

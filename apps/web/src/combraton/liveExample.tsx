@@ -1,0 +1,95 @@
+// One example of @combraton/web in a real browser, with a server that a test can speak for.
+import "../index.css";
+
+import type { RunView, WorkUpdate, WorkView } from "@combraton/drawing/views";
+import {
+  type Calls,
+  CallsContext,
+  HostContext,
+  plainDrawing,
+  type WorkPlace,
+} from "@combraton/web";
+import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
+import { callsOf } from "@combraton/web/examples/fake-server.ts";
+import { WorkPage } from "@combraton/web/work-page";
+import { useState } from "react";
+import { page } from "vite-plus/test/browser";
+
+import { render } from "../../test/render";
+
+// The page as the app would show it beside its sidebar, on a window of 1440 by 900.
+function Screen({
+  name,
+  calls,
+  at,
+}: {
+  readonly name: string;
+  readonly calls: Calls;
+  readonly at: Partial<WorkPlace>;
+}) {
+  const [place, setPlace] = useState<WorkPlace>({ ...plainDrawing, ...at });
+  const [host] = useState(() => ({
+    ...fakeHost(() => undefined),
+    openWork: (_workId: string, next: Partial<WorkPlace> = {}) =>
+      setPlace({ ...plainDrawing, ...next }),
+  }));
+  return (
+    <HostContext value={host}>
+      <CallsContext value={calls}>
+        <div className="flex h-[900px] w-[1152px] flex-col bg-background text-foreground">
+          <WorkPage workId={name} place={place} />
+        </div>
+      </CallsContext>
+    </HostContext>
+  );
+}
+
+/**
+ * The example `name`, with what its buttons send kept in `sent`. `change` sends every watcher a
+ * changed run. `calls` are the answers of the server that the test gives itself.
+ */
+export function liveExample(name: string, calls: (base: Calls) => Partial<Calls> = () => ({})) {
+  const base = callsOf(name);
+  const first: WorkView[] = [];
+  base.watchWork(
+    { workId: name },
+    (update) => (update.type === "whole" ? first.push(update.work) : undefined),
+    () => undefined,
+  );
+  let [work] = first;
+  if (!work) throw new Error(`There is no example "${name}".`);
+  const listeners = new Set<(update: WorkUpdate) => void>();
+  const sent: { readonly call: string; readonly input: unknown }[] = [];
+  const keep = (call: string) => async (input: unknown) => {
+    sent.push({ call, input });
+    return {};
+  };
+  const own: Calls = {
+    ...base,
+    watchWork: (input, onUpdate, onProblem) => {
+      if (input.workId !== name) return base.watchWork(input, onUpdate, onProblem);
+      listeners.add(onUpdate);
+      if (work) onUpdate({ type: "whole", work });
+      return () => listeners.delete(onUpdate);
+    },
+    answer: keep("answer"),
+    stopStep: keep("stopStep"),
+    continueRun: keep("continueRun"),
+    endRun: keep("endRun"),
+  };
+  const made: Calls = { ...own, ...calls(own) };
+  const change = (next: (run: RunView) => RunView) => {
+    if (!work) return;
+    const changed = { ...work, runs: work.runs.map(next) };
+    work = changed;
+    for (const listener of listeners) listener({ type: "whole", work: changed });
+  };
+  const show = async (at: Partial<WorkPlace> = {}) => {
+    await page.viewport(1440, 900);
+    return render(<Screen name={name} calls={made} at={at} />);
+  };
+  return { sent, change, show };
+}
+
+/** Waits long enough for a key or an update that should do nothing to have done it. */
+export const aMoment = () => new Promise((resolve) => setTimeout(resolve, 250));

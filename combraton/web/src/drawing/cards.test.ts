@@ -2,16 +2,18 @@ import { describe, expect, it } from "@effect/vitest";
 
 import { works } from "../../examples/works.ts";
 import { type CardModel, cardsOf, changesSentence, spokenLabel } from "./cards.ts";
+import type { RunView } from "@combraton/drawing/views";
 
-const cards = (name: string): readonly CardModel[] => {
+const cards = (name: string, change = (run: RunView) => run): readonly CardModel[] => {
   const work = works.get(name);
   if (!work?.workflow) throw new Error(`There is no example "${name}" with a drawing.`);
   const { workflow, values, problems, runs } = work;
-  return cardsOf({ workflow, run: runs.at(-1) ?? null, values, problems, plainChat: null });
+  const run = runs.at(-1);
+  return cardsOf({ workflow, run: run ? change(run) : null, values, problems, plainChat: null });
 };
 
-const card = (name: string, stepId: string): CardModel => {
-  const found = cards(name).find((one) => one.step.id === stepId);
+const card = (name: string, stepId: string, change = (run: RunView) => run): CardModel => {
+  const found = cards(name, change).find((one) => one.step.id === stepId);
   if (!found) throw new Error(`"${name}" has no step "${stepId}".`);
   return found;
 };
@@ -58,12 +60,38 @@ describe("what a card says", () => {
     });
   });
 
+  it("keeps the plan until the step starts, whatever line the server sends", () => {
+    const waits = (run: RunView): RunView => ({
+      ...run,
+      steps: run.steps.map((one) =>
+        one.state === "waiting" ? { ...one, line: "Waits for the review" } : one,
+      ),
+    });
+    expect(card("running", "tests", waits)).toMatchObject({
+      command: "npm test -- notify",
+      line: "",
+    });
+    expect(card("running", "window", waits)).toMatchObject({
+      line: "How long should we keep trying to send a pickup message?",
+      leads: "6 hours or 24 hours goes on. Stop here ends the work.",
+    });
+  });
+
+  it("says nobody will be asked once the run has ended", () => {
+    const ended = (run: RunView): RunView => ({
+      ...run,
+      state: "ended",
+      endedAt: "2026-12-24T10:20:00.000Z",
+    });
+    expect(card("running", "window", ended).state).toBeNull();
+  });
+
   it("says to a screen reader who does what, its state and what comes before", () => {
     expect(spokenLabel(card("running", "read"), [])).toBe(
       "Read how sending works. Claude. Working. Reading send.ts",
     );
     expect(spokenLabel(card("draft", "tests"), ["Review the change"])).toBe(
-      "Notification tests. Command. Not started. Passes only if npm test -- notify does. After Review the change",
+      "Notification tests. Proof. Not started. Passes only if npm test -- notify does. After Review the change",
     );
   });
 

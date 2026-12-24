@@ -32,6 +32,7 @@ const answersOf =
             key={request.requestId}
             runId={run.runId}
             request={request}
+            titled={requests.length > 1}
             onOpenChat={onOpenChat}
           />
         ));

@@ -1,5 +1,5 @@
 import type { StepDetails } from "@combraton/drawing/views";
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 
 import { useCalls } from "../calls.ts";
 import { useHost } from "../host.ts";
@@ -10,13 +10,11 @@ import { Part } from "./step-plan.tsx";
 /** What the server knows about one step. `news` changes when there may be more to ask for. */
 export function useStepDetails(runId: string, stepId: string, news: string): Answered<StepDetails> {
   const { stepDetails } = useCalls();
-  // A new object whenever there is news, so that the same question is asked again.
-  const wanted = useMemo(() => ({ runId, stepId, news }), [runId, stepId, news]);
   const ask = useCallback(
-    () => stepDetails({ runId: wanted.runId, stepId: wanted.stepId, round: null }),
-    [stepDetails, wanted],
+    () => stepDetails({ runId, stepId, round: null }),
+    [stepDetails, runId, stepId],
   );
-  return useAnswer(ask);
+  return useAnswer(ask, news);
 }
 
 /** The command of a check, how it ended and what it printed. */
