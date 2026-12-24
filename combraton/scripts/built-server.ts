@@ -74,23 +74,47 @@ export function callOverSocket(socketUrl: string, method: string): Promise<strin
   });
 }
 
+/** A running server, and how to stop it. */
+export interface BuiltServer {
+  readonly url: string;
+  /** "SIGTERM" lets it finish what it does. "SIGKILL" ends it at once, like a power cut. */
+  readonly stop: (signal: "SIGTERM" | "SIGKILL") => Promise<void>;
+}
+
+/** Starts the server and waits until it answers. What it prints goes to `output`, an open file. */
+export async function startServer(
+  env: NodeJS.ProcessEnv,
+  { port, output }: { readonly port?: number; readonly output?: number } = {},
+): Promise<BuiltServer> {
+  const url = `http://127.0.0.1:${port ?? (await findFreePort())}`;
+  const args = ["serve", "--host", "127.0.0.1", "--port", new URL(url).port];
+  const running = NodeChildProcess.spawn(process.execPath, [server, ...args], {
+    env,
+    stdio: ["ignore", output ?? "ignore", output ?? "ignore"],
+  });
+  const exited = NodeEvents.EventEmitter.once(running, "exit");
+  const stop = async (signal: "SIGTERM" | "SIGKILL") => {
+    running.kill(signal);
+    await exited;
+  };
+  try {
+    await waitForPage(url);
+  } catch (error) {
+    await stop("SIGTERM");
+    throw error;
+  }
+  return { url, stop };
+}
+
 /** Serves while `use` runs, then stops the server. `use` gets the server's address. */
 export async function whileServing(
   env: NodeJS.ProcessEnv,
   use: (url: string) => Promise<void>,
 ): Promise<void> {
-  const port = await findFreePort();
-  const args = ["serve", "--host", "127.0.0.1", "--port", String(port)];
-  const running = NodeChildProcess.spawn(process.execPath, [server, ...args], {
-    env,
-    stdio: "ignore",
-  });
-  const exited = NodeEvents.EventEmitter.once(running, "exit");
+  const { url, stop } = await startServer(env);
   try {
-    await waitForPage(`http://127.0.0.1:${port}/`);
-    await use(`http://127.0.0.1:${port}`);
+    await use(url);
   } finally {
-    running.kill("SIGTERM");
-    await exited;
+    await stop("SIGTERM");
   }
 }

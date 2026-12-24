@@ -1,0 +1,69 @@
+import { expect } from "playwright/test";
+
+import { journey } from "../journey.ts";
+import { card, drawFromTemplate, letAgentDraw, press, runFirst, see } from "../on-screen.ts";
+import { approve, buildOwl, draw } from "../plays.ts";
+import { PROOF } from "../project.ts";
+
+journey(
+  "a template, from its fields to the receipt",
+  { "Build it": [buildOwl], "Review the change": [approve] },
+  async ({ page }) => {
+    await drawFromTemplate(page);
+    for (const says of ["Build it. Claude.", "Review the change. Codex.", "Prove that it works."]) {
+      await expect(card(page, says)).toBeVisible();
+    }
+    await runFirst(page);
+    await see(page, "Waiting for your answer: Decide what happens.");
+    await press(page, "Keep it");
+    await see(page, 'Finished. "Prove that it works" passed.');
+    await press(page, "See the receipt");
+    await expect(page.getByRole("heading", { name: "Receipt" })).toBeVisible();
+    await see(page, "Proved");
+    await see(page, PROOF);
+    await see(page, "1 test passed.");
+    await see(page, 'You chose "Keep it".');
+  },
+);
+
+journey(
+  "an agent draws, and nothing runs before Run",
+  { drawing: [draw("claude")], "Add the bird": [buildOwl] },
+  async ({ page, asked }) => {
+    await letAgentDraw(page);
+    await expect(card(page, "Add the bird. Claude. Not started.")).toBeVisible();
+    await expect(card(page, "Run the tests. Proof. Not started.")).toBeVisible();
+    expect(asked()).toEqual(["drawing"]);
+    await runFirst(page);
+    await see(page, 'Finished. "Run the tests" passed.');
+    expect(asked()).toEqual(["Add the bird", "drawing"]);
+  },
+);
+
+journey(
+  "a change by hand, back and again, and a change in words",
+  {
+    drawing: [draw("claude")],
+    change: [draw("codex")],
+  },
+  async ({ page }) => {
+    await letAgentDraw(page);
+    await card(page, "Add the bird.").click();
+    await page.getByRole("combobox", { name: "Agent", exact: true }).selectOption("Codex");
+    await see(page, "Codex now builds instead of Claude. Saved.");
+    await press(page, "Undo");
+    await see(page, "Undone. Claude now builds instead of Codex. Saved.");
+    await expect(card(page, "Add the bird. Claude.")).toBeVisible();
+    await press(page, "Redo");
+    await see(page, "Done again. Codex now builds instead of Claude. Saved.");
+    await expect(card(page, "Add the bird. Codex.")).toBeVisible();
+    await press(page, "Undo");
+    await press(page, "Close");
+
+    await page.getByLabel("What should be different?").fill("Let Codex do it");
+    await press(page, "Change it");
+    await see(page, "Codex now builds instead of Claude.");
+    await press(page, "Keep it");
+    await expect(card(page, "Add the bird. Codex.")).toBeVisible();
+  },
+);

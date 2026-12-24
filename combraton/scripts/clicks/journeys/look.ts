@@ -1,0 +1,56 @@
+import { expect } from "playwright/test";
+
+import { journey } from "../journey.ts";
+import {
+  card,
+  drawFromTemplate,
+  GOAL,
+  letAgentDraw,
+  panel,
+  press,
+  runFirst,
+  see,
+} from "../on-screen.ts";
+import { approve, buildOwl, draw } from "../plays.ts";
+import { PROOF } from "../project.ts";
+
+journey(
+  "a step shows its commands and files, and its chat leads back",
+  { drawing: [draw("claude")], "Add the bird": [buildOwl] },
+  async ({ page }) => {
+    await letAgentDraw(page);
+    await runFirst(page);
+    await see(page, 'Finished. "Run the tests" passed.');
+    await card(page, "Add the bird. Claude. Finished.").click();
+    const step = panel(page, "Add the bird");
+    await see(step, "The owl is in the list now.");
+    await step.getByRole("button", { name: /^Worked for/ }).click();
+    await step.getByRole("button", { name: "Changed 1 file and ran 1 command" }).click();
+    await see(step, PROOF);
+    await step.getByText("Changes", { exact: true }).click();
+    await see(step, "birds.mjs");
+    await press(step, "Open full chat");
+    await expect(page).not.toHaveURL(/\/work\//);
+    await see(page, "The owl is in the list now.");
+    await page.getByText("Drawing", { exact: true }).click();
+    await see(page, 'Finished. "Run the tests" passed.');
+  },
+);
+
+journey(
+  "a question waits under Needs you",
+  { "Build it": [buildOwl], "Review the change": [approve] },
+  async ({ page }) => {
+    await drawFromTemplate(page);
+    await runFirst(page);
+    await see(page, "Waiting for your answer: Decide what happens.");
+    await press(page, "New thread");
+    await expect(page).not.toHaveURL(/\/work\//);
+    await page.getByRole("button", { name: /^Waiting for you/ }).click();
+    const list = panel(page, "Needs you");
+    await see(list, GOAL);
+    await press(list, "Keep it");
+    await see(page, 'Finished. "Prove that it works" passed.');
+    await expect(page.getByRole("button", { name: /^Waiting for you/ })).toBeHidden();
+  },
+);
