@@ -1,12 +1,16 @@
 import type { WorkRow, WorkView } from "@combraton/drawing/views";
-import type { RunEvent } from "@combraton/runner";
+import { migrations as runnerMigrations, type RunEvent } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Migrator from "effect/sql/Migrator";
+import * as SqlClient from "effect/sql/SqlClient";
 
-import type { Handlers } from "../src/index.ts";
+import { type Handlers, migrations } from "../src/index.ts";
 import { ask, good, isDrawn, rowOf, says } from "./drawing-agents.ts";
-import { ended, started, workflow } from "./examples.ts";
+import { ended, numbered, started, workflow } from "./examples.ts";
 import {
+  layerDatabase,
   makeTestPlace,
   projectId,
   pushAll,
@@ -48,7 +52,55 @@ const twoRuns = Effect.fnUntraced(function* (place: TestPlace, server: Handlers)
   yield* watchUntil(server, workId, buildChatIs("second-run"));
 });
 
+/** A database of a version that did not keep the chats yet, with one run and its events. */
+const fromBefore = Effect.fnUntraced(function* (events: readonly RunEvent[]) {
+  const sql = yield* SqlClient.SqlClient;
+  yield* Migrator.make({})({
+    loader: Migrator.fromRecord(runnerMigrations),
+    table: "combraton_runner_migrations",
+  });
+  const at = "2026-12-24T09:00:00.000Z";
+  const work = { work_id: "old", project_id: projectId, goal: "Go", title: "Mend the login" };
+  const rest = { origin_json: '{"kind":"person"}', drawing_state: "draft", values_json: "{}" };
+  const times = { sent_back: 0, archived: 0, created_at: at, updated_at: at };
+  yield* sql`INSERT INTO works ${sql.insert({ ...work, ...rest, ...times })}`;
+  const run = { run_id: "run-1", work_id: "old", path: "first", input_json: "{}", started_at: at };
+  yield* sql`INSERT INTO runs ${sql.insert(run)}`;
+  for (const { number, at, event } of numbered(events)) {
+    const row = { run_id: "run-1", number, at, event: JSON.stringify(event) };
+    yield* sql`INSERT INTO run_events ${sql.insert(row)}`;
+  }
+});
+
+const keptChats = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql<{ readonly chat_id: string }>`
+    SELECT chat_id FROM work_chats WHERE work_id = 'old' ORDER BY rowid
+  `;
+  return rows.map((row) => row.chat_id);
+});
+
 describe("the chats that stay out of the person's lists", () => {
+  it.live("are taken from the saved events, for the runs from before they were kept", () =>
+    Effect.gen(function* () {
+      const { database } = yield* makeTestPlace;
+      const older = Object.fromEntries(
+        Object.entries(migrations).filter(([name]) => name < "0006"),
+      );
+      // The check has no chat, and a chat that a step goes on in is named twice.
+      const events = [buildIn("first", 1), ended("build"), buildIn("redone", 2)];
+      const more = [againIn("restarted", 2), buildIn("restarted", 3), started("tests")];
+      const before = Layer.fresh(layerDatabase(database, older));
+      yield* fromBefore([...events, ...more]).pipe(Effect.provide(before));
+      const after = Layer.fresh(layerDatabase(database));
+      expect(yield* keptChats.pipe(Effect.provide(after))).toEqual([
+        "first",
+        "redone",
+        "restarted",
+      ]);
+    }).pipe(Effect.scoped),
+  );
+
   it.live("are all that any run of the work started, also after a restart", () =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;
