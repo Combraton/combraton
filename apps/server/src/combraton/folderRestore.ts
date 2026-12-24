@@ -5,11 +5,11 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
 import { differenceOf, seenFrom } from "./folderDifference.ts";
-import { failed, gitNames, ignoredOf, type Place } from "./folderGit.ts";
+import { failed, git, gitNames, ignoredOf, type Place } from "./folderGit.ts";
 import { lookAtDisk, seenOf } from "./folderLook.ts";
 import { settleBefore } from "./folderNotes.ts";
 import {
-  copiedInto,
+  countedIn,
   keepPoint,
   openPoint,
   ownPoints,
@@ -17,7 +17,7 @@ import {
   treeOfNow,
 } from "./folderPoints.ts";
 import { refuseInner, runOf } from "./folderRepository.ts";
-import { checkOutInto, writeFiles } from "./folderWrite.ts";
+import { checkOutInto, type NewerFiles, writeFiles } from "./folderWrite.ts";
 
 /**
  * Which of these files were ignored at the point. An agent may have taken `.env` out of `.gitignore`
@@ -53,10 +53,7 @@ const filesToRestore = Effect.fnUntraced(function* (
   to: FilePoint,
   { commit, env }: { readonly commit: string; readonly env: NodeJS.ProcessEnv },
 ) {
-  const copied = yield* copiedInto(run);
-  const isCopied = (path: string) =>
-    copied.some((name) => path === name || path.startsWith(`${name}/`));
-  const all = (yield* differenceOf(run, now, commit, env)).filter(({ path }) => !isCopied(path));
+  const all = (yield* differenceOf(run, now, commit, env)).filter(yield* countedIn(run));
   // A point that a chat of the app made holds only the folder it worked in.
   const inPoint = to.ref.startsWith(ownPoints)
     ? all
@@ -65,6 +62,21 @@ const filesToRestore = Effect.fnUntraced(function* (
   const ignored = yield* ignoredThen(run, commit, env, extra);
   return inPoint.filter(({ path, to: file }) => file !== null || !ignored.has(path));
 });
+
+/** Makes a second point when a program saved files after the first one was made. */
+const keepNewerFiles = Effect.fnUntraced(function* (run: Place, kept: string, newer: NewerFiles) {
+  if (newer.length === 0) return;
+  const index = yield* scratchIndex;
+  yield* git({ cwd: run.top, env: index, args: ["read-tree", kept] });
+  for (const { path, folder } of newer) {
+    const env = { ...index, GIT_DIR: run.gitDir, GIT_WORK_TREE: folder };
+    const args = ["update-index", "--add", "--replace", "--", path];
+    // The program may still have the file open, and git fails when a file changes while it reads.
+    yield* git({ cwd: folder, env, args }).pipe(Effect.retry({ times: 4 }));
+  }
+  const tree = yield* git({ cwd: run.top, env: index, args: ["write-tree"] });
+  yield* keepPoint(run, tree.trim());
+}, Effect.scoped);
 
 /** Restores the folder of a run and gives the names of the files that were different. */
 export const restoreFolder = Effect.fn("combraton.folders.restoreFolder")(function* (
@@ -84,21 +96,22 @@ export const restoreFolder = Effect.fn("combraton.folders.restoreFolder")(functi
   const also = files
     .filter((file) => file.from === null && onDisk.get(file.path)?.kind === "file")
     .map((file) => file.path);
-  const kept = also.length === 0 ? now : yield* treeOfNow(run, { also });
+  const kept = yield* treeOfNow(run, { also });
   // Whoever restores the wrong point can still get everything back from here.
   yield* keepPoint(run, kept);
   const look = Effect.gen(function* () {
     const again = yield* lookAtDisk(run.top, files);
-    const changed = yield* differenceOf(run, kept, yield* treeOfNow(run, { also }));
     const blocked = files.filter((file) => again.get(file.path)?.kind === "blocked");
-    return { clash: [...blocked, ...changed].map((file) => file.path), seen: seenOf(again) };
+    // What the files were before the point was made: whatever is different later is newer than it.
+    return { clash: blocked.map((file) => file.path), seen: seenOf(onDisk) };
   });
+  const from = { from: run, tree: point.commit, env: point.env };
+  const keepNewer = (newer: NewerFiles) => keepNewerFiles(run, kept, newer);
   const home = path.dirname(run.top);
-  const what = { home, from: run, tree: point.commit, env: point.env, to: run, files, look };
-  const inTheWay = yield* writeFiles(what);
+  const { inTheWay } = yield* writeFiles({ home, ...from, to: run, files, look, keepNewer });
   const names = (paths: readonly string[]) => paths.map((name) => seenFrom(run, name));
   if (inTheWay.length === 0) return names(files.map((file) => file.path));
   return yield* failed(
-    `Nothing was restored, because these files are in the way or changed just now: ${names(inTheWay).join(", ")}`,
+    `Nothing was restored, because something is in the way at: ${names(inTheWay).join(", ")}`,
   );
 });

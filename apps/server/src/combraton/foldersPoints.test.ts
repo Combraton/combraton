@@ -155,7 +155,7 @@ it.live(
       for (const name of names) write(folder, name, "strange\n");
       const to = yield* folders.save(folder);
       const merge = yield* folders.mergeInto({ folder, projectFolder: home });
-      expect(merge).toEqual({ merged: true, files: names });
+      expect(merge).toEqual({ merged: true, files: names, kept: null });
       for (const name of names) expect(read(home, name)).toBe("strange\n");
       for (const name of names) NodeFS.rmSync(NodePath.join(folder, name));
       write(folder, ":new", "new\n");

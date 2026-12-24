@@ -25,10 +25,13 @@ export interface RunRepository extends Place {
   readonly start: string;
 }
 
+/** The commit a run started with, or `null` when this is no folder of a run. */
+export const startOf = (place: Place) => commitOf(place.top, startRef);
+
 /** Finds the run's repository of a folder. */
 export const runOf = Effect.fn("combraton.folders.runOf")(function* (folder: string) {
   const place = yield* placeOf(folder);
-  const start = yield* commitOf(place.top, startRef);
+  const start = yield* startOf(place);
   if (start !== null) return { ...place, start } satisfies RunRepository;
   return yield* new RunnerError({ why: "notFound", message: "This is no folder of a run." });
 });
@@ -225,6 +228,6 @@ export const refuseInner = Effect.fn("combraton.folders.refuseInner")(function* 
   const name = yield* findInner(place, tree);
   if (name === null) return;
   return yield* failed(
-    `There is a git repository of its own in ${name}, and its files cannot be kept. Remove its .git folder and try again.`,
+    `There is a git repository of its own in ${name}, and its files cannot be kept. Remove ${name}/.git and try again.`,
   );
 });

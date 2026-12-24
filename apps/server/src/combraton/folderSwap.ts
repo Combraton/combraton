@@ -26,6 +26,8 @@ export const SwapNote = Schema.Struct({
   steps: Schema.Array(SwapStep),
   /** The folders that are not there yet, each after the one it is in. */
   newFolders: Schema.Array(Schema.String),
+  /** Old files may be others than the last check saw, because a point keeps what they are. */
+  anyOld: Schema.Boolean,
   isDone: Schema.Boolean,
 });
 export type SwapNote = typeof SwapNote.Type;
@@ -41,10 +43,23 @@ export interface LeftFiles {
 const oldPath = ({ work }: SwapNote, at: number, path: string) =>
   NodePath.join(work, "old", `${at}`, path);
 
-/** Whether a file that was moved away is still the one that the last check saw. */
-const isAsSeen = async (moved: string, step: SwapStep) => {
+/** Whether what was moved away may go: it is still what the last check saw, or a point keeps it. */
+const mayGo = async (note: SwapNote, at: number, step: SwapStep) => {
+  const moved = oldPath(note, at, step.path);
   const found = await seenAt(moved);
-  return found === step.old && (found !== "folder" || !(await holdsFile(moved)));
+  if (found === "folder" && (await holdsFile(moved))) return false;
+  return note.anyOld || found === step.old;
+};
+
+/** The old files that somebody saved since the last check, each with the folder it is in now. */
+export const newerFiles = async (note: SwapNote) => {
+  const newer: { readonly path: string; readonly folder: string }[] = [];
+  for (const [at, step] of note.steps.entries()) {
+    const found = await seenAt(oldPath(note, at, step.path));
+    if (found === null || found === "folder" || found === step.old) continue;
+    newer.push({ path: step.path, folder: oldPath(note, at, "") });
+  }
+  return newer;
 };
 
 /** Does one step and says what is there now. `false`: the person changed something there. */
@@ -57,29 +72,32 @@ const doStep = async (note: SwapNote, at: number, step: SwapStep) => {
     await NodeFSP.rename(file, old);
   }
   // Only now nobody can save over it any more, so only now the comparison counts.
-  if (!(await isAsSeen(old, step))) return false;
+  if (!(await mayGo(note, at, step))) return false;
   if (step.new === null) return null;
   await NodeFSP.mkdir(NodePath.dirname(file), { recursive: true });
-  return (await moveToFreePath(NodePath.join(note.work, "new", step.path), file)) ?? false;
+  const next = NodePath.join(note.work, "new", step.path);
+  if (!note.anyOld) return (await moveToFreePath(next, file)) ?? false;
+  // A program that writes without a pause would always be faster than we are.
+  await NodeFSP.rename(next, file);
+  return step.new;
 };
 
 /**
  * Does all steps, and stops at the first that cannot be done. It gives the path where the person
- * changed something, or `null` when all is done. It undoes nothing itself.
+ * changed something, or `null`, and the note as it is then. It undoes nothing and ends nothing.
  */
 export const swapFiles = async (note: SwapNote, write: (note: SwapNote) => Promise<void>) => {
   const steps = [...note.steps];
   for (const [at, step] of note.steps.entries()) {
     const isNow = await doStep(note, at, step);
-    if (isNow === false) return step.path;
+    if (isNow === false) return { inTheWay: step.path, note };
     // Where the file had to be copied it looks different, and the undo must know it as ours.
     if (isNow !== step.new) {
       steps[at] = { ...step, new: isNow };
       await write({ ...note, steps });
     }
   }
-  await write({ ...note, steps, isDone: true });
-  return null;
+  return { inTheWay: null, note: { ...note, steps } };
 };
 
 /** Takes our own new file away again. A file that the person saved there meanwhile stays. */
@@ -166,7 +184,7 @@ export const finishSwap = async (note: SwapNote): Promise<LeftFiles> => {
   const paths: string[] = [];
   for (const [at, step] of note.steps.entries()) {
     const old = oldPath(note, at, step.path);
-    if ((await lookAt(old)) !== null && !(await isAsSeen(old, step))) paths.push(step.path);
+    if ((await lookAt(old)) !== null && !(await mayGo(note, at, step))) paths.push(step.path);
   }
   return { paths, canRetry: false };
 };
