@@ -52,3 +52,15 @@ The name also goes to providers that ask who is calling. Codex is told the clien
 `combraton.sqlite` is in the same folder as the app's own database, and not one folder higher. It names projects and chats of that database, and a development server has both apart from the real ones. Each of our packages counts its changes to the tables in its own list, so two packages never want the same number.
 
 Our packages use Effect and its test tools, in the versions that the app has already. No new outside package came in.
+
+## 24 December 2026: the folder of a run is a small repository of its own, not a git worktree
+
+An agent must not be able to push from a run's folder, while the person's folder keeps working as before. In a git worktree that needs a setting only for this worktree, and git allows such settings only after a line in the person's own `.git/config`. So a run gets its own repository (`apps/server/src/combraton/folderRepository.ts`). It borrows the objects of the person's repository, so nothing large is copied. It has no remote, and its own settings.
+
+- **Pushing is off twice.** A setting sends every push to an address that no program knows, also with `--force`, `--no-verify` or a full address. A `pre-push` hook refuses where a rule in the person's global git settings is more exact than ours. An agent that wants to get around it can: it may edit these settings, work in another folder, or use `--no-verify` together with such a global rule. This guards against a mistake, not against an attack.
+- **What we write into the person's repository:** one name per run, `refs/combraton/runs/<run>`. It keeps git from cleaning up commits that the run borrows. It goes away with the run's folder. Their files, index, branches, stashes and settings stay as they are.
+- **Nobody finds a commit of ours.** A folder that starts from a saved point stands on the last commit that the person or an agent made. Everything after it shows as not committed. Our own commits, for the start of the run and the saved points, are on no branch.
+- **The start of the run** is a commit in the run's repository, so a restart of the server does not lose it. A second path copies it from the first.
+- **A merge** compares only the files that the run changed. It makes the new files first, in a hidden folder inside the project, looks at the person's files again, and then only renames. When a rename fails, all are undone.
+- **Not supported yet:** a project with a submodule, or another repository inside it that git does not ignore. It is refused with a sentence, because git keeps no files of an inner repository, and a run would miss them silently.
+- Upstream's cleanup of old worktrees leaves these folders alone, because they are no worktrees. We remove them ourselves. A run's folder is three levels below the app's folder for worktrees, `combraton-runs/<run>/files`: for a chat whose folder of two levels is gone, upstream makes a real worktree there, and an agent could push from it.
