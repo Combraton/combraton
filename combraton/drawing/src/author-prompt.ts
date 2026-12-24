@@ -1,0 +1,134 @@
+// What an agent is told that draws. The rules come from the checker's own list, so the two cannot
+// say different things. The words were tried with three real models, so change them with care.
+import type { Problem } from "./check.ts";
+import { rules } from "./rules.ts";
+import { agentNames } from "./words.ts";
+import { type AgentId, WORKFLOW_FORMAT } from "./workflow.ts";
+
+const FIRST_READING_RULE = 14;
+
+const onlyJson = "Answer with ONE JSON object and nothing else. No code fence, no explanation.";
+
+// An example that keeps every rule. The second agent reads and reviews, the first one builds.
+const exampleFor = (builder: AgentId, reviewer: AgentId): string => `{
+  "format": "${WORKFLOW_FORMAT}",
+  "name": "short name",
+  "summary": "${agentNames[reviewer]} reads the code and ${agentNames[builder]} builds the change. ${agentNames[reviewer]} reviews it, the tests prove it, then you decide.",
+  "useWhen": "one sentence: when a person should pick this",
+  "blanks": [{ "id": "test_command", "ask": "Which command runs the tests?", "example": "npm test" }],
+  "steps": [
+    { "id": "read", "kind": "agent", "name": "Read how it works", "agent": "${reviewer}", "files": "reads", "brief": "what this agent must do", "gives": "how it works today", "after": [] },
+    { "id": "build", "kind": "agent", "name": "Build it", "agent": "${builder}", "files": "changes", "brief": "...", "gives": "the change", "after": ["read"] },
+    { "id": "review", "kind": "review", "name": "Review the change", "agent": "${reviewer}", "files": "reads", "brief": "...", "gives": "reviewed change", "after": ["build"] },
+    { "id": "tests", "kind": "check", "name": "Run the tests", "command": "{{test_command}}", "after": ["review"] },
+    { "id": "ok", "kind": "question", "name": "Decide what happens", "question": "Keep this work?", "answers": [{ "say": "Keep it", "then": "continue" }, { "say": "Stop here", "then": "end" }], "after": ["tests"] }
+  ],
+  "loops": [{ "from": "review", "backTo": "build", "max": 3 }]
+}`;
+
+const kinds = `Step kinds
+- agent: an agent does work. "files" is "reads" (it may only read) or "changes" (it may edit files).
+- review: another agent judges earlier work. It only reads.
+- check: a command that passes or fails. No agent, no opinion.
+- question: the person answers. Use it before anything costly or hard to undo.`;
+
+const listed = (from: number, to: number) =>
+  rules
+    .filter(({ number }) => number >= from && number < to)
+    .map(({ number, sentence }) => `${number}. ${sentence}`)
+    .join("\n");
+
+// The format, the kinds of step, the rules and the agents: the same for every drawing.
+function standard(agents: readonly AgentId[]): string {
+  const [builder = "claude", other] = agents;
+  const reviewer = other ?? builder;
+  const whoReviews =
+    other === undefined
+      ? "Only one agent is ready, so it also reviews."
+      : "Give a review to a different agent than the one that did the work.";
+  return `${exampleFor(builder, reviewer)}
+
+${kinds}
+
+Rules. A program checks every one.
+${listed(1, FIRST_READING_RULE)}
+
+Make it easy to read. A person must understand the whole workflow in ten seconds, without opening a step.
+${listed(FIRST_READING_RULE, Infinity)}
+Put details in the brief, not in the name.
+
+Agents you may use: ${agents.join(", ")}. ${whoReviews}
+Steps that only read may run side by side.`;
+}
+
+const part = (title: string, text: string) =>
+  text.trim() === "" ? "" : `\n\n${title}\n${text.trim()}`;
+
+/** What an agent needs to know to draw. Every text but the goal may be empty. */
+export interface DrawingOrder {
+  readonly goal: string;
+  /** Only the agents that are ready now. */
+  readonly agents: readonly AgentId[];
+  /** The person's own text for every drawing in this project. */
+  readonly drawingRules: string;
+  readonly memoryText: string;
+  /** What the app found out about the project, such as the command that runs its tests. */
+  readonly projectFacts: string;
+}
+
+/** The whole text for an agent that draws a workflow for a goal. */
+export function authorPrompt(order: DrawingOrder): string {
+  return `You draw workflows for Combraton. A workflow is a list of steps that coding agents, commands and the person carry out.
+You only draw. Do not do the work itself, and do not change any file.
+
+${onlyJson}
+
+${standard(order.agents)}
+Use a blank only for what the person must tell you. What you know from below, write into the step.${part(
+    "The person's rules for every drawing in this project. Follow them, unless they break a rule above.",
+    order.drawingRules,
+  )}${part("About the project", order.projectFacts)}${part(
+    "What is known from earlier work. It may be out of date.",
+    order.memoryText,
+  )}${part("The goal", order.goal)}`;
+}
+
+/** Sends a drawing back to the agent that made it, with what the checker found. */
+export function correctionPrompt(problems: readonly Problem[]): string {
+  const lines = problems.map(
+    ({ rule, stepId, text }) => `- Rule ${rule}${stepId ? `, step "${stepId}"` : ""}: ${text}`,
+  );
+  return `A program checked your drawing. This must be different:
+${lines.join("\n")}
+
+Change only what is needed for this and keep the rest as it is. ${onlyJson}`;
+}
+
+const templateRules = `This is a template: many people use it again for different work.
+- Write a blank for everything that differs from one use to the next: what to do, names, versions, commands. Do not write a fixed name where a blank belongs.
+- "ask" is a question that a person can answer without knowing the workflow. "example" is a real answer.
+- "useWhen" says in one sentence when a person should pick it, and starts with "You".`;
+
+const agentsOfTemplates: readonly AgentId[] = ["claude", "codex"];
+
+/** The whole text for an agent that makes a template from a person's words. */
+export const templatePrompt = (words: string): string =>
+  `You make workflow templates for Combraton. A workflow is a list of steps that coding agents, commands and the person carry out.
+You only write the template. Do not do the work itself, and do not change any file.
+
+${onlyJson}
+
+${standard(agentsOfTemplates)}
+
+${templateRules}${part("The template that the person wants", words)}`;
+
+/** The text that a person copies into any other agent, to have a template made there. */
+export const instructionsForYourAgent = (): string =>
+  `Help me make a workflow template for Combraton. A workflow is a list of steps that coding agents, commands and the person carry out.
+First ask me what the template is for, when I would use it and what is different each time. Then answer with one JSON object in a code block. I will paste it into Combraton, where a program checks it. If it finds problems, I will bring them back to you.
+
+This is the format:
+
+${standard(agentsOfTemplates)}
+
+${templateRules}`;

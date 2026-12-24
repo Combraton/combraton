@@ -148,6 +148,10 @@ const programs: Readonly<Record<string, (args: Words) => boolean>> = {
   vercel: (args) =>
     withoutFlags(args).length === 0 ||
     has(args, "--prod", "deploy", "remove", "rm", "promote", "rollback", "alias", "redeploy"),
+  dotnet: (args) => has(args, "push", "delete"),
+  eas: (args) => has(args, "submit", "update"),
+  heroku: (args) => args.some((word) => /:(release|destroy|reset)$/.test(word)),
+  prisma: (args) => has(args, "reset", "deploy"),
   "redis-cli": (args) => args.some((word) => /^flush(all|db)$/i.test(word)),
   curl: (args) =>
     /(-X ?|--request[ =])DELETE\b/.test(args.join(" ")) &&
@@ -175,7 +179,12 @@ const baseName = (word: string) => word.split("/").at(-1) ?? "";
 function isRisky(all: Words, depth: number): boolean {
   let start = all.findIndex(
     (word, index) =>
-      !(before.has(word) || /^\w+=/.test(word) || (index > 0 && word.startsWith("-"))),
+      !(
+        before.has(word) ||
+        /^\w+=/.test(word) ||
+        (index > 0 && word.startsWith("-")) ||
+        has(["-u", "-g"], all[index - 1] ?? "")
+      ),
   );
   if (start < 0) start = all.length;
   const program = baseName(all[start] ?? "").toLowerCase();
@@ -195,8 +204,11 @@ function isRisky(all: Words, depth: number): boolean {
   const own = Object.hasOwn(programs, program) ? programs[program] : undefined;
   if (own) return own(args);
   if (packageManagers.has(program)) return packageManager(args, depth);
+  if (args[0] === "-m" && program.startsWith("python")) return isRisky(args.slice(1), depth);
   if (alwaysRisky.has(program) || deletesData.test(args.join(" "))) return true;
   const names = withoutFlags(args);
+  // `cargo test publish`: the words after "test" say which tests.
+  if (names[0] === "test" && !scriptRunners.has(program)) return false;
   if (scriptRunners.has(program) && isReleaseScript(baseName(names[0] ?? ""))) return true;
   return (
     isReleaseScript(program) || names.some((word) => !word.includes("/") && isReleaseWord(word))
@@ -222,8 +234,11 @@ function riskyIn(text: string, from: number): boolean {
   });
 }
 
+const LONGEST_COMMAND = 10_000;
+
 /** Whether a command publishes, deploys or deletes something outside the project folder. */
-export const riskyCommand = (command: string): boolean => riskyIn(command, 0);
+export const riskyCommand = (command: string): boolean =>
+  command.length > LONGEST_COMMAND || riskyIn(command, 0);
 
 /** Whether a word is the name of a program whose commands we can judge, also inside a sentence. */
 export const isKnownProgram = (word: string): boolean =>

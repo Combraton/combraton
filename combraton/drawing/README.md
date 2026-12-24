@@ -12,8 +12,8 @@ import { checkWorkflow, rowsOf, type Workflow } from "@combraton/drawing";
 import { applyWorkUpdate, calls, type WorkView } from "@combraton/drawing/views";
 ```
 
-**Reading a file or an agent's answer:** parse the JSON and give it to `checkWorkflow`. It refuses a field that the
-format does not have and names it, so nothing hidden can come with a drawing. Do not decode it with the `Workflow`
+**Reading a file or an agent's answer:** give the text to `readWorkflowText`, which finds the drawing also between
+other words, and what it found to `checkWorkflow`. That one refuses a field that the format does not have and names it, so nothing hidden can come with a drawing. Do not decode it with the `Workflow`
 schema yourself, and do not send it to the server unchecked: a schema silently drops the fields it does not know.
 
 **A screen that follows a piece of work:** start with `null` and give every answer of `watchWork` to
@@ -29,6 +29,13 @@ again when an answer changes. An answer that publishes, deploys or deletes break
 
 **An edit by hand:** `describeChange` says in one sentence what is different now, or `null` when the same will happen.
 `fixProblem` gives a mended drawing, or `null` when only the person can decide. Show its button only when it has one.
+
+**An agent that draws:** `authorPrompt` is its whole text, `correctionPrompt` sends its drawing back with the problems.
+Give `authorPrompt` only the agents that are ready. `templatePrompt` asks for a template, and
+`instructionsForYourAgent` is the text that a person copies into any other agent.
+
+**A receipt:** `notProvedOf` says in words which finished steps no command checked. Give it the drawing that ran, with
+its blanks filled. `receiptText` is the whole receipt as plain text, to copy.
 
 ## Rules
 
@@ -54,6 +61,11 @@ again when an answer changes. An answer that publishes, deploys or deletes break
 - `src/order.ts`: what comes before what. `src/rows.ts`: which steps stand side by side.
 - `src/blanks.ts`: finds and fills blanks.
 - `src/change.ts`: the sentence about an edit, from `change-steps.ts` and `change-order.ts`.
+- `src/author-prompt.ts`: what agents are told that draw. Its rules are the sentences in `src/rules/`, so they cannot
+  differ from the checker's. The example in it is checked by a test.
+- `src/read-text.ts`: finds a drawing in a text.
+- `src/receipt-text.ts`: the words of a receipt.
+- `src/words.ts`: how a sentence names a step or an agent.
 - `src/templates.ts`: the templates that come with the app, one file each in `src/templates/`.
 - `src/views/`: what page and server say to each other, one file per subject. `calls.ts` is the list of calls.
 - `test/examples.ts`: one full example of everything on the wire.
