@@ -92,6 +92,38 @@ const goes: readonly (readonly [string, string, readonly string[]])[] = [
     lines(`Co-Authored-By: Jane Doe <${mail}>`, "ask Doe about it"),
     ["Jane", "Doe"],
   ],
+  // A password that stands in one word with something else, or with no word at all.
+  ["a Postgres password", `PGPASSWORD=${value} psql -h db`, [value]],
+  ["a variable with PASSWORD inside", `DBPASSWORD=${value}`, [value]],
+  ["a name in small letters", `dbpassword: ${value}`, [value]],
+  ["a root password in JSON", `"rootpassword": "${value}"`, [value]],
+  ["a Java property", `java -Dpassword=${value} -jar shop.jar`, [value]],
+  ["an htpasswd value", `htpasswd=${value}`, [value]],
+  // Markdown, which is how agents write.
+  ["a bold label", `**Password:** ${value}`, [value]],
+  ["a bold label of two words", `**API key:** ${value}`, [value]],
+  ["a name in code marks", `\`API_KEY\`: ${value}`, [value]],
+  ["a bold name", `**DB_PASSWORD**: ${value}`, [value]],
+  ["a table row", `| DB_PASSWORD | ${value} |`, [value]],
+  ["a table row with a bold label", `| **API key** | \`${value}\` | prod |`, [value]],
+  ["a value in code marks", `password: \`${value} more\``, [value, "more"]],
+  // A space instead of a sign.
+  ["an AWS setting", `aws configure set aws_secret_access_key ${value}`, [value]],
+  ["an npm setting", `npm config set _authToken ${value}`, [value]],
+  ["a fish variable", `set -gx API_KEY ${value}`, [value]],
+  ["a Docker variable", `ENV API_KEY ${value}`, [value]],
+  ["a password in SQL", `ALTER USER a WITH PASSWORD '${value} more';`, [value, "more"]],
+  ["a password in small SQL", `create role a password '${value}'`, [value]],
+  ["an SQL sign-in", `CREATE USER a IDENTIFIED BY '${value}';`, [value]],
+  ["an SQL sign-in with a plugin", `IDENTIFIED WITH mysql_native_password BY '${value}'`, [value]],
+  // Output with something in front of a line, or between a name and its value.
+  ["a value in colours", `API_KEY\u001b[0m=\u001b[32m${value}\u001b[0m`, [value]],
+  ["colours written out", `API_KEY\\u001b[0m=${value}`, [value]],
+  ["a diff of a YAML block", lines("+password: |", `+  ${value}`), [value]],
+  ["a diff of a value below", lines("-api_key:", `-  ${value}`, "+user: a"), [value]],
+  ["a numbered file", lines("3\tpassword: |", `4\t  ${value}`), [value]],
+  ["a numbered search hit", lines("3:password:", `4:  ${value}`), [value]],
+  ["a string over lines", lines(`password = "${value}`, 'secondhalf"'), [value, "secondhalf"]],
   ["a name in git blame", `${gitHash} (Jane Doe 2026-12-24 10:00:00 +0530 3) x`, ["Jane", "Doe"]],
   ["the name git is told", lines("user.name=Jane Doe", "Doe wrote it"), ["Jane", "Doe"]],
 ];
@@ -114,6 +146,14 @@ const stays: readonly string[] = [
   "mkdir -p build/out",
   "Commit: 3f9a1c0\nreverts 3f9a1c0",
   "- name: PORT\n  value: 80",
+  "Tests: 3 passes, 0 failures",
+  "bypass: true",
+  "OPENAI_API_KEY is not set.",
+  "PRIMARY KEY (work_id, chat_id)",
+  "The STRIPE_KEY environment variable is missing",
+  "tests/test_auth.py::test_missing_api_key FAILED",
+  "| Tokens used | 1200 |",
+  lines("password:", "12345678 rows"),
 ];
 
 describe("what is hidden before anything is shared", () => {
@@ -171,6 +211,13 @@ describe("what is hidden before anything is shared", () => {
     "<a ",
     "(  ",
     "password ",
+    "password '",
+    "| key ",
+    "key** ",
+    "+",
+    "1:",
+    "\u001b[",
+    'key="\n',
   ])("takes no longer than the text is long, also for %j", (piece) => {
     // A pattern that begins anew at every letter needs minutes for this much text, far over the
     // project's time limit for one test.
