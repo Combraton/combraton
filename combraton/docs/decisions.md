@@ -46,3 +46,9 @@ The first way, a build plugin that changed the name while the app was bundled, h
 - Chats made before this change have the old names inside. They open, and going back to their saved points works, but old quotes and calls of our own tools show in their raw form, and the cleanup does not find old saved points. A worktree from before forgets which branch it was cut from. Settings that the browser keeps start new. We do not change old data with a script: the chats open without it, and rewriting a person's data is the larger risk.
 
 The name also goes to providers that ask who is calling. Codex is told the client is Combraton, not T3 Code, which may change the models it offers.
+
+## 24 December 2026: our own database lies beside the one of the app
+
+`combraton.sqlite` is in the same folder as the app's own database, and not one folder higher. It names projects and chats of that database, and a development server has both apart from the real ones. Each of our packages counts its changes to the tables in its own list, so two packages never want the same number.
+
+Our packages use Effect and its test tools, in the versions that the app has already. No new outside package came in.

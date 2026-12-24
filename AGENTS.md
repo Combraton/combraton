@@ -3,28 +3,34 @@
 Combraton is an app for running coding agents, built on T3 Code v0.1.17 (MIT licence), which is copied here.
 It runs on your computer and opens in the browser. Today it is a normal agent chat: T3 Code under our name,
 with its own data folder and no contact with the T3 team.
-The plan is to show the same work as an easy drawing. **The drawing does not exist yet.**
+The plan is to show the same work as an easy drawing. **The drawing does not work yet:** its types, calls and tables
+are there, and every call answers "not built yet".
 [design.md](combraton/docs/design.md) says what it will be.
 The drawing is for a person to see and understand the work. That decides every choice about it.
 
 ## Where things are
 
-| Path                         | What it holds                                                                        |
-| ---------------------------- | ------------------------------------------------------------------------------------ |
-| `combraton/brand/`           | Our mark, version and credit line                                                    |
-| `combraton/upstream/`        | Gives a T3 release our name before we merge it                                       |
-| `combraton/scripts/`         | Our checks, and the script that brings in a T3 release                               |
-| `combraton/docs/`            | Design, glossary, decisions and `SEAMS.md`. `archive/` holds old plans that are void |
-| `apps/server/src/combraton/` | Our code inside T3's server                                                          |
-| `apps/web/src/combraton/`    | Our code inside T3's web app                                                         |
-| `apps/`, `packages/`         | T3 Code. We build and ship only `apps/server` and `apps/web`                         |
-| `docs/`, `skills/`           | T3 Code's own pages and skill                                                        |
-| `.agents/skills/`            | How to run the app, and how to take a newer T3 release                               |
+| Path                         | What it holds                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `combraton/drawing/`         | What a drawing and its steps are, the checker, and every call between page and server |
+| `combraton/runner/`          | Runs the steps: its calls, its events and fakes for tests                             |
+| `combraton/memory/`          | What agents and the person keep: its calls and tables                                 |
+| `combraton/server/`          | Answers the calls of the page. Not built yet                                          |
+| `combraton/web/`             | The drawing on screen. Still empty                                                    |
+| `combraton/telegram/`        | Questions and news in Telegram. Only its tables                                       |
+| `combraton/brand/`           | Our mark, version and credit line                                                     |
+| `combraton/upstream/`        | Gives a T3 release our name before we merge it                                        |
+| `combraton/scripts/`         | Our checks, and the script that brings in a T3 release                                |
+| `combraton/docs/`            | Design, glossary, decisions and `SEAMS.md`. `archive/` holds old plans that are void  |
+| `apps/server/src/combraton/` | Our code inside T3's server                                                           |
+| `apps/web/src/combraton/`    | Our code inside T3's web app                                                          |
+| `apps/`, `packages/`         | T3 Code. We build and ship only `apps/server` and `apps/web`                          |
+| `docs/`, `skills/`           | T3 Code's own pages and skill                                                         |
+| `.agents/skills/`            | How to run the app, and how to take a newer T3 release                                |
 
-Planned folders, not there yet: `combraton/drawing/` (what a drawing and its steps are, and the checker),
-`combraton/runner/` (runs the steps), `combraton/memory/`, `combraton/server/` and `combraton/web/` (the screen).
-A new kind of step will start in `combraton/drawing/`.
-[design.md](combraton/docs/design.md#where-a-new-kind-of-step-goes) says more.
+A new kind of step starts in `combraton/drawing/`.
+[design.md](combraton/docs/design.md#where-a-new-kind-of-step-goes) says more. A new call between page and server is one
+line in `combraton/drawing/src/views/calls.ts` and one in `combraton/server/src/handlers.ts`.
 
 ## Three ways to hurt yourself
 

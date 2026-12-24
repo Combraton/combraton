@@ -1,0 +1,36 @@
+import * as Schema from "effect/Schema";
+
+import { GivenMemory } from "./memory-view.ts";
+import { NoteView } from "./receipt.ts";
+
+/** One changed file. `patch` is its difference as text, or `null` when it is not text. */
+export const FileChange = Schema.Struct({
+  path: Schema.String,
+  how: Schema.Literals(["added", "changed", "removed"]),
+  patch: Schema.NullOr(Schema.String),
+});
+export type FileChange = typeof FileChange.Type;
+
+/** What a click on a step shows beside its chat: what it was given, and what came out. */
+export const StepDetails = Schema.Struct({
+  runId: Schema.String,
+  stepId: Schema.String,
+  round: Schema.Int,
+  brief: Schema.NullOr(Schema.String),
+  memoryGiven: Schema.Array(GivenMemory),
+  /** The memory part of the brief, word for word. */
+  memoryText: Schema.String,
+  /** What memory did not look through, so that nobody thinks it did. */
+  notSearched: Schema.Array(Schema.String),
+  command: Schema.NullOr(
+    Schema.Struct({
+      command: Schema.String,
+      exitCode: Schema.NullOr(Schema.Int),
+      output: Schema.String,
+    }),
+  ),
+  changedFiles: Schema.Array(FileChange),
+  notes: Schema.Array(NoteView),
+  attempts: Schema.Int,
+});
+export type StepDetails = typeof StepDetails.Type;

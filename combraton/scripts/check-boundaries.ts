@@ -23,7 +23,8 @@ const allowedImports: Readonly<Record<string, ReadonlyArray<string>>> = {
   "combraton/runner": ["drawing"],
   "combraton/server": ["drawing", "runner", "memory"],
   "combraton/web": ["drawing"],
-  [serverGlue]: ["drawing", "runner", "memory", "server"],
+  "combraton/telegram": ["drawing"],
+  [serverGlue]: ["drawing", "runner", "memory", "server", "telegram"],
   [webGlue]: ["drawing", "web", "brand"],
   // brand holds our name and mark. These bundle the app with them, and check the result.
   // upstream knows what is T3's: the files we leave out and the places that keep T3's name.

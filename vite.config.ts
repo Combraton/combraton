@@ -790,6 +790,11 @@ export default defineConfig({
         rules: { "eslint/max-lines-per-function": ["error", { max: 50 }] },
       },
       {
+        // An answer in a workflow file says what happens "then". Nobody awaits it.
+        files: ["combraton/**", "apps/server/src/combraton/**", "apps/web/src/combraton/**"],
+        rules: { "unicorn/no-thenable": "off" },
+      },
+      {
         // React Compiler owns memoization; upstream rules do not ban redundant useMemo/useCallback.
         files: ["apps/web/src/**/*.{ts,tsx}"],
         rules: {
