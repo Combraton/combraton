@@ -1,0 +1,60 @@
+import type { StepState, StepView, WorkState } from "@combraton/drawing/views";
+
+/** How loud a state is. Only "proved" is green, and only a command that passed gives it. */
+export type Tone = "quiet" | "working" | "needsYou" | "failed" | "proved";
+
+/** A state in the one word the whole app uses for it, with its colour. */
+export interface StateLook {
+  readonly word: string;
+  readonly tone: Tone;
+}
+
+const looks: Readonly<Record<StepState | WorkState, StateLook>> = {
+  drawing: { word: "Being drawn", tone: "working" },
+  couldNotDraw: { word: "Could not be drawn", tone: "failed" },
+  draft: { word: "Draft", tone: "quiet" },
+  running: { word: "Working", tone: "working" },
+  paused: { word: "Paused", tone: "needsYou" },
+  ended: { word: "Ended", tone: "quiet" },
+  waiting: { word: "Not started", tone: "quiet" },
+  working: { word: "Working", tone: "working" },
+  needsYou: { word: "Needs you", tone: "needsYou" },
+  done: { word: "Finished", tone: "quiet" },
+  failed: { word: "Failed", tone: "failed" },
+  stopped: { word: "Stopped", tone: "quiet" },
+};
+
+/** The word and colour of a piece of work. It is never green: only a single step can be proved. */
+export const workLook = (state: WorkState): StateLook => looks[state];
+
+/** The word and colour of a step. */
+export const stepLook = ({ state, proved }: Pick<StepView, "state" | "proved">): StateLook =>
+  state === "done" && proved ? { word: "Passed", tone: "proved" } : looks[state];
+
+const dots: Readonly<Record<Tone, string>> = {
+  quiet: "bg-muted-foreground/50",
+  working: "bg-info",
+  needsYou: "bg-warning",
+  failed: "bg-error",
+  proved: "bg-success",
+};
+
+const words: Readonly<Record<Tone, string>> = {
+  quiet: "text-muted-foreground",
+  working: "text-info-foreground",
+  needsYou: "text-warning-foreground",
+  failed: "text-error-foreground",
+  proved: "text-success-foreground",
+};
+
+/** A state as a dot and its word, because a colour alone says nothing to many people. */
+export function StateWord({ word, tone }: StateLook) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap ${words[tone]}`}
+    >
+      <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${dots[tone]}`} />
+      {word}
+    </span>
+  );
+}

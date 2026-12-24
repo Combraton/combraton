@@ -43,7 +43,7 @@ import { useTimelineRewind } from "./chat/useTimelineRewind";
 import { useThreadLifecycle } from "./chat/useThreadLifecycle";
 import { useRightPanelActions } from "./chat/useRightPanelActions";
 import { type TerminalLaunchContext, useChatTerminalActions } from "./chat/useChatTerminalActions";
-import { useComposerSend } from "./chat/useComposerSend";
+import { draftHasNonPromptContent, useComposerSend } from "./chat/useComposerSend";
 import { useComposerResume } from "./chat/useComposerResume";
 import { ThreadFind, ThreadFindCanvas } from "./chat/ThreadFindProvider";
 import { closeThreadFindIn, openThreadFind, useThreadFindOpen } from "./chat/threadFindStore";
@@ -360,6 +360,7 @@ import {
   type ComposerPromptHistory,
 } from "./chat/composerPromptHistory";
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
+import { useWorkflowStart } from "../combraton/WorkflowStart";
 import { ExpandedImageDialogHost, openExpandedImagePreview } from "./chat/ExpandedImageDialog";
 import { pendingDraftWork } from "./chat/pendingDraftWork";
 import {
@@ -3715,7 +3716,31 @@ export default function ChatView(props: ChatViewProps) {
     });
   };
   const onWorktreeSetupWorkLocallyStable = useStableCallback(onWorktreeSetupWorkLocally);
-  const onComposerSendStable = useStableCallback(onSend);
+  const isRouteThreadOnScreen = () => currentRouteThreadKeyRef.current === routeThreadKey;
+  const workflowStart = useWorkflowStart({
+    boxKey: routeThreadKey,
+    box: {
+      readText: () =>
+        isRouteThreadOnScreen()
+          ? promptRef.current
+          : (useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.prompt ?? ""),
+      holdsOnlyText: () =>
+        !draftHasNonPromptContent(composerDraftTarget) &&
+        composerRef.current?.hasPendingAttachments() !== true,
+      isOnScreen: isRouteThreadOnScreen,
+      write: (text) => {
+        setComposerDraftPrompt(composerDraftTarget, text);
+        if (!isRouteThreadOnScreen()) return;
+        promptRef.current = text;
+        composerRef.current?.resetCursorState({ prompt: text, cursor: text.length });
+      },
+    },
+    environmentId,
+    projectId: activeProject?.id ?? null,
+    chatId: isServerThread ? threadId : null,
+    offered: !embedded && !activePendingUserInput && !queuedRunEdit.isEditing,
+  });
+  const onComposerSendStable = useStableCallback(workflowStart.send ?? onSend);
   const sendPreviewAnnotation = (
     annotation: PreviewAnnotationPayload,
     image: ComposerImageAttachment | null,
@@ -4441,6 +4466,7 @@ export default function ChatView(props: ChatViewProps) {
                     }
                   >
                     <ChildThreadApprovals threadRef={activeThreadRef} />
+                    {workflowStart.panel}
                     <div className="relative">
                       <ComposerSurface.Shell contextRow={showComposerContextStrip}>
                         <ComposerSurface.Host
@@ -4602,6 +4628,7 @@ export default function ChatView(props: ChatViewProps) {
                                 onPageScrollRelease={onComposerPageScrollReleaseStable}
                                 onCompactContext={onComposerCompactContextStable}
                                 onSend={onComposerSendStable}
+                                workflowChoice={workflowStart.choice}
                                 onSteerNextQueuedMessage={steerNextQueuedMessageStable}
                                 captureDetachedSend={captureDetachedSend}
                                 onResume={onComposerResumeStable}

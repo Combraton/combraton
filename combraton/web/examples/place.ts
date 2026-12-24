@@ -1,0 +1,42 @@
+// The address of the examples page says what it shows, so that a picture can be taken again.
+import { plainDrawing, type ProjectPage, type WorkPlace } from "../src/index.ts";
+import { pages as named } from "./works.ts";
+
+/** What the page shows, and the `example` that its address names: a piece of work, a page of the project, or our small parts. */
+export type Shown =
+  | { readonly kind: "work"; readonly workId: string; readonly place: WorkPlace }
+  | { readonly kind: "project"; readonly page: ProjectPage }
+  | { readonly kind: "chat"; readonly chatId: string }
+  | { readonly kind: "start" }
+  | { readonly kind: "parts" };
+
+const pages = ["drawing", "needsYou", "compare", "receipt"] as const;
+
+/** The example that an address names. It decides how the fake server answers. */
+export const exampleOf = (address: string): string =>
+  new URLSearchParams(address).get("example") ?? "running";
+
+/** Reads the address. Every name that is not a page of its own is an example of a piece of work. */
+export function readAddress(address: string): Shown {
+  const query = new URLSearchParams(address);
+  const example = exampleOf(address);
+  const page = named[example];
+  if (page === "start") return { kind: "start" };
+  if (page !== undefined) return { kind: "project", page };
+  if (example === "parts") return { kind: "parts" };
+  if (example === "chat") return { kind: "chat", chatId: query.get("chat") ?? "running-chat-read" };
+  const place: WorkPlace = {
+    page: pages.find((one) => one === query.get("page")) ?? plainDrawing.page,
+    runId: query.get("run"),
+    stepId: query.get("step"),
+  };
+  return { kind: "work", workId: example, place };
+}
+
+/** Writes the address for one of the examples, and leaves light or dark as it is. */
+export function addressOf(example: string, more: Record<string, string | null> = {}): string {
+  const query = new URLSearchParams({ example });
+  for (const [name, value] of Object.entries(more)) if (value !== null) query.set(name, value);
+  if (new URLSearchParams(location.search).has("dark")) query.set("dark", "");
+  return `?${query}`;
+}

@@ -1,0 +1,41 @@
+// The rows of all work, for the sidebar and the chat header.
+import type { EnvironmentId } from "@combraton-base/contracts";
+import type { WorkRow } from "@combraton/drawing/views";
+import { allWorkStore } from "@combraton/web";
+import { useAtomValue } from "@effect/atom-react";
+import * as Option from "effect/Option";
+import { Atom } from "effect/reactivity";
+
+import { environmentPresentations } from "../state/presentation";
+import { callsFor } from "./calls";
+import { heldChats, type PlacedRow } from "./sidebarRows";
+
+// A server that cannot answer gives no rows: the sidebar then looks as it does without us.
+const rowsAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make((get): readonly WorkRow[] => {
+    const store = allWorkStore(callsFor(environmentId));
+    get.addFinalizer(store.subscribe(() => get.setSelf(store.read().state)));
+    return store.read().state;
+  }).pipe(Atom.withLabel("combraton:all-work")),
+);
+
+// All servers the app knows, also those without a connection: their last rows stay, as their chats
+// do. Otherwise the chats of all steps would jump into the chat list when the connection drops.
+const placedRowsAtom = Atom.make((get): readonly PlacedRow[] =>
+  [...get(environmentPresentations.presentationsAtom).keys()].flatMap((environmentId) =>
+    get(rowsAtom(environmentId)).map((row) => ({ environmentId, row })),
+  ),
+).pipe(Atom.withLabel("combraton:placed-work"));
+
+const heldChatsAtom = Atom.make((get): ReadonlySet<string> =>
+  heldChats(get(placedRowsAtom), Option.getOrNull(get.self<ReadonlySet<string>>())),
+).pipe(Atom.withLabel("combraton:held-chats"));
+
+/** The work on every server the app knows. */
+export const usePlacedRows = () => useAtomValue(placedRowsAtom);
+
+/** The chats that stand under a piece of work. It changes only when one comes or goes. */
+export const useHeldChats = () => useAtomValue(heldChatsAtom);
+
+/** The work on one server. */
+export const useWorkRows = (environmentId: EnvironmentId) => useAtomValue(rowsAtom(environmentId));

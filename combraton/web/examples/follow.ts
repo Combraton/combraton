@@ -1,0 +1,236 @@
+// Following a run: the drawing, a step, what needs you, what went wrong, and the setup question.
+import type { ProjectView, StepDetails } from "@combraton/drawing/views";
+
+import { type Answers, fails, type Lane, nothing, oneByOne } from "./lane.ts";
+import { oneStep } from "./pickup.ts";
+import { loops, notes, patch, projectId, runAt, step, work } from "./story.ts";
+
+/** Both agents of the start read side by side. */
+const running = runAt("Claude Code and Codex read at the same time.", [
+  step("read", "working", { line: "Reading send.ts" }),
+  step("errors", "working", { line: "Counting the failures by reason" }),
+]);
+
+/** The plan is ready, and a question of the drawing waits for the person. */
+const asksQuestion = runAt(
+  "Waiting for your answer: how long to try.",
+  [step("window", "needsYou", { line: "How long should we keep trying?" })],
+  {
+    state: "needsYou",
+    requests: [
+      {
+        kind: "question",
+        requestId: "request-1",
+        stepId: "window",
+        title: "How long should we keep trying to send a pickup message?",
+        answers: [
+          { say: "6 hours", then: "continue" },
+          { say: "24 hours", then: "continue" },
+          { say: "Stop here", then: "end" },
+        ],
+        canSendBack: true,
+      },
+    ],
+  },
+);
+
+/** An agent wants to run a command and waits for a yes or no in its chat. */
+const asksPermission = runAt(
+  "Codex asks to run a command.",
+  [step("build", "needsYou", { line: "Wants to change the database" })],
+  {
+    state: "needsYou",
+    requests: [
+      {
+        kind: "permission",
+        requestId: "request-2",
+        stepId: "build",
+        chatId: "chat-build",
+        title: "Codex wants to run a command.",
+        detail: "npm run db:migrate",
+      },
+    ],
+  },
+);
+
+/** An agent asks something in words. The person answers it in the chat of that step. */
+const agentAsks = runAt(
+  "Claude Code asks you something.",
+  [step("plan", "needsYou", { line: "Asks about old messages" })],
+  {
+    state: "needsYou",
+    requests: [
+      {
+        kind: "agentQuestion",
+        requestId: "request-3",
+        stepId: "plan",
+        chatId: "chat-plan",
+        title: "Should the 214 messages from December be sent again?",
+      },
+    ],
+  },
+);
+
+/** The tests failed once, so the build works on it again: round 2 of 3. */
+const secondRound = runAt(
+  "The tests failed. Codex fixes it, round 2 of 3.",
+  [
+    step("build", "working", { round: 2, line: "Saving the key before the send" }),
+    step("review", "waiting"),
+    step("tests", "failed", { line: "1 of 38 tests failed: the same message was sent twice." }),
+  ],
+  { loops: loops(2) },
+);
+
+/** The person pressed Stop on the build. */
+const stopped = runAt(
+  "You stopped Build the retry queue.",
+  [step("build", "stopped", { line: "Stopped after 4 minutes." })],
+  {
+    state: "paused",
+    pause: {
+      stepId: "build",
+      why: "youStopped",
+      text: "You stopped this step. Its files are kept.",
+      output: null,
+      actions: ["continue", "redo", "end"],
+    },
+  },
+);
+
+/** The command that prepares the folder failed, so no step has started. */
+const couldNotPrepare = runAt(
+  "The folder could not be prepared.",
+  [step("read", "waiting"), step("errors", "waiting")],
+  {
+    state: "paused",
+    pause: {
+      stepId: null,
+      why: "prepareFailed",
+      text: "npm install failed, so no step has started.",
+      output: [
+        "npm error code ERESOLVE",
+        "npm error ERESOLVE could not resolve",
+        "npm error While resolving: fernpost@2.4.0",
+        "npm error Found: react@19.2.0",
+      ].join("\n"),
+      actions: ["continue", "end"],
+    },
+  },
+);
+
+const { steps: _none, ...ranOnce } = runAt("Finished.", []);
+
+const works = [
+  work("running", { runs: [running] }),
+  work("question", { runs: [asksQuestion] }),
+  work("permission", { runs: [asksPermission] }),
+  work("agent-question", { runs: [agentAsks] }),
+  work("second-round", { runs: [secondRound] }),
+  work("stopped", { runs: [stopped] }),
+  work("prepare-failed", { runs: [couldNotPrepare] }),
+  work("one-step", {
+    workflow: oneStep,
+    runs: [
+      {
+        ...ranOnce,
+        workflow: oneStep,
+        loops: [],
+        state: "running",
+        now: "Codex fixes the typo.",
+        steps: [
+          {
+            stepId: "fix",
+            state: "working",
+            line: "Looking for the footer",
+            round: 1,
+            chatId: "chat-fix",
+            startedAt: ranOnce.startedAt,
+            endedAt: null,
+            proved: false,
+            warning: null,
+            cost: null,
+            reused: false,
+          },
+        ],
+      },
+    ],
+  }),
+  work("changing", { runs: [running] }),
+];
+
+/** What one step was given in one of its rounds, and what came out of it. */
+const stepDetails = (runId: string, stepId: string, round: number): StepDetails => ({
+  runId,
+  stepId,
+  round,
+  brief: "Build the retry queue to the approved plan. Write tests. Use Postgres only.",
+  memoryGiven: [
+    {
+      memoryId: "memory-1",
+      text: "All pickup messages go through src/notify/send.ts.",
+      confirmed: true,
+      maybeOutdated: true,
+    },
+    {
+      memoryId: "memory-2",
+      text: "Use Postgres only. No second datastore.",
+      confirmed: true,
+      maybeOutdated: false,
+    },
+  ],
+  memoryText:
+    "What this project already knows:\n1. All pickup messages go through src/notify/send.ts.\n2. Use Postgres only.",
+  notSearched: ["Chats that were deleted"],
+  command:
+    stepId === "tests"
+      ? { command: "npm test -- notify", exitCode: 0, output: "Tests  38 passed (38)\n" }
+      : null,
+  changedFiles: [{ path: "src/notify/send.ts", how: "changed", patch }],
+  notes,
+  attempts: 1,
+});
+
+/** A project that was never asked how to prepare a new folder. */
+const project: ProjectView = {
+  projectId,
+  problem: null,
+  setup: null,
+  suggestion: { prepareCommand: "npm install", ignoredFiles: [".env"] },
+  drawingRules: "Always run npm test before asking me.",
+};
+
+const latestRound = (runId: string, stepId: string): number =>
+  works
+    .flatMap(({ runs }) => runs)
+    .find((run) => run.runId === runId)
+    ?.steps.find((one) => one.stepId === stepId)?.round ?? 1;
+
+/** How the server answers while a run goes on. The project was never asked how to prepare. */
+export const followAnswers = {
+  startRun: fails("This project was never run.", "Say how to prepare its folder.", "setupNeeded"),
+  answer: nothing,
+  stopStep: nothing,
+  continueRun: nothing,
+  endRun: nothing,
+  stepDetails: ({ runId, stepId, round }) =>
+    Promise.resolve(stepDetails(runId, stepId, round ?? latestRound(runId, stepId))),
+  getProject: () => Promise.resolve(project),
+  saveProjectSetup: nothing,
+} satisfies Answers;
+
+/** The examples of a run that goes on, waits or stands still. */
+export const follow: Lane = {
+  works,
+  pages: {},
+  answers: {
+    changing: {
+      watchWork: oneByOne(
+        [running, asksQuestion, secondRound].map((run) => ({
+          type: "whole" as const,
+          work: work("changing", { runs: [run] }),
+        })),
+      ),
+    },
+  },
+};

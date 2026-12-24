@@ -1,0 +1,48 @@
+// Joins the examples of all lanes. Add yours to the file of your lane, not here.
+import type { WorkRow, WorkView } from "@combraton/drawing/views";
+
+import { compare } from "./compare.ts";
+import { follow } from "./follow.ts";
+import type { Lane } from "./lane.ts";
+import { memory } from "./memory.ts";
+import { start } from "./start.ts";
+
+/** The files of examples, one for each part of the product. */
+export const lanes: readonly Lane[] = [start, follow, compare, memory];
+
+const all = lanes.flatMap((lane) => lane.works);
+
+/** The examples of a piece of work, by name. The name is also its `workId`. */
+export const works: ReadonlyMap<string, WorkView> = new Map(all.map((one) => [one.workId, one]));
+
+/** The examples that are a page of the project or the start, by name. */
+export const pages: Lane["pages"] = Object.assign({}, ...lanes.map((lane) => lane.pages));
+
+/** The same work as rows of the sidebar, as the server would send them. */
+export const rows: readonly WorkRow[] = all.map((one) => {
+  const run = one.runs.at(-1);
+  const steps = one.workflow?.steps ?? [];
+  return {
+    workId: one.workId,
+    projectId: one.projectId,
+    title: one.title,
+    state: one.state,
+    stepsDone: run?.steps.filter((step) => step.state === "done").length ?? 0,
+    steps: steps.length,
+    requests: one.runs.reduce((count, { requests }) => count + requests.length, 0),
+    now: run?.now ?? "",
+    updatedAt: "2026-12-24T10:40:00.000Z",
+    archived: false,
+    chats: (run?.steps ?? []).flatMap(({ stepId, chatId }) =>
+      chatId === null
+        ? []
+        : [
+            {
+              stepId,
+              chatId,
+              name: steps.find(({ id }) => id === stepId)?.name ?? stepId,
+            },
+          ],
+    ),
+  };
+});

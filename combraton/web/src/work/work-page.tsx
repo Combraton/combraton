@@ -1,0 +1,41 @@
+import { useHost, type WorkPlace } from "../host.ts";
+import { EmptyPlace, ProblemNote } from "../parts/index.ts";
+import { useWork } from "../use-work.ts";
+import { WorkScreen } from "./work-screen.tsx";
+
+/** The page of one piece of work, by its address. It follows the work while it is open. */
+export function WorkPage({
+  workId,
+  place,
+}: {
+  readonly workId: string;
+  readonly place: WorkPlace;
+}) {
+  const { state: work, problem } = useWork(workId);
+  const { openWork, PageHeader } = useHost();
+  if (work !== null) {
+    return (
+      <WorkScreen
+        work={work}
+        place={place}
+        problem={problem}
+        plainChat={null}
+        onPlace={(next) => openWork(workId, next)}
+      />
+    );
+  }
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <PageHeader>
+        <span className="flex-1" />
+      </PageHeader>
+      {problem === null ? (
+        <EmptyPlace>Loading the drawing…</EmptyPlace>
+      ) : (
+        <div className="p-3">
+          <ProblemNote problem={problem} />
+        </div>
+      )}
+    </div>
+  );
+}

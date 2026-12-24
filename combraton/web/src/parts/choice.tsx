@@ -1,0 +1,48 @@
+import type { ReactNode } from "react";
+
+/** One of the words in a `Choice`. `whyNot` turns it off and says why. */
+export interface ChoiceOption<Value extends string> {
+  readonly value: Value;
+  readonly label: string;
+  readonly icon?: ReactNode;
+  readonly whyNot?: string | undefined;
+}
+
+/** Two or three words side by side of which one is on. A narrow window shows only their icons. */
+export function Choice<Value extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  /** What is chosen here, for screen readers. */
+  readonly label: string;
+  readonly options: readonly ChoiceOption<Value>[];
+  readonly value: Value;
+  readonly onChange: (value: Value) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex shrink-0 gap-0.5 rounded-lg bg-input/40 p-0.5"
+    >
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={option.value === value}
+          aria-label={option.whyNot ? `${option.label}. ${option.whyNot}` : undefined}
+          disabled={option.whyNot !== undefined}
+          onClick={() => {
+            if (option.value !== value) onChange(option.value);
+          }}
+          className="flex h-6 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs dark:aria-pressed:bg-input [&_svg]:size-3.5"
+        >
+          {option.icon}
+          <span className={option.icon ? "max-md:sr-only" : undefined}>{option.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}

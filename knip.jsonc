@@ -210,6 +210,10 @@
       // reports an entire component module when nothing imports it.
       "ignoreIssues": { "src/components/ui/*.tsx": ["exports", "nsExports", "duplicates"] },
     },
+    "combraton/web": {
+      // The examples page, its settings and its picture script run on their own.
+      "entry": ["examples/main.tsx", "examples/picture.ts", "examples/vite.config.ts"],
+    },
     "apps/docs": {
       // The blume CLI loads its config and component overrides by file name.
       "entry": ["blume.config.ts!", "components.ts!"],

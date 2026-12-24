@@ -1,0 +1,152 @@
+import "@fontsource-variable/inter";
+import "./page.css";
+import { StrictMode, useState, useSyncExternalStore } from "react";
+import { createRoot } from "react-dom/client";
+
+import {
+  CallsContext,
+  HostContext,
+  useCalls,
+  useHost,
+  useStart,
+  WaitingItem,
+  waitingForYou,
+} from "../src/index.ts";
+import { ProjectScreen } from "../src/project/project-screen.tsx";
+import { WorkItem } from "../src/sidebar/work-item.tsx";
+import { StartPanel } from "../src/start/start-panel.tsx";
+import { useAllWork } from "../src/use-all-work.ts";
+import { WorkPage } from "../src/work/work-page.tsx";
+import { fakeHost } from "./fake-host.tsx";
+import { callsOf } from "./fake-server.ts";
+import { PartsPage } from "./parts-page.tsx";
+import { addressOf, exampleOf, readAddress, type Shown } from "./place.ts";
+import { projectId } from "./story.ts";
+import { pages } from "./works.ts";
+
+const addressChanged = new Event("popstate");
+
+function go(address: string) {
+  history.pushState(null, "", address);
+  dispatchEvent(addressChanged);
+}
+
+function onAddress(listener: () => void) {
+  addEventListener("popstate", listener);
+  return () => removeEventListener("popstate", listener);
+}
+
+const host = fakeHost(go);
+
+function Sidebar({ shown }: { readonly shown: Shown }) {
+  const { openWork, openChat } = useHost();
+  const { state: rows } = useAllWork();
+  const waiting = waitingForYou(rows);
+  return (
+    <nav aria-label="Examples" className="w-72 shrink-0 overflow-auto border-r bg-sidebar p-2">
+      <ul>
+        {waiting ? (
+          <WaitingItem
+            waiting={waiting}
+            onOpen={() => openWork(waiting.first.workId, { page: "needsYou" })}
+          />
+        ) : null}
+        {rows.map((row) => (
+          <WorkItem
+            key={row.workId}
+            row={row}
+            projectName={row.workId}
+            open={shown.kind === "work" && shown.workId === row.workId}
+            openChatId={shown.kind === "chat" ? shown.chatId : null}
+            onOpenWork={() => openWork(row.workId)}
+            onOpenChat={openChat}
+          />
+        ))}
+      </ul>
+      <ul className="flex flex-wrap gap-3 border-t p-2 text-sm">
+        {[...Object.keys(pages), "parts"].map((name) => (
+          <li key={name}>
+            <a className="underline" href={addressOf(name)}>
+              {name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function StartExample() {
+  const { createWork } = useCalls();
+  const { agents } = host;
+  const start = useStart({ boxKey: "start", createWork, agents, projectId, chatId: null });
+  const [goal, setGoal] = useState("");
+  const send = async () => {
+    const workId = await start.draw({ goal: goal.trim(), onlyText: true });
+    if (workId !== null) host.openWork(workId);
+  };
+  return (
+    <main className="m-auto w-full max-w-3xl p-6">
+      <StartPanel projectId={projectId} start={start} onDraw={() => void send()} />
+      <form
+        className="flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void send();
+        }}
+      >
+        <input
+          aria-label="Goal"
+          value={goal}
+          onChange={(event) => setGoal(event.target.value)}
+          className="min-w-0 flex-1 rounded-lg border bg-background px-3 py-2 text-sm"
+        />
+        <button type="submit" className="rounded-lg border px-3 text-sm">
+          Send
+        </button>
+      </form>
+    </main>
+  );
+}
+
+function Screen({ shown }: { readonly shown: Shown }) {
+  switch (shown.kind) {
+    case "work":
+      return <WorkPage workId={shown.workId} place={shown.place} />;
+    case "project":
+      return <ProjectScreen projectId={projectId} page={shown.page} />;
+    case "chat":
+      return <host.StepChat chatId={shown.chatId} />;
+    case "start":
+      return <StartExample />;
+    case "parts":
+      return <PartsPage />;
+  }
+}
+
+function Examples() {
+  const address = useSyncExternalStore(onAddress, () => location.search);
+  const shown = readAddress(address);
+  const dark = new URLSearchParams(address).has("dark");
+  document.documentElement.classList.toggle("dark", dark);
+  return (
+    <CallsContext value={callsOf(exampleOf(address))}>
+      <div className="flex h-dvh bg-background text-foreground">
+        <Sidebar shown={shown} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Screen shown={shown} />
+        </div>
+      </div>
+    </CallsContext>
+  );
+}
+
+const root = document.getElementById("root");
+if (root === null) throw new Error("The examples page has no root.");
+createRoot(root).render(
+  <StrictMode>
+    <HostContext value={host}>
+      <Examples />
+    </HostContext>
+  </StrictMode>,
+);

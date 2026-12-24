@@ -1,5 +1,11 @@
 import { thrownErrorMessage } from "@combraton-base/client-runtime/errors";
 import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
+import {
+  SidebarFolderWork,
+  SidebarWaiting,
+  SidebarWork,
+  useThreadsWithoutWork,
+} from "../combraton/SidebarWork";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
 import { attachSidebarTree } from "../lib/sidebarTree";
 import { type EnvironmentId, type ScopedProjectRef } from "@combraton-base/contracts";
@@ -1236,7 +1242,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const showRecentSearches = searchFocused && !isSearchingThreads && recentSearches.length > 0;
   const showThreadList = !isSearchingThreads && !showRecentSearches;
-  const allThreads = useQuietThreadShells(isSearchingThreads);
+  const allThreads = useThreadsWithoutWork(
+    useQuietThreadShells(isSearchingThreads),
+    isSearchingThreads,
+  );
   const threads =
     excludedEnvironmentIds.size === 0
       ? allThreads
@@ -4196,6 +4205,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         onDraftContextMenu={handleDraftContextMenu}
                         onFileDropDraft={handleFileDrop}
                       />,
+                      <SidebarWaiting key="waiting-for-you" />,
+                      projectFolders === null ? (
+                        <SidebarWork key="work" projectKeys={scopedProjectKeys} />
+                      ) : null,
                     ];
                     for (const item of sidebarListItems) {
                       if (item.kind === "group") {
@@ -4307,6 +4320,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               onContextMenu={handleProjectFolderContextMenu}
                             />,
                           );
+                          if (!folder.collapsed) {
+                            items.push(
+                              <SidebarFolderWork
+                                key={`project-folder-work:${folder.group.projectKey}`}
+                                projects={folder.group.memberProjectRefs}
+                              />,
+                            );
+                          }
                           for (const thread of folder.threads) {
                             items.push(renderThreadRow(thread, "active", folderRow));
                           }
