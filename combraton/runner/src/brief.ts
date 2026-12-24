@@ -111,15 +111,30 @@ const saidLater = (workflow: Workflow, step: Step, said: readonly SaidBefore[]) 
 
 const MOST_FILES = 10;
 
-/** Without this, a review takes open work of the person for a mistake of the agents. */
-const personsWork = (files: readonly string[], mark: string) => {
-  if (files.length === 0) return "";
+/** The git name of the files that a run began with. An agent can read it in the folder of its run. */
+export const START_POINT = "refs/combraton/start";
+
+const CHAT_WORK =
+  "The person, or the chat that this work began in, had changed files here before and not committed them. Never remove that work, and never ask for that, only because it does not belong to your step.";
+
+/**
+ * Without this, an agent compares with the last commit, takes open work of the person for a mistake
+ * and removes it. Nobody has a copy of it. The names alone do not help where both are in one file.
+ */
+const personsWork = (files: readonly string[], mark: string, beganInChat: boolean) => {
+  // What a chat did before can be what has to be judged now.
+  if (beganInChat) return files.length === 0 ? "" : CHAT_WORK;
+  const newFiles = files.length === 0 ? "" : " that are not named here";
+  const whose = `What this work changed is only what \`git diff ${START_POINT}\` shows, and the new files in \`git status\`${newFiles}. Everything else is the person's own work, also when it is not committed and stands in the same file: never remove it, and never send work back because of it, unless the person asks for exactly that.`;
+  if (files.length === 0) return whose;
   // A name can hold anything, also a new line and words that look like ours.
   const names = files.slice(0, MOST_FILES).map((name) => JSON.stringify(oneLine(name)));
   const more = files.length > MOST_FILES ? ` and ${files.length - MOST_FILES} more` : "";
   return lines(
-    "These files were changed or new before this work began. Do not send work back only because they are there, unless the goal or your step is about them:",
+    whose,
+    "These files held work of the person before this work began:",
     inMarks(mark, `${names.join(", ")}${more}`),
+    `One of them that was never added to git looks deleted in that comparison. Compare it with \`git diff "${START_POINT}:./<name>" "./<name>"\`.`,
   );
 };
 
@@ -205,8 +220,7 @@ export function writeBrief(about: {
   const earlier = earlierResults(input, step, history, mark);
   const changes = own === undefined ? "" : changesText(own, mark);
   const others = inMarks(mark, memory.others);
-  // The files of a chat that the work began in can be what has to be judged now.
-  const open = input.beganInChat === true ? "" : personsWork(about.personsFiles, mark);
+  const open = personsWork(about.personsFiles, mark, input.beganInChat === true);
   const isMarked = `${others}${earlier}${changes}${open}`.includes(`<${mark}>`);
   return parts(
     `You do one step of a larger piece of work. Other agents do the other steps, so do only yours.`,

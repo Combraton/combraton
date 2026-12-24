@@ -7,7 +7,15 @@ import { RunFolders } from "@combraton/runner";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import { layerFolders, makeProject, makeRun, write } from "./folderTestkit.ts";
+import {
+  git,
+  layerFolders,
+  layerFoldersIn,
+  makeProject,
+  makeRun,
+  read,
+  write,
+} from "./folderTestkit.ts";
 
 const slow = { timeout: 60_000 };
 
@@ -32,6 +40,49 @@ it.live(
       const from = yield* folders.save(folder);
       const second = yield* makeRun(home, { runId: "run-3", from });
       expect(yield* folders.personsFiles(second.folder)).toEqual(theirs);
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+/** What an agent sees of a diff: only the lines that came or went. */
+const linesOf = (diff: string) => diff.split("\n").filter((line) => /^[-+](?![-+])/.test(line));
+
+it.live(
+  "are told apart from the new work by the commands in a brief, in every path and after a restart",
+  () =>
+    Effect.gen(function* () {
+      const { folder: home, parent } = yield* makeProject();
+      write(home, "changed.txt", "changed\nsecond line\nby the person\n");
+      write(home, "open é.txt", "by the person\n");
+      const restarted = layerFoldersIn(NodePath.join(parent, "data"));
+      const theirs = read(home, "changed.txt") ?? "";
+
+      const look = Effect.fnUntraced(function* (folder: string) {
+        const diff = (...what: readonly string[]) =>
+          Effect.map(git(folder, "diff", ...what), linesOf);
+        expect(yield* diff("refs/combraton/start", "--", "changed.txt")).toEqual(["+by the agent"]);
+        // Git compares only files that were added to it, so this one looks deleted.
+        expect(yield* diff("refs/combraton/start")).toEqual(["+by the agent", "-by the person"]);
+        const one = ["refs/combraton/start:./open é.txt", "./open é.txt"];
+        expect(yield* diff(...one)).toEqual([]);
+        expect(yield* git(folder, "-c", "core.quotePath=false", "status", "--short")).toBe(
+          ' M changed.txt\n?? new.txt\n?? "open é.txt"\n',
+        );
+      });
+
+      const first = yield* Effect.gen(function* () {
+        const { folder } = yield* makeRun(home);
+        write(folder, "changed.txt", `${theirs}by the agent\n`);
+        write(folder, "new.txt", "by the agent\n");
+        yield* look(folder);
+        return { folder, from: yield* (yield* RunFolders).save(folder) };
+      }).pipe(Effect.provide(restarted, { local: true }));
+      yield* Effect.gen(function* () {
+        expect((yield* makeRun(home)).folder).toBe(first.folder);
+        yield* look(first.folder);
+        const second = yield* makeRun(home, { runId: "run-2", from: first.from });
+        yield* look(second.folder);
+      }).pipe(Effect.provide(restarted, { local: true }));
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );
