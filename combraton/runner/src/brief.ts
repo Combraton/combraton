@@ -97,8 +97,8 @@ const saidTo = ({ steps }: Workflow, step: Step, { to, asked }: SaidBefore) => {
 };
 
 /**
- * All that the person said, in its order and in one place. It stands after the step, because small
- * models follow what stands last, and a step was drawn before these words.
+ * All that the person said, in its order and in one place. It stands after the step and after what a
+ * review wants changed, because small models follow what stands last, and the person counts most.
  */
 const saidLater = (workflow: Workflow, step: Step, said: readonly SaidBefore[]) =>
   parts(
@@ -114,6 +114,11 @@ const MOST_FILES = 10;
 /** The git name of the files that a run began with. An agent can read it in the folder of its run. */
 export const START_POINT = "refs/combraton/start";
 
+// It does not lean on the names of the files: there can be too many, or nobody could look for them.
+// Small models like to write "git diff -- <name>". Git then compares with the last commit, silently.
+const HOW_TO_TELL = `What this work changed is only what \`git diff ${START_POINT} -- .\` shows, and the new files that \`git ls-tree -r --name-only ${START_POINT}\` does not list. Everything else is the person's own work, also when it is not committed and stands in the same file: never remove it, and never send work back because of it, unless the person asks for exactly that. Put no \`--\` before \`${START_POINT}\`: git then takes it for a file and shows the person's work as if it were new.
+A file that is there but looks deleted in that comparison was never added to git. Compare it with \`git diff '${START_POINT}:./<name>' './<name>'\`, and write a ' in its name as '\\''.`;
+
 const CHAT_WORK =
   "The person, or the chat that this work began in, had changed files here before and not committed them. Never remove that work, and never ask for that, only because it does not belong to your step.";
 
@@ -124,18 +129,13 @@ const CHAT_WORK =
 const personsWork = (files: readonly string[], mark: string, beganInChat: boolean) => {
   // What a chat did before can be what has to be judged now.
   if (beganInChat) return files.length === 0 ? "" : CHAT_WORK;
-  const newFiles = files.length === 0 ? "" : " that are not named here";
-  // Small models like to write "git diff -- <name>". Git then compares with the last commit, silently.
-  const whose = `What this work changed is only what \`git diff ${START_POINT} -- .\` shows, and the new files in \`git status\`${newFiles}. Everything else is the person's own work, also when it is not committed and stands in the same file: never remove it, and never send work back because of it, unless the person asks for exactly that. Put no \`--\` before \`${START_POINT}\`: git then takes it for a file and shows the person's work as if it were new.`;
-  if (files.length === 0) return whose;
   // A name can hold anything, also a new line and words that look like ours.
   const names = files.slice(0, MOST_FILES).map((name) => JSON.stringify(oneLine(name)));
   const more = files.length > MOST_FILES ? ` and ${files.length - MOST_FILES} more` : "";
   return lines(
-    whose,
-    "These files held work of the person before this work began:",
+    HOW_TO_TELL,
+    names.length === 0 ? "" : "These files held work of the person before this work began:",
     inMarks(mark, `${names.join(", ")}${more}`),
-    `One of them that was never added to git looks deleted in that comparison. Compare it with \`git diff "${START_POINT}:./<name>" "./<name>"\`.`,
   );
 };
 
@@ -160,7 +160,7 @@ const whyAgain = (step: Step, { reason, rounds }: StepHistory): string => {
 
 // Without this the words between the marks are only information, and an agent leaves them alone.
 const PUT_RIGHT =
-  "Put right what the text between the marks finds wrong. That is part of your step now, also when the task above does not name it:";
+  "Put right what the text between the marks finds wrong. That is part of your step now, also when the task above does not name it. Where it goes against what the person said, the person counts:";
 
 /** What must change, also when a round that was told so did not come to its end. */
 const changesText = ({ reason, mustChange }: StepHistory, mark: string) => {
@@ -189,7 +189,7 @@ Then take out each other note that
 Say in "by" who it comes from, the person or you. Put into "files" only a file whose change could make the note wrong. Often there is none.`;
 
 const JUDGE_BY_WORDS =
-  "What the person said later replaces what the goal or your step asks otherwise: work that follows it is right, and work that does not goes back.";
+  "What the person said later replaces what the goal or your step asks otherwise: work that follows it is right, and work that does not goes back. What a step beside or after you has still to do is no reason to send work back.";
 
 const handBack = (step: AgentStep | ReviewStep, hasWords: boolean) => {
   const texts = [
@@ -232,8 +232,8 @@ export function writeBrief(about: {
     earlier,
     `# Your step: ${step.name}\n${step.brief}`,
     own === undefined ? "" : whyAgain(step, own),
-    saidLater(input.workflow, step, history.said),
     changes,
+    saidLater(input.workflow, step, history.said),
     open,
     onlyReads(step)
       ? "You only read. Do not change, make or remove any file in this folder. Changes are undone."

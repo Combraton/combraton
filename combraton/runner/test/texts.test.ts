@@ -20,7 +20,7 @@ import {
 } from "./drawings.ts";
 
 const putRight =
-  "Put right what the text between the marks finds wrong. That is part of your step now, also when the task above does not name it:";
+  "Put right what the text between the marks finds wrong. That is part of your step now, also when the task above does not name it. Where it goes against what the person said, the person counts:";
 
 const steps = [
   agent("first"),
@@ -111,8 +111,9 @@ describe("a brief", () => {
     };
     const brief = briefOf(runOf(steps), [...events, back], "first");
     const why = "Your work was sent back. The files are as you left them.";
-    expect(brief).toContain(`${why}\n\n# What the person said later`);
-    expect(brief).toContain(`and said: Yes\n\n${putRight}\n\n<k3x9>\nAdd it\n</k3x9>`);
+    // The person's words stand last, because a review may have asked for something else before them.
+    const said = "# What the person said later";
+    expect(brief).toContain(`${why}\n\n${putRight}\n\n<k3x9>\nAdd it\n</k3x9>\n\n${said}`);
   });
 
   it("cuts a very long answer of an earlier step, but not what a review wants changed", () => {
@@ -173,9 +174,8 @@ describe("the words of others in a brief", () => {
     ] as const;
     const both = [...done, ...redo, back("test", `Mind the owl\n\n${evil}`, "Mind the owl")];
     const byPerson = briefOf(runOf(steps), both, "first");
-    expect(byPerson).toContain(
-      `\n\nThe person said to your step: Mind the owl\n\n${putRight}\n\n<k3x9>`,
-    );
+    expect(byPerson).toContain(`${putRight}\n\n<k3x9>\n${evil}\n</k3x9>\n\n# What the person`);
+    expect(byPerson).toContain("\n\nThe person said to your step: Mind the owl\n\n");
     expect(inMarks(byPerson)).toEqual([evil]);
   });
 });

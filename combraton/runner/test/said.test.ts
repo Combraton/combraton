@@ -66,8 +66,9 @@ const said = (...words: readonly string[]) =>
   ].join("\n\n");
 const to = (name: string, text: string) => `The person said to the step "${name}": ${text}`;
 const toYou = (text: string) => `The person said to your step: ${text}`;
+// The words may be for a step beside the review, which has not done them yet.
 const judge =
-  "What the person said later replaces what the goal or your step asks otherwise: work that follows it is right, and work that does not goes back.";
+  "What the person said later replaces what the goal or your step asks otherwise: work that follows it is right, and work that does not goes back. What a step beside or after you has still to do is no reason to send work back.";
 
 describe("the note at the start of a second path", () => {
   it("reaches the agent that builds after the step it was given to", () => {
@@ -94,7 +95,8 @@ This is newer than the goal and than your step above, and it replaces what they 
 
 The person said to the step "read": Put kingfisher at the front of the list.
 
-What this work changed is only what \`git diff refs/combraton/start -- .\` shows, and the new files in \`git status\`. Everything else is the person's own work, also when it is not committed and stands in the same file: never remove it, and never send work back because of it, unless the person asks for exactly that. Put no \`--\` before \`refs/combraton/start\`: git then takes it for a file and shows the person's work as if it were new.
+What this work changed is only what \`git diff refs/combraton/start -- .\` shows, and the new files that \`git ls-tree -r --name-only refs/combraton/start\` does not list. Everything else is the person's own work, also when it is not committed and stands in the same file: never remove it, and never send work back because of it, unless the person asks for exactly that. Put no \`--\` before \`refs/combraton/start\`: git then takes it for a file and shows the person's work as if it were new.
+A file that is there but looks deleted in that comparison was never added to git. Compare it with \`git diff 'refs/combraton/start:./<name>' './<name>'\`, and write a ' in its name as '\\''.
 
 Work only in this folder. Leave your changes in the files and do not commit them.`);
   });
