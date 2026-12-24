@@ -1,0 +1,231 @@
+// Where a second path leaves the first one, and what its agents are told.
+import type { Workflow } from "@combraton/drawing";
+import type { BranchKind } from "@combraton/drawing/views";
+import type { FilePoint, RunEvent, RunInput } from "@combraton/runner";
+import { describe, expect, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+
+import { branchPoint } from "../src/branch-point.ts";
+import { progressOf } from "../src/view.ts";
+import {
+  answers,
+  asks,
+  checked,
+  ended,
+  numbered,
+  proved,
+  runRecord,
+  sentBack,
+  started,
+  workflow,
+} from "./examples.ts";
+import { makeTestPlace, pushAll, startWork, type TestPlace, watchUntil } from "./testkit.ts";
+
+const files = (ref: string): FilePoint => ({ folder: "/runs/run-1", ref });
+/** A step starts, and its files are saved under this name. */
+const startsWith = (stepId: string, ref: string, round = 1): RunEvent => {
+  const event = started(stepId, round);
+  return event.type === "stepStarted" ? { ...event, filesBefore: files(ref) } : event;
+};
+
+const pointOf = (
+  events: readonly RunEvent[],
+  stepId: string,
+  kind: BranchKind,
+  drawn = workflow,
+) => {
+  const run = runRecord();
+  const facts = { ...run, plan: { ...run.plan, workflow: drawn } };
+  const { progress } = progressOf(facts, numbered(events));
+  const point = branchPoint(progress, numbered(events), { stepId, kind });
+  return [point.files?.ref ?? null, ...point.kept];
+};
+
+describe("the place where a second path begins", () => {
+  const twice = [
+    startsWith("build", "start"),
+    ended("build"),
+    startsWith("review", "built"),
+    ended("review", { verdict: "sendBack", mustChange: "Look again" }),
+    sentBack("review", 2),
+    startsWith("build", "sent back", 2),
+    ended("build", {}, 2),
+    startsWith("review", "built twice", 2),
+    ended("review", { verdict: "approved" }, 2),
+    startsWith("tests", "reviewed"),
+    checked(0),
+  ];
+
+  it("is after the last round of a step, or before its first one", () => {
+    expect(pointOf(twice, "build", "branch")).toEqual(["built twice", "build"]);
+    expect(pointOf(twice, "build", "redo")).toEqual(["start"]);
+    expect(pointOf(twice, "review", "branch")).toEqual(["reviewed", "build", "review"]);
+    expect(pointOf(twice, "review", "redo")).toEqual(["built twice", "build"]);
+    expect(pointOf(twice, "tests", "redo")).toEqual(["reviewed", "build", "review"]);
+  });
+
+  it("is now when nothing has started since, also after a question", () => {
+    expect(pointOf(twice, "tests", "branch")).toEqual([null, "build", "review", "tests"]);
+    const asked = [...twice, started("decide"), asks];
+    expect(pointOf(asked, "tests", "branch")).toEqual([null, "build", "review", "tests"]);
+    const over = [...asked, answers(0)];
+    expect(pointOf(over, "decide", "redo")).toEqual([null, "build", "review", "tests"]);
+  });
+
+  it("keeps a step that only read beside it, and does one again that changed files since", () => {
+    const [build] = workflow.steps;
+    if (build?.kind !== "agent") throw new Error("The example has changed.");
+    const step = (id: string, how: "reads" | "changes", after: readonly string[]) =>
+      ({ ...build, id, name: id, files: how, after }) as const;
+    const side = (how: "reads" | "changes"): Workflow => ({
+      ...workflow,
+      loops: [],
+      steps: [step("one", "reads", []), step("two", how, []), step("last", "changes", ["one"])],
+    });
+    const events = [
+      startsWith("one", "start"),
+      startsWith("two", "start"),
+      ended("one"),
+      startsWith("last", "start"),
+      ended("two"),
+      ended("last"),
+    ];
+    expect(pointOf(events, "one", "branch", side("reads"))).toEqual(["start", "one", "two"]);
+    expect(pointOf(events, "one", "branch", side("changes"))).toEqual(["start", "one"]);
+  });
+});
+
+/** A finished run of the small drawing, and what the runner was told for its second path. */
+const finish = Effect.fnUntraced(function* (
+  place: TestPlace,
+  server: Parameters<Parameters<TestPlace["whileOpen"]>[0]>[0],
+) {
+  const work = yield* startWork(server);
+  yield* pushAll(place, work.runId, [...proved, started("decide"), asks]);
+  yield* pushAll(place, work.runId, [answers(0), { type: "finished" }]);
+  yield* watchUntil(server, work.workId, ({ state }) => state === "done");
+  return work;
+});
+
+const lastStart = Effect.fnUntraced(function* ({ runner }: TestPlace, runId: string) {
+  const all = yield* runner.orders.pipe(
+    Effect.repeat({
+      until: (orders) => orders.some((one) => one.order === "start" && one.input.runId === runId),
+    }),
+  );
+  const starts = all.flatMap((one): RunInput[] => (one.order === "start" ? [one.input] : []));
+  const input = starts.find((one) => one.runId === runId);
+  if (input === undefined) throw new Error("The second path never began.");
+  return input;
+});
+
+describe("the second path", () => {
+  it.live("gets the results of the first one, and the note goes to those who work on", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const { runId } = yield* finish(place, server);
+          const by = { agent: "claude", model: "a model" } as const;
+          const input = { runId, stepId: "build", kind: "redo", note: " Smaller. ", by } as const;
+          const second = yield* server.branchFrom(input);
+          const plan = yield* lastStart(place, second.runId);
+          expect(plan).toMatchObject({
+            note: { stepIds: ["build", "review"], text: "Smaller." },
+            reused: [],
+            continueChats: [],
+          });
+          expect(plan.workflow.steps[0]).toMatchObject({ agent: "claude", model: "a model" });
+          expect(plan).not.toHaveProperty("taken");
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("is refused in a sentence when it cannot be", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      const fs = yield* FileSystem.FileSystem;
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const early = yield* startWork(server);
+          const nothing = { note: "", by: null } as const;
+          const refusal = (input: object) =>
+            Effect.flip(
+              server.branchFrom({
+                runId: "",
+                stepId: "build",
+                kind: "branch",
+                ...nothing,
+                ...input,
+              }),
+            ).pipe(Effect.map(({ message }) => message));
+          expect(yield* refusal({ runId: early.runId })).toBe("This step has not run yet.");
+
+          const { runId, workId } = yield* finish(place, server);
+          expect(yield* refusal({ runId, stepId: "gone" })).toBe("This step is no longer here.");
+          expect(yield* refusal({ runId, stepId: "decide" })).toBe(
+            "Nothing comes after this step.",
+          );
+          const other = { agent: "claude", model: null };
+          expect(yield* refusal({ runId, by: other })).toContain("Another agent can only do");
+          expect(yield* refusal({ runId, stepId: "tests", note: "Smaller" })).toContain(
+            "nobody would read your note",
+          );
+          const second = yield* server.branchFrom({
+            runId,
+            stepId: "build",
+            kind: "branch",
+            ...nothing,
+          });
+          const { folder } = yield* lastStart(place, second.runId);
+          expect(yield* refusal({ runId })).toBe("There is a second path already.");
+          expect(yield* refusal({ runId: second.runId })).toContain("there can be only two");
+          // One that is open is not started again by "Run", and no third run begins beside it.
+          const run = yield* Effect.flip(server.startRun({ workId }));
+          expect(run.message).toBe("The second path of this work is still open.");
+          expect(yield* fs.exists(folder)).toBe(true);
+        }),
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.live("says on the card when an agent does not have the earlier chat", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const { runId, workId } = yield* finish(place, server);
+          const input = { stepId: "review", kind: "branch", note: "", by: null } as const;
+          const second = yield* server.branchFrom({ runId, ...input });
+          const plan = yield* lastStart(place, second.runId);
+          // A check can send the work back to the build, which then goes on in a copy of its chat.
+          expect(plan.continueChats.map(({ stepId, from }) => [stepId, from.chatId])).toEqual([
+            ["build", "chat-build"],
+            ["review", "chat-review"],
+          ]);
+          place.asText.add("chat-build");
+          const back = [started("tests"), checked(1), sentBack("tests", 1)];
+          const starts = (stepId: string, chatId: string | null) =>
+            [
+              { type: "stepStarting", stepId, round: 1, again: false, chatId, filesBefore },
+              started(stepId),
+              ended(stepId),
+            ] as const;
+          const filesBefore = files("sent back");
+          const agents = [...starts("build", "chat-build"), ...starts("review", null)];
+          yield* pushAll(place, second.runId, [...back, ...agents]);
+          const shown = yield* watchUntil(server, workId, ({ runs }) =>
+            Boolean(runs[1]?.steps[1]?.warning),
+          );
+          expect(shown.runs[1]?.steps.map(({ warning }) => warning).slice(0, 2)).toEqual([
+            "The earlier chat could not be copied, so the agent got a text about it.",
+            "The earlier chat is gone, so the agent knows only the results from before.",
+          ]);
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+});
