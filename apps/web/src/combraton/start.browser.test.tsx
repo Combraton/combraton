@@ -45,6 +45,55 @@ function Above({ goal }: { readonly goal: string }) {
   );
 }
 
+// The panel with a button that sends a goal, as Send in the message box does.
+function Sends({ calls }: { readonly calls: Calls }) {
+  const start = useStart({
+    boxKey: "sends",
+    createWork: calls.createWork,
+    agents: host.agents,
+    projectId: "pickup",
+    chatId: null,
+  });
+  const send = () => void start.draw({ goal: "A status page", onlyText: true });
+  return (
+    <HostContext value={host}>
+      <CallsContext value={calls}>
+        <StartPanel projectId="pickup" start={start} onDraw={send} />
+        <button type="button" onClick={send}>
+          Send
+        </button>
+      </CallsContext>
+    </HostContext>
+  );
+}
+
+describe("who draws", () => {
+  it("takes the chosen model with it, and the usual one again with another agent", async () => {
+    const sent: unknown[] = [];
+    const calls: Calls = {
+      ...callsOf("start"),
+      createWork: async ({ from }) => {
+        sent.push(from);
+        return { workId: "made" };
+      },
+    };
+    await using screen = await render(<Sends calls={calls} />);
+    const model = screen.getByRole("combobox", { name: "Model" });
+    await expect.element(model).toHaveDisplayValue("The usual one");
+    await userEvent.selectOptions(model, "Opus 5.6");
+    await screen.getByRole("button", { name: "Send" }).click();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Drawn by" }), "Codex");
+    await expect.element(model).toHaveDisplayValue("The usual one");
+    await screen.getByRole("button", { name: "Send" }).click();
+    await expect
+      .poll(() => sent)
+      .toEqual([
+        { kind: "agent", agent: "claude", model: "claude-opus-5-6" },
+        { kind: "agent", agent: "codex", model: null },
+      ]);
+  });
+});
+
 describe("what was typed", () => {
   it("is still in the dialog of a template after Escape", async () => {
     await using screen = await projectPage(callsOf("templates"), "templates");
