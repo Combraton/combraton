@@ -1,11 +1,12 @@
 // "One agent | Workflow" at the message box. With Workflow, Send draws a workflow for the goal.
 import type { EnvironmentId } from "@combraton-base/contracts";
-import { KindChoice, type StartKind, useStart } from "@combraton/web";
-import { lazy, type ReactNode, Suspense, useState } from "react";
+import { KindChoice, type StartKind, useStart, useStateFor } from "@combraton/web";
+import { lazy, type ReactNode, Suspense } from "react";
 
 import { useReadyAgents } from "./agents";
 import { callsFor } from "./calls";
 import { CombratonScreens, useOpenWork } from "./host";
+import { type MessageBox, sendGoal } from "./sendGoal";
 
 const StartPanel = lazy(() =>
   import("@combraton/web/start-panel").then((module) => ({ default: module.StartPanel })),
@@ -19,51 +20,54 @@ export interface WorkflowStart {
   readonly send: ((event?: { preventDefault: () => void }) => Promise<void>) | null;
 }
 
-/** Keeps the choice of one message box. `projectId` is `null` while no project is chosen. */
+const oneAgent: { readonly kind: StartKind } = { kind: "agent" };
+
+/**
+ * Keeps the choice of each message box by its `boxKey`: the chat page stays the same component when
+ * the person goes to another chat. `projectId` is `null` while no project is chosen.
+ */
 export function useWorkflowStart({
+  boxKey,
+  box,
   environmentId,
   projectId,
   chatId,
   offered,
-  readGoal,
-  clearGoal,
 }: {
+  readonly boxKey: string;
+  readonly box: MessageBox;
   readonly environmentId: EnvironmentId;
   readonly projectId: string | null;
   readonly chatId: string | null;
+  /** `false` while Send means something else, such as an answer to the agent. */
   readonly offered: boolean;
-  readonly readGoal: () => string;
-  readonly clearGoal: () => void;
 }): WorkflowStart {
-  const [kind, setKind] = useState<StartKind>("agent");
+  const [{ kind }, choose] = useStateFor(boxKey, oneAgent);
   const agents = useReadyAgents(environmentId);
   const openWork = useOpenWork(environmentId);
   const { createWork } = callsFor(environmentId);
-  const start = useStart({ createWork, agents, projectId, chatId });
+  const start = useStart({ boxKey, createWork, agents, projectId, chatId });
   if (!offered || projectId === null) return { choice: null, panel: null, send: null };
-  const draw = async () => {
-    const workId = await start.draw(readGoal().trim());
-    if (workId === null) return;
-    clearGoal();
-    setKind("agent");
-    openWork(workId);
-  };
+  const choice = <KindChoice kind={kind} onChange={(next) => choose({ kind: next })} />;
+  if (kind === "agent") return { choice, panel: null, send: null };
+  const send = () =>
+    sendGoal(box, start.draw, (workId) => {
+      choose(oneAgent);
+      openWork(workId);
+    });
+  const panel = (
+    <Suspense fallback={null}>
+      <CombratonScreens environmentId={environmentId}>
+        <StartPanel projectId={projectId} start={start} onDraw={() => void send()} />
+      </CombratonScreens>
+    </Suspense>
+  );
   return {
-    choice: <KindChoice kind={kind} onChange={setKind} />,
-    panel:
-      kind === "agent" ? null : (
-        <Suspense fallback={null}>
-          <CombratonScreens environmentId={environmentId}>
-            <StartPanel projectId={projectId} start={start} />
-          </CombratonScreens>
-        </Suspense>
-      ),
-    send:
-      kind === "agent"
-        ? null
-        : (event) => {
-            event?.preventDefault();
-            return draw();
-          },
+    choice,
+    panel,
+    send: (event) => {
+      event?.preventDefault();
+      return send();
+    },
   };
 }

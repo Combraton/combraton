@@ -2,7 +2,7 @@ import { EnvironmentId } from "@combraton-base/contracts";
 import type { WorkRow } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
-import { type PlacedRow, placedWork, withoutWorkChats } from "./sidebarRows";
+import { heldChats, type PlacedRow, placedWork, withoutWorkChats } from "./sidebarRows";
 
 const laptop = EnvironmentId.make("laptop");
 const server = EnvironmentId.make("server");
@@ -34,7 +34,7 @@ describe("the rows of the sidebar", () => {
       { environmentId: laptop, id: "chat-2" },
       { environmentId: server, id: "chat-1" },
     ];
-    expect(withoutWorkChats(list, [placed(laptop, { chats })])).toEqual([
+    expect(withoutWorkChats(list, heldChats([placed(laptop, { chats })], null))).toEqual([
       { environmentId: laptop, id: "chat-2" },
       { environmentId: server, id: "chat-1" },
     ]);
@@ -42,12 +42,23 @@ describe("the rows of the sidebar", () => {
 
   it("do not bring back the chats of archived work", () => {
     const list = [{ environmentId: laptop, id: "chat-1" }];
-    expect(withoutWorkChats(list, [placed(laptop, { chats, archived: true })])).toEqual([]);
+    expect(
+      withoutWorkChats(list, heldChats([placed(laptop, { chats, archived: true })], null)),
+    ).toEqual([]);
   });
 
   it("are the same list as before when there is no work", () => {
     const list = [{ environmentId: laptop, id: "chat-1" }];
-    expect(withoutWorkChats(list, [])).toBe(list);
+    expect(withoutWorkChats(list, heldChats([], null))).toBe(list);
+  });
+
+  it("hold the same chats, as the same object, while a run goes on", () => {
+    const before = heldChats([placed(laptop, { chats, now: "Codex builds." })], null);
+    const after = heldChats([placed(laptop, { chats, now: "Claude reviews." })], before);
+    expect(after).toBe(before);
+    const more = [...chats, { stepId: "review", name: "Review it", chatId: "chat-9" }];
+    expect(heldChats([placed(laptop, { chats: more })], before)).not.toBe(before);
+    expect(heldChats([placed(server, { chats })], before)).not.toBe(before);
   });
 
   it("show only the chosen projects, and tell two servers apart", () => {

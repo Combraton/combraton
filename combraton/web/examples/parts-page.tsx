@@ -14,7 +14,7 @@ import {
   ViewSwitch,
 } from "../src/parts/index.ts";
 import { useAnswer } from "../src/use-answer.ts";
-import { fakeCalls } from "./fake-server.ts";
+import { callsOf } from "./fake-server.ts";
 
 const states: readonly StepState[] = [
   "waiting",
@@ -25,7 +25,7 @@ const states: readonly StepState[] = [
   "stopped",
 ];
 
-const failingCall = () => fakeCalls.startRun({ workId: "draft" });
+const failingCall = () => callsOf("draft").startRun({ workId: "draft" });
 
 /** Every small part of our screens in one place, to compare them in light and dark. */
 export function PartsPage() {
@@ -52,7 +52,7 @@ export function PartsPage() {
         <Badge>4</Badge>
         <Badge look="needsYou">2</Badge>
         <Badge look="failed">1</Badge>
-        {AgentId.literals.map((agent) => (
+        {([...AgentId.literals, "unknown"] as const).map((agent) => (
           <span key={agent} className="flex items-center gap-1 text-sm">
             <AgentMark agent={agent} named /> {agentNames[agent]}
           </span>

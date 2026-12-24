@@ -3,15 +3,12 @@ import { subscribe } from "@combraton-base/client-runtime/rpc";
 import {
   createEnvironmentRpcCommand,
   createEnvironmentSubscriptionAtomFamily,
-  isAtomCommandInterrupted,
   runAtomCommand,
-  squashAtomCommandFailure,
 } from "@combraton-base/client-runtime/state/runtime";
 import type { EnvironmentId } from "@combraton-base/contracts";
 import type { CallAnswer, CallError, CallInput } from "@combraton/drawing/views";
 import {
   type Ask,
-  asCallError,
   type AskName,
   type Calls,
   connectionLost,
@@ -26,6 +23,7 @@ import * as Stream from "effect/Stream";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentPresentations } from "../state/presentation";
+import { problemOfAsk, problemOfWatch } from "./callProblem";
 
 function ask<Name extends AskName>(environmentId: EnvironmentId, name: Name): Ask<Name> {
   const command = createEnvironmentRpcCommand(connectionAtomRuntime, {
@@ -41,9 +39,7 @@ function ask<Name extends AskName>(environmentId: EnvironmentId, name: Name): As
     );
     // The same list makes the call and `CallAnswer`, but the compiler cannot see it for any name.
     if (AsyncResult.isSuccess(result)) return result.value as CallAnswer<Name>;
-    throw isAtomCommandInterrupted(result)
-      ? connectionLost()
-      : asCallError(squashAtomCommandFailure(result));
+    throw problemOfAsk(name, result.cause);
   };
 }
 
@@ -70,8 +66,7 @@ function watch<Name extends WatchName>(environmentId: EnvironmentId, name: Name)
       idleTtlMs: 0,
       subscribe: (asked: CallInput<Name>) =>
         subscribe(`combraton.${name}`, asked, {
-          onExpectedFailure: (cause) =>
-            Effect.sync(() => onProblem(asCallError(Cause.squash(cause)))),
+          onExpectedFailure: (cause) => Effect.sync(() => onProblem(problemOfWatch(cause))),
           // The compiler cannot see that this is the answer of `name`, as in `ask`.
         }).pipe(Stream.tap((update) => Effect.sync(() => onUpdate(update as CallAnswer<Name>)))),
     })({ environmentId, input });
@@ -79,7 +74,7 @@ function watch<Name extends WatchName>(environmentId: EnvironmentId, name: Name)
       updates,
       (result) => {
         if (AsyncResult.isFailure(result) && !Cause.hasInterruptsOnly(result.cause)) {
-          onProblem(asCallError(Cause.squash(result.cause)));
+          onProblem(problemOfWatch(result.cause));
         }
       },
       { immediate: true },

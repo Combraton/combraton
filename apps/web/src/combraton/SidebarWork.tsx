@@ -9,7 +9,7 @@ import { useSidebar } from "../components/ui/sidebar";
 import { useProjects } from "../state/entities";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { useUiStateStore } from "../uiStateStore";
-import { usePlacedRows } from "./allWork";
+import { useHeldChats, usePlacedRows } from "./allWork";
 import { useOpenWork } from "./host";
 import { type PlacedRow, placedWork, withoutWorkChats } from "./sidebarRows";
 
@@ -25,8 +25,8 @@ export function useThreadsWithoutWork(
   threads: readonly EnvironmentThreadShell[],
   searching: boolean,
 ): readonly EnvironmentThreadShell[] {
-  const placed = useSidebarRows();
-  return searching ? threads : withoutWorkChats(threads, placed);
+  const held = useHeldChats();
+  return searching ? threads : withoutWorkChats(threads, held);
 }
 
 function PlacedWorkItem({

@@ -1,8 +1,15 @@
 import { EmptyPlace, ProblemNote } from "../parts/index.ts";
 import type { Start } from "./use-start.ts";
 
-/** Above the message box: who draws, or which template to use. Send in the box calls `draw`. */
-export function StartPanel({ start }: { readonly projectId: string; readonly start: Start }) {
+/** Above the message box: who draws, or which template to use. */
+export function StartPanel({
+  start,
+}: {
+  readonly projectId: string;
+  readonly start: Start;
+  /** The same as Send in the box. The box cannot send while it is empty, as for a template. */
+  readonly onDraw: () => void;
+}) {
   return (
     <section
       aria-label="New workflow"

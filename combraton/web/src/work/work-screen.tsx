@@ -1,6 +1,7 @@
 import { ComparePage } from "../compare/compare-page.tsx";
 import { Drawing } from "../drawing/drawing.tsx";
 import { EditBar } from "../edit/edit-bar.tsx";
+import { StepEditor } from "../edit/step-editor.tsx";
 import { TroubleNote } from "../errors/trouble-note.tsx";
 import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { ProblemNote } from "../parts/index.ts";
@@ -39,19 +40,21 @@ function DrawingWithPanel(props: WorkScreenProps) {
   const { work, place, plainChat, onPlace } = props;
   const start = useStartRun(work.workId);
   const run = shownRun(work, place.runId);
-  const draft = !plainChat && work.runs.length === 0;
+  const draft = plainChat === null && work.runs.length === 0;
   const close = () => onPlace({ ...plainDrawing, runId: place.runId });
   return (
     <div className="relative flex min-h-0 flex-1">
       <main className="flex min-w-0 flex-1 flex-col overflow-auto">
         {start.problem === null ? null : <ProblemNote problem={start.problem} />}
-        {draft ? <EditBar work={work} /> : null}
+        {draft ? <EditBar work={work} place={place} onPlace={onPlace} /> : null}
         {run?.pause ? <TroubleNote run={run} pause={run.pause} /> : null}
         <Drawing {...props} starting={start.starting} onRun={() => void start.run()} />
       </main>
       {place.page === "needsYou" ? (
         <NeedsYou work={work} onPlace={onPlace} onClose={close} />
-      ) : place.stepId === null ? null : (
+      ) : place.stepId === null ? null : draft ? (
+        <StepEditor work={work} stepId={place.stepId} onPlace={onPlace} onClose={close} />
+      ) : (
         <StepPanel work={work} run={run} stepId={place.stepId} onPlace={onPlace} onClose={close} />
       )}
       {start.setupNeeded ? (

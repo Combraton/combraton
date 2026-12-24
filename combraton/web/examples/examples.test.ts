@@ -1,11 +1,12 @@
 import { checkWorkflow } from "@combraton/drawing";
-import { WorkRow, WorkView } from "@combraton/drawing/views";
+import { WorkRow, WorkState, WorkView } from "@combraton/drawing/views";
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "@effect/vitest";
 
-import { agentDrawings, templates } from "./answers.ts";
+import { callsOf } from "./fake-server.ts";
 import { pickupWorkflow, twelveSteps } from "./pickup.ts";
-import { rows, works } from "./works.ts";
+import { agentDrawings, templates } from "./start.ts";
+import { lanes, rows, works } from "./works.ts";
 
 const isWork = Schema.is(WorkView);
 const isRow = Schema.is(WorkRow);
@@ -22,22 +23,36 @@ describe("the examples", () => {
     expect(templates).toHaveLength(6);
   });
 
-  it("have every state a person can meet", () => {
-    expect([...works.keys()]).toEqual([
-      "draft",
-      "drawing",
-      "could-not-draw",
-      "running",
-      "question",
-      "permission",
-      "agent-question",
-      "second-round",
-      "stopped",
-      "prepare-failed",
-      "done",
-      "two-paths",
-      "twelve-steps",
-      "one-step",
+  it("have names of their own, in all lanes together", () => {
+    const names = lanes.flatMap((lane) => [
+      ...lane.works.map(({ workId }) => workId),
+      ...Object.keys(lane.pages),
     ]);
+    expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
+    const answered = lanes.flatMap((lane) => Object.keys(lane.answers));
+    expect(answered.filter((name) => !names.includes(name))).toEqual([]);
+  });
+
+  it("have every state a person can meet", () => {
+    const states = new Set([...works.values()].map(({ state }) => state));
+    expect(WorkState.literals.filter((state) => state !== "ended" && !states.has(state))).toEqual(
+      [],
+    );
+    const requests = [...works.values()].flatMap(({ runs }) => runs.flatMap((run) => run.requests));
+    expect(new Set(requests.map(({ kind }) => kind))).toEqual(
+      new Set(["question", "permission", "agentQuestion"]),
+    );
+  });
+
+  it("can answer in their own way, also with an error", async () => {
+    const goal = { projectId: "fernpost", goal: "", chatId: null } as const;
+    const from = { kind: "agent", agent: "claude", model: null } as const;
+    await expect(callsOf("start").createWork({ ...goal, from })).resolves.toEqual({
+      workId: "drawing",
+    });
+    await expect(callsOf("start-error").createWork({ ...goal, from })).rejects.toMatchObject({
+      reason: "noCommit",
+    });
+    expect(callsOf("start-error")).toBe(callsOf("start-error"));
   });
 });

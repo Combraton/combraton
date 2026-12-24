@@ -19,7 +19,7 @@ export function WorkPage({
         work={work}
         place={place}
         problem={problem}
-        plainChat={false}
+        plainChat={null}
         onPlace={(next) => openWork(workId, next)}
       />
     );

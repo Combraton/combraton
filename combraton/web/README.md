@@ -23,13 +23,14 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 ## Where things are
 
 - `src/work/`: the page of a piece of work. `work-screen.tsx` puts the places together, `side-panel.tsx` is the panel on the right.
-- `src/drawing/`, `src/step/`, `src/needs-you/`, `src/errors/`, `src/setup/`, `src/edit/`: the places on the drawing.
+- `src/drawing/`, `src/step/`, `src/needs-you/`, `src/errors/`, `src/setup/`: the places on the drawing.
+- `src/edit/`: changing a drawing before its first run. A click on a card then opens `step-editor.tsx` instead of `src/step/`.
 - `src/compare/`, `src/receipt/`: the other two pages of a piece of work.
 - `src/project/`: the frame of `src/memory/` and `src/templates/`.
-- `src/start/`: the panel above the message box.
+- `src/start/`: the panel above the message box, and why a goal is not sent.
 - `src/sidebar/`: the rows in the sidebar.
 - `src/parts/`: button, badge, state word, dialog and the other small parts.
-- `examples/`: recorded work in every state, with a fake server and a fake app.
+- `examples/`: recorded work in every state, with a fake server and a fake app. Each part of the product has a file: `start.ts`, `follow.ts`, `compare.ts` and `memory.ts`.
 
 ## How to test it
 
@@ -43,7 +44,9 @@ Look at the screens without a server. The page prints its address, and `&dark` i
 pnpm --filter @combraton/web examples
 ```
 
-Take a picture of one example. The names are in `examples/works.ts`, and `memory`, `templates`, `rules`, `start`, `chat` and `parts` are names too:
+To add an example, change only the file of its part. `works` holds pieces of work, `pages` gives more names to a page such as the memory, and `answers` replaces any call for one example. `examples/lane.ts` has answers that fail (`fails`), wait (`slowly`) or change (`oneByOne`).
+
+Take a picture of one example. Its name is the one on the left of the page, and `chat` is a name too:
 
 ```sh
 node combraton/web/examples/picture.ts question question.png --dark --width 1440 --page needsYou --step window

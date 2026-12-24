@@ -1,4 +1,4 @@
-import type { WorkView } from "@combraton/drawing/views";
+import type { StepState, WorkView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { works } from "../../examples/works.ts";
@@ -60,5 +60,22 @@ describe("plainChatWork", () => {
     expect(work.workflow?.steps).toHaveLength(1);
     expect(work.runs[0]?.steps[0]).toMatchObject({ chatId: "chat-1", proved: false });
     expect(chatToShow(work, plainDrawing)).toBe("chat-1");
+  });
+
+  it("is not finished when its agent failed or was stopped", () => {
+    const state = (of: StepState) =>
+      plainChatWork({
+        chatId: "chat-1",
+        projectId: "shop",
+        title: "Fix the footer",
+        agent: "unknown",
+        state: of,
+        startedAt: "2026-12-24T10:00:00.000Z",
+      }).state;
+    expect([state("failed"), state("stopped"), state("done")]).toEqual([
+      "paused",
+      "paused",
+      "done",
+    ]);
   });
 });

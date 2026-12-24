@@ -25,15 +25,27 @@ export function placedWork(
   });
 }
 
-/** The chats that no work holds. Archived work holds its chats too, so they do not come back. */
-export function withoutWorkChats<
-  Chat extends { readonly environmentId: EnvironmentId; readonly id: string },
->(chats: readonly Chat[], placed: readonly PlacedRow[]): readonly Chat[] {
-  if (placed.length === 0) return chats;
+/**
+ * The chats that work holds, named as `server:chat`. Archived work holds its chats too, so they do
+ * not come back. While they are the same it is `before`, so that the chat list is not made again.
+ */
+export function heldChats(
+  placed: readonly PlacedRow[],
+  before: ReadonlySet<string> | null,
+): ReadonlySet<string> {
   const held = new Set(
     placed.flatMap(({ environmentId, row }) =>
       row.chats.map(({ chatId }) => `${environmentId}:${chatId}`),
     ),
   );
+  const same = before?.size === held.size && [...held].every((chat) => before.has(chat));
+  return same ? before : held;
+}
+
+/** The chats that no work holds. */
+export function withoutWorkChats<
+  Chat extends { readonly environmentId: EnvironmentId; readonly id: string },
+>(chats: readonly Chat[], held: ReadonlySet<string>): readonly Chat[] {
+  if (held.size === 0) return chats;
   return chats.filter(({ environmentId, id }) => !held.has(`${environmentId}:${id}`));
 }

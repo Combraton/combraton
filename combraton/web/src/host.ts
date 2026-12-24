@@ -27,6 +27,8 @@ export interface Host {
   /** Without a place, or with a part of one, the rest is the plain drawing. */
   readonly openWork: (workId: string, place?: Partial<WorkPlace>) => void;
   readonly openProject: (projectId: string, page: ProjectPage) => void;
+  /** Where the person signs in to an agent. */
+  readonly openAgentSettings: () => void;
   readonly back: () => void;
   /** Rejected when the browser does not allow it. */
   readonly copyText: (text: string) => Promise<void>;

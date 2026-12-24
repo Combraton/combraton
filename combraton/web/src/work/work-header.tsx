@@ -1,6 +1,6 @@
-import { useHost } from "../host.ts";
+import { useHost, type WorkPlace } from "../host.ts";
 import { Badge, Button, ViewSwitch } from "../parts/index.ts";
-import { chatToShow, openRequests } from "./reading.ts";
+import { chatToShow, openRequests, shownRun } from "./reading.ts";
 import type { WorkScreenProps } from "./work-screen-props.ts";
 
 /** The top bar of a piece of work: where we are, the switch to the chat, and what needs you. */
@@ -34,17 +34,24 @@ function WorkLinks({ work, place, onPlace }: Pick<WorkScreenProps, "work" | "pla
   const { openProject } = useHost();
   const waiting = openRequests(work);
   const { runId } = place;
+  // Pressing the button of the page on screen goes back to the drawing.
+  const linkTo = (page: WorkPlace["page"]) => ({
+    look: "quiet" as const,
+    size: "small" as const,
+    "aria-pressed": place.page === page,
+    onClick: () => onPlace({ runId, page: place.page === page ? "drawing" : page }),
+  });
   return (
-    <nav aria-label="This work and its project" className="flex shrink-0 items-center gap-1">
-      <Button
-        look="quiet"
-        size="small"
-        aria-pressed={place.page === "needsYou"}
-        onClick={() => onPlace({ runId, page: place.page === "needsYou" ? "drawing" : "needsYou" })}
-      >
+    <nav
+      aria-label="This work and its project"
+      className="flex min-w-0 items-center gap-1 overflow-x-auto"
+    >
+      <Button {...linkTo("needsYou")}>
         Needs you
         {waiting > 0 ? <Badge look="needsYou">{waiting}</Badge> : null}
       </Button>
+      {work.runs.length > 1 ? <Button {...linkTo("compare")}>Compare</Button> : null}
+      {shownRun(work, runId)?.endedAt ? <Button {...linkTo("receipt")}>Receipt</Button> : null}
       <Button look="quiet" size="small" onClick={() => openProject(work.projectId, "memory")}>
         Memory
       </Button>

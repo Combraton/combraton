@@ -1,0 +1,60 @@
+import type { WorkView } from "@combraton/drawing/views";
+import { describe, expect, it } from "@effect/vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { fakeHost } from "../../examples/fake-host.tsx";
+import { callsOf } from "../../examples/fake-server.ts";
+import { works } from "../../examples/works.ts";
+import { CallsContext } from "../calls.ts";
+import { HostContext } from "../host.ts";
+import { type PlainChat, plainChatWork } from "./plain-chat.ts";
+import { plainDrawing } from "./reading.ts";
+import { WorkScreen } from "./work-screen.tsx";
+
+const html = (work: WorkView | undefined, stepId: string | null, plainChat?: PlainChat) => {
+  if (!work) throw new Error("There is no such example.");
+  return renderToStaticMarkup(
+    <HostContext value={fakeHost(() => undefined)}>
+      <CallsContext value={callsOf(work.workId)}>
+        <WorkScreen
+          work={work}
+          place={{ ...plainDrawing, stepId }}
+          onPlace={() => undefined}
+          problem={null}
+          plainChat={plainChat ?? null}
+        />
+      </CallsContext>
+    </HostContext>,
+  );
+};
+
+describe("the page of a piece of work", () => {
+  it("edits a chosen step before the first run, and shows its details after", () => {
+    expect(html(works.get("draft"), "build")).toContain("change this step");
+    expect(html(works.get("done"), "build")).not.toContain("change this step");
+    expect(html(works.get("done"), "build")).toContain("details of the step");
+  });
+
+  it("leads to the comparison only with two paths, and to the receipt only after the end", () => {
+    const links = (name: string) =>
+      ["Compare", "Receipt"].filter((word) => html(works.get(name), null).includes(word));
+    expect(links("draft")).toEqual([]);
+    expect(links("running")).toEqual([]);
+    expect(links("done")).toEqual(["Receipt"]);
+    expect(links("two-paths")).toEqual(["Compare", "Receipt"]);
+  });
+
+  it("offers a normal chat none of what belongs to a run", () => {
+    const chat: PlainChat = {
+      chatId: "chat-1",
+      projectId: "shop",
+      title: "Fix the footer",
+      agent: "unknown",
+      state: "done",
+      startedAt: "2026-12-24T10:00:00.000Z",
+    };
+    const page = html(plainChatWork(chat), "chat", chat);
+    expect(page).not.toContain("Receipt");
+    expect(page).not.toContain("change this step");
+  });
+});

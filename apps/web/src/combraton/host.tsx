@@ -91,6 +91,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
         to: "/project/$environmentId/$projectId/$page",
         params: { environmentId, projectId, page },
       }),
+    openAgentSettings: () => void navigate({ to: "/settings/providers" }),
     back: () => router.history.back(),
     copyText: async (text) => {
       await writeTextToClipboard(text);

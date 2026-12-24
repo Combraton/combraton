@@ -1,4 +1,5 @@
 // Small questions about a piece of work that more than one screen asks.
+import type { Workflow } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
 import type { WorkPlace } from "../host.ts";
@@ -9,6 +10,10 @@ export const plainDrawing: WorkPlace = { page: "drawing", runId: null, stepId: n
 /** The run on screen: the one the page asks for, or else the newest. `null` before the first. */
 export const shownRun = (work: WorkView, runId: string | null): RunView | null =>
   work.runs.find((run) => run.runId === runId) ?? work.runs.at(-1) ?? null;
+
+/** The name of a step for a heading, also when the drawing has lost it meanwhile. */
+export const stepName = (workflow: Workflow | null, stepId: string): string =>
+  workflow?.steps.find((step) => step.id === stepId)?.name ?? "This step";
 
 /** How many questions, of a drawing or an agent, and permissions wait for the person, on all paths together. */
 export const openRequests = (work: WorkView): number =>

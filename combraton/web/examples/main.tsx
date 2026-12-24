@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import {
   CallsContext,
   HostContext,
+  useCalls,
   useHost,
   useStart,
   WaitingItem,
@@ -17,10 +18,11 @@ import { StartPanel } from "../src/start/start-panel.tsx";
 import { useAllWork } from "../src/use-all-work.ts";
 import { WorkPage } from "../src/work/work-page.tsx";
 import { fakeHost } from "./fake-host.tsx";
-import { fakeCalls } from "./fake-server.ts";
+import { callsOf } from "./fake-server.ts";
 import { PartsPage } from "./parts-page.tsx";
-import { addressOf, readAddress, type Shown } from "./place.ts";
-import { projectId } from "./runs.ts";
+import { addressOf, exampleOf, readAddress, type Shown } from "./place.ts";
+import { projectId } from "./story.ts";
+import { pages } from "./works.ts";
 
 const addressChanged = new Event("popstate");
 
@@ -62,7 +64,7 @@ function Sidebar({ shown }: { readonly shown: Shown }) {
         ))}
       </ul>
       <ul className="flex flex-wrap gap-3 border-t p-2 text-sm">
-        {["memory", "templates", "rules", "start", "parts"].map((name) => (
+        {[...Object.keys(pages), "parts"].map((name) => (
           <li key={name}>
             <a className="underline" href={addressOf(name)}>
               {name}
@@ -75,16 +77,17 @@ function Sidebar({ shown }: { readonly shown: Shown }) {
 }
 
 function StartExample() {
-  const { createWork } = fakeCalls;
-  const start = useStart({ createWork, agents: host.agents, projectId, chatId: null });
+  const { createWork } = useCalls();
+  const { agents } = host;
+  const start = useStart({ boxKey: "start", createWork, agents, projectId, chatId: null });
   const [goal, setGoal] = useState("");
   const send = async () => {
-    const workId = await start.draw(goal);
+    const workId = await start.draw({ goal: goal.trim(), onlyText: true });
     if (workId !== null) host.openWork(workId);
   };
   return (
     <main className="m-auto w-full max-w-3xl p-6">
-      <StartPanel projectId={projectId} start={start} />
+      <StartPanel projectId={projectId} start={start} onDraw={() => void send()} />
       <form
         className="flex gap-2"
         onSubmit={(event) => {
@@ -127,12 +130,14 @@ function Examples() {
   const dark = new URLSearchParams(address).has("dark");
   document.documentElement.classList.toggle("dark", dark);
   return (
-    <div className="flex h-dvh bg-background text-foreground">
-      <Sidebar shown={shown} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Screen shown={shown} />
+    <CallsContext value={callsOf(exampleOf(address))}>
+      <div className="flex h-dvh bg-background text-foreground">
+        <Sidebar shown={shown} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Screen shown={shown} />
+        </div>
       </div>
-    </div>
+    </CallsContext>
   );
 }
 
@@ -141,9 +146,7 @@ if (root === null) throw new Error("The examples page has no root.");
 createRoot(root).render(
   <StrictMode>
     <HostContext value={host}>
-      <CallsContext value={fakeCalls}>
-        <Examples />
-      </CallsContext>
+      <Examples />
     </HostContext>
   </StrictMode>,
 );

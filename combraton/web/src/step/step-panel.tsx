@@ -2,9 +2,10 @@ import type { RunView, WorkView } from "@combraton/drawing/views";
 
 import { useHost, type WorkPlace } from "../host.ts";
 import { EmptyPlace } from "../parts/index.ts";
+import { stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
 
-/** What a click on a card opens: the brief, the result, the changed files and the step's chat. */
+/** What a click on a card opens once the drawing has run: the brief, the result, the changed files and the step's chat. */
 export function StepPanel({
   work,
   run,
@@ -19,11 +20,9 @@ export function StepPanel({
   readonly onClose: () => void;
 }) {
   const { StepChat } = useHost();
-  const steps = (run?.workflow ?? work.workflow)?.steps ?? [];
-  const name = steps.find((step) => step.id === stepId)?.name ?? "This step";
   const chatId = run?.steps.find((step) => step.stepId === stepId)?.chatId ?? null;
   return (
-    <SidePanel title={name} onClose={onClose}>
+    <SidePanel title={stepName(run?.workflow ?? work.workflow, stepId)} onClose={onClose}>
       <div className="border-b">
         <EmptyPlace>The details of the step come here.</EmptyPlace>
       </div>

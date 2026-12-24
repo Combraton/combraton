@@ -1,12 +1,13 @@
 import type { AgentId, Workflow } from "@combraton/drawing";
-import type { RunView, StepState, StepView, WorkView } from "@combraton/drawing/views";
+import type { RunState, RunView, StepState, StepView, WorkView } from "@combraton/drawing/views";
 
 /** What the app knows about a normal chat, one that no drawing started. */
 export interface PlainChat {
   readonly chatId: string;
   readonly projectId: string;
   readonly title: string;
-  readonly agent: AgentId;
+  /** "unknown" for an agent that no drawing can use. */
+  readonly agent: AgentId | "unknown";
   readonly state: StepState;
   readonly startedAt: string;
 }
@@ -18,6 +19,16 @@ const line: Readonly<Record<StepState, string>> = {
   done: "The agent has finished.",
   failed: "The agent could not finish.",
   stopped: "The agent was stopped.",
+};
+
+// A chat that failed or was stopped waits for the person, who can write in it again.
+const runState: Readonly<Record<StepState, RunState>> = {
+  waiting: "paused",
+  working: "running",
+  needsYou: "needsYou",
+  done: "done",
+  failed: "paused",
+  stopped: "paused",
 };
 
 const oneStep = ({ title, agent }: PlainChat): Workflow => ({
@@ -32,7 +43,8 @@ const oneStep = ({ title, agent }: PlainChat): Workflow => ({
       id: "chat",
       name: title,
       after: [],
-      agent,
+      // A drawing must name an agent it knows. The card shows the one of the `PlainChat`.
+      agent: agent === "unknown" ? "claude" : agent,
       brief: "",
       gives: "",
       files: "changes",
@@ -62,7 +74,7 @@ function oneRun(chat: PlainChat, workflow: Workflow): RunView {
     path: "first",
     branchedFrom: null,
     workflow,
-    state: state === "needsYou" ? "needsYou" : state === "working" ? "running" : "done",
+    state: runState[state],
     now: line[state],
     steps: [step],
     loops: [],

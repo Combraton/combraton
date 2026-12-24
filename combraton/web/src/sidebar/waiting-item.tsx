@@ -15,6 +15,7 @@ export function WaitingItem({
     <li className="list-none py-0.5" data-waiting-for-you>
       <button
         type="button"
+        data-sidebar-row="waiting-for-you"
         onClick={onOpen}
         className="flex w-full cursor-pointer items-center gap-1.5 rounded-md px-(--sidebar-row-content-inset) py-(--sidebar-content-inset) text-left text-sm font-medium text-sidebar-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >

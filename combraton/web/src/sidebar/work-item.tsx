@@ -8,6 +8,9 @@ import { progressWords } from "./rows.ts";
 const rowLook =
   "flex w-full cursor-pointer rounded-md text-left text-sidebar-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:bg-sidebar-row-active";
 
+// The arrow keys of the sidebar go from one of these names to the next.
+const rowKey = (workId: string) => `work:${workId}`;
+
 interface WorkItemProps {
   readonly row: WorkRow;
   /** `null` where the project is already the heading above. */
@@ -39,6 +42,7 @@ export function WorkItem({
           <button
             type="button"
             aria-label={`Chats of ${row.title}`}
+            data-sidebar-action-for={rowKey(row.workId)}
             aria-expanded={showChats}
             onClick={() => setUnfolded(!showChats)}
             className="absolute top-1.5 right-1.5 flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
@@ -62,6 +66,7 @@ function WorkButton({
   return (
     <button
       type="button"
+      data-sidebar-row={rowKey(row.workId)}
       aria-current={open ? "page" : undefined}
       onClick={onOpenWork}
       className={`${rowLook} flex-col gap-0.5 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)`}
@@ -90,6 +95,8 @@ function WorkChats({
         <li key={chat.chatId} className="list-none">
           <button
             type="button"
+            data-sidebar-row={`${rowKey(row.workId)}:${chat.chatId}`}
+            data-sidebar-parent={rowKey(row.workId)}
             aria-current={chat.chatId === openChatId ? "page" : undefined}
             onClick={() => onOpenChat(chat.chatId)}
             className={`${rowLook} px-2 py-1 text-xs`}

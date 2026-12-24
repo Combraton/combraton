@@ -1,87 +1,22 @@
-// Every example by the name the page and the picture script use.
+// Joins the examples of all lanes. Add yours to the file of your lane, not here.
 import type { WorkRow, WorkView } from "@combraton/drawing/views";
 
-import { oneStep, twelveSteps } from "./pickup.ts";
-import {
-  agentAsks,
-  asksPermission,
-  asksQuestion,
-  couldNotPrepare,
-  done,
-  runAt,
-  running,
-  secondPath,
-  secondRound,
-  stopped,
-  work,
-} from "./runs.ts";
+import { compare } from "./compare.ts";
+import { follow } from "./follow.ts";
+import type { Lane } from "./lane.ts";
+import { memory } from "./memory.ts";
+import { start } from "./start.ts";
 
-const { steps: _none, ...ranOnce } = runAt("Finished.", []);
+/** The files of examples, one for each part of the product. */
+export const lanes: readonly Lane[] = [start, follow, compare, memory];
 
-const all: readonly WorkView[] = [
-  work("draft"),
-  work("drawing", {
-    state: "drawing",
-    workflow: null,
-    canRun: false,
-    title: "Retry failed pickup messages",
-  }),
-  work("could-not-draw", {
-    state: "couldNotDraw",
-    workflow: null,
-    canRun: false,
-    sentBack: 2,
-    title: "Retry failed pickup messages",
-    problems: [
-      {
-        rule: 0,
-        level: "mustFix",
-        stepId: null,
-        text: "Claude Code did not write a drawing we can read, also not after two hints.",
-      },
-    ],
-  }),
-  work("running", { runs: [running] }),
-  work("question", { runs: [asksQuestion] }),
-  work("permission", { runs: [asksPermission] }),
-  work("agent-question", { runs: [agentAsks] }),
-  work("second-round", { runs: [secondRound] }),
-  work("stopped", { runs: [stopped] }),
-  work("prepare-failed", { runs: [couldNotPrepare] }),
-  work("done", { runs: [done] }),
-  work("two-paths", { runs: [done, secondPath] }),
-  work("twelve-steps", { workflow: twelveSteps }),
-  work("one-step", {
-    workflow: oneStep,
-    runs: [
-      {
-        ...ranOnce,
-        workflow: oneStep,
-        loops: [],
-        state: "running",
-        now: "Codex fixes the typo.",
-        steps: [
-          {
-            stepId: "fix",
-            state: "working",
-            line: "Looking for the footer",
-            round: 1,
-            chatId: "chat-fix",
-            startedAt: ranOnce.startedAt,
-            endedAt: null,
-            proved: false,
-            warning: null,
-            cost: null,
-            reused: false,
-          },
-        ],
-      },
-    ],
-  }),
-];
+const all = lanes.flatMap((lane) => lane.works);
 
 /** The examples of a piece of work, by name. The name is also its `workId`. */
 export const works: ReadonlyMap<string, WorkView> = new Map(all.map((one) => [one.workId, one]));
+
+/** The examples that are a page of the project or the start, by name. */
+export const pages: Lane["pages"] = Object.assign({}, ...lanes.map((lane) => lane.pages));
 
 /** The same work as rows of the sidebar, as the server would send them. */
 export const rows: readonly WorkRow[] = all.map((one) => {

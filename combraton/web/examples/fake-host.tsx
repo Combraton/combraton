@@ -2,7 +2,7 @@ import type { AgentId } from "@combraton/drawing";
 
 import type { Host } from "../src/index.ts";
 import { addressOf } from "./place.ts";
-import { projectId } from "./runs.ts";
+import { projectId } from "./story.ts";
 
 const letters: Readonly<Record<AgentId, string>> = {
   claude: "C",
@@ -41,6 +41,7 @@ export function fakeHost(go: (address: string) => void): Host {
         }),
       ),
     openProject: (_projectId, page) => go(addressOf(page)),
+    openAgentSettings: () => go(addressOf("parts")),
     back: () => history.back(),
     copyText: (text) => navigator.clipboard.writeText(text),
     PageHeader: ({ children }) => (

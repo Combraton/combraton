@@ -17,12 +17,14 @@ export {
   type WorkPlace,
 } from "./host.ts";
 export { ViewSwitch } from "./parts/view-switch.tsx";
-export { asCallError, connectionLost } from "./problems.ts";
+export { asCallError, connectionLost, outcomeUnknown } from "./problems.ts";
 export { shownRows, waitingForYou, workOfChat } from "./sidebar/rows.ts";
 export { WaitingItem } from "./sidebar/waiting-item.tsx";
 export { WorkItem } from "./sidebar/work-item.tsx";
 export { KindChoice, type StartKind } from "./start/kind-choice.tsx";
 export { type Start, useStart } from "./start/use-start.ts";
+export type { Goal } from "./start/why-not-draw.ts";
 export { allWorkStore } from "./use-all-work.ts";
+export { useStateFor } from "./use-state-for.ts";
 export type { Watched, WatchedStore } from "./watched.ts";
 export { plainDrawing } from "./work/reading.ts";

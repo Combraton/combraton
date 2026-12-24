@@ -1,0 +1,80 @@
+// The memory of a project.
+import type { MemoryRow } from "@combraton/drawing/views";
+
+import { type Answers, type Lane, nothing, slowly } from "./lane.ts";
+
+const from = { workId: "done", runId: "done-run-1", stepId: "read", chatId: "chat-read" };
+
+/** The memory of the example project: confirmed, not confirmed, and one that may be outdated. */
+const memories: readonly MemoryRow[] = [
+  {
+    memoryId: "memory-1",
+    kind: "finding",
+    text: "All pickup messages go through src/notify/send.ts.",
+    by: "claude",
+    confirmed: true,
+    maybeOutdated: true,
+    changedFiles: ["src/notify/send.ts"],
+    files: ["src/notify/send.ts"],
+    savedAt: "2026-12-10T09:00:00.000Z",
+    source: from,
+    uses: [
+      {
+        how: "given",
+        by: "codex",
+        workId: "done",
+        stepId: "build",
+        chatId: "chat-build",
+        at: "2026-12-24T10:16:00.000Z",
+      },
+      {
+        how: "actedOn",
+        by: "codex",
+        workId: "done",
+        stepId: "build",
+        chatId: "chat-build",
+        at: "2026-12-24T10:18:00.000Z",
+      },
+    ],
+  },
+  {
+    memoryId: "memory-2",
+    kind: "decision",
+    text: "Use Postgres only. No second datastore.",
+    by: "person",
+    confirmed: true,
+    maybeOutdated: false,
+    changedFiles: [],
+    files: [],
+    savedAt: "2026-12-11T09:00:00.000Z",
+    source: { workId: null, runId: null, stepId: null, chatId: null },
+    uses: [],
+  },
+  {
+    memoryId: "memory-3",
+    kind: "rejected",
+    text: "Trying again inside the web request was tried and rejected. It blocked the page.",
+    by: "codex",
+    confirmed: false,
+    maybeOutdated: false,
+    changedFiles: [],
+    files: ["src/notify/send.ts"],
+    savedAt: "2026-12-12T09:00:00.000Z",
+    source: from,
+    uses: [],
+  },
+];
+
+/** How the server answers about the memory. */
+export const memoryAnswers = {
+  listMemory: () => Promise.resolve({ memories }),
+  saveMemory: () => Promise.resolve({ memoryId: "memory-5" }),
+  decideMemory: nothing,
+} satisfies Answers;
+
+/** The examples of the memory. */
+export const memory: Lane = {
+  works: [],
+  pages: { memory: "memory", "memory-slow": "memory" },
+  answers: { "memory-slow": { listMemory: slowly({ memories }) } },
+};

@@ -13,6 +13,14 @@ export function asCallError(error: unknown): CallError {
   });
 }
 
+/** The connection dropped before the answer, and the server may have done what was asked. */
+export const outcomeUnknown = () =>
+  new CallError({
+    reason: "failed",
+    message: "The connection was lost.",
+    nextAction: "Look in the list on the left before you try again.",
+  });
+
 /** What a screen shows while the server cannot be reached. */
 export const connectionLost = () =>
   new CallError({

@@ -43,7 +43,7 @@ import { useTimelineRewind } from "./chat/useTimelineRewind";
 import { useThreadLifecycle } from "./chat/useThreadLifecycle";
 import { useRightPanelActions } from "./chat/useRightPanelActions";
 import { type TerminalLaunchContext, useChatTerminalActions } from "./chat/useChatTerminalActions";
-import { useComposerSend } from "./chat/useComposerSend";
+import { draftHasNonPromptContent, useComposerSend } from "./chat/useComposerSend";
 import { useComposerResume } from "./chat/useComposerResume";
 import { ThreadFind, ThreadFindCanvas } from "./chat/ThreadFindProvider";
 import { closeThreadFindIn, openThreadFind, useThreadFindOpen } from "./chat/threadFindStore";
@@ -3717,16 +3717,23 @@ export default function ChatView(props: ChatViewProps) {
   };
   const onWorktreeSetupWorkLocallyStable = useStableCallback(onWorktreeSetupWorkLocally);
   const workflowStart = useWorkflowStart({
+    boxKey: routeThreadKey,
+    box: {
+      readText: () => promptRef.current,
+      holdsOnlyText: () =>
+        !draftHasNonPromptContent(composerDraftTarget) &&
+        composerRef.current?.hasPendingAttachments() !== true,
+      isOnScreen: () => currentRouteThreadKeyRef.current === routeThreadKey,
+      clear: () => {
+        promptRef.current = "";
+        setComposerDraftPrompt(composerDraftTarget, "");
+        composerRef.current?.resetCursorState();
+      },
+    },
     environmentId,
     projectId: activeProject?.id ?? null,
     chatId: isServerThread ? threadId : null,
-    offered: !embedded,
-    readGoal: () => promptRef.current,
-    clearGoal: () => {
-      promptRef.current = "";
-      setComposerDraftPrompt(composerDraftTarget, "");
-      composerRef.current?.resetCursorState();
-    },
+    offered: !embedded && !activePendingUserInput && !queuedRunEdit.isEditing,
   });
   const onComposerSendStable = useStableCallback(workflowStart.send ?? onSend);
   const sendPreviewAnnotation = (

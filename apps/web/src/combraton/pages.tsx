@@ -1,12 +1,7 @@
 // The three pages of ours. Each route file only reads its address and names one of them.
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
-import {
-  resolveThreadListStatus,
-  type ThreadListStatus,
-} from "@combraton-base/client-runtime/state/thread-status";
 import { EnvironmentId, ThreadId } from "@combraton-base/contracts";
-import type { StepState } from "@combraton/drawing/views";
-import { plainDrawing, type ProjectPage, type WorkPlace } from "@combraton/web";
+import { connectionLost, plainDrawing, type ProjectPage, type WorkPlace } from "@combraton/web";
 import { PlainChatScreen } from "@combraton/web/plain-chat";
 import { ProjectScreen } from "@combraton/web/project-screen";
 import { WorkPage } from "@combraton/web/work-page";
@@ -16,6 +11,7 @@ import { SidebarInset } from "../components/ui/sidebar";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { useThreadShell } from "../state/entities";
 import { useAgentOf } from "./agents";
+import { chatState } from "./chatState";
 import { CombratonScreens } from "./host";
 
 function Page({
@@ -69,23 +65,6 @@ export function ProjectRoutePage({
   );
 }
 
-const stepStateOf = (status: ThreadListStatus): StepState => {
-  switch (status) {
-    case "approval":
-    case "input":
-    case "action":
-    case "request":
-      return "needsYou";
-    case "failed":
-    case "limited":
-      return "failed";
-    case "ready":
-      return "done";
-    default:
-      return "working";
-  }
-};
-
 /** The drawing of a normal chat: one card, opened on the chat itself. */
 export function ChatRoutePage({
   environmentId: server,
@@ -97,21 +76,23 @@ export function ChatRoutePage({
   const environmentId = EnvironmentId.make(server);
   const thread = useThreadShell(scopeThreadRef(environmentId, ThreadId.make(chatId)));
   const agent = useAgentOf(environmentId, thread?.providerInstanceId ?? "");
+  const now = thread === null ? null : chatState(thread);
   const [place, setPlace] = useState<WorkPlace>({ ...plainDrawing, stepId: "chat" });
   return (
     <Page environmentId={environmentId}>
-      {thread === null ? null : (
+      {thread === null || now === null ? null : (
         <PlainChatScreen
           chat={{
             chatId,
             projectId: thread.projectId,
             title: thread.title,
-            agent: agent ?? "claude",
-            state: stepStateOf(resolveThreadListStatus(thread)),
+            agent: agent ?? "unknown",
+            state: now.state,
             startedAt: thread.createdAt,
           }}
           place={place}
           onPlace={(next) => setPlace({ ...plainDrawing, ...next })}
+          problem={now.connectionLost ? connectionLost() : null}
         />
       )}
     </Page>
