@@ -2,7 +2,7 @@
 import { builtInTemplates, checkWorkflow, type Workflow } from "@combraton/drawing";
 import type { WorkView } from "@combraton/drawing/views";
 
-import { addStepAfter } from "../src/edit/step-edits.ts";
+import { addStepAfter, removeStep } from "../src/edit/step-edits.ts";
 import { fails, type Lane, slowly } from "./lane.ts";
 import { liveDraft } from "./live-draft.ts";
 import { pickupWorkflow } from "./pickup.ts";
@@ -46,6 +46,35 @@ const longWorkflow: Workflow = {
   steps: simple.steps.map((one) => ({ ...one, name: `${long} (${one.id})` })),
 };
 
+// Commands that no card can show whole: several lines, and long.
+const commands: Workflow = {
+  ...simple,
+  blanks: [],
+  loops: [],
+  steps: [
+    {
+      id: "notify",
+      kind: "check",
+      name: "Run the notification tests",
+      command: "npm test -- notify\nnpm run lint\ncp -R reports ../somewhere-else",
+      after: [],
+    },
+    { id: "all", kind: "check", name: "Run all tests", command: "npm test", after: ["notify"] },
+  ],
+};
+
+// What another window does with the step "build": it says something else, or takes it out.
+const asksElse = (workflow: Workflow): Workflow => ({
+  ...workflow,
+  name: "Build, then review twice",
+  steps: workflow.steps.map((step) =>
+    step.kind === "agent"
+      ? { ...step, brief: "Build it behind a switch, and leave the switch off." }
+      : step,
+  ),
+});
+const takesBuild = (workflow: Workflow): Workflow => removeStep(workflow, "build");
+
 /** What the example agent makes of a drawing when it is asked for a change. */
 const redraw = (workflow: Workflow): Workflow =>
   addStepAfter(workflow, workflow.steps[0]?.id ?? "", "review", ["claude", "codex"]).workflow;
@@ -67,6 +96,9 @@ const drafts = {
     steps: [{ id: "only", kind: "check", name: "Run the tests", command: "npm test", after: [] }],
   }),
   "edit-refused": draft("edit-refused", pickupWorkflow),
+  "edit-commands": draft("edit-commands", commands),
+  "edit-both": draft("edit-both", simple),
+  "edit-gone": draft("edit-gone", simple),
   "edit-failed": draft("edit-failed", pickupWorkflow),
   "edit-slow": draft("edit-slow", pickupWorkflow),
 };
@@ -87,6 +119,9 @@ export const edit: Pick<Lane, "works" | "answers"> = {
         "notNow",
       ),
     },
+    "edit-commands": liveDraft(drafts["edit-commands"], redraw),
+    "edit-both": liveDraft(drafts["edit-both"], redraw, asksElse),
+    "edit-gone": liveDraft(drafts["edit-gone"], redraw, takesBuild),
     "edit-failed": { changeWorkflow: fails("The connection was lost.", "Try again.") },
     "edit-slow": {
       changeWorkflow: slowly({ problems: [], canRun: true, change: null }, 3_600_000),

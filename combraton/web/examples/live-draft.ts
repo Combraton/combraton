@@ -14,12 +14,40 @@ const elsewhere = () =>
     nextAction: "Look at it again, then make your change once more.",
   });
 
-/** The calls of one example whose drawing changes. `redraw` is what an agent makes of it. */
+// The agent takes a moment and then hands in another drawing.
+const askedFor =
+  (
+    now: () => WorkView,
+    change: (next: Partial<WorkView>) => void,
+    redraw: (workflow: Workflow) => Workflow,
+  ): Calls["askForChange"] =>
+  async () => {
+    const before = now().workflow;
+    const startedAt = new Date().toISOString();
+    change({
+      state: "drawing",
+      drawnBy: { agent: "claude", isDrawing: true, chatId: "drawing-chat", startedAt },
+    });
+    setTimeout(() => {
+      if (now().state !== "drawing") return;
+      const workflow = before && redraw(before);
+      const said = before && workflow && describeChange(before, workflow);
+      change({ state: "draft", workflow, lastChange: said ?? "The drawing is as it was." });
+    }, 1500);
+    return {};
+  };
+
+/**
+ * The calls of one example whose drawing changes. `redraw` is what an agent makes of it, `meanwhile`
+ * what another window does just before the first change arrives.
+ */
 export function liveDraft(
   first: WorkView,
   redraw: (workflow: Workflow) => Workflow = (workflow) => workflow,
+  meanwhile?: (workflow: Workflow) => Workflow,
 ): Answers {
   let work = first;
+  let other = meanwhile;
   const listeners = new Set<Parameters<Calls["watchWork"]>[1]>();
   const change = (next: Partial<WorkView>) => {
     const changed = { ...work, ...next };
@@ -36,26 +64,14 @@ export function liveDraft(
       return () => listeners.delete(onUpdate);
     },
     changeWorkflow: async ({ basedOn, workflow, values }) => {
+      if (other && work.workflow) change({ workflow: other(work.workflow) });
+      other = undefined;
       if (!Equal.equals(basedOn, work.workflow)) throw elsewhere();
       const sentence = basedOn && describeChange(basedOn, workflow);
       change({ workflow, values, lastChange: sentence ?? work.lastChange });
       return { problems: work.problems, canRun: work.canRun, change: null };
     },
-    askForChange: async () => {
-      const before = work.workflow;
-      const startedAt = new Date().toISOString();
-      change({
-        state: "drawing",
-        drawnBy: { agent: "claude", isDrawing: true, chatId: "drawing-chat", startedAt },
-      });
-      setTimeout(() => {
-        if (work.state !== "drawing") return;
-        const workflow = before && redraw(before);
-        const said = before && workflow && describeChange(before, workflow);
-        change({ state: "draft", workflow, lastChange: said ?? "The drawing is as it was." });
-      }, 1500);
-      return {};
-    },
+    askForChange: askedFor(() => work, change, redraw),
     stopDrawing: async () => {
       const lastChange = "The drawing is as it was. You stopped Claude.";
       change(work.workflow ? { state: "draft", lastChange } : { state: "couldNotDraw" });

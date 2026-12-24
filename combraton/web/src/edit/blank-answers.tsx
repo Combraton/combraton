@@ -1,12 +1,8 @@
 import type { Workflow } from "@combraton/drawing";
 
-import { CommandList } from "../parts/command-list.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
 import type { Drawing, DrawingStore } from "./drawing-store.ts";
 import { usesBlank } from "./step-edits.ts";
-
-const commandHasBlank = (workflow: Workflow) =>
-  workflow.steps.some((step) => step.kind === "check" && step.command.includes("{{"));
 
 const blanksOf = ({ blanks, steps }: Workflow, stepId: string) => {
   const step = steps.find(({ id }) => id === stepId);
@@ -14,8 +10,8 @@ const blanksOf = ({ blanks, steps }: Workflow, stepId: string) => {
 };
 
 /**
- * The person's answers for the blanks, with every command they end up in, whole. With `stepId` it is
- * only those of that step.
+ * The person's answers for the blanks. With `stepId` it is only those of that
+ * step.
  */
 export function BlankAnswers({
   drawing,
@@ -47,9 +43,6 @@ export function BlankAnswers({
           />
         </Field>
       ))}
-      {stepId === undefined && commandHasBlank(workflow) ? (
-        <CommandList workflow={workflow} values={values} />
-      ) : null}
     </fieldset>
   );
 }

@@ -64,7 +64,12 @@ function AddAfter({ onAdd }: { readonly onAdd: (kind: StepKind) => void }) {
       <p className="text-sm font-medium">Add a step after this one</p>
       <div className="flex flex-wrap gap-2">
         {kinds.map(([kind, words]) => (
-          <Button key={kind} size="small" onClick={() => onAdd(kind)}>
+          <Button
+            key={kind}
+            size="small"
+            // The second click of a double click is no second step.
+            onClick={(event) => event.detail < 2 && onAdd(kind)}
+          >
             {words}
           </Button>
         ))}
@@ -96,15 +101,23 @@ function Move({ step, drawing, store }: OrderProps) {
   );
 }
 
+// The card next to the step that goes, so that the keyboard has somewhere to be afterwards.
+function focusNeighbour(step: Step, { workflow }: Drawing) {
+  const next = step.after[0] ?? workflow.steps.find(({ after }) => after.includes(step.id))?.id;
+  if (!next) return;
+  document.querySelector<HTMLElement>(`[data-step="${CSS.escape(next)}"] button`)?.focus();
+}
+
 /** Where the step stands: what it starts after, its loop, a next step, and taking it out. */
 export function StepOrder({
   step,
   drawing,
   store,
-  onOpen,
+  onAdded,
   onRemoved,
 }: OrderProps & {
-  readonly onOpen: (stepId: string) => void;
+  /** A step was added after this one. */
+  readonly onAdded: (stepId: string) => void;
   readonly onRemoved: () => void;
 }) {
   const ready = useHost().agents.map(({ agent }) => agent);
@@ -114,9 +127,10 @@ export function StepOrder({
       ...now,
       workflow: addStepAfter(now.workflow, step.id, kind, ready).workflow,
     }));
-    if (stepId !== null) onOpen(stepId);
+    if (stepId !== null) onAdded(stepId);
   };
   const remove = () => {
+    focusNeighbour(step, drawing);
     store.change((now) => ({ ...now, workflow: removeStep(now.workflow, step.id) }));
     onRemoved();
   };

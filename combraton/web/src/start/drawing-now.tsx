@@ -64,7 +64,7 @@ export function DrawingNow({ work }: { readonly work: WorkView }) {
           ? `The checker found a problem, so the drawing went back ${sentBack === 1 ? "once" : "twice"}. `
           : null}
         {workflow
-          ? "The drawing below stays until the new one is here. You can leave this page."
+          ? "The drawing below stays until the new one is here."
           : "This takes a minute or two. You can leave this page."}
       </p>
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}

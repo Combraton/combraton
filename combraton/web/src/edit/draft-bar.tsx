@@ -2,6 +2,7 @@ import type { WorkView } from "@combraton/drawing/views";
 import { useEffect, useRef } from "react";
 
 import type { WorkPlace } from "../host.ts";
+import { CommandList } from "../parts/command-list.tsx";
 import { BlankAnswers } from "./blank-answers.tsx";
 import { ChangeInWords } from "./change-in-words.tsx";
 import { problemsBeforeRun, whyNotAsk } from "./checks.ts";
@@ -26,13 +27,6 @@ function useFirstProblemFocused() {
   }, []);
   return bar;
 }
-
-// How to make a change, before the first one.
-const hint = (
-  <span className="text-muted-foreground">
-    Click a step in the drawing to change it, or to add a step after it.
-  </span>
-);
 
 // What keeps the drawing from running, and what is worth a look.
 function ToFix({
@@ -82,7 +76,12 @@ export function DraftBar({
   if (!drawing) return null;
   const alone = openId === null;
   return (
-    <section ref={bar} aria-label="Change the drawing" className="flex flex-col gap-1.5">
+    <section
+      ref={bar}
+      aria-label="Change the drawing"
+      className="flex flex-col gap-1.5"
+      onBlur={store.leaveField}
+    >
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1 basis-80">
           <ChangeInWords
@@ -94,13 +93,13 @@ export function DraftBar({
         </div>
         {alone ? <History edits={edits} /> : null}
       </div>
+      <CommandList workflow={drawing.workflow} values={drawing.values} unseenOnly />
       {alone ? <Notices edits={edits} /> : null}
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        {alone ? (
-          <SaveLine edits={edits} hint={hint} className="min-w-0 flex-1 basis-60 text-xs" />
-        ) : (
-          <div className="min-w-0 flex-1 basis-60" />
-        )}
+        {alone ? <SaveLine edits={edits} className="text-xs empty:hidden" /> : null}
+        <p className="min-w-0 flex-1 basis-52 text-xs">
+          Click a step in the drawing to change it, or to add a step after it.
+        </p>
         <DrawingWords drawing={drawing} store={store} />
       </div>
       <ToFix drawing={drawing} store={store} onPlace={onPlace} />

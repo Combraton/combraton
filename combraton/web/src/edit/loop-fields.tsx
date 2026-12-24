@@ -19,6 +19,31 @@ function targetsOf(workflow: Workflow, step: Step, backTo: string | undefined): 
   );
 }
 
+// How often the work goes round. The drawing counts the first round too.
+function Rounds({
+  max,
+  onChange,
+}: {
+  readonly max: number;
+  readonly onChange: (max: number) => void;
+}) {
+  return (
+    <Field label="How many rounds at most">
+      <select
+        value={max}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className={fieldLook}
+      >
+        {limits.map((limit) => (
+          <option key={limit} value={limit}>
+            {`${limit + 1} rounds`}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
 /**
  * A review or a check can send the work back to an earlier step that changes files. This says where
  * to, and how often at most.
@@ -55,21 +80,7 @@ export function LoopFields({
           ))}
         </select>
       </Field>
-      {loop ? (
-        <Field label="At most this often">
-          <select
-            value={loop.max}
-            onChange={(event) => set(loop.backTo, Number(event.target.value))}
-            className={fieldLook}
-          >
-            {limits.map((limit) => (
-              <option key={limit} value={limit}>
-                {limit === 1 ? "1 time" : `${limit} times`}
-              </option>
-            ))}
-          </select>
-        </Field>
-      ) : null}
+      {loop ? <Rounds max={loop.max} onChange={(max) => set(loop.backTo, max)} /> : null}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { rowsOf, type Workflow } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 
+import { problemsBeforeRun } from "../edit/checks.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
 import { EmptyPlace } from "../parts/empty-place.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
@@ -40,14 +41,14 @@ const answersOf =
 // While there is nothing to draw yet, one plain sentence says why.
 function NoDrawing({ work }: Pick<WorkScreenProps, "work">) {
   if (work.state !== "couldNotDraw") {
-    return <EmptyPlace>An agent is drawing the workflow. You can leave this page.</EmptyPlace>;
+    return <EmptyPlace>An agent is drawing the workflow.</EmptyPlace>;
   }
   return (
     <div className="m-auto flex max-w-xl flex-col gap-2 p-6">
       {work.problems.map((problem) => (
         <ProblemNote
           key={problem.text}
-          problem={{ message: problem.text, nextAction: "Start again with other words." }}
+          problem={{ message: problem.text, nextAction: "The button for that is above." }}
         />
       ))}
     </div>
@@ -72,7 +73,9 @@ export function Drawing({
   const workflow = shownWorkflow(work, run);
   if (!workflow) return <NoDrawing work={work} />;
   const { values, problems } = work;
-  const cards = cardsOf({ workflow, run, values, problems, plainChat });
+  // Before the first run, a card also says when an answer that its step needs is missing.
+  const wrong = run ? problems : [...problems, ...problemsBeforeRun({ workflow, values })];
+  const cards = cardsOf({ workflow, run, values, problems: wrong, plainChat });
   const open = (stepId: string) => onPlace({ runId: place.runId, stepId });
   return (
     <div className="@container w-full px-4 py-3">

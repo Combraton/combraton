@@ -1,19 +1,13 @@
 import type { Step, Workflow } from "@combraton/drawing";
 
 import { filled } from "../drawing/words.ts";
-import { agentNames } from "../parts/agent-mark.tsx";
-
-const whoDoes = (step: Step) =>
-  step.kind === "check" ? "a command" : step.kind === "question" ? "you" : agentNames[step.agent];
+import { CommandBox } from "../parts/command-box.tsx";
+import { whoDoes } from "../parts/who-does.ts";
 
 // Everything a step says, with nothing cut.
 function Said({ step, fill }: { readonly step: Step; readonly fill: (text: string) => string }) {
   if (step.kind === "check") {
-    return (
-      <code className="rounded-lg border bg-muted/48 px-2 py-1.5 font-mono text-xs break-all whitespace-pre-wrap">
-        {fill(step.command)}
-      </code>
-    );
+    return <CommandBox>{fill(step.command)}</CommandBox>;
   }
   if (step.kind === "question") {
     const answers = step.answers.map(
@@ -53,8 +47,9 @@ export function StepsInFull({
               <Said step={step} fill={fill} />
               {loop ? (
                 <p className="text-muted-foreground">
-                  Goes back to "{nameOf(loop.backTo)}" if it finds problems, at most {loop.max}{" "}
-                  {loop.max === 1 ? "time" : "times"}.
+                  Goes back to "{nameOf(loop.backTo)}" if{" "}
+                  {step.kind === "check" ? "the command fails" : "it finds problems"}. Up to{" "}
+                  {loop.max + 1} rounds.
                 </p>
               ) : null}
             </div>

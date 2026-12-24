@@ -1,6 +1,10 @@
 import type { Workflow } from "@combraton/drawing";
 
 import { filled } from "../drawing/words.ts";
+import { CommandBox } from "./command-box.tsx";
+
+// A card has two lines for a command, in which blanks, line breaks and long gaps do not show.
+const wholeOnCard = (command: string) => command.length <= 28 && !/\{\{|\n|\t|\s{2}/.test(command);
 
 /**
  * Every command of a drawing, whole, with the answers in it. A command runs on the person's computer,
@@ -10,13 +14,18 @@ export function CommandList({
   workflow,
   values,
   title = "Commands it runs on your computer",
+  unseenOnly = false,
 }: {
   readonly workflow: Workflow;
   readonly values: Readonly<Record<string, string>>;
   readonly title?: string;
+  /** Leaves out what stands whole on its card already. */
+  readonly unseenOnly?: boolean;
 }) {
   const fill = (text: string) => filled(text, workflow, values);
-  const checks = workflow.steps.filter((step) => step.kind === "check");
+  const checks = workflow.steps
+    .filter((step) => step.kind === "check")
+    .filter((step) => !(unseenOnly && wholeOnCard(step.command)));
   if (checks.length === 0) return null;
   return (
     <section className="flex flex-col gap-1">
@@ -25,9 +34,7 @@ export function CommandList({
         {checks.map((step) => (
           <li key={step.id} className="flex flex-col gap-0.5 text-xs">
             <span>{fill(step.name)}</span>
-            <code className="rounded-lg border bg-muted/48 px-2 py-1.5 font-mono break-all whitespace-pre-wrap">
-              {fill(step.command)}
-            </code>
+            <CommandBox>{fill(step.command)}</CommandBox>
           </li>
         ))}
       </ul>

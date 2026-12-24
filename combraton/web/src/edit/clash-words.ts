@@ -5,7 +5,7 @@ import type { Drawing } from "./bring-together.ts";
 import type { Clash } from "./clash.ts";
 
 /** One thing to decide: what it is, what the other side has, and the two answers. */
-export interface ClashWords {
+interface ClashWords {
   readonly what: string;
   /** The other side's text, or `null` when there is nothing to read. */
   readonly theirs: string | null;
@@ -68,7 +68,7 @@ function fieldText(theirs: Workflow, stepId: string, field: string): string | nu
 const loopText = (theirs: Workflow, stepId: string) =>
   theirs.loops
     .filter(({ from }) => from === stepId)
-    .map(({ backTo, max }) => `Back to "${nameOf(backTo, theirs)}", at most ${max} times`)
+    .map(({ backTo, max }) => `Back to "${nameOf(backTo, theirs)}", up to ${max + 1} rounds`)
     .join(". ") || "It goes back to no step.";
 
 const choice = { keep: "Keep mine", take: "Take theirs" };

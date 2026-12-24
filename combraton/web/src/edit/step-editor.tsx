@@ -1,5 +1,6 @@
-import type { Workflow } from "@combraton/drawing";
+import type { Step, Workflow } from "@combraton/drawing";
 import type { WorkView } from "@combraton/drawing/views";
+import { useState } from "react";
 
 import { filledLabels } from "../drawing/words.ts";
 import type { WorkPlace } from "../host.ts";
@@ -58,6 +59,38 @@ function Saved({ edits }: { readonly edits: Edits & { readonly store: DrawingSto
   );
 }
 
+// The fields of the step that is open, and where it stands.
+function OpenStep({
+  step,
+  drawing,
+  store,
+  added,
+  onAdded,
+  onRemoved,
+}: {
+  readonly step: Step;
+  readonly drawing: Drawing;
+  readonly store: DrawingStore;
+  readonly added: boolean;
+  readonly onAdded: (stepId: string) => void;
+  readonly onRemoved: () => void;
+}) {
+  return (
+    <>
+      <StepProblems drawing={drawing} stepId={step.id} store={store} />
+      <StepFields key={step.id} step={step} drawing={drawing} store={store} added={added} />
+      <BlankAnswers drawing={drawing} store={store} stepId={step.id} />
+      <StepOrder
+        step={step}
+        drawing={drawing}
+        store={store}
+        onAdded={onAdded}
+        onRemoved={onRemoved}
+      />
+    </>
+  );
+}
+
 const titleOf = (workflow: Workflow, drawing: Drawing, stepId: string) =>
   stepName(filledLabels(workflow, drawing.values), stepId) || "A step without a name";
 
@@ -76,6 +109,8 @@ export function StepEditor({
 }) {
   const edits = useDrawingEdits(work);
   const { drawing, store } = edits;
+  // The step that was just added here: the keyboard goes to its name.
+  const [added, setAdded] = useState<string | null>(null);
   // While an agent draws, nothing can be changed.
   if (!drawing || work.state === "drawing") {
     return <StepPanel work={work} run={null} stepId={stepId} onPlace={onPlace} onClose={onClose} />;
@@ -87,21 +122,21 @@ export function StepEditor({
         ref={keepKeyboard}
         tabIndex={-1}
         className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-3 outline-none"
+        onBlur={store.leaveField}
       >
         <Saved edits={edits} />
         {step ? (
-          <>
-            <StepProblems drawing={drawing} stepId={stepId} store={store} />
-            <StepFields key={step.id} step={step} drawing={drawing} store={store} />
-            <BlankAnswers drawing={drawing} store={store} stepId={stepId} />
-            <StepOrder
-              step={step}
-              drawing={drawing}
-              store={store}
-              onOpen={(id) => onPlace({ stepId: id })}
-              onRemoved={onClose}
-            />
-          </>
+          <OpenStep
+            step={step}
+            drawing={drawing}
+            store={store}
+            added={added === step.id}
+            onAdded={(id) => {
+              setAdded(id);
+              onPlace({ stepId: id });
+            }}
+            onRemoved={onClose}
+          />
         ) : (
           <p className="text-sm text-muted-foreground">This step is not in the drawing any more.</p>
         )}

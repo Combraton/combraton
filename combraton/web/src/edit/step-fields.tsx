@@ -1,4 +1,5 @@
 import type { Step } from "@combraton/drawing";
+import { useState } from "react";
 
 import { filled } from "../drawing/words.ts";
 import { Field, fieldLook } from "../parts/field.tsx";
@@ -50,16 +51,21 @@ export function StepFields({
   step,
   drawing,
   store,
+  added,
 }: {
   readonly step: Step;
   readonly drawing: Drawing;
   readonly store: DrawingStore;
+  /** It was just added: the person goes on with its name. */
+  readonly added: boolean;
 }) {
   const type = useTextOfStep(store, step.id);
+  const [name] = useState(() => (added ? (node: HTMLInputElement | null) => node?.focus() : null));
   return (
     <div className="flex flex-col gap-3">
       <Field label="Name">
         <input
+          ref={name}
           value={step.name}
           onChange={(event) => {
             const name = event.target.value;

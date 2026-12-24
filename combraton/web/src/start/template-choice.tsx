@@ -2,10 +2,10 @@ import type { Template } from "@combraton/drawing";
 import type { ReactNode } from "react";
 
 import { filled } from "../drawing/words.ts";
-import { agentNames } from "../parts/agent-mark.tsx";
 import { CommandList } from "../parts/command-list.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
 import { StepsPicture } from "../parts/steps-picture.tsx";
+import { whoDoes } from "../parts/who-does.ts";
 
 /** A radio button that looks like a card. Without `children` it is as small as its name. */
 export function Pick({
@@ -45,14 +45,12 @@ function Outline({
   readonly values: Readonly<Record<string, string>>;
 }) {
   const { workflow } = template;
-  const who = (step: Template["workflow"]["steps"][number]) =>
-    step.kind === "check" ? "a command" : step.kind === "question" ? "you" : agentNames[step.agent];
   return (
     <ol aria-label="Its steps" className="flex list-decimal flex-col gap-0.5 ps-5 text-sm">
       {workflow.steps.map((step) => (
         <li key={step.id} className="wrap-anywhere">
           {filled(step.name, workflow, values)}{" "}
-          <span className="text-xs text-muted-foreground">({who(step)})</span>
+          <span className="text-xs text-muted-foreground">({whoDoes(step)})</span>
         </li>
       ))}
     </ol>

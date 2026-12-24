@@ -19,7 +19,8 @@ export function EditBar({
 }) {
   const bar =
     work.state === "drawing" ? (
-      <DrawingNow work={work} />
+      // A new drawing begins with its own clock and its own Stop.
+      <DrawingNow key={work.drawnBy?.startedAt} work={work} />
     ) : work.state === "couldNotDraw" ? (
       <DrawAgain work={work} />
     ) : work.workflow ? (
