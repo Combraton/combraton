@@ -1,30 +1,34 @@
 import type { AgentStep, CheckStep, QuestionStep, ReviewStep, Step } from "@combraton/drawing";
+import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
+import type * as FileSystem from "effect/FileSystem";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+import { agentAtWork, keyOf, placeOf, stepsAtWork, type Stops } from "./at-work.ts";
 import { RunnerError } from "./errors.ts";
-import { type FilePoint, RunFolders } from "./folders.ts";
+import type { RunFolders } from "./folders.ts";
 import { readHistory, type RunHistory } from "./history.ts";
 import { type Move, nextMove, onlyReads } from "./next-move.ts";
-import { type CommandEnd, runCommand } from "./run-check.ts";
+import { type CommandEnd, CommandEnvironment, runCommand } from "./run-check.ts";
 import type { Next } from "./run-drawing.ts";
 import type { RunEvent } from "./run-events.ts";
+import { checkFolder, filesBefore, undoChanges } from "./run-files.ts";
 import { RunLog } from "./run-log.ts";
-import { agentAtWork, stepsAtWork, keyOf, pauseFor, workOn } from "./run-step.ts";
+import { pauseFor, workOn } from "./run-step.ts";
 import type { RunInput } from "./runs.ts";
 import { StepRunner } from "./slot.ts";
-import { StepMemory } from "./step-memory.ts";
+import type { StepMemory } from "./step-memory.ts";
 
 type Needs =
   | RunLog
   | RunFolders
   | StepRunner
   | StepMemory
+  | CommandEnvironment
   | FileSystem.FileSystem
   | ChildProcessSpawner.ChildProcessSpawner;
 
@@ -42,9 +46,6 @@ export class RunWork extends Context.Service<
   }
 >()("@combraton/runner/run-work/RunWork") {}
 
-/** The checks that run now. A check has no chat, so only this process can stop it. */
-type Checks = Map<string, Deferred.Deferred<void>>;
-
 interface Place {
   readonly input: RunInput;
   readonly history: RunHistory;
@@ -56,52 +57,35 @@ const isAgentStep = (step: Step): step is AgentStep | ReviewStep =>
 const save = (runId: string, ...events: readonly RunEvent[]) =>
   Effect.flatMap(RunLog, (log) => log.append(runId, events));
 
-const checkFolder = Effect.fnUntraced(function* (folder: string) {
-  const fs = yield* FileSystem.FileSystem;
-  if (yield* fs.exists(folder).pipe(Effect.orElseSucceed(() => false))) return;
-  const message = "The folder of this run is gone, so the work cannot go on.";
-  return yield* new RunnerError({ why: "folderMissing", message });
-});
-
-/** The files before a step, and back to them when the person wants the step done again. */
-const filesBefore = Effect.fnUntraced(function* ({ input, history }: Place, step: Step) {
-  const folders = yield* RunFolders;
-  const known = history.steps.get(step.id);
-  if (known?.working?.filesBefore != null) return known.working.filesBefore;
-  if (known?.reason.how === "redo" && known.filesBefore !== null) {
-    yield* folders.restore({ folder: input.folder, to: known.filesBefore });
-  }
-  return yield* folders.save(input.folder);
+/** Lets the person stop a step from its first moment to its last. */
+const stoppable = Effect.fnUntraced(function* <A, E, R>(
+  stops: Stops,
+  place: string,
+  work: (stopped: Deferred.Deferred<void>) => Effect.Effect<A, E, R>,
+) {
+  const stopped = Deferred.makeUnsafe<void>();
+  stops.set(place, stopped);
+  return yield* work(stopped).pipe(Effect.ensuring(Effect.sync(() => stops.delete(place))));
 });
 
 type AgentEnd = Effect.Success<ReturnType<typeof workOn>>;
 
-/** Puts back what readers changed, and says for each of them which of its files that were. */
-const undoChanges = Effect.fnUntraced(function* (
-  { runId, folder }: RunInput,
-  before: FilePoint,
-  ended: readonly AgentEnd[],
-) {
-  const undone = yield* (yield* RunFolders).restore({ folder, to: before });
-  const reported = new Set(ended.flatMap(({ end }) => end.changedFiles));
-  // The reader that ended last has to stand for a file that nobody reported.
-  const rest = undone.filter((file) => !reported.has(file));
-  const events = ended.map(({ stepId, end }, index) => {
-    const own = undone.filter((file) => end.changedFiles.includes(file));
-    const files = index === ended.length - 1 ? [...own, ...rest] : own;
-    return { type: "changesUndone" as const, stepId, files };
-  });
-  yield* save(runId, ...events.filter(({ files }) => files.length > 0));
-});
-
 /** Lets the agents of these steps work side by side, and ends when the last of them has. */
-const doWork = Effect.fn("RunWork.work")(function* (place: Place, stepIds: readonly string[]) {
-  const { input, history } = place;
+const doWork = Effect.fn("RunWork.work")(function* (
+  { input, history }: Place,
+  stepIds: readonly string[],
+  stops: Stops,
+) {
+  const { runId } = input;
   const steps = input.workflow.steps.filter(isAgentStep).filter(({ id }) => stepIds.includes(id));
-  const oldest = steps.find(({ id }) => history.steps.get(id)?.working != null) ?? steps[0];
+  const began = steps.find(({ id }) => {
+    const known = history.steps.get(id);
+    return known?.working != null || known?.starting != null;
+  });
+  const oldest = began ?? steps[0];
   if (oldest === undefined) return;
   yield* checkFolder(input.folder);
-  const before = yield* filesBefore(place, oldest);
+  const before = yield* filesBefore(input, history, oldest);
   const reads = onlyReads(oldest);
   const ended: AgentEnd[] = [];
   let working = steps.length;
@@ -111,19 +95,19 @@ const doWork = Effect.fn("RunWork.work")(function* (place: Place, stepIds: reado
     return reads && working === 0 ? undoChanges(input, before, ended) : Effect.void;
   });
   const work = Effect.fnUntraced(function* (step: AgentStep | ReviewStep) {
-    const agentEnd = yield* workOn({ ...place, step }, before);
+    const agentEnd = yield* stoppable(stops, placeOf(runId, step.id), (stopped) =>
+      workOn({ input, history, step, filesBefore: before, stopped }),
+    );
     const { chatId, ...how } = agentEnd;
     ended.push(agentEnd);
-    const savePoint = reads
-      ? { chatId, files: before }
-      : yield* (yield* StepRunner)
-          .savePoint({ chatId })
-          .pipe(Effect.catch((error) => Effect.as(Effect.logWarning(error), null)));
+    const savePoint = yield* (yield* StepRunner)
+      .savePoint({ chatId })
+      .pipe(Effect.catch((error) => Effect.as(Effect.logWarning(error), null)));
     yield* leave;
-    yield* save(input.runId, { type: "stepEnded", ...how, savePoint });
+    yield* save(runId, { type: "stepEnded", ...how, savePoint });
   });
   const pauseAt = (step: Step) => (error: RunnerError) =>
-    Effect.andThen(leave, save(input.runId, pauseFor(step.id, error)));
+    Effect.andThen(leave, save(runId, pauseFor(step.id, error)));
   yield* Effect.forEach(steps, (step) => work(step).pipe(Effect.catch(pauseAt(step))), {
     concurrency: "unbounded",
     discard: true,
@@ -131,11 +115,10 @@ const doWork = Effect.fn("RunWork.work")(function* (place: Place, stepIds: reado
 });
 
 const doCheck = Effect.fn("RunWork.check")(function* (
-  place: Place,
+  { input, history }: Place,
   step: CheckStep,
   stopped: Deferred.Deferred<void>,
 ) {
-  const { input, history } = place;
   const { runId, folder } = input;
   yield* checkFolder(folder);
   const known = history.steps.get(step.id);
@@ -143,13 +126,14 @@ const doCheck = Effect.fn("RunWork.check")(function* (
   const round = (known?.rounds ?? 0) + (began ? 0 : 1);
   const about = { stepId: step.id, round };
   if (!began) {
-    const before = yield* filesBefore(place, step);
+    const before = yield* filesBefore(input, history, step);
     const started = { type: "stepStarted", ...about, chatId: null, brief: null } as const;
     // The run may have ended just now, and then nothing of it starts any more.
     if (!(yield* save(runId, { ...started, filesBefore: before }))) return;
   }
   const byPerson: CommandEnd = { exitCode: null, output: "You stopped this command." };
-  const end = yield* runCommand(step.command, folder).pipe(
+  const environment = yield* (yield* CommandEnvironment).current;
+  const end = yield* runCommand(step.command, folder, environment).pipe(
     Effect.raceFirst(Effect.as(Deferred.await(stopped), byPerson)),
   );
   const { command } = step;
@@ -199,7 +183,7 @@ const stopLeft = Effect.fnUntraced(function* (runId: string) {
   );
 });
 
-const doMove = Effect.fnUntraced(function* (place: Place, next: Move, checks: Checks) {
+const doMove = Effect.fnUntraced(function* (place: Place, next: Move, stops: Stops) {
   const { runId } = place.input;
   switch (next.type) {
     case "over":
@@ -218,31 +202,42 @@ const doMove = Effect.fnUntraced(function* (place: Place, next: Move, checks: Ch
       return yield* doAsk(place, yield* stepOf(place, next.stepId, "question"));
     case "check": {
       const step = yield* stepOf(place, next.stepId, "check");
-      const key = `${runId}/${step.id}`;
-      const stopped = Deferred.makeUnsafe<void>();
-      // Before it starts, so that the person can stop it as soon as they see it.
-      checks.set(key, stopped);
-      return yield* doCheck(place, step, stopped).pipe(
-        Effect.catch((error) => save(runId, pauseFor(step.id, error))),
-        Effect.ensuring(Effect.sync(() => checks.delete(key))),
-      );
+      return yield* stoppable(stops, placeOf(runId, step.id), (stopped) =>
+        doCheck(place, step, stopped),
+      ).pipe(Effect.catch((error) => save(runId, pauseFor(step.id, error))));
     }
     case "work":
-      return yield* doWork(place, next.stepIds).pipe(
+      return yield* doWork(place, next.stepIds, stops).pipe(
         Effect.catch((error) => save(runId, pauseFor(next.stepIds[0], error))),
       );
   }
 });
 
-const move = (checks: Checks) =>
+const OUR_FAULT =
+  "Something went wrong inside Combraton, so the run stopped here. Continue to try it again.";
+
+/** A mistake in our own code must not end a run without a word. Only the person may go on then. */
+const pauseAtFault = (runId: string) => (cause: Cause.Cause<RunnerError>) => {
+  if (!Cause.hasDies(cause) || Cause.hasInterrupts(cause)) return Effect.failCause(cause);
+  const paused = { type: "paused", stepId: null, why: "agentFailed", text: OUR_FAULT } as const;
+  return Effect.logError("A move of a run broke off", { runId, cause }).pipe(
+    Effect.andThen(save(runId, paused)),
+    Effect.as("again" as const),
+  );
+};
+
+const move = (stops: Stops) =>
   Effect.fn("RunWork.move")(function* (input: RunInput) {
-    const history = readHistory(input, yield* (yield* RunLog).read(input.runId));
-    const next = nextMove(input, history);
-    yield* doMove({ input, history }, next, checks);
-    return next.type === "over" || next.type === "wait" ? next.type : "again";
+    const makeMove = Effect.gen(function* () {
+      const history = readHistory(input, yield* (yield* RunLog).read(input.runId));
+      const next = nextMove(input, history);
+      yield* doMove({ input, history }, next, stops);
+      return next.type === "over" || next.type === "wait" ? next.type : ("again" as const);
+    });
+    return yield* makeMove.pipe(Effect.catchCause(pauseAtFault(input.runId)));
   });
 
-const stop = (checks: Checks) =>
+const stop = (stops: Stops) =>
   Effect.fn("RunWork.stop")(function* ({
     runId,
     stepId,
@@ -250,10 +245,12 @@ const stop = (checks: Checks) =>
     readonly runId: string;
     readonly stepId: string;
   }) {
-    const check = checks.get(`${runId}/${stepId}`);
-    if (check !== undefined) return yield* Effect.asVoid(Deferred.succeed(check, undefined));
+    const stopped = stops.get(placeOf(runId, stepId));
+    // First, so that no second agent starts after a crash.
+    if (stopped !== undefined) yield* Deferred.succeed(stopped, undefined);
     const agent = agentAtWork(runId, stepId, yield* (yield* RunLog).read(runId));
     if (agent !== null) return yield* (yield* StepRunner).stopStep(agent);
+    if (stopped !== undefined) return;
     const message = "This step is not at work, so there is nothing to stop.";
     return yield* new RunnerError({ why: "notNow", message });
   });
@@ -263,10 +260,10 @@ export const layerRunWork = Layer.effect(
   RunWork,
   Effect.gen(function* () {
     const here = Effect.provideContext(yield* Effect.context<Needs>());
-    const checks: Checks = new Map();
+    const stops: Stops = new Map();
     return RunWork.of({
-      move: flow(move(checks), here),
-      stop: flow(stop(checks), here),
+      move: flow(move(stops), here),
+      stop: flow(stop(stops), here),
     });
   }),
 );

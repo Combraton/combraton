@@ -7,8 +7,9 @@ import {
   type StepEnd,
   type StepHandle,
   StepRunner,
+  stoppedEnd,
 } from "@combraton/runner";
-import { CommandId, type RunId, ThreadId } from "@combraton-base/contracts";
+import { CommandId, ProjectId, RunId, ThreadId } from "@combraton-base/contracts";
 import { withoutRoutineSpans } from "@combraton-base/shared/observability";
 import type * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -27,19 +28,10 @@ import * as ThreadWorkspace from "../project/ThreadWorkspaceService.ts";
 import type * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import type * as ServerSettings from "../serverSettings.ts";
 import { modelFor } from "./stepAgents.ts";
-import {
-  cannot,
-  chatOf,
-  namesOf,
-  savedFilesOf,
-  turnsOf,
-  waitForSavedFiles,
-  waitForTurn,
-} from "./stepChats.ts";
+import { cannot, chatOf, namesOf, turnsOf, waitForSavedFiles, waitForTurn } from "./stepChats.ts";
 import { changedIn, keepStart } from "./stepFiles.ts";
 import { answerRequest, requestsOf } from "./stepRequests.ts";
-import { RunProjects } from "./runProjects.ts";
-import { answerSchema, endOfTurn, kindOf, stoppedEnd } from "./stepEnd.ts";
+import { answerSchema, endOfTurn, kindOf } from "./stepEnd.ts";
 
 const COPY = "copy/";
 const byTheApp = { createdBy: "system", creationSource: "server" } as const;
@@ -52,11 +44,12 @@ type Stopped = Set<string>;
 
 const startStep = Effect.fn("stepRunner.startStep")(function* (step: StartStep) {
   const names = yield* namesOf(step.key);
-  const projectId = yield* (yield* RunProjects).of(step.folder);
+  const projectId = ProjectId.make(step.projectId);
   const message = { messageId: names.messageId, text: step.brief, attachments: [] };
   const outputSchema = answerSchema(step.kind);
   const { chatId } = step;
   if (chatId !== undefined) {
+    const chat = yield* chatOf(chatId);
     const known = (yield* turnsOf(chatId)).some((turn) => turn.userMessageId === names.messageId);
     if (known) return { key: step.key, chatId };
     const modelSelection = yield* modelFor({ ...step, projectId });
@@ -65,7 +58,7 @@ const startStep = Effect.fn("stepRunner.startStep")(function* (step: StartStep) 
       .sendToThread({
         ...message,
         ...byTheApp,
-        projectId: (yield* chatOf(chatId)).projectId,
+        projectId: chat.projectId,
         commandId: names.commandId,
         threadId: ThreadId.make(chatId),
         modelSelection,
@@ -169,62 +162,50 @@ const stopStep = Effect.fn("stepRunner.stopStep")(function* (step: StepHandle, s
 });
 
 const savePoint = Effect.fn("stepRunner.savePoint")(function* (chatId: string) {
-  const folder = (yield* chatOf(chatId)).worktreePath;
-  if (folder === null) {
-    const message = "This chat has no folder of its own to save.";
-    return yield* new RunnerError({ why: "notNow", message });
-  }
-  const turns = yield* turnsOf(chatId);
-  const saved = (yield* savedFilesOf(chatId, turns)).at(-1);
-  if (saved !== undefined) return { chatId, files: { folder, ref: saved.ref } };
-  return { chatId, files: yield* (yield* RunFolders).save(folder) };
+  yield* chatOf(chatId);
+  const turn = (yield* turnsOf(chatId)).findLast(({ completedAt }) => completedAt !== null)?.id;
+  return turn === undefined ? { chatId } : { chatId, turn };
 });
 
-/** The turn after which a point was saved. Its files name it; otherwise it is the last that ended. */
-const turnAt = Effect.fnUntraced(function* ({ chatId, files }: SavePoint) {
-  const turns = yield* turnsOf(chatId);
-  const saved = yield* savedFilesOf(chatId, turns);
-  const named = saved.find(({ ref }) => ref === files.ref)?.runId;
-  const ended = turns.findLast(({ completedAt }) => completedAt !== null)?.id;
-  const runId: RunId | null | undefined = named ?? ended;
-  if (runId != null) return runId;
+const turnAt = Effect.fnUntraced(function* (point: SavePoint) {
+  const { turn } = point.turn === undefined ? yield* savePoint(point.chatId) : point;
+  if (turn !== undefined) return RunId.make(turn);
   const message = "There is no conversation in this chat to copy.";
   return yield* new RunnerError({ why: "notNow", message });
 });
 
-const branchFrom = Effect.fn("stepRunner.branchFrom")(function* (point: SavePoint, folder: string) {
+const branchFrom = Effect.fn("stepRunner.branchFrom")(function* (
+  point: SavePoint,
+  folder: string,
+  key: string,
+) {
   const threads = yield* ThreadManagement.ThreadManagementService;
-  const runId = yield* turnAt(point);
-  const name = Hex.encode(yield* (yield* SecureRandom.SecureRandom).randomBytes(16));
-  const copy = ThreadId.make(`drawing-copy:${name}`);
+  yield* chatOf(point.chatId);
+  const { hash } = yield* namesOf(`${COPY}${key}`);
+  const copy = ThreadId.make(`drawing-copy:${hash}`);
   const cannotCopy = cannot("The earlier chat could not be copied.");
-  yield* threads
-    .dispatch({
-      type: "thread.fork",
-      ...byTheApp,
-      commandId: CommandId.make(`drawing-copy:${name}`),
-      sourceThreadId: ThreadId.make(point.chatId),
-      targetThreadId: copy,
-      sourcePoint: { type: "run", runId },
-    })
-    .pipe(Effect.mapError(cannotCopy));
-  // Nothing is sent before the copy works in its new folder: it would write into the old one.
-  yield* (yield* ThreadWorkspace.ThreadWorkspaceService)
-    .moveWorkspace({ threadId: copy, target: { type: "directory", path: folder } })
-    .pipe(
-      Effect.mapError(cannotCopy),
-      Effect.onError(() =>
-        threads
-          .dispatch({
-            type: "thread.delete",
-            commandId: CommandId.make(`drawing-copy-remove:${name}`),
-            threadId: copy,
-          })
-          .pipe(Effect.ignore),
-      ),
-    );
+  const isThere = (yield* threads.getThreadShell(copy).pipe(Effect.mapError(cannotCopy))) !== null;
+  if (!isThere) {
+    yield* threads
+      .dispatch({
+        type: "thread.fork",
+        ...byTheApp,
+        commandId: CommandId.make(copy),
+        sourceThreadId: ThreadId.make(point.chatId),
+        targetThreadId: copy,
+        sourcePoint: { type: "run", runId: yield* turnAt(point) },
+      })
+      .pipe(Effect.mapError(cannotCopy));
+  }
+  // Nothing is sent before the copy works in its new folder: it would write into the old one. One
+  // that could not move stays, because its name is used up. Asking again moves it.
+  if ((yield* chatOf(copy)).worktreePath !== folder) {
+    yield* (yield* ThreadWorkspace.ThreadWorkspaceService)
+      .moveWorkspace({ threadId: copy, target: { type: "directory", path: folder } })
+      .pipe(Effect.mapError(cannotCopy));
+  }
   yield* waitForSavedFiles(copy);
-  return { key: `${COPY}${name}`, chatId: copy };
+  return { key: `${COPY}${key}`, chatId: copy };
 });
 
 type Needs =
@@ -235,7 +216,6 @@ type Needs =
   | RunFolders
   | SecureRandom.SecureRandom
   | ServerSettings.ServerSettingsService
-  | RunProjects
   | ThreadLaunch.ThreadLaunchService
   | ThreadManagement.ThreadManagementService
   | ThreadWorkspace.ThreadWorkspaceService;

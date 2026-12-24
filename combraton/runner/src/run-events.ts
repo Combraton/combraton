@@ -10,6 +10,17 @@ const stepOrNull = Schema.NullOr(Schema.String);
 
 /** One thing that happened in a run. A saved event is never changed, so add fields as optional. */
 export const RunEvent = Schema.Union([
+  /**
+   * Saved before each start of an agent, so that nothing is done twice when the app stops at that
+   * moment. `again` is the second agent after a crash. `chatId` is the chat to go on in.
+   */
+  Schema.Struct({
+    type: Schema.Literal("stepStarting"),
+    ...inStep,
+    again: Schema.Boolean,
+    filesBefore: FilePoint,
+    chatId: Schema.NullOr(Schema.String),
+  }),
   /** `brief` is word for word what the agent was given. A check and a question have no agent. */
   Schema.Struct({
     type: Schema.Literal("stepStarted"),
@@ -20,8 +31,8 @@ export const RunEvent = Schema.Union([
     filesBefore: Schema.NullOr(FilePoint),
   }),
   /**
-   * `savePoint` is `null` when nothing could be saved, so no second path can start after it. For a
-   * step that only reads, its files are those of `filesBefore`, because its changes are undone.
+   * `savePoint` is where the chat stood then, so that a second path can go on in a copy of it. It is
+   * `null` when the chat could not be read.
    */
   Schema.Struct({
     type: Schema.Literal("stepEnded"),
@@ -79,6 +90,8 @@ export const RunEvent = Schema.Union([
     to: Schema.String,
     round: Schema.Int,
     note: Schema.String,
+    /** What the person said of it. The note begins with these words, and the rest is by others. */
+    personSays: Schema.optionalKey(Schema.String),
   }),
   Schema.Struct({ type: Schema.Literal("agentRestarted"), ...inStep, chatId: Schema.String }),
   /** A step that only reads had changed these files, and they were put back. */

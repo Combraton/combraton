@@ -94,8 +94,8 @@ The runner is a fixed set of calls, so that the part behind it can be replaced.
 | `stopStep`      | Stop it                                                                                               |
 | `requests`      | What the agent asks for while it works: a permission, or a question in its chat                       |
 | `answerRequest` | Allow or refuse a permission                                                                          |
-| `savePoint`     | The conversation of a chat and the files it left, also when later steps changed them                  |
-| `branchFrom`    | Copy the conversation of a chat, to go on in another folder. It never touches the files               |
+| `savePoint`     | The place that the conversation of a chat has reached. A later round in it does not move this place   |
+| `branchFrom`    | Copy the conversation of a chat once per key, to go on in another folder. No file changes             |
 
 V1 does this with T3's threads. PIO replaces it one agent type at a time, only when it does something T3
 cannot, and the same tests pass for both.

@@ -109,7 +109,7 @@ const makeReceipt = Effect.fnUntraced(function* (run: RunRecord) {
     folder === null
       ? reported
       : yield* (yield* RunFolders).changes(folder).pipe(
-          Effect.map((changes) => changes.map(({ path }) => path)),
+          Effect.map((changes) => changes.files.map(({ path }) => path)),
           // Without the folder, what the agents said they changed is the best there is.
           Effect.catch(({ message, cause }) =>
             Effect.logWarning("The files of a receipt cannot be read", { message, cause }).pipe(

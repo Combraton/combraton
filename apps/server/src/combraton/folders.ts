@@ -1,4 +1,8 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- plain functions walk through a folder
+import * as NodeFSP from "node:fs/promises";
+
 import { type NewRunFolder, RunFolders, RunnerError } from "@combraton/runner";
+import * as KeyedLock from "@combraton-base/shared/KeyedLock";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -13,9 +17,11 @@ import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { changesBetween } from "./folderDifference.ts";
 import { askGit, commitOf, failed, findPlace, gitNames, ignoredOf, placeOf } from "./folderGit.ts";
 import { makeRunFolder, prepareFolder } from "./folderCreate.ts";
+import { hasCode } from "./folderDisk.ts";
 import { mergeRun } from "./folderMerge.ts";
-import { keepPoint, treeOfNow } from "./folderPoints.ts";
-import { pinCommit, projectOf, runOf, unpinCommit } from "./folderRepository.ts";
+import { hasNote, settleAll, settleRun, workPrefix } from "./folderNotes.ts";
+import { countedIn, keepPoint, treeOfNow } from "./folderPoints.ts";
+import { pinCommit, projectOf, refuseInner, runOf, unpinCommit } from "./folderRepository.ts";
 import { restoreFolder } from "./folderRestore.ts";
 
 const isRunId = (text: string) => /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(text);
@@ -47,7 +53,10 @@ const ignoredFiles = Effect.fnUntraced(function* (folder: string) {
   const found = yield* gitNames({ cwd: folder, args: ["ls-files", ...kinds, "-z"] });
   // Git also lists a folder that is not ignored when everything in it is.
   const names = yield* ignoredOf(folder, found);
-  return names.map((name) => name.replace(/\/$/, "")).toSorted();
+  return names
+    .filter((name) => !name.startsWith(workPrefix))
+    .map((name) => name.replace(/\/$/, ""))
+    .toSorted();
 });
 
 /** The folder that holds the folders of all runs, and nothing else. */
@@ -71,6 +80,14 @@ const placesOf = (path: Path.Path, runs: string, runId: string) => {
   return { home, top: path.join(home, "files"), unfinished: path.join(home, "unfinished") };
 };
 
+/** A disk may take `Run-1` and `run-1` for the same folder. They are not the same run. */
+const isOtherRun = Effect.fnUntraced(function* (runs: string, runId: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const isThere = yield* fs.exists(path.join(runs, runId));
+  return isThere && !(yield* fs.readDirectory(runs)).includes(runId);
+});
+
 /** Finds the run whose folder this is. It refuses every path that is not ours to remove. */
 const findRun = Effect.fnUntraced(function* (runs: string, folder: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -86,6 +103,7 @@ const findRun = Effect.fnUntraced(function* (runs: string, folder: string) {
       Effect.orElseSucceed(() => false),
     );
   if ((yield* isLinked(home)) || (yield* isLinked(top))) return yield* refused;
+  if (yield* isOtherRun(runs, runId)) return yield* refused;
   return { runId, home, top };
 });
 
@@ -100,18 +118,45 @@ const refuseOpenRun = Effect.fnUntraced(function* (runId: string) {
   return yield* new RunnerError({ why: "notNow", message });
 });
 
-const removeFolder = Effect.fnUntraced(function* (top: string) {
-  const fs = yield* FileSystem.FileSystem;
-  yield* fs
-    .remove(top, { recursive: true, force: true })
-    .pipe(Effect.mapError((cause) => failed("The folder could not be removed.", cause)));
+/** Tools like Go's module cache make folders that nobody may write to, or remove from. */
+const allowWriting = async (folder: string): Promise<void> => {
+  try {
+    await NodeFSP.chmod(folder, 0o700);
+    for (const entry of await NodeFSP.readdir(folder, { withFileTypes: true })) {
+      if (entry.isDirectory()) await allowWriting(`${folder}/${entry.name}`);
+    }
+  } catch (error) {
+    // The first try to remove everything may still be at work after it failed.
+    if (!hasCode(error, "ENOENT")) throw error;
+  }
+};
+
+const removeFolder = Effect.fnUntraced(function* (folder: string) {
+  const remove = () => NodeFSP.rm(folder, { recursive: true, force: true, maxRetries: 5 });
+  yield* Effect.tryPromise({
+    try: () =>
+      remove().catch(async (error: unknown) => {
+        if (!hasCode(error, "EACCES", "EPERM")) throw error;
+        await allowWriting(folder);
+        await remove();
+      }),
+    catch: (cause) => failed("The folder could not be removed.", cause),
+  });
+});
+
+/** A note that waits for the disk of the project stays. The next start or merge finds it. */
+const removeRun = Effect.fnUntraced(function* (home: string, top: string) {
+  yield* removeFolder(top);
+  if (!(yield* hasNote(home))) yield* removeFolder(home);
 });
 
 const remove = Effect.fnUntraced(function* (runs: string, folder: string) {
   const { runId, home, top } = yield* findRun(runs, folder);
   yield* refuseOpenRun(runId);
+  const left = yield* settleRun(home, "remove");
+  if (left !== null) return yield* failed(left.sentence);
   const project = yield* projectOf(top);
-  yield* removeFolder(home);
+  yield* removeRun(home, top);
   if (project !== null) yield* unpinCommit(project, runId);
 });
 
@@ -131,11 +176,17 @@ const findReady = Effect.fnUntraced(function* (top: string, projectFolder: strin
   return { folder: path.resolve(top, project.prefix), prepareOutput };
 });
 
-const create = Effect.fnUntraced(function* (runs: string, input: NewRunFolder) {
+const create = Effect.fnUntraced(function* (
+  runs: string,
+  input: NewRunFolder,
+  betweenMerges: Semaphore.Semaphore,
+) {
   const { runId, projectFolder, prepareCommand } = input;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  if (!isRunId(runId)) return yield* failed(`This cannot be the name of a run: ${runId}`);
+  if (!isRunId(runId) || (yield* isOtherRun(runs, runId))) {
+    return yield* failed(`This cannot be the name of a run: ${runId}`);
+  }
   // While `unfinished` is there, nobody has worked in the folder yet.
   const { home, top, unfinished } = placesOf(path, runs, runId);
   if ((yield* fs.exists(top)) && !(yield* fs.exists(unfinished))) {
@@ -150,17 +201,19 @@ const create = Effect.fnUntraced(function* (runs: string, input: NewRunFolder) {
   yield* removeFolder(top);
   return yield* Effect.gen(function* () {
     yield* pinCommit(project, runId, head);
-    const folder = yield* makeRunFolder(input, project, head, top);
+    // In the middle of a merge, the person's files are half old and half new.
+    const folder = yield* betweenMerges.withPermits(1)(makeRunFolder(input, project, head, top));
     if (prepareCommand === null) return { folder, prepareOutput: null };
     const prepareOutput = yield* prepareFolder(folder, prepareCommand);
     yield* fs.writeFileString(path.join(top, ".git", outputFile), prepareOutput);
     return { folder, prepareOutput };
   }).pipe(
-    // So that the next try starts from the person's files as they are then.
+    // So that the next try starts from the person's files as they are then. When removing fails,
+    // `unfinished` stays, and the next try removes the rest.
     Effect.onError(() =>
-      Effect.andThen(Effect.ignore(removeFolder(home)), unpinCommit(project.top, runId)),
+      removeRun(home, top).pipe(Effect.ignore, Effect.andThen(unpinCommit(project.top, runId))),
     ),
-    Effect.ensuring(fs.remove(unfinished, { force: true }).pipe(Effect.ignore)),
+    Effect.tap(() => fs.remove(unfinished, { force: true })),
   );
 });
 
@@ -173,12 +226,15 @@ type Needs =
 
 const save = Effect.fnUntraced(function* (folder: string) {
   const place = yield* placeOf(folder);
-  return { folder, ref: yield* keepPoint(place, yield* treeOfNow(place)) };
+  const tree = yield* treeOfNow(place);
+  yield* refuseInner(place, tree);
+  return { folder, ref: yield* keepPoint(place, tree) };
 });
 
 const changes = Effect.fnUntraced(function* (folder: string) {
   const run = yield* runOf(folder);
-  return yield* changesBetween(run, run.start, yield* treeOfNow(run));
+  const state = yield* treeOfNow(run);
+  return { state, files: yield* changesBetween(run, run.start, state, yield* countedIn(run)) };
 });
 
 const make = Effect.gen(function* () {
@@ -189,19 +245,30 @@ const make = Effect.gen(function* () {
     work.pipe(Effect.catchTags({ PlatformError: cannotUse }), Effect.provideContext(context));
   // Two merges at once would each see the person's files before the other one has written.
   const oneMerge = yield* Semaphore.make(1);
+  const oneCreate = yield* KeyedLock.make<string>();
+  yield* run(settleAll(runs)).pipe(Effect.ignore({ log: true }));
 
   return RunFolders.of({
     inspect: Effect.fn("RunFolders.inspect")(inspect, run),
-    create: Effect.fn("RunFolders.create")((input) => create(runs, input), run),
+    create: Effect.fn("RunFolders.create")(
+      (input) => oneCreate.withLock(input.runId.toLowerCase(), create(runs, input, oneMerge)),
+      run,
+    ),
     save: Effect.fn("RunFolders.save")(save, run),
-    restore: Effect.fn("RunFolders.restore")(({ folder, to }) => restoreFolder(folder, to), run),
+    restore: Effect.fn("RunFolders.restore")(
+      ({ folder, to }) => oneMerge.withPermits(1)(restoreFolder(folder, to)),
+      run,
+    ),
     changes: Effect.fn("RunFolders.changes")(changes, run),
     mergeInto: Effect.fn("RunFolders.mergeInto")(
-      ({ folder, projectFolder }) => oneMerge.withPermits(1)(mergeRun(folder, projectFolder)),
+      (merge) => oneMerge.withPermits(1)(mergeRun(merge)),
       run,
     ),
     ignoredFiles: Effect.fn("RunFolders.ignoredFiles")(ignoredFiles, run),
-    remove: Effect.fn("RunFolders.remove")((folder) => remove(runs, folder), run),
+    remove: Effect.fn("RunFolders.remove")(
+      (folder) => oneMerge.withPermits(1)(remove(runs, folder)),
+      run,
+    ),
   });
 });
 

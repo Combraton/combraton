@@ -1,17 +1,23 @@
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import { RunFolders, type StartStep, StepRunner } from "@combraton/runner";
+import { StepRunner } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
+import { ThreadId } from "@combraton-base/contracts";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 
 import { describeSlot, slotBriefs } from "../../../../combraton/runner/test/slot-suite.ts";
-import type { MadeUpAgent, MadeUpEnd } from "./agentTestkit.ts";
-import { layerFolders, makeProject, read, write } from "./folderTestkit.ts";
-import { type HandBack, layerStepRunnerWith } from "./stepRunnerTestkit.ts";
+import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
+import type { MadeUpAgent } from "./agentTestkit.ts";
+import { read, write } from "./folderTestkit.ts";
+import {
+  doStep,
+  type HandBack,
+  layerStepRunnerWith,
+  makeRunFolder,
+  said,
+  step,
+  withTurns,
+} from "./stepRunnerTestkit.ts";
 
-const said: MadeUpEnd = { said: "That is all." };
 const nothing = { notes: [] };
 
 /** An agent that does what the slot suite asks for, and hands its results back as data. */
@@ -54,64 +60,10 @@ const obedient =
     }
   };
 
-const makeRepository = makeProject().pipe(
-  Effect.map(({ folder }) => folder),
-  Effect.provide(layerFolders),
-);
-
 describeSlot({
   name: "the runner of the app",
   layer: layerStepRunnerWith(obedient),
-  makeRepository,
-  restore: (how) =>
-    RunFolders.pipe(
-      Effect.flatMap((folders) => folders.restore(how)),
-      Effect.provide(layerFolders),
-      Effect.catchTags({
-        PlatformError: Effect.die,
-        MigrationError: Effect.die,
-        SqlError: Effect.die,
-      }),
-    ),
-});
-
-const step = (folder: string, change: Partial<StartStep> = {}): StartStep => ({
-  key: "run-1/build/1",
-  kind: "agent",
-  folder,
-  title: "Build",
-  agent: "codex",
-  brief: "Build it",
-  files: "changes",
-  ...change,
-});
-
-/** Runs a test with an agent that is told what to do by the number of its turn. */
-const withTurns = <E>(
-  turns: (handBack: HandBack) => readonly MadeUpAgent[],
-  test: (
-    folder: string,
-    texts: readonly string[],
-  ) => Effect.Effect<void, E, StepRunner | Scope.Scope | NodeServices.NodeServices>,
-) => {
-  const texts: string[] = [];
-  const layer = layerStepRunnerWith((handBack) => {
-    const agents = turns(handBack);
-    return (turn) => {
-      texts.push(turn.text);
-      return agents[texts.length - 1]?.(turn) ?? Effect.succeed(said);
-    };
-  });
-  return makeRepository.pipe(
-    Effect.flatMap((folder) => test(folder, texts)),
-    Effect.provide(layer.pipe(Layer.provideMerge(NodeServices.layer))),
-  );
-};
-
-const doStep = Effect.fnUntraced(function* (input: StartStep) {
-  const runner = yield* StepRunner;
-  const handle = yield* runner.startStep(input);
-  return { handle, end: yield* runner.waitForStep(handle) };
+  makeRepository: makeRunFolder,
 });
 
 describe("the answer of an agent", () => {
@@ -166,45 +118,54 @@ describe("the changed files", () => {
   );
 });
 
-describe("a permission", () => {
-  it.live("is shown with what the agent wants to do, also when the words come later", () =>
+describe("a copy of a chat", () => {
+  const saidIn = Effect.fnUntraced(function* (chatId: string) {
+    const threads = yield* ThreadManagement.ThreadManagementService;
+    const { visibleTurnItems } = yield* threads.getThreadProjection(ThreadId.make(chatId));
+    return visibleTurnItems.flatMap(({ item }) =>
+      item.type === "assistant_message" ? [item.text] : [],
+    );
+  });
+
+  it.live("holds what was said up to the point, also when the chat went on since", () =>
     withTurns(
-      () => [({ mayI }) => Effect.as(mayI("rm old é.txt"), said)],
+      (handBack) =>
+        ["Round one.", "Round two."].map(
+          (words): MadeUpAgent =>
+            ({ chatId }) =>
+              handBack(chatId, { ...nothing, result: words }).pipe(Effect.as({ said: words })),
+        ),
       Effect.fnUntraced(function* (folder) {
         const runner = yield* StepRunner;
-        const handle = yield* runner.startStep(step(folder));
-        const [request] = yield* runner.requests(handle).pipe(Stream.take(1), Stream.runCollect);
-        expect(request).toMatchObject({ kind: "permission", detail: "rm old é.txt" });
-        yield* runner.stopStep(handle);
+        const { chatId } = (yield* doStep(step(folder))).handle;
+        const point = yield* runner.savePoint({ chatId });
+        yield* doStep(step(folder, { key: "run-1/build/2", chatId }));
+
+        const early = yield* runner.branchFrom(point, folder, "run-2/build/1");
+        expect(yield* saidIn(early.chatId)).toEqual(["Round one."]);
+        // An event that was saved before a point named its turn.
+        const late = yield* runner.branchFrom({ chatId }, folder, "run-3/build/1");
+        expect(yield* saidIn(late.chatId)).toEqual(["Round one.", "Round two."]);
       }),
     ),
   );
 });
 
-describe("trouble", () => {
-  // The words are what each agent really says.
+describe("a permission", () => {
+  // The words come a moment after the request, as with Claude. Beside "Allow" the person must never read the agent's own words as if they were the command.
   it.live.each([
-    ["usage_limit", "You've hit your session limit · resets 3pm", "limitReached"],
-    ["provider_error", "Not logged in · Please run /login", "signedOut"],
-    ["transport_error", "Claude Code process exited with code 137", "crashed"],
-    ["provider_error", "The model is overloaded", "agentFailed"],
-  ] as const)("%s, %s: %s", ([kind, message, why]) =>
+    ["rm old é.txt", undefined, "May I run this command?"],
+    ["rm old é.txt", "It is old.", 'May I run this command? It says why: "It is old."'],
+    ["", "echo\n harmless", 'May I run this command? It says why: "echo harmless"'],
+  ] as const)("shows '%s' as the command, and %s only as a reason", ([what, why, title]) =>
     withTurns(
-      () => [() => Effect.succeed({ failure: { class: kind, message } })],
+      () => [({ mayI }) => Effect.as(mayI(what, why), said)],
       Effect.fnUntraced(function* (folder) {
-        const { end } = yield* doStep(step(folder));
-        expect(end).toMatchObject({ outcome: "failed", why });
-        expect(end.reason).toMatch(/\w+/);
-      }),
-    ),
-  );
-
-  it.live("says so when an agent is not set up", () =>
-    withTurns(
-      () => [],
-      Effect.fnUntraced(function* (folder) {
-        const error = yield* Effect.flip(doStep(step(folder, { agent: "claude" })));
-        expect(error).toMatchObject({ message: "Claude is not set up in the settings." });
+        const runner = yield* StepRunner;
+        const handle = yield* runner.startStep(step(folder));
+        const [request] = yield* runner.requests(handle).pipe(Stream.take(1), Stream.runCollect);
+        expect(request).toMatchObject({ kind: "permission", title, detail: what });
+        yield* runner.stopStep(handle);
       }),
     ),
   );

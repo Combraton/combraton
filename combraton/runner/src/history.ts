@@ -19,15 +19,22 @@ export type Finished =
   | { readonly kind: "reused"; readonly result: string; readonly said: string };
 
 /** Why a step starts, for its brief: what is different from the last time. */
-export type Reason =
-  | { readonly how: "first" }
-  /** Something before it was done again. */
-  | { readonly how: "again" }
-  | { readonly how: "sentBack"; readonly notes: readonly string[] }
-  /** The person lets it go on where it stopped. */
-  | { readonly how: "goOn"; readonly note: string }
-  /** The person wants it done again, from the files before it. */
-  | { readonly how: "redo"; readonly note: string };
+export interface Reason {
+  /**
+   * "again": something before it was done again. "goOn": the person lets it go on where it stopped.
+   * "redo": the person wants it done again.
+   */
+  readonly how: "first" | "again" | "sentBack" | "goOn" | "redo";
+  /** What the person says to it. Empty when they said nothing. */
+  readonly note: string;
+}
+
+/** What must change in the work of a step. */
+export interface MustChange {
+  readonly text: string;
+  /** Otherwise these are the words of a review or the output of a check. */
+  readonly byPerson: boolean;
+}
 
 /** A round that started and has not ended. A question has no brief and no files. */
 export interface Working {
@@ -43,6 +50,8 @@ export interface Working {
 export interface StepHistory {
   readonly rounds: number;
   readonly working: Working | null;
+  /** An agent that was about to start. Nothing followed, so the app was stopped at that moment. */
+  readonly starting: Extract<RunEvent, { type: "stepStarting" }> | null;
   readonly finished: Finished | null;
   /** The person goes on although a check failed or a review wants changes. */
   readonly letThrough: boolean;
@@ -50,9 +59,11 @@ export interface StepHistory {
   readonly mend: string | null;
   /** The newest chat of this step in this run. */
   readonly chatId: string | null;
-  /** The files before its work, also when it was stopped and went on since. */
+  /** The files before its round, also when it was stopped and went on since. */
   readonly filesBefore: FilePoint | null;
   readonly reason: Reason;
+  /** Why its work was sent back. It stays until a round that was told so is done. */
+  readonly mustChange: readonly MustChange[];
 }
 
 /** Where a run is, read from its events alone, so that it is the same after a restart. */
@@ -72,12 +83,14 @@ export const loopKey = ({ from, backTo }: Pick<Loop, "from" | "backTo">) => `${f
 const untouched: StepHistory = {
   rounds: 0,
   working: null,
+  starting: null,
   finished: null,
   letThrough: false,
   mend: null,
   chatId: null,
   filesBefore: null,
-  reason: { how: "first" },
+  reason: { how: "first", note: "" },
+  mustChange: [],
 };
 
 /** A step and all that come after it, over any number of arrows. */
@@ -102,48 +115,64 @@ interface Draft {
 const change = (draft: Draft, stepId: string, by: Partial<StepHistory>) =>
   draft.steps.set(stepId, { ...(draft.steps.get(stepId) ?? untouched), ...by });
 
+/** The files that a redo goes back to. A step that goes on keeps those from before its first part. */
+const filesToKeep = ({ reason, filesBefore }: StepHistory, now: FilePoint | null) =>
+  reason.how === "goOn" && filesBefore !== null ? filesBefore : now;
+
+const announce = (draft: Draft, event: Extract<RunEvent, { type: "stepStarting" }>) => {
+  const before = draft.steps.get(event.stepId) ?? untouched;
+  // The second agent after a crash belongs to the same round. Its files are known already.
+  const filesBefore = event.again ? before.filesBefore : filesToKeep(before, event.filesBefore);
+  change(draft, event.stepId, { starting: event, filesBefore });
+};
+
 const start = (draft: Draft, event: Extract<RunEvent, { type: "stepStarted" }>) => {
   const { stepId, round, brief, filesBefore, chatId } = event;
   const before = draft.steps.get(stepId) ?? untouched;
-  const goesOn = before.reason.how === "goOn" && before.filesBefore !== null;
   change(draft, stepId, {
     rounds: round,
     working: { brief, filesBefore, chatId, restarted: false, requestId: null },
+    starting: null,
     finished: null,
     letThrough: false,
     mend: null,
     chatId: chatId ?? before.chatId,
-    filesBefore: goesOn ? before.filesBefore : filesBefore,
-    reason: { how: "again" },
+    filesBefore: filesToKeep(before, filesBefore),
+    reason: { how: "again", note: "" },
   });
 };
 
 const finish = (draft: Draft, stepId: string, finished: Finished) =>
-  change(draft, stepId, { working: null, finished });
+  change(draft, stepId, { working: null, starting: null, finished });
 
-const sendBack = (draft: Draft, { from, to, note }: Extract<RunEvent, { type: "sentBack" }>) => {
+const sendBack = (draft: Draft, event: Extract<RunEvent, { type: "sentBack" }>) => {
+  const { from, to, note, personSays } = event;
   const { steps } = draft.input.workflow;
-  const sender = draft.steps.get(from);
-  const byPerson = sender?.mend != null || sender?.finished?.kind === "question";
   const key = loopKey({ from, backTo: to });
-  if (byPerson) draft.loopsUsed.clear();
+  if (personSays !== undefined) draft.loopsUsed.clear();
   else draft.loopsUsed.set(key, (draft.loopsUsed.get(key) ?? 0) + 1);
-  const earlier = draft.steps.get(to)?.reason;
-  // Two reviews side by side can both send the work back to the same step.
-  const notes = [...(earlier?.how === "sentBack" ? earlier.notes : []), note];
+  const said = personSays ?? "";
+  const news = [
+    { text: said, byPerson: true },
+    { text: note.slice(said.length).trim(), byPerson: false },
+  ].filter(({ text }) => text !== "");
   for (const id of fromHereOn(steps, to)) {
     const { rounds, reason } = draft.steps.get(id) ?? untouched;
-    // A note that no agent has read yet must not get lost.
     const keeps = reason.how === "sentBack" || (rounds === 0 && reason.how === "first");
     change(draft, id, {
       finished: null,
       working: null,
+      starting: null,
       letThrough: false,
       mend: null,
-      reason: keeps ? reason : { how: "again" },
+      // Those of the round before. A new round has none until it starts.
+      filesBefore: null,
+      reason: keeps ? reason : { how: "again", note: "" },
     });
   }
-  change(draft, to, { reason: { how: "sentBack", notes } });
+  // Two reviews side by side can both send the work back to the same step.
+  const mustChange = [...(draft.steps.get(to)?.mustChange ?? []), ...news];
+  change(draft, to, { reason: { how: "sentBack", note: "" }, mustChange });
 };
 
 const goOn = (draft: Draft, event: Extract<RunEvent, { type: "continued" }>) => {
@@ -151,26 +180,34 @@ const goOn = (draft: Draft, event: Extract<RunEvent, { type: "continued" }>) => 
   draft.paused = false;
   if (redo) draft.loopsUsed.clear();
   if (stepId === null) return;
-  const { finished, rounds } = draft.steps.get(stepId) ?? untouched;
+  const known = draft.steps.get(stepId) ?? untouched;
+  const { finished, working, reason } = known;
   const judged =
     finished?.kind === "check" || (finished?.kind === "agent" && finished.end.outcome === "done");
   if (judged && !redo) return change(draft, stepId, { letThrough: true });
   if (judged && note !== "") return change(draft, stepId, { mend: note });
-  const reason: Reason = redo ? { how: "redo", note } : { how: "goOn", note };
-  // A step that could not even start has nothing to go on with.
-  const first = rounds === 0 && note === "";
+  // A round that could not even start has nothing to go on with, and nobody has read its words yet.
+  const neverStarted = working === null && finished === null;
+  const goesOn = neverStarted ? reason.how : "goOn";
+  const notes = [neverStarted ? reason.note : "", note].filter((text) => text !== "");
   change(draft, stepId, {
     finished: null,
     working: null,
-    reason: first ? { how: "first" } : reason,
+    starting: null,
+    // To go on after a redo that put the files back must not put them back once more.
+    filesBefore: known.starting !== null && goesOn === "redo" && !redo ? null : known.filesBefore,
+    reason: { how: redo ? "redo" : goesOn, note: notes.join("\n\n") },
   });
 };
 
 const apply = (draft: Draft, event: RunEvent) => {
   switch (event.type) {
+    case "stepStarting":
+      return announce(draft, event);
     case "stepStarted":
       return start(draft, event);
     case "stepEnded":
+      if (event.end.outcome === "done") change(draft, event.stepId, { mustChange: [] });
       return finish(draft, event.stepId, { kind: "agent", end: event.end });
     case "checkEnded": {
       const { command, exitCode, output } = event;
@@ -181,6 +218,7 @@ const apply = (draft: Draft, event: RunEvent) => {
       const { chatId } = event;
       return change(draft, event.stepId, {
         chatId,
+        starting: null,
         working: working && { ...working, chatId, restarted: true },
       });
     }
