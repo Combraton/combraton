@@ -89,24 +89,32 @@ const makeReceipt = Effect.fnUntraced(function* (run: RunRecord) {
 });
 
 /**
- * Keeps what was found in the folder of a run that is over, so that its card, its receipt and the
- * comparison say the same. What a merge took stays as it was then.
+ * Keeps what was found in the folder of a run that rests, so that its card, its receipt and the
+ * comparison say the same. What a merge took stays as it was then. Only a run that is over has a
+ * receipt to keep.
  */
-const keep = Effect.fn("keep")(function* (found: Pick<Look, "run" | "events">, receipt: Receipt) {
+const keep = Effect.fn("keep")(function* (
+  found: Pick<Look, "run" | "events">,
+  receipt: Receipt | null,
+) {
   const { runId, workId, seen } = found.run;
   yield* (yield* Store).changeRun(runId, (run) => {
-    if (run.mergedAt !== null) return run;
+    // It may have gone on since somebody looked.
+    if (run.mergedAt !== null || run.eventsSeen !== found.run.eventsSeen) return run;
     const changed = { ...run, receipt, seen: { ...run.seen, now: seen.now } };
     return { ...changed, view: runView(changed, found.events) };
   });
   yield* (yield* Live).refresh(workId);
 });
 
-/** Looks at a run for the comparison or a merge, and keeps what is new when the run is over. */
+/** Looks at a run for the comparison or a merge, and keeps what is new when nothing works there. */
 export const lookAndKeep = Effect.fn("lookAndKeep")(function* (run: RunRecord, folder: string) {
   const look = yield* lookAt(run, folder);
-  if (run.endedAt !== null && run.mergedAt === null && run.seen.now !== look.run.seen.now) {
-    yield* Effect.uninterruptible(keep(look, receiptOf(look.run, look.events, namesIn(look))));
+  const isOver = run.endedAt !== null;
+  const rests = isOver || run.view?.state === "paused";
+  if (rests && run.mergedAt === null && run.seen.now !== look.run.seen.now) {
+    const receipt = isOver ? receiptOf(look.run, look.events, namesIn(look)) : null;
+    yield* Effect.uninterruptible(keep(look, receipt));
   }
   return look;
 });

@@ -118,7 +118,7 @@ describe("a check from before the change", () => {
   });
 
   it("proves nothing either when somebody else changed the files", () => {
-    const seen = { ...nothingSeen, checked: { tests: "files 1" } };
+    const seen = nothingSeen;
     const events = [...reviewed, started("tests"), checked(0), finished];
     expect(viewOf(events, { seen: { ...seen, now: "files 1" } }).steps[2]?.proved).toBe(true);
     const other = { seen: { ...seen, now: "files 2" } };

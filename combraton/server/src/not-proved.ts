@@ -4,6 +4,7 @@ import type { StepView } from "@combraton/drawing/views";
 
 import { isAfter, type Proof } from "./proof.ts";
 import { changedBy, type EndedRound } from "./run-past.ts";
+import { someNames } from "./words.ts";
 
 /** A run so far, with what it took over from a first path. */
 export interface Past {
@@ -47,7 +48,33 @@ const checkProblem = ({ proof }: Past, { step, view }: OneStep): string | null =
       ? "ran only on the first path, not here"
       : "did not pass on the first path, and it did not run here";
   }
-  return view.state === "done" ? "passed before the last change" : null;
+  const command = proof.passed.get(step.id);
+  switch (command?.standing) {
+    case "older":
+      return "passed before the last change";
+    case "unknown":
+      return "passed, but nobody knows whether the files changed since";
+    case "changedFiles":
+      return command.files === undefined
+        ? null
+        : `passed, but it changed files itself: ${someNames(command.files.changed)}`;
+    default:
+      return null;
+  }
+};
+
+/** A command says nothing about the files that it made. Another one that ran on them later does. */
+const newFilesProblem = ({ proof }: Past, { step }: OneStep) => {
+  const command = proof.passed.get(step.id);
+  const added = command?.files?.added;
+  if (!proof.counts.has(step.id) || !command || !added || added.count === 0) return [];
+  const others = [...proof.counts].map((id) => proof.passed.get(id));
+  if (others.some((other) => other !== undefined && other.start > command.end)) return [];
+  const [files, them] =
+    added.count === 1 ? ["1 new file", "it"] : [`${added.count} new files`, "them"];
+  return [
+    `"${step.name}" made ${files} itself, and no command ran on ${them}: ${someNames(added)}.`,
+  ];
 };
 
 const changeProblem = ({ rounds, proof }: Past, { step }: OneStep) => {
@@ -72,7 +99,11 @@ const reviewProblem = (past: Past, one: OneStep) => {
 export const notProved = (past: Past): readonly string[] => {
   const problems = past.steps.flatMap((one) => {
     const how = checkProblem(past, one) ?? stepProblem(past, one) ?? reviewProblem(past, one);
-    return [...(how === null ? [] : [`"${one.step.name}" ${how}.`]), ...changeProblem(past, one)];
+    return [
+      ...(how === null ? [] : [`"${one.step.name}" ${how}.`]),
+      ...changeProblem(past, one),
+      ...newFilesProblem(past, one),
+    ];
   });
   const isProved = past.proof.counts.size > 0;
   return problems.length === 0 && !isProved ? ["No command checked this work."] : problems;

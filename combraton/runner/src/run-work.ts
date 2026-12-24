@@ -16,7 +16,7 @@ import { type Move, nextMove, onlyReads } from "./next-move.ts";
 import { type CommandEnd, CommandEnvironment, runCommand } from "./run-check.ts";
 import type { Next } from "./run-drawing.ts";
 import type { RunEvent } from "./run-events.ts";
-import { checkFolder, filesBefore, undoChanges } from "./run-files.ts";
+import { checkFolder, filesBefore, filesOfCommand, undoChanges } from "./run-files.ts";
 import { RunLog } from "./run-log.ts";
 import { pauseFor, workOn } from "./run-step.ts";
 import type { RunInput } from "./runs.ts";
@@ -125,8 +125,8 @@ const doCheck = Effect.fn("RunWork.check")(function* (
   const began = known?.working != null;
   const round = (known?.rounds ?? 0) + (began ? 0 : 1);
   const about = { stepId: step.id, round };
+  const before = yield* filesBefore(input, history, step);
   if (!began) {
-    const before = yield* filesBefore(input, history, step);
     const started = { type: "stepStarted", ...about, chatId: null, brief: null } as const;
     // The run may have ended just now, and then nothing of it starts any more.
     if (!(yield* save(runId, { ...started, filesBefore: before }))) return;
@@ -136,11 +136,13 @@ const doCheck = Effect.fn("RunWork.check")(function* (
   const end = yield* runCommand(step.command, folder, environment).pipe(
     Effect.raceFirst(Effect.as(Deferred.await(stopped), byPerson)),
   );
+  // Before the next step can start, because it may change the files.
+  const files = yield* filesOfCommand(folder, before);
   const { command } = step;
   const text = `You stopped "${step.name}".`;
   yield* save(
     runId,
-    { type: "checkEnded", ...about, command, ...end },
+    { type: "checkEnded", ...about, command, ...end, ...files },
     ...(end === byPerson
       ? [{ type: "paused" as const, stepId: step.id, why: "youStopped" as const, text }]
       : []),

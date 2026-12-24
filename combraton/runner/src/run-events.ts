@@ -5,6 +5,21 @@ import * as Schema from "effect/Schema";
 import { FilePoint } from "./folders.ts";
 import { SavePoint, StepEnd } from "./slot.ts";
 
+/** The first names of a list of files, and how many there are. */
+const SomeFiles = Schema.Struct({ paths: Schema.Array(Schema.String), count: Schema.Int });
+
+/**
+ * What a command did to the files. `before` and `after` are names of all files together, so that two
+ * moments can be compared. `changed` has also those that it removed.
+ */
+export const CommandFiles = Schema.Struct({
+  before: Schema.String,
+  after: Schema.String,
+  changed: SomeFiles,
+  added: SomeFiles,
+});
+export type CommandFiles = typeof CommandFiles.Type;
+
 const inStep = { stepId: Schema.String, round: Schema.Int };
 const stepOrNull = Schema.NullOr(Schema.String);
 
@@ -47,6 +62,8 @@ export const RunEvent = Schema.Union([
     command: Schema.String,
     exitCode: Schema.NullOr(Schema.Int),
     output: Schema.String,
+    /** Missing when nobody could look. Then nobody can tell later whether the files changed. */
+    files: Schema.optionalKey(CommandFiles),
   }),
   Schema.Struct({
     type: Schema.Literal("asked"),

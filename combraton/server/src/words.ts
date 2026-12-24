@@ -1,6 +1,7 @@
 // The sentences of a run, for a person who sees the drawing for the first time.
 import { agentNames, type Step, youStopped } from "@combraton/drawing";
 import { type OpenRequest, plainWorkingLines, type StepView } from "@combraton/drawing/views";
+import type { CommandFiles } from "@combraton/runner";
 
 import { type Progress, stepOf } from "./progress.ts";
 import type { Proof } from "./proof.ts";
@@ -21,6 +22,15 @@ export function fileNames(files: readonly string[]): string {
   const rest = more > 0 ? [more === 1 ? "1 more file" : `${more} more files`] : [];
   return list([...files.slice(0, MOST_FILE_NAMES), ...rest]);
 }
+
+const MOST_NAMED = 3;
+
+/** Names some files of a list that may be longer: "a.ts, b.ts, c.ts and 4 more". */
+export const someNames = ({ paths, count }: CommandFiles["changed"]) => {
+  const named = paths.slice(0, MOST_NAMED);
+  const more = count - named.length;
+  return `${named.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+};
 
 const agentOf = (step: Step) =>
   step.kind === "agent" || step.kind === "review" ? agentNames[step.agent] : null;

@@ -41,7 +41,7 @@ import {
   Projects,
   ReadyAgents,
 } from "../src/index.ts";
-import { workflow } from "./examples.ts";
+import { sameFiles, workflow } from "./examples.ts";
 
 /** The project of all tests. */
 export const projectId = "project-1";
@@ -280,6 +280,20 @@ export const startWork = Effect.fnUntraced(function* (server: Handlers) {
   return { workId, runId };
 });
 
+/** The end of a command with the name of the files that are in the folder of its run. */
+const withFiles = Effect.fnUntraced(function* (place: TestPlace, runId: string, event: RunEvent) {
+  if (event.type !== "checkEnded") return event;
+  const starts = (yield* place.runner.orders).filter((one) => one.order === "start");
+  const { state } = yield* place.folders.changes(starts.at(-1)?.input.folder ?? "");
+  return { ...event, files: sameFiles(state) };
+});
+
 /** Lets the runner report these events, one after the other. */
-export const pushAll = (place: TestPlace, runId: string, events: readonly RunEvent[]) =>
-  Effect.forEach(events, (event) => place.runner.push(runId, event), { discard: true });
+export const pushAll = Effect.fnUntraced(function* (
+  place: TestPlace,
+  runId: string,
+  events: readonly RunEvent[],
+) {
+  for (const event of events)
+    yield* place.runner.push(runId, yield* withFiles(place, runId, event));
+});

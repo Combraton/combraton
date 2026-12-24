@@ -1,14 +1,24 @@
 // What the commands of a run prove, and which changes came too late for them.
 import type { StepView } from "@combraton/drawing/views";
-import type { NumberedRunEvent } from "@combraton/runner";
+import type { CommandFiles, NumberedRunEvent } from "@combraton/runner";
 
 import type { RunRecord } from "./records.ts";
 import { changedBy, endedRounds, withTaken } from "./run-past.ts";
+import { type Standing, standingOf } from "./standing.ts";
+
+/** A command that passed the last time it ran. */
+export interface PassedCommand {
+  /** The places where it began and ended. */
+  readonly start: number;
+  readonly end: number;
+  readonly standing: Standing;
+  readonly files: CommandFiles | undefined;
+}
 
 /** Places in a run are the numbers of its events. Those from the first path are below 1. */
 export interface Proof {
-  /** Where each command began that passed last time, by its step. */
-  readonly passed: ReadonlyMap<string, number>;
+  /** By its step. Those that a second path took over are there too. */
+  readonly passed: ReadonlyMap<string, PassedCommand>;
   /** The steps whose command passed here, and on exactly the files that the run has now. */
   readonly counts: ReadonlySet<string>;
   /** Where the last command that passed began, or `null`. What changed later was checked by nothing. */
@@ -30,30 +40,33 @@ export function proofOf(
   steps: readonly StepView[],
 ): Proof {
   const all = withTaken(run, events);
-  const { checked, now } = run.seen;
+  const { now } = run.seen;
   const changes = endedRounds(run, all)
     .filter((round) => changedBy(round).length > 0)
     .map(({ number }) => number);
-  const passed = new Map<string, number>();
-  const counts = new Set<string>();
-  for (const { stepId, proved, reused } of steps) {
+  const passed = new Map<string, PassedCommand>();
+  for (const { stepId, state } of steps) {
     // From its start on, because what changed while it was at work may have come too late for it.
     const start = all.findLast(
       ({ event }) => event.type === "stepStarted" && event.stepId === stepId,
     );
     const end = all.findLast(({ event }) => event.type === "checkEnded" && event.stepId === stepId);
-    const didPass = end?.event.type === "checkEnded" && end.event.exitCode === 0;
-    if (!start || !didPass || !(proved || reused)) continue;
-    passed.set(stepId, start.number);
-    const files = checked[stepId];
-    const isOther = now !== null && files !== undefined && files !== now;
-    const isOld = isOther || changes.some((number) => number > start.number);
-    if (proved && !isOld) counts.add(stepId);
+    if (state !== "done" || !start || end?.event.type !== "checkEnded") continue;
+    if (end.event.exitCode !== 0) continue;
+    const { files } = end.event;
+    const later = all.filter(({ number }) => number > end.number);
+    // Until somebody looks at the files, what the agents say they changed is all there is.
+    const isOlder = now === null && changes.some((number) => number > start.number);
+    const byNames = standingOf(files, later, now);
+    const standing = isOlder && byNames !== "changedFiles" ? "older" : byNames;
+    passed.set(stepId, { start: start.number, end: end.number, standing, files });
   }
+  const reused = new Set(steps.filter((step) => step.reused).map(({ stepId }) => stepId));
+  const counts = [...passed].filter(([id, one]) => one.standing === "counts" && !reused.has(id));
   return {
     passed,
-    counts,
-    last: latest([...passed.values()]),
+    counts: new Set(counts.map(([stepId]) => stepId)),
+    last: latest([...passed.values()].map(({ start }) => start)),
     changedBefore: (place) => latest(changes.filter((number) => number < place)),
   };
 }

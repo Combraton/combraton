@@ -1,6 +1,6 @@
 // A small drawing and its events, for the tests of this package.
 import type { Workflow } from "@combraton/drawing";
-import type { NumberedRunEvent, RunEvent, StepEnd } from "@combraton/runner";
+import type { CommandFiles, NumberedRunEvent, RunEvent, StepEnd } from "@combraton/runner";
 
 import { nothingSeen, type RunRecord } from "../src/records.ts";
 
@@ -118,6 +118,14 @@ export const ended = (stepId: string, change: Partial<StepEnd> = {}, round = 1):
   },
 });
 
+/** What a command that changed nothing did to the files. */
+export const sameFiles = (state: string): CommandFiles => ({
+  before: state,
+  after: state,
+  changed: { paths: [], count: 0 },
+  added: { paths: [], count: 0 },
+});
+
 /** The command of the drawing ends. */
 export const checked = (exitCode: number | null, output = "", round = 1): RunEvent => ({
   type: "checkEnded",
@@ -126,6 +134,7 @@ export const checked = (exitCode: number | null, output = "", round = 1): RunEve
   command: "npm test",
   exitCode,
   output,
+  files: sameFiles("files 1"),
 });
 
 /** The build and the review are done, and the review approved. */

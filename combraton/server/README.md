@@ -72,13 +72,16 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 
 ## What is proved
 
-- **Green means: this command passed on exactly these files.** At the end of a check the server keeps the name of the state of
-  the folder. When the files have another one now, or a later step changed some, the card says "Passed before the last
-  change." A step that may change files and changed none takes nothing away.
+- **Green means: this command passed on exactly the files that are there now.** The runner names the files before and after each
+  command, before the next step can start. `standing.ts` compares these names with the files of now. Until somebody looks at
+  the folder, the last name and what the agents said they changed count.
+- **A name that is not known proves nothing.** That is so when nobody could look, and in runs from before the names.
+- A command that changed a file that was there is not green, because nobody ran it on its own result. One that only added files
+  stays green, and so do those before it, or two commands that each write a report could never both be green. The list
+  names the new files that no command ran on.
 - **One list of what is not proved**, made by `notProved` for the receipt, the comparison and the merge alike. It also names steps
   that were stopped, failed or never ran.
 - A check that a second path took over is `reused` and never `proved`: it did not run on these files.
-- Not seen: a command that changes files itself counts as passed on the files that it left behind.
 
 ## Two paths
 
@@ -137,7 +140,7 @@ a folder without a run is found by nobody.
 - `src/rules.ts`: the project's own rules for every drawing.
 - `src/following.ts`: gets a run's folder ready, starts the run and follows it.
 - `src/view.ts`: a drawing and its events in, what the page shows out. `progress.ts` and `happen.ts` go through the events,
-  `taken-over.ts` puts in what came from the first path, `proof.ts` says which changes a command has checked, `not-proved.ts` has the list, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.
+  `taken-over.ts` puts in what came from the first path, `proof.ts` and `standing.ts` say what a command has proved, `not-proved.ts` has the list, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.
 - `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates.
 - `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
 - `src/run-past.ts`: reads the events of a run again, for its details and its receipt.

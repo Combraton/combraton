@@ -93,12 +93,7 @@ const prepare = Effect.fn("Following.prepare")(function* ({ runId, plan }: RunRe
 
 /** What the server has to look up itself when something happened, because the event cannot tell it. */
 const whatIsSeen = Effect.fnUntraced(function* (run: RunRecord, { event }: NumberedRunEvent) {
-  const { seen, folder, plan } = run;
-  if (event.type === "checkEnded" && event.exitCode === 0 && folder !== null) {
-    // Without this name, only the events can say that the files changed after the command passed.
-    const { state } = yield* (yield* RunFolders).changes(folder);
-    return { ...seen, checked: { ...seen.checked, [event.stepId]: state } };
-  }
+  const { seen, plan } = run;
   if (event.type !== "stepEnded" || seen.chatAsText.includes(event.stepId)) return seen;
   const chatId = run.view?.steps.find(({ stepId }) => stepId === event.stepId)?.chatId;
   const isCopy = plan.continueChats.some(({ stepId }) => stepId === event.stepId);
@@ -130,7 +125,8 @@ const takeIn = (known: Known, runId: string, shown: number) =>
     );
     yield* remake(known, runId, (run) => ({
       ...run,
-      seen,
+      // What was merged is known for good. Of the rest, nobody has looked at the files since.
+      seen: { ...seen, now: run.mergedAt === null ? null : seen.now },
       eventsSeen: event.number,
       endedAt: run.endedAt ?? endedAt,
     }));

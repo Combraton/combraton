@@ -50,11 +50,18 @@ function finishReviews(
   }
 }
 
+const notGreen = {
+  older: "Passed before the last change.",
+  changedFiles: "Passed, but it changed files itself.",
+  unknown: "Passed, but nobody knows whether the files changed since.",
+};
+
 // Green means that the command passed on exactly the files that are there now.
-function finishChecks({ steps }: Progress, { counts }: Proof) {
-  for (const [stepId, step] of steps) {
-    if (!step.proved || counts.has(stepId)) continue;
-    steps.set(stepId, { ...step, proved: false, line: "Passed before the last change." });
+function finishChecks({ steps }: Progress, { passed }: Proof) {
+  for (const [stepId, { standing }] of passed) {
+    const step = steps.get(stepId);
+    if (!step?.proved || standing === "counts") continue;
+    steps.set(stepId, { ...step, proved: false, line: notGreen[standing] });
   }
 }
 

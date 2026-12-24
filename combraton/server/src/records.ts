@@ -116,9 +116,7 @@ export type ServerTrouble = typeof ServerTrouble.Type;
 
 /** What the server itself saw of a run. The events of the runner do not tell it. */
 export const Seen = Schema.Struct({
-  /** The name of the files right after each command that passed, by its step. */
-  checked: Schema.Record(Schema.String, Schema.String),
-  /** The name of the files after the run ended, when somebody looked last. */
+  /** The name of the files when somebody looked last. `null` when something happened since. */
   now: textOrNull,
   /** The steps whose agent got the earlier chat only as a text about it. */
   chatAsText: Schema.Array(Schema.String),
@@ -130,7 +128,7 @@ export const Seen = Schema.Struct({
 export type Seen = typeof Seen.Type;
 
 /** A run at its start. */
-export const nothingSeen: Seen = { checked: {}, now: null, chatAsText: [], merged: null };
+export const nothingSeen: Seen = { now: null, chatAsText: [], merged: null };
 
 /** A run as it is saved. */
 export const RunRecord = Schema.Struct({
