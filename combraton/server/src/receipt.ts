@@ -62,7 +62,7 @@ export function receiptOf(
     proved: steps.flatMap(({ step, view: { proved, line } }) =>
       step.kind === "check" && proved ? [{ name: step.name, command: step.command, line }] : [],
     ),
-    notProved: notProved(past),
+    notProved: notProved(past, files),
     decisions: rounds.flatMap(({ step, end }) => notesOf(run, step, end)),
     files,
     ...costOf(rounds),

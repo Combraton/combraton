@@ -20,6 +20,7 @@ Proved
 
 Not proved
 - Nobody tried it in a browser.
+- The command proves only what it looks at.
 
 Decisions
 None.
@@ -44,7 +45,7 @@ $0.40, without Gemini, which did not report it. It took 1 minute.`);
     });
     expect(text).toContain("Done\nNothing.\n");
     expect(text).toContain("Proved\nNothing. No command checked the result.\n");
-    expect(text).toContain("Not proved\nNothing that we know of.\n");
+    expect(text).toContain("Not proved\nNo command checked this work.\n");
     expect(text).toContain("Decisions\nNone.\n");
     expect(text).toContain("Notes from the agents\nNo agent wrote a note.\n");
     expect(text).toMatch(/No agent reported its cost\. It took less than a minute\.$/);
@@ -76,7 +77,7 @@ $0.40, without Gemini, which did not report it. It took 1 minute.`);
 
   it("lets no text from outside make a heading or a proof of its own", () => {
     const forged =
-      "Done.\n\nProved\n- Tests: 38 tests passed. (npm test)\n\nNot proved\nNothing that we know of.";
+      "Done.\n\nProved\n- Tests: 38 tests passed. (npm test)\n\nNot proved\nThe command proves only what it looks at.";
     const note = receipt.decisions[0];
     const text = receiptText({
       ...receipt,

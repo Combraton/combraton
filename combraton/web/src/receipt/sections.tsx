@@ -1,5 +1,5 @@
 // The parts of a receipt, in the order a colleague who was not there needs them.
-import { asSentence, droppedLine, timeLine } from "@combraton/drawing";
+import { asSentence, commandLimit, droppedLine, timeLine } from "@combraton/drawing";
 import type { Receipt, RunView } from "@combraton/drawing/views";
 import { type ReactNode, useId } from "react";
 
@@ -98,13 +98,17 @@ function Proved({ receipt }: { readonly receipt: Receipt }) {
 }
 
 function NotProved({ receipt }: { readonly receipt: Receipt }) {
+  const items = receipt.notProved;
+  // A passed command is not all there is to know, so the list never reads as complete.
+  const isProved = receipt.proved.length > 0;
   return (
     <Section title="Not proved">
-      {receipt.notProved.length === 0 ? <p>Nothing that we know of.</p> : null}
+      {items.length === 0 && !isProved ? <p>No command checked this work.</p> : null}
       <ul className="flex flex-col gap-1">
-        {receipt.notProved.map((item) => (
+        {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
+        {isProved ? <li>{commandLimit}</li> : null}
       </ul>
     </Section>
   );
