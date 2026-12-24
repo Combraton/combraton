@@ -152,7 +152,7 @@ export function TakeQuestion({
   return (
     <>
       <Above state={state} files={files.length} paths={paths} lost={lost} />
-      <Middle long={files.length + notProved.length > 3}>
+      <Middle>
         {files.length === 0 ? null : <FileChanges files={files} />}
         {notProved.length === 0 ? null : <NotProvedBox items={notProved.map(showSentence)} />}
       </Middle>

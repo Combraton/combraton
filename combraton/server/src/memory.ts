@@ -6,6 +6,7 @@ import * as FileSystem from "effect/FileSystem";
 
 import { broken, notFound, wrongInput } from "./errors.ts";
 import { projectFolderOf } from "./project-setup.ts";
+import type { RunRecord } from "./records.ts";
 import { saveMissing } from "./step-notes.ts";
 import { Store } from "./store.ts";
 
@@ -20,15 +21,16 @@ const projectOf = Effect.fnUntraced(function* (projectId: string) {
 });
 
 /**
- * The folders of the runs whose changes are not in the person's folder yet. What their notes say is
- * about the files there.
+ * The folders of the runs whose changes may still come into the person's folder. What their notes say
+ * is about the files there. A merge settles that for every run of the work that began before it.
  */
 const runFoldersOf = Effect.fnUntraced(function* (projectId: string) {
   const fs = yield* FileSystem.FileSystem;
-  const open = (yield* (yield* Store).runs).flatMap(({ runId, plan, mergedAt, folder }) =>
-    plan.projectId === projectId && mergedAt === null && folder !== null
-      ? [[runId, folder] as const]
-      : [],
+  const runs = (yield* (yield* Store).runs).filter(({ plan }) => plan.projectId === projectId);
+  const isOpen = ({ workId, startedAt }: RunRecord) =>
+    !runs.some((one) => one.workId === workId && one.mergedAt !== null && one.mergedAt > startedAt);
+  const open = runs.flatMap((run) =>
+    run.folder !== null && isOpen(run) ? [[run.runId, run.folder] as const] : [],
   );
   const isThere = ([, folder]: (typeof open)[number]) =>
     fs.exists(folder).pipe(Effect.orElseSucceed(() => false));

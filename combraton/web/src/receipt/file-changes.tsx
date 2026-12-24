@@ -59,20 +59,17 @@ export function Difference({ patch }: { readonly patch: string | null }) {
   return <Patch patch={patch} />;
 }
 
-/** The part of a dialog that scrolls when it is long, so that what is above and below it stays. */
-export function Middle({
-  long,
-  children,
-}: {
-  readonly long: boolean;
-  readonly children: ReactNode;
-}) {
+/**
+ * The part of a dialog that scrolls, so that what is above and below it stays. An opened difference
+ * gets some height even in a low window.
+ */
+export function Middle({ children }: { readonly children: ReactNode }) {
   return (
     <div
       role="group"
       aria-label="What changes"
-      tabIndex={long ? 0 : undefined}
-      className={`space-y-4 overflow-y-auto rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring ${long ? "min-h-24" : "shrink-0"}`}
+      tabIndex={0}
+      className="min-h-10 space-y-4 overflow-y-auto rounded-lg outline-none empty:hidden focus-visible:ring-2 focus-visible:ring-ring has-[[aria-expanded=true]]:min-h-24"
     >
       {children}
     </div>

@@ -2,12 +2,18 @@
 import "../index.css";
 
 import type { MemoryRow } from "@combraton/drawing/views";
-import { type Calls, CallsContext, HostContext } from "@combraton/web";
+import {
+  type Calls,
+  CallsContext,
+  ConnectedContext,
+  connectionLost,
+  HostContext,
+} from "@combraton/web";
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { ProjectScreen } from "@combraton/web/project-screen";
 import { SaveNote } from "@combraton/web/save-note";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
@@ -80,6 +86,30 @@ describe("the memory page", () => {
     expect(go.mock.lastCall?.[0]).toContain("step=read");
     await screen.getByText("Given to an agent once").click();
     await expect.element(screen.getByText("Claude was given it")).toBeVisible();
+  });
+
+  it("asks again by itself when the connection is back", async () => {
+    let answer: Calls["listMemory"] = () => Promise.reject(connectionLost());
+    const listMemory = vi.fn<Calls["listMemory"]>((input) => answer(input));
+    function Connection() {
+      const [isConnected, setConnected] = useState(true);
+      return (
+        <ConnectedContext value={isConnected}>
+          <button onClick={() => setConnected((before) => !before)}>Cable</button>
+          {memoryPage}
+        </ConnectedContext>
+      );
+    }
+    await using screen = await show(<Connection />, { listMemory });
+    const problem = screen.getByText(connectionLost().message);
+    await expect.element(problem).toBeVisible();
+    const asked = listMemory.mock.calls.length;
+    await screen.getByRole("button", { name: "Cable" }).click();
+    answer = () => Promise.resolve({ isOn: true, memories: [note] });
+    await screen.getByRole("button", { name: "Cable" }).click();
+    await expect.element(screen.getByText(note.text)).toBeVisible();
+    await expect.element(problem).not.toBeInTheDocument();
+    expect(listMemory).toHaveBeenCalledTimes(asked + 1);
   });
 
   it("confirms a note, and then does not ask again", async () => {

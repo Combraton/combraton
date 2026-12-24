@@ -53,10 +53,15 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **A note of a step is the agent's**, also when the agent says that it reports the person's words. Only a click of the
   person confirms it. Reading the event of a step again saves nothing twice, and brings no dropped note back. Its text
   is cleaned of hidden signs, put on one line and cut at 600 letters, and at most 20 notes of a step are kept.
-- The files of a note are looked at in the folder of its run until that run is merged, and then in the person's folder.
+- The files of a note are looked at in the folder of its run until one path of the work is merged, and then in the person's
+  folder, also for the notes of the path that was not taken.
 - **Each path has its own notes.** The receipt of a second path has only what its own steps wrote. What came from the
   steps that it took over is on the first receipt. A step is not given what the other path wrote down until the person
-  confirms it, because that is about other files. Only the notes of the steps that were taken over come along.
+  confirms it, because that is about other files. Only what the steps that were taken over wrote before the second path
+  began comes along. When both paths write the same sentence, memory keeps it once, as a note of
+  the path that wrote it first, so the steps of the other path are not given it.
+- **After a merge the path that was not taken advises nobody.** Its notes that the person has not confirmed are left out
+  for all later work, except those of the steps that the merged path took over. The memory page still shows all of them.
 - **An agent that draws works in a copy of the project.** It is told to only read, but no lock makes it: the copy protects
   the person's files. After each answer the copy is made as it was, so what the agent changed there does not count. What it
   asks to do is refused, and a question in words ends the drawing.

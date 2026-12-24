@@ -6,20 +6,11 @@ import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 
-import { otherPathOf } from "./new-run.ts";
-import type { RunRecord } from "./records.ts";
+import { pathsLeftOut } from "./other-paths.ts";
 import { layerStore, Store } from "./store.ts";
 
 const withoutMemory = (error: MemoryError | CallError) =>
   Effect.logWarning("A step starts without memory", { error }).pipe(Effect.as(nothingToTell));
-
-/** The other path of this work. Of its steps, only those that were taken over had the files of here. */
-const otherPathFor = Effect.fnUntraced(function* (run: RunRecord) {
-  const other = otherPathOf(run, yield* (yield* Store).runsOf(run.workId));
-  if (other === undefined) return null;
-  const isSecond = run.branchedFrom?.runId === other.runId;
-  return { runId: other.runId, except: isSecond ? run.plan.reused.map((one) => one.stepId) : [] };
-});
 
 const textFor = Effect.fn("StepMemory.textFor")(function* (step: StepToRemind) {
   const { runId, projectId, folder, stepId, round, goal, brief, agent } = step;
@@ -32,7 +23,7 @@ const textFor = Effect.fn("StepMemory.textFor")(function* (step: StepToRemind) {
     goal: `${goal}\n${brief}`,
     files: [],
     givenTo: { runId, stepId, round },
-    otherPath: run && (yield* otherPathFor(run)),
+    otherPaths: yield* pathsLeftOut(projectId, run),
   });
   const workId = run?.workId ?? null;
   const use = { how: "given", by: agent, workId, runId, stepId, round, chatId: null } as const;

@@ -65,9 +65,10 @@ it.live("compares the files of a note in the folder of its run, until the person
         yield* server.changeMemory(words);
         expect(yield* outdated(server)).toEqual({ "Five tries": [], Mine: [] });
 
+        // A merge always comes after the start of its run.
         yield* Effect.flatMap(
           SqlClient.SqlClient,
-          (sql) => sql`UPDATE runs SET merged_at = '2026-12-24T00:00:00.000Z'`,
+          (sql) => sql`UPDATE runs SET merged_at = '2100-01-01T00:00:00.000Z'`,
         ).pipe(Effect.provide(layerDatabase(database), { local: true }));
         expect(yield* outdated(server)).toEqual({ "Five tries": ["login.ts"], Mine: [] });
         yield* change(project, "changed again in the run");
