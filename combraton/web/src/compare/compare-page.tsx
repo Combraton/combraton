@@ -5,6 +5,7 @@ import { useCalls } from "../calls.ts";
 import { Button } from "../parts/button.tsx";
 import { EmptyPlace } from "../parts/empty-place.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { shownReceipt, shownRun, shownSummary } from "../receipt/shown.ts";
 import { MergedNote, type Merged } from "../receipt/take-notes.tsx";
 import { newsOf } from "../receipt/words.ts";
 import { useAnswer } from "../use-answer.ts";
@@ -54,10 +55,12 @@ function useComparison(workId: string, runs: Runs) {
   return { read, isOld: read?.news !== news, problem, again: () => setTries(tries + 1) };
 }
 
+// Everything that is shown of a path goes through here, so that nothing in its words hides.
 const pathsOf = (runs: Runs, { comparison, receipts }: Read): Paths | null => {
   const path = (run: RunView, receipt: Receipt) => {
     const summary = comparison.paths.find((one) => one.runId === run.runId);
-    return summary ? { run, summary, receipt } : null;
+    if (!summary) return null;
+    return { run, summary: shownSummary(summary), receipt: shownReceipt(receipt) };
   };
   const first = path(runs[0], receipts[0]);
   const second = path(runs[1], receipts[1]);
@@ -105,7 +108,8 @@ function Both({
   readonly onTaken: (taken: Taken) => void;
   readonly onPlace: WorkScreenProps["onPlace"];
 }) {
-  const paths = pathsOf(runs, read);
+  const shown: Runs = [shownRun(runs[0]), shownRun(runs[1])];
+  const paths = pathsOf(shown, read);
   if (paths === null) return <p className="text-sm">Reading the two paths.</p>;
   const { files } = read.comparison;
   return (
@@ -118,7 +122,7 @@ function Both({
         onPlace={onPlace}
         onTaken={(result, path) => onTaken({ path, result })}
       />
-      <PathSteps runs={runs} onPlace={onPlace} />
+      <PathSteps runs={shown} onPlace={onPlace} />
       <Files files={files} />
     </>
   );

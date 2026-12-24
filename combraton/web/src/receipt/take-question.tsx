@@ -1,4 +1,5 @@
 // The question before a merge: what will change, what is not proved, and a button that says both.
+import { showSigns } from "@combraton/drawing";
 import type { FileChange, RunView } from "@combraton/drawing/views";
 import { TriangleAlertIcon } from "lucide-react";
 
@@ -153,7 +154,7 @@ export function TakeQuestion({
       <Above state={state} files={files.length} paths={paths} lost={lost} />
       <Middle long={files.length + notProved.length > 3}>
         {files.length === 0 ? null : <FileChanges files={files} />}
-        {notProved.length === 0 ? null : <NotProvedBox items={notProved} />}
+        {notProved.length === 0 ? null : <NotProvedBox items={notProved.map(showSigns)} />}
       </Middle>
       {changed && !isMerging ? <Changed onAgain={onAgain} /> : null}
       <Answers

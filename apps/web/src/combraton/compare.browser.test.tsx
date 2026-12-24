@@ -1,10 +1,10 @@
 // Two paths beside each other, taking one, and the notes on the receipt.
-import { outcomeUnknown } from "@combraton/web";
+import { type Calls, outcomeUnknown } from "@combraton/web";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { aMoment } from "./liveExample";
-import { held, merged, mergedWords, takeSecond, theMerge, watched } from "./twoPathsExample";
+import { held, merged, mergedWords, now, takeSecond, theMerge, watched } from "./twoPathsExample";
 
 describe("the question before a merge", () => {
   it("shows what a merge would do now, file by file, and merges that and nothing else", async () => {
@@ -154,6 +154,51 @@ describe("after a merge", () => {
     await screen.getByRole("dialog").getByRole("button", { name: theMerge }).click();
     await expect.element(screen.getByText("This work was merged into your folder.")).toBeVisible();
     await expect.element(open).not.toBeInTheDocument();
+  });
+});
+
+describe("signs that hide", () => {
+  const hides = "a\u202Eb";
+  const shown = /a<U\+202E>b/;
+  const answers = (base: Calls): Partial<Calls> => ({
+    receipt: async (input) => ({ ...(await base.receipt(input)), notProved: [hides] }),
+    compare: async (input) => {
+      const read = await base.compare(input);
+      const [one, two] = read.paths;
+      return { ...read, paths: [{ ...one, approach: hides }, two] };
+    },
+  });
+  const change = (live: ReturnType<typeof watched>) =>
+    live.change((run) => ({
+      ...run,
+      now: hides,
+      steps: run.steps.map((step) => ({ ...step, line: hides })),
+    }));
+
+  it("are written out on the comparison and in its question", async () => {
+    const live = watched(
+      "two-paths",
+      { toMerge: async () => ({ ...now, notProved: [hides] }) },
+      answers,
+    );
+    change(live);
+    await using screen = await live.show({ page: "compare" });
+    await expect.element(screen.getByRole("table").first().getByText(shown).first()).toBeVisible();
+    expect(screen.container.textContent).not.toContain("\u202E");
+    const dialog = await takeSecond(screen);
+    await expect
+      .element(dialog.getByRole("list", { name: "Not proved" }).getByText(shown))
+      .toBeVisible();
+    expect(screen.container.textContent).not.toContain("\u202E");
+  });
+
+  it("are written out on the receipt", async () => {
+    const live = watched("two-paths", {}, answers);
+    change(live);
+    await using screen = await live.show({ page: "receipt" });
+    await expect.element(screen.getByText(shown).first()).toBeVisible();
+    await expect.element(screen.getByRole("heading", { name: "Not proved" })).toBeVisible();
+    expect(screen.container.textContent).not.toContain("\u202E");
   });
 });
 

@@ -6,6 +6,7 @@ import { type ReactNode, useId } from "react";
 import { StateWord } from "../parts/state-word.tsx";
 import { answersGiven, doneLines } from "./account.ts";
 import { FileNames } from "./file-changes.tsx";
+import { shownReceipt, shownRun } from "./shown.ts";
 import { type Decided, Notes } from "./notes.tsx";
 import { branchWords, costWords, counted } from "./words.ts";
 
@@ -135,8 +136,8 @@ function Cost({ receipt, run }: { readonly receipt: Receipt; readonly run: RunVi
 
 /** The whole receipt. `notes` of the agents are kept or dropped here, one by one or all at once. */
 export function Sections({
-  receipt,
-  run,
+  receipt: told,
+  run: as,
   decided,
   onDecided,
 }: {
@@ -145,6 +146,7 @@ export function Sections({
   readonly decided: Decided;
   readonly onDecided: (memoryIds: readonly string[], keep: boolean) => void;
 }) {
+  const [receipt, run] = [shownReceipt(told), shownRun(as)];
   const notes = receipt.decisions.filter(({ by }) => by !== "person");
   return (
     <div className="flex flex-col text-sm">

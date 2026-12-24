@@ -65,6 +65,34 @@ describe("the receipt", () => {
     expect(html).toContain("npm&lt;U+202E&gt; test");
   });
 
+  it("writes out what hides in any text from outside", () => {
+    // A sign that turns the reading direction, and a letter that nobody can see.
+    const hides = "a\u202Eb\u{e0048}";
+    const asked = firstReceipt.decisions.map((note) => ({ ...note, text: hides }));
+    const steps = firstRun.workflow.steps.map((step) =>
+      step.kind === "question" ? { ...step, name: hides } : step,
+    );
+    const html = sections(
+      {
+        ...firstReceipt,
+        asked: `${hides}\nA second line.`,
+        done: [
+          { name: "Build", line: hides },
+          { name: hides, line: "You chose it." },
+        ],
+        proved: [{ name: hides, command: hides, line: hides }],
+        notProved: [hides],
+        decisions: asked,
+      },
+      { ...firstRun, workflow: { ...firstRun.workflow, steps } },
+    );
+    expect(html).not.toMatch(/[\u202E\u{E0048}]/u);
+    expect(html.split("a&lt;U+202E&gt;b&lt;U+E0048&gt;").length - 1).toBeGreaterThan(7);
+    expect(html).toContain("A second line.");
+    // Still told apart: the answer to the question stands under the decisions.
+    expect(html.slice(html.indexOf(">Decisions<"))).toContain("You chose it.");
+  });
+
   it("marks on the second path what was taken over", () => {
     const html = sections(secondReceipt, secondRun());
     expect(html).toContain("Taken over from the first path.");
