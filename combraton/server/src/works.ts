@@ -1,4 +1,10 @@
-import { builtInTemplates, checkWorkflow, describeChange, type Workflow } from "@combraton/drawing";
+import {
+  builtInTemplates,
+  checkWorkflow,
+  describeChange,
+  fillBlanks,
+  type Workflow,
+} from "@combraton/drawing";
 import type { CallInput, Origin } from "@combraton/drawing/views";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -6,6 +12,7 @@ import * as Equal from "effect/Equal";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 
 import { notBuiltYet, notFound, notNow, wrongInput } from "./errors.ts";
+import { Following } from "./following.ts";
 import { Live } from "./live.ts";
 import { projectFolderOf } from "./project-setup.ts";
 import type { WorkRecord } from "./records.ts";
@@ -57,7 +64,7 @@ export const createWork = Effect.fn("createWork")(function* (input: CallInput<"c
     workId,
     projectId,
     goal: goal.trim(),
-    title: workflow.name,
+    title: fillBlanks(workflow, values).name,
     origin,
     drawingState: "draft",
     startedFromChat: chatId,
@@ -96,7 +103,7 @@ export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
     ...work,
     workflow,
     values,
-    title: workflow.name,
+    title: fillBlanks(workflow, values).name,
     drawingState: "draft",
     startedFromStep:
       work.startedFromChat === null || workflow.steps.some(({ id }) => id === work.startedFromStep)
@@ -113,11 +120,15 @@ export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
 export const archiveWork = Effect.fn("archiveWork")(function* (input: CallInput<"archiveWork">) {
   const { workId, archived } = input;
   const store = yield* Store;
-  const isRunning = (yield* store.runsOf(workId)).some(({ endedAt }) => endedAt === null);
-  if (archived && isRunning) {
-    return yield* notNow("This work is still running.", "End the run first, then put it away.");
-  }
-  yield* store.changeWork(workId, (work) => ({ ...work, archived }));
+  const putAway = Effect.gen(function* () {
+    const isRunning = (yield* store.runsOf(workId)).some(({ endedAt }) => endedAt === null);
+    if (archived && isRunning) {
+      return yield* notNow("This work is still running.", "End the run first, then put it away.");
+    }
+    yield* store.changeWork(workId, (work) => ({ ...work, archived }));
+  });
+  // Not while a run of it is about to start.
+  yield* (yield* Following).oneByOne.withPermit(putAway);
   yield* (yield* Live).refresh(workId);
   return {};
 });

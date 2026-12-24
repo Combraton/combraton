@@ -82,13 +82,18 @@ describe("a run", () => {
       yield* place.whileOpen(
         Effect.fnUntraced(function* (server) {
           const { workId, runId } = yield* startWork(server);
-          const changed = { ...workflow, name: "Mend it better" };
+          const [build, ...others] = workflow.steps;
+          if (build?.kind !== "agent") throw new Error("The first step has an agent.");
+          const steps = [{ ...build, agent: "minimax" as const }, ...others];
+          const changed = { ...workflow, name: "Mend it better", steps };
           const { change } = yield* server.changeWorkflow({
             workId,
             workflow: changed,
             values: {},
           });
-          expect(change?.sentence).toContain("The run that goes on now keeps its drawing.");
+          expect(change?.sentence).toMatch(
+            /MiniMax.*\. The run that goes on now keeps its drawing\. The next one takes this\.$/,
+          );
           const between = yield* watchUntil(server, workId, () => true);
           expect([between.workflow?.name, between.runs[0]?.workflow.name]).toEqual([
             "Mend it better",

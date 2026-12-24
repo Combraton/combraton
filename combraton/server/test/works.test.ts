@@ -124,7 +124,45 @@ describe("Run is refused with a sentence and one thing to do", () => {
           yield* server.changeWorkflow({ workId, workflow: withBlank, values: { when: " " } });
           expect(yield* Effect.flip(server.startRun({ workId }))).toMatchObject({
             reason: "cannotRun",
-            message: "This is still empty: On which day does it fail?",
+            message: "This still needs your answer: On which day does it fail?",
+          });
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("when the person's words make a command that a drawing may not have", () =>
+    Effect.gen(function* () {
+      const { whileOpen, runner } = yield* makeTestPlace;
+      yield* whileOpen(
+        Effect.fnUntraced(function* (server) {
+          yield* server.saveProjectSetup({ projectId, setup: nothingToPrepare });
+          const values = { what_to_build: "A list of orders", proof_command: "git push --force" };
+          const { workId } = yield* server.createWork({
+            projectId,
+            goal: "",
+            from: { kind: "template", templateId: "build-then-review", values },
+            chatId: null,
+          });
+          const work = yield* watchUntil(server, workId, () => true);
+          expect(work).toMatchObject({
+            title: "Build, then review",
+            origin: { kind: "template", templateId: "build-then-review" },
+            values,
+          });
+          expect((yield* Effect.flip(server.startRun({ workId }))).reason).toBe("cannotRun");
+
+          const { workflow: drawing } = work;
+          if (drawing === null) throw new Error("The template has a drawing.");
+          const better = { ...values, proof_command: "npm test" };
+          yield* server.changeWorkflow({ workId, workflow: drawing, values: better });
+          yield* server.startRun({ workId });
+          yield* watchUntil(server, workId, ({ runs }) => runs[0]?.now === "The next step starts.");
+          const [order] = yield* runner.orders;
+          const sent = order?.order === "start" ? order.input.workflow : null;
+          expect(sent?.blanks).toEqual([]);
+          expect(sent?.steps.find(({ kind }) => kind === "check")).toMatchObject({
+            command: "npm test",
           });
         }),
       );

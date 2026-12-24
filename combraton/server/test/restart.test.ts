@@ -1,6 +1,9 @@
 import type { RunEvent } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as Stream from "effect/Stream";
 
 import { asks, ended, proved, started } from "./examples.ts";
 import {
@@ -41,9 +44,21 @@ describe("after the app was started again", () => {
       expect(shown.runs[0]).toMatchObject({ runId, state });
       yield* place.whileOpen(
         Effect.fnUntraced(function* (server) {
-          expect(yield* watchUntil(server, workId, () => true)).toEqual(shown);
+          const hasFirst = yield* Deferred.make<void>();
+          const page = yield* server.watchWork({ workId }).pipe(
+            Stream.tap(() => Deferred.succeed(hasFirst, undefined)),
+            Stream.takeUntil((update) => update.type === "draft"),
+            Stream.runCollect,
+            Effect.forkChild,
+          );
+          yield* Deferred.await(hasFirst);
           yield* place.runner.push(runId, { type: "finished" });
-          yield* watchUntil(server, workId, runStateIs("done"));
+          const [first, ...later] = yield* Fiber.join(page);
+          expect(first).toEqual({ type: "whole", work: shown });
+          // The runner has sent all its events again, and the page got only the new one.
+          expect(later.filter(({ type }) => type === "run")).toMatchObject([
+            { run: { state: "done" } },
+          ]);
         }),
       );
       // Each start of the app asks the runner to go on with the same run, and never with a new one.

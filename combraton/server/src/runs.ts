@@ -1,4 +1,4 @@
-import { checkWorkflow, fillBlanks, type Workflow } from "@combraton/drawing";
+import { checkWorkflow, fillBlanks, problemsWithValues, type Workflow } from "@combraton/drawing";
 import {
   CallError,
   type OpenRequest,
@@ -27,19 +27,13 @@ const workflowToRun = Effect.fnUntraced(function* ({ workflow, values }: WorkRec
   if (workflow === null) {
     return yield* cannotRun("There is no drawing yet.", "Draw the steps first.");
   }
-  const empty = workflow.blanks.find(({ id }) => (values[id] ?? "").trim() === "");
-  if (empty) {
-    return yield* cannotRun(`This is still empty: ${empty.ask}`, "Fill it in, then press Run.");
-  }
-  // Checked with the blanks filled, because the person's words become part of the commands.
-  const filled = fillBlanks(workflow, values);
-  const { canRun, problems } = checkWorkflow(filled, "person");
-  if (canRun) return filled;
-  const first = problems.find(({ level }) => level === "mustFix");
-  return yield* cannotRun(
-    first?.text ?? "This drawing cannot run as it is.",
-    "Mend the marked step, then press Run.",
+  // As it is drawn, and once more with the person's words in it: these become part of the commands.
+  const drawn = checkWorkflow(workflow, "person").problems;
+  const problem = [...drawn, ...problemsWithValues(workflow, values)].find(
+    ({ level }) => level === "mustFix",
   );
+  if (problem) return yield* cannotRun(problem.text, "Mend this in the drawing, then press Run.");
+  return fillBlanks(workflow, values);
 });
 
 /** Whether a run can start in this project at all, and whether the person was asked how. */
