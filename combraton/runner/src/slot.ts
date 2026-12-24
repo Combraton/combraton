@@ -85,12 +85,12 @@ export type StepEnd = typeof StepEnd.Type;
  * A place in the conversation of a chat, such as the end of a step. The files of that moment are a
  * `FilePoint`, and only `RunFolders` saves one.
  */
-export const SavePoint = Schema.Struct({
+export const ChatPoint = Schema.Struct({
   chatId: Schema.String,
   /** The last turn before this place, in the runner's own words. Without it, all that has ended. */
   turn: Schema.optionalKey(Schema.String),
 });
-export type SavePoint = typeof SavePoint.Type;
+export type ChatPoint = typeof ChatPoint.Type;
 
 /** Something an agent waits for while it works. */
 export type AgentRequest =
@@ -130,14 +130,14 @@ export class StepRunner extends Context.Service<
      */
     readonly savePoint: (chat: {
       readonly chatId: string;
-    }) => Effect.Effect<SavePoint, RunnerError>;
+    }) => Effect.Effect<ChatPoint, RunnerError>;
     /**
      * Copies only the conversation, and the copy works in `folder` from then on. It never touches a
      * file there: only `RunFolders` does. The folder must be there. The copied step counts as ended.
      * `key` names the copy: asking twice makes it once, and finishes one that was cut off.
      */
     readonly branchFrom: (
-      point: SavePoint,
+      point: ChatPoint,
       folder: string,
       key: string,
     ) => Effect.Effect<StepHandle, RunnerError>;

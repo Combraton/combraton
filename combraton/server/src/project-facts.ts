@@ -1,4 +1,5 @@
 // What an agent that draws is told about a project, so that it does not have to guess a command.
+import { replaceUnseen } from "@combraton/drawing";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -41,11 +42,16 @@ const cut = (text: string, longest: number) =>
   text.length > longest ? `${text.slice(0, longest - 1)}…` : text;
 
 /**
- * Words that the person did not type, in quotes and on one line. Anybody can have written them, and
- * they must not look like a part of what we say to the agent.
+ * Words that the person did not type, in quotes and on one line. Anybody can have written them, so
+ * they must not look like a part of what we say to the agent, nor tell it what no screen shows.
  */
 export const quoted = (text: string, longest: number) =>
-  JSON.stringify(cut(text, longest).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, "?"));
+  JSON.stringify(
+    replaceUnseen(cut(text, longest), { anySpace: true }, () => "?").replace(
+      /[\p{Cc}\p{Zl}\p{Zp}]/gu,
+      "?",
+    ),
+  );
 
 // A command is shown as it is typed, so its name has only signs that mean nothing to a shell.
 const plainName = /^[a-zA-Z0-9_@][\w:@./+-]{0,59}$/;

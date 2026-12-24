@@ -19,6 +19,7 @@ import {
   resolveServerConfig,
   sharedServerCommandFlags,
 } from "./config.ts";
+import { resolveHostCliCommand } from "./invocation.ts";
 
 const encodeCommand = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
 
@@ -83,9 +84,11 @@ export const runDefaultServerCommand = Effect.fnUntraced(function* (flags: CliSe
       /[/\\]/.test(cwd) ||
       (platform === "win32" && /^[a-z]:/i.test(cwd));
     if (!explicitPath && (!(yield* fs.exists(cwd)) || (yield* fs.stat(cwd)).type !== "Directory")) {
+      const help = yield* resolveHostCliCommand("--help");
+      const example = yield* resolveHostCliCommand("./my-project");
       return yield* new CliError.UserError({
         cause: cwd,
-        userMessage: `Unknown command ${yield* encodeCommand(cwd)}. Use "combraton --help" for commands or an explicit path such as "combraton ./my-project" for a new directory.`,
+        userMessage: `Unknown command ${yield* encodeCommand(cwd)}. Use "${help.command}" for commands or an explicit path such as "${example.command}" for a new directory.`,
       });
     }
   }

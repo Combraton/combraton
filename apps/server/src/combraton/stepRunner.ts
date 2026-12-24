@@ -2,7 +2,7 @@ import {
   emptyEnd,
   RunFolders,
   RunnerError,
-  type SavePoint,
+  type ChatPoint,
   type StartStep,
   type StepEnd,
   type StepHandle,
@@ -195,7 +195,7 @@ const savePoint = Effect.fn("stepRunner.savePoint")(function* (chatId: string) {
   return turn === undefined ? { chatId } : { chatId, turn };
 });
 
-const turnAt = Effect.fnUntraced(function* (point: SavePoint) {
+const turnAt = Effect.fnUntraced(function* (point: ChatPoint) {
   const { turn } = point.turn === undefined ? yield* savePoint(point.chatId) : point;
   if (turn !== undefined) return RunId.make(turn);
   const message = "There is no conversation in this chat to copy.";
@@ -220,7 +220,7 @@ const letWork = Effect.fnUntraced(function* (threadId: ThreadId) {
 });
 
 const branchFrom = Effect.fn("stepRunner.branchFrom")(function* (
-  point: SavePoint,
+  point: ChatPoint,
   folder: string,
   key: string,
 ) {

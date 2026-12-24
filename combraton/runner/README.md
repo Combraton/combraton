@@ -70,6 +70,11 @@ does it and saves new events. So a move that was cut off can be made again.
   answered, and where to read more of it. The same goes for a copy of a turn that failed or was stopped.
 - A check ends with its command. What the command left running is stopped then. A check gets the environment of the
   app without what is only for the app.
+- **A command that was at work when the app stopped** starts again by itself at the next start, in the same round, with a
+  second `stepStarted`. One that `riskyCommand` calls risky, or that comes right after a question, does not: nobody knows
+  how far it came. The run pauses with `restarted`, and only the person starts it once more. The same when a command ended
+  and its end could not be saved. After a hard stop of the app (`kill -9`) the first command can still be at work beside
+  the second. The runner does not look for it, because it did not save which process that was.
 - The end of a check names the files before and after its command, before the next step can start. When nobody can look, the
   names are missing and the run goes on.
 - Words of other agents and output of commands stand between marks in a brief. The marks hold a word that differs
@@ -128,7 +133,7 @@ above, can change at any time: it is read anew with each move.
 - `src/run-log.ts`: saves and follows the events.
 - `src/errors.ts`: `RunnerError`, with a sentence for the person.
 - `src/migration.ts`: the table of the events.
-- `src/testing/`: the fakes.
+- `src/testing/`: the fakes, and how the runner reads a run, for a test that compares another reader with it.
 - `test/slot-suite.ts`: the tests for any `StepRunner`, and what they ask of an agent.
 
 ## How to test it

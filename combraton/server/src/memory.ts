@@ -1,4 +1,5 @@
 // What a project remembers: the calls of the memory page.
+import { cleanText } from "@combraton/drawing";
 import type { MemoryRow, NoteKind } from "@combraton/drawing/views";
 import { idOf, type ListedMemory, type MemoryError, ProjectMemory } from "@combraton/memory";
 import * as Effect from "effect/Effect";
@@ -92,7 +93,8 @@ export const saveMemory = Effect.fn("saveMemory")(function* (input: {
   readonly files: readonly string[];
   readonly chatId: string | null;
 }) {
-  const { projectId, kind, text, files, chatId } = input;
+  const { projectId, kind, files, chatId } = input;
+  const text = cleanText(input.text);
   const project = yield* projectOfNote(projectId, idOf(projectId, { kind, text }));
   const source = { workId: null, runId: null, stepId: null, chatId };
   const [saved] = yield* (yield* ProjectMemory)
@@ -109,8 +111,9 @@ export const changeMemory = Effect.fn("changeMemory")(function* (input: {
   readonly text: string;
   readonly files: readonly string[];
 }) {
-  const { projectId, memoryId, text, files } = input;
-  if (text.trim() === "") return yield* emptyNote;
+  const { projectId, memoryId, files } = input;
+  const text = cleanText(input.text);
+  if (text === "") return yield* emptyNote;
   const project = yield* projectOfNote(projectId, memoryId);
   const changed = yield* (yield* ProjectMemory)
     .change({ project, id: memoryId, text, files })

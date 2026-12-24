@@ -8,6 +8,7 @@ import {
   layerFakeRunFolders,
 } from "@combraton/runner/testing";
 import { CombratonServer, layer as layerServer, Projects } from "@combraton/server";
+import { Telegram } from "@combraton/telegram";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
@@ -105,7 +106,7 @@ it.live("a question of a run goes to Telegram, and the tap there reaches the run
     const database = path.join(folder, "combraton.sqlite");
     const context = yield* Layer.build(
       layerTelegramOver.pipe(
-        Layer.provide(layerServer),
+        Layer.provideMerge(layerServer),
         Layer.provide(layerNoAgents),
         Layer.provide(layerFakeRunFolders),
         Layer.provideMerge(layerFakeDrawingRuns),
@@ -117,7 +118,7 @@ it.live("a question of a run goes to Telegram, and the tap there reaches the run
         Layer.provide(NodeCrypto.layer),
       ),
     );
-    const page = Context.get(context, CombratonServer);
+    const page = { ...Context.get(context, CombratonServer), ...Context.get(context, Telegram) };
     const { secretsDir } = Context.get(context, ServerConfig.ServerConfig);
     const keyFile = path.join(secretsDir, "combraton-telegram-bot-key.bin");
 
@@ -129,7 +130,7 @@ it.live("a question of a run goes to Telegram, and the tap there reaches the run
       telegram.updates,
       `{"update_id":1,"message":{"message_id":1,${from},${chat},"date":1,"text":"/start"}}`,
     );
-    yield* until(page.watchTelegram({}), ({ accounts }) => accounts.length === 1);
+    yield* until(page.watchTelegram(), ({ accounts }) => accounts.length === 1);
     yield* page.allowTelegramAccount({ accountId: "1111111", allowed: true });
 
     const { workId } = yield* page.createWork({

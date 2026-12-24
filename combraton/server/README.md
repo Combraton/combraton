@@ -8,12 +8,12 @@ hands orders to the runner, turns what happens there into what the page shows, a
 Built: works, their drawings by hand and by agents, templates, runs with their questions and pauses, a second path, the
 comparison of both, merging, the details of a step, the receipt, the setup of a project, its drawing rules and its
 memory. The four calls for Telegram are answered in
-`apps/server/src/combraton/telegram.ts`, which lies over this package.
+`apps/server/src/combraton/telegram.ts`, which stands beside this package.
 
 ## How to use it
 
-The app's server provides `CombratonServer` once, in `apps/server/src/combraton/layer.ts`, and hands every call of the
-page to it. The layer needs our database, `Projects` (where the files of a project are), `ReadyAgents` (which agents can
+The app's server provides `CombratonServer` once, in `apps/server/src/combraton/layer.ts`, and hands it every call
+of the page but the four for Telegram. The layer needs our database, `Projects` (where the files of a project are), `ReadyAgents` (which agents can
 work now), `Chats` (what only the app knows about its chats), `ProjectMemory` of `@combraton/memory`, and `RunFolders`,
 `DrawingRuns`, `StepRunner` and `StepMemory` of `@combraton/runner`. `layerStepMemory` is what the runner and an agent
 that draws ask for what the project knows.
@@ -57,6 +57,7 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   letter by letter apart from spaces and a first capital, with the goal that the person typed and with what they wrote in
   the run. It keeps the whole sentences, so that no "never" can be cut off, or nothing. An answer to a question does not
   count, because its words can be a choice that an agent wrote.
+- **A note of the person** keeps its lines and is cleaned of hidden signs too: its text can come from a chat.
 - The files of a note are looked at in the folder of its run until that run or its other path is merged, and then in the
   person's folder.
 - **Each path has its own notes.** The receipt of a second path has only what its own steps wrote. What came from the
@@ -167,7 +168,7 @@ a folder without a run is found by nobody.
 
 - `src/handlers.ts`: one line for every call. `src/combraton-server.ts`: the service and its layer.
 - `src/works.ts`, `src/runs.ts`, `src/project-setup.ts`, `src/step-details.ts`, `src/receipt.ts`, `src/branch.ts`, `src/compare.ts`,
-  `src/merge.ts`: the calls. `went-wrong.ts` has the sentences of the comparison, `take-over.ts` what a second path is told.
+  `src/merge.ts`: the calls. `went-wrong.ts` has the sentences of the comparison, `from-first-path.ts` what a second path is told of the steps it keeps.
 - `src/look.ts`: a run and its files as they are at this moment. `src/chats.ts`: what the app has to tell about a chat.
 - `src/draw.ts`: which agents draw right now, and what becomes of their drawings. `src/ask-to-draw.ts` is the talk with
   one agent, `src/drawing-prompt.ts` what it is told, `src/project-facts.ts` the part about the project, and
@@ -194,5 +195,7 @@ pnpm exec vp test run combraton/server
 ```
 
 The tests use a real database file, and the made up runner and folders of `@combraton/runner/testing`. `test/testkit.ts`
-opens and closes the whole server like a start and stop of the app. `apps/server/src/combraton/projectWork.test.ts` goes
+opens and closes the whole server like a start and stop of the app. `test/two-readers.test.ts` gives the same made up runs
+to the runner and to `happen.ts`: how often a loop went back, what was let through and who sent the work back must be the
+same in both. `apps/server/src/combraton/projectWork.test.ts` goes
 through the app's real socket, and `drawingPaths*.test.ts` beside it use real folders, commands and database files.

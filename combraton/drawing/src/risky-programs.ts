@@ -5,7 +5,7 @@ import { has, withoutFlags, type Words } from "./shell-text.ts";
 const infrastructure = (args: Words) =>
   has(
     args,
-    ..."apply delete destroy install uninstall upgrade rollback replace create scale up patch remove drain".split(
+    ..."apply delete destroy install uninstall upgrade rollback replace create scale up patch remove rm drain restart undo set edit label annotate taint cordon expose autoscale exec run import push".split(
       " ",
     ),
   );

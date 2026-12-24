@@ -90,6 +90,7 @@ stop the run:** its card says Finished, and its line says Not approved.
 | ----------------------------------------------- | ----------------------------------------------------------------------------- |
 | **Stop**, a restart, or an agent did not finish | **Continue** or **Redo with a note**                                          |
 | You pressed **Stop** during a check             | **Run the check again**, **Redo with a note** or **Go on without this proof** |
+| The app stopped during a risky command          | The same three. The command may have done its work already                    |
 | A check did not pass                            | **Redo with a note** or **Go on without this proof**                          |
 | A review still wants changes                    | **Redo with a note** or **Go on without this approval**                       |
 | A check's command could not run                 | Make it work, then **Run the check again**                                    |
@@ -152,8 +153,9 @@ notes that fit their work, whichever agent wrote them.
 
 A template is a drawing you can use again. It asks you for what is different each time. **Templates**, at the
 top of a drawing, lists them. **New template** makes one from your description, from a drawing, from a file or
-with your own agent. You can share it with the project as a file in the project's folder. Under **Drawing
-rules** you write what every agent that draws in this project should follow.
+with your own agent. From a drawing, you tick the names, files, versions and commands that it should ask for.
+You can share it with the project as a file in the project's folder. Under **Drawing rules** you write what
+every agent that draws in this project should follow.
 
 ## MiniMax and Gemini
 
@@ -180,6 +182,9 @@ receipt go through Telegram's servers.
 - Closing the browser tab stops nothing. Ctrl+C in the terminal stops the app. In the Mac app, closing the
   window stops nothing and quitting stops the runs.
 - After a start, open runs go on. Some pause and wait for **Continue**. An open question stays.
+- A command that was at work when the app stopped runs again after the start, and its card says so. One
+  that looks as if it can publish, deploy, send or delete something, or that you were asked about right before,
+  does not: the run pauses there and you decide.
 - A drawing that was still being drawn is not drawn again by itself. Press **Let it draw again**.
 - To put work away, point at its row in the sidebar and press the archive button. It shows only then, and not
   while a run is open. **Unarchive** is on the work's page, and in **Settings** under **Archive**.

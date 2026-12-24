@@ -1,5 +1,5 @@
 import { CombratonServer } from "@combraton/server";
-import { BotKeyPlace, KeyPlaceProblem, layer, Telegram, TelegramCalls } from "@combraton/telegram";
+import { BotKeyPlace, KeyPlaceProblem, layer, TelegramCalls } from "@combraton/telegram";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
@@ -39,14 +39,8 @@ const layerKeyPlace = Layer.effect(
   }),
 );
 
-/** Our server with its four Telegram calls. Give it our server without them, and our database. */
-export const layerTelegramOver = Layer.effect(
-  CombratonServer,
-  Effect.gen(function* () {
-    return CombratonServer.of({ ...(yield* CombratonServer), ...(yield* Telegram) });
-  }),
-).pipe(
-  Layer.provide(layer),
+/** The four Telegram calls, which stand beside our server. Give it our server and our database. */
+export const layerTelegramOver = layer.pipe(
   Layer.provide(Layer.effect(TelegramCalls, CombratonServer)),
   Layer.provide(layerKeyPlace),
   Layer.provide(ServerSecretStore.layer),

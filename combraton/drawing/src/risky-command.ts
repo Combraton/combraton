@@ -35,14 +35,17 @@ const alwaysRisky = new Set(
 );
 const deleters = new Set("rm rmdir unlink shred rimraf trash del rd".split(" "));
 const packageManagers = new Set("npm pnpm yarn bun".split(" "));
-const scriptRunners = new Set(
-  "node bash sh zsh python python3 deno tsx ts-node ruby php make just task rake".split(" "),
-);
+const shells = new Set("bash sh zsh dash ash ksh fish . source".split(" "));
+const scriptRunners = new Set([
+  ...shells,
+  ..."node python python3 deno tsx ts-node ruby php perl make just task rake".split(" "),
+]);
 const before = new Set(
-  "then do else if while until ! { time timeout nice sudo env command exec eval nohup npx bunx pnpx xvfb-run".split(
+  "then do else if while until ! { time timeout nice sudo env command exec eval nohup npx bunx pnpx xvfb-run builtin caffeinate doas ionice setsid stdbuf watch".split(
     " ",
   ),
 );
+const inContainer = new Set("docker podman".split(" "));
 const databases = new Set("psql mysql mariadb sqlite3 sqlcmd".split(" "));
 
 const takesValue = new Set("--filter -F --workspace -w --prefix --dir -C --cwd".split(" "));
@@ -97,15 +100,15 @@ const targetsIn = (args: Words) =>
     ..."--tests --filter -F --projects --scope --exclude -pl -C -f".split(" "),
   ).flatMap((word) => word.split(/[\s,;+]+/));
 
-// Where the real command starts: after `sudo -u root`, `timeout 60`, `nice -n 10` or `FOO=1`.
+// Where the real command starts: after `/usr/bin/sudo -u root`, `timeout 60`, `nice -n 10` or `FOO=1`.
 function commandIn(all: Words): Words {
   const start = all.findIndex(
     (word, index) =>
       !(
-        before.has(word) ||
+        before.has(baseName(word)) ||
         /^\w+=/.test(word) ||
         (index > 0 && /^(-|\d+(\.\d+)?[smhd]?$)/.test(word)) ||
-        has(["-u", "-g"], all[index - 1] ?? "")
+        (has(["-u", "-g", "-s", "-k"], all[index - 1] ?? "") && !word.includes("/"))
       ),
   );
   return start < 0 ? [] : all.slice(start);
@@ -121,18 +124,56 @@ function xargs(args: Words, place: Place): boolean {
   return command.some((word) => deleters.has(baseName(word))) || isRisky(command, within(place));
 }
 
-function find(args: Words, depth: number): boolean {
+// `find . -exec git push \;` runs `git push`. What it deletes are the files that it finds.
+function find(args: Words, place: Place): boolean {
   const own = args.slice(args.findIndex((word) => !/^-[LHPEXdsx]+$/.test(word)));
-  const deletes = has(own, "-delete") || own.some((word) => deleters.has(word));
+  const deletes = has(own, "-delete") || own.some((word) => deleters.has(baseName(word)));
   const flag = own.findIndex((word) => word.startsWith("-"));
-  return deletes && own.slice(0, flag).some((path) => depthAfter(path, depth) < 0);
+  if (deletes && own.slice(0, flag).some((path) => depthAfter(path, place.depth) < 0)) return true;
+  return own.some(
+    (word, index) => /^-(exec|ok)(dir)?$/.test(word) && isRisky(upToEnd(own, index), within(place)),
+  );
+}
+const upToEnd = (words: Words, start: number) => {
+  const end = words.findIndex((word, index) => index > start && (word === ";" || word === "+"));
+  return words.slice(start + 1, end < 0 ? undefined : end);
+};
+
+// The word after a flag may be its value, and then the script comes later: `bash -o pipefail x.sh`.
+function scriptsIn(args: Words): Words {
+  const isSure = (word: string, index: number) =>
+    !word.startsWith("-") && !args[index - 1]?.startsWith("-");
+  const sure = args.findIndex(isSure);
+  return withoutFlags(sure < 0 ? args : args.slice(0, sure + 1));
+}
+
+// A shell gets its commands from elsewhere: `echo git push | sh`, `bash -s`, `bash <<< "git push"`.
+function readsCommands(args: Words): boolean {
+  const file = args.findIndex((word) => !word.startsWith("-"));
+  const flags = file < 0 ? args : args.slice(0, file);
+  if (has(flags, "--version", "--help")) return false;
+  return file < 0 || has(flags, "-s") || args[file]?.startsWith("<") === true;
+}
+
+// A program that we do not know may start another one: `uv run python deploy.py`.
+const MOST_STARTS = 20;
+function startsRisky(words: Words, place: Place): boolean {
+  const isProgram = (word: string) =>
+    isKnownProgram(word) || (scriptRunners.has(word) && !has([".", "source"], word));
+  // Not the first word, because that is the one we do not know, or `npx`.
+  const starts = words.flatMap((word, index) =>
+    index > 0 && isProgram(baseName(word)) ? [index] : [],
+  );
+  // Looking at each of very many takes long, and nobody writes that.
+  if (starts.length > MOST_STARTS) return true;
+  return starts.some((index) => isRisky(words.slice(index), within(place)));
 }
 
 // The shell text that a command runs in its turn, and how deep it runs: `bash -c "git push"`.
 function innerText(program: string, args: Words, place: Place): readonly [string, Place] | null {
   if (program === "ssh") return [args.slice(1).join(" "), { ...place, depth: -1 }];
   const inline = args.findIndex((word) => /^-\w*c$/.test(word));
-  if (/^(ba|z|da)?sh$/.test(program) && inline >= 0) return [args[inline + 1] ?? "", place];
+  if (shells.has(program) && inline >= 0) return [args[inline + 1] ?? "", place];
   return null;
 }
 
@@ -141,19 +182,21 @@ function isRisky(all: Words, place: Place): boolean {
   if (place.nested > MOST_NESTED) return true;
   const [first = "", ...args] = commandIn(all);
   // `eval "git push"`: one word that holds a whole command.
-  if (/\s/.test(first) && has(all.slice(0, all.indexOf(first)), "eval")) {
-    return riskyIn([first, ...args].join(" "), within(place));
-  }
-  const program = baseName(first).toLowerCase();
+  if (/\s/.test(first)) return riskyIn([first, ...args].join(" "), within(place));
+  const program = baseName(first)
+    .toLowerCase()
+    .replace(/\.(exe|cmd|bat)$/, "");
+  // `$NEXT` and `$(which git) push`: nobody knows the name before it runs.
+  if (program.startsWith("$")) return true;
   if (program === "" || harmless.has(program) || all.some((word) => dryRun.test(word)))
     return false;
   if (deleters.has(program)) return deletesOutside(targetsOf(args), place.depth);
-  if (program === "find") return find(args, place.depth);
+  if (program === "find") return find(args, place);
   if (program === "xargs") return xargs(args, place);
   const inner = innerText(program, args, within(place));
   if (inner) return riskyIn(...inner);
   const own = Object.hasOwn(programs, program) ? programs[program] : undefined;
-  if (own) return own(args);
+  if (own) return own(args) || (inContainer.has(program) && startsRisky(args, place));
   if (packageManagers.has(program)) return packageManager(args, place);
   if (args[0] === "-m" && program.startsWith("python"))
     return isRisky(args.slice(1), within(place));
@@ -162,10 +205,12 @@ function isRisky(all: Words, place: Place): boolean {
     return targetsIn(args).some((word) => !word.includes("/") && isReleaseScript(word));
   }
   const names = withoutTestNames(args);
-  if (scriptRunners.has(program) && isReleaseScript(baseName(names[0] ?? ""))) return true;
-  return (
-    isReleaseScript(program) || names.some((word) => !word.includes("/") && isReleaseWord(word))
-  );
+  if (isReleaseScript(program)) return true;
+  if (names.some((word) => !word.includes("/") && isReleaseWord(word))) return true;
+  // With all words, because what looks like the value of a flag may be the program: `sudo -s git push`.
+  if (!scriptRunners.has(program)) return startsRisky(all, place);
+  if (shells.has(program) && readsCommands(args)) return true;
+  return scriptsIn(args).some((word) => isReleaseScript(baseName(word)));
 }
 
 // What a deleting command deletes: its words without flags and without `> file`.
@@ -180,7 +225,11 @@ const tellsDatabase = (text: string, commands: readonly Words[]) =>
   (deletesData.test(text) || emptiesTable.test(text)) &&
   commands.some((command) => databases.has(baseName(commandIn(command)[0] ?? "")));
 
+// The name of a command comes out of another one: "`which git` push".
+const nameInBackticks = /(^|[;&|(\n])\s*`/;
+
 function riskyIn(text: string, from: Place): boolean {
+  if (nameInBackticks.test(text)) return true;
   let { depth } = from;
   const commands = splitCommands(text);
   if (tellsDatabase(text, commands)) return true;

@@ -1,14 +1,9 @@
 // Edits by chance, the same for the same seed, for the tests that try very many stories.
+import { stepsAfter } from "@combraton/drawing";
+
 import type { Drawing } from "./bring-together.ts";
 import type { Edit } from "./drawing-store.ts";
-import {
-  addStepAfter,
-  changeStep,
-  laterSteps,
-  moveEarlier,
-  removeStep,
-  setLoop,
-} from "./step-edits.ts";
+import { addStepAfter, changeStep, moveEarlier, removeStep, setLoop } from "./step-edits.ts";
 
 /** Numbers below a bound, the same ones for the same seed every time. */
 export function chance(seed: number) {
@@ -45,14 +40,14 @@ const kinds: readonly Kind[] = [
   (now, id) => (now.workflow.steps.length > 1 ? on(now, removeStep(now.workflow, id)) : now),
   (now, id) => on(now, moveEarlier(now.workflow, id) ?? now.workflow),
   (now, id, other) =>
-    id === other || laterSteps(now.workflow, id).has(other)
+    id === other || stepsAfter(now.workflow, id).has(other)
       ? now
       : on(
           now,
           changeStep(now.workflow, id, (step) => ({ ...step, after: [other] })),
         ),
   (now, id, other) =>
-    laterSteps(now.workflow, other).has(id) ? on(now, setLoop(now.workflow, id, other, 2)) : now,
+    stepsAfter(now.workflow, other).has(id) ? on(now, setLoop(now.workflow, id, other, 2)) : now,
 ];
 
 /** One edit by chance, of whatever steps the drawing has when it is made. */
