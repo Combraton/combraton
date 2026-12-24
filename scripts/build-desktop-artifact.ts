@@ -2994,6 +2994,9 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     const path = yield* Path.Path;
     const repoRoot = yield* RepoRoot;
     buildConfig.afterPack = path.join(repoRoot, "scripts/macos-after-pack.ts");
+    // Every native module of a Mac build ships a prebuilt binary. Building them from source again
+    // fails where a path has a space.
+    buildConfig.npmRebuild = false;
     buildConfig.mac = {
       target: target === "dmg" ? [target, "zip"] : [target],
       icon: "icon.icns",

@@ -15,8 +15,21 @@ const { values } = NodeUtil.parseArgs({
 // Packaging passes --output and must not ship without the helper; dev builds only lose the option.
 const required = values.output !== undefined;
 
+// The helper uses the Speech API of the macOS 26 SDK. A Mac with an older one (no Xcode 26) still
+// builds the app, without on-device dictation.
+const sdkTooOld = () =>
+  Number.parseFloat(
+    NodeChildProcess.execFileSync("xcrun", ["--sdk", "macosx", "--show-sdk-version"], {
+      encoding: "utf8",
+    }),
+  ) < 26;
+
 if (hostPlatform !== "darwin") {
   if (required) throw new Error("The Apple Speech helper can only be built on macOS.");
+} else if (sdkTooOld()) {
+  console.warn(
+    "Skipping the Apple Speech helper: this macOS SDK is older than 26, so this build has no on-device Mac dictation.",
+  );
 } else {
   const targets = { arm64: ["arm64"], x64: ["x86_64"], universal: ["arm64", "x86_64"] }[
     values.arch

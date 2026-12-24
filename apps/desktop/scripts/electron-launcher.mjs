@@ -13,7 +13,7 @@ const repoRoot = NodePath.resolve(desktopDir, "..", "..");
 const devBundleIdSuffix = NodePath.basename(repoRoot)
   .toLowerCase()
   .replaceAll(/[^a-z0-9]+/g, "");
-const APP_DISPLAY_NAME = isDevelopment ? "Combraton (Dev)" : "Combraton (Beta)";
+const APP_DISPLAY_NAME = isDevelopment ? "Combraton (Dev)" : "Combraton";
 const APP_BUNDLE_ID = isDevelopment
   ? `com.combraton.combraton.dev.${devBundleIdSuffix || "local"}`
   : "com.combraton.combraton";

@@ -1,0 +1,139 @@
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- A plain script with no Effect runtime.
+// Builds Combraton.app for a Mac with an Apple chip, unsigned, and says where it is:
+// `pnpm combraton:desktop`. It drives the build script we took over.
+import * as NodeChildProcess from "node:child_process";
+import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
+
+import { PRODUCT_VERSION } from "../brand/product.ts";
+
+const root = NodePath.join(import.meta.dirname, "../..");
+// git ignores `release/`.
+const output = NodePath.join(root, "release/desktop");
+
+// The build script makes an update feed from these, which GitHub sets for every job. Nothing is
+// published for the app to update from, so it gets none.
+const UPDATE_SOURCES = ["GITHUB_REPOSITORY", "COMBRATON_DESKTOP_UPDATE_REPOSITORY"];
+
+/** A running program: its command line, and a way to ask for the folder it was started in. */
+export interface RunningProgram {
+  readonly command: string;
+  readonly folder: () => string | undefined;
+}
+
+/**
+ * Whether one of `programs` runs Combraton from the checkout at `root`: the server it built, or the
+ * app it built. A build replaces the files of both while they are being used.
+ */
+export function runsFromCheckout(programs: ReadonlyArray<RunningProgram>, root: string): boolean {
+  const inside = (path: string) => path === root || path.startsWith(`${root}/`);
+  return programs.some(({ command, folder }) => {
+    if (command.startsWith(`${root}/release/desktop/`)) return true;
+    if (!command.includes("dist/bin.mjs")) return false;
+    if (command.includes(`${root}/apps/server/dist/bin.mjs`)) return true;
+    const started = folder();
+    return started !== undefined && inside(started);
+  });
+}
+
+/** Builds into a folder beside `output` and puts it there only when the build succeeded. */
+export function buildBeside(output: string, build: (folder: string) => number): number {
+  const next = `${output}.next`;
+  NodeFS.rmSync(next, { recursive: true, force: true });
+  const status = build(next);
+  if (status === 0) {
+    NodeFS.rmSync(output, { recursive: true, force: true });
+    NodeFS.renameSync(next, output);
+  } else {
+    NodeFS.rmSync(next, { recursive: true, force: true });
+  }
+  return status;
+}
+
+/** The folder a process was started in, when the system tells us. */
+function startFolder(pid: string): string | undefined {
+  const asked = NodeChildProcess.spawnSync("/usr/sbin/lsof", ["-a", "-p", pid, "-dcwd", "-Fn"], {
+    encoding: "utf8",
+  });
+  return /^n(.+)$/m.exec(asked.stdout ?? "")?.[1];
+}
+
+function runningPrograms(): RunningProgram[] {
+  const list = NodeChildProcess.execFileSync("/bin/ps", ["-axww", "-o", "pid=,command="], {
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  return Array.from(list.matchAll(/^ *(\d+) (.+)$/gm), ([, pid = "", command = ""]) => ({
+    command,
+    folder: () => startFolder(pid),
+  }));
+}
+
+/**
+ * Writes a `pnpm` that any program can start. The packager starts `pnpm` itself, without a shell,
+ * and macOS refuses that for a pnpm that is a script without a first line naming its shell.
+ */
+function writePnpmLauncher(folder: string): void {
+  const found = NodeChildProcess.execFileSync("/bin/sh", ["-c", "command -v pnpm"], {
+    encoding: "utf8",
+  }).trim();
+  const quoted = `'${found.replaceAll("'", `'\\''`)}'`;
+  NodeFS.writeFileSync(NodePath.join(folder, "pnpm"), `#!/bin/sh\nexec ${quoted} "$@"\n`, {
+    mode: 0o755,
+  });
+}
+
+function buildEnvironment(tools: string): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    PATH: [tools, NodePath.join(root, "node_modules/.bin"), process.env.PATH].join(
+      NodePath.delimiter,
+    ),
+    // The build script looks for the resource monitor here, wherever Cargo is set to build.
+    CARGO_TARGET_DIR: NodePath.join(root, "native/resource-monitor/target"),
+  };
+  // The packager keeps its downloads in ~/Library/Caches and does not read XDG_CACHE_HOME itself.
+  const cache = process.env.XDG_CACHE_HOME;
+  if (cache && !env.ELECTRON_BUILDER_CACHE) {
+    env.ELECTRON_BUILDER_CACHE = NodePath.join(cache, "electron-builder");
+  }
+  for (const name of UPDATE_SOURCES) delete env[name];
+  return env;
+}
+
+function build(folder: string): number {
+  const tools = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "combraton-desktop-build-"));
+  try {
+    writePnpmLauncher(tools);
+    const flags = ["--platform", "mac", "--target", "dir", "--arch", "arm64"];
+    flags.push("--build-version", PRODUCT_VERSION, "--output-dir", folder);
+    const result = NodeChildProcess.spawnSync(
+      process.execPath,
+      ["scripts/build-desktop-artifact.ts", ...flags],
+      { cwd: root, env: buildEnvironment(tools), stdio: "inherit" },
+    );
+    return result.status ?? 1;
+  } finally {
+    NodeFS.rmSync(tools, { recursive: true, force: true });
+  }
+}
+
+function main(): number {
+  // oxlint-disable-next-line combraton/no-global-process-runtime -- The app is built for the machine that runs this.
+  if (process.platform !== "darwin" || process.arch !== "arm64") {
+    console.error("This builds the desktop app on a Mac with an Apple chip only.");
+    return 1;
+  }
+  if (runsFromCheckout(runningPrograms(), NodeFS.realpathSync(root))) {
+    console.error("Combraton is running from this folder, so stop it and then build again.");
+    return 1;
+  }
+  const status = buildBeside(output, build);
+  if (status === 0) {
+    console.log(`\nCombraton.app is at ${NodePath.join(output, "mac-arm64/Combraton.app")}`);
+  }
+  return status;
+}
+
+if (import.meta.main) process.exitCode = main();

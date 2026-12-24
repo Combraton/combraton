@@ -120,3 +120,16 @@ jobs:
       - run: node combraton/scripts/check-hosts.ts
       - run: node combraton/scripts/check-data-folder.ts
       - run: node combraton/scripts/check-no-connect.ts
+
+  desktop-addresses:
+    name: Desktop app addresses
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+      - run: vp run --filter @combraton-base/desktop build:bundle
+      # The Mac app packs the server, the page and this bundle. The build job reads the first two.
+      - run: node combraton/scripts/check-hosts.ts apps/desktop/dist-electron

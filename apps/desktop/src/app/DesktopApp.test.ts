@@ -88,6 +88,7 @@ interface StubbedDesktop {
   readonly record: (event: string) => Effect.Effect<void>;
   readonly windowStarted: Deferred.Deferred<void>;
   readonly registerLinuxUrlHandler: Effect.Effect<void>;
+  readonly cliCommand?: DesktopCliCommand.DesktopCliCommand["Service"];
   readonly initializeSnapShot?: Effect.Effect<void>;
   readonly backends?: ReadonlyArray<{ readonly stop: () => Effect.Effect<void> }>;
   readonly flushRendererHistory?: Effect.Effect<void>;
@@ -216,7 +217,9 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
           Layer.mock(BrowserImport.BrowserImport, {}),
           Layer.mock(ChildProcessSpawner.ChildProcessSpawner, {}),
           Layer.mock(DesktopBackendConfiguration.DesktopBackendConfiguration, {}),
-          Layer.mock(DesktopCliCommand.DesktopCliCommand, {}),
+          stub.cliCommand
+            ? Layer.succeed(DesktopCliCommand.DesktopCliCommand, stub.cliCommand)
+            : Layer.mock(DesktopCliCommand.DesktopCliCommand, {}),
           Layer.mock(DesktopClientSettings.DesktopClientSettings, {}),
           Layer.mock(DesktopConnectionCatalogStore.DesktopConnectionCatalogStore, {}),
           Layer.mock(DesktopIpc.DesktopIpc, {}),
@@ -401,4 +404,31 @@ it.effect(
         "startup left the combraton <dir> control socket closed",
       );
     }).pipe(Effect.provide(Layer.mergeAll(DesktopShutdown.layer, NodeServices.layer))),
+);
+
+it.effect("puts no combraton command into a person's folder at the first start", () =>
+  Effect.gen(function* () {
+    const used: string[] = [];
+    const windowStarted = yield* Deferred.make<void>();
+    const app = yield* runStubbedDesktop({
+      localEnvironmentEnabled: true,
+      environment: {},
+      fileSystem: FileSystem.layerNoop({}),
+      record: () => Effect.void,
+      windowStarted,
+      registerLinuxUrlHandler: Effect.void,
+      // Notes whatever the start asks of the command: it is Settings' to install, on request.
+      cliCommand: new Proxy({} as DesktopCliCommand.DesktopCliCommand["Service"], {
+        get: (_, member) => {
+          if (typeof member === "string") used.push(member);
+          return Effect.void;
+        },
+      }),
+    });
+    yield* Deferred.await(windowStarted);
+    yield* (yield* DesktopShutdown.DesktopShutdown).request;
+    yield* Fiber.join(app);
+
+    assert.deepStrictEqual(used, []);
+  }).pipe(Effect.provide(DesktopShutdown.layer)),
 );

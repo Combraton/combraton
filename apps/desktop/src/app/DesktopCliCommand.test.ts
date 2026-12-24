@@ -150,8 +150,6 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
         onPath: false,
         launcherPath: null,
       });
-      yield* command.installOnFirstLaunch;
-      expect((yield* command.state).installedPath).toBe(link);
       const installed = yield* command.install;
       expect(installed.installedPath).toBe(link);
       expect(installed.launcherPath).toBe(path.join(home, ".combraton", "bin", "combraton"));
@@ -176,31 +174,6 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       expect((yield* command.uninstall).installedPath).toBeNull();
       expect(yield* fs.exists(link)).toBe(false);
       expect(yield* fs.exists(path.join(home, ".combraton", "bin", "combraton"))).toBe(true);
-      // Removed stays removed: first launch never installs again.
-      yield* command.installOnFirstLaunch;
-      expect(yield* fs.exists(link)).toBe(false);
-
-      // Also when first launch was put off (no shell PATH yet) and the user removed it meanwhile.
-      const laterHome = yield* fs.makeTempDirectoryScoped();
-      const later = yield* commandIn({ home: laterHome, env });
-      yield* later.install;
-      yield* later.uninstall;
-      yield* later.installOnFirstLaunch;
-      expect(yield* fs.exists(path.join(laterHome, ".local", "bin", "combraton"))).toBe(false);
-
-      // An app that ran before left its settings or launcher. Its user may have removed combraton or
-      // chosen another, so first launch leaves it to Settings, where Install still works.
-      for (const left of ["userdata/desktop-settings.json", "bin/combraton"]) {
-        const upgradedHome = yield* fs.makeTempDirectoryScoped();
-        const leftFile = path.join(upgradedHome, ".combraton", left);
-        yield* fs.makeDirectory(path.dirname(leftFile), { recursive: true });
-        yield* fs.writeFileString(leftFile, `#!/bin/sh\n# ${DesktopCliShim.MARKER}\n`);
-        const upgraded = yield* commandIn({ home: upgradedHome, env });
-        yield* upgraded.installOnFirstLaunch;
-        const upgradedLink = path.join(upgradedHome, ".local", "bin", "combraton");
-        expect(yield* fs.exists(upgradedLink)).toBe(false);
-        expect((yield* upgraded.install).installedPath).toBe(upgradedLink);
-      }
     }),
   );
 
@@ -222,19 +195,6 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       yield* command.uninstall;
       expect(yield* fs.readFileString(theirs)).toBe("npm's combraton\n");
       expect(yield* fs.readLink(path.join(home, "bin", "combraton"))).toBe(path.join(home, "gone"));
-
-      // A fresh install beside someone else's combraton (even off PATH or a dangling link) adds no second
-      // combraton in ~/bin.
-      for (const dangling of [false, true]) {
-        const besideHome = yield* fs.makeTempDirectoryScoped();
-        const other = path.join(besideHome, ".local", "bin", "combraton");
-        yield* fs.makeDirectory(path.dirname(other), { recursive: true });
-        yield* dangling
-          ? fs.symlink(path.join(besideHome, "gone"), other)
-          : fs.writeFileString(other, "npm's combraton\n");
-        yield* (yield* commandIn({ home: besideHome })).installOnFirstLaunch;
-        expect(yield* fs.exists(path.join(besideHome, "bin", "combraton"))).toBe(false);
-      }
 
       const launcher = path.join(home, ".combraton", "bin", "combraton");
       yield* fs.writeFileString(launcher, "npm's combraton\n");

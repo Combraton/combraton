@@ -1,6 +1,6 @@
 {
   "078246e2db18542c": "Combraton 启动失败",
-  "f083aa0b5db19cbb": "此 Combraton 主目录不可用",
+  "2d1fe8601f492e70": "Combraton 已在运行",
   "a296e790f9a214aa": ["切换到 ", ["requestedApp"], "？"],
   "0ce4afa127b42905": [
     "切换将关闭 ",
@@ -40,42 +40,11 @@
   "6f91e9d414a6c90f": "本次启动 Combraton 将使用 Windows 后端，并在下次启动应用时重试 WSL。",
   "1d2cdba7f33a334f": "WSL 后端无法启动",
   "632cd8e048f27953": "正在回退到 Windows 后端，以便打开 Combraton。修复 WSL 发行版后，请在“设置 > 共享与访问”中重新启用 WSL 后端。",
-  "433b7d39b50aafc0": "另一个 Combraton 服务器正在使用此数据文件夹。请停止该服务器，然后重新打开 Combraton。若要同时运行两者，请为其中一个将 COMBRATON_HOME 设为其他文件夹。",
-  "e47076a4c285ebe1": [
-    "Combraton 后台服务正在使用此 Combraton 主目录（PID ",
-    ["pid"],
-    "，端口 ",
+  "62a9bc1bc5e5bcd2": "另一个 Combraton 正在使用此数据文件夹，请先停止它，然后重新打开此应用。",
+  "57c074976adcfcd2": [
+    "Combraton 已在此数据文件夹上运行，请在浏览器中通过 http://localhost:",
     ["port"],
-    "，版本 ",
-    ["version"],
-    "）。请使用 `",
-    ["command"],
-    "` 停止它，然后重新打开 Combraton。你也可以设置单独的 COMBRATON_HOME 并与正在运行的服务器配对。"
-  ],
-  "f158d8fec1db0776": [
-    "Combraton 后台服务正在使用此 Combraton 主目录（PID ",
-    ["pid"],
-    "，端口 ",
-    ["port"],
-    "）。请使用 `",
-    ["command"],
-    "` 停止它，然后重新打开 Combraton。你也可以设置单独的 COMBRATON_HOME 并与正在运行的服务器配对。"
-  ],
-  "46dc1a4fb8743517": [
-    "另一个 Combraton 服务器（例如 `combraton serve`，或通过 SSH 启动的服务器）正在使用此 Combraton 主目录（PID ",
-    ["pid"],
-    "，端口 ",
-    ["port"],
-    "，版本 ",
-    ["version"],
-    "）。如果是另一台机器上的 Combraton 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 Combraton。你也可以设置单独的 COMBRATON_HOME 并与正在运行的服务器配对。"
-  ],
-  "15a6b6b41d505252": [
-    "另一个 Combraton 服务器（例如 `combraton serve`，或通过 SSH 启动的服务器）正在使用此 Combraton 主目录（PID ",
-    ["pid"],
-    "，端口 ",
-    ["port"],
-    "）。如果是另一台机器上的 Combraton 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 Combraton。你也可以设置单独的 COMBRATON_HOME 并与正在运行的服务器配对。"
+    " 使用它，或先停止它再重新打开此应用。"
   ],
   "8d0e24a49eef1cd1": "请检查开发服务器，然后重试。",
   "84da4a267b180590": "将 Web 应用构建到此文件夹。出现 index.html 后窗口会重新加载。",

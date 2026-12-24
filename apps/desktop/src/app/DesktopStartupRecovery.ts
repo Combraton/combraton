@@ -33,6 +33,7 @@ export type StartupRecoveryOffer =
   | { readonly _tag: "Update"; readonly version: string }
   | { readonly _tag: "Downloading"; readonly version: string; readonly percent: number | null }
   | { readonly _tag: "Releases" }
+  | { readonly _tag: "NoUpdates" }
   | { readonly _tag: "ManagedPolicy" };
 
 const STARTUP_RECOVERY_ACTIONS = ["update", "releases", "copy", "quit"] as const;
@@ -68,6 +69,8 @@ export function resolveStartupRecoveryOffer(
   }
   // A newer release can know a key this one refuses; an older one or the releases page cannot help.
   if (kind === "managed-policy") return { _tag: "ManagedPolicy" };
+  // With the updater off there is no newer version and no releases page to send a person to.
+  if (!update.enabled) return { _tag: "NoUpdates" };
   if (update.enabled && (update.status === "idle" || update.status === "checking")) {
     return { _tag: "Checking" };
   }
@@ -108,6 +111,8 @@ function describeOffer(offer: StartupRecoveryOffer): { text: string; action: str
         text: m(msg("Check the releases page for updates.")),
         action: actionLink("releases", m(msg("Open releases")), true),
       };
+    case "NoUpdates":
+      return { text: "", action: "" };
     case "ManagedPolicy":
       return {
         text: m(
