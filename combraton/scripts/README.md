@@ -2,7 +2,7 @@
 
 ## What it is
 
-The checks that keep our code clean, the build step of the start command, the command that builds the Mac
+The checks that keep our code clean, the click tests, the build step of the start command, the command that builds the Mac
 app, and the script that brings in a new T3 Code release.
 
 ## How to use it
@@ -13,6 +13,7 @@ From the repository root:
 pnpm combraton                                   # install, build when a file changed, start
 pnpm combraton:check                             # all checks, a few seconds
 node combraton/scripts/check-seams.ts            # one check
+pnpm combraton:clicks                            # after a build: the journeys of a person in a browser
 node combraton/scripts/check-hosts.ts            # after a build: no address of the T3 team
 pnpm combraton:desktop                           # Combraton.app for a Mac with an Apple chip
 node combraton/scripts/check-data-folder.ts      # after a build: T3 Code's data is left alone
@@ -49,7 +50,8 @@ While a merge is open, `check-seams` compares with the newest release that eithe
 - `data-folder-attempts.ts`: the list of commands `check-data-folder.ts` tries.
 - `check-no-connect.ts`: starts the built server in a made up home folder, with a fake tunnel program, and asks it to link to T3 Connect and to install that program. It fails unless both are refused. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
 - `check-npm.ts`: we publish no `combraton` package yet. Starts the built server with stand-ins for npm and its like, asks what the settings page asks and runs `combraton update`. It fails if a stand-in was given the name.
-- `built-server.ts`: starts and calls the built app for `check-data-folder.ts`, `check-no-connect.ts` and `check-npm.ts`. A call without an answer fails after 30 seconds.
+- `built-server.ts`: starts and calls the built app for `check-data-folder.ts`, `check-no-connect.ts`, `check-npm.ts` and the click tests. A call without an answer fails after 30 seconds.
+- `clicks/`: opens the built app in a browser and walks through it like a person, with made up agents. It has its own [README](clicks/README.md).
 - `source.ts`: the TypeScript parser the checks read code with.
 - `testkit.ts`: temporary git repositories for the tests.
 - `repository.ts`: what the checks share: our folders, git, and how problems are printed.
