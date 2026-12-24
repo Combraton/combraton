@@ -1,12 +1,13 @@
 // The sentences of a run, for a person who sees the drawing for the first time.
 import { agentNames, asSentence, type Step, youStopped } from "@combraton/drawing";
 import { type OpenRequest, plainWorkingLines, type StepView } from "@combraton/drawing/views";
+import type { CommandFiles } from "@combraton/runner";
 
 import { type Progress, stepOf } from "./progress.ts";
 import type { Proof } from "./proof.ts";
 
 /** "A", "A and B" or "A, B and C", each name once. */
-const list = (names: readonly string[]) => {
+export const list = (names: readonly string[]) => {
   const all = [...new Set(names)];
   return all.length < 2
     ? (all[0] ?? "")
@@ -21,6 +22,15 @@ export function fileNames(files: readonly string[]): string {
   const rest = more > 0 ? [more === 1 ? "1 more file" : `${more} more files`] : [];
   return list([...files.slice(0, MOST_FILE_NAMES), ...rest]);
 }
+
+const MOST_NAMED = 3;
+
+/** Names some files of a list that may be longer: "a.ts, b.ts, c.ts and 4 more". */
+export const someNames = ({ paths, count }: CommandFiles["changed"]) => {
+  const named = paths.slice(0, MOST_NAMED);
+  const more = count - named.length;
+  return `${named.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+};
 
 const agentOf = (step: Step) =>
   step.kind === "agent" || step.kind === "review" ? agentNames[step.agent] : null;
@@ -113,11 +123,11 @@ function askingNow(progress: Progress, [request, ...more]: readonly OpenRequest[
     : `${who} asks you something.`;
 }
 
-function finishedNow({ workflow }: Progress, { began, changedBefore }: Proof): string {
-  if (began.size === 0) return "Finished. No command proved it.";
-  const lastChange = changedBefore(Infinity);
-  const proofs = workflow.steps.filter(({ id }) => (began.get(id) ?? 0) > lastChange);
-  if (proofs.length === 0) return "Finished. No command checked the last change.";
+function finishedNow({ workflow, steps }: Progress, { passed, counts }: Proof): string {
+  const proofs = workflow.steps.filter(({ id }) => counts.has(id));
+  const passedHere = [...passed.keys()].some((id) => steps.get(id)?.reused === false);
+  if (proofs.length === 0 && passedHere) return "Finished. No command checked the last change.";
+  if (proofs.length === 0) return "Finished. No command proved it.";
   return `Finished. ${list(proofs.map(({ name }) => `"${name}"`))} passed.`;
 }
 

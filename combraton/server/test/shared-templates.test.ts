@@ -1,4 +1,4 @@
-import { builtInTemplates, type Workflow } from "@combraton/drawing";
+import { builtInTemplates, withChatInFront, type Workflow } from "@combraton/drawing";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -8,7 +8,7 @@ import type * as Scope from "effect/Scope";
 import type { Handlers } from "../src/index.ts";
 import { sharedTemplateOf } from "../src/shared-templates.ts";
 import { workflow } from "./examples.ts";
-import { makeTestPlace, projectId } from "./testkit.ts";
+import { makeTestPlace, projectId, watchUntil } from "./testkit.ts";
 
 const PLACE = ".combraton/workflows";
 const save = (
@@ -37,6 +37,24 @@ const scoped = <A, E>(test: Effect.Effect<A, E, FileSystem.FileSystem | Path.Pat
   test.pipe(Effect.scoped, Effect.provide(NodeServices.layer));
 
 describe("shared templates", () => {
+  it.live("have no step that nobody runs, also when somebody wrote one into the file", () =>
+    scoped(
+      Effect.gen(function* () {
+        const twice = withChatInFront(withChatInFront(workflow, "claude"), "codex");
+        const { place } = yield* withFiles({ "a.json": JSON.stringify(twice) });
+        yield* place.whileOpen(
+          Effect.fnUntraced(function* (server) {
+            expect((yield* added(server)).map((one) => one.workflow)).toEqual([workflow]);
+            const from = { kind: "template", templateId: `${PLACE}/a.json`, values: {} } as const;
+            const made = yield* server.createWork({ projectId, goal: "", from, chatId: null });
+            const work = yield* watchUntil(server, made.workId, () => true);
+            expect(work.workflow).toEqual(workflow);
+          }),
+        );
+      }),
+    ),
+  );
+
   it.live("are read fresh, and a broken one does not hide the others", () =>
     scoped(
       Effect.gen(function* () {

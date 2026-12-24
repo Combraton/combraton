@@ -9,7 +9,8 @@
     "start": "node scripts/start-electron.mjs",
     "test": "vp test run --passWithNoTests",
     "i18n:generate": "gt generate",
-    "prove:app": "node scripts/prove-built-app.ts"
+    "prove:app": "node scripts/prove-built-app.ts",
+    "prove:drawing": "node scripts/prove-drawing.ts"
   },
   "dependencies": {
     "@clerk/electron": "catalog:",

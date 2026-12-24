@@ -52,6 +52,8 @@ export interface FilesToWrite<R> {
   readonly env?: NodeJS.ProcessEnv;
   readonly to: Place;
   readonly files: readonly Difference[];
+  /** Whether this is a merge, which must be found again if nobody hears of its end. */
+  readonly isMerge?: boolean;
   /** Looks at the files once more, right before the first one is touched. */
   readonly look: Effect.Effect<Look, RunnerError, R>;
   /** Keeps old files that are newer than the look. Without it, such a file is in the way. */
@@ -110,13 +112,14 @@ const planSteps = async (note: SwapNote, files: readonly Difference[], { seen }:
   return { ...note, steps, newFolders: await findNewFolders(note.top, paths) } satisfies SwapNote;
 };
 
-const makeWork = Effect.fnUntraced(function* (home: string, to: Place, anyOld: boolean) {
+type Kind = Pick<SwapNote, "anyOld" | "merges">;
+const makeWork = Effect.fnUntraced(function* (home: string, to: Place, kind: Kind) {
   const fs = yield* FileSystem.FileSystem;
   // On the same disk as the files, so that a rename is enough. Git does not show it to the person.
   const work = yield* fs.makeTempDirectory({ directory: to.top, prefix: workPrefix });
   const stays = NodePath.resolve(to.top, to.prefix);
   const nothing = { steps: [], newFolders: [], isDone: false };
-  const note: SwapNote = { top: to.top, work, stays, anyOld, ...nothing };
+  const note: SwapNote = { top: to.top, work, stays, ...kind, ...nothing };
   yield* tryIt(() => writeNote(home, note)).pipe(
     Effect.onError(() => fs.remove(work, { recursive: true }).pipe(Effect.ignore)),
   );
@@ -133,10 +136,13 @@ const makeWork = Effect.fnUntraced(function* (home: string, to: Place, anyOld: b
 export const writeFiles = Effect.fn("combraton.folders.writeFiles")(function* <R = never>(
   what: FilesToWrite<R>,
 ) {
-  const { home, from, to, tree, env = {}, files, look, keepNewer } = what;
+  const { home, from, to, tree, env = {}, files, look, keepNewer, isMerge = false } = what;
   if (files.length === 0) return { inTheWay: [], kept: null };
   const swap = Effect.gen(function* () {
-    const note = yield* makeWork(home, to, keepNewer !== undefined);
+    const note = yield* makeWork(home, to, {
+      anyOld: keepNewer !== undefined,
+      ...(isMerge ? { merges: tree } : {}),
+    });
     const paths = files.filter((file) => file.to !== null).map(({ path }) => path);
     yield* checkOutInto({ from, tree, env, paths, into: NodePath.join(note.work, "new") });
     const found = yield* look;

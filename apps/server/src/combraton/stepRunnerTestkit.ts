@@ -21,6 +21,8 @@ import { makeScheduledTaskServiceLayer } from "../../testkit/ScheduledTaskHarnes
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as EffectWorker from "../orchestration-v2/EffectWorker.ts";
+import type * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
+import type * as Recovery from "../orchestration-v2/ProviderRuntimeRecoveryService.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ThreadWorkspace from "../project/ThreadWorkspaceService.ts";
@@ -29,6 +31,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { type MadeUpAgent, madeUpAdapter, type MadeUpEnd } from "./agentTestkit.ts";
+import { layerChats } from "./chats.ts";
 import { layerFolders, makeProject, makeRun } from "./folderTestkit.ts";
 import { layerStepRunner } from "./stepRunner.ts";
 
@@ -77,8 +80,11 @@ const layerProject = Layer.effectDiscard(
   }),
 );
 
-/** The step runner of the app. `makeAgent` gets a way to hand results back. */
-export const layerStepRunnerWith = (makeAgent: (handBack: HandBack) => MadeUpAgent) =>
+/** The step runner of the app and its chats. `makeAgent` gets a way to hand results back. */
+export const layerStepRunnerWith = (
+  makeAgent: (handBack: HandBack) => MadeUpAgent,
+  canCopy = true,
+) =>
   Layer.unwrap(
     Effect.sync(() => {
       // The agent is needed to build the chats, and it hands its results back through them.
@@ -92,7 +98,7 @@ export const layerStepRunnerWith = (makeAgent: (handBack: HandBack) => MadeUpAge
         yield* submitRunOutput({ commandId, threadId, json });
       }, Effect.orDie);
       const layerApp = makeScheduledTaskServiceLayer({
-        adapters: [madeUpAdapter(makeAgent(handBack))],
+        adapters: [madeUpAdapter(makeAgent(handBack), canCopy)],
       });
       const layerWork = Layer.effectDiscard(
         Effect.gen(function* () {
@@ -100,7 +106,7 @@ export const layerStepRunnerWith = (makeAgent: (handBack: HandBack) => MadeUpAge
           yield* EffectWorker.runDaemon.pipe(Effect.forkScoped);
         }),
       );
-      return layerStepRunner.pipe(
+      return Layer.merge(layerStepRunner, layerChats).pipe(
         Layer.provide(ThreadWorkspace.layer),
         Layer.provide(layerWork),
         Layer.provide([
@@ -151,7 +157,12 @@ export const withTurns = <E>(
   ) => Effect.Effect<
     void,
     E,
-    StepRunner | ThreadManagement.ThreadManagementService | Scope.Scope | NodeServices.NodeServices
+    | StepRunner
+    | ThreadManagement.ThreadManagementService
+    | Orchestrator.OrchestratorV2
+    | Recovery.ProviderRuntimeRecoveryService
+    | Scope.Scope
+    | NodeServices.NodeServices
   >,
 ) => {
   const texts: string[] = [];

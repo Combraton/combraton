@@ -118,6 +118,32 @@ describe("the chats that stay out of the person's lists", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.live("are also those of a second path, beside all of the first one", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      const all = ["first", "second-path"];
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const { workId, runId } = yield* startWork(server);
+          const events = [buildIn("first", 1), ended("build"), { type: "finished" }] as const;
+          yield* pushAll(place, runId, events);
+          yield* watchUntil(server, workId, ({ state }) => state === "done");
+          const redo = { runId, stepId: "build", kind: "redo", note: "", by: null } as const;
+          const second = yield* server.branchFrom(redo);
+          yield* watchUntil(server, workId, ({ runs }) => runs[1]?.state === "running");
+          yield* pushAll(place, second.runId, [buildIn("second-path", 1)]);
+          yield* watchUntil(
+            server,
+            workId,
+            ({ runs }) => runs[1]?.steps[0]?.chatId === "second-path",
+          );
+          expect(held(yield* rowOf(server))).toEqual(all);
+        }),
+      );
+      expect(held(yield* place.whileOpen(rowOf))).toEqual(all);
+    }).pipe(Effect.scoped),
+  );
+
   it.live("are also those in which an agent drew, the earlier drawings too", () =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;

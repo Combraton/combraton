@@ -77,6 +77,12 @@ describe("the receipt", () => {
     expect(html).not.toContain("text-success");
   });
 
+  it("says beside a proof which files were not compared", () => {
+    const ignored = "Files that git ignores were not compared.";
+    expect(sections()).toContain(ignored);
+    expect(sections({ ...firstReceipt, proved: [] })).not.toContain(ignored);
+  });
+
   it("shows signs in names of files and in commands", () => {
     const html = sections({
       ...firstReceipt,

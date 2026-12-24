@@ -6,15 +6,16 @@ import { quoted } from "./words.ts";
 const sameName = (one: string, other: string) =>
   one.trim().toLowerCase() === other.trim().toLowerCase();
 
-// The first of "Name", "Name 2", "Name 3" that no step has yet.
-function freeName({ steps }: Workflow, name: string): string {
+/** The first of "Name", "Name 2", "Name 3" that no step has yet. */
+export function freeName({ steps }: Workflow, name: string): string {
   const taken = (wish: string) => steps.some((step) => sameName(step.name, wish));
   let wish = name;
   for (let number = 2; taken(wish); number += 1) wish = `${name} ${number}`;
   return wish;
 }
 
-function freeId({ steps }: Workflow, id: string): string {
+/** The first of "id", "id_2", "id_3" that no step has yet. */
+export function freeId({ steps }: Workflow, id: string): string {
   let wish = id;
   for (let number = 2; steps.some((step) => step.id === wish); number += 1)
     wish = `${id}_${number}`;

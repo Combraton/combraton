@@ -90,6 +90,9 @@ function Proved({ receipt }: { readonly receipt: Receipt }) {
           </li>
         ))}
       </ul>
+      {receipt.proved.length === 0 ? null : (
+        <p className="text-xs text-muted-foreground">Files that git ignores were not compared.</p>
+      )}
     </Section>
   );
 }
