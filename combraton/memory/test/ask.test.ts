@@ -45,7 +45,7 @@ it.live("writes one line per note, with its author and what is not sure about it
     const pack = yield* ask("tax");
     expect(pack.items.map((item) => item.maybeOutdated)).toEqual([true, false, false]);
     expect(pack.notSearched).toEqual([]);
-    expect(pack.confirmed.split("\n").slice(1)).toEqual([
+    expect(pack.confirmed.split("\n").slice(1, -1)).toEqual([
       `- [${rule?.id}] Decision by the person, confirmed: "Round tax down" (may be out of date, check it. Changed or gone: "tax.ts")`,
       `- [${idea?.id}] Rejected idea by codex, confirmed by the person: "Tax in a service"`,
     ]);
@@ -78,7 +78,7 @@ it.live("keeps what the person confirmed apart from what only agents said", () =
       note("The login keeps a session", { by: "minimax" }),
     );
     const before = yield* ask("login");
-    expect(before.confirmed.split("\n")).toEqual([
+    expect(before.confirmed.split("\n").slice(0, -1)).toEqual([
       "What the person confirmed for this project. Keep to the decisions, and do not try a rejected idea again.",
       expect.stringContaining(
         'Rejected idea by the person, confirmed: "Login with a phone number"',

@@ -142,6 +142,8 @@ notes that fit their work, whichever agent wrote them.
   **Confirm**, **Change** or **Drop** one, and search.
 - When a note rests on something you wrote yourself, it says **You said** with your own words. Agents keep to those words
   without a click of yours, and what you write today counts more.
+- A text you paste into a goal counts as your own words, also in later work. If that is wrong, press **Drop** on the
+  **Memory** page.
 - Any other note you have not confirmed is only a hint for the agents. A confirmed one counts like your own words.
 - **May be out of date** means a file that the note is about changed or went away. The button on such a note
   says **Still true**.

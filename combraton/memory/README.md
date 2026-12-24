@@ -71,8 +71,8 @@ What an agent is given:
   "round down" matters although the goal does not name it, and before the person has confirmed it.
 - What the person confirmed stands in a part of its own, because an agent has to keep to it. After it stand the person's
   own words, each once, with their day and whether they decided or rejected something. The sentence of the agent is not
-  told then, because nobody checked that it says the same. The rest are
-  hints: such a note may change how an agent does its task, never what it does.
+  told then, because nobody checked that it says the same. One
+  warning below both parts says that they are older than the task and that the task wins. The rest are hints: such a note may change how an agent does its task, never what it does.
 - The text has at most 6,000 bytes, about 1,500 tokens. The first note of each kind always fits, and rejected ideas and
   findings have 900 bytes each before decisions take the rest. One note shows at most 600 letters or 900 bytes. What
   was left out or not searched is said in `notSearched` and at the end of the text.

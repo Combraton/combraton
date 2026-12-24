@@ -49,17 +49,21 @@ it.live("gives the words of the person as theirs, and not the sentence of the ag
   }).pipe(Effect.scoped, inMemory),
 );
 
-it.live("a confirmed note stands above it, and a file that changed says nothing about it", () =>
+it.live("a confirmed note stands above it, and one warning below them speaks of both", () =>
   Effect.gen(function* () {
     const { project, memory, ask } = yield* remember(note("Always round down"));
+    const alone = (yield* ask("letter")).confirmed;
+    expect(alone).toMatch(/round down"\nAll of these words are older than your task\./);
     put(project, "a.ts", "1");
     yield* memory.save({ project, notes: [note("Say lent", { ...open, files: ["a.ts"] })] });
     put(project, "a.ts", "22");
+    // The file changed, and that says nothing about words with a day.
     const { items, confirmed, others } = yield* ask("letter");
     expect(items[1]).toMatchObject({ memory: { quote }, maybeOutdated: true });
     expect(confirmed).toMatch(
       /round down"\n\nWhat the person wrote[\s\S]*lent\."\nAll of these words are old/,
     );
+    expect(confirmed.split("All of these words are older")).toHaveLength(2);
     expect(others).toBe("");
   }).pipe(Effect.scoped, inMemory),
 );

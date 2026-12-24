@@ -52,8 +52,9 @@ const aboveConfirmed =
 // Only the words that the app found in the person's own text stand under it, never those of an agent.
 const aboveQuotes =
   "What the person wrote in earlier work on this project, word for word. That work is done, so do none of it again. Keep to each rule, choice and limit in it that fits your task. An agent chose the first word of each line: when it does not fit, only what stands in quotes counts.";
-// It stands last, because an agent that read the words after its task kept to them against the task.
-const belowQuotes =
+// Said once, below all that comes from the person: an agent that read old words after its task kept
+// to them against the task.
+const belowPersons =
   "All of these words are older than your task. Before you keep to one, read your task again: where it says something else about the same thing, do what your task says, and the old words are over. Of two old ones that disagree, only the later one counts.";
 // Such a note may change how an agent does its task, and never what it does.
 const aboveOthers =
@@ -125,8 +126,10 @@ const leftOutText = (count: number) =>
 function linesThatFit(found: readonly FoundMemory[]) {
   const all = found.map((one) => ({ ...one, line: line(one) }));
   const taken = new Set<(typeof all)[number]>();
-  const aroundQuotes = found.some(({ memory }) => isQuote(memory)) ? aboveQuotes + belowQuotes : "";
-  let free = mostBytes - bytesForTheEnd - size(aboveConfirmed + aroundQuotes + aboveOthers);
+  const forQuotes = found.some(({ memory }) => isQuote(memory)) ? aboveQuotes : "";
+  const forPersons = found.some(({ memory }) => memory.confirmed) || forQuotes ? belowPersons : "";
+  const around = aboveConfirmed + forQuotes + forPersons + aboveOthers;
+  let free = mostBytes - bytesForTheEnd - size(around);
   // Goes on after a line that is too long, because a shorter one further down may still fit.
   const take = (lines: typeof all, room: number) => {
     let left = room;
@@ -162,16 +165,17 @@ export function makePack(input: {
     shown.filter(({ memory }) => belongs(memory)).map((one) => one.line);
   const groups = [
     { above: aboveConfirmed, lines: linesOf(({ confirmed }) => confirmed) },
-    { above: aboveQuotes, lines: linesOf(isQuote), below: [belowQuotes] },
+    { above: aboveQuotes, lines: linesOf(isQuote) },
     { above: aboveOthers, lines: linesOf((memory) => !memory.confirmed && !isQuote(memory)) },
   ];
   const last = groups.findLastIndex(({ lines }) => lines.length > 0);
+  const lastOfPerson = groups.slice(0, 2).findLastIndex(({ lines }) => lines.length > 0);
   // What is missing is said once, at the very end.
-  const [kept = "", quotes = "", others = ""] = groups.map(({ above, lines, below = [] }, place) =>
-    lines.length === 0
-      ? ""
-      : [above, ...lines, ...below, ...(place === last ? notSearched : [])].join("\n"),
-  );
+  const [kept = "", quotes = "", others = ""] = groups.map(({ above, lines }, place) => {
+    if (lines.length === 0) return "";
+    const below = place === lastOfPerson ? [belowPersons] : [];
+    return [above, ...lines, ...below, ...(place === last ? notSearched : [])].join("\n");
+  });
   const together = (...parts: readonly string[]) => parts.filter((one) => one !== "").join("\n\n");
   const confirmed = together(kept, quotes);
   const text = together(confirmed, others);
