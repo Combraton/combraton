@@ -1,12 +1,7 @@
 import type { AgentId } from "@combraton/drawing";
 import { RunnerError } from "@combraton/runner";
-import {
-  DEFAULT_MODEL_BY_PROVIDER,
-  type ModelSelection,
-  type ProjectId,
-  type ServerProvider,
-} from "@combraton-base/contracts";
-import { resolveProjectSettings } from "@combraton-base/shared/projectSettings";
+import type { ModelSelection, ProjectId, ServerProvider } from "@combraton-base/contracts";
+import { usualModel } from "@combraton-base/shared/usualModel";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
@@ -22,21 +17,10 @@ export const signedOut = Effect.fn("stepRunner.signedOut")(function* (instanceId
   return provider?.auth.status === "unauthenticated";
 });
 
-/** The person's usual model for an agent: the one of the project, or the usual one of the agent. */
-const usualModel = Effect.fnUntraced(function* (projectId: ProjectId, provider: ServerProvider) {
+const usualModelIn = Effect.fnUntraced(function* (projectId: ProjectId, provider: ServerProvider) {
   const project = yield* (yield* ProjectService.ProjectService).getById(projectId);
   const settings = yield* (yield* ServerSettings.ServerSettingsService).getSettings;
-  const { defaultModelSelection } = resolveProjectSettings(
-    settings,
-    projectId,
-    Option.getOrNull(project),
-  ).settings;
-  if (defaultModelSelection?.instanceId === provider.instanceId) return defaultModelSelection;
-  const model =
-    provider.models.find(({ isDefault }) => isDefault === true)?.slug ??
-    DEFAULT_MODEL_BY_PROVIDER[provider.driver] ??
-    provider.models[0]?.slug;
-  return model === undefined ? undefined : { instanceId: provider.instanceId, model };
+  return usualModel(provider, settings, projectId, Option.getOrNull(project));
 });
 
 /** The provider and model that do a step. It fails with the reason when the agent is not ready. */
@@ -56,13 +40,13 @@ export const modelFor = Effect.fn("stepRunner.modelFor")(function* (how: {
   if (model !== undefined) {
     return { instanceId: provider.instanceId, model };
   }
-  const usual = yield* usualModel(how.projectId, provider).pipe(
+  const usual = yield* usualModelIn(how.projectId, provider).pipe(
     Effect.mapError(
       (cause) =>
         new RunnerError({ why: "failed", message: "The settings could not be read.", cause }),
     ),
   );
-  if (usual !== undefined) return usual;
+  if (usual !== null) return usual;
   const message = `${nameOfInstance(provider.instanceId)} has no model to work with.`;
   return yield* new RunnerError({ why: "agentFailed", message });
 });

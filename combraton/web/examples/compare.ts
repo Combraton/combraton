@@ -178,6 +178,7 @@ const pathWith = (side: 0 | 1, filesChanged: number, approach = storyPaths[side]
 
 const pairs: readonly Two[] = [
   { name: "two-paths" },
+  { name: "second-taken", runs: [firstRun, secondRun({}, { mergedAt: minute(50) })] },
   {
     name: "one-failed",
     runs: [firstRun, failedSecond],

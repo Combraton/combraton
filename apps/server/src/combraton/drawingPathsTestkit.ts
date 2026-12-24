@@ -1,7 +1,13 @@
 // Whole pieces of work as a page sees them, with real repositories, real commands and a real database
 // file. Only the agents are made up.
 import type { Step, Workflow } from "@combraton/drawing";
-import type { CallError, RunView, WorkUpdate, WorkView } from "@combraton/drawing/views";
+import type {
+  CallError,
+  ProjectSetup,
+  RunView,
+  WorkUpdate,
+  WorkView,
+} from "@combraton/drawing/views";
 import { applyWorkUpdate } from "@combraton/drawing/views";
 import { layer as layerMemory } from "@combraton/memory";
 import {
@@ -218,6 +224,7 @@ export const startWork = Effect.fn("startWork")(function* (
   steps: readonly Step[],
   loops: Workflow["loops"] = [],
   chatId: string | null = null,
+  setup: ProjectSetup = { prepareCommand: null, copyFiles: [] },
 ) {
   const workflow: Workflow = {
     format: "combraton.workflow/1",
@@ -228,7 +235,6 @@ export const startWork = Effect.fn("startWork")(function* (
     steps,
     loops,
   };
-  const setup = { prepareCommand: null, copyFiles: [] };
   yield* server.saveProjectSetup({ projectId, setup });
   const from = { kind: "workflow", workflow } as const;
   const { workId } = yield* server.createWork({ projectId, goal: "Make it good", from, chatId });

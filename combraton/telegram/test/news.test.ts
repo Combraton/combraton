@@ -144,7 +144,8 @@ Proved
 - Run the tests: 12 tests passed.
 
 Not proved
-- Nothing checked what "Write the notes" changed.`,
+- Nothing checked what "Write the notes" changed.
+- A command proves only what it looks at.`,
     ]);
   }).pipe(Effect.scoped),
 );

@@ -30,12 +30,16 @@ export const couldNotStart = (pause: Pause): boolean =>
   (pause.why === "checkFailed" || pause.why === "loopLimit") &&
   (notRun.includes(pause.exitCode) || neverRan(pause));
 
+// A drawing that has run cannot be edited any more, so a typing mistake in a command stays in it.
+const wrongCommand =
+  "Is the command wrong? It cannot be changed in this work. End the run and start a new workflow with the right command.";
+
 function notRunSentence(pause: Pause): string {
   if (neverRan(pause)) {
-    return "The command did not start, so nothing was checked. Make it work on this computer, then run the check again.";
+    return `The command did not start, so nothing was checked. Make it work on this computer, then run the check again. ${wrongCommand}`;
   }
   const what = pause.exitCode === 126 ? "could not be run" : "was not found";
-  return `A program that the command needs ${what}, so nothing is proved. Install it and run the check again, or send it back with a note.`;
+  return `A program that the command needs ${what}, so nothing is proved. Install it and run the check again, or send it back with a note. ${wrongCommand}`;
 }
 
 /** Whether going on means that the same thing is tried once more. */

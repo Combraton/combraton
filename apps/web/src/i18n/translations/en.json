@@ -15624,6 +15624,7 @@
   "b5b841f1f227da08": "Keep composer context visible in active threads",
   "23b9335e655cc1be": "Unarchive",
   "2e8abb07bdf07485": ["Archive \"", ["title"], "\"?"],
+  "63ffa655454ce17d": "The token is in the terminal where Combraton was started, at the end of the pairing address, after \"token=\". Opening that whole address signs you in too.",
   "d84932c52f684a04": "Failed to unarchive work",
   "a6a9c2bc63e84492": "Failed to archive work",
   "da15b6249d6f5e8c": ["Unarchive ", ["title"]],
@@ -23342,5 +23343,21 @@
   "db7510b9fd01d062": "Overrides",
   "4b0d04596075e4c8": "Every repository uses the default account. Add an override to use another login for one owner or repository.",
   "1c62629150f90c20": "All of this owner's repositories",
-  "d474542c17ada902": "Add override"
+  "d474542c17ada902": "Add override",
+  "7c3fa9f4e7e1bd5a": [
+    "Archived ",
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " piece of work"], "other": [["count"], " pieces of work"] }
+    ]
+  ],
+  "ec30eeb40d9dbb39": [
+    "Undid archive of ",
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " piece of work"], "other": [["count"], " pieces of work"] }
+    ]
+  ]
 }

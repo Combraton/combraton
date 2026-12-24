@@ -148,9 +148,8 @@ describe("a draft with blanks", () => {
       .element(screen.getByRole("button", { name: /^Run npm test\./ }))
       .toBeInTheDocument();
     await expect.element(screen.getByText("the npm test plan")).toBeVisible();
-    await expect
-      .element(screen.getByText("Keep [Which feature?] goes on. Stop ends the work."))
-      .toBeVisible();
+    const leads = 'The work goes on with "Keep [Which feature?]". "Stop" ends the work.';
+    await expect.element(screen.getByText(leads)).toBeVisible();
   });
 });
 

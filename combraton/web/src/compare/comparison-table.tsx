@@ -1,5 +1,5 @@
 // Both paths in the same rows: what was tried, what is proved, and what each choice leaves out.
-import { showCommand, timeLine } from "@combraton/drawing";
+import { commandLimit, showCommand, timeLine } from "@combraton/drawing";
 import type { Comparison, PathName, RunView } from "@combraton/drawing/views";
 
 import type { WorkPlace } from "../host.ts";
@@ -119,7 +119,10 @@ function NotProved({ path, other }: { readonly path: Path; readonly other: Path 
   const items = path.receipt.notProved;
   const onBoth = items.filter((item) => other.receipt.notProved.includes(item));
   const own = items.filter((item) => !onBoth.includes(item));
-  if (items.length === 0) return <p className="text-muted-foreground">Nothing that we know of.</p>;
+  const isProved = path.receipt.proved.length > 0;
+  if (items.length === 0 && !isProved) {
+    return <p className="text-muted-foreground">No command checked this work.</p>;
+  }
   return (
     <ul className="flex flex-col gap-1">
       {own.map((item) => (
@@ -130,6 +133,7 @@ function NotProved({ path, other }: { readonly path: Path; readonly other: Path 
           {item} (on both paths)
         </li>
       ))}
+      {isProved ? <li className="text-muted-foreground">{commandLimit}</li> : null}
     </ul>
   );
 }

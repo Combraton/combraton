@@ -57,7 +57,7 @@ describe("what a card says", () => {
     expect(card("draft", "tests")).toMatchObject({ command: "npm test -- notify", line: "" });
     expect(card("draft", "window")).toMatchObject({
       state: { word: "Stops for you" },
-      leads: "6 hours or 24 hours goes on. Stop here ends the work.",
+      leads: 'The work goes on with "6 hours" or "24 hours". "Stop here" ends the work.',
     });
   });
 
@@ -74,7 +74,7 @@ describe("what a card says", () => {
     });
     expect(card("running", "window", waits)).toMatchObject({
       line: "How long should we keep trying to send a pickup message?",
-      leads: "6 hours or 24 hours goes on. Stop here ends the work.",
+      leads: 'The work goes on with "6 hours" or "24 hours". "Stop here" ends the work.',
     });
   });
 
@@ -158,5 +158,24 @@ describe("a workflow that was made inside a chat", () => {
   it("shows the chat as the first card, done, before anything has run", () => {
     expect(read?.step.id).toBe("read");
     expect(read?.state).toEqual({ word: "Done in your chat", tone: "quiet" });
+  });
+});
+
+describe("an answer that came from the first path", () => {
+  const second = (note: string) =>
+    cards("two-paths", (run) => ({
+      ...run,
+      branchedFrom: run.branchedFrom && { ...run.branchedFrom, note },
+    })).find((one) => one.step.id === "window");
+
+  it("says where it was given, and that the note of this path is newer", () => {
+    expect(second("Try for a week.")).toMatchObject({
+      state: { word: "From the first path" },
+      line: "On the first path: You chose 6 hours. Your note for this path came later and counts more.",
+    });
+    expect(second("")).toMatchObject({
+      state: { word: "From the first path" },
+      line: "You chose 6 hours.",
+    });
   });
 });

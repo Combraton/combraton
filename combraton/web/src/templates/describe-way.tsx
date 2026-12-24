@@ -2,10 +2,11 @@ import type { CheckResult } from "@combraton/drawing";
 import { useState } from "react";
 
 import { useCalls } from "../calls.ts";
-import { useHost } from "../host.ts";
+import { ProjectContext, useHost } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
-import { Button, ProblemNote } from "../parts/index.ts";
 import { Field, fieldLook } from "../parts/field.tsx";
+import { Button, ProblemNote } from "../parts/index.ts";
+import { ModelSelect } from "../parts/model-select.tsx";
 import { useSend } from "../use-send.ts";
 import { wayTexts } from "./kept.ts";
 
@@ -22,32 +23,72 @@ function NoAgent({ onSignIn }: { readonly onSignIn: () => void }) {
 
 type Ready = ReturnType<typeof useHost>["agents"][number];
 
+interface Writer {
+  readonly agent: Ready["agent"];
+  readonly model: string | null;
+}
+
+// Who was picked, as far as they are still there. `gone` is the model that is not offered any more.
+function useWriter() {
+  const { agents } = useHost();
+  const [picked, setPicked] = useState<Writer | null>(null);
+  const agent = agents.find((one) => one.agent === picked?.agent) ?? agents[0];
+  const model = agent?.agent === picked?.agent ? (picked?.model ?? null) : null;
+  const isGone = model !== null && !agent?.models.some((one) => one.model === model);
+  return {
+    writer: agent ? { agent: agent.agent, model: isGone ? null : model } : null,
+    gone: isGone ? model : null,
+    setPicked,
+  };
+}
+
 function WhoWrites({
   agents,
   agent,
+  model,
+  gone,
   onPick,
 }: {
   readonly agents: readonly Ready[];
   readonly agent: Ready["agent"];
-  readonly onPick: (agent: Ready["agent"]) => void;
+  readonly model: string | null;
+  /** The model that was picked and is not offered any more. */
+  readonly gone: string | null;
+  readonly onPick: (writer: Writer) => void;
 }) {
   return (
-    <Field label="Who writes it">
-      <select
-        value={agent}
-        onChange={(event) => {
-          const picked = agents.find((one) => one.agent === event.target.value);
-          if (picked) onPick(picked.agent);
-        }}
-        className={fieldLook}
-      >
-        {agents.map((one) => (
-          <option key={one.agent} value={one.agent}>
-            {agentNames[one.agent]}
-          </option>
-        ))}
-      </select>
-    </Field>
+    <div className="flex flex-wrap gap-3 [&>label]:flex-1 [&>label]:basis-48">
+      <Field label="Who writes it">
+        <select
+          value={agent}
+          onChange={(event) => {
+            const picked = agents.find((one) => one.agent === event.target.value);
+            // A model belongs to its agent.
+            if (picked) onPick({ agent: picked.agent, model: null });
+          }}
+          className={fieldLook}
+        >
+          {agents.map((one) => (
+            <option key={one.agent} value={one.agent}>
+              {agentNames[one.agent]}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Model">
+        <ModelSelect
+          agent={agent}
+          model={model}
+          onChange={(next) => onPick({ agent, model: next })}
+          className={fieldLook}
+        />
+      </Field>
+      {gone === null ? null : (
+        <p role="status" className="w-full text-sm text-muted-foreground">
+          {gone} is not offered any more, so the usual one writes the template.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -88,14 +129,13 @@ export function DescribeWay({
   const { describeTemplate } = useCalls();
   const { agents, openAgentSettings } = useHost();
   const [words, setWords] = wayTexts.useKept(`${projectId} describe`);
-  const [picked, setPicked] = useState(agents[0]?.agent);
+  const { writer, gone, setPicked } = useWriter();
   const sending = useSend();
-  const agent = agents.find((one) => one.agent === picked)?.agent ?? agents[0]?.agent;
-  if (!agent) return <NoAgent onSignIn={openAgentSettings} />;
+  if (writer === null) return <NoAgent onSignIn={openAgentSettings} />;
   const write = async () => {
     onWriting(true);
     await sending.send(async () => {
-      onFound(await describeTemplate({ projectId, words: words.trim(), agent }));
+      onFound(await describeTemplate({ projectId, words: words.trim(), ...writer }));
     });
     onWriting(false);
   };
@@ -116,9 +156,11 @@ export function DescribeWay({
           className={`${fieldLook} field-sizing-content`}
         />
       </Field>
-      <WhoWrites agents={agents} agent={agent} onPick={setPicked} />
+      <ProjectContext value={projectId}>
+        <WhoWrites agents={agents} {...writer} gone={gone} onPick={setPicked} />
+      </ProjectContext>
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
-      <WriteRow agent={agent} empty={words.trim() === ""} writing={sending.off} />
+      <WriteRow agent={writer.agent} empty={words.trim() === ""} writing={sending.off} />
     </form>
   );
 }

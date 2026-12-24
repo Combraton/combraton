@@ -162,7 +162,10 @@ export const calls = {
     Schema.Struct({ template: Schema.NullOr(Template), problems: Schema.Array(Problem) }),
   ),
   removeTemplate: operate({ projectId: text, templateId: text }, nothing),
-  describeTemplate: operate({ projectId: text, words: text, agent: AgentId }, CheckResult),
+  describeTemplate: operate(
+    { projectId: text, words: text, agent: AgentId, model: textOrNull },
+    CheckResult,
+  ),
 
   /** `isOn` is `false` when the person turned memory off for the agents of this project. */
   listMemory: read(

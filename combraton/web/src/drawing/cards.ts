@@ -78,7 +78,8 @@ function planOf(step: Step, { workflow, values }: Cards): Pick<CardModel, "line"
 
 /** The state of a step that has run, in the words a card, its panel and the line of time share. */
 export function ranLook(step: Step | undefined, view: StepView, from: string | null): StateLook {
-  if (step?.kind === "question" && view.state === "done")
+  // An answer taken over from the first path says so, as every step that did not run here does.
+  if (step?.kind === "question" && view.state === "done" && from === null)
     return { word: "Answered", tone: "quiet" };
   return stepLook(view, from);
 }
@@ -110,6 +111,13 @@ function urgency(card: CardModel, view: StepView | undefined, run: RunView | nul
   return tone && rank[tone] ? tone : null;
 }
 
+// A note of the second path came after the answers of the first one, and may say otherwise.
+function resultOf(step: Step, view: StepView | undefined, run: RunView | null): string {
+  const told = toldBy(view);
+  if (step.kind !== "question" || !view?.reused || !run?.branchedFrom?.note.trim()) return told;
+  return `On the first path: ${told} Your note for this path came later and counts more.`;
+}
+
 /** The cards of a drawing, in the order it is written. */
 export function cardsOf(of: Cards): readonly CardModel[] {
   const { workflow, run, problems, plainChat } = of;
@@ -117,7 +125,7 @@ export function cardsOf(of: Cards): readonly CardModel[] {
     const view = run?.steps.find((one) => one.stepId === step.id);
     const broken =
       run === null && problems.some((one) => one.level === "mustFix" && one.stepId === step.id);
-    const result = toldBy(view);
+    const result = resultOf(step, view, run);
     const card: CardModel = {
       step,
       ...whoOf(step, plainChat),

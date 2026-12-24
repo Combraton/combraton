@@ -10,6 +10,7 @@ import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useSend } from "../use-send.ts";
+import { RunEnd } from "./run-end.tsx";
 import { waitSentence } from "./words.ts";
 
 function RunButton({
@@ -94,6 +95,8 @@ function Now({ work, run }: { readonly work: WorkView; readonly run: RunView }) 
       </>
     );
   }
+  if (run.state === "done" || run.mergedAt !== null)
+    return <RunEnd key={run.runId} work={work} run={run} />;
   return (
     <div className="flex flex-wrap items-center gap-3">
       <p className="min-w-0 flex-1 text-sm font-semibold">{run.now}</p>

@@ -15851,6 +15851,7 @@
   "b5b841f1f227da08": "Manter o contexto do editor de mensagens visível nas threads ativas",
   "23b9335e655cc1be": "Desarquivar",
   "2e8abb07bdf07485": ["Arquivar o trabalho \"", ["title"], "\"?"],
+  "63ffa655454ce17d": "O token está no terminal em que o Combraton foi iniciado, no fim do endereço de pareamento, depois de \"token=\". Abrir esse endereço inteiro também faz seu login.",
   "d84932c52f684a04": "Falha ao desarquivar o trabalho",
   "a6a9c2bc63e84492": "Falha ao arquivar o trabalho",
   "da15b6249d6f5e8c": ["Desarquivar ", ["title"]],
@@ -23654,5 +23655,16 @@
   "db7510b9fd01d062": "Substituições",
   "4b0d04596075e4c8": "Todos os repositórios usam a conta padrão. Adicione uma substituição para usar outro login em um proprietário ou repositório.",
   "1c62629150f90c20": "Todos os repositórios deste proprietário",
-  "d474542c17ada902": "Adicionar substituição"
+  "d474542c17ada902": "Adicionar substituição",
+  "7c3fa9f4e7e1bd5a": [
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " trabalho arquivado"], "other": [["count"], " trabalhos arquivados"] }
+    ]
+  ],
+  "ec30eeb40d9dbb39": [
+    "Arquivamento desfeito em ",
+    ["count", "plural", { "one": [["count"], " trabalho"], "other": [["count"], " trabalhos"] }]
+  ]
 }

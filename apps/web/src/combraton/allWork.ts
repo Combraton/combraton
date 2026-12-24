@@ -9,6 +9,7 @@ import { Atom } from "effect/reactivity";
 import { environmentPresentations } from "../state/presentation";
 import { callsFor } from "./calls";
 import { heldChats, type PlacedRow } from "./sidebarRows";
+import { drawingWaits } from "./stepChats";
 
 // A server that cannot answer gives no rows: the sidebar then looks as it does without us.
 const rowsAtom = Atom.family((environmentId: EnvironmentId) =>
@@ -41,3 +42,15 @@ export const useHeldChats = () => useAtomValue(heldChatsAtom);
 
 /** The work on one server. */
 export const useWorkRows = (environmentId: EnvironmentId) => useAtomValue(rowsAtom(environmentId));
+
+const drawingWaitsAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.family((chatId: string) =>
+    Atom.make((get) => drawingWaits(get(placedRowsAtom), environmentId, chatId)).pipe(
+      Atom.withLabel("combraton:drawing-waits"),
+    ),
+  ),
+);
+
+/** Whether something waits on the drawing of this chat. A new chat, with no id yet, has none. */
+export const useDrawingWaits = (environmentId: EnvironmentId, chatId = "") =>
+  useAtomValue(drawingWaitsAtom(environmentId)(chatId));

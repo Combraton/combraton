@@ -15892,6 +15892,7 @@
   "b5b841f1f227da08": "Garder le contexte de la zone de saisie visible dans les fils actifs",
   "23b9335e655cc1be": "Désarchiver",
   "2e8abb07bdf07485": ["Archiver le travail « ", ["title"], " » ?"],
+  "63ffa655454ce17d": "Le jeton se trouve dans le terminal où Combraton a été démarré, à la fin de l’adresse d’appairage, après « token= ». Ouvrir cette adresse en entier vous connecte aussi.",
   "d84932c52f684a04": "Échec du désarchivage du travail",
   "a6a9c2bc63e84492": "Échec de l’archivage du travail",
   "da15b6249d6f5e8c": ["Désarchiver ", ["title"]],
@@ -23754,5 +23755,16 @@
   "db7510b9fd01d062": "Remplacements",
   "4b0d04596075e4c8": "Chaque dépôt utilise le compte par défaut. Ajoutez un remplacement pour utiliser un autre identifiant pour un propriétaire ou un dépôt.",
   "1c62629150f90c20": "Tous les dépôts de ce propriétaire",
-  "d474542c17ada902": "Ajouter un remplacement"
+  "d474542c17ada902": "Ajouter un remplacement",
+  "7c3fa9f4e7e1bd5a": [
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " travail archivé"], "other": [["count"], " travaux archivés"] }
+    ]
+  ],
+  "ec30eeb40d9dbb39": [
+    "Archivage annulé pour ",
+    ["count", "plural", { "one": [["count"], " travail"], "other": [["count"], " travaux"] }]
+  ]
 }

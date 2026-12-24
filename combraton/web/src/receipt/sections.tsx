@@ -1,10 +1,10 @@
 // The parts of a receipt, in the order a colleague who was not there needs them.
-import { asSentence, droppedLine, timeLine } from "@combraton/drawing";
+import { asSentence, commandLimit, droppedLine, timeLine } from "@combraton/drawing";
 import type { Receipt, RunView } from "@combraton/drawing/views";
 import { type ReactNode, useId } from "react";
 
 import { StateWord } from "../parts/state-word.tsx";
-import { answersGiven, doneLines } from "./account.ts";
+import { answersGiven, doneLines, takenWords } from "./account.ts";
 import { FileNames } from "./file-changes.tsx";
 import { shownLine, shownReceipt, shownRun } from "./shown.ts";
 import { type Decided, Notes } from "./notes.tsx";
@@ -49,12 +49,12 @@ function Done({ told, as, receipt }: Told & { readonly receipt: Receipt }) {
     <Section title="Done">
       {lines.length === 0 ? <p>Nothing was finished.</p> : null}
       <ul className="flex flex-col gap-1">
-        {lines.map(({ name, line, takenOver }) => (
+        {lines.map(({ name, line, takenFrom }) => (
           <li key={name}>
             <span className="font-medium">{asSentence(name)}</span> {line}
-            {takenOver ? (
-              <span className="text-muted-foreground"> Taken over from the first path.</span>
-            ) : null}
+            {takenFrom === null ? null : (
+              <span className="text-muted-foreground"> {takenWords[takenFrom].shown}</span>
+            )}
           </li>
         ))}
       </ul>
@@ -98,13 +98,17 @@ function Proved({ receipt }: { readonly receipt: Receipt }) {
 }
 
 function NotProved({ receipt }: { readonly receipt: Receipt }) {
+  const items = receipt.notProved;
+  // A passed command is not all there is to know, so the list never reads as complete.
+  const isProved = receipt.proved.length > 0;
   return (
     <Section title="Not proved">
-      {receipt.notProved.length === 0 ? <p>Nothing that we know of.</p> : null}
+      {items.length === 0 && !isProved ? <p>No command checked this work.</p> : null}
       <ul className="flex flex-col gap-1">
-        {receipt.notProved.map((item) => (
+        {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
+        {isProved ? <li>{commandLimit}</li> : null}
       </ul>
     </Section>
   );

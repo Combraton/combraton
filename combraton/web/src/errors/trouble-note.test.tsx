@@ -188,13 +188,17 @@ describe("why a run stands still", () => {
       const pause = { ...paused("check-not-run").pause, exitCode, output };
       return nextSentence(pause, { agent: null, unproved: "check", resetsAt: null, now: 0 });
     };
+    const wrong =
+      "Is the command wrong? It cannot be changed in this work. End the run and start a new workflow with the right command.";
     expect(said(127, "first part ran")).toBe(
-      "A program that the command needs was not found, so nothing is proved. Install it and run the check again, or send it back with a note.",
+      `A program that the command needs was not found, so nothing is proved. Install it and run the check again, or send it back with a note. ${wrong}`,
     );
     expect(said(126, "")).toBe(
-      "A program that the command needs could not be run, so nothing is proved. Install it and run the check again, or send it back with a note.",
+      `A program that the command needs could not be run, so nothing is proved. Install it and run the check again, or send it back with a note. ${wrong}`,
     );
-    expect(said(null, "The command could not run. No shell.")).toContain("did not start");
+    const never = said(null, "The command could not run. No shell.");
+    expect(never).toContain("did not start");
+    expect(never).toContain(wrong);
   });
 
   // What stands below the server's sentence and on the buttons, for a problem of our own.

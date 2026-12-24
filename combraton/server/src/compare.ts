@@ -6,7 +6,7 @@ import * as Effect from "effect/Effect";
 import { notNow } from "./errors.ts";
 import type { Look } from "./look.ts";
 import { mergeRisksOf } from "./merge-risks.ts";
-import { lookAndKeep, namesIn, receiptOf } from "./receipt.ts";
+import { lookAndKeep, namesIn, olderIn, receiptOf } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
 import { endedRounds } from "./run-past.ts";
 import { Store } from "./store.ts";
@@ -35,7 +35,12 @@ const summaryOf = (
   shared: ReadonlySet<string>,
 ): PathSummary => {
   const { run, events, changes } = look;
-  const { notProved, proved, milliseconds, cost } = receiptOf(run, events, namesIn(look));
+  const { notProved, proved, milliseconds, cost } = receiptOf(
+    run,
+    events,
+    namesIn(look),
+    olderIn(look),
+  );
   const { steps } = runView(run, events);
   const isCheck = (stepId: string) =>
     run.plan.workflow.steps.some(({ id, kind }) => id === stepId && kind === "check");

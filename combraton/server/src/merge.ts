@@ -12,7 +12,7 @@ import type { Look } from "./look.ts";
 import { mergeRisksOf } from "./merge-risks.ts";
 import { otherPathOf } from "./new-run.ts";
 import { projectFolderOf } from "./project-setup.ts";
-import { lookAndKeep, namesIn, receiptOf } from "./receipt.ts";
+import { lookAndKeep, namesIn, olderIn, receiptOf } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
 import { endRun } from "./runs.ts";
@@ -101,7 +101,8 @@ interface Mergeable {
 /** The receipt of a path that ends here, also when it was only paused. */
 const lastReceipt = (run: RunRecord, { look: { events, changes }, risks }: Mergeable) => {
   const endedAt = run.endedAt ?? events.at(-1)?.at ?? run.startedAt;
-  const receipt = receiptOf({ ...run, endedAt }, events, namesIn({ changes }));
+  const names = namesIn({ changes });
+  const receipt = receiptOf({ ...run, endedAt }, events, names, olderIn({ changes }));
   return { ...receipt, notProved: [...receipt.notProved, ...risks] };
 };
 

@@ -1,5 +1,5 @@
 // The question before a merge: what will change, what is not proved, and a button that says both.
-import { showSentence } from "@combraton/drawing";
+import { commandLimit, showSentence } from "@combraton/drawing";
 import type { FileChange, RunView } from "@combraton/drawing/views";
 import { TriangleAlertIcon } from "lucide-react";
 
@@ -7,8 +7,10 @@ import { Button } from "../parts/button.tsx";
 import { FileChanges, Middle } from "./file-changes.tsx";
 import { counted } from "./words.ts";
 
-// Every item in words and none cut off.
+// Every item in words and none cut off. An empty list means that a command passed, and that is not
+// all there is to know.
 function NotProvedBox({ items }: { readonly items: readonly string[] }) {
+  if (items.length === 0) return <p className="text-sm text-muted-foreground">{commandLimit}</p>;
   return (
     <div className="rounded-lg border border-warning/48 bg-warning/8 px-3 py-2 text-sm">
       <p className="flex items-center gap-2 font-medium">
@@ -154,7 +156,7 @@ export function TakeQuestion({
       <Above state={state} files={files.length} paths={paths} lost={lost} />
       <Middle>
         {files.length === 0 ? null : <FileChanges files={files} />}
-        {notProved.length === 0 ? null : <NotProvedBox items={notProved.map(showSentence)} />}
+        <NotProvedBox items={notProved.map(showSentence)} />
       </Middle>
       {changed && !isMerging ? <Changed onAgain={onAgain} /> : null}
       <Answers

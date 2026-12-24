@@ -1,7 +1,31 @@
 import type { Workflow } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 
-import { loopNow, loopWords } from "./words.ts";
+import { type LoopWords, loopNow, loopWords } from "./words.ts";
+
+interface Told extends LoopWords {
+  readonly key: string;
+  readonly name: string;
+}
+
+const toldOf = (workflow: Workflow, run: RunView | null, ids: readonly string[]) =>
+  workflow.loops
+    .filter((loop) => ids.includes(loop.from))
+    .map((loop): Told => {
+      const from = workflow.steps.find((step) => step.id === loop.from);
+      const words = loopWords(from, loop, loopNow(run, loop));
+      return { ...words, key: `${loop.from} ${loop.backTo}`, name: from?.name ?? "" };
+    });
+
+// Each round has the name of its step where they differ.
+function Rounds({ told }: { readonly told: readonly Told[] }) {
+  const differ = told.some(({ round }) => round !== told[0]?.round);
+  return (differ ? told : told.slice(0, 1)).map(({ key, name, round, gone }) => (
+    <span key={key} className={gone ? "block font-semibold text-foreground" : "block"}>
+      {differ ? `${name}: ${round}` : round}
+    </span>
+  ));
+}
 
 /** The words of the loops that start at the cards of one row. */
 export function LoopNotes({
@@ -13,22 +37,17 @@ export function LoopNotes({
   readonly run: RunView | null;
   readonly ids: readonly string[];
 }) {
+  const all = toldOf(workflow, run, ids);
+  // The loops that go back for the same reason stand under one sentence.
+  const reasons = [...new Set(all.map(({ why }) => why))];
   return (
     <ul className="flex flex-col gap-2 text-right text-xs leading-4 @xl:ps-10 @xl:text-left">
-      {workflow.loops
-        .filter((loop) => ids.includes(loop.from))
-        .map((loop) => {
-          const from = workflow.steps.find((step) => step.id === loop.from);
-          const { why, round, gone } = loopWords(from, loop, loopNow(run, loop));
-          return (
-            <li key={loop.backTo} className="text-muted-foreground">
-              {why}
-              <span className={gone ? "block font-semibold text-foreground" : "block"}>
-                {round}
-              </span>
-            </li>
-          );
-        })}
+      {reasons.map((why) => (
+        <li key={why} className="text-muted-foreground">
+          {why}
+          <Rounds told={all.filter((one) => one.why === why)} />
+        </li>
+      ))}
     </ul>
   );
 }
