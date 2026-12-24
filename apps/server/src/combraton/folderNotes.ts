@@ -9,7 +9,6 @@ import * as Schema from "effect/Schema";
 import { writeWhole } from "./folderDisk.ts";
 import { failed, type Place } from "./folderGit.ts";
 import { mergedFile, writeMerged } from "./folderMerged.ts";
-import { runOf } from "./folderRepository.ts";
 import { finishSwap, SwapNote, undoSwap } from "./folderSwap.ts";
 
 const NoteText = Schema.fromJsonString(SwapNote);
@@ -100,10 +99,13 @@ const settle = Effect.fn("combraton.folders.settle")(
 export const hasNote = (home: string) =>
   Effect.flatMap(FileSystem.FileSystem, (fs) => fs.exists(noteOf(home)));
 
-/** Whether a merge of a run left its note or its record, so that files may be in a person's folder. */
-export const mayBeMerged = Effect.fnUntraced(function* (folder: string) {
-  const home = NodePath.dirname((yield* runOf(folder)).top);
+/**
+ * Whether a merge of a run left its note or its record, so that files may be in a person's folder. The
+ * folder of the run itself may be gone. Without `home` nobody can say it any more.
+ */
+export const mayBeMerged = Effect.fnUntraced(function* (home: string) {
   const fs = yield* FileSystem.FileSystem;
+  if (!(yield* fs.exists(home))) return yield* failed(`Nothing is left of this run: ${home}`);
   return (yield* hasNote(home)) || (yield* fs.exists(NodePath.join(home, mergedFile)));
 });
 

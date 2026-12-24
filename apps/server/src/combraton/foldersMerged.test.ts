@@ -157,3 +157,22 @@ it.live(
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );
+
+it.live("may have happened as long as its files are there, also without the run's folder", () =>
+  Effect.gen(function* () {
+    const { folder: home } = yield* makeProject();
+    const { folder } = yield* makeRun(home);
+    const beside = NodePath.dirname(folder);
+    const mayBeMerged = (yield* RunFolders).mayBeMerged(folder);
+    NodeFS.rmSync(folder, { recursive: true });
+    expect(yield* mayBeMerged).toBe(false);
+    for (const name of ["merge.json", "merged.json"]) {
+      write(beside, name, "{}");
+      expect(yield* mayBeMerged).toBe(true);
+      NodeFS.rmSync(NodePath.join(beside, name));
+    }
+    // With everything of the run gone, nobody knows.
+    NodeFS.rmSync(beside, { recursive: true });
+    expect((yield* Effect.flip(mayBeMerged)).why).toBe("failed");
+  }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+);
