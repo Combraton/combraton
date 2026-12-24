@@ -2,6 +2,7 @@
 // not so, and the other path may not go there too.
 // oxlint-disable effecttsgo/node-builtin-import -- the tests copy the database file themselves
 import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
 
 import { RunnerError } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
@@ -10,6 +11,7 @@ import * as Effect from "effect/Effect";
 import {
   agentStep,
   checkStep,
+  foldersOf,
   isOver,
   isPaused,
   makePlace,
@@ -62,6 +64,22 @@ const around = (
 const unknown = "The first path began to go into your folder, and nobody saw the end of it.";
 const sayNo = <A, E extends { readonly message: string }>(call: Effect.Effect<A, E>) =>
   Effect.map(Effect.flip(call), ({ message }) => message);
+
+const noDisk = new RunnerError({ why: "failed", message: "No disk." });
+
+/** Two paths that are over, and how both would be merged. */
+const twoPaths = Effect.fnUntraced(function* (app: OpenApp) {
+  const { workId, runId } = yield* startWork(app, steps);
+  yield* app.until(workId, "first", isOver);
+  const second = yield* app.server.branchFrom(branch(runId));
+  yield* app.until(workId, "second", isOver);
+  return { workId, first: runId, second: second.runId };
+});
+
+const mergeNow = Effect.fnUntraced(function* ({ server }: OpenApp, runId: string) {
+  const { state } = yield* server.toMerge({ runId });
+  return yield* server.merge({ runId, seen: state });
+});
 
 const branch = (runId: string) =>
   ({ runId, stepId: "plan", kind: "branch", note: "", by: null }) as const;
@@ -123,14 +141,13 @@ describe("a merge that was cut off", () => {
             const { workId, runId } = yield* startWork(app, steps);
             yield* app.until(workId, "first", isPaused);
             // The power goes before the first file.
-            around(app, (merge) => Effect.andThen(Effect.sync(cut.keep), merge));
+            around(app, () => Effect.andThen(Effect.sync(cut.keep), Effect.fail(noDisk)));
             const { state } = yield* app.server.toMerge({ runId });
-            yield* app.server.merge({ runId, seen: state });
+            yield* Effect.flip(app.server.merge({ runId, seen: state }));
             return { workId, runId };
           }),
         );
         cut.putBack();
-        NodeFS.rmSync(`${project.folder}/b.txt`);
         yield* open((app) =>
           Effect.gen(function* () {
             const { server, until } = app;
@@ -169,10 +186,75 @@ describe("a merge that was cut off", () => {
             expect(yield* server.merge({ runId, seen: state })).toEqual(clash);
             expect((yield* other).files).toHaveLength(1);
 
-            const refusal = new RunnerError({ why: "failed", message: "No disk." });
-            around(app, () => Effect.fail(refusal));
+            around(app, () => Effect.fail(noDisk));
             expect(yield* sayNo(server.merge({ runId, seen: state }))).toBe("No disk.");
             expect((yield* other).files).toHaveLength(1);
+          }),
+        );
+      }).pipe(onThisComputer),
+    slow,
+  );
+
+  it.live(
+    "before the first file leaves both paths free, once the person looked at the first one",
+    () =>
+      Effect.gen(function* () {
+        const { data, open } = yield* makePlace(agents);
+        const cut = cutOffIn(data);
+        const { first, second } = yield* open((app) =>
+          Effect.gen(function* () {
+            const ids = yield* twoPaths(app);
+            around(app, () => Effect.andThen(Effect.sync(cut.keep), Effect.fail(noDisk)));
+            yield* Effect.flip(mergeNow(app, ids.first));
+            return ids;
+          }),
+        );
+        cut.putBack();
+        yield* open((app) =>
+          Effect.gen(function* () {
+            const other = app.server.toMerge({ runId: second });
+            expect(yield* sayNo(other)).toBe(unknown);
+            yield* app.server.toMerge({ runId: first });
+            expect((yield* other).files).toHaveLength(1);
+            expect(yield* mergeNow(app, second)).toMatchObject({ result: "merged" });
+          }),
+        );
+      }).pipe(onThisComputer),
+    slow,
+  );
+
+  it.live(
+    "keeps the other path out while files of the first one may be there",
+    () =>
+      Effect.gen(function* () {
+        const { project, told, open } = yield* makePlace(agents);
+        yield* open((app) =>
+          Effect.gen(function* () {
+            const { first, second } = yield* twoPaths(app);
+            const other = app.server.toMerge({ runId: second });
+            const [folder = ""] = foldersOf(told);
+            // The record of the merge cannot be written, but all files are in place by then.
+            const record = `${NodePath.dirname(folder)}/merged.json`;
+            NodeFS.mkdirSync(record);
+            expect(yield* sayNo(mergeNow(app, first))).toContain("could not be undone");
+            expect(read(project.folder, "a.txt")).toBe("good\n");
+            expect(yield* sayNo(other)).toBe(unknown);
+            NodeFS.rmdirSync(record);
+
+            // The next click ends in an error too, and then in a clash with a newer state of the run.
+            const real = app.folders.mergeInto;
+            around(app, (merge) => Effect.andThen(merge, Effect.fail(noDisk)));
+            expect(yield* sayNo(mergeNow(app, first))).toBe("No disk.");
+            Object.assign(app.folders, { mergeInto: real });
+            write(folder, "a.txt", "good, and later\n");
+            write(project.folder, "a.txt", "by the person\n");
+            expect(yield* mergeNow(app, first)).toEqual({ result: "clash", files: ["a.txt"] });
+            expect(yield* sayNo(other)).toBe(unknown);
+
+            write(folder, "a.txt", "good\n");
+            expect(yield* mergeNow(app, first)).toMatchObject({ result: "merged" });
+            expect(read(project.folder, "a.txt")).toBe("by the person\n");
+            expect(yield* sayNo(other)).toContain("is in your folder already");
           }),
         );
       }).pipe(onThisComputer),
