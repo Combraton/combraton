@@ -22,7 +22,9 @@ export function useStepDetails(
     () => stepDetails({ runId, stepId, round }),
     [stepDetails, runId, stepId, round],
   );
-  return useAnswer(ask, news);
+  const { value, problem } = useAnswer(ask, news);
+  // Details from before would look like those of now.
+  return problem ? { value: null, problem } : { value, problem };
 }
 
 // Only the files as they are now can be compared, so the lines shown may be a later round's.

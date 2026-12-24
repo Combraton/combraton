@@ -1,12 +1,16 @@
-import type { ScopedThreadRef } from "@combraton-base/contracts";
+import { scopeProjectRef } from "@combraton-base/client-runtime/environment";
+import { isScratchProject } from "@combraton-base/client-runtime/state/projects";
+import type { ProjectId, ScopedThreadRef } from "@combraton-base/contracts";
 import { saveToMemory } from "@combraton/web";
+import { useAtomValue } from "@effect/atom-react";
 import { BookmarkPlusIcon } from "lucide-react";
 import { lazy, Suspense, useRef, useState } from "react";
 
 import { Button } from "../components/ui/button";
 import { SharedTooltipTrigger } from "../components/ui/shared-tooltip";
 import { captureAssistantTextSelection } from "../lib/assistantTextSelection";
-import { useThreadShell } from "../state/entities";
+import { useProject, useQuietThreadShellSelector } from "../state/entities";
+import { serverEnvironment } from "../state/server";
 import { CombratonScreens } from "./host";
 
 // Most answers are never saved, so the chat does not wait for this code.
@@ -22,17 +26,27 @@ function markedIn(messageId: string): string {
   return selection?.toString().trim() ?? "";
 }
 
+/** The project of a chat. `null` for a chat without one, which has no memory. */
+function useProjectWithMemory(threadRef: ScopedThreadRef): ProjectId | null {
+  const { environmentId } = threadRef;
+  const projectId = useQuietThreadShellSelector(threadRef, (shell) => shell?.projectId ?? null);
+  const project = useProject(projectId === null ? null : scopeProjectRef(environmentId, projectId));
+  const config = useAtomValue(serverEnvironment.configValueAtom(environmentId));
+  if (project === null || config === null) return null;
+  return isScratchProject(project, config.scratchWorkspaceRoot) ? null : projectId;
+}
+
 function SaveAnswer({
   threadRef,
+  projectId,
   text,
   onClose,
 }: {
   readonly threadRef: ScopedThreadRef;
+  readonly projectId: ProjectId;
   readonly text: string;
   readonly onClose: () => void;
 }) {
-  const projectId = useThreadShell(threadRef)?.projectId;
-  if (!projectId) return null;
   return (
     <CombratonScreens environmentId={threadRef.environmentId}>
       <SaveNote projectId={projectId} chatId={threadRef.threadId} text={text} onClose={onClose} />
@@ -51,10 +65,11 @@ export function AnswerActions({
   /** The whole answer, as the agent wrote it. */
   readonly text: string;
 }) {
+  const projectId = useProjectWithMemory(threadRef);
   const [saving, setSaving] = useState<string | null>(null);
   // Some browsers take the mark away with the press, before the click.
   const marked = useRef("");
-  if (text.trim() === "") return null;
+  if (projectId === null || text.trim() === "") return null;
   return (
     <>
       <SharedTooltipTrigger
@@ -79,7 +94,12 @@ export function AnswerActions({
       </SharedTooltipTrigger>
       {saving === null ? null : (
         <Suspense fallback={null}>
-          <SaveAnswer threadRef={threadRef} text={saving} onClose={() => setSaving(null)} />
+          <SaveAnswer
+            threadRef={threadRef}
+            projectId={projectId}
+            text={saving}
+            onClose={() => setSaving(null)}
+          />
         </Suspense>
       )}
     </>

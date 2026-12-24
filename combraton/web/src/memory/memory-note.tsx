@@ -7,7 +7,14 @@ import { useHost } from "../host.ts";
 import { AgentMark, Badge, Button, Dialog, ProblemNote } from "../parts/index.ts";
 import { useDoing } from "../telegram/use-doing.ts";
 import { ChangeNote } from "./change-note.tsx";
-import { kindNames, type Place, placeName, usesByPlace, usesLine, writer } from "./memory-words.ts";
+import {
+  kindNames,
+  type Place,
+  placeName,
+  usesByPlace,
+  usesLine,
+  writerInSentence,
+} from "./memory-words.ts";
 
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
 
@@ -157,7 +164,7 @@ function Facts({
     <>
       <p className="flex flex-wrap items-center gap-x-1 gap-y-1">
         {by === "person" ? null : <AgentMark agent={by} named />}
-        <span>Written by {by === "person" ? "you" : writer(by)}</span>
+        <span>Written by {writerInSentence(by)}</span>
         <span>on {day.format(Date.parse(memory.savedAt))}</span>
         {placeName(source, rows) === null ? null : (
           <span>

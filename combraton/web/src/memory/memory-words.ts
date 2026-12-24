@@ -38,6 +38,10 @@ export function found(memories: readonly MemoryRow[], search: string): readonly 
 /** Who wrote a note. */
 export const writer = (by: NoteAuthor): string => (by === "person" ? "You" : agentNames[by]);
 
+/** Who wrote a note, after other words. Only what is no name begins with a small letter there. */
+export const writerInSentence = (by: NoteAuthor): string =>
+  by === "person" || by === "unknown" ? writer(by).toLowerCase() : writer(by);
+
 const times = (count: number) => (count === 1 ? "once" : count === 2 ? "twice" : `${count} times`);
 
 const ways: readonly { readonly how: MemoryUse["how"]; readonly say: string }[] = [

@@ -141,6 +141,31 @@ describe("the memory page", () => {
     await expect.element(screen.getByText("Agents of this project use its memory.")).toBeVisible();
   });
 
+  it("keeps the notes on screen when it cannot get them again", async () => {
+    let isBroken = false;
+    const calls = server([note]);
+    const listMemory = () =>
+      isBroken ? Promise.reject(new Error("No answer.")) : calls.listMemory();
+    await using screen = await show(memoryPage, { ...calls, listMemory });
+    await expect.element(screen.getByRole("button", { name: "Confirm" })).toBeVisible();
+    isBroken = true;
+    await screen.getByRole("button", { name: "Confirm" }).click();
+    await expect.element(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect.element(screen.getByText(note.text)).toBeVisible();
+    isBroken = false;
+    await screen.getByRole("button", { name: "Try again" }).click();
+    await expect.element(screen.getByRole("button", { name: "Confirm" })).not.toBeInTheDocument();
+  });
+
+  it("names an agent that no drawing can use", async () => {
+    const [use] = note.uses;
+    const uses = use ? [{ ...use, by: "unknown" as const }] : [];
+    await using screen = await show(memoryPage, server([{ ...note, by: "unknown", uses }]));
+    await expect.element(screen.getByText("Written by another agent")).toBeVisible();
+    await screen.getByText("Given to an agent once").click();
+    await expect.element(screen.getByText("Another agent was given it")).toBeVisible();
+  });
+
   it("finds a note by its words and by its kind", async () => {
     const other: MemoryRow = { ...note, memoryId: "b", kind: "finding", text: "Mail is slow." };
     await using screen = await show(memoryPage, server([note, other]));
