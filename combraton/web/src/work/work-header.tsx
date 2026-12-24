@@ -9,7 +9,7 @@ export function WorkHeader({ work, place, onPlace }: WorkScreenProps) {
   const chatId = chatToShow(work, place);
   return (
     <PageHeader>
-      <div className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
+      <div className="flex min-w-36 flex-1 items-center gap-2 text-sm font-medium">
         <span className="shrink-0 text-muted-foreground max-lg:hidden">
           {projectName(work.projectId)}
         </span>
