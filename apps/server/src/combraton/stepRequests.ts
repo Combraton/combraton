@@ -1,0 +1,113 @@
+// What an agent asks while it works, read from its chat.
+import { type AgentRequest, RunnerError, type StepHandle } from "@combraton/runner";
+import {
+  CommandId,
+  type OrchestrationV2RuntimeRequest,
+  type OrchestrationV2TurnItem,
+  ThreadId,
+} from "@combraton-base/contracts";
+import * as Effect from "effect/Effect";
+import * as Stream from "effect/Stream";
+
+import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
+import { cannot } from "./stepChats.ts";
+
+const titles: Partial<Record<OrchestrationV2RuntimeRequest["kind"], string>> = {
+  command: "May I run this command?",
+  "file-read": "May I read this file?",
+  "file-change": "May I change this file?",
+  "mcp-elicitation": "May I use this tool?",
+  permission: "May I do this?",
+};
+
+const unread = Effect.mapError(cannot("What the agent asks could not be read."));
+
+const requestOf = (
+  { id, kind }: OrchestrationV2RuntimeRequest,
+  items: readonly OrchestrationV2TurnItem[],
+): AgentRequest | null => {
+  if (kind === "user_input") {
+    const item = items.find((item) => item.type === "user_input_request" && item.requestId === id);
+    const question = item?.type === "user_input_request" ? item.questions[0]?.question : undefined;
+    return { kind: "question", requestId: id, title: question ?? "The agent asks something." };
+  }
+  const title = titles[kind];
+  if (title === undefined) return null;
+  const item = items.find((item) => item.type === "approval_request" && item.requestId === id);
+  const detail = item?.type === "approval_request" ? (item.prompt ?? item.reason) : undefined;
+  return { kind: "permission", requestId: id, title, detail: detail ?? "" };
+};
+
+const openRequests = Effect.fnUntraced(function* (chatId: string) {
+  const threads = yield* ThreadManagement.ThreadManagementService;
+  const { runtimeRequests, turnItems } = yield* threads
+    .getThreadRecords(ThreadId.make(chatId), ["runtimeRequests", "turnItems"], {
+      runtimeRequestStatuses: ["pending"],
+      turnItemTypes: ["approval_request", "user_input_request"],
+    })
+    .pipe(unread);
+  return runtimeRequests
+    .filter(({ status }) => status === "pending")
+    .map((request) => requestOf(request, turnItems))
+    .filter((request) => request !== null);
+});
+
+/**
+ * The open requests of a chat, then each new one, and "gone" for one that nobody answered through
+ * `answerRequest`. `answered` holds the ids of those.
+ */
+export const requestsOf = (chatId: string, answered: ReadonlySet<string>) =>
+  Stream.unwrap(
+    Effect.gen(function* () {
+      const threads = yield* ThreadManagement.ThreadManagementService;
+      const threadId = ThreadId.make(chatId);
+      const afterSequence = yield* threads.getThreadEventSequence(threadId).pipe(unread);
+      const news = threads
+        .streamStoredEventsFrom({ threadId, afterSequence, eventType: "runtime-request.updated" })
+        .pipe(Stream.mapError(cannot("What the agent asks could not be read.")));
+      let shown = new Set<string>();
+      return Stream.concat(Stream.make(null), news).pipe(
+        Stream.mapEffect(() => openRequests(chatId)),
+        Stream.map((open): readonly AgentRequest[] => {
+          const ids = new Set(open.map(({ requestId }) => requestId));
+          const gone = [...shown].filter((id) => !ids.has(id) && !answered.has(id));
+          const fresh = open.filter(({ requestId }) => !shown.has(requestId));
+          shown = ids;
+          return [...gone.map((requestId) => ({ kind: "gone" as const, requestId })), ...fresh];
+        }),
+        Stream.flattenIterable,
+      );
+    }),
+  );
+
+/** Gives the person's answer to the agent that waits for it. */
+export const answerRequest = Effect.fn("stepRunner.answerRequest")(function* (
+  to: { readonly step: StepHandle; readonly requestId: string; readonly allowed: boolean },
+  answered: Set<string>,
+) {
+  const threads = yield* ThreadManagement.ThreadManagementService;
+  const threadId = ThreadId.make(to.step.chatId);
+  const { runtimeRequests } = yield* threads
+    .getThreadRecords(threadId, ["runtimeRequests"])
+    .pipe(unread);
+  const request = runtimeRequests.find(({ id }) => id === to.requestId);
+  if (request === undefined || titles[request.kind] === undefined) {
+    return yield* new RunnerError({ why: "notFound", message: "The agent does not ask this." });
+  }
+  if (request.status !== "pending" || answered.has(to.requestId)) {
+    return yield* new RunnerError({ why: "notNow", message: "This was answered already." });
+  }
+  answered.add(to.requestId);
+  yield* threads
+    .dispatch({
+      type: "runtime-request.respond",
+      commandId: CommandId.make(`drawing-answer:${to.requestId}`),
+      threadId,
+      requestId: request.id,
+      decision: to.allowed ? "accept" : "decline",
+    })
+    .pipe(
+      Effect.tapError(() => Effect.sync(() => answered.delete(to.requestId))),
+      Effect.mapError(cannot("The answer did not reach the agent.")),
+    );
+});
