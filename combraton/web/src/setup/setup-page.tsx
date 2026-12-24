@@ -14,8 +14,8 @@ const isSame = (one: ProjectSetup, other: ProjectSetup) =>
   one.copyFiles.length === other.copyFiles.length &&
   one.copyFiles.every((file) => other.copyFiles.includes(file));
 
-/** The saved answer, to change. The next run takes what is saved here. */
-export function SetupEditor({ project }: { readonly project: ProjectView }) {
+// The saved answer, to change. The next run takes what is saved here.
+function SetupEditor({ project }: { readonly project: ProjectView }) {
   const { saveProjectSetup } = useCalls();
   const { doing, problem, run } = useDoing();
   const draft = useSetupDraft(project);
