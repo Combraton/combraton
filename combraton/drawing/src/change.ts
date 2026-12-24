@@ -1,23 +1,41 @@
-import type { Problem } from "./check.ts";
+import { describeStepChanges } from "./change-steps.ts";
+import { describeOrderChanges } from "./change-order.ts";
+import { isWriter, canProve, stepsBefore } from "./order.ts";
+import { pairSteps, type Said } from "./change-words.ts";
 import type { Workflow } from "./workflow.ts";
 
-/** Puts the person's answers in place of `{{blank}}`. Nothing is filled in yet. */
-export function fillBlanks(
-  workflow: Workflow,
-  _values: Readonly<Record<string, string>>,
-): Workflow {
-  return workflow;
-}
-
-/** The drawing with one problem mended, or `null` when only the person can mend it: always, so far. */
-export function fixProblem(_workflow: Workflow, _problem: Problem): Workflow | null {
-  return null;
+// Whether a command looks at the result: after a change of files, when there is one.
+function isProved(workflow: Workflow): boolean {
+  const before = stepsBefore(workflow);
+  const writers = workflow.steps.filter(isWriter);
+  return workflow.steps
+    .filter(canProve)
+    .some(({ id }) => writers.length === 0 || writers.some((w) => before.get(id)?.has(w.id)));
 }
 
 /**
- * What an edit by hand changes, in one plain sentence such as "Codex now checks before Claude
- * builds." `null` means that there is nothing to say, which is always so for now.
+ * What an edit changes for the person, in one plain sentence such as "Codex now checks before Claude
+ * builds." With more changes, the most important comes first and the others are counted. `null` when
+ * the same will happen as before, such as after a new summary or a new name.
  */
-export function describeChange(_before: Workflow, _after: Workflow): string | null {
-  return null;
+export function describeChange(before: Workflow, after: Workflow): string | null {
+  const drawings = { before, after, pairs: pairSteps(before, after) };
+  const lost = isProved(before) && !isProved(after);
+  const said = [...describeStepChanges(drawings), ...describeOrderChanges(drawings)]
+    .map((change): Said => {
+      if (!lost || change.aboutProof !== true) return change;
+      return {
+        ...change,
+        weight: 100,
+        sentence: `${change.sentence}, so nothing proves the result`,
+      };
+    })
+    .toSorted((one, other) => other.weight - one.weight);
+  if (lost && !said.some(({ aboutProof }) => aboutProof)) {
+    said.unshift({ weight: 100, sentence: "Nothing proves the result any more" });
+  }
+  const [first, ...others] = said;
+  if (first === undefined) return null;
+  if (others.length === 0) return `${first.sentence}.`;
+  return `${first.sentence}, and ${others.length} more ${others.length === 1 ? "change" : "changes"}.`;
 }

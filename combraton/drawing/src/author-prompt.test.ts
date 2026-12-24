@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  authorPrompt,
+  correctionPrompt,
+  type DrawingOrder,
+  instructionsForYourAgent,
+  templatePrompt,
+} from "./author-prompt.ts";
+import { checkWorkflow } from "./check.ts";
+import { readWorkflowText } from "./read-text.ts";
+import { rules } from "./rules.ts";
+
+const order: DrawingOrder = {
+  goal: "Mend the login.",
+  agents: ["claude", "codex"],
+  drawingRules: "",
+  memoryText: "",
+  projectFacts: "",
+};
+const prompts = [
+  authorPrompt(order),
+  authorPrompt({ ...order, agents: ["gemini"] }),
+  authorPrompt({ ...order, agents: ["minimax", "claude"] }),
+  templatePrompt("Upgrade a package"),
+  instructionsForYourAgent(),
+];
+
+describe("the text for an agent that draws", () => {
+  it("has the checker's rules, all of them and in order", () => {
+    for (const prompt of prompts) {
+      const lines = [...prompt.matchAll(/^(\d+)\. (.+)$/gm)];
+      expect(lines.map(([, number]) => Number(number))).toEqual(rules.map(({ number }) => number));
+      expect(lines.map(([, , text]) => text)).toEqual(rules.map(({ sentence }) => sentence));
+    }
+  });
+
+  it("shows an example that keeps every rule", () => {
+    for (const prompt of prompts) {
+      const read = readWorkflowText(prompt);
+      expect(read.found && checkWorkflow(read.input, "agent").problems).toEqual([]);
+    }
+  });
+
+  it("asks for a question before a risky agent step too", () => {
+    expect(authorPrompt(order)).toContain(
+      "So does an agent step whose brief tells the agent to publish, deploy, push or delete something outside the project folder.",
+    );
+  });
+
+  it("names only the agents that are ready", () => {
+    const one = authorPrompt({ ...order, agents: ["gemini"] });
+    expect(one).toContain(
+      "Agents you may use: gemini. Only one agent is ready, so it also reviews.",
+    );
+    expect(one).not.toMatch(/claude|codex|minimax/i);
+    expect(authorPrompt(order)).toContain("Agents you may use: claude, codex. Give a review to");
+  });
+
+  it("names the agents of the templates when none is given", () => {
+    expect(authorPrompt({ ...order, agents: [] })).toContain(
+      "Agents you may use: claude, codex. Give a review to",
+    );
+  });
+
+  it("has a part for each thing that is known, and none for what is not", () => {
+    const full = authorPrompt({
+      ...order,
+      drawingRules: "Always run the tests.",
+      projectFacts: "The tests run with npm test.",
+      memoryText: "A cache hides the bug.",
+    });
+    expect(full).toMatch(
+      /drawing in this project\. .+\nAlways run the tests\.\n\nAbout the project\nThe tests run with npm test\.\n\nWhat is known .+\nA cache hides the bug\.\n\nThe goal\nMend the login\.$/,
+    );
+    expect(authorPrompt(order)).not.toMatch(/About the project|What is known from/);
+  });
+
+  it("asks a template for blanks and for when to use it", () => {
+    for (const prompt of [templatePrompt("Upgrade a package"), instructionsForYourAgent()]) {
+      expect(prompt).toContain("Write a blank for everything that differs");
+      expect(prompt).toContain('"useWhen" says in one sentence when a person should pick it');
+    }
+    expect(templatePrompt("Upgrade a package")).toMatch(/Upgrade a package$/);
+  });
+});
+
+describe("correctionPrompt", () => {
+  it("names each problem with its rule and step", () => {
+    const text = correctionPrompt([
+      {
+        rule: 9,
+        level: "mustFix",
+        stepId: "build",
+        text: 'Nothing checks the work of "Build it".',
+      },
+      { rule: 14, level: "mustFix", stepId: null, text: "The drawing has no summary." },
+    ]);
+    expect(text).toContain('- Rule 9, step "build": Nothing checks the work of "Build it".\n');
+    expect(text).toContain("- Rule 14: The drawing has no summary.\n");
+    expect(text).toContain("Answer with ONE JSON object and nothing else.");
+  });
+});

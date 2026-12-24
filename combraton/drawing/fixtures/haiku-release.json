@@ -1,0 +1,83 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Release version 2.0",
+  "summary": "Claude reads the release state. Codex updates the changelog and bumps the version to 2.0. Claude reviews it, the tests run, then you decide whether to publish to npm.",
+  "useWhen": "You are ready to release version 2.0 to npm and want the changelog, version, tests and publish handled in order, with your approval before publishing.",
+  "blanks": [
+    {
+      "id": "test_command",
+      "ask": "Which command runs the tests?",
+      "example": "npm test"
+    }
+  ],
+  "steps": [
+    {
+      "id": "read",
+      "kind": "agent",
+      "name": "Read the current release",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Read the changelog, the version in package.json and the test setup. Report the current version, the latest changelog entries and the test command. Do not edit anything.",
+      "gives": "current release state",
+      "after": []
+    },
+    {
+      "id": "prepare",
+      "kind": "agent",
+      "name": "Prepare the 2.0 release",
+      "agent": "codex",
+      "files": "changes",
+      "brief": "Add a 2.0 section to the changelog that summarizes the changes since the last release. Set the version in package.json to 2.0.0. Change nothing else.",
+      "gives": "changelog and version bump",
+      "after": ["read"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Review the release changes",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Check that the changelog accurately describes the changes and that the version is 2.0.0 everywhere it is set. Report any problems.",
+      "gives": "reviewed release changes",
+      "after": ["prepare"]
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "name": "Run the tests",
+      "command": "{{test_command}}",
+      "after": ["review"]
+    },
+    {
+      "id": "decide",
+      "kind": "question",
+      "name": "Decide whether to publish",
+      "question": "Publish version 2.0 to npm?",
+      "answers": [
+        {
+          "say": "Publish 2.0",
+          "then": "continue"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["tests"]
+    },
+    {
+      "id": "publish",
+      "kind": "check",
+      "name": "Publish to npm",
+      "command": "npm publish",
+      "after": ["decide"]
+    }
+  ],
+  "loops": [
+    {
+      "from": "review",
+      "backTo": "prepare",
+      "max": 3
+    }
+  ]
+}
