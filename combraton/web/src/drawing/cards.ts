@@ -71,6 +71,10 @@ function planOf(step: Step, { workflow, values }: Cards): Pick<CardModel, "line"
   return { line: fill(text), command: null };
 }
 
+// The step that a chat became, in a drawing that has not run: it is done already.
+const isYourChat = (step: Step, { run, startedFromChat }: Cards): boolean =>
+  run === null && startedFromChat?.stepId === step.id;
+
 // A step that has not started says nothing: its quiet card shows that already.
 function stateOf(
   step: Step,
@@ -78,6 +82,7 @@ function stateOf(
   { problem, of }: { readonly problem: boolean; readonly of: Cards },
 ): StateLook | null {
   if (problem) return { word: "Needs a fix", tone: "failed" };
+  if (isYourChat(step, of)) return { word: "Done in your chat", tone: "quiet" };
   if (!view || view.state === "waiting") {
     const stops = step.kind === "question" && !of.run?.endedAt;
     return stops ? { word: "Stops for you", tone: "needsYou" } : null;

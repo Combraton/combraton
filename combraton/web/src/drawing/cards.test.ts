@@ -136,3 +136,21 @@ describe("what a card says about a step that is not as it looks", () => {
     expect(spokenLabel(warned, [])).toContain(warning.replace(/\.$/, ""));
   });
 });
+
+describe("a workflow that was made inside a chat", () => {
+  const draft = works.get("draft");
+  if (!draft?.workflow) throw new Error("There is no drawing to start from a chat.");
+  const [read] = cardsOf({
+    workflow: draft.workflow,
+    run: null,
+    values: {},
+    problems: [],
+    plainChat: null,
+    startedFromChat: { chatId: "chat-1", stepId: "read" },
+  });
+
+  it("shows the chat as the first card, done, before anything has run", () => {
+    expect(read?.step.id).toBe("read");
+    expect(read?.state).toEqual({ word: "Done in your chat", tone: "quiet" });
+  });
+});
