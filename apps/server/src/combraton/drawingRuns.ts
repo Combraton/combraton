@@ -1,4 +1,4 @@
-import { layerDrawingRuns, layerRunLog, layerRunWork } from "@combraton/runner";
+import { layerDrawingRuns, layerNoMemory, layerRunLog, layerRunWork } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -27,7 +27,7 @@ const layerEngine = Layer.unwrap(
 );
 
 /**
- * Runs drawings with the app's chats. It needs our own database, `RunFolders` and `StepMemory`.
+ * Runs drawings with the app's chats. It needs our own database and `RunFolders`.
  * When it is built, the runs that were open go on.
  */
 export const layerDrawingRunsOfApp = layerDrawingRuns.pipe(
@@ -36,4 +36,5 @@ export const layerDrawingRunsOfApp = layerDrawingRuns.pipe(
   Layer.provideMerge(layerStepRunner),
   Layer.provideMerge(layerRunLog),
   Layer.provide(layerRunProjects),
+  Layer.provide(layerNoMemory),
 );

@@ -15,7 +15,7 @@ import { type CommandEnd, runCommand } from "./run-check.ts";
 import type { Next } from "./run-drawing.ts";
 import type { RunEvent } from "./run-events.ts";
 import { RunLog } from "./run-log.ts";
-import { agentAtWork, keyOf, pauseFor, workOn } from "./run-step.ts";
+import { agentAtWork, stepsAtWork, keyOf, pauseFor, workOn } from "./run-step.ts";
 import type { RunInput } from "./runs.ts";
 import { StepRunner } from "./slot.ts";
 import { StepMemory } from "./step-memory.ts";
@@ -133,7 +133,7 @@ const doWork = Effect.fn("RunWork.work")(function* (place: Place, stepIds: reado
 const doCheck = Effect.fn("RunWork.check")(function* (
   place: Place,
   step: CheckStep,
-  checks: Checks,
+  stopped: Deferred.Deferred<void>,
 ) {
   const { input, history } = place;
   const { runId, folder } = input;
@@ -145,15 +145,12 @@ const doCheck = Effect.fn("RunWork.check")(function* (
   if (!began) {
     const before = yield* filesBefore(place, step);
     const started = { type: "stepStarted", ...about, chatId: null, brief: null } as const;
-    yield* save(runId, { ...started, filesBefore: before });
+    // The run may have ended just now, and then nothing of it starts any more.
+    if (!(yield* save(runId, { ...started, filesBefore: before }))) return;
   }
-  const key = `${runId}/${step.id}`;
-  const stopped = Deferred.makeUnsafe<void>();
-  checks.set(key, stopped);
   const byPerson: CommandEnd = { exitCode: null, output: "You stopped this command." };
   const end = yield* runCommand(step.command, folder).pipe(
     Effect.raceFirst(Effect.as(Deferred.await(stopped), byPerson)),
-    Effect.ensuring(Effect.sync(() => checks.delete(key))),
   );
   const { command } = step;
   const text = `You stopped "${step.name}".`;
@@ -190,10 +187,23 @@ const stepOf = <Kind extends Step["kind"]>({ input }: Place, stepId: string, kin
   return step === undefined ? Effect.die(`No ${kind} is named ${stepId}.`) : Effect.succeed(step);
 };
 
+/** Stops the agents that still work for a run that ended, as after a restart of the app. */
+const stopLeft = Effect.fnUntraced(function* (runId: string) {
+  const events = yield* (yield* RunLog).read(runId);
+  const runner = yield* StepRunner;
+  const left = stepsAtWork(events).map((stepId) => agentAtWork(runId, stepId, events));
+  yield* Effect.forEach(
+    left.filter((agent) => agent !== null),
+    (agent) => Effect.ignore(runner.stopStep(agent)),
+    { concurrency: "unbounded", discard: true },
+  );
+});
+
 const doMove = Effect.fnUntraced(function* (place: Place, next: Move, checks: Checks) {
   const { runId } = place.input;
   switch (next.type) {
     case "over":
+      return yield* stopLeft(runId);
     case "wait":
       return;
     case "finish":
@@ -208,8 +218,13 @@ const doMove = Effect.fnUntraced(function* (place: Place, next: Move, checks: Ch
       return yield* doAsk(place, yield* stepOf(place, next.stepId, "question"));
     case "check": {
       const step = yield* stepOf(place, next.stepId, "check");
-      return yield* doCheck(place, step, checks).pipe(
+      const key = `${runId}/${step.id}`;
+      const stopped = Deferred.makeUnsafe<void>();
+      // Before it starts, so that the person can stop it as soon as they see it.
+      checks.set(key, stopped);
+      return yield* doCheck(place, step, stopped).pipe(
         Effect.catch((error) => save(runId, pauseFor(step.id, error))),
+        Effect.ensuring(Effect.sync(() => checks.delete(key))),
       );
     }
     case "work":

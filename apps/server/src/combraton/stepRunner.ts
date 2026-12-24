@@ -19,6 +19,7 @@ import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
+import type * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
 import * as ThreadLaunch from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import type * as ProjectService from "../project/ProjectService.ts";
@@ -35,6 +36,7 @@ import {
   waitForSavedFiles,
   waitForTurn,
 } from "./stepChats.ts";
+import { changedIn, keepStart } from "./stepFiles.ts";
 import { answerRequest, requestsOf } from "./stepRequests.ts";
 import { RunProjects } from "./runProjects.ts";
 import { answerSchema, endOfTurn, kindOf, stoppedEnd } from "./stepEnd.ts";
@@ -58,6 +60,7 @@ const startStep = Effect.fn("stepRunner.startStep")(function* (step: StartStep) 
     const known = (yield* turnsOf(chatId)).some((turn) => turn.userMessageId === names.messageId);
     if (known) return { key: step.key, chatId };
     const modelSelection = yield* modelFor({ ...step, projectId });
+    yield* keepStart(step.key, step.folder);
     yield* (yield* ThreadManagement.ThreadManagementService)
       .sendToThread({
         ...message,
@@ -72,6 +75,8 @@ const startStep = Effect.fn("stepRunner.startStep")(function* (step: StartStep) 
       .pipe(Effect.mapError(cannot("The agent could not be asked to go on.")));
     return { key: step.key, chatId };
   }
+  const modelSelection = yield* modelFor({ ...step, projectId });
+  yield* keepStart(step.key, step.folder);
   const launched = yield* (yield* ThreadLaunch.ThreadLaunchService)
     .launch({
       ...byTheApp,
@@ -80,7 +85,7 @@ const startStep = Effect.fn("stepRunner.startStep")(function* (step: StartStep) 
       projectId,
       title: step.title,
       titleRenamed: true,
-      modelSelection: yield* modelFor({ ...step, projectId }),
+      modelSelection,
       // It asks only for what the agent itself finds risky.
       runtimeMode: "auto",
       interactionMode: "default",
@@ -123,14 +128,6 @@ const askForResult = Effect.fnUntraced(function* (step: StepHandle, asked: Start
   return yield* waitForTurn(sent.run);
 });
 
-const changedIn = Effect.fnUntraced(function* (chatId: string, first: number, last: number) {
-  const turns = (yield* turnsOf(chatId)).filter(
-    ({ ordinal }) => ordinal >= first && ordinal <= last,
-  );
-  const saved = yield* savedFilesOf(chatId, turns);
-  return [...new Set(saved.flatMap(({ files }) => files.map(({ path }) => path)))].toSorted();
-});
-
 const waitForStep = Effect.fn("stepRunner.waitForStep")(function* (
   step: StepHandle,
   stopped: Stopped,
@@ -145,7 +142,7 @@ const waitForStep = Effect.fn("stepRunner.waitForStep")(function* (
     const again = yield* endOfTurn(last);
     end = { ...again, said: [end.said, again.said].filter((text) => text !== "").join("\n\n") };
   }
-  const changedFiles = yield* changedIn(step.chatId, first.ordinal, last.ordinal);
+  const changedFiles = yield* changedIn(step, first.ordinal, last.ordinal);
   return { ...(stopped.has(step.key) ? stoppedEnd : end), changedFiles };
 });
 
@@ -231,6 +228,7 @@ const branchFrom = Effect.fn("stepRunner.branchFrom")(function* (point: SavePoin
 });
 
 type Needs =
+  | CheckpointStore.CheckpointStore
   | Digest.Digest
   | ProjectService.ProjectService
   | ProviderRegistry.ProviderRegistry

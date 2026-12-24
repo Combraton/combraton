@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
+import type * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 
 import { RunnerError } from "./errors.ts";
@@ -25,7 +26,9 @@ export class RunEngine extends Context.Service<
   }
 >()("@combraton/runner/drawing-runs/RunEngine") {}
 
+// Together at most 3 seconds.
 const LOOK_AGAIN = Schedule.spaced("200 millis");
+const LOOKS = 15;
 
 const refuse = (why: "notFound" | "notNow", message: string) => new RunnerError({ why, message });
 
@@ -110,16 +113,24 @@ const stopAtWork = Effect.fnUntraced(function* (runId: string) {
   });
 });
 
-const endRun = Effect.fn("DrawingRuns.endRun")(function* (runId: string) {
+/**
+ * Ends a run, also one without an event yet: its first agent may just be starting. The person does
+ * not wait for an agent that is slow to stop. That goes on in `background`.
+ */
+const endRun = Effect.fn("DrawingRuns.endRun")(function* (runId: string, background: Scope.Scope) {
   const log = yield* RunLog;
-  yield* openRun(runId);
-  yield* stopAtWork(runId);
+  const isOver = refuse("notNow", "This run is over.");
+  if (!(yield* log.append(runId, []))) return yield* isOver;
+  const inBackground = Effect.forkIn(background);
+  yield* stopAtWork(runId).pipe(Effect.ignore, inBackground);
   // After "ended" nothing is saved, so wait a moment for the end of what was stopped.
   const isQuiet = Effect.map(log.read(runId), (events) => stepsAtWork(events).length === 0);
-  yield* isQuiet.pipe(Effect.repeat({ until: (quiet) => quiet, times: 50, schedule: LOOK_AGAIN }));
-  yield* log.append(runId, [{ type: "ended" }]);
+  yield* isQuiet.pipe(
+    Effect.repeat({ until: (quiet) => quiet, times: LOOKS, schedule: LOOK_AGAIN }),
+  );
+  if (!(yield* log.append(runId, [{ type: "ended" }]))) return yield* isOver;
   // One may have started in between, and it must stop too.
-  yield* stopAtWork(runId);
+  yield* stopAtWork(runId).pipe(Effect.ignore, inBackground);
   yield* (yield* RunEngine).wake(runId);
 });
 
@@ -146,13 +157,15 @@ export const layerDrawingRuns = Layer.effect(
     const here = Effect.provideContext(yield* Effect.context<Needs>());
     // Two clicks at the same moment must not both count.
     const oneByOne = Semaphore.makeUnsafe(1).withPermits(1);
+    const background = yield* Effect.scope;
     const { follow } = yield* RunLog;
     return DrawingRuns.of({
       start: flow(start, here),
       answer: flow(answer, here, oneByOne),
       stopStep: flow(stopStep, here),
       continueRun: flow(continueRun, here, oneByOne),
-      endRun: flow(endRun, here, oneByOne),
+      // Not in the row with the others: nothing that hangs may keep a run from ending.
+      endRun: flow((runId: string) => endRun(runId, background), here),
       events: follow,
     });
   }),

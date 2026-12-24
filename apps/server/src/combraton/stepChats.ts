@@ -23,11 +23,13 @@ export const cannot = (message: string) => (cause: unknown) =>
  */
 export const namesOf = Effect.fn("stepRunner.namesOf")(function* (key: string) {
   const digest = yield* Digest.Digest;
-  const hash = yield* digest
+  const bytes = yield* digest
     .digest(Digest.sha256, new TextEncoder().encode(key))
     .pipe(Effect.mapError(cannot("The step could not be given a name.")));
-  const name = `drawing:${Hex.encode(hash)}`;
+  const hash = Hex.encode(bytes);
+  const name = `drawing:${hash}`;
   return {
+    hash,
     chatId: ThreadId.make(name),
     commandId: CommandId.make(name),
     messageId: MessageId.make(name),
