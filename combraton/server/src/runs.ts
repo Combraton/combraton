@@ -84,7 +84,7 @@ export const startRun = Effect.fn("startRun")(function* (input: CallInput<"start
   const start = Effect.gen(function* () {
     const work = yield* store.work(workId);
     if (work.archived) {
-      return yield* notNow("This work is in the archive.", "Take it out of the archive first.");
+      return yield* notNow("This work is in the archive.", "Unarchive it first.");
     }
     if (work.drawingState === "drawing") return yield* isBeingDrawn();
     if (work.version !== seen) {

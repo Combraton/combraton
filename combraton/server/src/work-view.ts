@@ -1,6 +1,7 @@
 import { agentNames, checkWorkflow, type Problem } from "@combraton/drawing";
 import type { RunState, RunView, WorkRow, WorkState, WorkView } from "@combraton/drawing/views";
 
+import { mayBeMerged } from "./errors.ts";
 import { goalOf } from "./goal.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
 import { runView } from "./view.ts";
@@ -45,12 +46,23 @@ const drawnBy = ({ byAgent, drawingState }: WorkRecord): WorkView["drawnBy"] => 
   return { agent, isDrawing: drawingState === "drawing", chatId, startedAt };
 };
 
+/**
+ * After a crash in the middle of a merge, the card says so in place of its own sentence. A paused run
+ * can then only be ended here, because going on is refused.
+ */
+const withCutOffMerge = (view: RunView, { seen, path }: RunRecord): RunView => {
+  if (!seen.merging) return view;
+  const { message, nextAction } = mayBeMerged(path);
+  const now = `${message} ${nextAction}`;
+  return { ...view, now, pause: view.pause && { ...view.pause, text: now, actions: ["end"] } };
+};
+
 /** Everything the drawing screen shows of a piece of work. `runs` are all of its runs. */
 export function workView(work: WorkRecord, runs: readonly RunRecord[]): WorkView {
   const { startedFromChat: chatId, startedFromStep: stepId, workflow } = work;
   // Checked each time, so that a better checker is also there for work that was saved before.
   const problems = problemsOf(work);
-  const views = shownRuns(runs).map((run) => run.view ?? runView(run, []));
+  const views = shownRuns(runs).map((run) => withCutOffMerge(run.view ?? runView(run, []), run));
   return {
     workId: work.workId,
     projectId: work.projectId,
