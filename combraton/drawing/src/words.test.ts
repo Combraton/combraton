@@ -1,0 +1,24 @@
+import { expect, it } from "@effect/vitest";
+
+import { goingOn } from "./index.ts";
+
+const steps = [
+  { id: "tests", kind: "check" },
+  { id: "look", kind: "review" },
+  { id: "build", kind: "agent" },
+] as const;
+
+it("says what is given up when a run goes on past a check or a review that did not pass", () => {
+  const proof = { unproved: "check", label: "Go on without this proof" };
+  const approval = { unproved: "review", label: "Go on without this approval" };
+  expect(goingOn(steps, { why: "checkFailed", stepId: "tests" })).toEqual(proof);
+  expect(goingOn(steps, { why: "loopLimit", stepId: "tests" })).toEqual(proof);
+  expect(goingOn(steps, { why: "loopLimit", stepId: "look" })).toEqual(approval);
+});
+
+it("only says Continue after every other pause", () => {
+  const plain = { unproved: null, label: "Continue" };
+  expect(goingOn(steps, { why: "youStopped", stepId: "tests" })).toEqual(plain);
+  expect(goingOn(steps, { why: "agentFailed", stepId: "build" })).toEqual(plain);
+  expect(goingOn(steps, { why: "restarted", stepId: null })).toEqual(plain);
+});

@@ -7,7 +7,8 @@ hands orders to the runner, turns what happens there into what the page shows, a
 
 Built: works, their drawings by hand and by agents, templates, runs with their questions and pauses, the details of a
 step, the receipt, the setup of a project and its drawing rules. The other calls answer that they are not built yet:
-memory, a second path, merging and Telegram.
+memory, a second path and merging. The four calls for Telegram are answered in `apps/server/src/combraton/telegram.ts`,
+which lies over this package.
 
 ## How to use it
 
