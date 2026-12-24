@@ -91,6 +91,10 @@
     "packages/source-control-core/src/shared/definition.ts": ["exports"],
   },
   "workspaces": {
+    "combraton/*": {
+      // A package of ours is there, with what it may depend on, before all of its code is.
+      "ignoreDependencies": ["@combraton/.+", "effect", "@effect/vitest"],
+    },
     ".": {
       // Keep vendored reference repositories outside the root project.
       "project": ["*.{js,mjs,cjs,ts,mts,cts}", ".github/**/*.cjs"],

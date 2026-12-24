@@ -1,0 +1,155 @@
+import * as Schema from "effect/Schema";
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  CallError,
+  type CallAnswer,
+  type CallInput,
+  type CallName,
+  calls,
+} from "../src/views/index.ts";
+import { example, step as stepView } from "./examples.ts";
+
+type Examples = {
+  readonly [Name in CallName]: {
+    readonly input: CallInput<Name>;
+    readonly answer: CallAnswer<Name>;
+  };
+};
+
+const { workflow, problem } = example;
+const template = { templateId: "bug", from: "project", workflow } as const;
+const { workflow: _workflow, steps: _steps, ...runWithoutDrawing } = example.run;
+const run = { runId: "run-1" };
+const step = { runId: "run-1", stepId: "fix" };
+const inProject = { projectId: "project-1" };
+
+const examples: Examples = {
+  watchAllWork: { input: {}, answer: { type: "whole", rows: [example.row] } },
+  watchWork: { input: { workId: "work-1" }, answer: { type: "whole", work: example.work } },
+  watchTelegram: { input: {}, answer: example.telegram },
+  createWork: {
+    input: {
+      ...inProject,
+      goal: "Mend it",
+      from: { kind: "agent", agent: "gemini", model: null },
+      chatId: null,
+    },
+    answer: { workId: "work-1" },
+  },
+  changeWorkflow: {
+    input: { workId: "work-1", workflow, values: { test_command: "npm test" } },
+    answer: { problems: [problem], canRun: false, change: { sentence: "Claude now reviews." } },
+  },
+  askForChange: { input: { workId: "work-1", words: "Add a review" }, answer: {} },
+  archiveWork: { input: { workId: "work-1", archived: true }, answer: {} },
+  startRun: { input: { workId: "work-1" }, answer: run },
+  answer: {
+    input: { ...run, requestId: "request-1", answer: { kind: "sendBack", note: "Shorter." } },
+    answer: {},
+  },
+  stopStep: { input: step, answer: {} },
+  continueRun: { input: { ...run, redo: true, note: "" }, answer: {} },
+  endRun: { input: run, answer: {} },
+  stepDetails: { input: { ...step, round: null }, answer: example.stepDetails },
+  branchFrom: { input: { ...step, kind: "branch", note: "No cache" }, answer: { runId: "run-2" } },
+  compare: { input: { workId: "work-1" }, answer: example.comparison },
+  merge: {
+    input: { ...run, acceptNotProved: false },
+    answer: { result: "clash", files: ["a.ts"] },
+  },
+  receipt: { input: run, answer: example.receipt },
+  getProject: { input: inProject, answer: example.project },
+  saveProjectSetup: {
+    input: { ...inProject, setup: { prepareCommand: null, copyFiles: [] } },
+    answer: {},
+  },
+  saveDrawingRules: { input: { ...inProject, text: "" }, answer: {} },
+  listTemplates: { input: inProject, answer: { templates: [template] } },
+  saveTemplate: {
+    input: { ...inProject, workflow, share: true, replaces: null },
+    answer: { template, problems: [] },
+  },
+  removeTemplate: { input: { ...inProject, templateId: "bug" }, answer: {} },
+  describeTemplate: {
+    input: { ...inProject, words: "Mends a bug", agent: "minimax" },
+    answer: example.checkResult,
+  },
+  listMemory: { input: inProject, answer: { memories: [example.memory] } },
+  saveMemory: {
+    input: { ...inProject, kind: "finding", text: "It is the date.", files: [], chatId: "chat-1" },
+    answer: { memoryId: "memory-1" },
+  },
+  decideMemory: { input: { memoryIds: ["memory-1"], keep: true }, answer: {} },
+  connectTelegram: { input: { botKey: "1:abc" }, answer: {} },
+  allowTelegramAccount: { input: { accountId: "42", allowed: false }, answer: {} },
+  disconnectTelegram: { input: {}, answer: {} },
+};
+
+type AnySchema = Schema.Codec<unknown, unknown>;
+const readBack = (schema: AnySchema, value: unknown): unknown => {
+  const sent = JSON.stringify(Schema.encodeUnknownSync(schema)(value));
+  return Schema.decodeUnknownSync(schema, { onExcessProperty: "error" })(JSON.parse(sent));
+};
+const isRead = (schema: AnySchema, value: unknown) =>
+  Schema.decodeUnknownExit(schema)(value)._tag === "Success";
+
+const cases = (Object.keys(calls) as CallName[]).flatMap((name) => [
+  { of: `${name} input`, schema: calls[name].input as AnySchema, value: examples[name].input },
+  { of: `${name} answer`, schema: calls[name].answer as AnySchema, value: examples[name].answer },
+]);
+// "nothing" has no field that could be missing.
+const withFields = cases.filter(({ value }) => Object.keys(value).length > 0);
+
+describe("the list of calls", () => {
+  it.each(cases)("$of comes through the wire as it was", ({ schema, value }) => {
+    expect(readBack(schema, value)).toEqual(value);
+  });
+
+  it.each(withFields)("$of refuses a missing field", ({ schema, value }) => {
+    for (const field of Object.keys(value)) {
+      const { [field]: _missing, ...broken } = value as Record<string, unknown>;
+      expect(isRead(schema, broken), field).toBe(false);
+    }
+  });
+
+  it.each([
+    { type: "step", runId: "run-1", step: stepView("fix") },
+    { type: "run", run: runWithoutDrawing },
+  ])("sends a small update of the work: $type", (update) => {
+    expect(readBack(calls.watchWork.answer, update)).toEqual(update);
+  });
+
+  it("asks for the right to operate for everything that changes something", () => {
+    const reading = Object.entries(calls).filter(([, call]) => call.scope === "read");
+    expect(reading.map(([name]) => name)).toEqual([
+      "watchAllWork",
+      "watchWork",
+      "watchTelegram",
+      "stepDetails",
+      "compare",
+      "receipt",
+      "getProject",
+      "listTemplates",
+      "listMemory",
+    ]);
+  });
+});
+
+const encodeCallError = Schema.encodeSync(CallError);
+
+describe("CallError", () => {
+  it("has a reason, a sentence and one next action", () => {
+    const error = new CallError({
+      reason: "notGit",
+      message: "This folder is not a git repository.",
+      nextAction: "Run git init in it.",
+    });
+    expect(encodeCallError(error)).toEqual({
+      _tag: "CallError",
+      reason: "notGit",
+      message: "This folder is not a git repository.",
+      nextAction: "Run git init in it.",
+    });
+  });
+});

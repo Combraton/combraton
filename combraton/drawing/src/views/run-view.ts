@@ -1,0 +1,143 @@
+import * as Schema from "effect/Schema";
+
+import { Answer, Workflow } from "../workflow.ts";
+
+/** Where a step is. "needsYou" also covers an agent that asks for a permission in its chat. */
+export const StepState = Schema.Literals([
+  "waiting",
+  "working",
+  "needsYou",
+  "done",
+  "failed",
+  "stopped",
+]);
+export type StepState = typeof StepState.Type;
+
+/** What a card shows of its step. `line` is the one line in words, on a finished step its result. */
+export const StepView = Schema.Struct({
+  stepId: Schema.String,
+  state: StepState,
+  line: Schema.String,
+  /** How often this step was started in this run, also by the person's "Redo". */
+  round: Schema.Int,
+  chatId: Schema.NullOr(Schema.String),
+  startedAt: Schema.NullOr(Schema.String),
+  endedAt: Schema.NullOr(Schema.String),
+  /** Only a command that passed sets this. It is the only thing the app shows in green. */
+  proved: Schema.Boolean,
+  /** Something the person should know although the step went on, in one sentence. */
+  warning: Schema.NullOr(Schema.String),
+  /** US dollars, or `null` when the agent does not report it. */
+  cost: Schema.NullOr(Schema.Finite),
+  /** Its result was taken over from the first path, so it did not run here. */
+  reused: Schema.Boolean,
+});
+export type StepView = typeof StepView.Type;
+
+/** Something that waits for the person: a question of the drawing, or an agent that asks. */
+export const OpenRequest = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("question"),
+    requestId: Schema.String,
+    stepId: Schema.String,
+    title: Schema.String,
+    answers: Schema.Array(Answer),
+    canSendBack: Schema.Boolean,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("permission"),
+    requestId: Schema.String,
+    stepId: Schema.String,
+    chatId: Schema.String,
+    title: Schema.String,
+    detail: Schema.String,
+  }),
+  /** An agent's question in words. It is answered in that chat, so no `RequestAnswer` fits it. */
+  Schema.Struct({
+    kind: Schema.Literal("agentQuestion"),
+    requestId: Schema.String,
+    stepId: Schema.String,
+    chatId: Schema.String,
+    title: Schema.String,
+  }),
+]);
+export type OpenRequest = typeof OpenRequest.Type;
+
+/** Why a run stopped before its end. Each reason has its own message and next action. */
+export const Trouble = Schema.Literals([
+  "youStopped",
+  "agentFailed",
+  "noResult",
+  "checkFailed",
+  "loopLimit",
+  "signedOut",
+  "limitReached",
+  "crashed",
+  "restarted",
+  "folderMissing",
+  "prepareFailed",
+]);
+export type Trouble = typeof Trouble.Type;
+
+/** A run that waits for the person to decide how to go on. `text` is one sentence for them. */
+export const Pause = Schema.Struct({
+  stepId: Schema.NullOr(Schema.String),
+  why: Trouble,
+  text: Schema.String,
+  /** What the failed command printed. `null` when no command was the problem. */
+  output: Schema.NullOr(Schema.String),
+  actions: Schema.Array(Schema.Literals(["continue", "redo", "end"])),
+});
+export type Pause = typeof Pause.Type;
+
+/** Where a run is. "done" means the drawing reached its end, "ended" that it was given up. */
+export const RunState = Schema.Literals(["running", "needsYou", "paused", "done", "ended"]);
+export type RunState = typeof RunState.Type;
+
+/** The first is the path a piece of work starts with, the second the one tried beside it. */
+export const PathName = Schema.Literals(["first", "second"]);
+export type PathName = typeof PathName.Type;
+
+/** "branch" keeps the step and runs what follows again. "redo" runs the step itself again too. */
+export const BranchKind = Schema.Literals(["branch", "redo"]);
+export type BranchKind = typeof BranchKind.Type;
+
+/** From which run and step a second path started, and the person's note for it. */
+export const BranchedFrom = Schema.Struct({
+  runId: Schema.String,
+  stepId: Schema.String,
+  kind: BranchKind,
+  note: Schema.String,
+});
+export type BranchedFrom = typeof BranchedFrom.Type;
+
+/**
+ * Where a loop is, for the words at its arrow: "Round 2 of 3". `rounds` is the loop's `max` + 1.
+ * After a "Redo" by the person, `round` starts at 1 again.
+ */
+export const LoopView = Schema.Struct({
+  from: Schema.String,
+  backTo: Schema.String,
+  round: Schema.Int,
+  rounds: Schema.Int,
+});
+export type LoopView = typeof LoopView.Type;
+
+/** One run of a drawing. `now` is the plain sentence at the top of the screen. */
+export const RunView = Schema.Struct({
+  runId: Schema.String,
+  workId: Schema.String,
+  path: PathName,
+  branchedFrom: Schema.NullOr(BranchedFrom),
+  workflow: Workflow,
+  state: RunState,
+  now: Schema.String,
+  steps: Schema.Array(StepView),
+  loops: Schema.Array(LoopView),
+  requests: Schema.Array(OpenRequest),
+  pause: Schema.NullOr(Pause),
+  startedAt: Schema.String,
+  endedAt: Schema.NullOr(Schema.String),
+  mergedAt: Schema.NullOr(Schema.String),
+});
+export type RunView = typeof RunView.Type;

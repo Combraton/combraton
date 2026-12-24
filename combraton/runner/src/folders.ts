@@ -1,0 +1,65 @@
+import type { FileChange } from "@combraton/drawing/views";
+import * as Context from "effect/Context";
+import type * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+
+import type { RunnerError } from "./errors.ts";
+
+/** The files of a folder as they once were. `folder` is the one they were in, `ref` the moment. */
+export const FilePoint = Schema.Struct({ folder: Schema.String, ref: Schema.String });
+export type FilePoint = typeof FilePoint.Type;
+
+/** What a new run folder is made from. */
+export interface NewRunFolder {
+  readonly runId: string;
+  readonly projectFolder: string;
+  /** Ignored files that the person allowed to be copied. No other ignored file ever is. */
+  readonly copyFiles: readonly string[];
+  readonly prepareCommand: string | null;
+  /**
+   * `null` starts from the person's files as they are now, also those not committed. With a point,
+   * the new folder keeps the start of the run it comes from, so changes and merge count from there.
+   */
+  readonly from: FilePoint | null;
+}
+
+/** A run folder that is ready. `prepareOutput` is `null` when there was no command to prepare it. */
+export interface RunFolder {
+  readonly folder: string;
+  readonly prepareOutput: string | null;
+}
+
+/** How a merge went. After a clash nothing in the person's folder was touched. */
+export type FolderMerge =
+  | { readonly merged: true; readonly files: readonly string[] }
+  | { readonly merged: false; readonly clash: readonly string[] };
+
+/** The separate folders that runs work in, so that the person's own folder stays untouched. */
+export class RunFolders extends Context.Service<
+  RunFolders,
+  {
+    /** Whether a drawing can run in this project at all. */
+    readonly inspect: (
+      projectFolder: string,
+    ) => Effect.Effect<"ready" | "notGit" | "noCommit", RunnerError>;
+    /** When the command that prepares it fails, the error has `prepareFailed` and its output. */
+    readonly create: (from: NewRunFolder) => Effect.Effect<RunFolder, RunnerError>;
+    /** Remembers the files as they are now, also those never committed, but not ignored ones. */
+    readonly save: (folder: string) => Effect.Effect<FilePoint, RunnerError>;
+    /** Makes the files of a folder what they were, and gives those it had to put back. */
+    readonly restore: (how: {
+      readonly folder: string;
+      readonly to: FilePoint;
+    }) => Effect.Effect<readonly string[], RunnerError>;
+    /** What is different from the start of the run. */
+    readonly changes: (folder: string) => Effect.Effect<readonly FileChange[], RunnerError>;
+    readonly mergeInto: (merge: {
+      readonly folder: string;
+      readonly projectFolder: string;
+    }) => Effect.Effect<FolderMerge, RunnerError>;
+    /** The ignored files a person may want in a run's folder, to ask about them once. */
+    readonly ignoredFiles: (projectFolder: string) => Effect.Effect<readonly string[], RunnerError>;
+    /** Removes a run's folder for good. Removing one that is gone already is fine. */
+    readonly remove: (folder: string) => Effect.Effect<void, RunnerError>;
+  }
+>()("@combraton/runner/folders/RunFolders") {}

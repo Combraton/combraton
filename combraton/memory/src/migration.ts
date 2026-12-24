@@ -1,0 +1,63 @@
+import * as Effect from "effect/Effect";
+import * as SqlClient from "effect/sql/SqlClient";
+
+const memories = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  // A dropped memory keeps its row, so that saving the same note again does not bring it back.
+  yield* sql`
+    CREATE TABLE memories (
+      memory_id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      text TEXT NOT NULL,
+      author TEXT NOT NULL,
+      confirmed INTEGER NOT NULL,
+      work_id TEXT,
+      run_id TEXT,
+      step_id TEXT,
+      chat_id TEXT,
+      saved_at TEXT NOT NULL,
+      dropped_at TEXT
+    )
+  `;
+  yield* sql`CREATE INDEX memories_of_project ON memories (project_id)`;
+  yield* sql`
+    CREATE TABLE memory_files (
+      memory_id TEXT NOT NULL REFERENCES memories (memory_id) ON DELETE CASCADE,
+      path TEXT NOT NULL,
+      hash TEXT NOT NULL,
+      PRIMARY KEY (memory_id, path)
+    )
+  `;
+});
+
+const whoUsedThem = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    CREATE TABLE memory_uses (
+      memory_id TEXT NOT NULL REFERENCES memories (memory_id) ON DELETE CASCADE,
+      how TEXT NOT NULL,
+      agent TEXT NOT NULL,
+      work_id TEXT,
+      step_id TEXT,
+      chat_id TEXT,
+      at TEXT NOT NULL
+    )
+  `;
+  yield* sql`CREATE INDEX uses_of_memory ON memory_uses (memory_id)`;
+  // Word for word, so it stays true when a memory is changed or dropped later.
+  yield* sql`
+    CREATE TABLE memory_given (
+      run_id TEXT NOT NULL,
+      step_id TEXT NOT NULL,
+      round INTEGER NOT NULL,
+      project_id TEXT NOT NULL,
+      pack_json TEXT NOT NULL,
+      at TEXT NOT NULL,
+      PRIMARY KEY (run_id, step_id, round)
+    )
+  `;
+});
+
+/** The tables of memory, in the order they came. Never change one that was released: add one. */
+export const migrations = { "0001_memories": memories, "0002_who_used_them": whoUsedThem };

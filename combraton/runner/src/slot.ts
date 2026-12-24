@@ -1,0 +1,116 @@
+// The fixed set of calls behind which an agent runs, so that the part behind it can be replaced.
+import type { AgentId } from "@combraton/drawing";
+import { NoteKind, Trouble } from "@combraton/drawing/views";
+import * as Context from "effect/Context";
+import type * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import type * as Stream from "effect/Stream";
+
+import type { RunnerError } from "./errors.ts";
+import { FilePoint } from "./folders.ts";
+
+/** What an agent gets to do one step. `key` is `run/step/round` and names this work for good. */
+export interface StartStep {
+  readonly key: string;
+  /** A "review" must end with a verdict, so the runner asks the agent for one. */
+  readonly kind: "agent" | "review";
+  readonly folder: string;
+  readonly title: string;
+  readonly agent: AgentId;
+  readonly model?: string;
+  readonly brief: string;
+  readonly files: "reads" | "changes";
+  /** The chat to go on in, from an earlier round or `branchFrom`. Without it, a new one starts. */
+  readonly chatId?: string;
+}
+
+/** A started step, and the chat its agent works in. */
+export interface StepHandle {
+  readonly key: string;
+  readonly chatId: string;
+}
+
+/** Something an agent wants to be remembered. Memory turns it into an item of its own. */
+export const AgentNote = Schema.Struct({
+  kind: NoteKind,
+  by: Schema.Literals(["person", "agent"]),
+  text: Schema.String,
+  files: Schema.Array(Schema.String),
+});
+export type AgentNote = typeof AgentNote.Type;
+
+/**
+ * How a step ended. A step without a result is "failed", and so is one whose agent crashed. `why`
+ * says it for code and `reason` in one sentence. Both are `null` for a step that is done.
+ */
+export const StepEnd = Schema.Struct({
+  outcome: Schema.Literals(["done", "failed", "stopped"]),
+  /** The line on the finished card, at most 12 plain words. */
+  result: Schema.String,
+  /** The whole last answer of the agent. */
+  said: Schema.String,
+  notes: Schema.Array(AgentNote),
+  changedFiles: Schema.Array(Schema.String),
+  why: Schema.NullOr(Trouble),
+  reason: Schema.NullOr(Schema.String),
+  /** What a review decided. `null` for a step that is no review, or a review that did not end. */
+  verdict: Schema.NullOr(Schema.Literals(["approved", "sendBack"])),
+  /** What the review wants changed. The step it goes back to gets this text. */
+  mustChange: Schema.NullOr(Schema.String),
+  /** US dollars. `null` when the agent does not report it. */
+  cost: Schema.NullOr(Schema.Finite),
+});
+export type StepEnd = typeof StepEnd.Type;
+
+/** The conversation of a chat and the files of its folder, as they were after a step. */
+export const SavePoint = Schema.Struct({ chatId: Schema.String, files: FilePoint });
+export type SavePoint = typeof SavePoint.Type;
+
+/** Something an agent waits for while it works. */
+export type AgentRequest =
+  | {
+      readonly kind: "permission";
+      readonly requestId: string;
+      readonly title: string;
+      readonly detail: string;
+    }
+  /** A question in words. The person answers it in the agent's chat, not through the runner. */
+  | { readonly kind: "question"; readonly requestId: string; readonly title: string }
+  /** It was answered elsewhere, ran out or was withdrawn. Not sent after `answerRequest`. */
+  | { readonly kind: "gone"; readonly requestId: string };
+
+/** Runs single steps with agents. Every version of it must pass `test/slot-suite.ts`. */
+export class StepRunner extends Context.Service<
+  StepRunner,
+  {
+    /** Asking twice with the same key starts the step once and gives the same handle. */
+    readonly startStep: (step: StartStep) => Effect.Effect<StepHandle, RunnerError>;
+    /** An agent that crashed is a `StepEnd` with `why: "crashed"`, never an error. */
+    readonly waitForStep: (step: StepHandle) => Effect.Effect<StepEnd, RunnerError>;
+    /** The open requests of a step, then each new one. It ends with the step, and so do they. */
+    readonly requests: (step: StepHandle) => Stream.Stream<AgentRequest, RunnerError>;
+    /** Answers a permission. A second answer fails with "notNow". */
+    readonly answerRequest: (to: {
+      readonly step: StepHandle;
+      readonly requestId: string;
+      readonly allowed: boolean;
+    }) => Effect.Effect<void, RunnerError>;
+    /** Final: a stopped step ends as "stopped", whatever its agent still says. */
+    readonly stopStep: (step: StepHandle) => Effect.Effect<void, RunnerError>;
+    /**
+     * Takes any chat, also one that was no step. It holds the files as they were when the chat last
+     * stopped working, also when a later step changed them. Never committed files too, ignored ones not.
+     */
+    readonly savePoint: (chat: {
+      readonly chatId: string;
+    }) => Effect.Effect<SavePoint, RunnerError>;
+    /**
+     * Copies only the conversation, and the copy works in `folder` from then on. It never touches a
+     * file there: only `RunFolders` does. The folder must be there. The copied step counts as ended.
+     */
+    readonly branchFrom: (
+      point: SavePoint,
+      folder: string,
+    ) => Effect.Effect<StepHandle, RunnerError>;
+  }
+>()("@combraton/runner/slot/StepRunner") {}

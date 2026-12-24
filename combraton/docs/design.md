@@ -1,7 +1,8 @@
 # Design of Combraton V1
 
-**Almost all of this page is a plan.** Only stage 1 exists: T3 Code under our name, with its own data
-folder, no contact with the T3 team, and our checks. There is no drawing, no runner and no memory yet. The
+**Almost all of this page is a plan.** Only stage 1 works: T3 Code under our name, with its own data
+folder, no contact with the T3 team, and our checks. Of the drawing, the runner and memory there are the types,
+calls and tables, but nothing behind them yet. The
 [build order](#build-order) says what comes when. Words are explained in the [glossary](glossary.md).
 
 ## What we are making, and why
@@ -55,27 +56,27 @@ they need, and the joining code provides it.
 
 | Folder                       | What it holds                                                  | Today                                             |
 | ---------------------------- | -------------------------------------------------------------- | ------------------------------------------------- |
-| `combraton/drawing/`         | What a drawing is, its rules, templates, the text of a receipt | Planned                                           |
-| `combraton/runner/`          | The runner's calls, and the version that uses T3               | Planned                                           |
-| `combraton/memory/`          | CBR v1: save, ask, check, show                                 | Planned                                           |
-| `combraton/server/`          | Joins the three to T3's server                                 | Planned                                           |
-| `combraton/web/`             | The drawing screen, side panel, compare, receipt, memory       | Planned                                           |
+| `combraton/drawing/`         | What a drawing is, its rules, templates, the text of a receipt | Types and calls                                   |
+| `combraton/runner/`          | The runner's calls, and the version that uses T3               | Calls, events and fakes                           |
+| `combraton/memory/`          | CBR v1: save, ask, check, show                                 | Calls and tables                                  |
+| `combraton/server/`          | Joins the three to T3's server                                 | Every call answers "not built yet"                |
+| `combraton/web/`             | The drawing screen, side panel, compare, receipt, memory       | An empty package                                  |
 | `combraton/brand/`           | Our name and mark                                              | Exists                                            |
 | `combraton/scripts/`         | Checks and the T3 update script                                | Exists                                            |
 | `combraton/docs/`            | This design, decisions, glossary, `SEAMS.md`                   | Exists                                            |
 | `apps/server/src/combraton/` | Will give our code T3's chats, folders and saved points        | Rules that keep T3 Code's data and T3 Connect out |
 | `apps/web/src/combraton/`    | Will give our screens T3's chat view and message box           | Mark and credit                                   |
 
-Our own data (drawings, branches, memory) will be in our own SQLite file, `combraton.sqlite`, with our own
-database changes. We never add to T3's numbered ones, because the next T3 release would use the same
+Our own data (drawings, branches, memory) has its own SQLite file, `combraton.sqlite`, with our own
+database changes. Its tables are there, still empty. We never add to T3's numbered ones, because the next T3 release would use the same
 numbers. [SEAMS.md](SEAMS.md) lists every T3 file we changed, and a check fails when one is missing. That
 is what keeps updates from T3 possible.
 
 ## Where a new kind of step goes
 
 A drawing will have four kinds of step: an agent, a check (a command), a question to the person, and a
-review by a second agent. **None of them is built yet,** and there is no code for steps. When there is, a new
-kind of step touches these places:
+review by a second agent. **None of them runs yet.** The written format is there. A new kind of step touches these
+places:
 
 1. `combraton/drawing/`: the written format and the checker's rules for it.
 2. `combraton/runner/`: how it runs and how it ends.
@@ -86,13 +87,15 @@ kind of step touches these places:
 
 The runner is a fixed set of calls, so that the part behind it can be replaced.
 
-| Call          | Meaning                                                                                               |
-| ------------- | ----------------------------------------------------------------------------------------------------- |
-| `startStep`   | Give an agent its brief, folder, model and permissions. Asking twice with the same key starts it once |
-| `waitForStep` | Return how it ended, what it said and its structured notes                                            |
-| `stopStep`    | Stop it                                                                                               |
-| `savePoint`   | The saved files after a step                                                                          |
-| `branchFrom`  | Copy the conversation and files of a finished step into a new folder                                  |
+| Call            | Meaning                                                                                               |
+| --------------- | ----------------------------------------------------------------------------------------------------- |
+| `startStep`     | Give an agent its brief, folder, model and permissions. Asking twice with the same key starts it once |
+| `waitForStep`   | Return how it ended and why, what it said and its structured notes                                    |
+| `stopStep`      | Stop it                                                                                               |
+| `requests`      | What the agent asks for while it works: a permission, or a question in its chat                       |
+| `answerRequest` | Allow or refuse a permission                                                                          |
+| `savePoint`     | The conversation of a chat and the files it left, also when later steps changed them                  |
+| `branchFrom`    | Copy the conversation of a chat, to go on in another folder. It never touches the files               |
 
 V1 does this with T3's threads. PIO replaces it one agent type at a time, only when it does something T3
 cannot, and the same tests pass for both.
@@ -187,7 +190,7 @@ It also refuses unknown fields in a file someone brings, so nothing hidden can c
 4. No circles, except loops.
 5. Something can start.
 6. A loop goes from a review or check back to a step that changes files.
-7. A loop has a limit from 1 to 5.
+7. A loop has a limit from 1 to 5: how often the work can go back. A limit of 2 means at most 3 rounds.
 8. Two steps never change files at the same time.
 9. Every change is followed by a check or a review.
 10. A question has two or more answers, and each answer says if the work continues or ends.
