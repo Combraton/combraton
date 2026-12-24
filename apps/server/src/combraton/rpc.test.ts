@@ -28,7 +28,7 @@ describe("our calls on the app's socket", () => {
     Effect.gen(function* () {
       const answer = yield* send(
         [AuthOrchestrationReadScope],
-        '{"_tag":"Request","id":"1","tag":"combraton.listTemplates","payload":{"projectId":"project-1"},"headers":[]}',
+        '{"_tag":"Request","id":"1","tag":"combraton.receipt","payload":{"runId":"gone"},"headers":[]}',
       );
       expect(answer).toEqual({
         _tag: "Exit",
@@ -40,9 +40,9 @@ describe("our calls on the app's socket", () => {
               _tag: "Fail",
               error: {
                 _tag: "CallError",
-                reason: "notBuiltYet",
-                message: "This part of Combraton is not built yet.",
-                nextAction: "Use a normal chat for now.",
+                reason: "notFound",
+                message: "This run is no longer here.",
+                nextAction: "Pick another one on the left.",
               },
             },
           ],
