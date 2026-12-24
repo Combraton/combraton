@@ -205,6 +205,8 @@ has control, direction or other signs that nobody can see. An emoji may have the
 may a word in a script that joins its letters. Other spaces and line ends, such as the French no-break space,
 are fine in a brief but not in a command, because a shell reads them in another way. After the first sign of a
 line, a command has at most 8 spaces in a row, and at most 8 empty lines in a row.
+The name of the drawing, the name of a step and an answer stand on one line, because they are quoted inside
+sentences and receipts.
 
 ### The 4 reading rules
 
