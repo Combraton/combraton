@@ -1,0 +1,96 @@
+// What the person wrote in the chat of a step. It counts more than the goal, so nothing else may get in.
+import type { PersonSaid } from "@combraton/runner";
+import {
+  isCompactionCommandMessage,
+  type OrchestrationV2ConversationMessage,
+  type OrchestrationV2Run,
+  type OrchestrationV2RuntimeRequest,
+  type OrchestrationV2TurnItem,
+  type OrchestrationV2UserInputQuestion,
+} from "@combraton-base/contracts";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+
+import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
+import { cannot } from "./stepChats.ts";
+
+/**
+ * Whether the person wrote it. The app itself notes who sends a message. "provider" is a text that the
+ * program of an agent calls the person's, "mcp" came through a tool, and a timer sends in their name.
+ * A guest has words of their own, also when the person lets them through.
+ */
+const isByPerson = (message: OrchestrationV2ConversationMessage) =>
+  message.createdBy === "user" &&
+  message.creationSource !== "provider" &&
+  message.creationSource !== "mcp" &&
+  message.scheduledTaskId === undefined &&
+  message.context?.guest === undefined &&
+  !isCompactionCommandMessage(message);
+
+/**
+ * Whether the person took it out of the queue again before the agent read it. One that joined the turn
+ * at work was in the queue too for a moment, but now belongs to that turn.
+ */
+const isTakenBack = (
+  { id, runId }: OrchestrationV2ConversationMessage,
+  turns: readonly OrchestrationV2Run[],
+) =>
+  turns.some(
+    (turn) =>
+      turn.id === runId &&
+      turn.userMessageId === id &&
+      turn.status === "cancelled" &&
+      turn.startedAt === null,
+  );
+
+const isAnswer = Schema.is(Schema.Union([Schema.String, Schema.Array(Schema.String)]));
+
+const answerTo = ({ id, question, options }: OrchestrationV2UserInputQuestion, all: object) => {
+  const given: unknown = new Map(Object.entries(all)).get(id);
+  if (!isAnswer(given)) return [];
+  const chosen = typeof given === "string" ? [given] : given;
+  // The page sends the value of a choice, and the person read its label.
+  const labels = chosen.map((one) => options.find(({ value }) => value === one)?.label ?? one);
+  return [{ text: labels.join(", ").trim(), asked: question }];
+};
+
+/** The message that answers a question holds the agent's words too, so the answers are read apart. */
+const wordsIn = (
+  { id, text }: OrchestrationV2ConversationMessage,
+  requests: readonly OrchestrationV2RuntimeRequest[],
+  items: readonly OrchestrationV2TurnItem[],
+): readonly PersonSaid[] => {
+  if (!id.startsWith("async-answer:")) return [{ text: text.trim() }];
+  const request = requests.find((one) => id === `async-answer:${one.id}`);
+  const answers = request?.answers;
+  if (answers === undefined) return [];
+  return items.flatMap((item) =>
+    item.type === "user_input_request" && item.requestId === request?.id
+      ? item.questions.flatMap((question) => answerTo(question, answers))
+      : [],
+  );
+};
+
+/** What the person wrote in a chat between the start and the end of these turns, oldest first. */
+export const personSaidIn = Effect.fn("stepRunner.personSaidIn")(function* (
+  first: OrchestrationV2Run,
+  last: OrchestrationV2Run,
+) {
+  const { messages, runs, runtimeRequests, turnItems } =
+    yield* (yield* ThreadManagement.ThreadManagementService)
+      .getThreadRecords(first.threadId, ["messages", "runs", "runtimeRequests", "turnItems"], {
+        messageRoles: ["user"],
+        turnItemTypes: ["user_input_request"],
+      })
+      .pipe(Effect.mapError(cannot("What the person wrote to the agent could not be read.")));
+  const from = DateTime.toEpochMillis(first.requestedAt);
+  const until = last.completedAt === null ? Infinity : DateTime.toEpochMillis(last.completedAt);
+  return messages
+    .map((message) => ({ message, at: DateTime.toEpochMillis(message.createdAt) }))
+    .filter(({ message, at }) => from <= at && at <= until && isByPerson(message))
+    .filter(({ message }) => !isTakenBack(message, runs))
+    .toSorted((a, b) => a.at - b.at)
+    .flatMap(({ message }) => wordsIn(message, runtimeRequests, turnItems))
+    .filter(({ text }) => text !== "");
+});

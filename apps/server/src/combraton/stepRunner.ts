@@ -38,6 +38,7 @@ import { cannot, chatOf, namesOf, turnsOf, waitForSavedFiles, waitForTurn } from
 import { changedIn, keepStart } from "./stepFiles.ts";
 import { answerRequest, requestsOf } from "./stepRequests.ts";
 import { answerSchema, endBeforeWork, endOfTurn, kindOf } from "./stepEnd.ts";
+import { personSaidIn } from "./stepWords.ts";
 
 const COPY = "copy/";
 const byTheApp = { createdBy: "system", creationSource: "server" } as const;
@@ -149,6 +150,14 @@ const stopTurn = Effect.fn("stepRunner.stopTurn")(function* (
     .pipe(cannotStop);
 });
 
+const wordsOfPerson = Effect.fnUntraced(function* (
+  first: OrchestrationV2Run,
+  last: OrchestrationV2Run,
+) {
+  const personSaid = yield* personSaidIn(first, last);
+  return personSaid.length === 0 ? {} : { personSaid };
+});
+
 const waitForStep = Effect.fn("stepRunner.waitForStep")(function* (
   step: StepHandle,
   stopped: Stopped,
@@ -159,7 +168,7 @@ const waitForStep = Effect.fn("stepRunner.waitForStep")(function* (
   const early = yield* endBeforeWork(first);
   if (early !== null) {
     yield* stopTurn(first, "The agent may not know its step");
-    return early;
+    return { ...early, ...(yield* wordsOfPerson(first, first)) };
   }
   let last = yield* waitForTurn(first);
   let end = yield* endOfTurn(last);
@@ -169,7 +178,8 @@ const waitForStep = Effect.fn("stepRunner.waitForStep")(function* (
     end = { ...again, said: [end.said, again.said].filter((text) => text !== "").join("\n\n") };
   }
   const changedFiles = yield* changedIn(step, first.ordinal, last.ordinal);
-  return { ...(stopped.has(step.key) ? stoppedEnd : end), changedFiles };
+  const words = yield* wordsOfPerson(first, last);
+  return { ...(stopped.has(step.key) ? stoppedEnd : end), changedFiles, ...words };
 });
 
 const stopStep = Effect.fn("stepRunner.stopStep")(function* (step: StepHandle, stopped: Stopped) {
