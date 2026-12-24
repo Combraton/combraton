@@ -4,7 +4,7 @@
 import { EnvironmentId } from "@combraton-base/contracts";
 import type { WorkState } from "@combraton/drawing/views";
 import * as Schema from "effect/Schema";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { Button } from "../components/ui/button";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -30,9 +30,14 @@ const macMayHaveSaidNo =
 const isUnderWay = (state: WorkState | undefined) =>
   state === "running" || state === "needsYou" || state === "paused";
 
-/** Turns on the setting for the system's messages. `say` gets what is left for the person to do. */
-async function turnOn(say: (note: string | null) => void): Promise<void> {
+/**
+ * Turns on the setting for the system's messages. `answered` is called once the system's own
+ * question has a yes or a no; closing it is neither. `say` gets what is left for the person to do.
+ */
+async function turnOn(answered: () => void, say: (note: string | null) => void): Promise<void> {
   const permission = await Notification.requestPermission().catch(() => "denied" as const);
+  if (permission === "default") return;
+  answered();
   if (permission !== "granted") return say(browserSaysNo);
   const { notificationMode } = getClientSettings();
   void updateClientSettings({
@@ -69,6 +74,7 @@ export function TellMe({ state }: { readonly state: WorkState | undefined }) {
   const mode = useClientSettings((settings) => settings.notificationMode);
   const loaded = useClientSettingsHydrationStatus() === "ready";
   const [note, setNote] = useState<string | null>(null);
+  const question = useId();
   if (note !== null) {
     return (
       <Line>
@@ -85,17 +91,22 @@ export function TellMe({ state }: { readonly state: WorkState | undefined }) {
   }
   return (
     <Line>
-      <p className="min-w-0">Tell me when it needs me</p>
+      <p id={question} className="min-w-0">
+        Tell me when it needs me
+      </p>
       <Button
         size="xs"
-        onClick={() => {
-          setAnswered(true);
-          void turnOn(setNote);
-        }}
+        aria-describedby={question}
+        onClick={() => void turnOn(() => setAnswered(true), setNote)}
       >
         Yes
       </Button>
-      <Button size="xs" variant="ghost" onClick={() => setAnswered(true)}>
+      <Button
+        size="xs"
+        variant="ghost"
+        aria-describedby={question}
+        onClick={() => setAnswered(true)}
+      >
         No
       </Button>
     </Line>

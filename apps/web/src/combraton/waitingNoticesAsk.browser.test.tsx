@@ -127,4 +127,27 @@ describe("the question at a run", () => {
     system.listeners.get("show")?.();
     await expect.element(where).not.toBeInTheDocument();
   });
+
+  it("says nothing and remembers nothing when the browser's question is only closed", async () => {
+    using system = messages("default");
+    await using screen = await render(<TellMe state="running" />);
+    await screen.getByRole("button", { name: "Yes" }).click();
+
+    await expect.poll(system.asked).toBe(1);
+    await expect.element(screen.getByText(question)).toBeVisible();
+    expect(screen.container.textContent).not.toContain("does not allow");
+    expect(getClientSettings().notificationMode).toBe("off");
+    await using again = await render(<TellMe state="running" />);
+    expect(again.container.textContent).toContain(question);
+  });
+
+  it("says the question with each of its two buttons", async () => {
+    using _messages = messages("granted");
+    await using screen = await render(<TellMe state="running" />);
+    for (const name of ["Yes", "No"]) {
+      await expect
+        .element(screen.getByRole("button", { name }))
+        .toHaveAccessibleDescription(question);
+    }
+  });
 });

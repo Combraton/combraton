@@ -133,7 +133,8 @@ try {
   console.log(`Asked of macOS: ${JSON.stringify(said)}`);
   NodeAssert.partialDeepStrictEqual(said, [
     { title: "Combraton" },
-    { title: "A workflow needs you", body: NAME, inFront: false },
+    // The project's name and our own words only: it can stand on a locked screen.
+    { title: "project: a workflow needs you", body: "", inFront: false },
   ]);
   await page.evaluate(() => {
     location.hash = "/settings/general";

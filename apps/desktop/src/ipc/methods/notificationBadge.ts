@@ -54,6 +54,14 @@ function applyNotificationBadge(
   return count;
 }
 
+/** Forgets what a page said of all work, once that page is gone: nobody would take it back. */
+export const forgetWorkCounts = Effect.fn("desktop.ipc.forgetWorkCounts")(function* () {
+  const state = yield* DesktopState.DesktopState;
+  yield* Ref.set(state.workCounts, { atWork: 0, waiting: 0 });
+  // The page's unread chats are gone with it, so no number is left to show.
+  yield* Effect.sync(() => Electron.app.setBadgeCount(0)).pipe(Effect.ignoreCause({ log: true }));
+});
+
 export const installNotificationBadge = Effect.fn("desktop.ipc.installNotificationBadge")(
   function* () {
     const ipc = yield* DesktopIpc.DesktopIpc;

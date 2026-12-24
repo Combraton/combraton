@@ -58,6 +58,7 @@ import { makeQuitShortcutHandler } from "./QuitHold.ts";
 import { copyContextMenuImage } from "./ContextMenuImage.ts";
 import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
 import { resolveSpellCheckerLanguages } from "./SpellCheckerLanguages.ts";
+import { forgetWorkCounts } from "../ipc/methods/notificationBadge.ts";
 import { holdBackgroundThrottlingOff } from "./backgroundThrottling.ts";
 
 const WINDOWS_TITLEBAR_HEIGHT = 40;
@@ -975,7 +976,10 @@ export const make = Effect.gen(function* () {
       for (const popout of threadPopouts.values()) popout.destroy();
     };
     // A committed load replaces the page. A link that `will-navigate` cancels does not.
-    window.webContents.on("did-navigate", closeThreadPopouts);
+    window.webContents.on("did-navigate", () => {
+      closeThreadPopouts();
+      runFork(forgetWorkCounts());
+    });
     const altMenuTap =
       environment.platform === "darwin"
         ? undefined
@@ -1163,6 +1167,7 @@ export const make = Effect.gen(function* () {
     );
     window.webContents.on("render-process-gone", (_event, details) => {
       closeThreadPopouts();
+      runFork(forgetWorkCounts());
       const recoverable =
         details.reason === "crashed" ||
         details.reason === "oom" ||

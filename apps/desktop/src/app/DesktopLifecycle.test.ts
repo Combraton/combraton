@@ -13,6 +13,7 @@ import type * as Electron from "electron";
 
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
+import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
@@ -92,6 +93,13 @@ function layerElectronDialog(
   return Layer.mock(ElectronDialog.ElectronDialog)(showMessageBox ? { showMessageBox } : {});
 }
 
+function layerPowerMonitor(
+  onSimpleEvent: ElectronPowerMonitor.ElectronPowerMonitor["Service"]["onSimpleEvent"] = () =>
+    Effect.void,
+) {
+  return Layer.mock(ElectronPowerMonitor.ElectronPowerMonitor)({ onSimpleEvent });
+}
+
 function layerDesktopWindow(
   input: {
     readonly activate?: Effect.Effect<void>;
@@ -147,6 +155,7 @@ describe("DesktopLifecycle", () => {
         Layer.provideMerge(DesktopShutdown.layer),
         Layer.provideMerge(DesktopState.layer),
         Layer.provideMerge(layerElectronDialog()),
+        Layer.provideMerge(layerPowerMonitor()),
       );
 
       return Effect.scoped(
@@ -221,6 +230,7 @@ describe("DesktopLifecycle", () => {
         Layer.provideMerge(layerDesktopShutdown),
         Layer.provideMerge(DesktopState.layer),
         Layer.provideMerge(layerElectronDialog()),
+        Layer.provideMerge(layerPowerMonitor()),
       );
 
       yield* Effect.scoped(
@@ -267,6 +277,7 @@ describe("DesktopLifecycle", () => {
         Layer.provideMerge(DesktopShutdown.layer),
         Layer.provideMerge(DesktopState.layer),
         Layer.provideMerge(layerElectronDialog()),
+        Layer.provideMerge(layerPowerMonitor()),
       );
 
       const options = yield* Effect.gen(function* () {
@@ -311,6 +322,7 @@ describe("DesktopLifecycle", () => {
         Layer.provideMerge(DesktopShutdown.layer),
         Layer.provideMerge(DesktopState.layer),
         Layer.provideMerge(layerElectronDialog()),
+        Layer.provideMerge(layerPowerMonitor()),
       );
 
       yield* Effect.scoped(
@@ -345,8 +357,16 @@ describe("DesktopLifecycle", () => {
   );
 
   it.effect.each([
-    { atWork: 1, question: "1 run is at work. It goes on when you open Combraton again." },
-    { atWork: 2, question: "2 runs are at work. They go on when you open Combraton again." },
+    {
+      atWork: 1,
+      question:
+        "1 run is at work. Quitting stops it. When you open Combraton again, it goes on or asks you to continue.",
+    },
+    {
+      atWork: 2,
+      question:
+        "2 runs are at work. Quitting stops them. When you open Combraton again, they go on or ask you to continue.",
+    },
   ])("asks one question before a quit with $atWork at work", ({ atWork, question }) =>
     Effect.gen(function* () {
       const appListeners = new Map<string, (...args: readonly unknown[]) => void>();
@@ -380,6 +400,7 @@ describe("DesktopLifecycle", () => {
         ),
         Layer.provideMerge(DesktopShutdown.layer),
         Layer.provideMerge(DesktopState.layer),
+        Layer.provideMerge(layerPowerMonitor()),
         Layer.provideMerge(
           layerElectronDialog((options) =>
             Effect.sync(() => void asked.push(options)).pipe(
@@ -428,5 +449,61 @@ describe("DesktopLifecycle", () => {
         }),
       ).pipe(Effect.provide(layer));
     }),
+  );
+
+  it.effect.each([
+    { after: "0 seconds", asks: 0 },
+    { after: "59 seconds", asks: 0 },
+    // A log out can be cancelled, and then the question comes again.
+    { after: "61 seconds", asks: 1 },
+  ] as const)(
+    "on a quit $after after the Mac began to log out or shut down, asks $asks times",
+    ({ after, asks }) =>
+      Effect.gen(function* () {
+        const appListeners = new Map<string, (...args: readonly unknown[]) => void>();
+        const powerListeners = new Map<string, () => void>();
+        let asked = 0;
+        const layer = DesktopLifecycle.layer.pipe(
+          Layer.provideMerge(layerElectronApp(appListeners, Effect.void)),
+          Layer.provideMerge(layerElectronTheme),
+          Layer.provideMerge(layerElectronWindow()),
+          Layer.provideMerge(layerDesktopWindow()),
+          Layer.provideMerge(
+            Layer.succeed(DesktopEnvironment.DesktopEnvironment, {
+              platform: "darwin",
+              isDevelopment: false,
+            } as DesktopEnvironment.DesktopEnvironment["Service"]),
+          ),
+          Layer.provideMerge(DesktopShutdown.layer),
+          Layer.provideMerge(DesktopState.layer),
+          Layer.provideMerge(
+            layerElectronDialog(() =>
+              Effect.sync(() => void (asked += 1)).pipe(Effect.andThen(Effect.never)),
+            ),
+          ),
+          Layer.provideMerge(
+            layerPowerMonitor((name, listener) =>
+              Effect.sync(() => void powerListeners.set(name, listener)),
+            ),
+          ),
+        );
+
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            yield* (yield* DesktopLifecycle.DesktopLifecycle).register;
+            const state = yield* DesktopState.DesktopState;
+            yield* Ref.set(state.workCounts, { atWork: 1, waiting: 0 });
+            const settle = Effect.repeat(Effect.yieldNow, { times: 10 });
+            yield* settle;
+
+            powerListeners.get("shutdown")!();
+            yield* TestClock.adjust(after);
+            appListeners.get("before-quit")?.({ preventDefault: () => undefined });
+            yield* settle;
+
+            assert.equal(asked, asks);
+          }),
+        ).pipe(Effect.provide(layer));
+      }),
   );
 });

@@ -1,5 +1,6 @@
 // How much work is under way and how much waits for the person, as the desktop app wants to know
 // it: for the number on its Dock icon, and for its question before it quits.
+import type { EnvironmentId } from "@combraton-base/contracts";
 import { waitingForYou } from "@combraton/web";
 
 import type { PlacedRow } from "./sidebarRows";
@@ -21,24 +22,32 @@ declare global {
   }
 }
 
-function workCounts(placed: readonly PlacedRow[]): WorkCounts {
-  const rows = placed.map(({ row }) => row);
+/** The server on this computer, and the servers that have a connection now. */
+export interface Servers {
+  readonly own: EnvironmentId | null;
+  readonly connected: ReadonlySet<EnvironmentId>;
+}
+
+/**
+ * The counts over all work. Work at work counts on this computer only, as a quit of the app touches
+ * no other. What waits counts where it can be answered: a lost server keeps its last rows.
+ */
+export function workCounts(placed: readonly PlacedRow[], { own, connected }: Servers): WorkCounts {
+  const here = placed.filter(({ environmentId }) => environmentId === own);
+  const reached = placed.filter(({ environmentId }) => connected.has(environmentId));
   return {
-    atWork: rows.filter(
-      ({ state, archived }) => !archived && (state === "running" || state === "needsYou"),
+    atWork: here.filter(
+      ({ row: { state, archived } }) => !archived && (state === "running" || state === "needsYou"),
     ).length,
-    waiting: waitingForYou(rows)?.count ?? 0,
+    waiting: waitingForYou(reached.map(({ row }) => row))?.count ?? 0,
   };
 }
 
-/** Tells the app the counts of all work, each time one of them changes. */
-export function countReporter(
-  app: DesktopCounts | undefined,
-): (placed: readonly PlacedRow[]) => void {
+/** Tells the app the counts, each time one of them changes. */
+export function countReporter(app: DesktopCounts | undefined): (counts: WorkCounts) => void {
   let told = "";
-  return (placed) => {
+  return (counts) => {
     if (app === undefined) return;
-    const counts = workCounts(placed);
     const next = `${counts.atWork}:${counts.waiting}`;
     if (next === told) return;
     told = next;

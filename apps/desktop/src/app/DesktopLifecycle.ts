@@ -18,6 +18,7 @@ import { makeComponentLogger } from "./DesktopObservability.ts";
 import * as DesktopShutdown from "./DesktopShutdown.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
+import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import * as ElectronProtocol from "../electron/ElectronProtocol.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
@@ -48,10 +49,11 @@ export type DesktopLifecycleRuntimeServices =
 type DesktopLifecycleRegistrationServices =
   | DesktopLifecycleRuntimeServices
   | ElectronDialog.ElectronDialog
+  | ElectronPowerMonitor.ElectronPowerMonitor
   | ElectronWindow.ElectronWindow;
 
 /**
- * @effect-expect-leaking DesktopEnvironment | DesktopShutdown | DesktopState | DesktopWindow | ElectronApp | ElectronDialog | ElectronTheme | ElectronWindow
+ * @effect-expect-leaking DesktopEnvironment | DesktopShutdown | DesktopState | DesktopWindow | ElectronApp | ElectronDialog | ElectronPowerMonitor | ElectronTheme | ElectronWindow
  */
 export class DesktopLifecycle extends Context.Service<
   DesktopLifecycle,
@@ -117,6 +119,8 @@ interface QuitState {
   waitingSinceNanos: bigint;
   /** The question about runs at work is open, or was answered with "Quit". */
   runs: "notAsked" | "asking" | "agreed";
+  /** How many times in the last minute the Mac said that it logs out or shuts down. */
+  systemEnds: number;
 }
 
 // Longer than a backend's stop budget (SIGTERM, 5s grace, SIGKILL, 1s wait),
@@ -149,6 +153,17 @@ const exitIfShutdownStalled = Effect.fn("desktop.lifecycle.exitIfShutdownStalled
   const electronApp = yield* ElectronApp.ElectronApp;
   yield* electronApp.exit(0);
 });
+
+// A log out, restart or shut down must not wait for our question. It can be cancelled, and no news
+// of that comes, so what the Mac said counts for a minute.
+const noteSystemEnd = Effect.fnUntraced(function* (quit: QuitState) {
+  quit.systemEnds += 1;
+  yield* Effect.sleep("1 minute");
+  quit.systemEnds -= 1;
+});
+
+const needsQuestion = (quit: QuitState, state: DesktopState.DesktopState["Service"]) =>
+  quit.systemEnds === 0 && quit.runs !== "agreed" && Ref.getUnsafe(state.workCounts).atWork > 0;
 
 /** Asks whether to quit on runs at work. A yes quits again, and that one goes through. */
 const askBeforeQuit = Effect.fn("desktop.lifecycle.askBeforeQuit")(function* (quit: QuitState) {
@@ -198,7 +213,7 @@ function handleBeforeQuit(
     void runEffect(exitIfShutdownStalled(quit, "before-quit"));
     return;
   }
-  if (quit.runs !== "agreed" && Ref.getUnsafe(state.workCounts).atWork > 0) {
+  if (needsQuestion(quit, state)) {
     if (quit.runs === "notAsked") void runEffect(askBeforeQuit(quit));
     return;
   }
@@ -306,7 +321,12 @@ export const make = DesktopLifecycle.of({
     const context = yield* Effect.context<DesktopLifecycleRegistrationServices>();
     const state = yield* DesktopState.DesktopState;
     const runEffect = Effect.runPromiseWith(context);
-    const quit: QuitState = { phase: "running", waitingSinceNanos: 0n, runs: "notAsked" };
+    const quit: QuitState = {
+      phase: "running",
+      waitingSinceNanos: 0n,
+      runs: "notAsked",
+      systemEnds: 0,
+    };
     yield* electronTheme.onUpdated(() => {
       void runEffect(
         desktopWindow.syncAppearance.pipe(Effect.withSpan("desktop.lifecycle.themeUpdated")),
@@ -334,6 +354,15 @@ export const make = DesktopLifecycle.of({
     yield* electronApp.on("before-quit", (event: Electron.Event) => {
       handleBeforeQuit(event, runEffect, quit, state);
     });
+    // Electron offers this only once the app is ready, and registration comes before that.
+    const powerMonitor = yield* ElectronPowerMonitor.ElectronPowerMonitor;
+    yield* electronApp.whenReady.pipe(
+      Effect.andThen(
+        powerMonitor.onSimpleEvent("shutdown", () => void runEffect(noteSystemEnd(quit))),
+      ),
+      Effect.ignore({ log: true }),
+      Effect.forkScoped({ startImmediately: true }),
+    );
     yield* electronApp.on("activate", () => {
       void runEffect(
         Effect.gen(function* () {

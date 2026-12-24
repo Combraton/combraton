@@ -767,6 +767,28 @@ describe("DesktopWindow", () => {
     }),
   );
 
+  it.effect.each([
+    { event: "did-navigate", args: [] },
+    { event: "render-process-gone", args: [{}, { reason: "oom", exitCode: 1 }] },
+  ])("forgets what the page said of all work on $event", ({ event, args }) =>
+    Effect.gen(function* () {
+      const fake = makeFakeBrowserWindow();
+      const createCount = yield* Ref.make(0);
+      const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+      yield* Effect.gen(function* () {
+        const windows = yield* DesktopWindow.DesktopWindow;
+        const state = yield* DesktopState.DesktopState;
+        yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
+        yield* Ref.set(state.workCounts, { atWork: 2, waiting: 1 });
+
+        fake.webContentsListeners.get(event)!(...args);
+        yield* Effect.yieldNow;
+
+        assert.deepEqual(yield* Ref.get(state.workCounts), { atWork: 0, waiting: 0 });
+      }).pipe(Effect.provide(layerTest({ window: fake.window, createCount, mainWindow })));
+    }),
+  );
+
   it.effect("does not open main or splash windows once quitting has started", () =>
     Effect.gen(function* () {
       const fake = makeFakeBrowserWindow();

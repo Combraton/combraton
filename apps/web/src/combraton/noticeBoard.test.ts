@@ -25,11 +25,14 @@ const row = (change: Partial<WorkRow>): PlacedRow =>
 // A board whose messages are written down, and a way to say what a row shows next.
 function watching() {
   const shown: (Words & { closed: boolean })[] = [];
-  const look = noticeBoard((_placed, words) => {
-    const message = { ...words, closed: false };
-    shown.push(message);
-    return { close: () => void (message.closed = true) };
-  });
+  const look = noticeBoard(
+    (_placed, words) => {
+      const message = { ...words, closed: false };
+      shown.push(message);
+      return { close: () => void (message.closed = true) };
+    },
+    () => "fernpost",
+  );
   const see = (change: Partial<WorkRow>) => look(row(change));
   return { see, shown };
 }
@@ -44,7 +47,7 @@ describe("the system messages about a workflow", () => {
     see(asking);
     see(asking);
     expect(shown.map(({ title, body }) => [title, body])).toEqual([
-      ["A workflow needs you", "Retry messages"],
+      ["fernpost: a workflow needs you", ""],
     ]);
   });
 
