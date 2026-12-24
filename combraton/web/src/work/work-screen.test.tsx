@@ -55,6 +55,7 @@ describe("the page of a piece of work", () => {
     };
     const page = html(plainChatWork(chat), "chat", chat);
     expect(page).not.toContain("Receipt");
+    expect(page).not.toContain("All steps");
     expect(page).not.toContain("Run is off");
   });
 });

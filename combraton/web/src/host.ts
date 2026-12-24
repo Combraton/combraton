@@ -10,7 +10,7 @@ export interface ReadyAgent {
 
 /** What a work's page shows. `runId` picks a path and `stepId` the step in the side panel. */
 export interface WorkPlace {
-  readonly page: "drawing" | "needsYou" | "compare" | "receipt";
+  readonly page: "drawing" | "steps" | "needsYou" | "compare" | "receipt";
   /** `null` means the newest run. */
   readonly runId: string | null;
   readonly stepId: string | null;
