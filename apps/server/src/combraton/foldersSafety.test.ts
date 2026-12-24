@@ -175,7 +175,7 @@ it.live(
       const kept = old.map(String).find((name) => name.endsWith("kept.txt")) ?? "";
       expect(read(NodePath.join(home, work, "old"), kept)).toContain("typed just now\n");
       expect(read(home, "kept.txt")).toBe("by the agent\n");
-      expect(yield* merge).toMatchObject({ merged: true, kept: null });
+      expect(yield* merge).toEqual(first);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

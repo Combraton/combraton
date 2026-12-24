@@ -4,6 +4,7 @@ import {
   checkWorkflow,
   type Template,
   templatePrompt,
+  withoutChatCard,
   Workflow,
 } from "@combraton/drawing";
 import type { CallInput } from "@combraton/drawing/views";
@@ -57,6 +58,12 @@ const ownTemplates = Effect.fnUntraced(function* () {
   return read.flat();
 });
 
+// An older version, or somebody who wrote a shared file, can have left the card of a chat in it.
+const withoutCard = (template: Template): Template => ({
+  ...template,
+  workflow: withoutChatCard(template.workflow),
+});
+
 /**
  * The templates that a project can start from: ours, the person's own, and those in the project's
  * files as they are now. `broken` are shared files that cannot be used, each with the reason.
@@ -66,7 +73,10 @@ export const listTemplates = Effect.fn("listTemplates")(function* (input: {
 }) {
   const shared = yield* readSharedTemplates(yield* projectFolderOf(input.projectId));
   return {
-    templates: [...builtInTemplates, ...(yield* ownTemplates()), ...shared.templates],
+    templates: [
+      ...builtInTemplates,
+      ...[...(yield* ownTemplates()), ...shared.templates].map(withoutCard),
+    ],
     broken: shared.broken,
   };
 });
@@ -74,10 +84,12 @@ export const listTemplates = Effect.fn("listTemplates")(function* (input: {
 /** One template of a project. It fails when it is gone or broken by now. */
 export const templateOf = Effect.fnUntraced(function* (projectId: string, templateId: string) {
   const folder = yield* projectFolderOf(projectId);
-  if (isShared(templateId)) return yield* sharedTemplateOf(folder, templateId);
+  if (isShared(templateId)) {
+    return withoutCard(yield* sharedTemplateOf(folder, templateId));
+  }
   const templates = [...builtInTemplates, ...(yield* ownTemplates())];
   const template = templates.find((one) => one.templateId === templateId);
-  return template ?? (yield* notFound("template"));
+  return withoutCard(template ?? (yield* notFound("template")));
 });
 
 const saveOwn = Effect.fnUntraced(function* (workflow: Workflow, replaces: string | null) {
@@ -110,8 +122,9 @@ const removeOwn = Effect.fnUntraced(function* (templateId: string) {
 export const saveTemplate = Effect.fn("saveTemplate")(function* (input: CallInput<"saveTemplate">) {
   const { projectId, share, replaces } = input;
   const folder = yield* projectFolderOf(projectId);
-  const { workflow, problems, canRun } = checkWorkflow(input.workflow, "person");
-  if (workflow === null || !canRun) return { template: null, problems };
+  const { workflow: drawn, problems, canRun } = checkWorkflow(input.workflow, "person");
+  if (drawn === null || !canRun) return { template: null, problems };
+  const workflow = withoutChatCard(drawn);
   const old = replaces === null ? null : yield* templateOf(projectId, replaces);
   if (old?.from === "builtIn") {
     return yield* wrongInput(

@@ -12,15 +12,16 @@ import * as Semaphore from "effect/Semaphore";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 
+import { Chats } from "./chats.ts";
 import { Live } from "./live.ts";
 import { projectFolderOf, savedSetup } from "./project-setup.ts";
 import type { Projects } from "./projects.ts";
-import { keepReceipt } from "./receipt.ts";
+import { keepReceipt, remakeCard } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
 
-type Needs = Store | Live | DrawingRuns | RunFolders | Projects | SqlClient.SqlClient;
+type Needs = Store | Live | Chats | DrawingRuns | RunFolders | Projects | SqlClient.SqlClient;
 
 /** Keeps every open run going in the background, and the pages up to date about it. */
 export class Following extends Context.Service<
@@ -94,10 +95,20 @@ const prepare = Effect.fn("Following.prepare")(function* ({ runId, plan }: RunRe
     projectFolder: yield* projectFolderOf(plan.projectId),
     copyFiles: setup?.copyFiles ?? [],
     prepareCommand: setup?.prepareCommand ?? null,
-    from: null,
+    from: plan.taken?.files ?? null,
   });
   yield* (yield* Store).changeRun(runId, (run) => ({ ...run, folder }));
   return folder;
+});
+
+/** What the server has to look up itself when something happened, because the event cannot tell it. */
+const whatIsSeen = Effect.fnUntraced(function* (run: RunRecord, { event }: NumberedRunEvent) {
+  const { seen, plan } = run;
+  if (event.type !== "stepEnded" || seen.chatAsText.includes(event.stepId)) return seen;
+  const chatId = run.view?.steps.find(({ stepId }) => stepId === event.stepId)?.chatId;
+  const isCopy = plan.continueChats.some(({ stepId }) => stepId === event.stepId);
+  if (!isCopy || chatId == null || !(yield* (yield* Chats).cameAsText(chatId))) return seen;
+  return { ...seen, chatAsText: [...seen.chatAsText, event.stepId] };
 });
 
 const isLast = ({ event }: NumberedRunEvent) => event.type === "finished" || event.type === "ended";
@@ -106,15 +117,26 @@ const isLast = ({ event }: NumberedRunEvent) => event.type === "finished" || eve
  * Takes in one event. After a start of the app all of them come once more, and those that the pages
  * have seen already are only read, so nothing is saved or shown twice.
  */
-const takeIn = (known: Known, runId: string, seen: number) =>
+const takeIn = (known: Known, runId: string, shown: number) =>
   Effect.fnUntraced(function* (event: NumberedRunEvent) {
     const before = known.get(runId) ?? [];
     if (event.number <= before.length) return;
     known.set(runId, [...before, event]);
-    if (event.number <= seen) return;
+    if (event.number <= shown) return;
     const endedAt = isLast(event) ? event.at : null;
+    const run = yield* (yield* Store).run(runId);
+    const seen = yield* whatIsSeen(run, event).pipe(
+      Effect.catchTags({
+        RunnerError: ({ message, cause }) =>
+          Effect.logWarning("Something about a run could not be seen", { message, cause }).pipe(
+            Effect.as(run.seen),
+          ),
+      }),
+    );
     yield* remake(known, runId, (run) => ({
       ...run,
+      // What was merged is known for good. Of the rest, nobody has looked at the files since.
+      seen: { ...seen, now: run.mergedAt === null ? null : seen.now },
       eventsSeen: event.number,
       endedAt: run.endedAt ?? endedAt,
     }));
@@ -125,9 +147,9 @@ const takeIn = (known: Known, runId: string, seen: number) =>
 
 const follow = Effect.fn("Following.follow")(function* (known: Known, run: RunRecord) {
   const runs = yield* DrawingRuns;
-  const seen = run.view === null ? 0 : run.eventsSeen;
+  const shown = run.view === null ? 0 : run.eventsSeen;
   yield* runs.events(run.runId).pipe(
-    Stream.runForEach(takeIn(known, run.runId, seen)),
+    Stream.runForEach(takeIn(known, run.runId, shown)),
     Effect.retry({
       while: ({ _tag }) => _tag === "RunnerError",
       schedule: Schedule.exponential("1 second"),
@@ -142,7 +164,8 @@ const carry = Effect.fn("Following.carry")(
     const run = yield* (yield* Store).run(runId);
     if (run.endedAt === null) {
       const folder = run.folder ?? (yield* prepare(run));
-      yield* (yield* DrawingRuns).start({ ...run.plan, folder });
+      const { taken: _onlyOurs, ...plan } = run.plan;
+      yield* (yield* DrawingRuns).start({ ...plan, folder });
     }
     // Only now the page says that the folder is ready and the run goes on.
     if (run.eventsSeen === 0 || run.view === null) yield* remake(known, runId, (one) => one);
@@ -194,7 +217,19 @@ const make = Effect.gen(function* () {
     known.delete(runId);
   }, here);
 
-  for (const { runId, endedAt, view, trouble, folder } of yield* store.runs) {
+  const all = yield* store.runs;
+  // In the background, so that a run whose events cannot be read never holds up the start.
+  yield* Effect.forEach(
+    all.filter(
+      ({ view, receipt, mergedAt }) => view !== null && receipt === null && mergedAt === null,
+    ),
+    (run) =>
+      remakeCard(run).pipe(
+        Effect.catch((error) => Effect.logWarning("A card could not be made anew", error)),
+      ),
+    { concurrency: "unbounded", discard: true },
+  ).pipe(here, Effect.forkScoped);
+  for (const { runId, endedAt, view, trouble, folder } of all) {
     if (endedAt !== null && view !== null) continue;
     // Only the person can say that a folder is to be prepared once more.
     if (trouble !== null && folder === null) continue;

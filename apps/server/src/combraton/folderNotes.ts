@@ -1,13 +1,15 @@
 // Finds swaps that were cut off, by a crash or a power cut, and undoes them.
 // oxlint-disable effecttsgo/node-builtin-import -- a note must be on the disk itself, not in a cache
-import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schema from "effect/Schema";
 
+import { writeWhole } from "./folderDisk.ts";
 import { failed, type Place } from "./folderGit.ts";
+import { mergedFile, writeMerged } from "./folderMerged.ts";
+import { runOf } from "./folderRepository.ts";
 import { finishSwap, SwapNote, undoSwap } from "./folderSwap.ts";
 
 const NoteText = Schema.fromJsonString(SwapNote);
@@ -20,17 +22,8 @@ export const workPrefix = ".combraton-";
 const noteOf = (home: string) => NodePath.join(home, "merge.json");
 
 /** Writes the note of a swap beside the run's folder. A note is there completely or not at all. */
-export const writeNote = async (home: string, note: SwapNote) => {
-  const next = `${noteOf(home)}.new`;
-  const file = await NodeFSP.open(next, "w");
-  try {
-    await file.writeFile(encodeNote(note));
-    await file.sync();
-  } finally {
-    await file.close();
-  }
-  await NodeFSP.rename(next, noteOf(home));
-};
+export const writeNote = (home: string, note: SwapNote) =>
+  writeWhole(noteOf(home), encodeNote(note));
 
 const readNote = Effect.fnUntraced(
   function* (home: string) {
@@ -49,8 +42,9 @@ const readNote = Effect.fnUntraced(
 const forgetNote = Effect.fnUntraced(function* (home: string) {
   const fs = yield* FileSystem.FileSystem;
   yield* fs.remove(noteOf(home));
-  // Only the note was left there when the run was removed meanwhile. A full folder stays.
-  yield* Effect.promise(() => NodeFSP.rmdir(home).catch(() => undefined));
+  // Only our notes were left there when the run was removed meanwhile. A full folder stays.
+  const left = yield* fs.readDirectory(home);
+  if (left.every((name) => name === mergedFile)) yield* fs.remove(home, { recursive: true });
 });
 
 /** Old files that had to stay in a work folder. */
@@ -76,6 +70,14 @@ const settle = Effect.fn("combraton.folders.settle")(
     const work = () => (note.isDone ? finishSwap(note) : undoSwap(note));
     const catchAll = (cause: unknown) => failed("The old files could not be looked at.", cause);
     const left = yield* Effect.tryPromise({ try: work, catch: catchAll });
+    const where = NodePath.join(note.work, "old");
+    const kept = note.isDone && left.paths.length > 0 ? where : null;
+    const { merges: tree } = note;
+    if (note.isDone && tree !== undefined) {
+      // Before the note goes, so that at every moment one of the two says what happened.
+      const catchDisk = (cause: unknown) => failed("The merge could not be noted.", cause);
+      yield* Effect.tryPromise({ try: () => writeMerged(home, { tree, kept }), catch: catchDisk });
+    }
     if (left.paths.length === 0) {
       yield* fs.remove(note.work, { recursive: true, force: true }).pipe(Effect.ignore);
     }
@@ -85,9 +87,8 @@ const settle = Effect.fn("combraton.folders.settle")(
       ? "The new files are in place, but some old ones were saved once more in that moment."
       : "Writing the files stopped halfway, and not everything could be put back.";
     const help = left.canRetry ? " Make the folder writable and try again." : "";
-    const where = NodePath.join(note.work, "old");
     const sentence = `${what}${help} These old files are in ${where}: ${left.paths.join(", ")}`;
-    return { sentence, kept: note.isDone ? where : null } satisfies Left;
+    return { sentence, kept } satisfies Left;
   },
   Effect.mapError((cause) => failed("A merge that was cut off could not be undone.", cause)),
 );
@@ -95,6 +96,13 @@ const settle = Effect.fn("combraton.folders.settle")(
 /** Whether a note waits there, for example for the disk of the project. */
 export const hasNote = (home: string) =>
   Effect.flatMap(FileSystem.FileSystem, (fs) => fs.exists(noteOf(home)));
+
+/** Whether a merge of a run left its note or its record, so that files may be in a person's folder. */
+export const mayBeMerged = Effect.fnUntraced(function* (folder: string) {
+  const home = NodePath.dirname((yield* runOf(folder)).top);
+  const fs = yield* FileSystem.FileSystem;
+  return (yield* hasNote(home)) || (yield* fs.exists(NodePath.join(home, mergedFile)));
+});
 
 /** Settles the note of one run, if there is one, and says when files are left. */
 export const settleRun = Effect.fn("combraton.folders.settleRun")(function* (
@@ -124,10 +132,14 @@ export const settleAll = Effect.fn("combraton.folders.settleAll")(function* (run
   }
 });
 
-/** Before files go from a run into a folder: settles what any run left there, and its own note. */
+/**
+ * Before files go from a run into a folder: settles what any run left there, and its own note. If
+ * that was a merge of `merges` that went through, its record says all there is to say.
+ */
 export const settleBefore = Effect.fn("combraton.folders.settleBefore")(function* (
   run: Place,
   to: Place,
+  merges: string | null = null,
 ) {
   const own = NodePath.dirname(run.top);
   for (const home of yield* homesIn(NodePath.dirname(own))) {
@@ -136,6 +148,8 @@ export const settleBefore = Effect.fn("combraton.folders.settleBefore")(function
     );
     if (home !== own && note?.top !== to.top) continue;
     const left = yield* settleRun(home);
-    if (left !== null) return yield* failed(left.sentence);
+    const isRecorded =
+      home === own && merges !== null && note?.merges === merges && left?.kept != null;
+    if (left !== null && !isRecorded) return yield* failed(left.sentence);
   }
 });

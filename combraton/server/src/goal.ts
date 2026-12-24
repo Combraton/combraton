@@ -1,4 +1,4 @@
-import { fillBlanks, type Workflow } from "@combraton/drawing";
+import { fillBlanks, isChatCard, type Step, type Workflow } from "@combraton/drawing";
 
 import type { WorkRecord } from "./records.ts";
 
@@ -35,6 +35,16 @@ export function titleOf(work: Asked & Pick<WorkRecord, "origin">): string {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), LONGEST_TITLE / 2)).trimEnd()}…`;
 }
 
-/** The card that a chat can be: the first one that an agent does and that waits for nothing. */
-export const cardOfChat = ({ steps }: Workflow): string | null =>
-  steps.find(({ kind, after }) => kind === "agent" && after.length === 0)?.id ?? null;
+type Begun = Pick<WorkRecord, "origin" | "startedFromChat" | "startedFromStep">;
+
+/**
+ * The step of this drawing that is the chat the work began in. In a drawing of the chat itself, that
+ * is the first one that an agent does. In any other one it is only the card that the app put there.
+ */
+export const cardOfChat = (work: Begun, { steps }: Workflow): string | null => {
+  const { origin, startedFromChat, startedFromStep } = work;
+  if (startedFromChat === null) return null;
+  if (steps.some(({ id }) => id === startedFromStep)) return startedFromStep;
+  const isFirst = ({ kind, after }: Step) => kind === "agent" && after.length === 0;
+  return steps.find(origin.kind === "chat" ? isFirst : isChatCard)?.id ?? null;
+};

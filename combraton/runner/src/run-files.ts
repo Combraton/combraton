@@ -41,6 +41,26 @@ export const filesBefore = Effect.fnUntraced(function* (
   return yield* folders.save(folder);
 });
 
+const MOST_NAMES = 20;
+const someOf = (paths: readonly string[]) => ({
+  paths: paths.slice(0, MOST_NAMES),
+  count: paths.length,
+});
+
+/**
+ * What a command did to the files, for the event of its end. Without an answer the run goes on, and
+ * the command proves nothing.
+ */
+export const filesOfCommand = Effect.fnUntraced(
+  function* (folder: string, from: FilePoint) {
+    const { before, after, changed, added } = yield* (yield* RunFolders).since({ folder, from });
+    return { files: { before, after, changed: someOf(changed), added: someOf(added) } };
+  },
+  Effect.catch((error) =>
+    Effect.logWarning("The files after a command could not be named", error).pipe(Effect.as({})),
+  ),
+);
+
 /** Puts back what readers changed, and says for each of them which of its files that were. */
 export const undoChanges = Effect.fnUntraced(function* (
   { runId, folder }: RunInput,

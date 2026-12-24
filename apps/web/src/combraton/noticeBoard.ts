@@ -46,7 +46,10 @@ export function reachOf(
 export type Tell = (placed: PlacedRow, words: Words) => { close(): void } | null;
 
 /** Looks at one row of work, each time it may have changed: never two messages for one. */
-export function noticeBoard(tell: Tell): (placed: PlacedRow) => void {
+export function noticeBoard(
+  tell: Tell,
+  projectName: (placed: PlacedRow) => string | null,
+): (placed: PlacedRow) => void {
   const seen = new Map<string, Seen>();
   const open = new Map<string, { readonly message: { close(): void }; readonly about: About }>();
   let shown = 0;
@@ -58,7 +61,7 @@ export function noticeBoard(tell: Tell): (placed: PlacedRow) => void {
     const key = `${placed.environmentId}:${placed.row.workId}`;
     const held = open.get(key);
     if (held && !stillHolds(held.about, placed.row)) close(key);
-    const news = noticeFor(seen.get(key), placed.row);
+    const news = noticeFor(seen.get(key), placed.row, projectName(placed));
     seen.set(key, seenOf(placed.row));
     if (news === null) return;
     close(key);
