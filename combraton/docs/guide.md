@@ -46,7 +46,8 @@ which command installs what the project needs, such as `npm install`. Tick files
 `.env`, only if the work needs them: they may hold passwords or keys. Then press **Save and run**.
 
 A run does not start while the project has a link that leads to real files outside of it, because a command
-could change them there. When a file that you ticked is a link, the copy gets what it leads to.
+could change them there. When a file that you ticked is a link, the copy gets what it leads to. Only a link to a
+program in a ticked folder stays, such as the one to `python` in `.venv`.
 
 ## The cards and their colours
 

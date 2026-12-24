@@ -107,12 +107,42 @@ it.live(
 );
 
 it.live(
+  "starts every path and a chat with a link that leads nowhere from the copy, wherever it led before",
+  () =>
+    Effect.gen(function* () {
+      const folders = yield* RunFolders;
+      const { folder, outside } = yield* makeOutside;
+      link(folder, "data", "../outside/real");
+      const before = readFiles(outside);
+      const prepareCommand = "rm -rf data/*; ls data/ 2>/dev/null; echo done";
+      const first = yield* makeRun(folder, { prepareCommand });
+      const from = yield* folders.save(first.folder);
+      // The folder of a chat lies somewhere else, and its saved point is a commit of its own.
+      const chat = NodePath.join(outside, "../chats/deep/down/chat");
+      yield* git(folder, "worktree", "add", "--quiet", "--detach", chat);
+      link(chat, "data", "../../../../outside/real");
+      expect(read(chat, "data/a.txt")).toBe("real\n");
+      yield* git(chat, "add", "--all");
+      yield* git(chat, "commit", "--quiet", "-m", "A point");
+      const point = { folder: chat, ref: "HEAD" };
+      const second = yield* makeRun(folder, { prepareCommand, runId: "run-2", from });
+      const third = yield* makeRun(folder, { prepareCommand, runId: "run-3", from: point });
+      for (const run of [first, second, third]) {
+        expect(readFiles(run.folder).data).toContain("outside/real");
+        expect(run.prepareOutput).toBe("done\n");
+      }
+      expect(readFiles(outside)).toEqual(before);
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
   "copies what a ticked link leads to, and never the link",
   () =>
     Effect.gen(function* () {
       const folders = yield* RunFolders;
       const { folder, outside } = yield* makeOutside;
-      write(folder, ".gitignore", ".env\n.env.own\nlinked\ncache/\n");
+      write(folder, ".gitignore", ".env\n.env.own\n.program\nlinked\ncache/\n");
       write(outside, "real/other.txt", "other\n");
       link(outside, "real/beside", "a.txt");
       link(outside, "real/further", "../secrets.env");
@@ -124,14 +154,21 @@ it.live(
       link(folder, "cache/real", `${outside}/real`);
       link(folder, "cache/own", `${folder}/src`);
       link(folder, "cache/dead", `${outside}/not there`);
+      write(outside, "bin/python", "#!/bin/sh\n");
+      NodeFS.chmodSync(NodePath.join(outside, "bin/python"), 0o755);
+      // A program may not start from another place. As a whole folder or by its own, it is copied.
+      link(folder, "cache/bin/python", `${outside}/bin/python`);
+      link(folder, "cache/programs", `${outside}/bin`);
+      link(folder, ".program", `${outside}/bin/python`);
       const before = [readFiles(outside), readFiles(folder)];
 
-      const copyFiles = [".env", ".env.own", "linked", "cache"];
+      const copyFiles = [".env", ".env.own", ".program", "linked", "cache"];
       expect(yield* folders.ignoredFiles(folder)).toEqual(copyFiles.toSorted());
       const run = yield* makeRun(folder, { copyFiles });
       const files = readFiles(run.folder);
       const links = Object.entries(files).filter(([, what]) => what.startsWith("link to"));
       expect(Object.fromEntries(links)).toEqual({
+        "cache/bin/python": `link to ${outside}/bin/python`,
         "cache/bin/run": "link to ../tool/run.js",
         "cache/dead": `link to ${outside}/not there`,
         "cache/real/beside": "link to a.txt",
@@ -148,7 +185,7 @@ it.live(
 
       runIn(
         run.folder,
-        "echo gone > .env; echo gone > cache/real/a.txt; rm -rf linked/* cache/*/*",
+        "echo gone > .env; echo gone > cache/real/a.txt; rm -rf linked/* .program cache/*/*",
       );
       expect([readFiles(outside), readFiles(folder)]).toEqual(before);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),

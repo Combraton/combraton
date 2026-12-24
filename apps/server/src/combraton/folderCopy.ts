@@ -35,7 +35,16 @@ interface Copy {
   readonly over: readonly string[];
 }
 
-/** Copies one file or folder and all below it. Gives the links it kept, and what is still to copy. */
+/**
+ * Whether a link in a ticked folder leads to a program, as the one to python in `.venv/bin` does. Some
+ * programs do not start from another place, so such a link stays.
+ */
+const isProgram = async (text: string, place: string) => {
+  const found = await NodeFSP.stat(place);
+  return NodePath.isAbsolute(text) && found.isFile() && (found.mode & 0o111) !== 0;
+};
+
+/** Copies one file or folder and all below it. Gives the links to look at, and what is still to copy. */
 const copyOne = async (
   { name, from, to, within, over }: Copy,
   countOutside: (size: number) => void,
@@ -50,8 +59,10 @@ const copyOne = async (
   const filter = async (file: string, copy: string) => {
     const found = await NodeFSP.lstat(file);
     if (found.isSymbolicLink()) {
-      const place = staysRight(file, await NodeFSP.readlink(file)) ? null : await realPlace(file);
+      const text = await NodeFSP.readlink(file);
+      const place = staysRight(file, text) ? null : await realPlace(file);
       if (place === null) kept.push(copy);
+      else if (file !== from && (await isProgram(text, place))) return true;
       else if (over.includes(place) || isBelow(place, copy)) throw tooMuch(name);
       else next.push({ name, from: place, to: copy, within: place, over: [...over, place] });
       return place === null;
@@ -73,7 +84,7 @@ const copyOne = async (
   return { kept, next };
 };
 
-/** Copies what is at a path, and everything that links there lead to. Gives the links it kept. */
+/** Copies what is at a path, and everything that links there lead to. Gives the links to look at. */
 const copyAll = async (first: Copy) => {
   let [files, bytes] = [0, 0];
   const countOutside = (size: number) => {
@@ -96,7 +107,7 @@ const isPlain = (name: string) =>
 
 /**
  * Copies the ignored files that the person allowed, and no other file. Gives their names, and the
- * links in the copies, all as seen from the top of the repository.
+ * links in the copies that must not lead out, all as seen from the top of the repository.
  */
 export const copyIgnored = Effect.fn("combraton.folders.copyIgnored")(function* (
   project: Place,
