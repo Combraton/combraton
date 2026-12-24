@@ -8,6 +8,7 @@ import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { HttpClient, HttpClientResponse } from "effect/http";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
@@ -16,7 +17,7 @@ import { msg } from "gt-i18n";
 
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import { m } from "../i18n/messages.ts";
-import { BACKEND_QUIT_STOP_TIMEOUT } from "./DesktopBackendManager.ts";
+import { BACKEND_QUIT_STOP_TIMEOUT, BACKEND_READINESS_PATH } from "./DesktopBackendManager.ts";
 
 // The fields of the server's `server-runtime.json` that identify the owner of a Combraton home.
 const HomeOwnerRuntimeState = Schema.Struct({
@@ -208,15 +209,35 @@ export const reclaimHomeFromSshServer = Effect.fn("DesktopHomeOwner.reclaimHomeF
   },
 );
 
+/** Whether the recorded server still answers on its port. One that is stopping has closed it. */
+const isServing = Effect.fn("DesktopHomeOwner.isServing")(function* (owner: HomeOwner) {
+  const client = yield* HttpClient.HttpClient;
+  return yield* client.get(`http://127.0.0.1:${owner.port}${BACKEND_READINESS_PATH}`).pipe(
+    Effect.flatMap(HttpClientResponse.filterStatusOk),
+    Effect.as(true),
+    Effect.timeout(Duration.seconds(1)),
+    Effect.orElseSucceed(() => false),
+  );
+});
+
 /**
  * Whether this app can own its Combraton home: the lock frees within the release grace, or its owner is
  * reclaimable from SSH. Reclaim is retried because an SSH server may record itself while we wait.
+ * A server that still answers and stays is not waited for.
  */
 export const awaitHomeAvailable = Effect.fn("DesktopHomeOwner.awaitHomeAvailable")(function* () {
   const deadline =
     (yield* Clock.currentTimeMillis) + Duration.toMillis(HOME_OWNERSHIP_RELEASE_GRACE);
   while (yield* isHomeOwnershipLocked()) {
     if (yield* reclaimHomeFromSshServer()) return true;
+    const owner = yield* readLiveHomeOwner();
+    if (
+      Option.isSome(owner) &&
+      (yield* isServing(owner.value)) &&
+      !(yield* isYieldingSshServer(owner.value))
+    ) {
+      return false;
+    }
     if ((yield* Clock.currentTimeMillis) >= deadline) return false;
     yield* Effect.sleep(HOME_OWNERSHIP_RELEASE_POLL_INTERVAL);
   }

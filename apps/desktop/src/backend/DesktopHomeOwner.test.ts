@@ -1,13 +1,17 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Spawns a real process that holds the ownership lock.
 import * as NodeChildProcess from "node:child_process";
+import * as NodeEvents from "node:events";
+import * as NodeHttp from "node:http";
 import * as NodeSqlite from "node:sqlite";
 
+import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
+import { HttpClient } from "effect/http";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
@@ -23,7 +27,10 @@ const withTempHome = <A, E>(
   ) => Effect.Effect<
     A,
     E,
-    DesktopEnvironment.DesktopEnvironment | FileSystem.FileSystem | Path.Path
+    | DesktopEnvironment.DesktopEnvironment
+    | FileSystem.FileSystem
+    | HttpClient.HttpClient
+    | Path.Path
   >,
 ) =>
   Effect.gen(function* () {
@@ -49,7 +56,32 @@ const withTempHome = <A, E>(
         ),
       ),
     );
-  }).pipe(Effect.provide(NodeServices.layer));
+  }).pipe(Effect.provide(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici)));
+
+/** Holds the ownership lock and records a server of this process on `port`, as a live one does. */
+const holdHomeAt = Effect.fn(function* (userdata: string, port: number) {
+  const fs = yield* FileSystem.FileSystem;
+  yield* fs.writeFileString(
+    `${userdata}/server-runtime.json`,
+    JSON.stringify({ version: 1, pid: process.pid, port }),
+  );
+  const lock = new NodeSqlite.DatabaseSync(`${userdata}/server-owner.sqlite`);
+  lock.exec("BEGIN EXCLUSIVE;");
+  return lock;
+});
+
+const listeningServer = Effect.acquireRelease(
+  Effect.promise(async () => {
+    const server = NodeHttp.createServer((request, response) => {
+      response.writeHead(request.url === "/.well-known/combraton/environment" ? 200 : 404).end();
+    });
+    server.listen(0, "127.0.0.1");
+    await NodeEvents.EventEmitter.once(server, "listening");
+    const address = server.address();
+    return { server, port: typeof address === "object" && address !== null ? address.port : 0 };
+  }),
+  ({ server }) => Effect.sync(() => server.close()),
+);
 
 describe("DesktopHomeOwner.awaitHomeOwnershipRelease", () => {
   it.effect("waits for a shutting-down owner to release the lock, then gives up", () =>
@@ -155,6 +187,52 @@ describe("DesktopHomeOwner.reclaimHomeFromSshServer", () => {
 });
 
 describe("DesktopHomeOwner.awaitHomeAvailable", () => {
+  it.live("gives up at once while the recorded server still answers", () =>
+    withTempHome((userdata) =>
+      Effect.gen(function* () {
+        const { port } = yield* listeningServer;
+        const lock = yield* holdHomeAt(userdata, port);
+
+        const answer = yield* DesktopHomeOwner.awaitHomeAvailable().pipe(
+          Effect.timeoutOption("3 seconds"),
+        );
+
+        assert.deepStrictEqual(answer, Option.some(false));
+        lock.close();
+      }).pipe(Effect.scoped),
+    ),
+  );
+
+  it.live("waits for a server that is stopping and no longer answers", () =>
+    withTempHome((userdata) =>
+      Effect.gen(function* () {
+        const { server, port } = yield* listeningServer;
+        server.close();
+        const lock = yield* holdHomeAt(userdata, port);
+        const fs = yield* FileSystem.FileSystem;
+        // The record is read twice in each round, so a third read is a second round.
+        let reads = 0;
+        const secondRound = yield* Deferred.make<void>();
+        const waiting = yield* Effect.forkChild(
+          DesktopHomeOwner.awaitHomeAvailable().pipe(
+            Effect.provideService(FileSystem.FileSystem, {
+              ...fs,
+              readFileString: (file, encoding) =>
+                Effect.suspend(() =>
+                  ++reads === 3 ? Deferred.succeed(secondRound, undefined) : Effect.void,
+                ).pipe(Effect.andThen(fs.readFileString(file, encoding))),
+            }),
+          ),
+        );
+        yield* Deferred.await(secondRound);
+
+        lock.close();
+
+        assert.isTrue(yield* Fiber.join(waiting));
+      }).pipe(Effect.scoped),
+    ),
+  );
+
   it.live("reclaims a server launched over SSH that records itself while startup waits", () =>
     withTempHome((userdata) =>
       Effect.gen(function* () {
