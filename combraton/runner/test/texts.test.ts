@@ -119,7 +119,7 @@ describe("a brief", () => {
 
   it("says that its own rules are no notes", () => {
     expect(briefOf(runOf(steps), [], "first")).toContain(
-      "The rules of this message about how to work here are no notes.",
+      "The rules of this message about how to work here are no notes: only reading,",
     );
   });
 });
