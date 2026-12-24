@@ -64,13 +64,33 @@ describe("the rows of the sidebar", () => {
   it("show only the chosen projects, and tell two servers apart", () => {
     const here = placed(laptop, { workId: "here" });
     const there = placed(server, { workId: "there" });
-    expect(placedWork([here, there], new Set(["server:shop"]))).toEqual([there]);
-    expect(placedWork([here, there], null)).toHaveLength(2);
+    expect(placedWork([here, there], new Set(["server:shop"]), null).recent).toEqual([there]);
+    expect(placedWork([here, there], null, null).recent).toHaveLength(2);
   });
 
   it("have what changed last on top, whatever server it is on", () => {
     const old = placed(laptop, { workId: "old", updatedAt: "2026-12-23T10:00:00.000Z" });
     const fresh = placed(server, { workId: "fresh" });
-    expect(placedWork([old, fresh], null)).toEqual([fresh, old]);
+    expect(placedWork([old, fresh], null, null).recent).toEqual([fresh, old]);
+  });
+
+  it("fold earlier finished work away, but never work that waits or is on screen", () => {
+    const done = (day: number) =>
+      placed(laptop, {
+        workId: `done-${day}`,
+        state: "done",
+        updatedAt: `2026-12-${String(day).padStart(2, "0")}T10:00:00.000Z`,
+      });
+    const waiting = placed(laptop, {
+      workId: "waiting",
+      state: "paused",
+      updatedAt: "2026-11-01T10:00:00.000Z",
+    });
+    const rows = [...[1, 2, 3, 4, 5, 6, 7].map(done), waiting];
+    const ids = (list: readonly PlacedRow[]) => list.map(({ row }) => row.workId);
+    const { recent, earlier } = placedWork(rows, null, "done-1");
+    expect(ids(earlier)).toEqual(["done-2"]);
+    expect(ids(recent)).toContain("waiting");
+    expect(ids(recent)).toContain("done-1");
   });
 });

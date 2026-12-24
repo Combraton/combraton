@@ -1,0 +1,161 @@
+import type { OpenRequest, RequestAnswer } from "@combraton/drawing/views";
+import { useState } from "react";
+
+import { useCalls } from "../calls.ts";
+import { Button } from "../parts/button.tsx";
+import { ProblemNote } from "../parts/problem-note.tsx";
+import { type Sending, useSend } from "../use-send.ts";
+
+type Question = Extract<OpenRequest, { readonly kind: "question" }>;
+
+function Numbered({ number }: { readonly number: number }) {
+  return (
+    <kbd className="rounded-sm border bg-muted px-1 font-sans text-2xs text-muted-foreground">
+      {number}
+    </kbd>
+  );
+}
+
+// A note for the step before the question. The person is the limit, so this is not a loop.
+function SendBack({
+  sending,
+  onSend,
+}: {
+  readonly sending: Sending;
+  readonly onSend: (note: string) => void;
+}) {
+  const [note, setNote] = useState<string | null>(null);
+  if (note === null) {
+    return (
+      <Button look="quiet" size="small" disabled={sending.off} onClick={() => setNote("")}>
+        Send it back with a note
+      </Button>
+    );
+  }
+  return (
+    <form
+      className="flex w-full flex-col gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSend(note.trim());
+      }}
+    >
+      <textarea
+        autoFocus
+        aria-label="What should be different?"
+        placeholder="What should be different?"
+        rows={2}
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+        className="w-full rounded-lg border border-input bg-popover px-2 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      />
+      <div className="flex gap-2">
+        <Button type="submit" size="small" disabled={sending.off || note.trim() === ""}>
+          Send back
+        </Button>
+        <Button look="quiet" size="small" onClick={() => setNote(null)}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function QuestionButtons({
+  request,
+  sending,
+  answer,
+}: {
+  readonly request: Question;
+  readonly sending: Sending;
+  readonly answer: (answer: RequestAnswer) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {request.answers.map(({ say, then }, index) => (
+        <Button
+          key={say}
+          size="small"
+          data-answer={index + 1}
+          disabled={sending.off}
+          onClick={() => answer({ kind: "choose", index })}
+        >
+          <Numbered number={index + 1} />
+          <span>
+            {say}
+            {then === "end" ? <span className="text-muted-foreground">, ends the work</span> : null}
+          </span>
+        </Button>
+      ))}
+      {request.canSendBack ? (
+        <SendBack sending={sending} onSend={(note) => answer({ kind: "sendBack", note })} />
+      ) : null}
+    </div>
+  );
+}
+
+function PermissionButtons({
+  detail,
+  sending,
+  answer,
+}: {
+  readonly detail: string;
+  readonly sending: Sending;
+  readonly answer: (answer: RequestAnswer) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <pre className="max-h-32 overflow-auto rounded-lg border bg-muted/48 px-2 py-1.5 font-mono text-xs whitespace-pre-wrap">
+        {detail}
+      </pre>
+      <div className="flex gap-1.5">
+        {(["allow", "refuse"] as const).map((kind, index) => (
+          <Button
+            key={kind}
+            size="small"
+            data-answer={index + 1}
+            disabled={sending.off}
+            onClick={() => answer({ kind })}
+          >
+            <Numbered number={index + 1} />
+            {kind === "allow" ? "Allow" : "Refuse"}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The buttons that answer one request. An agent's question in words is answered in its chat. */
+export function RequestButtons({
+  runId,
+  request,
+  onOpenChat,
+}: {
+  readonly runId: string;
+  readonly request: OpenRequest;
+  readonly onOpenChat: (stepId: string) => void;
+}) {
+  const calls = useCalls();
+  const sending = useSend();
+  const answer = (given: RequestAnswer) =>
+    void sending.send(() => calls.answer({ runId, requestId: request.requestId, answer: given }));
+  return (
+    <div data-request={request.requestId} className="flex flex-col gap-2">
+      {request.kind === "question" ? (
+        <QuestionButtons request={request} sending={sending} answer={answer} />
+      ) : request.kind === "permission" ? (
+        <PermissionButtons detail={request.detail} sending={sending} answer={answer} />
+      ) : (
+        <div>
+          <Button size="small" data-answer="1" onClick={() => onOpenChat(request.stepId)}>
+            <Numbered number={1} />
+            Answer in the chat
+          </Button>
+        </div>
+      )}
+      {sending.sent ? <p className="text-xs text-muted-foreground">Sent.</p> : null}
+      {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
+    </div>
+  );
+}
