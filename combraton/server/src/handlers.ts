@@ -3,13 +3,15 @@ import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Stream from "effect/Stream";
 
+import { askForChange } from "./ask-for-change.ts";
 import { notBuiltYet } from "./errors.ts";
 import { Live } from "./live.ts";
 import { getProject, saveProjectSetup } from "./project-setup.ts";
 import { receipt } from "./receipt.ts";
 import { answer, continueRun, endRun, startRun, stopStep } from "./runs.ts";
+import { saveDrawingRules } from "./rules.ts";
 import { stepDetails } from "./step-details.ts";
-import { listTemplates } from "./templates.ts";
+import { describeTemplate, listTemplates, removeTemplate, saveTemplate } from "./templates.ts";
 import { archiveWork, changeWorkflow, createWork } from "./works.ts";
 
 /** One function for every call of the page. The types ask for each call that is in the list. */
@@ -26,13 +28,19 @@ type Needs = Effect.Services<
   ReturnType<
     | typeof answer
     | typeof archiveWork
+    | typeof askForChange
     | typeof changeWorkflow
     | typeof continueRun
     | typeof createWork
+    | typeof describeTemplate
     | typeof endRun
     | typeof getProject
+    | typeof listTemplates
     | typeof receipt
+    | typeof removeTemplate
+    | typeof saveDrawingRules
     | typeof saveProjectSetup
+    | typeof saveTemplate
     | typeof startRun
     | typeof stepDetails
     | typeof stopStep
@@ -57,7 +65,7 @@ export const makeHandlers = Effect.gen(function* () {
 
     createWork: flow(createWork, toItsEnd),
     changeWorkflow: flow(changeWorkflow, toItsEnd),
-    askForChange: notYet,
+    askForChange: flow(askForChange, toItsEnd),
     archiveWork: flow(archiveWork, toItsEnd),
 
     startRun: flow(startRun, toItsEnd),
@@ -74,12 +82,13 @@ export const makeHandlers = Effect.gen(function* () {
 
     getProject: flow(getProject, here),
     saveProjectSetup: flow(saveProjectSetup, toItsEnd),
-    saveDrawingRules: notYet,
+    saveDrawingRules: flow(saveDrawingRules, toItsEnd),
 
-    listTemplates,
-    saveTemplate: notYet,
-    removeTemplate: notYet,
-    describeTemplate: notYet,
+    listTemplates: flow(listTemplates, here),
+    saveTemplate: flow(saveTemplate, toItsEnd),
+    removeTemplate: flow(removeTemplate, toItsEnd),
+    // It saves nothing, so it ends when the page goes away.
+    describeTemplate: flow(describeTemplate, here),
 
     listMemory: notYet,
     saveMemory: notYet,

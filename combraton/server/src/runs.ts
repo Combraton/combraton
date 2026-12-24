@@ -5,17 +5,17 @@ import {
   type RequestAnswer,
   type RunView,
 } from "@combraton/drawing/views";
-import { DrawingRuns, RunFolders } from "@combraton/runner";
+import { DrawingRuns } from "@combraton/runner";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 
-import { fromRunner, notFound, notNow, wrongInput } from "./errors.ts";
+import { fromRunner, isBeingDrawn, notFound, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
 import { goalOf } from "./goal.ts";
 import { Live } from "./live.ts";
-import { projectFolderOf, savedSetup } from "./project-setup.ts";
+import { folderToRunIn, savedSetup } from "./project-setup.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
@@ -39,22 +39,7 @@ const workflowToRun = Effect.fnUntraced(function* ({ workflow, values }: WorkRec
 
 /** Whether a run can start in this project at all, and whether the person was asked how. */
 const checkProject = Effect.fnUntraced(function* (projectId: string) {
-  const folder = yield* projectFolderOf(projectId);
-  const state = yield* (yield* RunFolders).inspect(folder).pipe(Effect.catch(fromRunner));
-  if (state === "notGit") {
-    return yield* new CallError({
-      reason: "notGit",
-      message: "This project is not a git repository, so a run cannot get a folder of its own.",
-      nextAction: 'Run "git init" in the project and commit your files, then press Run.',
-    });
-  }
-  if (state === "noCommit") {
-    return yield* new CallError({
-      reason: "noCommit",
-      message: "This project has no commit yet, so a run has nothing to start from.",
-      nextAction: "Commit your files once, then press Run.",
-    });
-  }
+  const folder = yield* folderToRunIn(projectId, "press Run");
   if ((yield* savedSetup(projectId)) === null) {
     return yield* new CallError({
       reason: "setupNeeded",
@@ -108,6 +93,7 @@ export const startRun = Effect.fn("startRun")(function* ({ workId }: { readonly 
     if (work.archived) {
       return yield* notNow("This work is in the archive.", "Take it out of the archive first.");
     }
+    if (work.drawingState === "drawing") return yield* isBeingDrawn();
     const workflow = yield* workflowToRun(work);
     const open = (yield* store.runsOf(workId)).find(({ endedAt }) => endedAt === null);
     if (open && Equal.equals(open.plan.workflow, workflow)) {

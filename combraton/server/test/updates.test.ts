@@ -25,6 +25,7 @@ const work: WorkRecord = {
   title: "Mend the login",
   origin: { kind: "person" },
   drawingState: "draft",
+  byAgent: null,
   startedFromChat: null,
   startedFromStep: null,
   workflow,

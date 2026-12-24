@@ -28,6 +28,10 @@ export const notFound = (what: string) =>
 export const notNow = (message: string, nextAction: string = nextActions.notNow) =>
   new CallError({ reason: "notNow", message, nextAction });
 
+/** Two at once would undo each other: an agent draws, and a person edits, runs or asks for more. */
+export const isBeingDrawn = () =>
+  notNow("An agent is drawing this right now.", "Wait until its drawing is there.");
+
 /** What the page sent does not fit. */
 export const wrongInput = (message: string, nextAction: string) =>
   new CallError({ reason: "wrongInput", message, nextAction });

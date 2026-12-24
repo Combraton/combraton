@@ -1,4 +1,4 @@
-import { fillBlanks } from "@combraton/drawing";
+import { fillBlanks, type Workflow } from "@combraton/drawing";
 
 import type { WorkRecord } from "./records.ts";
 
@@ -19,11 +19,18 @@ export function goalOf(work: Asked): string {
   return work.goal || answer || nameOf(work);
 }
 
-/** The name of a work in lists. All works of one template have the same drawing, so they take their goal. */
+/**
+ * The name of a work in lists. All works of one template have the same drawing, so they take their
+ * goal, and so does one that has no drawing yet.
+ */
 export function titleOf(work: Asked & Pick<WorkRecord, "origin">): string {
-  if (work.origin.kind !== "template") return nameOf(work);
+  if (work.origin.kind !== "template" && work.workflow !== null) return nameOf(work);
   const line = goalOf(work).split("\n", 1)[0]?.trim() ?? "";
   if (line.length <= LONGEST_TITLE) return line;
   const cut = line.slice(0, LONGEST_TITLE - 1);
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), LONGEST_TITLE / 2)).trimEnd()}…`;
 }
+
+/** The card that a chat can be: the first one that an agent does and that waits for nothing. */
+export const cardOfChat = ({ steps }: Workflow): string | null =>
+  steps.find(({ kind, after }) => kind === "agent" && after.length === 0)?.id ?? null;

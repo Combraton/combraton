@@ -1,12 +1,22 @@
 // A whole server of ours on a real database file, with the runner and the folders made up.
 import * as NodeSqliteClient from "@combraton-base/shared/nodeSqliteClient";
-import type { WorkUpdate, WorkView } from "@combraton/drawing/views";
-import { applyWorkUpdate } from "@combraton/drawing/views";
-import { DrawingRuns, type RunEvent, RunFolders } from "@combraton/runner";
+import type { AgentId } from "@combraton/drawing";
+import type { WorkRow, WorkUpdate, WorkView } from "@combraton/drawing/views";
+import { applyWorkListUpdate, applyWorkUpdate } from "@combraton/drawing/views";
 import {
+  DrawingRuns,
+  layerNoMemory,
+  type RunEvent,
+  RunFolders,
+  type StartStep,
+  StepRunner,
+} from "@combraton/runner";
+import {
+  type FakeAgent,
   FakeDrawingRuns,
   layerFakeDrawingRuns,
   layerFakeRunFolders,
+  layerFakeStepRunner,
 } from "@combraton/runner/testing";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Context from "effect/Context";
@@ -19,7 +29,7 @@ import * as Migrator from "effect/sql/Migrator";
 import * as Stream from "effect/Stream";
 
 import type { Handlers } from "../src/index.ts";
-import { CombratonServer, layer, migrations, Projects } from "../src/index.ts";
+import { CombratonServer, layer, migrations, Projects, ReadyAgents } from "../src/index.ts";
 import { workflow } from "./examples.ts";
 
 /** The project of all tests. */
@@ -57,6 +67,15 @@ const makePlace = Effect.gen(function* () {
   return { project, database: path.join(place, "combraton.sqlite") };
 });
 
+/** The agents of a test. It can change them at any time. */
+export interface TestAgents {
+  /** What an agent does that is asked for a drawing. */
+  answer: FakeAgent;
+  ready: readonly AgentId[];
+  /** Everything that agents were asked, the first one first. */
+  readonly asked: StartStep[];
+}
+
 /** What a test works with. */
 export interface TestPlace {
   readonly project: string;
@@ -64,6 +83,8 @@ export interface TestPlace {
   /** What the server uses. A test may put another function in, to make one of them slow or fail. */
   readonly runs: Context.Service.Shape<typeof DrawingRuns>;
   readonly folders: Context.Service.Shape<typeof RunFolders>;
+  readonly agents: TestAgents;
+  readonly steps: Context.Service.Shape<typeof StepRunner>;
   /** Opens the server, does the work and closes it, as one start and stop of the app. */
   readonly whileOpen: <A, E, R>(
     work: (server: Handlers) => Effect.Effect<A, E, R>,
@@ -76,8 +97,23 @@ export interface TestPlace {
  */
 export const makeTestPlace = Effect.gen(function* () {
   const { project, database } = yield* makePlace;
+  const agents: TestAgents = {
+    answer: () => Effect.succeed({}),
+    ready: ["claude", "codex"],
+    asked: [],
+  };
   const outside = yield* Layer.build(
-    Layer.mergeAll(layerFakeDrawingRuns, layerFakeRunFolders, layerProjects(project)),
+    Layer.mergeAll(
+      layerFakeDrawingRuns,
+      layerFakeRunFolders,
+      layerProjects(project),
+      layerNoMemory,
+      Layer.succeed(ReadyAgents, { list: Effect.sync(() => agents.ready) }),
+      layerFakeStepRunner((step, chat) => {
+        agents.asked.push(step);
+        return agents.answer(step, chat);
+      }),
+    ),
   );
   const services = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
   const place: TestPlace = {
@@ -85,6 +121,8 @@ export const makeTestPlace = Effect.gen(function* () {
     runner: Context.get(outside, FakeDrawingRuns),
     runs: Context.get(outside, DrawingRuns),
     folders: Context.get(outside, RunFolders),
+    agents,
+    steps: Context.get(outside, StepRunner),
     whileOpen: (work) =>
       Effect.scoped(
         Effect.gen(function* () {
@@ -123,6 +161,20 @@ export const watchUntil = (
       if (found._tag === "None") throw new Error("The page was never shown this.");
       return found.value;
     }),
+  );
+
+/** The first row of the sidebar, as soon as an agent that draws is at work and has its chat. */
+export const untilAtWork = (server: Handlers) =>
+  server.watchAllWork({}).pipe(
+    Stream.mapAccum(
+      (): readonly WorkRow[] => [],
+      (shown, update) => {
+        const rows = applyWorkListUpdate(shown, update);
+        return [rows, rows.slice(0, 1)] as const;
+      },
+    ),
+    Stream.filter(({ chats }) => chats.length > 0),
+    Stream.runHead,
   );
 
 /** What the person asks for in these tests. */

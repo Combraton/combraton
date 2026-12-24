@@ -62,24 +62,18 @@ describe("a new piece of work", () => {
     }).pipe(Effect.scoped),
   );
 
-  it.live("is refused for a project, a template or an agent that is not there", () =>
+  it.live("is refused for a project or a template that is not there", () =>
     Effect.gen(function* () {
       const { whileOpen } = yield* makeTestPlace;
       yield* whileOpen(
         Effect.fnUntraced(function* (server) {
           const work = { projectId, goal: "", chatId: null };
           const template = { kind: "template", templateId: "none", values: {} } as const;
-          const agent = { kind: "agent", agent: "claude", model: null } as const;
           const errors = yield* Effect.all([
             Effect.flip(server.createWork({ ...work, projectId: "gone", from })),
             Effect.flip(server.createWork({ ...work, from: template })),
-            Effect.flip(server.createWork({ ...work, from: agent })),
           ]);
-          expect(errors.map(({ reason }) => reason)).toEqual([
-            "notFound",
-            "notFound",
-            "notBuiltYet",
-          ]);
+          expect(errors.map(({ reason }) => reason)).toEqual(["notFound", "notFound"]);
           expect(yield* rowsNow(server)).toEqual([]);
         }),
       );

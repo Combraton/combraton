@@ -12,9 +12,14 @@ import {
   ORCHESTRATION_PROTOCOL_VERSION,
   RpcScopeAuthorization,
 } from "@combraton-base/contracts";
-import { layerFakeDrawingRuns, layerFakeRunFolders } from "@combraton/runner/testing";
+import { layerNoMemory } from "@combraton/runner";
+import {
+  layerFakeDrawingRuns,
+  layerFakeRunFolders,
+  layerFakeStepRunner,
+} from "@combraton/runner/testing";
 import { applyWorkUpdate, WorkUpdate, type WorkView } from "@combraton/drawing/views";
-import { layer as layerCombratonServer } from "@combraton/server";
+import { layer as layerCombratonServer, ReadyAgents } from "@combraton/server";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -76,7 +81,14 @@ const layerProjects = RuntimeLayer.layerProjectService.pipe(
   Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "combraton-rpc-" })),
   Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
 );
+// No test here lets an agent draw, so none is ready.
+const layerNoAgents = Layer.mergeAll(
+  Layer.succeed(ReadyAgents, { list: Effect.succeed([]) }),
+  layerFakeStepRunner(() => Effect.succeed({})),
+  layerNoMemory,
+);
 const layerOurs = layerCombratonServer.pipe(
+  Layer.provide(layerNoAgents),
   Layer.provide(layerFakeRunFolders),
   Layer.provideMerge(layerFakeDrawingRuns),
   Layer.provide(layerFromPath(":memory:")),

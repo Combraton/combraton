@@ -1,0 +1,203 @@
+// The talk with an agent that draws: it answers, the checker reads the answer, and what is wrong goes back.
+import {
+  type AgentId,
+  agentNames,
+  type CheckResult,
+  checkWorkflow,
+  correctionPrompt,
+  readWorkflowText,
+} from "@combraton/drawing";
+import { CallError, type Trouble } from "@combraton/drawing/views";
+import { RunFolders, type RunnerError, type StepHandle, StepRunner } from "@combraton/runner";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Stream from "effect/Stream";
+
+import { fromRunner } from "./errors.ts";
+
+/** How often a drawing goes back to its agent before the person gets it as it is. */
+const MOST_SENT_BACK = 2;
+const LONGEST_WAIT = "10 minutes";
+
+// The app asks each agent for a result as data and names a tool for it. The drawing is too long for that.
+const HOW_TO_ANSWER = `How to answer: the JSON object is the text of your last message. If you are asked below to hand back a result with a tool, do that first, with the name of the drawing as "result" and no notes. Then write the JSON object, and nothing after it.`;
+
+/** One drawing that an agent is asked for. */
+export interface DrawingTask {
+  /** Names its folder and each of its answers. */
+  readonly drawingId: string;
+  readonly projectId: string;
+  readonly projectFolder: string;
+  readonly agent: AgentId;
+  readonly model: string | null;
+  /** The name of the chat. */
+  readonly title: string;
+  readonly prompt: string;
+}
+
+/** Who wants to know how far it is. */
+export interface DrawingNews<R = never> {
+  /** An agent is at work. The first time this names its chat. */
+  readonly started: (handle: StepHandle) => Effect.Effect<void, CallError, R>;
+  /** The checker found something, and the drawing goes back for the first or second time. */
+  readonly sentBack: (times: number) => Effect.Effect<void, CallError, R>;
+}
+
+/** Names one answer of an agent. `sentBack` is how often its drawing came back before that. */
+export const answerKey = (drawingId: string, sentBack: number) =>
+  `${drawingId}/drawing/${sentBack + 1}`;
+
+const again = "Let it draw again.";
+const couldNot = (message: string, nextAction: string = again) =>
+  new CallError({ reason: "agentFailed", message, nextAction });
+
+/** Why an agent gave no drawing, with the one thing that helps. */
+function troubleOf(agent: AgentId, why: Trouble | null, reason: string | null): CallError {
+  const name = agentNames[agent];
+  switch (why) {
+    case "signedOut":
+      return couldNot(`${name} is signed out.`, "Sign in to it, then let it draw again.");
+    case "limitReached":
+      return couldNot(
+        `${name} has reached its usage limit.`,
+        "Let another agent draw, or draw again when the limit is reset.",
+      );
+    case "crashed":
+      return couldNot(`${name} broke off in the middle of the drawing.`);
+    case "restarted":
+      return couldNot(`Combraton was started again while ${name} was drawing.`);
+    case "youStopped":
+      return couldNot(`You stopped ${name} before the drawing was there.`);
+    default:
+      return couldNot(
+        reason ?? `${name} ended without a drawing.`,
+        "Let it draw again, or let another agent draw.",
+      );
+  }
+}
+
+/** The same for an end that the server knows about by itself. */
+export const drawingCutOff = (agent: AgentId, why: "restarted" | "youStopped") =>
+  troubleOf(agent, why, null);
+
+const ownWords = new Set(["signedOut", "limitReached", "crashed", "restarted", "youStopped"]);
+const isKnown = (why: string): why is Trouble => ownWords.has(why);
+
+const fromAgent = (agent: AgentId) => (error: RunnerError) =>
+  Effect.logWarning("An agent could not draw", error).pipe(
+    Effect.andThen(
+      Effect.fail(troubleOf(agent, isKnown(error.why) ? error.why : null, error.message)),
+    ),
+  );
+
+/**
+ * Looks after what an agent asks while it draws. It works in a copy and only reads, so nothing risky
+ * is allowed. A question in words fails: nobody sees it, and the agent would wait forever.
+ */
+const refuseRequests = Effect.fnUntraced(function* (agent: AgentId, step: StepHandle) {
+  const runner = yield* StepRunner;
+  const question = yield* runner.requests(step).pipe(
+    Stream.tap((request) =>
+      request.kind === "permission"
+        ? Effect.ignore(
+            runner.answerRequest({ step, requestId: request.requestId, allowed: false }),
+          )
+        : Effect.void,
+    ),
+    Stream.filter((request) => request.kind === "question"),
+    Stream.runHead,
+    Effect.catch((error) =>
+      Effect.logWarning("What an agent asks could not be read", error).pipe(
+        Effect.as(Option.none()),
+      ),
+    ),
+  );
+  if (Option.isNone(question)) return yield* Effect.never;
+  return yield* couldNot(
+    `${agentNames[agent]} asked something instead of drawing: ${question.value.title}`,
+    "Write the answer into your goal, then let it draw again.",
+  );
+});
+
+/** Waits for one answer and reads it. An agent that is not wanted any more is stopped. */
+const answerOf = Effect.fnUntraced(function* (agent: AgentId, handle: StepHandle) {
+  const runner = yield* StepRunner;
+  const end = yield* runner.waitForStep(handle).pipe(
+    Effect.catch(fromAgent(agent)),
+    Effect.raceFirst(refuseRequests(agent, handle)),
+    Effect.timeoutOrElse({
+      duration: LONGEST_WAIT,
+      orElse: () =>
+        Effect.fail(couldNot(`${agentNames[agent]} gave no answer for ${LONGEST_WAIT}.`)),
+    }),
+    Effect.tapError(() => Effect.forkDetach(Effect.ignore(runner.stopStep(handle)))),
+  );
+  // Without a result as data, the drawing can still be there in words.
+  if (end.outcome !== "done" && end.why !== "noResult") {
+    return yield* troubleOf(agent, end.why, end.reason);
+  }
+  return end;
+});
+
+/** What the checker says about an answer. An agent has to keep the reading rules too. */
+function checkAnswer(answer: { readonly said: string; readonly result: string }): CheckResult {
+  const said = readWorkflowText(answer.said);
+  const read = said.found ? said : readWorkflowText(answer.result);
+  if (read.found) return checkWorkflow(read.input, "agent");
+  const problem = said.found ? [] : [said.problem];
+  return { workflow: null, problems: problem, canRun: false };
+}
+
+/** What a person may do with it. For them, the reading rules are only hints. */
+const forPerson = (check: CheckResult): CheckResult =>
+  check.workflow === null ? check : checkWorkflow(check.workflow, "person");
+
+/**
+ * Asks an agent for a drawing, in a chat of its own and in a copy of the project. What the checker
+ * finds goes back to it at most twice. After that this gives the last drawing with what is wrong in
+ * it, or none when no answer held one.
+ */
+export const askToDraw = Effect.fn("askToDraw")(function* <R>(
+  task: DrawingTask,
+  news: DrawingNews<R>,
+) {
+  const { drawingId, projectFolder, agent, model, title } = task;
+  const { folder } = yield* (yield* RunFolders)
+    .create({
+      runId: drawingId,
+      projectFolder,
+      copyFiles: [],
+      prepareCommand: null,
+      from: null,
+    })
+    .pipe(Effect.catch(fromRunner));
+  const ask = Effect.fnUntraced(function* (sentBack: number, text: string, chatId?: string) {
+    const handle = yield* (yield* StepRunner)
+      .startStep({
+        key: answerKey(drawingId, sentBack),
+        kind: "agent",
+        folder,
+        title,
+        agent,
+        ...(model === null ? {} : { model }),
+        brief: `${text}\n\n${HOW_TO_ANSWER}`,
+        files: "reads",
+        ...(chatId === undefined ? {} : { chatId }),
+      })
+      .pipe(Effect.catch(fromAgent(agent)));
+    yield* news.started(handle);
+    return handle;
+    // An agent that has started is always known, so that it can be stopped.
+  }, Effect.uninterruptible);
+
+  let handle = yield* ask(0, task.prompt);
+  let best = checkAnswer(yield* answerOf(agent, handle));
+  let last = best;
+  for (let times = 1; times <= MOST_SENT_BACK && !last.canRun; times += 1) {
+    yield* news.sentBack(times);
+    handle = yield* ask(times, correctionPrompt(last.problems), handle.chatId);
+    last = checkAnswer(yield* answerOf(agent, handle));
+    if (last.workflow !== null || best.workflow === null) best = last;
+  }
+  return forPerson(best);
+});

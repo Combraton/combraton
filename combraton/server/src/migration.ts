@@ -74,9 +74,15 @@ const progressOfRuns = Effect.gen(function* () {
   yield* sql`CREATE INDEX runs_of_work ON runs (work_id, started_at)`;
 });
 
+const drawingsByAgents = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`ALTER TABLE works ADD COLUMN by_agent_json TEXT`;
+});
+
 /** The tables of the server, in the order they came. Never change one that was released: add one. */
 export const migrations = {
   "0001_work_and_runs": workAndRuns,
   "0002_projects_and_templates": projectsAndTemplates,
   "0003_progress_of_runs": progressOfRuns,
+  "0004_drawings_by_agents": drawingsByAgents,
 };

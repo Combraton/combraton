@@ -5,15 +5,15 @@
 Everything between the page and the runner. It saves each piece of work, its drawing and its runs in our own database,
 hands orders to the runner, turns what happens there into what the page shows, and sends the page what changed.
 
-Built: works, their drawings, runs with their questions and pauses, the details of a step, the receipt and the setup of a
-project. The other calls answer that they are not built yet: drawing by an agent, own templates, memory, a second path,
-merging and Telegram.
+Built: works, their drawings by hand and by agents, templates, runs with their questions and pauses, the details of a
+step, the receipt, the setup of a project and its drawing rules. The other calls answer that they are not built yet:
+memory, a second path, merging and Telegram.
 
 ## How to use it
 
 The app's server provides `CombratonServer` once, in `apps/server/src/combraton/layer.ts`, and hands every call of the
-page to it. The layer needs our database, `Projects` (where the files of a project are), and `RunFolders` and
-`DrawingRuns` of `@combraton/runner`.
+page to it. The layer needs our database, `Projects` (where the files of a project are), `ReadyAgents` (which agents can
+work now), and `RunFolders`, `DrawingRuns`, `StepRunner` and `StepMemory` of `@combraton/runner`.
 
 To build a call, write one function in the file that owns the idea and name it in its line in `makeHandlers`. A function
 asks for the services it needs, and `makeHandlers` gives them to it.
@@ -40,11 +40,24 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   "Continue" then prepares the folder or starts the run again. After such a failure, a folder is prepared again only when the person says so.
 - Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
 - The receipt is made when a run ends, and stays as it was then.
+- **An agent that draws only reads, and works in a copy of the project**, so nothing it does can reach the person's files.
+  The copy stays, because the chat needs it. What it asks to do is refused, and a question in words ends the drawing.
+- **An agent that draws keeps every rule, and gets its mistakes back at most twice.** After that the person sees the last
+  drawing with what is wrong in it. For the person the reading rules are only hints, as for a drawing of their own.
+- **A change by an agent never loses a drawing.** If the new one cannot run, the old one stays, and `lastChange` says why.
+- **A drawing that a stop of the app cut off is not started again by itself.** It says so, and the person asks again.
+- **Nothing in a shared template is trusted.** It goes through the checker each time it is read, a file over 200 kB or
+  behind a link out of its folder is not read, and a broken one is listed with its problem. Saving one writes one file
+  and never commits.
 
 ## Where things are
 
 - `src/handlers.ts`: one line for every call. `src/combraton-server.ts`: the service and its layer.
 - `src/works.ts`, `src/runs.ts`, `src/project-setup.ts`, `src/step-details.ts`, `src/receipt.ts`: the calls.
+- `src/draw.ts`: which agents draw right now, and what becomes of their drawings. `src/ask-to-draw.ts` is the talk with
+  one agent, `src/project-facts.ts` what it is told about the project. `src/ask-for-change.ts`: a change in words.
+- `src/templates.ts`: the calls about templates. `src/shared-templates.ts`: those that are files of the project.
+- `src/rules.ts`: the project's own rules for every drawing.
 - `src/following.ts`: gets a run's folder ready, starts the run and follows it.
 - `src/view.ts`: a drawing and its events in, what the page shows out. `progress.ts` and `happen.ts` go through the events,
   `proof.ts` says which changes a command has checked, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.

@@ -6,12 +6,14 @@ import { layerDatabase } from "./database.ts";
 import { layerDrawingRunsOfApp } from "./drawingRuns.ts";
 import { layerRunFolders } from "./folders.ts";
 import { layerProjectFolders } from "./projectFolders.ts";
+import { layerReadyAgents } from "./readyAgents.ts";
 
 /** Everything of ours that runs in the app's server, put together once for all connections. */
 export const layerCombraton = layer.pipe(
   Layer.provide(layerNotBuiltYet),
   Layer.provide(layerDrawingRunsOfApp),
   Layer.provide(layerRunFolders),
+  Layer.provide(layerReadyAgents),
   Layer.provide(layerDatabase),
   // After our database, because the projects are in the one of the app.
   Layer.provide(layerProjectFolders),

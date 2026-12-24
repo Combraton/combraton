@@ -1,42 +1,45 @@
-import { builtInTemplates, checkWorkflow, describeChange, type Workflow } from "@combraton/drawing";
+import { checkWorkflow, describeChange, type Workflow } from "@combraton/drawing";
 import type { CallInput, Origin } from "@combraton/drawing/views";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 
-import { notBuiltYet, notFound, notNow, wrongInput } from "./errors.ts";
+import { Drawings, newByAgent, wordsForAgent } from "./draw.ts";
+import { isBeingDrawn, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
-import { titleOf } from "./goal.ts";
+import { cardOfChat, titleOf } from "./goal.ts";
 import { Live } from "./live.ts";
-import { projectFolderOf } from "./project-setup.ts";
+import { folderToRunIn, projectFolderOf } from "./project-setup.ts";
 import type { WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
+import { templateOf } from "./templates.ts";
 
-interface Drawing {
-  readonly origin: Origin;
-  readonly workflow: Workflow;
-  readonly values: WorkRecord["values"];
-}
+type Start = Pick<WorkRecord, "origin" | "workflow" | "values" | "byAgent">;
 
-/** The first drawing of a new piece of work. */
-const drawingFrom = Effect.fnUntraced(function* ({ from, chatId }: CallInput<"createWork">) {
-  if (from.kind === "agent") return yield* notBuiltYet();
+/** How a new piece of work begins: with a drawing, or with the agent that will draw it. */
+const startOf = Effect.fnUntraced(function* (input: CallInput<"createWork">) {
+  const { from, chatId, projectId, goal } = input;
+  if (from.kind === "agent") {
+    if ((yield* wordsForAgent(goal)) === "") {
+      return yield* wrongInput("There is no goal yet.", "Say what you want to have done.");
+    }
+    yield* folderToRunIn(projectId, "ask again");
+    const { agent, model } = from;
+    const byAgent = yield* newByAgent({ agent, model }, "");
+    const start: Start = { origin: { kind: "agent", agent }, workflow: null, values: {}, byAgent };
+    return start;
+  }
   if (from.kind === "workflow") {
     const origin: Origin = chatId === null ? { kind: "person" } : { kind: "chat", chatId };
-    return { origin, workflow: from.workflow, values: {} } satisfies Drawing;
+    const workflow = yield* readable(from.workflow);
+    return { origin, workflow, values: {}, byAgent: null } satisfies Start;
   }
   const { templateId, values } = from;
-  const template = builtInTemplates.find((one) => one.templateId === templateId);
-  if (!template) return yield* notFound("template");
-  const { workflow } = template;
+  const { workflow } = yield* templateOf(projectId, templateId);
   const origin: Origin = { kind: "template", templateId, name: workflow.name };
-  return { origin, workflow, values } satisfies Drawing;
+  return { origin, workflow, values, byAgent: null } satisfies Start;
 });
-
-/** The card that a chat can be: the first one that an agent does and that waits for nothing. */
-const cardOfChat = ({ steps }: Workflow) =>
-  steps.find(({ kind, after }) => kind === "agent" && after.length === 0)?.id ?? null;
 
 /** Refuses what the checker cannot read at all. Any other mistake is shown at its step. */
 const readable = Effect.fnUntraced(function* (workflow: Workflow) {
@@ -47,23 +50,23 @@ const readable = Effect.fnUntraced(function* (workflow: Workflow) {
   );
 });
 
-/** Makes a new piece of work with its drawing. Nothing runs yet. */
+/** Makes a new piece of work, with its drawing or with an agent that draws it. Nothing runs yet. */
 export const createWork = Effect.fn("createWork")(function* (input: CallInput<"createWork">) {
   const { projectId, goal, chatId } = input;
   yield* projectFolderOf(projectId);
-  const { origin, workflow: given, values } = yield* drawingFrom(input);
-  const workflow = yield* readable(given);
+  const start = yield* startOf(input);
+  const { workflow } = start;
   const workId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
   const now = DateTime.formatIso(yield* DateTime.now);
-  const asked = { goal: goal.trim(), origin, workflow, values };
+  const asked = { goal: goal.trim(), ...start };
   yield* (yield* Store).addWork({
     ...asked,
     workId,
     projectId,
     title: titleOf(asked),
-    drawingState: "draft",
+    drawingState: workflow === null ? "drawing" : "draft",
     startedFromChat: chatId,
-    startedFromStep: chatId === null ? null : cardOfChat(workflow),
+    startedFromStep: chatId === null || workflow === null ? null : cardOfChat(workflow),
     sentBack: 0,
     lastChange: null,
     archived: false,
@@ -71,6 +74,7 @@ export const createWork = Effect.fn("createWork")(function* (input: CallInput<"c
     updatedAt: now,
   });
   yield* (yield* Live).refresh(workId);
+  if (workflow === null) yield* (yield* Drawings).begin(workId);
   return { workId };
 });
 
@@ -80,9 +84,7 @@ const edited = Effect.fnUntraced(function* (
   { basedOn, values }: CallInput<"changeWorkflow">,
   changed: Pick<WorkRecord, "updatedAt" | "lastChange"> & { readonly workflow: Workflow },
 ) {
-  if (work.drawingState === "drawing") {
-    return yield* notNow("An agent is drawing this right now.", "Wait until its drawing is there.");
-  }
+  if (work.drawingState === "drawing") return yield* isBeingDrawn();
   if (!Equal.equals(work.workflow, basedOn)) {
     return yield* notNow(
       "This drawing was changed somewhere else in the meantime.",
@@ -136,6 +138,7 @@ export const archiveWork = Effect.fn("archiveWork")(function* (input: CallInput<
     if (archived && isRunning) {
       return yield* notNow("This work is still running.", "End the run first, then put it away.");
     }
+    if (archived) yield* (yield* Drawings).stop(workId);
     yield* store.changeWork(workId, (work) => Effect.succeed({ ...work, archived }));
   });
   // Not while a run of it is about to start.
