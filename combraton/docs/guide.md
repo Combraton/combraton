@@ -43,9 +43,19 @@ your computer**. What agents run themselves is not listed.
 
 The first run in a project shows **Before the first run**. Each run works in a fresh copy of your project. Say
 which command installs what the project needs, such as `npm install`. Tick files that git leaves out, such as
-`.env`, only if the work needs them: they may hold passwords or keys. Then press **Save and run**. You can
-change the answer later: open **Memory** or **Templates** and press **Before a run**. The next run takes it.
-Copies of earlier runs keep the files they got.
+`.env`, only if the work needs them: they may hold passwords or keys. Then press **Save and run**. If the app or
+the computer stops hard while that command runs, it runs a second time after the next start, in a new copy.
+
+You can change the answer later: open **Memory** or **Templates** and press **Before a run**. The next run takes
+it. Copies of earlier runs keep the files they got.
+
+A run does not start while your project or its last commit has a link that leads to real files outside of the
+project, because a command could change them there. When a file that you ticked is a link, the copy gets what it
+leads to. Only the links to programs in a ticked Python environment stay, such as `.venv/bin/python`, because
+some start only from their own place, and a command could still write into those programs. The app does not see
+links that come later: from an older commit or another branch, from your own install command, or to a disk that you
+plug in during the run. Install packages instead of ticking a `node_modules` with links to a shared store, because
+the copy lacks what lies beside them there.
 
 ## The cards and their colours
 
@@ -117,6 +127,8 @@ has a folder of its own, and the first one stays as it is. There is room for one
 **Compare** puts both side by side: what each tried, each check, what is not proved, size, time and cost.
 Press **Take this path** to merge one. With only one path, press **Merge into your folder**. You see the files
 and what is not proved first. If something is not proved, the button says **Merge with N things not proved**.
+That list also names files in which the path takes away lines that you had not committed, because git has no
+copy of them, and it says when your folder has changed since the work started.
 The changes are not committed. Merging a paused run ends it. After a merge, both ways to start a second path
 are off.
 
