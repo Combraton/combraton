@@ -11,6 +11,7 @@ import type {
 import {
   firstReceipt,
   firstRun,
+  inPath,
   manyNotes,
   patchOf,
   secondReceipt,
@@ -18,7 +19,8 @@ import {
   storyFiles,
   storyPaths,
 } from "./compare-data.ts";
-import { type Answers, fails, type Lane, nothing } from "./lane.ts";
+import { outcomeUnknown } from "../src/problems.ts";
+import { type Answers, fails, type Lane, nothing, slowly } from "./lane.ts";
 import { done, minute, runAt, step, work } from "./story.ts";
 
 /** What one example of two paths is made of. Run ids are "run-1" and "run-2" in all of them. */
@@ -28,7 +30,8 @@ interface Two {
   readonly receipts?: readonly [Receipt, Receipt];
   readonly paths?: Comparison["paths"];
   readonly files?: Comparison["files"];
-  readonly merge?: MergeResult;
+  /** How a merge goes. Without it, what the receipt lists is merged. */
+  readonly merge?: () => Promise<MergeResult>;
 }
 
 const merged = (files: readonly string[], kept: string | null = null): MergeResult => ({
@@ -68,7 +71,7 @@ function answersOf({
     compare: () => Promise.resolve(comparison),
     receipt: ({ runId }) => Promise.resolve({ ...receiptFor(runId), runId }),
     toMerge: ({ runId }) => Promise.resolve(toMergeOf(runId, receiptFor(runId), files)),
-    merge: ({ runId }) => Promise.resolve(merge ?? merged(receiptFor(runId).files)),
+    merge: merge ?? (({ runId }) => Promise.resolve(merged(receiptFor(runId).files))),
     decideMemory: nothing,
   } satisfies Answers;
 }
@@ -145,6 +148,22 @@ const sixtyFiles: Comparison["files"] = Array.from({ length: 60 }, (_, index) =>
   return { path, first: one, second: one };
 });
 
+// A file that is not text, one that a path removes, and a name that reads other than it is.
+const oddFiles: Comparison["files"] = [
+  ...storyFiles.slice(0, 1),
+  {
+    path: "public/logo.png",
+    first: { how: "changed", patch: null },
+    second: { how: "changed", patch: null },
+  },
+  {
+    path: "src/notify/old-send.ts",
+    first: inPath("src/notify/old-send.ts", "", "removed"),
+    second: null,
+  },
+  { path: "src/\u202Est.exe", first: null, second: { how: "added", patch: null } },
+];
+
 const changed = (receipt: Receipt, side: "first" | "second"): Receipt => ({
   ...receipt,
   files: sixtyFiles.filter((file) => file[side] !== null).map(({ path }) => path),
@@ -182,12 +201,17 @@ const pairs: readonly Two[] = [
   },
   {
     name: "clash",
-    merge: { result: "clash", files: ["src/notify/send.ts", "src/parcels/update.ts"] },
+    merge: () =>
+      Promise.resolve({ result: "clash", files: ["src/notify/send.ts", "src/parcels/update.ts"] }),
   },
   {
     name: "saved-while-merging",
-    merge: merged(["src/notify/send.ts"], "~/.combraton/kept/run-2"),
+    merge: () => Promise.resolve(merged(["src/notify/send.ts"], "~/.combraton/kept/run-2")),
   },
+  { name: "changed-since", merge: () => Promise.resolve({ result: "notSeen" }) },
+  { name: "no-answer", merge: () => Promise.reject(outcomeUnknown()) },
+  { name: "slow-merge", merge: slowly(merged(["src/notify/send.ts"]), 60_000) },
+  { name: "cannot-compare", files: oddFiles, paths: [pathWith(0, 3), pathWith(1, 3)] },
   {
     name: "nothing-proved",
     runs: unprovedRuns,
@@ -226,7 +250,11 @@ const singles = [
     {
       done: firstReceipt.done.slice(0, 3),
       proved: [],
-      notProved: ['"Notification tests" did not run.'],
+      notProved: [
+        '"Build the retry queue" was stopped before its end.',
+        '"Review the change" did not run.',
+        '"Notification tests" did not run.',
+      ],
       decisions: [],
       files: [],
       cost: null,

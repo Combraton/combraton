@@ -37,6 +37,10 @@ Give `authorPrompt` only the agents that are ready. `templatePrompt` asks for a 
 `instructionsForYourAgent` is the text that a person copies into any other agent.
 
 **A receipt:** `receiptText` is the whole receipt as plain text, to copy. What is not proved comes from the server.
+`costLine` and `timeLine` are its sentences for cost and time.
+
+**Text from agents and files:** `showSigns` writes out signs that hide or move letters, such as in a file name.
+`oneLine` also puts the text on one line.
 
 **The name of an agent** is in `agentNames`. The server and the page use this one list.
 

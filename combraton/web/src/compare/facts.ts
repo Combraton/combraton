@@ -1,8 +1,9 @@
 // What the comparison may say about two paths. Only facts, and never which one is better.
+import { showSigns } from "@combraton/drawing";
 import type { Comparison, PathName, Receipt, RunView } from "@combraton/drawing/views";
 
 import type { StateLook } from "../parts/state-word.tsx";
-import { counted, isOver, thePath } from "../receipt/words.ts";
+import { capital, counted, isOver, thePath } from "../receipt/words.ts";
 
 /** One path with all that the comparison knows of it. */
 export interface Path {
@@ -17,8 +18,11 @@ export type Paths = readonly [Path, Path];
 /** How one check came out on one path. `passed` is the only green one. */
 export interface CheckCell {
   readonly passed: boolean;
-  /** The second path has the result of the first. The command did not run on its files. */
-  readonly takenOver: boolean;
+  /**
+   * "stale": the command ran, and what it saw is not proof of what is there now.
+   * "notRun": it did not run on this path's files.
+   */
+  readonly result: "passed" | "notPassed" | "stale" | "notRun";
   readonly command: string;
   readonly look: StateLook;
   readonly line: string;
@@ -32,31 +36,30 @@ export interface CheckRow {
 }
 
 const quiet = (word: string): StateLook => ({ word, tone: "quiet" });
-const takenOverWords =
-  "Its result was taken over from the first path. The command did not run on these files.";
 
-type Outcome = Pick<CheckCell, "passed" | "takenOver" | "look" | "line">;
+type Outcome = Omit<CheckCell, "command">;
 
+// The server says what is proved, and its line says why something is not.
 function outcome(run: RunView, stepId: string): Outcome {
   const view = run.steps.find((one) => one.stepId === stepId);
-  const not = (look: StateLook, line = view?.line ?? ""): Outcome => ({
+  const not = (result: CheckCell["result"], look: StateLook, line = view?.line ?? ""): Outcome => ({
     passed: false,
-    takenOver: false,
+    result,
     look,
     line,
   });
-  if (view?.reused) return { ...not(quiet("Not run here"), takenOverWords), takenOver: true };
+  if (view?.reused) return not("notRun", quiet("Not run here"));
   if (view?.state === "done" && view.proved) {
     const look = { word: "Passed", tone: "proved" } as const;
-    return { passed: true, takenOver: false, look, line: view.line };
+    return { passed: true, result: "passed", look, line: view.line };
   }
-  if (view?.state === "failed") return not({ word: "Failed", tone: "failed" });
+  if (view?.state === "done") return not("stale", quiet("Not proved"));
+  if (view?.state === "failed") return not("notPassed", { word: "Failed", tone: "failed" });
+  if (view?.state === "stopped") return not("notPassed", quiet("Stopped"));
   if (view?.state === "working" || view?.state === "needsYou") {
-    return not({ word: "Running", tone: "working" });
+    return not("notRun", { word: "Running", tone: "working" });
   }
-  if (view?.state === "stopped") return not(quiet("Stopped"));
-  if (view?.state === "done") return not(quiet("Not proved"));
-  return not(quiet(isOver(run) ? "Did not run" : "Not run yet"), "");
+  return not("notRun", quiet(isOver(run) ? "Did not run" : "Not run yet"), "");
 }
 
 function cellOf(run: RunView, stepId: string): CheckCell | null {
@@ -77,74 +80,37 @@ export function checkRows([first, second]: Paths): readonly CheckRow[] {
   }));
 }
 
+type File = Comparison["files"][number];
+
 /** The changed files by how the two paths differ in them. */
 export interface FileGroups {
-  readonly different: readonly Comparison["files"][number][];
-  readonly onlyFirst: readonly Comparison["files"][number][];
-  readonly onlySecond: readonly Comparison["files"][number][];
-  readonly same: readonly Comparison["files"][number][];
-  /** Changed, but neither difference is text, so nobody can say whether they are alike. */
-  readonly unknown: readonly Comparison["files"][number][];
+  readonly different: readonly File[];
+  readonly onlyFirst: readonly File[];
+  readonly onlySecond: readonly File[];
+  readonly same: readonly File[];
+  /** Both changed it and one of them cannot be read, so nobody can say whether they are alike. */
+  readonly unknown: readonly File[];
 }
 
-/** Sorts the files. A patch is `null` when its path left the file alone. */
+function groupOf({ first, second }: File): keyof FileGroups {
+  if (second === null) return "onlyFirst";
+  if (first === null) return "onlySecond";
+  if (first.how !== second.how) return "different";
+  if (first.how === "removed") return "same";
+  if (first.patch === null || second.patch === null) return "unknown";
+  return first.patch === second.patch ? "same" : "different";
+}
+
+/** Sorts the files. A side of a file is `null` when its path left the file alone. */
 export function fileGroups(files: Comparison["files"]): FileGroups {
+  const of = (group: keyof FileGroups) => files.filter((file) => groupOf(file) === group);
   return {
-    different: files.filter(({ first, second }) => first && second && first.patch !== second.patch),
-    onlyFirst: files.filter(({ first, second }) => first !== null && second === null),
-    onlySecond: files.filter(({ first, second }) => first === null && second !== null),
-    same: files.filter(({ first, second }) => first && second && first.patch === second.patch),
-    unknown: files.filter(({ first, second }) => first === null && second === null),
+    different: of("different"),
+    onlyFirst: of("onlyFirst"),
+    onlySecond: of("onlySecond"),
+    same: of("same"),
+    unknown: of("unknown"),
   };
-}
-
-const unfinishedWords = {
-  running: "is still working",
-  needsYou: "waits for you",
-  paused: "is paused",
-  done: null,
-  ended: null,
-};
-
-function proofWords(paths: Paths): string {
-  const rows = checkRows(paths);
-  if (rows.length === 0) return "Neither path has a check";
-  const passedOn = (side: 0 | 1) =>
-    rows.filter((row) => row.cells[side]?.passed).map((row) => row.name);
-  const first = passedOn(0);
-  const second = passedOn(1);
-  const all = (passed: readonly string[]) => passed.length === rows.length;
-  const what = rows.length === 1 ? `"${rows[0]?.name}"` : "every check";
-  // Not having run is not having failed.
-  if (rows.every((row) => row.cells[1]?.takenOver)) {
-    const word = rows.length === 1 ? what : "The checks";
-    return `${word} ran only on the first path`;
-  }
-  if (all(first) && all(second)) return `Both paths passed ${what}`;
-  if (all(first)) return `Only the first path passed ${what}`;
-  if (all(second)) return `Only the second path passed ${what}`;
-  if (first.length + second.length === 0) return "No command passed on either path";
-  return "Neither path passed every check";
-}
-
-function changeWords(files: Comparison["files"]): string {
-  const { different, onlyFirst, onlySecond, same, unknown } = fileGroups(files);
-  const apart = different.length + onlyFirst.length + onlySecond.length;
-  if (files.length === 0) return "neither changed a file";
-  if (apart > 0) return `their changes differ in ${apart} of ${counted(files.length, "file")}`;
-  if (unknown.length === 0 && same.length > 0) return "their changes are the same";
-  return `${counted(unknown.length, "changed file")} cannot be compared`;
-}
-
-/** The one sentence on top: what each path proved and how far apart their changes are. */
-export function sentence(paths: Paths, files: Comparison["files"]): string {
-  for (const { run } of [paths[1], paths[0]]) {
-    const words = unfinishedWords[run.state];
-    if (words === null) continue;
-    const which = thePath[run.path].replace("the", "The");
-    return `${which} ${words}, so this is not yet the whole comparison.`;
-  }
-  return `${proofWords(paths)}, and ${changeWords(files)}.`;
 }
 
 /** What a person gives up by taking one path: the other's changes and its proofs. */
@@ -156,25 +122,26 @@ export function leftOut(
   const side = taking === "first" ? 0 : 1;
   const other = side === 0 ? 1 : 0;
   const theOther = thePath[paths[other].run.path];
+  const whose = `${capital(theOther)}'s`;
   const groups = fileGroups(files);
   // A few files are named. Many would fill the screen, and they are all listed further down.
-  const names = (list: FileGroups["same"]) =>
-    list.length > 3 ? counted(list.length, "file") : list.map(({ path }) => path).join(", ");
+  const names = (list: readonly File[]) =>
+    list.length > 3
+      ? counted(list.length, "file")
+      : list.map(({ path }) => showSigns(path)).join(", ");
   const only = taking === "first" ? groups.onlySecond : groups.onlyFirst;
   const proofs = checkRows(paths).filter(
     ({ cells }) => cells[other]?.passed && !cells[side]?.passed,
   );
+  const { different, unknown } = groups;
   const items = [
-    ...(only.length === 0 ? [] : [`${capital(theOther)}'s changes to ${names(only)}`]),
-    ...(groups.different.length === 0
+    ...(only.length === 0 ? [] : [`${whose} changes to ${names(only)}`]),
+    ...(different.length === 0 ? [] : [`${whose} version of ${names(different)}`]),
+    ...(unknown.length === 0
       ? []
-      : [`${capital(theOther)}'s version of ${names(groups.different)}`]),
+      : [`${whose} version of ${names(unknown)}, which cannot be compared`]),
     ...proofs.map(({ name }) => `The proof that "${name}" passed`),
   ];
   if (items.length > 0) return items;
-  return groups.unknown.length > 0
-    ? [`Nothing that can be read here: compare ${names(groups.unknown)} yourself`]
-    : [`Nothing: ${theOther} has no change or proof that this one lacks`];
+  return [`Nothing: ${theOther} has no change or proof that this one lacks`];
 }
-
-const capital = (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;

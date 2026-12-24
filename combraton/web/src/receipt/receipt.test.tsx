@@ -5,31 +5,15 @@ import { firstReceipt, firstRun, secondReceipt, secondRun } from "../../examples
 import { compare } from "../../examples/compare.ts";
 import { callsOf } from "../../examples/fake-server.ts";
 import { CallsContext } from "../calls.ts";
-import { textToCopy, unfinished } from "./account.ts";
+import { textToCopy } from "./account.ts";
 import { Sections } from "./sections.tsx";
-import { ClashNote, MergedNote, TakeQuestion } from "./take-notes.tsx";
-import { costWords, timeWords } from "./words.ts";
+import { ClashNote, MergedNote } from "./take-notes.tsx";
 
 const nothing = () => undefined;
 const noChoice = new Map<string, boolean>();
 
 const early = compare.works.find((work) => work.workId === "receipt-ended-early")?.runs[0];
 if (!early) throw new Error("There is no run that ended early.");
-
-describe("cost and time", () => {
-  it("say what no agent reported", () => {
-    expect(costWords({ cost: null, costMissingFor: ["claude"] })).toBe("Not reported");
-    expect(costWords({ cost: 1.24, costMissingFor: ["codex"] })).toBe(
-      "$1.24, without Codex, which did not report it",
-    );
-    expect(costWords({ cost: 0.001, costMissingFor: [] })).toBe("Less than $0.01");
-    expect([20_000, 60_000, 3_900_000].map(timeWords)).toEqual([
-      "Less than a minute",
-      "1 minute",
-      "1 h 5 min",
-    ]);
-  });
-});
 
 const sections = (receipt = firstReceipt, run = firstRun) =>
   renderToStaticMarkup(
@@ -63,15 +47,22 @@ describe("the receipt", () => {
     expect(sections({ ...firstReceipt, decisions: [] })).toContain("No agent wrote a note.");
   });
 
-  it("is honest about a run that was given up", () => {
-    expect(unfinished(early)).toEqual([
-      '"Build the retry queue" was stopped.',
-      '"Review the change" did not run.',
-    ]);
-    const html = sections({ ...firstReceipt, proved: [] }, early);
+  it("is honest about a run that was given up, with the server's list and nothing added", () => {
+    const notProved = ['"Build the retry queue" was stopped.', '"Review the change" did not run.'];
+    const html = sections({ ...firstReceipt, proved: [], notProved }, early);
     expect(html).toContain("Nothing. No command passed.");
-    expect(html).toContain("was stopped.");
+    expect(html.match(/was stopped\./g)).toHaveLength(1);
     expect(html).not.toContain("text-success");
+  });
+
+  it("shows signs in names of files and in commands", () => {
+    const html = sections({
+      ...firstReceipt,
+      files: ["src/\u202Est.exe"],
+      proved: [{ name: "Tests", command: "npm\u202E test", line: "ok" }],
+    });
+    expect(html).toContain("src/&lt;U+202E&gt;st.exe");
+    expect(html).toContain("npm&lt;U+202E&gt; test");
   });
 
   it("marks on the second path what was taken over", () => {
@@ -88,7 +79,10 @@ describe("the text to copy", () => {
     expect(text).toContain('Your note: "No new table. Keep it on the parcel."');
     expect(text).toContain("(taken over from the first path)");
     expect(text).toContain("- Notification tests: 36 tests passed. (npm test -- notify)");
-    expect(text).toContain("not confirmed by you");
+    expect(text).toContain("not confirmed)");
+    expect(text).not.toContain("by you");
+    expect(text).toContain("Only the steps this path ran itself are counted.");
+    expect(text).toContain('Decisions\n- Decided: How long to try: You chose "6 hours".\n');
   });
 
   it("follows what the person kept and dropped", () => {
@@ -100,36 +94,9 @@ describe("the text to copy", () => {
     expect(text).toContain("Mark a message as sending before the send. (by Codex)");
     expect(text).not.toContain("kept in memory");
   });
-
-  it("names what a run that was given up did not do", () => {
-    const text = textToCopy(firstReceipt, { run: early, paths: 1, decided: noChoice });
-    expect(text).toContain('- "Review the change" did not run.');
-  });
 });
 
-describe("before a merge", () => {
-  const question = (notProved: readonly string[]) =>
-    renderToStaticMarkup(
-      <TakeQuestion
-        files={["a.ts", "b.ts"]}
-        notProved={notProved}
-        paths={2}
-        off={false}
-        onMerge={nothing}
-        onCancel={nothing}
-      />,
-    );
-
-  it("lists what is not proved, and the button says that it merges with it", () => {
-    const html = question(["The tests did not run.", "Nobody opened the page."]);
-    expect(html).toContain("The tests did not run.");
-    expect(html).toContain("Nobody opened the page.");
-    expect(html).toContain("Merge with 2 things not proved");
-    expect(html).toContain("The changes are not committed.");
-    expect(question(["One."])).toContain("Merge with 1 thing not proved");
-    expect(question([])).toContain("Merge into your folder");
-  });
-
+describe("after a merge or a clash", () => {
   it("says after a clash that nothing was touched, and which files are in the way", () => {
     const html = renderToStaticMarkup(<ClashNote files={["src/send.ts"]} onClose={nothing} />);
     expect(html).toContain("nothing in your folder was touched");
@@ -139,7 +106,12 @@ describe("before a merge", () => {
   it("says after a merge where older files are, only when there are some", () => {
     const note = (kept: string | null) =>
       renderToStaticMarkup(
-        <MergedNote path="second" paths={2} result={{ result: "merged", files: ["a.ts"], kept }} />,
+        <MergedNote
+          path="second"
+          paths={2}
+          result={{ result: "merged", files: ["a.ts"], kept }}
+          takeFocus
+        />,
       );
     expect(note("/kept/here")).toContain("/kept/here");
     expect(note(null)).not.toContain("saved once more");

@@ -1,12 +1,13 @@
 // The parts of a receipt, in the order a colleague who was not there needs them.
+import { showSigns, timeLine } from "@combraton/drawing";
 import type { Receipt, RunView } from "@combraton/drawing/views";
 import { type ReactNode, useId } from "react";
 
 import { StateWord } from "../parts/state-word.tsx";
-import { answersGiven, doneLines, unfinished } from "./account.ts";
+import { answersGiven, doneLines } from "./account.ts";
+import { FileNames } from "./file-changes.tsx";
 import { type Decided, Notes } from "./notes.tsx";
-import { FileNames } from "./take-notes.tsx";
-import { branchWords, costWords, counted, timeWords } from "./words.ts";
+import { branchWords, costWords, counted } from "./words.ts";
 
 /** A title on the left and what it says on the right, one below the other in a narrow window. */
 function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
@@ -37,7 +38,6 @@ function Asked({ receipt, run }: { readonly receipt: Receipt; readonly run: RunV
 
 function Done({ receipt, run }: { readonly receipt: Receipt; readonly run: RunView }) {
   const lines = doneLines(receipt, run);
-  const left = unfinished(run);
   return (
     <Section title="Done">
       {lines.length === 0 ? <p>Nothing was finished.</p> : null}
@@ -51,13 +51,6 @@ function Done({ receipt, run }: { readonly receipt: Receipt; readonly run: RunVi
           </li>
         ))}
       </ul>
-      {left.length === 0 ? null : (
-        <ul aria-label="Not finished" className="flex flex-col gap-1">
-          {left.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      )}
       {receipt.files.length === 0 ? (
         <p className="text-muted-foreground">No file changed.</p>
       ) : (
@@ -66,7 +59,7 @@ function Done({ receipt, run }: { readonly receipt: Receipt; readonly run: RunVi
             {counted(receipt.files.length, "file")} changed
           </summary>
           <div className="mt-1">
-            <FileNames files={receipt.files} />
+            <FileNames files={receipt.files} boxed />
           </div>
         </details>
       )}
@@ -85,7 +78,7 @@ function Proved({ receipt }: { readonly receipt: Receipt }) {
               <StateWord word="Passed" tone="proved" />
               <span className="font-medium">{name}</span>
             </span>
-            <code className="font-mono text-xs break-all">{command}</code>
+            <code className="font-mono text-xs break-all">{showSigns(command)}</code>
             <span className="text-muted-foreground">{line}</span>
           </li>
         ))}
@@ -132,9 +125,10 @@ function Cost({ receipt, run }: { readonly receipt: Receipt; readonly run: RunVi
   return (
     <Section title="Cost and time">
       <p>
-        Cost: {costWords(receipt)}.{isSecond ? " Only the steps this path ran itself." : ""}
+        {costWords(receipt)}
+        {isSecond ? " Only the steps this path ran itself." : ""}
       </p>
-      <p>Time: {timeWords(receipt.milliseconds)}.</p>
+      <p>{timeLine(receipt.milliseconds)}</p>
     </Section>
   );
 }

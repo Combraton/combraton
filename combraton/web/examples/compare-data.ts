@@ -124,7 +124,7 @@ export const firstReceipt: Receipt = {
     { name: "Review the change", line: "Approved. All three messages go through the queue." },
   ],
   proved: [{ name: "Notification tests", command: "npm test -- notify", line: "38 tests passed." }],
-  notProved: ["Nothing checked the admin page."],
+  notProved: [],
   decisions: [
     note(1, "Mark a message as sending before the send."),
     note(2, "Keeping sent keys in memory is lost on a restart.", {
@@ -149,7 +149,6 @@ export const secondReceipt: Receipt = {
     { name: "Review the change", line: "Approved. Sending happens in one place." },
   ],
   proved: [{ name: "Notification tests", command: "npm test -- notify", line: "36 tests passed." }],
-  notProved: ["Nothing checked the admin page.", "No test starts two workers at the same time."],
   decisions: [note(3, "The parcel row and the message are written in one transaction.")],
   files: storyFiles.filter(({ second }) => second !== null).map(({ path }) => path),
   cost: 0.3,

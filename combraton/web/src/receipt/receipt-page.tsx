@@ -56,16 +56,19 @@ function Toolbar({
   run,
   receipt,
   decided,
+  isTaken,
   onPlace,
   onTaken,
 }: WorkScreenProps & {
   readonly run: RunView;
   readonly receipt: Receipt | null;
+  /** A merge was answered here, whether or not the run already says so. */
+  readonly isTaken: boolean;
   readonly decided: Decided;
   readonly onTaken: (result: Merged) => void;
 }) {
   const paths = work.runs.length;
-  const isMerged = work.runs.some((one) => one.mergedAt !== null);
+  const isMerged = isTaken || work.runs.some((one) => one.mergedAt !== null);
   return (
     <div className="flex flex-wrap items-start gap-2">
       <h2 className="mr-auto text-lg font-semibold">Receipt</h2>
@@ -92,7 +95,7 @@ function Toolbar({
         </Button>
       ) : null}
       {isMerged || (paths === 1 && receipt?.files.length === 0) ? null : (
-        <TakePath key={run.runId} run={run} receipt={receipt} paths={paths} onTaken={onTaken} />
+        <TakePath key={run.runId} run={run} paths={paths} onTaken={onTaken} />
       )}
     </div>
   );
@@ -108,6 +111,8 @@ function Merging({
   readonly run: RunView;
   readonly result: Merged | null;
 }) {
+  // A merge that was there when the page opened does not take the keyboard.
+  const [wasMerged] = useState(() => work.runs.some((one) => one.mergedAt !== null));
   const merged = work.runs.find((one) => one.mergedAt !== null);
   if (result === null && !merged) return null;
   if (merged && merged.runId !== run.runId) {
@@ -118,7 +123,9 @@ function Merging({
       </p>
     );
   }
-  return <MergedNote path={run.path} paths={work.runs.length} result={result} />;
+  return (
+    <MergedNote path={run.path} paths={work.runs.length} result={result} takeFocus={!wasMerged} />
+  );
 }
 
 /** The short account at the end of a run, on one page, and the way to take it or copy it. */
@@ -137,6 +144,7 @@ export function ReceiptPage(props: WorkScreenProps & { readonly run: RunView }) 
           {...props}
           receipt={receipt}
           decided={decided}
+          isTaken={result !== null}
           onTaken={(next) => changeResult({ result: next })}
         />
         <p className="text-base font-medium">{run.now}</p>

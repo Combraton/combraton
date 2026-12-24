@@ -1,10 +1,9 @@
 // The changed files, sorted by how the paths differ in them. A click shows both differences.
 import type { Comparison, PathName } from "@combraton/drawing/views";
-import { ChevronRightIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { useId } from "react";
 
-import { useHost } from "../host.ts";
-import { counted, pathNames } from "../receipt/words.ts";
+import { Difference, howWords, OpenFile } from "../receipt/file-changes.tsx";
+import { counted, pathNames, thePath } from "../receipt/words.ts";
 import { fileGroups } from "./facts.ts";
 
 type File = Comparison["files"][number];
@@ -12,53 +11,46 @@ type File = Comparison["files"][number];
 // So many files of one group can be read at a glance. A longer group opens when asked.
 const openUpTo = 12;
 
-function Side({ path, patch }: { readonly path: PathName; readonly patch: string | null }) {
-  const { Patch } = useHost();
+type InOnePath = File["first"];
+
+function Side({ path, file }: { readonly path: PathName; readonly file: InOnePath }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <h5 className="text-xs font-semibold">{pathNames[path]}</h5>
-      {patch === null ? (
+      <h5 className="text-xs font-semibold">
+        {pathNames[path]}
+        {file ? <span className="font-normal">: {howWords[file.how].toLowerCase()}</span> : null}
+      </h5>
+      {file ? (
+        <Difference patch={file.patch} />
+      ) : (
         <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
           No difference to show: this path left the file alone.
         </p>
-      ) : (
-        <Patch patch={patch} />
       )}
     </div>
   );
 }
 
+// What happened to the file. A removal on one path only is said of that path.
+function howOf({ first, second }: File): string {
+  if (first && second && first.how !== second.how) {
+    const gone = first.how === "removed" ? "first" : "second";
+    return first.how === "removed" || second.how === "removed"
+      ? `Removed on ${thePath[gone]}`
+      : howWords.changed;
+  }
+  const one = first ?? second;
+  return one ? howWords[one.how] : howWords.changed;
+}
+
 function FileRow({ file }: { readonly file: File }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const isText = file.first !== null || file.second !== null;
   return (
-    <li>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        onClick={() => setOpen(!open)}
-        className="flex w-full cursor-pointer items-center gap-1.5 rounded-md py-1 text-left font-mono text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-      >
-        <ChevronRightIcon aria-hidden className={`size-3.5 shrink-0 ${open ? "rotate-90" : ""}`} />
-        <span className="min-w-0 break-all">{file.path}</span>
-      </button>
-      {open ? (
-        <div id={id} className="grid gap-3 py-2 @3xl:grid-cols-2">
-          {isText ? (
-            <>
-              <Side path="first" patch={file.first?.patch ?? null} />
-              <Side path="second" patch={file.second?.patch ?? null} />
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              This file is not text, or too large to show.
-            </p>
-          )}
-        </div>
-      ) : null}
-    </li>
+    <OpenFile how={howOf(file)} path={file.path}>
+      <div className="grid gap-3 py-2 @3xl:grid-cols-2">
+        <Side path="first" file={file.first} />
+        <Side path="second" file={file.second} />
+      </div>
+    </OpenFile>
   );
 }
 

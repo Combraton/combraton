@@ -1,89 +1,15 @@
-// What a merge says: before it, after a clash, and once the files are in the person's folder.
+// What a merge says after a clash, and once the files are in the person's folder.
+import { showSigns } from "@combraton/drawing";
 import type { MergeResult, PathName } from "@combraton/drawing/views";
-import { CheckIcon, TriangleAlertIcon } from "lucide-react";
+import { CheckIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { Button } from "../parts/button.tsx";
-import { counted, otherPath, thePath } from "./words.ts";
+import { FileNames } from "./file-changes.tsx";
+import { capital, counted, otherPath, thePath } from "./words.ts";
 
 /** A merge that happened, as the server answered it. */
 export type Merged = Extract<MergeResult, { result: "merged" }>;
-
-/** File names, in a box that scrolls when there are many. */
-export function FileNames({ files }: { readonly files: readonly string[] }) {
-  return (
-    <ul
-      tabIndex={0}
-      aria-label="Files"
-      className="max-h-32 overflow-auto rounded-lg border bg-background px-3 py-1.5 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      {files.map((file) => (
-        <li key={file} className="py-0.5 break-all">
-          {file}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-// Every item in words and none cut off: a long list makes the dialog scroll, not the list.
-function NotProvedBox({ items }: { readonly items: readonly string[] }) {
-  return (
-    <div className="rounded-lg border border-warning/48 bg-warning/8 px-3 py-2 text-sm">
-      <p className="flex items-center gap-2 font-medium">
-        <TriangleAlertIcon aria-hidden className="size-4 shrink-0 text-warning" />
-        Not proved
-      </p>
-      <ul aria-label="Not proved" className="mt-1 list-disc pl-5">
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** Before a merge: what will change, what is not proved, and a button that says both. */
-export function TakeQuestion({
-  files,
-  notProved,
-  paths,
-  off,
-  changed = false,
-  onMerge,
-  onCancel,
-}: {
-  readonly files: readonly string[];
-  readonly notProved: readonly string[];
-  readonly paths: number;
-  readonly off: boolean;
-  /** The list is not the one the person saw a moment ago: the keyboard goes to "Cancel". */
-  readonly changed?: boolean;
-  readonly onMerge: () => void;
-  readonly onCancel: () => void;
-}) {
-  const unproved = counted(notProved.length, "thing");
-  return (
-    <>
-      <p className="text-sm">
-        {files.length === 0
-          ? "This changed no file, so nothing in your folder changes."
-          : `${counted(files.length, "file")} will change in your folder. The changes are not committed.`}
-        {paths > 1 ? " The other path stays and can still be read." : ""}
-      </p>
-      {files.length === 0 ? null : <FileNames files={files} />}
-      {notProved.length === 0 ? null : <NotProvedBox items={notProved} />}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button look="quiet" autoFocus={changed} onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button look="main" disabled={off} onClick={onMerge}>
-          {notProved.length === 0 ? "Merge into your folder" : `Merge with ${unproved} not proved`}
-        </Button>
-      </div>
-    </>
-  );
-}
 
 /** After a clash: nothing was touched, which files are in the way, and what the person can do. */
 export function ClashNote({
@@ -123,17 +49,18 @@ export function MergedNote({
   path,
   paths,
   result,
+  takeFocus,
 }: {
   readonly path: PathName;
   readonly paths: number;
   readonly result: Merged | null;
+  /** The merge happened while the page was open: the button that did it is gone. */
+  readonly takeFocus: boolean;
 }) {
   const box = useRef<HTMLElement>(null);
-  const isNew = result !== null;
-  // The button that was pressed is gone, so the keyboard goes to what it did.
   useEffect(() => {
-    if (isNew) box.current?.focus();
-  }, [isNew]);
+    if (takeFocus) box.current?.focus();
+  }, [takeFocus]);
   const what = paths > 1 ? `The ${path} path` : "This work";
   return (
     <section
@@ -156,12 +83,10 @@ export function MergedNote({
         <p>
           Some files were saved once more while they were being merged. The new files are in place,
           and the older ones from that moment are in{" "}
-          <code className="font-mono text-xs break-all">{result.kept}</code>.
+          <code className="font-mono text-xs break-all">{showSigns(result.kept)}</code>.
         </p>
       ) : null}
-      {result && result.files.length > 0 ? <FileNames files={result.files} /> : null}
+      {result && result.files.length > 0 ? <FileNames files={result.files} boxed /> : null}
     </section>
   );
 }
-
-const capital = (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;

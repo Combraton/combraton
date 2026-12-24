@@ -6,6 +6,7 @@ export * from "./fix.ts";
 export * from "./read-text.ts";
 export * from "./receipt-text.ts";
 export { rowsOf } from "./rows.ts";
+export { oneLine, showSigns } from "./signs.ts";
 export * from "./templates.ts";
 export { agentNames, goingOn } from "./words.ts";
 export * from "./workflow.ts";

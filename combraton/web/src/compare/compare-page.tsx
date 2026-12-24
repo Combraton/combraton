@@ -10,8 +10,9 @@ import { newsOf } from "../receipt/words.ts";
 import { useAnswer } from "../use-answer.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import { ComparisonTable } from "./comparison-table.tsx";
-import { type Paths, sentence } from "./facts.ts";
+import type { Paths } from "./facts.ts";
 import { Files } from "./files.tsx";
+import { sentence } from "./sentence.ts";
 import { PathSteps } from "./steps.tsx";
 
 type Runs = readonly [RunView, RunView];
@@ -64,26 +65,22 @@ interface Taken {
 function Both({
   runs,
   read,
-  taken,
+  merged,
   onTaken,
   onPlace,
 }: {
   readonly runs: Runs;
   readonly read: Read;
-  readonly taken: Taken | null;
+  readonly merged: PathName | null;
   readonly onTaken: (taken: Taken) => void;
   readonly onPlace: WorkScreenProps["onPlace"];
 }) {
   const paths = pathsOf(runs, read);
   if (paths === null) return <p className="text-sm">Reading the two paths.</p>;
-  const merged = taken?.path ?? runs.find((run) => run.mergedAt !== null)?.path ?? null;
   const { files } = read.comparison;
   return (
     <>
       <p className="text-lg font-medium text-balance">{sentence(paths, files)}</p>
-      {merged === null ? null : (
-        <MergedNote path={merged} paths={2} result={taken?.result ?? null} />
-      )}
       <ComparisonTable
         paths={paths}
         files={files}
@@ -109,10 +106,20 @@ function Compared({
   const { value, problem, again } = useComparison(work.workId, runs);
   // Kept here, so that what a merge answered stays when the comparison is read anew.
   const [taken, setTaken] = useState<Taken | null>(null);
+  const [wasMerged] = useState(() => runs.some((run) => run.mergedAt !== null));
+  const merged = taken?.path ?? runs.find((run) => run.mergedAt !== null)?.path ?? null;
   return (
     <div className="scrollbar-gutter-both @container min-h-0 flex-1 overflow-auto">
       <div className="mx-auto flex max-w-5xl flex-col gap-4 p-5">
         <h2 className="sr-only">The two paths compared</h2>
+        {merged === null ? null : (
+          <MergedNote
+            path={merged}
+            paths={2}
+            result={taken?.result ?? null}
+            takeFocus={!wasMerged}
+          />
+        )}
         {problem ? (
           <ProblemNote problem={problem}>
             <Button size="small" onClick={again}>
@@ -124,7 +131,7 @@ function Compared({
             Comparing the two paths.
           </p>
         ) : (
-          <Both runs={runs} read={value} taken={taken} onTaken={setTaken} onPlace={onPlace} />
+          <Both runs={runs} read={value} merged={merged} onTaken={setTaken} onPlace={onPlace} />
         )}
       </div>
     </div>

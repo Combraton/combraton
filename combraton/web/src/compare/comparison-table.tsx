@@ -1,4 +1,5 @@
 // Both paths in the same rows: what was tried, what is proved, and what each choice leaves out.
+import { showSigns, timeLine } from "@combraton/drawing";
 import type { Comparison, PathName, RunView } from "@combraton/drawing/views";
 
 import type { WorkPlace } from "../host.ts";
@@ -6,7 +7,7 @@ import { Button } from "../parts/button.tsx";
 import { StateWord, workLook } from "../parts/state-word.tsx";
 import type { Merged } from "../receipt/take-notes.tsx";
 import { TakePath } from "../receipt/take-path.tsx";
-import { branchWords, costWords, counted, isOver, pathNames, timeWords } from "../receipt/words.ts";
+import { branchWords, costWords, counted, isOver, pathNames } from "../receipt/words.ts";
 import {
   type CheckCell,
   type CheckRow,
@@ -86,7 +87,7 @@ function Outcome({ cell, shared }: { readonly cell: CheckCell | null; readonly s
   return (
     <div className="flex flex-col gap-0.5">
       <StateWord {...cell.look} />
-      {shared ? null : <code className={code}>{cell.command}</code>}
+      {shared ? null : <code className={code}>{showSigns(cell.command)}</code>}
       <span>{cell.line}</span>
     </div>
   );
@@ -98,7 +99,7 @@ function checkRow({ stepId, name, cells }: CheckRow) {
   const title = (
     <>
       <span className="block">Check: {name}</span>
-      {shared ? <code className={code}>{commands[0]}</code> : null}
+      {shared ? <code className={code}>{showSigns(commands[0] ?? "")}</code> : null}
     </>
   );
   return (
@@ -146,8 +147,8 @@ function Size({ path }: { readonly path: Path }) {
   return (
     <ul className="flex flex-col gap-1">
       <li>{counted(filesChanged, "file")} changed</li>
-      <li>{timeWords(milliseconds)}</li>
-      <li>Cost: {costWords(path.receipt)}</li>
+      <li>{timeLine(milliseconds)}</li>
+      <li>{costWords(path.receipt)}</li>
       {isSecond ? (
         <li className="text-muted-foreground">Time and cost are for the steps it ran itself.</li>
       ) : null}
@@ -165,18 +166,12 @@ function Choose({
   readonly merged: PathName | null;
   readonly onTaken: (result: Merged, path: PathName) => void;
 }) {
-  const { run, receipt } = path;
+  const { run } = path;
   if (merged === run.path) return <p className="font-medium">You took this path.</p>;
   if (merged !== null)
     return <p className="text-muted-foreground">Not taken. It stays readable.</p>;
   return (
-    <TakePath
-      key={run.runId}
-      run={run}
-      receipt={receipt}
-      paths={2}
-      onTaken={(result) => onTaken(result, run.path)}
-    />
+    <TakePath key={run.runId} run={run} paths={2} onTaken={(result) => onTaken(result, run.path)} />
   );
 }
 

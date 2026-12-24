@@ -1,5 +1,5 @@
 // What a receipt says beyond its own fields: what the run's steps add to it, and its plain text.
-import { receiptText, type Step } from "@combraton/drawing";
+import { receiptText } from "@combraton/drawing";
 import type { NoteView, Receipt, RunView } from "@combraton/drawing/views";
 
 import { branchWords, isOver, pathNames } from "./words.ts";
@@ -11,19 +11,14 @@ export interface DoneLine {
   readonly takenOver: boolean;
 }
 
-const stepsWithViews = (run: RunView) =>
-  run.workflow.steps.flatMap((step) => {
-    const view = run.steps.find(({ stepId }) => stepId === step.id);
-    return view ? [{ step, view }] : [];
-  });
-
 const isQuestion = (run: RunView, name: string) =>
   run.workflow.steps.some((step) => step.kind === "question" && step.name === name);
 
 /** What the agents did. The person's own answers stand under the decisions. */
 export function doneLines(receipt: Receipt, run: RunView): readonly DoneLine[] {
+  const reused = new Set(run.steps.flatMap((view) => (view.reused ? [view.stepId] : [])));
   const takenOver = new Set(
-    stepsWithViews(run).flatMap(({ step, view }) => (view.reused ? [step.name] : [])),
+    run.workflow.steps.flatMap(({ id, name }) => (reused.has(id) ? [name] : [])),
   );
   return receipt.done
     .filter(({ name }) => !isQuestion(run, name))
@@ -33,24 +28,6 @@ export function doneLines(receipt: Receipt, run: RunView): readonly DoneLine[] {
 /** What the person answered when the drawing asked. */
 export const answersGiven = (receipt: Receipt, run: RunView) =>
   receipt.done.filter(({ name }) => isQuestion(run, name));
-
-const leftWords: Readonly<Record<string, string>> = {
-  waiting: "did not run",
-  working: "was still at work",
-  needsYou: "was waiting for you",
-  failed: "failed",
-  stopped: "was stopped",
-};
-
-const notFinished = ({ step, view }: { readonly step: Step; readonly view: { state: string } }) => {
-  const left = leftWords[view.state];
-  // A check that did not pass is listed under what is not proved.
-  return step.kind === "check" || left === undefined ? [] : [`"${step.name}" ${left}.`];
-};
-
-/** The steps that a run which is over never finished, so that nobody takes it for a whole one. */
-export const unfinished = (run: RunView): readonly string[] =>
-  isOver(run) ? stepsWithViews(run).flatMap(notFinished) : [];
 
 /** The first words of a receipt that is read somewhere else: which path, and how the run stands. */
 function headline(run: RunView, paths: number): string {
@@ -71,6 +48,17 @@ function decidedNotes(
   });
 }
 
+// The person's answers are decisions, as on the screen, and not something an agent did.
+const answerNotes = (receipt: Receipt, run: RunView): readonly NoteView[] =>
+  answersGiven(receipt, run).map(({ name, line }) => ({
+    memoryId: `answer ${name}`,
+    kind: "decision",
+    text: `${name}: ${line}`,
+    by: "person",
+    confirmed: true,
+    files: [],
+  }));
+
 /** The whole receipt as text, for someone who was not there. */
 export function textToCopy(
   receipt: Receipt,
@@ -85,17 +73,15 @@ export function textToCopy(
   },
 ): string {
   const branch = run.branchedFrom ? [branchWords(run.branchedFrom, run.workflow)] : [];
-  const done = receipt.done.map((step) => {
-    const taken = doneLines(receipt, run).some((one) => one.name === step.name && one.takenOver);
-    return taken ? { ...step, line: `${step.line} (taken over from the first path)` } : step;
-  });
-  const notProved = [...receipt.notProved, ...unfinished(run)];
-  const text = receiptText({
-    ...receipt,
-    done,
-    notProved,
-    decisions: [...decidedNotes(receipt.decisions, decided)],
-  });
+  const done = doneLines(receipt, run).map(({ name, line, takenOver }) => ({
+    name,
+    line: takenOver ? `${line} (taken over from the first path)` : line,
+  }));
+  const decisions = [...answerNotes(receipt, run), ...decidedNotes(receipt.decisions, decided)];
+  const text = receiptText(
+    { ...receipt, done, decisions },
+    { onlyOwnSteps: run.path === "second" },
+  );
   const merged = receipt.mergedAt ? ["It was merged into the project folder, not committed."] : [];
   return [headline(run, paths), ...branch, ...merged, "", text].join("\n");
 }

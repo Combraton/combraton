@@ -3,7 +3,12 @@ import { describe, expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { works } from "../../examples/works.ts";
-import { redoWords, SecondPath } from "./second-path.tsx";
+import { fakeHost } from "../../examples/fake-host.tsx";
+import { callsOf } from "../../examples/fake-server.ts";
+import { CallsContext } from "../calls.ts";
+import { HostContext } from "../host.ts";
+import { NoteForm } from "./redo-form.tsx";
+import { SecondPath } from "./second-path.tsx";
 
 const panel = (name: string, stepId: string) => {
   const work: WorkView | undefined = works.get(name);
@@ -11,6 +16,26 @@ const panel = (name: string, stepId: string) => {
   if (!work || !run) throw new Error(`There is no example "${name}".`);
   return renderToStaticMarkup(
     <SecondPath work={work} run={run} stepId={stepId} onPlace={() => undefined} />,
+  );
+};
+
+// The open form of "Redo this step", as it shows once the button is pressed.
+const redoForm = (stepId: string, name = "done") => {
+  const run = works.get(name)?.runs[0];
+  const step = run?.workflow.steps.find((one) => one.id === stepId);
+  if (!run || !step) throw new Error(stepId);
+  return renderToStaticMarkup(
+    <HostContext value={fakeHost(() => undefined)}>
+      <CallsContext value={callsOf(name)}>
+        <NoteForm
+          run={run}
+          step={step}
+          kind="redo"
+          onStarted={() => undefined}
+          onCancel={() => undefined}
+        />
+      </CallsContext>
+    </HostContext>,
   );
 };
 
@@ -33,19 +58,29 @@ describe("starting a second path", () => {
     expect(html).not.toContain("Redo this step");
   });
 
-  it("says truthfully what redo does to the files", () => {
-    const steps = works.get("done")?.workflow?.steps ?? [];
-    const said = (id: string) => {
-      const step = steps.find((one) => one.id === id);
-      if (!step) throw new Error(id);
-      return redoWords(step);
-    };
-    expect(said("build")).toContain("as they were before this step");
-    expect(said("build")).toContain("also by you");
-    expect(said("read")).toContain("only reads");
-    expect(said("tests")).toContain("on the files as they are,");
-    expect(said("review")).toContain("This review changes no file.");
-    expect(said("tests")).toContain("This check changes no file.");
-    expect(said("window")).toContain("You are asked again");
+  it("says the same true thing of redo for every kind of step", () => {
+    for (const stepId of ["read", "build", "review", "tests", "window"]) {
+      expect(redoForm(stepId)).toContain(
+        "The second path starts from the files as they were before this step.",
+      );
+    }
+  });
+
+  it("offers another agent or model only where an agent does the step", () => {
+    for (const stepId of ["read", "build", "review"]) {
+      const html = redoForm(stepId);
+      expect(html).toContain("Who does it this time?");
+      expect(html).toContain("The same as before");
+      expect(html).toContain("Opus 5.6");
+    }
+    expect(redoForm("tests")).not.toContain("Who does it this time?");
+    expect(redoForm("window")).not.toContain("Who does it this time?");
+  });
+
+  it("says when the first path is merged, so that a second one could not be", () => {
+    expect(redoForm("build", "receipt-merged")).toContain(
+      "The first path is in your folder already, so a second one can no longer be merged.",
+    );
+    expect(redoForm("build")).toContain("There is room for one.");
   });
 });

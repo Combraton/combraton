@@ -1,5 +1,5 @@
 // The few things that the receipt and the comparison both say, in the same words.
-import { agentNames, type Workflow } from "@combraton/drawing";
+import { costLine, type Workflow } from "@combraton/drawing";
 import type { BranchedFrom, PathName, Receipt, RunView } from "@combraton/drawing/views";
 
 /** A path as a heading. */
@@ -21,22 +21,13 @@ export const otherPath = (path: PathName): PathName => (path === "first" ? "seco
 export const counted = (count: number, one: string, many = `${one}s`): string =>
   `${count} ${count === 1 ? one : many}`;
 
-/** What it cost. What no agent reported is never shown as nothing or as zero. */
-export function costWords({ cost, costMissingFor }: Pick<Receipt, "cost" | "costMissingFor">) {
-  if (cost === null) return "Not reported";
-  const amount = cost > 0 && cost < 0.01 ? "Less than $0.01" : `$${cost.toFixed(2)}`;
-  if (costMissingFor.length === 0) return amount;
-  const missing = costMissingFor.map((agent) => agentNames[agent]).join(" and ");
-  return `${amount}, without ${missing}, which did not report it`;
-}
+/** What it cost, with "Cost:" in front of an amount. A missing one is a sentence of its own. */
+export const costWords = (receipt: Pick<Receipt, "cost" | "costMissingFor">): string =>
+  receipt.cost === null ? costLine(receipt) : `Cost: ${costLine(receipt)}`;
 
-/** How long a run has taken, to the minute. */
-export function timeWords(milliseconds: number): string {
-  const minutes = Math.round(milliseconds / 60_000);
-  if (minutes < 1) return "Less than a minute";
-  if (minutes < 60) return counted(minutes, "minute");
-  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
-}
+/** The same words with a capital first letter, to begin a sentence. */
+export const capital = (words: string): string =>
+  `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 
 /** Whether a run will not go on by itself or by an answer. A paused one still can. */
 export const isOver = ({ state }: Pick<RunView, "state">): boolean =>
