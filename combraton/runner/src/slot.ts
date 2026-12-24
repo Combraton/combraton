@@ -7,7 +7,6 @@ import * as Schema from "effect/Schema";
 import type * as Stream from "effect/Stream";
 
 import type { RunnerError } from "./errors.ts";
-import { FilePoint } from "./folders.ts";
 
 /** What an agent gets to do one step. `key` is `run/step/round` and names this work for good. */
 export interface StartStep {
@@ -67,8 +66,15 @@ export const StepEnd = Schema.Struct({
 });
 export type StepEnd = typeof StepEnd.Type;
 
-/** The conversation of a chat and the files of its folder, as they were after a step. */
-export const SavePoint = Schema.Struct({ chatId: Schema.String, files: FilePoint });
+/**
+ * A place in the conversation of a chat, such as the end of a step. The files of that moment are a
+ * `FilePoint`, and only `RunFolders` saves one.
+ */
+export const SavePoint = Schema.Struct({
+  chatId: Schema.String,
+  /** The last turn before this place, in the runner's own words. Without it, all that has ended. */
+  turn: Schema.optionalKey(Schema.String),
+});
 export type SavePoint = typeof SavePoint.Type;
 
 /** Something an agent waits for while it works. */
@@ -104,8 +110,8 @@ export class StepRunner extends Context.Service<
     /** Final: a stopped step ends as "stopped", whatever its agent still says. */
     readonly stopStep: (step: StepHandle) => Effect.Effect<void, RunnerError>;
     /**
-     * Takes any chat, also one that was no step. It holds the files as they were when the chat last
-     * stopped working, also when a later step changed them. Never committed files too, ignored ones not.
+     * The place that the conversation of a chat has reached. A later round in the same chat does not
+     * move it. It takes any chat, also one that was no step.
      */
     readonly savePoint: (chat: {
       readonly chatId: string;
