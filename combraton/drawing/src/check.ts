@@ -38,16 +38,16 @@ const isReadingRule = (rule: RuleId) => rule >= 14 && rule <= 17;
  */
 export function checkWorkflow(input: unknown, author: "agent" | "person"): CheckResult {
   const { workflow, problems: unreadable } = readWorkflow(input);
-  const found =
+  const levelOf = (rule: RuleId, isHint = isReadingRule(rule)) =>
+    author === "person" && isHint ? "look" : "mustFix";
+  const problems: readonly Problem[] =
     workflow === null
-      ? unreadable
+      ? unreadable.map((problem) => ({ ...problem, level: levelOf(problem.rule) }))
       : rules.flatMap(({ number, check }) =>
-          check(workflow).map(({ stepId, text }) => ({ rule: number, stepId, text })),
+          check(workflow).map(({ stepId, text, isHint }) => {
+            return { rule: number, stepId, text, level: levelOf(number, isHint) };
+          }),
         );
-  const problems = found.map((problem): Problem => {
-    const hint = author === "person" && isReadingRule(problem.rule);
-    return { ...problem, level: hint ? "look" : "mustFix" };
-  });
   return { workflow, problems, canRun: problems.every(({ level }) => level === "look") };
 }
 

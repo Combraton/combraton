@@ -1,6 +1,6 @@
 // The sentences of a run, for a person who sees the drawing for the first time.
 import { agentNames, asSentence, type Step, youStopped } from "@combraton/drawing";
-import type { OpenRequest, StepView } from "@combraton/drawing/views";
+import { type OpenRequest, plainWorkingLines, type StepView } from "@combraton/drawing/views";
 
 import { type Progress, stepOf } from "./progress.ts";
 import type { Proof } from "./proof.ts";
@@ -47,8 +47,8 @@ export function waitingLine(progress: Progress, step: Step): string {
 export function workingLine(step: Step, { round }: StepView): string {
   if (step.kind === "check") return `Runs ${step.command}`;
   if (step.kind === "question") return step.question;
-  const doing = step.kind === "review" ? "Reading the work" : "Working";
-  return round > 1 ? `${doing} again` : doing;
+  const [first, again] = plainWorkingLines[step.kind];
+  return round > 1 ? again : first;
 }
 
 const nextOf = (step: Step) => {
