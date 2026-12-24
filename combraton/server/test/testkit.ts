@@ -64,23 +64,6 @@ const layerProjects = (folder: string) =>
     folderOf: (id) => Effect.succeed(id === projectId ? folder : null),
   });
 
-const layerChats = (
-  chats: ReadonlyMap<string, ChatNow>,
-  asText: ReadonlySet<string>,
-  atWork: ReadonlySet<string>,
-) =>
-  Layer.succeed(Chats, {
-    isAtWork: (chatId) => Effect.sync(() => atWork.has(chatId)),
-    look: (chatId) => {
-      const gone = new RunnerError({ why: "notFound", message: "This chat was deleted." });
-      return Effect.suspend(() => {
-        const chat = chats.get(chatId);
-        return chat ? Effect.succeed(chat) : Effect.fail(gone);
-      });
-    },
-    cameAsText: (chatId) => Effect.sync(() => asText.has(chatId)),
-  });
-
 /** A project folder with a lock file and a secret, and a database file beside it. */
 const makePlace = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -102,8 +85,10 @@ export interface TestAgents {
   ready: readonly AgentId[];
   /** Everything that agents were asked, the first one first. */
   readonly asked: StartStep[];
-  /** The chats in which a person wrote and the agent works on it. */
+  /** The chats in which an agent works on something else than the drawing. */
   readonly chatsAtWork: Set<string>;
+  /** The chats in which a person wrote. */
+  readonly chatsWithPerson: Set<string>;
 }
 
 /** What a test works with. */
@@ -131,6 +116,7 @@ const makeAgents = (): TestAgents => ({
   ready: ["claude", "codex"],
   asked: [],
   chatsAtWork: new Set(),
+  chatsWithPerson: new Set(),
 });
 
 /** Notes each step at its start, before the chat is known. The agent itself begins a moment later. */
@@ -143,6 +129,24 @@ const noteAsked = (steps: TestPlace["steps"], { asked }: TestAgents) => {
     },
   });
 };
+
+const layerChats = (
+  { chatsAtWork, chatsWithPerson }: TestAgents,
+  chats: TestPlace["chats"],
+  asText: TestPlace["asText"],
+) =>
+  Layer.succeed(Chats, {
+    isAtWork: (chatId) => Effect.sync(() => chatsAtWork.has(chatId)),
+    personWrote: (chatId) => Effect.sync(() => chatsWithPerson.has(chatId)),
+    look: (chatId) => {
+      const gone = new RunnerError({ why: "notFound", message: "This chat was deleted." });
+      return Effect.suspend(() => {
+        const chat = chats.get(chatId);
+        return chat ? Effect.succeed(chat) : Effect.fail(gone);
+      });
+    },
+    cameAsText: (chatId) => Effect.sync(() => asText.has(chatId)),
+  });
 
 const MOST_AT_ONCE = 1000;
 
@@ -179,7 +183,7 @@ export const makeTestPlace = Effect.gen(function* () {
       layerProjects(project),
       layerNoMemory,
       Layer.succeed(ReadyAgents, { list: Effect.sync(() => agents.ready) }),
-      layerChats(chats, asText, agents.chatsAtWork),
+      layerChats(agents, chats, asText),
       layerFakeStepRunner((step, chat) => agents.answer(step, chat)),
     ),
   );

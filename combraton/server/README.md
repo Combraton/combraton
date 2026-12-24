@@ -34,7 +34,8 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   `handlers.ts`). Otherwise something could be saved and neither shown nor started.
 - **Each drawing has a number** (`version`). It goes up when the drawing or an answer in it is different, whoever changed
   it, and only `Store.changeWork` moves it. An edit names the number it was made on (`basedOn`), and a run the one that the
-  person looked at (`seen`). If the drawing has another by now, the call is refused.
+  person looked at (`seen`). If the drawing has another by now, the call is refused. `askForChange` names no number: the
+  agent always changes the newest drawing, also when it was asked from an old page.
 - **Run starts once.** A second click gives the same run. With a changed drawing it is refused until the run has ended. Decisions about
   one piece of work wait for each other, and those about another one do not.
 - **Only a command that passed proves something.** An agent's approval never does, not in a view and not in a receipt.
@@ -46,12 +47,14 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - The receipt is made when a run ends. The comparison and the list before a merge look at the folder again, and when it has
   changed since, the receipt and the card are made again too. After a merge the receipt says what was taken, for good.
 - **An agent that draws works in a copy of the project.** It is told to only read, but no lock makes it: the copy protects
-  the person's files. After each answer the copy is made as it was, so what the agent changed there never counts. What it
+  the person's files. After each answer the copy is made as it was, so what the agent changed there does not count. What it
   asks to do is refused, and a question in words ends the drawing.
 - **There is normally one such copy for each piece of work.** The next drawing removes the one before, the archive removes
   the last one, and a template from words removes its own when the answer is there. The agent in it has to end first.
-- **A copy in which the person made something is never removed.** They can go on in the chat of a drawing. So a copy stays
-  as long as its chat is at work or a file in it is different. Ignored files do not count.
+- **What a person asks for in the chat of a drawing is never lost.** They can write there at any time, also while the agent
+  still draws. From then on nobody can tell their files from the agent's, so the copy is never made as it was and never
+  removed again. The app's own messages do not count, and a deleted chat has no person in it.
+- A copy also stays as long as its chat is at work or a file in it is different. Ignored files do not count.
 - A copy of a drawing that had to stay, or could not be removed, is looked at again at the next drawing, at the archive and
   at the next start of the app. One of a template is not.
 - **A drawing can be stopped at any time**, also while a run goes on with the older drawing. `drawnBy` says who draws.

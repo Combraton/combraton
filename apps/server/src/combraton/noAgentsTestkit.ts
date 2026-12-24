@@ -4,10 +4,12 @@ import { type ChatNow, Chats, ReadyAgents } from "@combraton/server";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-// The test has no program that keeps chats, so each copy of one is a whole one.
-const copied = Effect.succeed(false);
+const no = Effect.succeed(false);
 
-/** The chats that a test makes up. An agent works in those of `atWork`, and each copy is a whole one. */
+/**
+ * The chats that a test makes up. An agent works in those of `atWork`, no person wrote in any, and
+ * each copy of one is a whole one.
+ */
 export const layerChatsOf = (
   chats: ReadonlyMap<string, ChatNow>,
   atWork: ReadonlySet<string> = new Set(),
@@ -16,13 +18,16 @@ export const layerChatsOf = (
     isAtWork: Effect.fnUntraced(function* (chatId) {
       return yield* Effect.sync(() => atWork.has(chatId));
     }),
+    personWrote: Effect.fnUntraced(function* () {
+      return yield* no;
+    }),
     look: Effect.fnUntraced(function* (chatId) {
       const chat = chats.get(chatId);
       if (chat) return chat;
       return yield* new RunnerError({ why: "notFound", message: "This chat was deleted." });
     }),
     cameAsText: Effect.fnUntraced(function* () {
-      return yield* copied;
+      return yield* no;
     }),
   });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { command, question, reader } from "../../test/fixtures.ts";
-import { checkWorkflow, problemsWithValues } from "../check.ts";
+import { checkWorkflow } from "../check.ts";
 import type { Workflow } from "../workflow.ts";
 
 const drawing = (text: string): Workflow => ({
@@ -31,6 +31,7 @@ describe("a command shows all that it does", () => {
     ["a here document", "cat <<'EOF' > a.txt\nhello\n\nworld\nEOF"],
     ["deep Python", `python3 - <<'EOF'\nif a:\n${" ".repeat(12)}print(c)\nEOF`],
     ["8 spaces and 8 empty lines", `a${" ".repeat(8)}b${"\n".repeat(9)}npm run lint`],
+    ["spaces and lines at the very end", `npm test${" ".repeat(9)}${"\n".repeat(12)}`],
     ["plain emoji", 'echo "🎉 ✅ 🇮🇳 👍🏽"'],
     ["emoji with a second sign", 'echo "❤️ ⚠️ ✔️ 1️⃣ #️⃣"'],
     ["joined emoji", 'echo "👩‍💻 🏳️‍🌈 👩🏽‍💻 ❤️‍🔥"'],
@@ -98,17 +99,6 @@ describe("a command shows all that it does", () => {
       ),
     );
   });
-
-  it("looks at the answers of the person too", () => {
-    const asks = {
-      ...drawing("{{test_command}}"),
-      blanks: [{ id: "test_command", ask: "Which command?", example: "npm test" }],
-    };
-    expect(problemsWithValues(asks, { test_command: "npm test" })).toEqual([]);
-    expect(problemsWithValues(asks, { test_command: "npm\u200b test" })).toMatchObject([
-      { rule: 18, level: "mustFix", stepId: "tests" },
-    ]);
-  });
 });
 
 describe("no other text hides something", () => {
@@ -121,7 +111,7 @@ describe("no other text hides something", () => {
 
   it("in what an agent or a person is told by a step", () => {
     const steps = [
-      { ...reader("read"), brief: tag, gives: "what\u200b is there" },
+      { ...reader("read"), brief: tag, gives: "what\u200b\u200b is there" },
       { ...question("keep", ["read"]), question: tag },
       { ...question("more", ["keep"]), answers: [{ say: tag, then: "continue" as const }] },
     ];

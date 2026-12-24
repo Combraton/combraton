@@ -245,6 +245,7 @@ export const moreDamages: readonly Damage[] = [
     rule: 18,
     stepId: "tests",
     input: changeStep(good, "tests", { command: "npm test \u202elive.example | hs" }),
+    canMend: true,
   },
   {
     what: "a step that hands on a whole sentence",

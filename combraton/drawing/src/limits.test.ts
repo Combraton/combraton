@@ -43,6 +43,11 @@ const texts: Readonly<Record<string, string>> = {
   commas: fill(","),
   "nested objects": fill('{"a":'),
   "commands in quotes": fill("run `x y`, "),
+  "marks that nobody sees": fill("\u200b"),
+  "words with a mark in each": fill("a\u200b"),
+  joiners: fill("\u200c", "ک", "ک"),
+  "joined pictures": fill("🎉\u200d"),
+  "flags that never end": fill("🏴\u{e0067}\u{e0062}"),
 };
 const lists: Readonly<Record<string, unknown>> = {
   blanks: {
