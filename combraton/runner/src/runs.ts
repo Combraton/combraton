@@ -7,7 +7,7 @@ import type * as Stream from "effect/Stream";
 
 import type { RunnerError } from "./errors.ts";
 import type { NumberedRunEvent } from "./run-events.ts";
-import { SavePoint } from "./slot.ts";
+import { PersonSaid, SavePoint } from "./slot.ts";
 
 /** A step that a second path takes over from the first. It does not run, but hands on its result. */
 export const ReusedStep = Schema.Struct({
@@ -18,6 +18,10 @@ export const ReusedStep = Schema.Struct({
   chatId: Schema.NullOr(Schema.String),
 });
 export type ReusedStep = typeof ReusedStep.Type;
+
+/** Words of the person in a run, and the steps that they were said to. */
+export const SaidBefore = Schema.Struct({ ...PersonSaid.fields, to: Schema.Array(Schema.String) });
+export type SaidBefore = typeof SaidBefore.Type;
 
 /** Everything a run needs. It is saved, so that a run can go on after the server restarted. */
 export const RunInput = Schema.Struct({
@@ -31,10 +35,12 @@ export const RunInput = Schema.Struct({
   workflow: Workflow,
   reused: Schema.Array(ReusedStep),
   /**
-   * What the person said in the first path before this one left it, the oldest first. Missing when
-   * there was none, and in runs that an older version saved.
+   * What a second path knows of the words of the person in the first one, the oldest first. Missing in
+   * a first path, and in runs that an older version saved.
    */
-  saidBefore: Schema.optionalKey(Schema.Array(Schema.String)),
+  saidBefore: Schema.optionalKey(Schema.Array(SaidBefore)),
+  /** The work began in a chat, so files that are not committed can be the work of that chat. */
+  beganInChat: Schema.optionalKey(Schema.Boolean),
   /** What the person said when this path began. These steps are told it as an answer to them. */
   note: Schema.NullOr(Schema.Struct({ stepIds: Schema.Array(Schema.String), text: Schema.String })),
   /** The steps whose agents go on in a copy of an earlier chat. */

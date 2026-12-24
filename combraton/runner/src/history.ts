@@ -3,8 +3,9 @@ import type { RequestAnswer } from "@combraton/drawing/views";
 
 import type { FilePoint } from "./folders.ts";
 import type { NumberedRunEvent, RunEvent } from "./run-events.ts";
-import type { RunInput } from "./runs.ts";
-import type { StepEnd } from "./slot.ts";
+import type { RunInput, SaidBefore } from "./runs.ts";
+import { afterDone, chosenAt, type Said, withWords } from "./said.ts";
+import type { PersonSaid, StepEnd } from "./slot.ts";
 
 /** How the last round of a step came out. "reused" was taken over from a first path. */
 export type Finished =
@@ -25,13 +26,6 @@ export interface Reason {
    * "redo": the person wants it done again.
    */
   readonly how: "first" | "again" | "sentBack" | "goOn" | "redo";
-}
-
-/** Words of the person, which every agent that works after them is told. */
-export interface Said {
-  readonly text: string;
-  /** The steps that they were said to and that have not been done since. */
-  readonly to: readonly string[];
 }
 
 /** A round that started and has not ended. A question has no brief and no files. */
@@ -119,14 +113,12 @@ interface Draft {
 const change = (draft: Draft, stepId: string, by: Partial<StepHistory>) =>
   draft.steps.set(stepId, { ...(draft.steps.get(stepId) ?? untouched), ...by });
 
-const say = (draft: Draft, text: string, to: readonly string[]) => {
-  if (text !== "") draft.said = [...draft.said, { text, to }];
+const say = (draft: Draft, words: PersonSaid, to: readonly string[]) => {
+  draft.said = withWords(draft.said, words, to);
 };
 
-const roundIsDone = (draft: Draft, stepId: string) => {
-  change(draft, stepId, { mustChange: [] });
-  draft.said = draft.said.map(({ text, to }) => ({ text, to: to.filter((id) => id !== stepId) }));
-};
+const stepOf = ({ input }: Draft, stepId: string) =>
+  input.workflow.steps.find(({ id }) => id === stepId);
 
 /** The files that a redo goes back to. A step that goes on keeps those from before its first part. */
 const filesToKeep = ({ reason, filesBefore }: StepHistory, now: FilePoint | null) =>
@@ -158,6 +150,15 @@ const start = (draft: Draft, event: Extract<RunEvent, { type: "stepStarted" }>) 
 const finish = (draft: Draft, stepId: string, finished: Finished) =>
   change(draft, stepId, { working: null, starting: null, finished });
 
+const endRound = (draft: Draft, { stepId, end }: Extract<RunEvent, { type: "stepEnded" }>) => {
+  for (const words of end.personSaid ?? []) say(draft, words, [stepId]);
+  if (end.outcome === "done") {
+    change(draft, stepId, { mustChange: [] });
+    draft.said = afterDone(draft.said, stepId);
+  }
+  finish(draft, stepId, { kind: "agent", end });
+};
+
 const sendBack = (draft: Draft, event: Extract<RunEvent, { type: "sentBack" }>) => {
   const { from, to, note, personSays } = event;
   const { steps } = draft.input.workflow;
@@ -166,7 +167,7 @@ const sendBack = (draft: Draft, event: Extract<RunEvent, { type: "sentBack" }>) 
   else draft.loopsUsed.set(key, (draft.loopsUsed.get(key) ?? 0) + 1);
   const words = personSays ?? "";
   const byOthers = note.slice(words.length).trim();
-  say(draft, words, [to]);
+  say(draft, { text: words }, [to]);
   for (const id of fromHereOn(steps, to)) {
     const { rounds, reason } = draft.steps.get(id) ?? untouched;
     const keeps = reason.how === "sentBack" || (rounds === 0 && reason.how === "first");
@@ -191,14 +192,14 @@ const goOn = (draft: Draft, event: Extract<RunEvent, { type: "continued" }>) => 
   const { stepId, redo, note } = event;
   draft.paused = false;
   if (redo) draft.loopsUsed.clear();
-  if (stepId === null) return say(draft, note, []);
+  if (stepId === null) return say(draft, { text: note }, []);
   const known = draft.steps.get(stepId) ?? untouched;
   const { finished, working, reason } = known;
   const judged =
     finished?.kind === "check" || (finished?.kind === "agent" && finished.end.outcome === "done");
   // It goes to the step that has to mend it, and counts as said from then on.
   if (judged && redo && note !== "") return change(draft, stepId, { mend: note });
-  say(draft, note, judged && !redo ? [] : [stepId]);
+  say(draft, { text: note }, judged && !redo ? [] : [stepId]);
   if (judged && !redo) return change(draft, stepId, { letThrough: true });
   // A round that could not even start has nothing to go on with.
   const neverStarted = working === null && finished === null;
@@ -220,8 +221,7 @@ const apply = (draft: Draft, event: RunEvent) => {
     case "stepStarted":
       return start(draft, event);
     case "stepEnded":
-      if (event.end.outcome === "done") roundIsDone(draft, event.stepId);
-      return finish(draft, event.stepId, { kind: "agent", end: event.end });
+      return endRound(draft, event);
     case "checkEnded": {
       const { command, exitCode, output } = event;
       return finish(draft, event.stepId, { kind: "check", command, exitCode, output });
@@ -242,6 +242,7 @@ const apply = (draft: Draft, event: RunEvent) => {
       });
     }
     case "answered":
+      say(draft, chosenAt(stepOf(draft, event.stepId), event.answer), []);
       return finish(draft, event.stepId, { kind: "question", answer: event.answer });
     case "permissionAsked":
     case "agentAsked":
@@ -271,11 +272,11 @@ export function readHistory(input: RunInput, events: readonly NumberedRunEvent[]
     steps: new Map(input.workflow.steps.map(({ id }) => [id, untouched])),
     loopsUsed: new Map(),
     openRequests: new Map(),
-    said: saidBefore.map((text) => ({ text, to: [] })),
+    said: saidBefore.map((words) => ({ ...words, waiting: [] })),
     paused: false,
     over: false,
   };
-  if (note !== null) say(draft, note.text, note.stepIds);
+  if (note !== null) say(draft, note, note.stepIds);
   for (const { stepId, result, said } of input.reused) {
     finish(draft, stepId, { kind: "reused", result, said });
   }
@@ -284,5 +285,8 @@ export function readHistory(input: RunInput, events: readonly NumberedRunEvent[]
 }
 
 /** All that the person said until now, the newest last, for a second path that begins here. */
-export const saidIn = (input: RunInput, events: readonly NumberedRunEvent[]): readonly string[] =>
-  readHistory(input, events).said.map(({ text }) => text);
+export const saidIn = (
+  input: RunInput,
+  events: readonly NumberedRunEvent[],
+): readonly SaidBefore[] =>
+  readHistory(input, events).said.map(({ waiting: _waiting, ...said }) => said);

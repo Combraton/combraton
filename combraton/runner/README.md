@@ -53,11 +53,16 @@ does it and saves new events. So a move that was cut off can be made again.
 - A redo of a round whose agent could not start goes back to the files as they were just before that start.
 - What must change stays in the brief of a step until a round that was told so is done, also after a stop or a redo.
 - **What the person says reaches every agent that works after it**, in their own words and in its order: a note at the start of
-  a second path, at a redo or to go on after a pause, and a question that they send back. `said` in `src/history.ts` is the one
-  place that collects it. The brief says that it counts where it differs from the goal or from the text of the step. The step that
-  they said it to is told at its own place, as long as nothing newer was said, and never twice.
-- A brief names the files that the person had not committed when the run began, at most ten, and says that they are no part of
-  this work. The folder knows them: its first commit stands on the person's last one.
+  a second path, at a redo or to go on after a pause, a question that they answer or send back, and what they write in the chat
+  of a step while its agent works. `said` in the history of a run (`src/said.ts`) is the one place that collects it. The brief
+  says that it counts where it differs from the goal or from the text of the step, and to which step it was said. That step is
+  told at its own place, as long as nothing newer was said, and never twice. The others get at most 4,000 letters of a text.
+- What the person writes in the chat of a step after the step has ended is not told to anybody else. An agent that takes over
+  after a crash is not told either what they wrote to the one before it in that round. The steps after it are.
+- A question is never the person's words, only the answer is. So the brief quotes the question on one line.
+- A brief names the files that the person had not committed when the run began, at most ten, and says that no work goes back only
+  because they are there. The folder knows them: its first commit stands on the person's last one. When the work began in a
+  chat the brief says nothing of them, because they can be the work of that chat.
 - A step that goes on in a chat that was deleted starts a new one.
 - A second path goes on in a copy of a chat. Claude, Codex and MiniMax copy the chat itself, with every command in it.
   Antigravity cannot copy one, so Gemini gets the earlier chat as a text in its first message: what was asked, done and

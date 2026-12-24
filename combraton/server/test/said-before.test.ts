@@ -18,7 +18,7 @@ const says = (note: string, round: number): RunEvent => ({
 const approved = { verdict: "approved" } as const;
 const round = (number: number): readonly RunEvent[] => [
   started("build", number),
-  ended("build", {}, number),
+  ended("build", { personSaid: [{ text: `In the chat of round ${number}.` }] }, number),
   started("review", number),
   ended("review", approved, number),
   started("tests", number),
@@ -31,7 +31,7 @@ const events: readonly RunEvent[] = [
   asks,
   says("Use small letters.", 2),
   started("build", 2),
-  ended("build", {}, 2),
+  ended("build", { personSaid: [{ text: "In the chat of round 2." }] }, 2),
   started("review", 2),
   ended("review", { verdict: "sendBack", mustChange: "Look again" }, 2),
   { type: "paused", stepId: "review", why: "loopLimit", text: "" },
@@ -40,14 +40,16 @@ const events: readonly RunEvent[] = [
   checked(0, "", 2),
 ];
 
+const toBuild = ["In the chat of round 1.", "Use small letters.", "In the chat of round 2."];
+
 it.live.each([
-  ["branch", "build", ["Use small letters."]],
-  ["branch", "review", ["Use small letters.", "It is fine."]],
-  ["redo", "tests", ["Use small letters.", "It is fine."]],
-  ["redo", "review", ["Use small letters."]],
-  // The words came after its first round, and all of that is left behind.
-  ["redo", "build", []],
-] as const)("a %s at the step %s knows only what was said before it", ([kind, stepId, words]) =>
+  ["branch", "build", toBuild],
+  ["branch", "review", [...toBuild, "It is fine."]],
+  ["redo", "tests", [...toBuild, "It is fine."]],
+  ["redo", "review", toBuild],
+  // Its rounds are left behind, but nothing that the person said to it. "It is fine" was not for it.
+  ["redo", "build", toBuild],
+] as const)("a %s at the step %s knows what was said before it or to it", ([kind, stepId, words]) =>
   Effect.gen(function* () {
     const place = yield* makeTestPlace;
     yield* place.whileOpen(
@@ -55,7 +57,9 @@ it.live.each([
         const { runId } = yield* finish(place, server, events);
         const note = "";
         const second = yield* server.branchFrom({ runId, stepId, kind, note, by: null });
-        expect((yield* lastStart(place, second.runId)).saidBefore ?? []).toEqual(words);
+        const { saidBefore = [] } = yield* lastStart(place, second.runId);
+        expect(saidBefore.map(({ text }) => text)).toEqual(words);
+        expect(saidBefore[0]?.to).toEqual(["build"]);
       }),
     );
   }).pipe(Effect.scoped),

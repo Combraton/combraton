@@ -9,6 +9,13 @@ the author from its agent, never from what the agent says. So an agent cannot re
 person or drop a note. An agent that no drawing can use has the tools too, and is saved as "unknown". A chat without a
 project has no memory. When memory fails, the agent gets one sentence and goes on.
 
+## What the person writes to a step
+
+`stepWords.ts` reads what the person wrote in the chat of a step while its agent worked. All later agents are told that it
+counts more than the goal, so nothing else may get in: no text of the app, of another agent, of the program of an agent, or of
+a timer, no command to the app such as `/compact`, and no "Allow". A message that they took back does not count. Of an answered
+question the answer counts, and the question is kept apart as the agent's.
+
 ## The key of MiniMax
 
 MiniMax is a Claude Code of its own that asks MiniMax's address. A project can hold settings for

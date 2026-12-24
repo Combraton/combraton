@@ -57,9 +57,9 @@ describe("a brief", () => {
       "Tidy the list",
       "Sorted the birds\nI sorted all three.",
       'The command "npm test" passed.',
-      "The answer: Yes",
       "do look",
-      "The person says: Mind the owl.",
+      // The answer at the question came after the note, so both stand in their order.
+      'The person said to your step: Mind the owl.\n\nThe person was asked "Is this right?" and said: Yes',
       "You only read.",
       '"verdict"',
     ]) {
@@ -82,7 +82,7 @@ describe("a brief", () => {
     const note = { stepIds: ["look"], text: "Mind the owl." };
     const brief = briefOf(runOf(steps, [], { note }), [], "first");
     expect(brief).not.toMatch(/verdict|The person says|You only read/);
-    expect(brief).toContain("The person said: Mind the owl.");
+    expect(brief).toContain('The person said to the step "look": Mind the owl.');
     expect(brief).toContain('"result"');
   });
 

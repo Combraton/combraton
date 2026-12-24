@@ -217,6 +217,21 @@ const readFirst = Effect.fnUntraced(function* (runId: string, stepId: string) {
 });
 
 /**
+ * What was said before the second path left the first one. A step that is done again hears all that was
+ * said to itself, also later: nothing that the person asked of it may get lost.
+ */
+const saidBeforeIn = ({ run, folder, events }: First, { stepId, kind }: Input, until: number) => {
+  const input = { ...run.plan, folder };
+  const before = saidIn(
+    input,
+    events.filter(({ number }) => number < until),
+  );
+  return saidIn(input, events).filter(
+    ({ to }, at) => at < before.length || (kind === "redo" && to.includes(stepId)),
+  );
+};
+
+/**
  * The files at the place where the second path begins. When no step has started since, they are
  * saved now, and it is made sure that none started meanwhile.
  */
@@ -226,8 +241,7 @@ const placeIn = Effect.fnUntraced(function* (input: Input) {
     const first = yield* read;
     yield* checkStep(first, input);
     const { files, kept, saidUntil } = branchPoint(first.progress, first.events, input);
-    const before = first.events.filter(({ number }) => number < saidUntil);
-    const saidBefore = saidIn({ ...first.run.plan, folder: first.folder }, before);
+    const saidBefore = saidBeforeIn(first, input, saidUntil);
     if (files !== null) return { first, files, kept, saidBefore };
     const isMoving = first.run.endedAt === null && first.run.view?.state === "running";
     if (isMoving) return null;

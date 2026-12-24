@@ -178,7 +178,7 @@ describe("a second path", () => {
               const { proved, notProved } = yield* server.receipt({ runId: secondId });
               expect(proved.map(({ name }) => name)).toEqual(["The last check"]);
               expect(notProved).toContain('"The check" ran only on the first path, not here.');
-              expect(told.at(-1)?.brief).toContain("The answer: Yes");
+              expect(told.at(-1)?.brief).toContain('The person was asked "Go on?" and said: Yes');
             }
           }),
         );
