@@ -39,7 +39,7 @@ export function OpenFile({
           className={`size-3.5 shrink-0 self-center ${open ? "rotate-90" : ""}`}
         />
         <span className="shrink-0 text-muted-foreground">{how}</span>{" "}
-        <span className="min-w-0 font-mono break-all">{showSigns(path)}</span>
+        <span className="min-w-0 font-mono break-all whitespace-pre-wrap">{showSigns(path)}</span>
       </button>
       {open ? <div id={id}>{children}</div> : null}
     </li>
@@ -87,7 +87,7 @@ export function FileNames({
       className={`rounded-lg border bg-background px-3 py-1.5 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring ${boxed ? "max-h-32 overflow-auto" : ""}`}
     >
       {files.map((file) => (
-        <li key={file} className="py-0.5 break-all">
+        <li key={file} className="py-0.5 break-all whitespace-pre-wrap">
           {showSigns(file)}
         </li>
       ))}

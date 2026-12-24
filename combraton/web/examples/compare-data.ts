@@ -26,7 +26,8 @@ export const inPath = (
   how: InOnePath["how"] = "changed",
 ): InOnePath => ({
   how,
-  patch: patchOf(path, sent, now),
+  // A removed file has no new line.
+  patch: patchOf(path, sent, now).replace(/^\+\n/m, ""),
 });
 
 const file = (
