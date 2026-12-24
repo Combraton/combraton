@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { replaceUnseen } from "./index.ts";
+import { cleanLine, replaceUnseen } from "./index.ts";
 
 const writtenOut = (text: string, anySpace = false) =>
   replaceUnseen(
@@ -37,4 +37,16 @@ describe("replacing the signs that nobody can see", () => {
   it("deletes them when there is nothing instead", () => {
     expect(replaceUnseen("npm\u200b test\u202e", { anySpace: false }, () => "")).toBe("npm test");
   });
+});
+
+it.each([
+  [
+    "hidden signs and empty lines",
+    "Fine\u202E esrever\u200B \n\n\n\nhidden",
+    "Fine esrever hidden",
+  ],
+  ["every kind of line break", "a\r\nb\u0085c\u2028d\re\u00a0f", "a b c d e f"],
+  ["what a language or an emoji needs", " क्\u200Dष  👩\u200D💻 ", "क्\u200Dष 👩\u200D💻"],
+])("saves the words of an agent on one line: %s", (_, text, expected) => {
+  expect(cleanLine(text)).toBe(expected);
 });

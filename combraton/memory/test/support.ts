@@ -22,7 +22,7 @@ import { classifySqliteError, SqlError } from "effect/sql/SqlError";
 import * as Statement from "effect/sql/Statement";
 import * as Stream from "effect/Stream";
 
-import { layer, migrations, type NewMemory, type Project } from "../src/index.ts";
+import { layer, migrations, type NewMemory, type Project, ProjectMemory } from "../src/index.ts";
 
 const attempt = <A>(method: string, read: () => A) =>
   Effect.try({
@@ -178,3 +178,13 @@ export const note = (
 interface NotePart extends Partial<Omit<NewMemory, "text" | "source">> {
   readonly source?: Partial<NewMemory["source"]>;
 }
+
+/** Memory with these notes in it, and a short way to ask it. */
+export const remember = Effect.fnUntraced(function* (...notes: readonly NewMemory[]) {
+  const project = { id: "project-1", folder: yield* makeFolder };
+  const memory = yield* ProjectMemory;
+  yield* memory.save({ project, notes });
+  const ask = (goal: string, files: readonly string[] = []) =>
+    memory.ask({ project, goal, files, givenTo: null });
+  return { project, memory, ask };
+});

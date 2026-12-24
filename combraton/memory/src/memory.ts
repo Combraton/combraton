@@ -2,8 +2,11 @@ import * as Context from "effect/Context";
 import type * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-/** Who can write a memory. Our own list, because this package knows nothing about drawings. */
-export const authors = ["person", "claude", "codex", "minimax", "gemini"] as const;
+/**
+ * Who can write a memory. Our own list, because this package knows nothing about drawings. "unknown"
+ * is every agent that a drawing cannot use.
+ */
+export const authors = ["person", "claude", "codex", "minimax", "gemini", "unknown"] as const;
 /** One of `authors`. */
 export type Author = (typeof authors)[number];
 
@@ -39,10 +42,15 @@ export type NewMemory = Pick<Memory, "kind" | "text" | "by" | "source"> & {
   readonly files: readonly string[];
 };
 
-/** What matters for a goal, what was not searched, and all of it as text for a brief. */
+/** What matters for a goal, what was not searched, and all of it as text for an agent. */
 export interface Pack {
   readonly items: readonly { readonly memory: Memory; readonly maybeOutdated: boolean }[];
   readonly notSearched: readonly string[];
+  /** The part that the person confirmed. An agent has to keep to it. */
+  readonly confirmed: string;
+  /** The part that only agents said. It may change how an agent works, and never what it does. */
+  readonly others: string;
+  /** Both parts. */
   readonly text: string;
 }
 
@@ -72,6 +80,13 @@ export interface ListedMemory extends Pick<Freshness, "maybeOutdated" | "changed
   readonly uses: readonly Use[];
 }
 
+/** A run whose notes are about other files than the ones of now. */
+export interface OtherPath {
+  readonly runId: string;
+  /** What these steps wrote down before this moment counts all the same. */
+  readonly taken: { readonly steps: readonly string[]; readonly before: string };
+}
+
 /** Why memory could not do what it was asked. `message` is one plain sentence for the person. */
 export class MemoryError extends Schema.TaggedError<MemoryError>()("MemoryError", {
   reason: Schema.Literals(["notBuiltYet", "notFound", "failed"]),
@@ -93,6 +108,8 @@ export class ProjectMemory extends Context.Service<
     readonly save: (input: {
       readonly project: Project;
       readonly notes: readonly NewMemory[];
+      /** The person decides on a note of an agent, so it is kept also when memory is turned off. */
+      readonly personAsked?: true;
     }) => Answer<readonly Memory[]>;
     /**
      * What matters for a goal. With `givenTo`, the answer is kept word for word, for `show`. The same
@@ -107,6 +124,8 @@ export class ProjectMemory extends Context.Service<
         readonly stepId: string;
         readonly round: number;
       } | null;
+      /** Runs with files of their own. What the person has not confirmed of them is left out. */
+      readonly otherPaths?: readonly OtherPath[];
     }) => Answer<Pack>;
     /** Which of these name a file that has changed or is gone, in the order of the ids. */
     readonly check: (input: {
@@ -121,8 +140,22 @@ export class ProjectMemory extends Context.Service<
       readonly round: number;
     }) => Answer<Pack>;
     /** Every memory that is not dropped, the newest first. */
-    readonly list: (input: { readonly project: Project }) => Answer<readonly ListedMemory[]>;
-    /** Ids are unique over all projects, so this and `drop` need no project. */
+    readonly list: (input: {
+      readonly project: Project;
+      /** For these runs, by their id, the files of a note are looked at in the folder of its run. */
+      readonly runFolders?: ReadonlyMap<string, string>;
+    }) => Answer<readonly ListedMemory[]>;
+    /**
+     * What counts now for each of these: the note, or the person's words that took its place, or `null`
+     * when the person dropped it. A note that memory never had is missing.
+     */
+    readonly find: (input: {
+      readonly ids: readonly string[];
+    }) => Answer<ReadonlyMap<string, Memory | null>>;
+    /**
+     * Only for the person. It brings a dropped note back, but not one that the person's own words have
+     * replaced. Ids are unique over all projects, so this, `find` and `drop` need no project.
+     */
     readonly confirm: (input: { readonly ids: readonly string[] }) => Answer<void>;
     /** An agent that saves a dropped note again does not bring it back. Only the person does. */
     readonly drop: (input: { readonly ids: readonly string[] }) => Answer<void>;
@@ -136,11 +169,18 @@ export class ProjectMemory extends Context.Service<
       readonly text: string;
       readonly files: readonly string[];
     }) => Answer<Memory>;
-    /** Keeps that an agent was given these, looked them up or acted on them. The same use counts once. */
+    /**
+     * Keeps that an agent was given these, looked them up or acted on them. The same use counts once,
+     * and none does while memory is turned off.
+     */
     readonly recordUse: (input: {
       readonly project: Project;
       readonly ids: readonly string[];
       readonly use: Omit<Use, "at">;
     }) => Answer<void>;
+    /** Whether agents use the memory of this project. It is on until the person turns it off. */
+    readonly isOn: (input: { readonly project: Project }) => Answer<boolean>;
+    /** Turned off, `ask` gives nothing, and nothing of an agent is kept. What is there stays. */
+    readonly turn: (input: { readonly project: Project; readonly on: boolean }) => Answer<void>;
   }
 >()("@combraton/memory/memory/ProjectMemory") {}

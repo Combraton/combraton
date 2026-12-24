@@ -19,7 +19,7 @@ it. **Today** means the app has it now. **Planned** means it comes with the draw
 | loop        | An arrow back to an earlier step, with a limit                                            |                                                                            | Planned |
 | run         | One time a drawing is carried out. In T3's chats, a run is one turn of the agent          | `run`, also called a `turn`                                                | Planned |
 | receipt     | The short account at the end: asked, done, proved, not proved, decisions                  |                                                                            | Planned |
-| memory      | What agents and you keep between steps and runs, with its source                          |                                                                            | Planned |
+| memory      | What agents and you keep between steps and runs, with its source                          |                                                                            | Today   |
 | template    | A drawing saved for reuse, with a name, "use it when" and blanks                          |                                                                            | Planned |
 | blank       | A part of a template that you fill in before a run                                        |                                                                            | Planned |
 

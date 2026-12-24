@@ -1,13 +1,9 @@
-import { type AgentId, agentNames as drawingNames } from "@combraton/drawing";
+import { type AgentId, agentNames } from "@combraton/drawing";
 import { BotIcon } from "lucide-react";
 
 import { useHost } from "../host.ts";
 
-/** The names people know the agents by, the same as in the sentences of a drawing. */
-export const agentNames: Readonly<Record<AgentId | "unknown", string>> = {
-  ...drawingNames,
-  unknown: "Another agent",
-};
+export { agentNames };
 
 /** An agent's picture. Its name is read out, unless `named` says that it stands beside it. */
 export function AgentMark({

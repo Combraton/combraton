@@ -43,8 +43,12 @@ const orderFor = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAgent
   const { projectId } = work;
   const goal = goalFor(work);
   const ready = yield* (yield* ReadyAgents).list;
-  const memoryText = yield* (yield* StepMemory).textFor({
+  const folder = yield* projectFolderOf(projectId);
+  // Memory puts each note in quotes on one line, and says which ones are no orders.
+  const { confirmed, others } = yield* (yield* StepMemory).textFor({
     runId: byAgent.drawingId,
+    projectId,
+    folder,
     stepId: "drawing",
     round: 1,
     goal,
@@ -57,8 +61,8 @@ const orderFor = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAgent
     goal: [goal, words, yield* aboutChat(work)].filter(Boolean).join("\n\n"),
     agents: ready.includes(byAgent.agent) ? ready : [byAgent.agent, ...ready],
     drawingRules: yield* drawingRules(projectId),
-    projectFacts: yield* projectFacts(projectId, yield* projectFolderOf(projectId)),
-    memoryText,
+    projectFacts: yield* projectFacts(projectId, folder),
+    memoryText: [confirmed, others].filter(Boolean).join("\n\n"),
   };
   return order;
 });

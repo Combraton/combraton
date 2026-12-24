@@ -47,6 +47,17 @@ describe("the receipt", () => {
     expect(sections({ ...firstReceipt, decisions: [] })).toContain("No agent wrote a note.");
   });
 
+  it("says how many notes the person dropped, and never that no agent wrote one then", () => {
+    const html = sections({ ...firstReceipt, decisions: [], notesDropped: 2 });
+    expect(html).toContain("You dropped 2 notes.");
+    expect(html).not.toContain("No agent wrote a note.");
+    const [note] = firstReceipt.decisions;
+    const decided = new Map([[note?.memoryId ?? "", false]]);
+    const receipt = { ...firstReceipt, notesDropped: 1 };
+    const text = textToCopy(receipt, { run: firstRun, paths: 1, decided });
+    expect(text).toContain("- You dropped 2 notes.");
+  });
+
   it("is honest about a run that was given up, with the server's list and nothing added", () => {
     const notProved = ['"Build the retry queue" was stopped.', '"Review the change" did not run.'];
     const html = sections({ ...firstReceipt, proved: [], notProved }, early);

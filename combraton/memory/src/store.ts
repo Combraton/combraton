@@ -34,8 +34,8 @@ interface UseRow extends Pick<
 /** A note that is ready to be written: its files are checked and have their fingerprints. */
 export type NoteToWrite = Omit<NewMemory, "files"> & Pick<Memory, "files">;
 
-/** One id for one note: the same project, kind and text always give the same one. */
-const memoryId = (projectId: string, { kind, text }: Pick<NewMemory, "kind" | "text">) =>
+/** The id of a note, also of one that is not kept: the same project, kind and text give the same one. */
+export const idOf = (projectId: string, { kind, text }: Pick<NewMemory, "kind" | "text">): string =>
   NodeCrypto.createHash("sha256")
     .update([projectId, kind, sameText(text)].join("\0"))
     .digest("hex")
@@ -60,17 +60,22 @@ const toMemory = (row: MemoryRow, files: Memory["files"]): Memory => ({
   savedAt: row.saved_at,
 });
 
-// The person's word is what counts now: the spelling, the files, and that the note is in use. The
-// words become the person's when they are other ones than before, or when the note was dropped.
+// The person's word is what counts now: the spelling, the files, and that the note is in use. Other
+// words than before are the person's own, written today. So is a dropped note that comes back.
 const renew = Effect.fn("combraton.memory.renew")(function* (
   sql: SqlClient.SqlClient,
   id: string,
-  { text }: NoteToWrite,
+  { text, source }: NoteToWrite,
   savedAt: string,
 ) {
   yield* sql`
-    UPDATE memories SET text = ${text}, confirmed = 1, dropped_at = NULL, saved_at = ${savedAt},
-      author = CASE WHEN text = ${text} AND dropped_at IS NULL THEN author ELSE 'person' END
+    UPDATE memories SET author = 'person', saved_at = ${savedAt}, work_id = ${source.workId},
+      run_id = ${source.runId}, step_id = ${source.stepId}, chat_id = ${source.chatId}
+    WHERE memory_id = ${id} AND dropped_at IS NOT NULL`;
+  yield* sql`
+    UPDATE memories SET text = ${text}, confirmed = 1, dropped_at = NULL, replaced_by = NULL,
+      saved_at = CASE WHEN text = ${text} THEN saved_at ELSE ${savedAt} END,
+      author = CASE WHEN text = ${text} THEN author ELSE 'person' END
     WHERE memory_id = ${id}`;
   yield* sql`DELETE FROM memory_files WHERE memory_id = ${id}`;
 });
@@ -88,7 +93,7 @@ const makeWrite = (sql: SqlClient.SqlClient) => {
     note: NoteToWrite,
     savedAt: string,
   ) {
-    const id = memoryId(projectId, note);
+    const id = idOf(projectId, note);
     const { workId, runId, stepId, chatId } = note.source;
     const added = yield* sql`
       INSERT INTO memories (memory_id, project_id, kind, text, author, confirmed,
@@ -153,14 +158,37 @@ const makeReads = (sql: SqlClient.SqlClient) => {
   return { withFiles, all, withIds, kept };
 };
 
+/** For each of these ids that is known, what counts now. `null` when that was dropped. */
+const makeFind = (sql: SqlClient.SqlClient) => {
+  const { withFiles } = makeReads(sql);
+  return Effect.fn("combraton.memory.store.find")(function* (ids: readonly string[]) {
+    const rows = yield* sql<MemoryRow & { asked: string; dropped_at: string | null }>`
+      WITH RECURSIVE way (asked, id) AS (
+        SELECT value, value FROM json_each(${asList(ids)})
+        UNION SELECT asked, replaced_by FROM way JOIN memories ON memory_id = id
+          WHERE replaced_by IS NOT NULL
+      )
+      SELECT asked, memories.* FROM way JOIN memories ON memory_id = id WHERE replaced_by IS NULL`;
+    const memories = yield* withFiles(rows);
+    return new Map(
+      rows.map((row, place) => [row.asked, row.dropped_at ? null : (memories[place] ?? null)]),
+    );
+  });
+};
+
 const makeMarks = (sql: SqlClient.SqlClient) => ({
+  // A note that the person's words have replaced stays dropped.
   confirm: (ids: readonly string[]) =>
-    sql`UPDATE memories SET confirmed = 1
-      WHERE memory_id IN (SELECT value FROM json_each(${asList(ids)}))`,
+    sql<{ id: string }>`UPDATE memories SET confirmed = 1,
+        dropped_at = CASE WHEN replaced_by IS NULL THEN NULL ELSE dropped_at END
+      WHERE memory_id IN (SELECT value FROM json_each(${asList(ids)})) RETURNING memory_id AS id`,
 
   drop: (ids: readonly string[], at: string) =>
     sql<{ id: string }>`UPDATE memories SET dropped_at = coalesce(dropped_at, ${at})
       WHERE memory_id IN (SELECT value FROM json_each(${asList(ids)})) RETURNING memory_id AS id`,
+
+  replace: (id: string, by: string, at: string) =>
+    sql`UPDATE memories SET dropped_at = ${at}, replaced_by = ${by} WHERE memory_id = ${id}`,
 
   addUse: (ids: Iterable<string>, use: Use) =>
     sql`INSERT INTO memory_uses
@@ -168,6 +196,18 @@ const makeMarks = (sql: SqlClient.SqlClient) => ({
       SELECT value, ${use.how}, ${use.by}, ${use.workId}, ${use.runId}, ${use.stepId},
         ${use.round}, ${use.chatId}, ${use.at}
       FROM json_each(${asList(ids)}) WHERE true ON CONFLICT DO NOTHING`,
+});
+
+const makeSwitch = (sql: SqlClient.SqlClient) => ({
+  isOn: (projectId: string) =>
+    Effect.map(
+      sql`SELECT 1 FROM memory_turned_off WHERE project_id = ${projectId}`,
+      (rows) => rows.length === 0,
+    ),
+  turn: (projectId: string, on: boolean) =>
+    on
+      ? sql`DELETE FROM memory_turned_off WHERE project_id = ${projectId}`
+      : sql`INSERT INTO memory_turned_off (project_id) VALUES (${projectId}) ON CONFLICT DO NOTHING`,
 });
 
 const toUse = (row: UseRow): Use => ({
@@ -197,6 +237,8 @@ export const makeStore = Effect.map(SqlClient.SqlClient, (sql) => ({
   sql,
   ...makeReads(sql),
   ...makeMarks(sql),
+  ...makeSwitch(sql),
+  find: makeFind(sql),
   uses: makeUses(sql),
   /** Writes all the notes or none, and gives their ids. */
   write: makeWrite(sql),

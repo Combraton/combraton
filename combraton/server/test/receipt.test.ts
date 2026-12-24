@@ -195,7 +195,12 @@ it.live("shows a step word for word, round by round, and keeps the receipt of an
             { path: "gone.ts", how: "changed", patch: null },
           ],
           notes: [
-            { memoryId: `${runId}/build/1/1`, kind: "decision", text: "Use UTC", by: "codex" },
+            {
+              memoryId: expect.stringMatching(/^[0-9a-f]{16}$/),
+              kind: "decision",
+              text: "Use UTC",
+              by: "codex",
+            },
           ],
           attempts: 2,
         });

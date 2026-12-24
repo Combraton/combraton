@@ -1,5 +1,6 @@
 // Brings runs to the runner and follows what happens in them, also after the app was started again.
 import { type CallError, Trouble } from "@combraton/drawing/views";
+import type { ProjectMemory } from "@combraton/memory";
 import { DrawingRuns, type NumberedRunEvent, RunFolders } from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -18,10 +19,19 @@ import { projectFolderOf, savedSetup } from "./project-setup.ts";
 import type { Projects } from "./projects.ts";
 import { keepReceipt, remakeCard } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
+import { keepNotes } from "./step-notes.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
 
-type Needs = Store | Live | Chats | DrawingRuns | RunFolders | Projects | SqlClient.SqlClient;
+type Needs =
+  | Store
+  | Live
+  | Chats
+  | DrawingRuns
+  | RunFolders
+  | Projects
+  | ProjectMemory
+  | SqlClient.SqlClient;
 
 /** Keeps every open run going in the background, and the pages up to date about it. */
 export class Following extends Context.Service<
@@ -121,8 +131,11 @@ const takeIn = (known: Known, runId: string, shown: number) =>
   Effect.fnUntraced(function* (event: NumberedRunEvent) {
     const before = known.get(runId) ?? [];
     if (event.number <= before.length) return;
-    known.set(runId, [...before, event]);
+    const events = [...before, event];
+    known.set(runId, events);
     if (event.number <= shown) return;
+    // Before the pages hear of it, because the details of a step name its notes.
+    if (event.event.type === "stepEnded") yield* keepNotes(runId, events);
     const endedAt = isLast(event) ? event.at : null;
     const run = yield* (yield* Store).run(runId);
     const seen = yield* whatIsSeen(run, event).pipe(

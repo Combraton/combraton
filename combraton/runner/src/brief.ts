@@ -3,6 +3,7 @@ import type { AgentStep, ReviewStep, Step } from "@combraton/drawing";
 import type { Finished, RunHistory, StepHistory } from "./history.ts";
 import { mayChangeFiles, onlyReads } from "./next-move.ts";
 import type { RunInput } from "./runs.ts";
+import type { Reminder } from "./step-memory.ts";
 
 /** Longer texts of earlier steps are cut, so that the agent's own task stays in sight. */
 const MOST_OF_A_TEXT = 4000;
@@ -108,15 +109,20 @@ const changesText = ({ reason, mustChange }: StepHistory, mark: string) => {
   );
 };
 
-const notesText = `# Notes for the next agent
-Write notes for the next agent on this project. It will not see this conversation.
-Go through the goal, the task and what the person says, one sentence at a time. Write one note for each:
-- choice, rule or limit the person stated, even in passing ("decision")
-- idea the person said no to ("rejected")
-- surprising fact you found that the code alone does not make obvious ("finding")
-The rules of this message about how to work here are no notes. They come from the app, not from the person.
-Skip small talk, and skip what anyone can see by opening the file. Forgetting something the person decided is the worst mistake.
-Say in "by" who it comes from, the person or you, and in "files" the files it is about.`;
+const notesText = `# Notes for later agents
+Other agents work on this project after you. They will not see this conversation, so what you do not note is lost.
+The goal above is in the person's own words. Go through it, your task and what the person says, one sentence at a time, also what has nothing to do with your step. Write one note for each:
+- choice, rule or limit the person stated for this project, even in passing ("decision")
+- idea the person said no to, with the reason ("rejected")
+- fact that took you effort to find and that no file shows ("finding")
+Forgetting something the person decided is the worst mistake: such a note always stays, also when your step did not need it.
+Then take out each other note that
+- repeats a note you were given above, also in other words, or says that you followed it: it is kept already
+- says what you were asked to make, what you made, how it behaves, or what a file holds or did not hold: the files show that
+- is a choice of your own: a decision is always the person's
+- is a rule of this message about how to work here: only reading, staying in this folder, not committing, not asking. The rules of this message come from the app, not from the person.
+- is small talk
+Say in "by" who it comes from, the person or you. Put into "files" only a file whose change could make the note wrong. Often there is none.`;
 
 const handBack = (step: AgentStep | ReviewStep) => {
   const texts = [
@@ -137,8 +143,7 @@ export function writeBrief(about: {
   readonly input: RunInput;
   readonly step: AgentStep | ReviewStep;
   readonly history: RunHistory;
-  /** From memory. Empty when there is nothing to tell. */
-  readonly memory: string;
+  readonly memory: Reminder;
   /** A word that no other agent can know. It marks what others said. */
   readonly mark: string;
 }): string {
@@ -148,12 +153,14 @@ export function writeBrief(about: {
   const says = own === undefined ? "" : own.reason.note;
   const earlier = earlierResults(input.workflow.steps, step, history, mark);
   const changes = own === undefined ? "" : changesText(own, mark);
-  const isMarked = `${earlier}${changes}`.includes(`<${mark}>`);
+  const others = inMarks(mark, memory.others);
+  const isMarked = `${others}${earlier}${changes}`.includes(`<${mark}>`);
   return parts(
     `You do one step of a larger piece of work. Other agents do the other steps, so do only yours.`,
     isMarked ? aboutMarks(mark) : "",
     `# The goal of the whole work\n${input.goal}`,
-    memory,
+    memory.confirmed,
+    others,
     earlier,
     `# Your step: ${step.name}\n${step.brief}`,
     note?.stepIds.includes(step.id) ? `The person says: ${note.text}` : "",

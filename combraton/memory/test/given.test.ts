@@ -72,7 +72,7 @@ it.live("keeps two projects apart in every call", () =>
 
     expect(yield* memory.list({ project: two })).toEqual([]);
     const asked = yield* memory.ask({ project: two, goal: "login", files: ["a"], givenTo: null });
-    expect(asked).toEqual({ items: [], notSearched: [], text: "" });
+    expect(asked).toMatchObject({ items: [], notSearched: [], text: "" });
     const use = {
       how: "given",
       by: "codex",

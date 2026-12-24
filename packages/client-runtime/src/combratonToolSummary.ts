@@ -1550,6 +1550,12 @@ export function summarizeCombratonToolCalls(
           );
       break;
     }
+    case "memory-ask":
+      label = `${done ? "Asked" : "Tried to ask"} the project's memory`;
+      break;
+    case "memory-note":
+      label = `${done ? "Wrote" : "Tried to write"} into the project's memory`;
+      break;
     case "theme-read": {
       const count = selected.length;
       label = done
