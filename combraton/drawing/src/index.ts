@@ -8,5 +8,6 @@ export * from "./read-text.ts";
 export * from "./receipt-text.ts";
 export { rowsOf } from "./rows.ts";
 export * from "./templates.ts";
+export { cleanAnswers, replaceUnseen } from "./unseen.ts";
 export { agentNames, asSentence, goingOn, redoSentence, youStopped } from "./words.ts";
 export * from "./workflow.ts";

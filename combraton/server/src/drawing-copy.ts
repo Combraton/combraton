@@ -1,5 +1,6 @@
 // The copy of the project that an agent draws in. It is what protects the person's own files. The
-// person can go on in its chat, and what they make there is theirs: such a copy is never removed.
+// person can write in its chat at any time, and what is made there for them is theirs: from then on
+// the copy is never put back and never removed.
 import { CallError } from "@combraton/drawing/views";
 import { RunFolders } from "@combraton/runner";
 import * as Effect from "effect/Effect";
@@ -39,29 +40,32 @@ export const makeCopy = Effect.fn("makeCopy")(
   ),
 );
 
-const isAtWork = Effect.fnUntraced(function* ({ chatId }: DrawingCopy) {
-  return chatId !== null && (yield* (yield* Chats).isAtWork(chatId));
+/** Whether something in the copy can be made for the person. Nobody could tell it from the rest. */
+const isForPerson = Effect.fnUntraced(function* ({ chatId }: DrawingCopy) {
+  if (chatId === null) return false;
+  const chats = yield* Chats;
+  return (yield* chats.isAtWork(chatId)) || (yield* chats.personWrote(chatId));
 });
 
 /**
- * Takes back what the agent that draws did in its copy. Call it when that agent has ended, and not
- * later: from then on, what is new there is the person's.
+ * Takes back what the agent that draws did in its copy, unless the person wrote in its chat. Call it
+ * when that agent has ended, and not later: from then on, what is new there is the person's.
  */
 export const putBack = Effect.fn("putBack")(function* (copy: DrawingCopy) {
-  if (yield* isAtWork(copy)) return;
+  if (yield* isForPerson(copy)) return;
   yield* (yield* RunFolders)
     .restore({ folder: copy.folder, to: copy.start })
     .pipe(Effect.catch((error) => Effect.logWarning("A copy could not be made as it was", error)));
 });
 
 const isInUse = Effect.fnUntraced(function* (copy: DrawingCopy) {
-  if (yield* isAtWork(copy)) return true;
   const { folder } = copy;
   const isThere = yield* (yield* FileSystem.FileSystem)
     .exists(folder)
     .pipe(Effect.orElseSucceed(() => true));
   if (!isThere) return false;
-  return yield* (yield* RunFolders).changes(folder).pipe(
+  if (yield* isForPerson(copy)) return true;
+  const isChanged = yield* (yield* RunFolders).changes(folder).pipe(
     Effect.map(({ files }) => files.length > 0),
     Effect.catch((error) =>
       Effect.logWarning("Nobody can tell what is in a copy, so it stays", { folder, error }).pipe(
@@ -69,10 +73,12 @@ const isInUse = Effect.fnUntraced(function* (copy: DrawingCopy) {
       ),
     ),
   );
+  // That look can take a while, and the person can have written in the meantime.
+  return isChanged || (yield* isForPerson(copy));
 });
 
 /**
- * Removes a copy unless the person made something in it, and says whether it is gone. The person
+ * Removes a copy unless it can hold something of the person, and says whether it is gone. The person
  * cannot help with it, so it never fails.
  */
 export const removeCopy = Effect.fn("removeCopy")(function* (copy: DrawingCopy) {

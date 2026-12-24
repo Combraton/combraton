@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import { emptyBlanks, fillBlanks, filledLength } from "./blanks.ts";
+import { emptyBlanks, fillBlanks, filledLength, unseenInAnswers } from "./blanks.ts";
 import { readWorkflow } from "./read.ts";
 import { rules } from "./rules.ts";
 import { askBeforeRisk } from "./rules/risk.ts";
@@ -67,8 +67,9 @@ export function problemsWithValues(
     const text = "With your answers in its blanks, this drawing is too long to run.";
     return [{ rule: 11, level: "mustFix", stepId: null, text }];
   }
+  const unseen = unseenInAnswers(workflow, values);
   // A filled text may hold {{x}} that the person wrote. That is their text and no blank.
-  const filled = checkWorkflow(fillBlanks(workflow, values), "person").problems.filter(
+  const filled = checkWorkflow(fillBlanks(workflow, unseen.values), "person").problems.filter(
     ({ rule, level }) => rule !== 11 && level === "mustFix",
   );
   const risky = filled.some(({ rule }) => rule === askBeforeRisk.number);
@@ -85,5 +86,5 @@ export function problemsWithValues(
       text: `Your answer seems to ask for publishing, deploying or deleting. ${quoted(step.name)} then does it without asking you again.`,
     };
   });
-  return [...emptyBlanks(workflow, values), ...told];
+  return [...emptyBlanks(workflow, values), ...unseen.problems, ...told];
 }

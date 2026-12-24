@@ -1,4 +1,6 @@
 import type { Problem } from "./check.ts";
+import { unseenIn, withoutUnseen } from "./unseen.ts";
+import { quoted } from "./words.ts";
 import type { Step, Workflow } from "./workflow.ts";
 
 const blankInText = /\{\{\s{0,9}([\p{L}\p{N}_-]+)\s{0,9}\}\}/gu;
@@ -108,4 +110,39 @@ export function emptyBlanks(
       stepId: used.find(({ ids }) => ids.has(id))?.stepId ?? null,
       text: `This still needs your answer: ${ask.trim() === "" ? id : ask}`,
     }));
+}
+
+/**
+ * Looks for signs that nobody can see in the person's answers. The problems name the question, and
+ * `values` are the answers without such signs: what is hidden after that is hidden by the drawing.
+ */
+export function unseenInAnswers(
+  { blanks, steps }: Workflow,
+  answers: Readonly<Record<string, string>>,
+): { readonly problems: readonly Problem[]; readonly values: Readonly<Record<string, string>> } {
+  const problems: Problem[] = [];
+  const values = { ...answers };
+  const used = steps.map((step) => ({
+    stepId: step.id,
+    ids: blanksOfStep(step),
+    inCommand: new Set(step.kind === "check" ? blanksIn(step.command) : []),
+  }));
+  for (const { id, ask } of blanks) {
+    const value = valueOf(answers, id);
+    if (value === null) continue;
+    const inCommand = used.find((step) => step.inCommand.has(id));
+    const kind = { anySpace: inCommand === undefined };
+    const unseen = unseenIn(value, kind);
+    if (unseen === null) continue;
+    values[id] = withoutUnseen(value, kind);
+    const step = inCommand ?? used.find(({ ids }) => ids.has(id));
+    const question = quoted(ask.trim() === "" ? id : ask);
+    problems.push({
+      rule: 18,
+      level: "mustFix",
+      stepId: step?.stepId ?? null,
+      text: `Your answer to ${question} has a sign that nobody can see: ${unseen.where}. ${unseen.instead}`,
+    });
+  }
+  return { problems, values };
 }
