@@ -8,14 +8,6 @@ const nextActions = {
   failed: "Try again. If it fails again, start Combraton again.",
 } as const;
 
-/** What a call answers as long as nobody has built it. */
-export const notBuiltYet = () =>
-  new CallError({
-    reason: "notBuiltYet",
-    message: "This part of Combraton is not built yet.",
-    nextAction: "Use a normal chat for now.",
-  });
-
 /** Something with this id is not there. `what` is a word for the person, such as "work". */
 export const notFound = (what: string) =>
   new CallError({

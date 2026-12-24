@@ -1,5 +1,5 @@
 // Where a run is, while its events are read one after the other.
-import type { Loop, Step, Workflow } from "@combraton/drawing";
+import { type Loop, type Step, stepsAfter, type Workflow } from "@combraton/drawing";
 import type { OpenRequest, Pause, RunState, StepView } from "@combraton/drawing/views";
 
 /** A run after some of its events. Only `happen` changes it. */
@@ -13,8 +13,6 @@ export interface Progress {
   state: Extract<RunState, "running" | "done" | "ended">;
   /** The last way back, for the sentence at the top. `loop` is `null` when the person chose it. */
   sentBack: { readonly from: string; readonly to: string; readonly loop: Loop | null } | null;
-  /** The step whose complaint the person wants mended, so its way back is theirs and no loop. */
-  mending: string | null;
   /** The answer that ends the run, in the words of its button. */
   endingAnswer: string | null;
   /** What the last command of each check printed. */
@@ -25,6 +23,8 @@ export interface Progress {
   readonly complaints: Set<string>;
   /** The checks and reviews without a good end that the person went on without. */
   readonly letThrough: Set<string>;
+  /** The commands that a stop of the app cut off and that did not start again by themselves. */
+  readonly cutOff: Set<string>;
   /** Reviews whose agent approved. What their card says depends on the checks too. */
   readonly approved: Map<string, string>;
   endedAt: string | null;
@@ -53,12 +53,12 @@ export const newProgress = (workflow: Workflow): Progress => ({
   pause: null,
   state: "running",
   sentBack: null,
-  mending: null,
   endingAnswer: null,
   outputs: new Map(),
   exitCodes: new Map(),
   complaints: new Set(),
   letThrough: new Set(),
+  cutOff: new Set(),
   approved: new Map(),
   endedAt: null,
 });
@@ -72,20 +72,6 @@ export const change = (progress: Progress, stepId: string, changed: Partial<Step
   const step = progress.steps.get(stepId);
   if (step) progress.steps.set(stepId, { ...step, ...changed });
 };
-
-/** Everything that comes after a step, however far away. */
-export function stepsAfter(workflow: Workflow, stepId: string): ReadonlySet<string> {
-  const after = new Set<string>();
-  const add = (id: string) => {
-    for (const step of workflow.steps) {
-      if (!step.after.includes(id) || after.has(step.id)) continue;
-      after.add(step.id);
-      add(step.id);
-    }
-  };
-  add(stepId);
-  return after;
-}
 
 /** The step is done anew, so what it said about the work before counts no more. */
 export function forgetVerdict(
@@ -101,13 +87,13 @@ const waitsAgain = { state: "waiting", line: "", proved: false, warning: null } 
 
 /**
  * The work goes back to a step. What came after it has to be done anew, so an old pass proves
- * nothing any more. The step that sent the work back goes on showing why.
+ * nothing any more. The card of the step that sent the work back goes on showing why.
  */
 export function goBack(progress: Progress, to: string, from: string | null): void {
   for (const id of [to, ...stepsAfter(progress.workflow, to)]) {
+    forgetVerdict(progress, id);
     if (id === from) continue;
     change(progress, id, { ...waitsAgain, startedAt: null, endedAt: null, reused: false });
-    forgetVerdict(progress, id);
   }
 }
 

@@ -1,10 +1,9 @@
+import { longestDrawingRules } from "@combraton/drawing";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import { broken, wrongInput } from "./errors.ts";
 import { projectFolderOf } from "./project-setup.ts";
-
-const LONGEST_RULES = 4000;
 
 const number = new Intl.NumberFormat("en-US");
 
@@ -18,9 +17,9 @@ export const saveDrawingRules = Effect.fn("saveDrawingRules")(function* (input: 
   yield* projectFolderOf(projectId);
   const row = { project_id: projectId, text: input.text.trim() };
   const { length } = row.text;
-  if (length > LONGEST_RULES) {
+  if (length > longestDrawingRules) {
     return yield* wrongInput(
-      `These rules have ${number.format(length)} characters. At most ${number.format(LONGEST_RULES)} fit.`,
+      `These rules have ${number.format(length)} characters. At most ${number.format(longestDrawingRules)} fit.`,
       "Keep only what every drawing in this project needs.",
     );
   }
