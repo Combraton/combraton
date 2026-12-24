@@ -83,21 +83,23 @@ const readPatches = Effect.fnUntraced(function* (place: Place, from: string, to:
   return stdoutTruncated ? patches.slice(0, -1) : patches;
 });
 
-/** What a person sees of a difference: a patch for each file, but none for a binary one. */
+/** What a person sees of a difference: a patch for each file that counts, but none for a binary one. */
 export const changesBetween = Effect.fn("combraton.folders.changesBetween")(function* (
   place: Place,
   from: string,
   to: string,
+  counts: (file: Difference) => boolean,
 ) {
   const files = yield* differenceOf(place, from, to);
   if (files.length === 0) return [];
   const patches = yield* readPatches(place, from, to);
   let next = 0;
-  return files.map((file): FileChange => {
+  return files.flatMap((file): readonly FileChange[] => {
     const own = patches.slice(next, next + patchCount(file));
     next += patchCount(file);
+    if (!counts(file)) return [];
     const isWhole = own.length === patchCount(file) && own.every(isText);
     const how = file.from === null ? "added" : file.to === null ? "removed" : "changed";
-    return { path: seenFrom(place, file.path), how, patch: isWhole ? own.join("") : null };
+    return [{ path: seenFrom(place, file.path), how, patch: isWhole ? own.join("") : null }];
   });
 });

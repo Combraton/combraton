@@ -18,6 +18,7 @@ import {
   readRemote,
   tryGit,
   write,
+  mergeSeen,
 } from "./folderTestkit.ts";
 
 const slow = { timeout: 60_000 };
@@ -106,12 +107,12 @@ describe.each(["plain-", "a project é "])("a project in a folder named %s", (pr
 
         yield* folders.remove(first.folder);
         write(second.folder, "other.txt", "other\n");
-        const changes = yield* folders.changes(second.folder);
+        const { files: changes } = yield* folders.changes(second.folder);
         expect(changes.map(({ path, how }) => [path, how])).toEqual([
           ["one.txt", "added"],
           ["other.txt", "added"],
         ]);
-        yield* folders.mergeInto({ folder: second.folder, projectFolder });
+        yield* mergeSeen({ folder: second.folder, projectFolder });
         expect(read(projectFolder, "one.txt")).toBe("one\n");
         expect(read(projectFolder, "other.txt")).toBe("other\n");
         expect(read(projectFolder, "two.txt")).toBe(null);
@@ -176,13 +177,13 @@ it.live(
       const { folder: projectFolder } = yield* makeProject();
       write(projectFolder, "kept.txt", "by the person\n");
       const { folder } = yield* makeRun(projectFolder);
-      expect(yield* folders.changes(folder)).toEqual([]);
+      expect((yield* folders.changes(folder)).files).toEqual([]);
       write(folder, "kept.txt", "diff --git a/x b/x\n");
       write(folder, "picture.png", new Uint8Array([137, 80, 0, 1]));
       NodeFS.rmSync(NodePath.join(folder, "changed.txt"));
       NodeFS.symlinkSync("kept.txt", NodePath.join(folder, "changed.txt"));
       NodeFS.rmSync(NodePath.join(folder, "deleted.txt"));
-      const changes = yield* folders.changes(folder);
+      const { files: changes } = yield* folders.changes(folder);
       const patches = new Map(changes.map(({ path, patch }) => [path, patch]));
       expect(changes.map(({ path, how }) => `${how} ${path}`)).toEqual([
         "changed changed.txt",
