@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./examples/*": "./examples/*",
+    "./old-folders": "./src/folders/old-folders.tsx",
     "./plain-chat": "./src/work/plain-chat-screen.tsx",
     "./project-screen": "./src/project/project-screen.tsx",
     "./save-note": "./src/memory/save-note.tsx",

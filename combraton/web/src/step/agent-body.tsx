@@ -47,13 +47,16 @@ function ChatNote({
   who,
   show,
   ended,
+  folderRemoved,
 }: {
   readonly who: string;
   readonly show: ChatShow;
   readonly ended: boolean;
+  readonly folderRemoved: boolean;
 }) {
-  const words =
-    show !== "everything"
+  const words = folderRemoved
+    ? `You removed the folder that ${who} worked in, so this chat cannot go on.`
+    : show !== "everything"
       ? `To write to ${who}, choose Everything.`
       : ended
         ? `You can ask ${who} about this. It does not change the result of the step.`
@@ -71,10 +74,11 @@ interface ChatLinesProps {
   readonly whole: boolean;
   /** There is no line of the kind that was asked for among those that are loaded. */
   readonly none: boolean;
+  readonly readOnly: boolean;
 }
 
 // The chat itself. It is drawn anew for each time the person asks, so that it opens at its end.
-function ChatLines({ chatId, show, asked, go, whole, none }: ChatLinesProps) {
+function ChatLines({ chatId, show, asked, go, whole, none, readOnly }: ChatLinesProps) {
   const { StepChat } = useHost();
   const where = whole ? "this chat" : "the part that is loaded";
   return (
@@ -91,7 +95,7 @@ function ChatLines({ chatId, show, asked, go, whole, none }: ChatLinesProps) {
       ) : null}
       {/* With more to load, the chat stays: it is where the rest is asked for. */}
       {none && whole ? null : (
-        <StepChat key={`${chatId} ${show}`} chatId={chatId} show={show} asked={asked} />
+        <StepChat key={`${chatId} ${show}`} {...{ chatId, show, asked, readOnly }} />
       )}
     </div>
   );
@@ -107,6 +111,7 @@ export function ChatTab({
   whole,
   asked = 0,
   go = false,
+  folderRemoved = false,
   onShow,
 }: {
   readonly chatId: string;
@@ -119,6 +124,8 @@ export function ChatTab({
   readonly whole: boolean;
   readonly asked?: number;
   readonly go?: boolean;
+  /** The folder that the agent worked in is gone, so the chat is only to read. */
+  readonly folderRemoved?: boolean;
   readonly onShow: (show: ChatShow) => void;
 }) {
   const none = show === "problems" && problems.length === 0;
@@ -127,8 +134,8 @@ export function ChatTab({
       <div className="flex shrink-0 border-t px-3 py-1.5">
         <Choice label="Which lines of the chat" options={shows} value={show} onChange={onShow} />
       </div>
-      <ChatLines {...{ chatId, show, asked, go, whole }} none={none} />
-      <ChatNote who={who} show={show} ended={ended} />
+      <ChatLines {...{ chatId, show, asked, go, whole }} none={none} readOnly={folderRemoved} />
+      <ChatNote {...{ who, show, ended, folderRemoved }} />
     </>
   );
 }
@@ -169,6 +176,7 @@ export function AgentBody({
   who,
   problems,
   whole,
+  folderRemoved,
   looking,
   onLook,
 }: {
@@ -177,6 +185,8 @@ export function AgentBody({
   readonly who: string;
   readonly problems: readonly ChatProblem[];
   readonly whole: boolean;
+  /** The folder that its chat worked in is gone. */
+  readonly folderRemoved: boolean;
   readonly looking: Looking;
   readonly onLook: (looking: Looking) => void;
 }) {
@@ -200,8 +210,7 @@ export function AgentBody({
           who={who}
           ended={over.includes(state)}
           show={looking.show}
-          problems={problems}
-          whole={whole}
+          {...{ problems, whole, folderRemoved }}
           asked={looking.asked}
           go={looking.go}
           onShow={(show) => onLook({ ...looking, tab: "chat", show, go: false })}

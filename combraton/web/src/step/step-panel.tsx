@@ -26,6 +26,7 @@ interface BodyProps {
   readonly problems: readonly ChatProblem[];
   readonly whole: boolean;
   readonly plain: boolean;
+  readonly folderRemoved: boolean;
   readonly looking: Looking;
   readonly onLook: (looking: Looking) => void;
 }
@@ -46,7 +47,9 @@ function Body(props: BodyProps) {
   if (started && !props.plain) {
     const { runId } = started.run;
     if (step.kind === "agent" || step.kind === "review") {
-      const about = { runId, view: started.view, who, problems, whole, looking, onLook };
+      const { folderRemoved } = props;
+      const chat = { who, problems, whole, folderRemoved };
+      const about = { runId, view: started.view, ...chat, looking, onLook };
       return <AgentBody key={step.id} {...about} />;
     }
     if (step.kind === "check") {
@@ -78,6 +81,21 @@ function Body(props: BodyProps) {
       <StepPlan step={step} workflow={props.workflow} values={props.values} />
     </div>
   );
+}
+
+/**
+ * Whether the folder is gone that the chat of a step worked in. A second path took chats over from the
+ * first one, and the person's own chat that a first path began with worked in their own folder.
+ */
+function isFolderRemoved(
+  runs: readonly RunView[],
+  run: RunView,
+  { stepId, reused }: StepView,
+): boolean {
+  if (!reused) return run.folderRemoved ?? false;
+  const from = runs.find((one) => one.runId === run.branchedFrom?.runId);
+  const before = from?.steps.find((one) => one.stepId === stepId);
+  return from && before ? isFolderRemoved(runs, from, before) : false;
 }
 
 // The agent that works on a step. A normal chat knows its own, and it may be one no drawing knows.
@@ -120,7 +138,8 @@ function Content({
   const view = run?.steps.find((one) => one.stepId === stepId);
   const who = agentOf(step, plainChat);
   const plain = plainChat !== null;
-  const shown = { run, view, chatId, who, problems, whole, plain };
+  const folderRemoved = run && view ? isFolderRemoved(work.runs, run, view) : false;
+  const shown = { run, view, chatId, who, problems, whole, plain, folderRemoved };
   return (
     <>
       {run && view ? (

@@ -64,6 +64,8 @@ export interface Host {
     readonly show: ChatShow;
     /** Grows each time the person asks for its end again, whatever they had scrolled to. */
     readonly asked?: number;
+    /** All of it without the message box, because its agent has no folder to work in any more. */
+    readonly readOnly?: boolean;
   }>;
   /**
    * Hands what went wrong in a chat, oldest first, to `children`. Empty without a chat. `whole` is

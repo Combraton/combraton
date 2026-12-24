@@ -50,6 +50,33 @@ describe("starting a second path", () => {
     expect(panel("done", "tests")).toContain("Redo this step");
   });
 
+  it("is off with one sentence once the folder of the run is removed", () => {
+    const off = panel("folder-removed", "plan");
+    expect(off.match(/ disabled=""/g)).toHaveLength(2);
+    expect(off).toContain("You removed the folder of this run, so nothing can start from it.");
+    // The chat of the step can be read, and nobody can write in it.
+    const work = works.get("folder-removed");
+    if (!work) throw new Error("There is no example without a folder.");
+    const open = renderToStaticMarkup(
+      <HostContext value={fakeHost(() => undefined)}>
+        <CallsContext value={callsOf("folder-removed")}>
+          <StepPanel
+            work={work}
+            run={work.runs[0] ?? null}
+            stepId="build"
+            onPlace={() => undefined}
+            onClose={() => undefined}
+          />
+        </CallsContext>
+      </HostContext>,
+    );
+    expect(open).toContain("I will add a queue");
+    expect(open).not.toContain("The app shows its own chat here");
+    expect(open).toContain(
+      "You removed the folder that Codex worked in, so this chat cannot go on.",
+    );
+  });
+
   it("stands in the panel of a step that has ended", () => {
     const work = works.get("done");
     if (!work) throw new Error("There is no finished example.");
