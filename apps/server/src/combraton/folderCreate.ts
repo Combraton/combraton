@@ -1,7 +1,4 @@
 // Makes the folder of a run and puts the person's files, or those of a saved point, into it.
-// oxlint-disable effecttsgo/node-builtin-import -- only Node's copy keeps relative links as they are
-import * as NodeFSP from "node:fs/promises";
-
 import { type FilePoint, type NewRunFolder, RunnerError } from "@combraton/runner";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as Effect from "effect/Effect";
@@ -11,16 +8,9 @@ import * as Path from "effect/Path";
 import * as ProcessRunner from "../processRunner.ts";
 import { unsetInheritedRepositoryEnv } from "../vcs/VcsProcess.ts";
 import { indexDifference } from "./folderDifference.ts";
-import {
-  askGit,
-  cannotWrite,
-  commitOf,
-  failed,
-  git,
-  ignoredOf,
-  objectsIn,
-  type Place,
-} from "./folderGit.ts";
+import { copyIgnored } from "./folderCopy.ts";
+import { askGit, cannotWrite, commitOf, failed, git, objectsIn, type Place } from "./folderGit.ts";
+import { linksIn, refuseLinksOut } from "./folderLinks.ts";
 import { commitTree, copiedInto, keepCopied, openPoint, treeOfNow } from "./folderPoints.ts";
 import {
   copyCommits,
@@ -89,44 +79,6 @@ const putFiles = Effect.fnUntraced(function* (
   yield* git({ ...call, args: ["read-tree", "-m", "HEAD"] });
 });
 
-const isPlain = (name: string) =>
-  !name.startsWith("/") && !/^[a-z]:/i.test(name) && !name.split(/[\\/]/).includes("..");
-
-/** Copies the ignored files that the person allowed, and no other file. Gives their names. */
-const copyIgnored = Effect.fnUntraced(function* (
-  from: string,
-  to: string,
-  names: readonly string[],
-) {
-  const path = yield* Path.Path;
-  const copy = (name: string) =>
-    NodeFSP.cp(path.join(from, name), path.join(to, name), {
-      recursive: true,
-      force: false,
-      preserveTimestamps: true,
-      verbatimSymlinks: true,
-      mode: NodeFSP.constants.COPYFILE_FICLONE,
-      filter: async (file) => {
-        const found = await NodeFSP.lstat(file);
-        return found.isFile() || found.isDirectory() || found.isSymbolicLink();
-      },
-    }).catch((error: NodeJS.ErrnoException) => {
-      // The person may have deleted it since they were asked.
-      if (error.code !== "ENOENT") throw error;
-    });
-  const allowed = yield* ignoredOf(from, names.filter(isPlain));
-  yield* Effect.forEach(
-    allowed,
-    (name) =>
-      Effect.tryPromise({
-        try: () => copy(name),
-        catch: (cause) => failed(`This file could not be copied: ${name}`, cause),
-      }),
-    { discard: true },
-  );
-  return allowed;
-});
-
 /** Runs the command that prepares a folder, for example an install, and gives what it printed. */
 export const prepareFolder = Effect.fn("combraton.folders.prepareFolder")(function* (
   folder: string,
@@ -178,15 +130,16 @@ export const makeRunFolder = Effect.fn("combraton.folders.makeRunFolder")(
         : yield* beginAt(run, project, input.from);
     yield* copyCommits(run, [files, start], head, env);
     yield* refuseNested(run, files);
+    const links = yield* linksIn(run, files);
     yield* putFiles(run, project, files, (yield* commitOf(run.top, `${files}^1`)) ?? head);
     yield* keepStart(run, start, staged);
+    // Also before anything is copied, because a copy must not go through such a link either.
+    yield* refuseLinksOut(run, project, links);
     const folder = path.resolve(top, project.prefix);
     yield* fs.makeDirectory(folder, { recursive: true });
-    const allowed = yield* copyIgnored(input.projectFolder, folder, input.copyFiles);
-    const names = allowed.map((name) =>
-      path.normalize(`${project.prefix}${name}`).replace(/\/$/, ""),
-    );
-    yield* keepCopied(run, [...new Set([...copied, ...names])]);
+    const ignored = yield* copyIgnored(project, run, input.copyFiles);
+    yield* refuseLinksOut(run, project, [...links, ...ignored.links]);
+    yield* keepCopied(run, [...new Set([...copied, ...ignored.copied])]);
     return folder;
   },
   Effect.catchTags({

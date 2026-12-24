@@ -45,6 +45,9 @@ The first run in a project shows **Before the first run**. Each run works in a f
 which command installs what the project needs, such as `npm install`. Tick files that git leaves out, such as
 `.env`, only if the work needs them: they may hold passwords or keys. Then press **Save and run**.
 
+A run does not start while the project has a link that leads to real files outside of it, because a command
+could change them there. When a file that you ticked is a link, the copy gets what it leads to.
+
 ## The cards and their colours
 
 A card shows who does the step, its name and one line. **Proof** is a command that checks the work. **You** is

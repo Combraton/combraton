@@ -1,0 +1,220 @@
+// Links that lead out of the project. A command in a run must never reach the real files there.
+// oxlint-disable effecttsgo/node-builtin-import -- the tests make links and look at them themselves
+import * as NodeChildProcess from "node:child_process";
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+
+import { RunFolders } from "@combraton/runner";
+import { expect, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+
+import {
+  git,
+  layerFolders,
+  makeProject,
+  makeRun,
+  mergeSeen,
+  read,
+  readFiles,
+  write,
+} from "./folderTestkit.ts";
+
+const slow = { timeout: 60_000 };
+
+const link = (folder: string, name: string, target: string) => {
+  NodeFS.mkdirSync(NodePath.dirname(NodePath.join(folder, name)), { recursive: true });
+  NodeFS.symlinkSync(target, NodePath.join(folder, name));
+};
+
+/** A project, and real files beside it that belong to nobody's run. */
+const makeOutside = Effect.gen(function* () {
+  const { folder, parent } = yield* makeProject();
+  const outside = NodePath.join(parent, "outside");
+  write(outside, "real/a.txt", "real\n");
+  write(outside, "real/deep/b.txt", "deep\n");
+  write(outside, "secrets.env", "SECRET=1\n");
+  return { folder, outside };
+});
+
+const runIn = (folder: string, command: string) =>
+  NodeChildProcess.execFileSync("/bin/sh", ["-c", command], { cwd: folder });
+
+const leadsOut: Record<string, (folder: string, outside: string) => string> = {
+  "with an absolute path": (folder, outside) => {
+    link(folder, "data", `${outside}/real`);
+    return `${outside}/real`;
+  },
+  "to one file": (folder, outside) => {
+    link(folder, "src/settings.env", `${outside}/secrets.env`);
+    return `${outside}/secrets.env`;
+  },
+  "over a second link": (folder, outside) => {
+    link(outside, "again", "real");
+    link(folder, "data", `${outside}/again`);
+    return `${outside}/real`;
+  },
+  "into the person's own project": (folder) => {
+    link(folder, "own", `${folder}/src`);
+    return `${folder}/src`;
+  },
+  "with dots": (folder, outside) => {
+    link(folder, "data", `${"../".repeat(40)}${outside.slice(1)}/real`);
+    return `${outside}/real`;
+  },
+};
+
+it.live.each(Object.entries(leadsOut))(
+  "does not start with a link that leads out %s",
+  ([, make]) =>
+    Effect.gen(function* () {
+      const { folder, outside } = yield* makeOutside;
+      const target = make(folder, outside);
+      const before = [readFiles(outside), readFiles(folder)];
+      const prepareCommand = "rm -rf data/* own/* src/*; echo > src/settings.env";
+      for (const commit of [false, true]) {
+        if (commit) {
+          yield* git(folder, "add", "--all");
+          yield* git(folder, "commit", "--quiet", "-m", "A link");
+        }
+        const { why, message } = yield* Effect.flip(makeRun(folder, { prepareCommand }));
+        expect(why).toBe("failed");
+        expect(message).toContain(`leads to ${target}, outside`);
+        expect(message).toContain("could change the real files there");
+        expect(message).toContain("git rm --cached");
+      }
+      expect([readFiles(outside), readFiles(folder)]).toEqual(before);
+      expect(yield* git(folder, "for-each-ref", "refs/combraton")).toBe("");
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
+  "starts with links that lead nowhere, stay inside, or lead to a device",
+  () =>
+    Effect.gen(function* () {
+      const { folder, outside } = yield* makeOutside;
+      link(folder, "dead", `${outside}/not there`);
+      link(folder, "dead too", "not/there");
+      link(folder, "circle", "circle");
+      link(folder, "inside", "src/deep ü");
+      link(folder, "src/up", "../kept.txt");
+      link(folder, "nothing", "/dev/null");
+      const run = yield* makeRun(folder);
+      expect(readFiles(run.folder)).toEqual(readFiles(folder));
+      expect(read(run.folder, "src/up")).toBe("kept\nsecond line\n");
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
+  "copies what a ticked link leads to, and never the link",
+  () =>
+    Effect.gen(function* () {
+      const folders = yield* RunFolders;
+      const { folder, outside } = yield* makeOutside;
+      write(folder, ".gitignore", ".env\n.env.own\nlinked\ncache/\n");
+      write(outside, "real/other.txt", "other\n");
+      link(outside, "real/beside", "a.txt");
+      link(outside, "real/further", "../secrets.env");
+      link(folder, ".env", `${outside}/secrets.env`);
+      link(folder, ".env.own", "kept.txt");
+      link(folder, "linked", `${outside}/real`);
+      write(folder, "cache/tool/run.js", "run\n");
+      link(folder, "cache/bin/run", "../tool/run.js");
+      link(folder, "cache/real", `${outside}/real`);
+      link(folder, "cache/own", `${folder}/src`);
+      link(folder, "cache/dead", `${outside}/not there`);
+      const before = [readFiles(outside), readFiles(folder)];
+
+      const copyFiles = [".env", ".env.own", "linked", "cache"];
+      expect(yield* folders.ignoredFiles(folder)).toEqual(copyFiles.toSorted());
+      const run = yield* makeRun(folder, { copyFiles });
+      const files = readFiles(run.folder);
+      const links = Object.entries(files).filter(([, what]) => what.startsWith("link to"));
+      expect(Object.fromEntries(links)).toEqual({
+        "cache/bin/run": "link to ../tool/run.js",
+        "cache/dead": `link to ${outside}/not there`,
+        "cache/real/beside": "link to a.txt",
+        "linked/beside": "link to a.txt",
+      });
+      expect(read(run.folder, ".env")).toBe("SECRET=1\n");
+      expect(read(run.folder, ".env.own")).toBe("kept\nsecond line\n");
+      expect(read(run.folder, "linked/deep/b.txt")).toBe("deep\n");
+      expect(read(run.folder, "cache/real/further")).toBe("SECRET=1\n");
+      expect(read(run.folder, "cache/own/deep ü/inner.txt")).toBe(
+        "src/deep ü/inner\nsecond line\n",
+      );
+      expect((yield* folders.changes(run.folder)).files).toEqual([]);
+
+      runIn(
+        run.folder,
+        "echo gone > .env; echo gone > cache/real/a.txt; rm -rf linked/* cache/*/*",
+      );
+      expect([readFiles(outside), readFiles(folder)]).toEqual(before);
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+const tooMuch: Record<string, (folder: string, outside: string) => void> = {
+  "in a circle": (_, outside) => link(outside, "real/deep/back", `${outside}/real`),
+  "to a folder that holds the run's folder": (folder) => {
+    NodeFS.rmSync(NodePath.join(folder, ".env"));
+    link(folder, ".env", "/");
+  },
+  "to far too much": (_, outside) => {
+    write(outside, "real/large", "");
+    // It takes no room on the disk.
+    NodeFS.truncateSync(NodePath.join(outside, "real/large"), 6 * 1024 ** 3);
+  },
+};
+
+it.live.each(Object.entries(tooMuch))(
+  "says it when a ticked link leads %s",
+  ([, make]) =>
+    Effect.gen(function* () {
+      const { folder, outside } = yield* makeOutside;
+      link(folder, ".env", `${outside}/real`);
+      make(folder, outside);
+      const { message } = yield* Effect.flip(makeRun(folder, { copyFiles: [".env"] }));
+      expect(message).toContain(".env leads to more than can be copied");
+      expect(message).toContain("in a circle");
+      expect(read(outside, "real/a.txt")).toBe("real\n");
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
+  "shows a link that an agent made, merges it as a link, and starts no second path with it",
+  () =>
+    Effect.gen(function* () {
+      const folders = yield* RunFolders;
+      const { folder: projectFolder, outside } = yield* makeOutside;
+      write(projectFolder, "src/x.log", "ignored\n");
+      const before = readFiles(outside);
+      const { folder } = yield* makeRun(projectFolder);
+      link(folder, "data", `${outside}/real`);
+      NodeFS.rmSync(NodePath.join(folder, "src"), { recursive: true });
+      link(folder, "src", `${outside}/real`);
+      const { files } = yield* folders.changes(folder);
+      expect(files.map(({ path, how }) => `${how} ${path}`)).toEqual([
+        "added data",
+        "added src",
+        "removed src/deep ü/inner.txt",
+      ]);
+      expect(files[0]?.patch).toContain(`+${outside}/real`);
+
+      const from = yield* folders.save(folder);
+      const second = makeRun(projectFolder, { runId: "run-2", from, copyFiles: ["src/x.log"] });
+      expect((yield* Effect.flip(second)).message).toContain("data leads to");
+
+      NodeFS.rmSync(NodePath.join(folder, "src"));
+      yield* git(folder, "checkout", "--", "src");
+      expect(yield* mergeSeen({ folder, projectFolder })).toMatchObject({
+        merged: true,
+        files: ["data"],
+      });
+      expect(readFiles(projectFolder).data).toBe(`link to ${outside}/real`);
+      expect(readFiles(outside)).toEqual(before);
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
