@@ -13,7 +13,7 @@ From the repository root:
 pnpm combraton                                   # install, build when a file changed, start
 pnpm combraton:check                             # all checks, a few seconds
 node combraton/scripts/check-seams.ts            # one check
-pnpm combraton:clicks                            # after a build: ten journeys of a person in a browser
+pnpm combraton:clicks                            # after a build: twelve journeys of a person in a browser
 node combraton/scripts/check-hosts.ts            # after a build: no address of the T3 team
 pnpm combraton:desktop                           # Combraton.app for a Mac with an Apple chip
 node combraton/scripts/check-data-folder.ts      # after a build: T3 Code's data is left alone
