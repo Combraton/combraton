@@ -20,7 +20,7 @@ journey(
   async ({ page }) => {
     await letAgentDraw(page);
     await runFirst(page);
-    await see(page, 'Finished. "Run the tests" passed.');
+    await see(page, '"Run the tests" passed.');
     await card(page, "Add the bird. Claude. Finished.").click();
     const step = panel(page, "Add the bird");
     await see(step, "The owl is in the list now.");
@@ -33,7 +33,7 @@ journey(
     await expect(page).not.toHaveURL(/\/work\//);
     await see(page, "The owl is in the list now.");
     await page.getByText("Drawing", { exact: true }).click();
-    await see(page, 'Finished. "Run the tests" passed.');
+    await see(page, '"Run the tests" passed.');
   },
 );
 
@@ -50,7 +50,7 @@ journey(
     const list = panel(page, "Needs you");
     await see(list, GOAL);
     await press(list, "Keep it");
-    await see(page, 'Finished. "Prove that it works" passed.');
+    await see(page, '"Prove that it works" passed.');
     await expect(page.getByRole("button", { name: /^Waiting for you/ })).toBeHidden();
   },
 );
@@ -61,7 +61,7 @@ journey(
   async ({ page }) => {
     await letAgentDraw(page);
     await runFirst(page);
-    await see(page, 'Finished. "Run the tests" passed.');
+    await see(page, '"Run the tests" passed.');
     const threads = page.getByRole("navigation", { name: "Threads" });
     const row = threads.getByRole("button", { name: /^Add the owl/ });
     await row.hover();

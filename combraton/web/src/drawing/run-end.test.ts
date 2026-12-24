@@ -1,0 +1,33 @@
+import { describe, expect, it } from "@effect/vitest";
+
+import { works } from "../../examples/works.ts";
+import { folderSentence, proofWords } from "./run-end-words.ts";
+
+const work = works.get("done");
+const run = work?.runs.at(-1);
+if (!work || !run) throw new Error('There is no example "done".');
+const files = ["src/notify.ts"];
+
+describe("what a finished drawing says about the person's folder", () => {
+  it("says that the changes are not there yet, until they are merged", () => {
+    expect(folderSentence(work.runs, run, files)).toBe("Finished. Not in your folder yet.");
+    const merged = { ...run, mergedAt: "2026-03-02T10:00:00.000Z" };
+    expect(folderSentence([merged], merged, files)).toBe("Merged into your folder.");
+  });
+
+  it("says when no file was changed, and nothing while that is not known yet", () => {
+    expect(folderSentence(work.runs, run, [])).toBe("Finished. No file was changed.");
+    expect(folderSentence(work.runs, run, undefined)).toBeNull();
+  });
+
+  it("says nothing of the folder before the end, or of a run that was given up", () => {
+    for (const state of ["running", "needsYou", "paused", "ended"] as const) {
+      expect(folderSentence(work.runs, { ...run, state }, files)).toBeNull();
+    }
+  });
+
+  it("keeps what the run said about its proof, without a second Finished", () => {
+    expect(proofWords('Finished. "All tests" passed.')).toBe('"All tests" passed.');
+    expect(proofWords("Finished. No command proved it.")).toBe("No command proved it.");
+  });
+});

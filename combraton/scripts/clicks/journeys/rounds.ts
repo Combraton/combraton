@@ -47,7 +47,7 @@ journey(
     await press(page, "Redo with a note");
     await page.getByLabel("A note for the new try").fill("The owl, not the crow.");
     await press(page, "Redo the step");
-    await see(page, 'Finished. "Run the tests" passed.');
+    await see(page, '"Run the tests" passed.');
     await card(page, "Add the bird. Claude. Finished.").click();
     await page.getByText("Given", { exact: true }).click();
     await see(page, "The person says: The owl, not the crow.");
