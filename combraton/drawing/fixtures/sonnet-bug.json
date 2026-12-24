@@ -1,0 +1,118 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Fix double pickup messages",
+  "summary": "Claude and Codex hunt for causes separately. You approve the explanation. Codex reproduces and fixes it, Claude reviews, tests prove it, then you decide.",
+  "useWhen": "A bug happens now and then, nobody can reproduce it yet, and you want the likely cause agreed before any code changes.",
+  "blanks": [
+    {
+      "id": "test_command",
+      "ask": "Which command runs the tests?",
+      "example": "npm test"
+    }
+  ],
+  "steps": [
+    {
+      "id": "trace",
+      "kind": "agent",
+      "name": "Trace how messages send",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Follow the pickup message path from every trigger to the final send. Map each place it can be called, queued, retried or scheduled. Look for missing idempotency keys, check-then-send races, retries after timeouts, duplicate event handlers or jobs, and multiple running instances. For each candidate cause, cite the code and say what conditions would trigger it.",
+      "gives": "possible causes from code",
+      "after": []
+    },
+    {
+      "id": "history",
+      "kind": "agent",
+      "name": "Search for past clues",
+      "agent": "codex",
+      "files": "reads",
+      "brief": "Without relying on a reproduction, search any available logs, error reports, configuration, deployment setup and commit history for evidence about duplicate pickup messages: timing, affected orders, retries, restarts, recent changes. State what evidence is missing.",
+      "gives": "clues and gaps",
+      "after": []
+    },
+    {
+      "id": "diagnose",
+      "kind": "review",
+      "name": "Rank the likely causes",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Compare the code trace with the clues. Rank the causes by evidence, separating proven from suspected. For the top causes, describe how to force a duplicate in a test, the proposed fix, and what logging would confirm the cause in real use. If evidence is weak, say so plainly.",
+      "gives": "ranked causes and plan",
+      "after": ["trace", "history"]
+    },
+    {
+      "id": "approve",
+      "kind": "question",
+      "name": "Approve the fix plan",
+      "question": "Do the likely causes and fix plan look right enough to build? Send it back with a note if you know something that rules one out.",
+      "answers": [
+        {
+          "say": "Build it",
+          "then": "continue"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["diagnose"]
+    },
+    {
+      "id": "fix",
+      "kind": "agent",
+      "name": "Reproduce and stop duplicates",
+      "agent": "codex",
+      "files": "changes",
+      "brief": "First write a test that forces a duplicate send through the top suspected cause and confirm it fails. Then fix it so one pickup event sends at most one message, even under retries or concurrent runs. Cover other plausible causes from the plan where cheap. Add logging that identifies each send attempt and its trigger, so any remaining duplicate can be explained. Never send real messages in tests. If no test can force a duplicate, report that instead of claiming a fix.",
+      "gives": "fix, test and logging",
+      "after": ["approve"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Challenge the fix",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Check that the new test really exercises the suspected cause and would fail without the fix. Look for remaining duplicate paths, lost messages introduced by the fix, race conditions across instances, and private data in logs. Send back if any of these fail.",
+      "gives": "reviewed fix",
+      "after": ["fix"]
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "name": "Prove nothing is broken",
+      "command": "{{test_command}}",
+      "after": ["review"]
+    },
+    {
+      "id": "decide",
+      "kind": "question",
+      "name": "Decide on the fix",
+      "question": "Keep this fix? Without a real reproduction, only the logs after release can confirm it solved the problem.",
+      "answers": [
+        {
+          "say": "Keep it",
+          "then": "continue"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["tests"]
+    }
+  ],
+  "loops": [
+    {
+      "from": "review",
+      "backTo": "fix",
+      "max": 3
+    },
+    {
+      "from": "tests",
+      "backTo": "fix",
+      "max": 3
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+import type { FileChange, StepDetails } from "@combraton/drawing/views";
+import { type NumberedRunEvent, RunFolders } from "@combraton/runner";
+import * as Effect from "effect/Effect";
+
+import { notFound } from "./errors.ts";
+import type { RunRecord } from "./records.ts";
+import { changedBy, endedRounds, eventsOf, notesOf } from "./run-past.ts";
+import { Store } from "./store.ts";
+
+/** The differences of these files from the start of the run. A lost folder still leaves the names. */
+const changesOf = Effect.fnUntraced(function* ({ folder }: RunRecord, names: readonly string[]) {
+  if (folder === null || names.length === 0) return [];
+  const folders = yield* RunFolders;
+  const all = yield* folders
+    .changes(folder)
+    .pipe(
+      Effect.catch(({ message, cause }) =>
+        Effect.logWarning("The changes of a run cannot be read", { message, cause }).pipe(
+          Effect.as<readonly FileChange[]>([]),
+        ),
+      ),
+    );
+  return names.map(
+    (path): FileChange =>
+      all.find((file) => file.path === path) ?? { path, how: "changed", patch: null },
+  );
+});
+
+/** The last thing of this kind that happened in one round of a step. */
+const lastOf = <Type extends "stepStarted" | "checkEnded">(
+  events: readonly NumberedRunEvent[],
+  type: Type,
+  stepId: string,
+  round: number | null,
+) =>
+  events
+    .map(({ event }) => event)
+    .findLast(
+      (event): event is Extract<typeof event, { readonly type: Type }> =>
+        event.type === type &&
+        "round" in event &&
+        event.stepId === stepId &&
+        (round === null || event.round === round),
+    );
+
+/** What one round of a step was given, and what came out of it. Without `round`, the latest one. */
+export const stepDetails = Effect.fn("stepDetails")(function* (input: {
+  readonly runId: string;
+  readonly stepId: string;
+  readonly round: number | null;
+}) {
+  const { runId, stepId } = input;
+  const run = yield* (yield* Store).run(runId);
+  if (!run.plan.workflow.steps.some(({ id }) => id === stepId)) return yield* notFound("step");
+  const events = yield* eventsOf(run);
+  const started = lastOf(events, "stepStarted", stepId, input.round);
+  if (!started && input.round !== null) return yield* notFound("round of the step");
+  const round = started?.round ?? 0;
+  const ended = endedRounds(run, events).findLast(
+    (one) => one.step.id === stepId && one.round === round,
+  );
+  const check = lastOf(events, "checkEnded", stepId, round);
+  const restarts = events.filter(
+    ({ event }) =>
+      event.type === "agentRestarted" && event.stepId === stepId && event.round === round,
+  );
+  const details: StepDetails = {
+    runId,
+    stepId,
+    round,
+    brief: started?.brief ?? null,
+    memoryGiven: [],
+    memoryText: "",
+    notSearched: [],
+    command: check
+      ? { command: check.command, exitCode: check.exitCode, output: check.output }
+      : null,
+    changedFiles: yield* changesOf(run, ended ? changedBy(ended) : []),
+    notes: ended ? notesOf(runId, ended) : [],
+    attempts: started ? 1 + restarts.length : 0,
+  };
+  return details;
+});

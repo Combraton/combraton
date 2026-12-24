@@ -2,16 +2,21 @@
 
 ## What it is
 
-Joins drawings, the runner and memory, and answers the calls of the page. So far every call answers that it is not
-built yet.
+Everything between the page and the runner. It saves each piece of work, its drawing and its runs in our own database,
+hands orders to the runner, turns what happens there into what the page shows, and sends the page what changed.
+
+Built: works, their drawings, runs with their questions and pauses, the details of a step, the receipt and the setup of a
+project. The other calls answer that they are not built yet: drawing by an agent, own templates, memory, a second path,
+merging and Telegram.
 
 ## How to use it
 
-The app's server provides `CombratonServer` once and hands every call of the page to it, in
-`apps/server/src/combraton/`.
+The app's server provides `CombratonServer` once, in `apps/server/src/combraton/layer.ts`, and hands every call of the
+page to it. The layer needs our database, `Projects` (where the files of a project are), and `RunFolders` and
+`DrawingRuns` of `@combraton/runner`. `layerRunnerNotBuiltYet` stands in for the last two where there is no runner.
 
-To build a call, replace its line in `makeHandlers`. Take the services you need there, and provide them in
-`apps/server/src/combraton/layer.ts`.
+To build a call, write one function in the file that owns the idea and name it in its line in `makeHandlers`. A function
+asks for the services it needs, and `makeHandlers` gives them to it.
 
 ## Rules
 
@@ -19,16 +24,41 @@ To build a call, replace its line in `makeHandlers`. Take the services you need 
 - The list of calls is `calls` in `@combraton/drawing/views`. Nothing here repeats a name or a type of it.
 - Every call fails only with `CallError`: one sentence, and one thing the person can do next.
 - The database here is our own file. Never use the tables of the app.
+- **The database is the truth.** Change it through `Store`, then call `Live.refresh`. Pages get the difference between what
+  they were sent last and what is there now. A slow page gets all it missed at once, and nobody waits for it.
+- **A run keeps the drawing it started with.** An edit during a run is saved and is for the next run. The page shows the new
+  drawing as the draft, and the answer says that the run goes on with the old one.
+- **A call that changes something is done to its end**, also when the page goes away in the middle of it (`toItsEnd` in
+  `handlers.ts`). Otherwise something could be saved and neither shown nor started.
+- **An edit names the drawing it was made on** (`basedOn`). If another page has changed it since, the edit is refused.
+- **Run starts once.** A second click gives the same run. With a changed drawing it is refused until the run has ended. Decisions about
+  one piece of work wait for each other, and those about another one do not.
+- **Only a command that passed proves something.** An agent's approval never does, not in a view and not in a receipt.
+- **After a start of the app** every open run goes on. The runner sends all events of a run again, and those that were taken
+  in before (`events_seen`) are only read. Nothing is saved or sent twice.
+- A pause that the server itself made is the `trouble` of a run: its folder could not be prepared, or the runner lost it.
+  "Continue" then prepares the folder or starts the run again. After such a failure, a folder is prepared again only when the person says so.
+- Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
+- The receipt is made when a run ends, and stays as it was then.
 
 ## Where things are
 
-- `src/handlers.ts`: one function for every call.
-- `src/combraton-server.ts`: the service and its layer.
+- `src/handlers.ts`: one line for every call. `src/combraton-server.ts`: the service and its layer.
+- `src/works.ts`, `src/runs.ts`, `src/project-setup.ts`, `src/step-details.ts`, `src/receipt.ts`: the calls.
+- `src/following.ts`: gets a run's folder ready, starts the run and follows it.
+- `src/view.ts`: a drawing and its events in, what the page shows out. `progress.ts` and `happen.ts` go through the events,
+  `proof.ts` says which changes a command has checked, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.
+- `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates.
+- `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
+- `src/run-past.ts`: reads the events of a run again, for its details and its receipt.
 - `src/errors.ts`: errors that several calls share.
-- `src/migration.ts`: the tables of the server.
 
 ## How to test it
 
 ```sh
 pnpm exec vp test run combraton/server
 ```
+
+The tests use a real database file, and the made up runner and folders of `@combraton/runner/testing`. `test/testkit.ts`
+opens and closes the whole server like a start and stop of the app. `apps/server/src/combraton/projectWork.test.ts` goes
+through the app's real socket.

@@ -196,7 +196,9 @@ It also refuses unknown fields in a file someone brings, so nothing hidden can c
 10. A question has two or more answers, and each answer says if the work continues or ends.
 11. Every blank is defined.
 12. At most 12 steps.
-13. A command that publishes, deploys or deletes comes straight after a question to the person.
+13. A command that publishes, deploys, deletes or sends something to another computer comes straight after a
+    question to the person, and so does an agent step that is told to publish, deploy, push or delete
+    something outside the folder. One answer of that question ends the work, and a loop asks it again.
 
 ### The 4 reading rules
 

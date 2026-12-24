@@ -63,8 +63,20 @@ const projectsAndTemplates = Effect.gen(function* () {
   `;
 });
 
+const progressOfRuns = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`ALTER TABLE runs ADD COLUMN folder TEXT`;
+  yield* sql`ALTER TABLE runs ADD COLUMN trouble_json TEXT`;
+  // The view after event number `events_seen`, so that a restart shows the same as before.
+  yield* sql`ALTER TABLE runs ADD COLUMN view_json TEXT`;
+  yield* sql`ALTER TABLE runs ADD COLUMN events_seen INTEGER NOT NULL DEFAULT 0`;
+  yield* sql`ALTER TABLE runs ADD COLUMN receipt_json TEXT`;
+  yield* sql`CREATE INDEX runs_of_work ON runs (work_id, started_at)`;
+});
+
 /** The tables of the server, in the order they came. Never change one that was released: add one. */
 export const migrations = {
   "0001_work_and_runs": workAndRuns,
   "0002_projects_and_templates": projectsAndTemplates,
+  "0003_progress_of_runs": progressOfRuns,
 };

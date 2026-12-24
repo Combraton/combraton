@@ -1,0 +1,127 @@
+// The sentences of a run, for a person who sees the drawing for the first time.
+import { agentNames, type Step } from "@combraton/drawing";
+import type { OpenRequest, StepView } from "@combraton/drawing/views";
+
+import { type Progress, stepOf } from "./progress.ts";
+import type { Proof } from "./proof.ts";
+
+/** "1 file" or "3 files". */
+export const fileCount = (count: number) => (count === 1 ? "1 file" : `${count} files`);
+
+/** "A", "A and B" or "A, B and C", each name once. */
+const list = (names: readonly string[]) => {
+  const all = [...new Set(names)];
+  return all.length < 2
+    ? (all[0] ?? "")
+    : `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}`;
+};
+
+const agentOf = (step: Step) =>
+  step.kind === "agent" || step.kind === "review" ? agentNames[step.agent] : null;
+
+const waitedFor = (step: Step) => {
+  if (step.kind === "agent") return agentNames[step.agent];
+  if (step.kind === "question") return "your answer";
+  return `the ${step.kind}`;
+};
+
+/** What a card says on which nothing has happened: what it waits for. */
+export function waitingLine(progress: Progress, step: Step): string {
+  if (progress.state !== "running") return "Did not run.";
+  const missing = progress.workflow.steps.filter(
+    ({ id }) =>
+      step.after.includes(id) &&
+      progress.steps.get(id)?.state !== "done" &&
+      !progress.letThrough.has(id),
+  );
+  return missing.length === 0 ? "Starts next" : `Waits for ${list(missing.map(waitedFor))}`;
+}
+
+/** What a card says while its step works. */
+export function workingLine(step: Step, { round }: StepView): string {
+  if (step.kind === "check") return `Runs ${step.command}`;
+  const doing = step.kind === "review" ? "Reading the work" : "Working";
+  return round > 1 ? `${doing} again` : doing;
+}
+
+const nextOf = (step: Step) => {
+  if (step.kind === "review") return `${agentNames[step.agent]} reviews it`;
+  if (step.kind === "check") return "a command checks it";
+  if (step.kind === "question") return "you are asked";
+  return `${agentNames[step.agent]} goes on`;
+};
+
+const workOf = (step: Step) => {
+  if (step.kind === "review") return `${agentNames[step.agent]} is reviewing the work.`;
+  if (step.kind === "check") return `The command of "${step.name}" is running.`;
+  return `${agentOf(step) ?? "Combraton"} is working on "${step.name}".`;
+};
+
+/** Why the work is on its way back, as long as the step it went back to is at work. */
+function backAgain(progress: Progress, working: readonly Step[]): string | null {
+  const { sentBack, timesBack } = progress;
+  const step = working.find(({ id }) => id === sentBack?.to);
+  if (!sentBack || !step) return null;
+  const who = agentOf(step) ?? "The command";
+  const { from, loop } = sentBack;
+  if (loop === null) return `You sent it back. ${who} works on it again.`;
+  const sender = stepOf(progress, from);
+  const why = sender?.kind === "check" ? `"${sender.name}" failed.` : "The review sent it back.";
+  const round = (timesBack.get(loop) ?? 0) + 1;
+  return `${why} ${who} works on it again, round ${round} of ${loop.max + 1}.`;
+}
+
+function runningNow(progress: Progress): string {
+  const { steps } = progress.workflow;
+  const working = steps.filter(({ id }) => progress.steps.get(id)?.state === "working");
+  const [first] = working;
+  if (!first) return "The next step starts.";
+  const again = backAgain(progress, working);
+  if (again !== null) return again;
+  if (working.length > 1) {
+    const agents = [...new Set(working.map((step) => agentOf(step) ?? "a command"))];
+    const who = agents.length > 1 ? `${list(agents)} work` : `${agents[0]} works`;
+    return agents.length > 1
+      ? `${who} at the same time.`
+      : `${who} on ${working.length} steps at the same time.`;
+  }
+  const next = steps.find(
+    ({ id, after }) => after.includes(first.id) && progress.steps.get(id)?.state === "waiting",
+  );
+  return next ? `${workOf(first)} Next, ${nextOf(next)}.` : workOf(first);
+}
+
+function askingNow(progress: Progress, [request, ...more]: readonly OpenRequest[]): string {
+  if (!request) return "";
+  if (more.length > 0) return `${more.length + 1} things wait for you.`;
+  const step = stepOf(progress, request.stepId);
+  if (request.kind === "question") return `Waiting for your answer: ${step?.name ?? "a question"}.`;
+  const who = (step && agentOf(step)) ?? "An agent";
+  return request.kind === "permission"
+    ? `${who} asks for your permission.`
+    : `${who} asks you something.`;
+}
+
+function finishedNow({ workflow }: Progress, { began, changedBefore }: Proof): string {
+  if (began.size === 0) return "Finished. No command proved it.";
+  const lastChange = changedBefore(Infinity);
+  const proofs = workflow.steps.filter(({ id }) => (began.get(id) ?? 0) > lastChange);
+  if (proofs.length === 0) return "Finished. No command checked the last change.";
+  return `Finished. ${list(proofs.map(({ name }) => `"${name}"`))} passed.`;
+}
+
+/** The one sentence at the top of the drawing: what is happening, or what it waits for. */
+export function nowSentence(progress: Progress, proof: Proof): string {
+  if (progress.state !== "running" && progress.endingAnswer !== null) {
+    return `Ended, because you chose "${progress.endingAnswer}".`;
+  }
+  if (progress.state === "ended") return "You ended this run.";
+  if (progress.state === "done") return finishedNow(progress, proof);
+  if (progress.pause) {
+    const { stepId, why, text } = progress.pause;
+    const step = stepId === null ? undefined : stepOf(progress, stepId);
+    return why === "youStopped" && step ? `You stopped "${step.name}".` : text;
+  }
+  if (progress.requests.length > 0) return askingNow(progress, progress.requests);
+  return runningNow(progress);
+}
