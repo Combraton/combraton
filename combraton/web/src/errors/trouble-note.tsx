@@ -1,3 +1,4 @@
+import type { Step } from "@combraton/drawing";
 import type { Pause, RunView } from "@combraton/drawing/views";
 import { PauseIcon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
@@ -71,14 +72,66 @@ function AskToEnd({
   );
 }
 
+type Unproved = Extract<Step["kind"], "check" | "review">;
+
+// What did not pass, when a check or a review is what the run stands at.
+function failedProof(run: RunView, { why, stepId }: Pause): Unproved | null {
+  if (why !== "checkFailed" && why !== "loopLimit") return null;
+  const kind = run.workflow.steps.find((step) => step.id === stepId)?.kind;
+  return kind === "check" || kind === "review" ? kind : null;
+}
+
+const goOnWords = { check: "Go on without this proof", review: "Go on without this approval" };
+
+// Going on past a check or a review says what is given up, and another try comes first.
+function Choices({
+  pause,
+  unproved,
+  off,
+  onGoOn,
+  onRedo,
+  onEnd,
+}: {
+  readonly pause: Pause;
+  readonly unproved: Unproved | null;
+  readonly off: boolean;
+  readonly onGoOn: () => void;
+  readonly onRedo: () => void;
+  readonly onEnd: () => void;
+}) {
+  const has = (action: Pause["actions"][number]) => pause.actions.includes(action);
+  const redo = has("redo") ? (
+    <Button look={unproved ? "main" : "normal"} size="small" disabled={off} onClick={onRedo}>
+      Redo with a note
+    </Button>
+  ) : null;
+  return (
+    <>
+      {unproved ? redo : null}
+      {has("continue") ? (
+        <Button look={unproved ? "normal" : "main"} size="small" disabled={off} onClick={onGoOn}>
+          {unproved ? goOnWords[unproved] : "Continue"}
+        </Button>
+      ) : null}
+      {unproved ? null : redo}
+      {has("end") ? (
+        <Button look="quiet" size="small" onClick={onEnd}>
+          End the run
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
 function Actions({ run, pause }: { readonly run: RunView; readonly pause: Pause }) {
   const { continueRun, endRun } = useCalls();
-  const sending = useSend();
+  // A new pause is a new question, even when it says the same as the one before.
+  const sending = useSend(pause);
   const [asked, setAsked] = useState<Asked>("nothing");
   const { runId } = run;
   const goOn = (redo: boolean, note: string) =>
     void sending.send(() => continueRun({ runId, redo, note }));
-  const has = (action: Pause["actions"][number]) => pause.actions.includes(action);
+  const unproved = failedProof(run, pause);
   return (
     <div className={`flex flex-wrap items-center gap-2 ${asked === "note" ? "w-full" : ""}`}>
       {asked === "note" ? (
@@ -94,24 +147,20 @@ function Actions({ run, pause }: { readonly run: RunView; readonly pause: Pause 
           onKeep={() => setAsked("nothing")}
         />
       ) : (
-        <>
-          {has("continue") ? (
-            <Button look="main" size="small" disabled={sending.off} onClick={() => goOn(false, "")}>
-              Continue
-            </Button>
-          ) : null}
-          {has("redo") ? (
-            <Button size="small" disabled={sending.off} onClick={() => setAsked("note")}>
-              Redo with a note
-            </Button>
-          ) : null}
-          {has("end") ? (
-            <Button look="quiet" size="small" onClick={() => setAsked("end")}>
-              End the run
-            </Button>
-          ) : null}
-        </>
+        <Choices
+          pause={pause}
+          unproved={unproved}
+          off={sending.off}
+          onGoOn={() => goOn(false, "")}
+          onRedo={() => setAsked("note")}
+          onEnd={() => setAsked("end")}
+        />
       )}
+      {unproved && asked !== "end" && pause.actions.includes("redo") ? (
+        <p className="w-full text-xs text-muted-foreground">
+          Your note goes to the agent before this {unproved}. Then the {unproved} runs again.
+        </p>
+      ) : null}
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
     </div>
   );

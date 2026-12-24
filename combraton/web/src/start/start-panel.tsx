@@ -97,7 +97,10 @@ function Ways({
           key={one.templateId}
           checked={one.templateId === templateId}
           title={one.workflow.name}
-          onPick={() => start.setFrom({ kind: "template", templateId: one.templateId, values: {} })}
+          onPick={() => {
+            const { templateId } = one;
+            start.setFrom({ kind: "template", templateId, values: start.typedFor(templateId) });
+          }}
         />
       ))}
     </fieldset>

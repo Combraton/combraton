@@ -39,7 +39,9 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 pnpm exec vp test run combraton/web
 ```
 
-What needs a real browser (the keyboard, focus and what fits on a screen) is tested on the same examples in `apps/web/src/combraton/drawing.browser.test.tsx`.
+What needs a real browser (the keyboard, focus and what fits on a screen) is tested on the same examples in `apps/web/src/combraton/*.browser.test.tsx`. `liveExample.tsx` there lets a test send updates and see what a button sent.
+
+The keys 1 to 9 answer only the request that has the keyboard (`src/needs-you/answer-key.ts`): mark a new place that holds requests with `data-answers`.
 
 Look at the screens without a server. The page prints its address, and `&dark` in the address makes it dark:
 

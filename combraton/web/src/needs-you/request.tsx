@@ -1,10 +1,11 @@
 import type { OpenRequest, RequestAnswer } from "@combraton/drawing/views";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { type Sending, useSend } from "../use-send.ts";
+import { leaveRequest } from "./answer-key.ts";
 
 type Question = Extract<OpenRequest, { readonly kind: "question" }>;
 
@@ -110,7 +111,7 @@ function PermissionButtons({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <pre className="max-h-32 overflow-auto rounded-lg border bg-muted/48 px-2 py-1.5 font-mono text-xs whitespace-pre-wrap">
+      <pre className="rounded-lg border bg-muted/48 px-2 py-1.5 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
         {detail}
       </pre>
       <div className="flex gap-1.5">
@@ -132,38 +133,54 @@ function PermissionButtons({
   );
 }
 
+function ChatButton({ onOpen }: { readonly onOpen: () => void }) {
+  return (
+    <div>
+      <Button size="small" data-answer="1" aria-keyshortcuts="1" onClick={onOpen}>
+        <Numbered number={1} />
+        Answer in the chat
+      </Button>
+    </div>
+  );
+}
+
 /** The buttons that answer one request. An agent's question in words is answered in its chat. */
 export function RequestButtons({
   runId,
   request,
+  titled,
   onOpenChat,
 }: {
   readonly runId: string;
   readonly request: OpenRequest;
+  /** Says what is asked above the buttons. A card with one request says it in its own line. */
+  readonly titled: boolean;
   readonly onOpenChat: (stepId: string) => void;
 }) {
   const calls = useCalls();
   const sending = useSend();
-  const answer = (given: RequestAnswer) =>
+  const box = useRef<HTMLDivElement>(null);
+  const answer = (given: RequestAnswer) => {
+    if (box.current) leaveRequest(box.current);
     void sending.send(() => calls.answer({ runId, requestId: request.requestId, answer: given }));
+  };
   return (
-    <div data-request={request.requestId} className="flex flex-col gap-2">
+    // Its outline says which request the number keys answer.
+    <div
+      ref={box}
+      data-request={request.requestId}
+      role="group"
+      aria-label={request.title}
+      tabIndex={-1}
+      className="flex flex-col gap-2 rounded-lg outline-offset-4 outline-ring focus-within:outline-2"
+    >
+      {titled ? <p className="text-sm font-medium">{request.title}</p> : null}
       {request.kind === "question" ? (
         <QuestionButtons request={request} sending={sending} answer={answer} />
       ) : request.kind === "permission" ? (
         <PermissionButtons detail={request.detail} sending={sending} answer={answer} />
       ) : (
-        <div>
-          <Button
-            size="small"
-            data-answer="1"
-            aria-keyshortcuts="1"
-            onClick={() => onOpenChat(request.stepId)}
-          >
-            <Numbered number={1} />
-            Answer in the chat
-          </Button>
-        </div>
+        <ChatButton onOpen={() => onOpenChat(request.stepId)} />
       )}
       {sending.sent ? <p className="text-xs text-muted-foreground">Sent.</p> : null}
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}

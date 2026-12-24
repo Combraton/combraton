@@ -1,7 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 
 import { pickupWorkflow } from "../../examples/pickup.ts";
-import { answersSentence, filled, firstSentence, loopWords } from "./words.ts";
+import { runAt, step as stepOfRun } from "../../examples/story.ts";
+import { answersSentence, filled, firstParagraph, loopNow, loopWords } from "./words.ts";
 
 const step = (id: string) => pickupWorkflow.steps.find((one) => one.id === id);
 
@@ -11,7 +12,7 @@ describe("the words of a loop", () => {
   it("say before the run why it goes back and how often at most", () => {
     expect(loopWords(step("review"), loop)).toEqual({
       why: "Goes back if the review finds problems.",
-      round: "At most 3 rounds",
+      round: "Up to 3 rounds",
       gone: false,
     });
   });
@@ -26,6 +27,18 @@ describe("the words of a loop", () => {
   });
 });
 
+describe("the round of a loop", () => {
+  const loop = { from: "review", backTo: "build", max: 2 };
+
+  it("is counted once one of its two steps has started", () => {
+    const before = runAt("Reading.", [stepOfRun("read", "working")]);
+    const during = runAt("Building.", [stepOfRun("build", "working")]);
+    expect(loopNow(before, loop)).toBeUndefined();
+    expect(loopNow(during, loop)).toMatchObject({ round: 1, rounds: 3 });
+    expect(loopNow(null, loop)).toBeUndefined();
+  });
+});
+
 describe("the words of a card", () => {
   it("fill the blanks, and ask for what is still empty", () => {
     const blanks = [{ id: "what", ask: "What should be built?", example: "a switch" }];
@@ -33,9 +46,22 @@ describe("the words of a card", () => {
     expect(filled("Build {{what}}.", { blanks }, {})).toBe("Build [What should be built?].");
   });
 
-  it("take the first sentence of a brief, not stopping inside a file name", () => {
-    expect(firstSentence("Change send.ts only. Then stop.")).toBe("Change send.ts only.");
-    expect(firstSentence("Look around")).toBe("Look around");
+  it("fill blanks by the same rule as a run does", () => {
+    const blanks = [{ id: "test-command", ask: "Which command proves it?", example: "npm test" }];
+    const text = "{{test-command}} and {{ test-command }}";
+    expect(filled(text, { blanks }, { "test-command": "npm test" })).toBe("npm test and npm test");
+    expect(filled("Run {{ test-command }}.", { blanks }, { "test-command": "  " })).toBe(
+      "Run [Which command proves it?].",
+    );
+  });
+
+  it("take the first paragraph of a brief, its line breaks read as spaces", () => {
+    expect(firstParagraph("Build this: a test that\nit is there\n\nRead the project first.")).toBe(
+      "Build this: a test that it is there",
+    );
+    expect(firstParagraph("  Change send.ts only. Then stop.\n  \nMore.")).toBe(
+      "Change send.ts only. Then stop.",
+    );
   });
 
   it("say which answers go on and which end the work", () => {

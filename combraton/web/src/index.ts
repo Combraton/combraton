@@ -17,6 +17,7 @@ export {
   type WorkPlace,
 } from "./host.ts";
 export { ViewSwitch } from "./parts/view-switch.tsx";
+export { type NameTip, NameTipContext } from "./parts/whole-name.tsx";
 export { asCallError, connectionLost, outcomeUnknown } from "./problems.ts";
 export { EarlierWork } from "./sidebar/earlier-work.tsx";
 export { shownRows, splitRows, waitingForYou, workOfChat } from "./sidebar/rows.ts";

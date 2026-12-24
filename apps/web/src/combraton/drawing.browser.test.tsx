@@ -1,39 +1,10 @@
 // The drawing in a real browser, with the app's own styles, on the examples of @combraton/web.
-import "../index.css";
-
-import { CallsContext, HostContext, plainDrawing, type WorkPlace } from "@combraton/web";
-import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
-import { callsOf } from "@combraton/web/examples/fake-server.ts";
-import { WorkPage } from "@combraton/web/work-page";
-import { useState } from "react";
 import { describe, expect, it } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser";
+import { userEvent } from "vite-plus/test/browser";
 
-import { render } from "../../test/render";
+import { liveExample } from "./liveExample";
 
-// One example as the app would show it beside its sidebar, on a window of 1440 by 900.
-function Example({ name }: { readonly name: string }) {
-  const [place, setPlace] = useState<WorkPlace>(plainDrawing);
-  const [host] = useState(() => ({
-    ...fakeHost(() => undefined),
-    openWork: (_workId: string, next: Partial<WorkPlace> = {}) =>
-      setPlace({ ...plainDrawing, ...next }),
-  }));
-  return (
-    <HostContext value={host}>
-      <CallsContext value={callsOf(name)}>
-        <div className="flex h-[900px] w-[1152px] flex-col bg-background text-foreground">
-          <WorkPage workId={name} place={place} />
-        </div>
-      </CallsContext>
-    </HostContext>
-  );
-}
-
-const show = async (name: string) => {
-  await page.viewport(1440, 900);
-  return render(<Example name={name} />);
-};
+const show = (name: string) => liveExample(name).show();
 
 describe("the drawing of a piece of work", () => {
   it("fits eight steps on one screen", async () => {
