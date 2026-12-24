@@ -54,3 +54,20 @@ journey(
     await expect(page.getByRole("button", { name: /^Waiting for you/ })).toBeHidden();
   },
 );
+
+journey(
+  "finished work goes into the archive",
+  { drawing: [draw("claude")], "Add the bird": [buildOwl] },
+  async ({ page }) => {
+    await letAgentDraw(page);
+    await runFirst(page);
+    await see(page, 'Finished. "Run the tests" passed.');
+    const threads = page.getByRole("navigation", { name: "Threads" });
+    const row = threads.getByRole("button", { name: /^Add the owl/ });
+    await row.hover();
+    await threads.getByRole("button", { name: /^Archive.*Add the owl/ }).click();
+    await expect(row).toBeHidden();
+    await see(page, "This work is archived.");
+  },
+  "The page has no button for the archive yet.",
+);

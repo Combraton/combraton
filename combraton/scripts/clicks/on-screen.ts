@@ -8,7 +8,7 @@ export const GOAL = "Add the owl to the list of birds";
 
 /** A card of the drawing, by the start of what a screen reader says: name, who does it and state. */
 export const card = (page: Page, says: string): Locator =>
-  page.getByRole("button", { name: says }).and(page.locator("[aria-expanded]"));
+  page.getByRole("group", { name: "The drawing" }).getByRole("button", { name: says });
 
 /** The panel at the side, which has this title. */
 export const panel = (page: Page, title: string): Locator =>

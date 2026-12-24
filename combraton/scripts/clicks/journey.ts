@@ -36,9 +36,11 @@ function environment(home: string, path: string): NodeJS.ProcessEnv {
 }
 
 // Two errors that the browser itself writes, and that are no fault of the page: it opens its socket
-// while the pairing link still signs it in, and it looks for a server that a journey has cut off.
+// while the pairing link still signs it in, and it asks for a server that a journey has cut off. The
+// server answers 503 while it starts.
 const earlySocket = /^WebSocket connection to .* failed: HTTP Authentication failed/;
-const noServer = /net::ERR_(CONNECTION_\w+|EMPTY_RESPONSE|INCOMPLETE_CHUNKED_ENCODING)/;
+const noServer =
+  /net::ERR_(CONNECTION_\w+|EMPTY_RESPONSE|INCOMPLETE_CHUNKED_ENCODING)|status of 503/;
 
 /** What no journey may do: errors on the page, and requests that leave this computer. */
 interface Watch {
@@ -108,9 +110,18 @@ async function openApp(
   });
 }
 
-/** One journey of a person through the built app. `play` says what the made up agents do in it. */
-export function journey(name: string, play: Play, walk: (journey: Journey) => Promise<void>): void {
+/**
+ * One journey of a person through the built app. `play` says what the made up agents do in it.
+ * `offBecause` switches it off, for a part of the app that is not there yet.
+ */
+export function journey(
+  name: string,
+  play: Play,
+  walk: (journey: Journey) => Promise<void>,
+  offBecause?: string,
+): void {
   test(name, async ({ page, atTheEnd }, testInfo) => {
+    test.skip(offBecause !== undefined, offBecause);
     const home = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "combraton-clicks-"));
     atTheEnd(() => NodeFSP.rm(home, { recursive: true, force: true }));
     const folder = NodePath.join(home, "birds");
