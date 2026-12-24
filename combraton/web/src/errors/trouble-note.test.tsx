@@ -128,6 +128,13 @@ describe("why a run stands still", () => {
     expect(buttons(page)).toEqual(words);
   });
 
+  it("does not speak of Continue where it is not offered, as after a merge that was cut off", () => {
+    const { pause } = paused("stopped");
+    const facts = { agent: null, unproved: null, resetsAt: null, now: 0 };
+    expect(nextSentence(pause, facts)).toBe("Continue goes on where it stopped.");
+    expect(nextSentence({ ...pause, actions: ["end"] }, facts)).toBe(null);
+  });
+
   it("asks for the key of MiniMax, which has no sign-in", () => {
     const { run, pause } = paused("signed-out");
     const steps = run.workflow.steps.map((step) =>

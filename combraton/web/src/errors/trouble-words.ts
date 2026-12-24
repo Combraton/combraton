@@ -90,6 +90,8 @@ const isOurs = ({ why, stepId, output }: Pause): boolean =>
 
 /** The one thing to do next, under the server's sentence. `null` for a check that failed. */
 export function nextSentence(pause: Pause, facts: TroubleFacts): string | null {
+  // Only a lost folder and a merge that was cut off leave nothing but the end. The latter says it all.
+  if (pause.why !== "folderMissing" && pause.actions.every((one) => one === "end")) return null;
   if (couldNotStart(pause)) return notRunSentence(pause);
   if (isOurs(pause)) return "Try again, or end the run.";
   if (stoppedHalfway(pause.why) && facts.unproved === "check") {

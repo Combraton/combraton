@@ -178,7 +178,7 @@ Someone you allow can continue, redo or end a run, and let an agent run a comman
 commands and an agent's questions in words you answer in the app. Questions, commands, results and a short
 receipt go through Telegram's servers.
 
-## Close, restart and put away
+## Close, restart and archive
 
 - Closing the browser tab stops nothing. Ctrl+C in the terminal stops the app. In the Mac app, closing the
   window stops nothing and quitting stops the runs.

@@ -13,6 +13,7 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import { notFound } from "./errors.ts";
+import type { RunRecord } from "./records.ts";
 import { Store } from "./store.ts";
 import { type Rows, rowUpdates, workUpdates } from "./updates.ts";
 import { workRow, workView } from "./work-view.ts";
@@ -23,6 +24,13 @@ export class Live extends Context.Service<
   {
     /** Reads a piece of work again and tells the pages. Call it after every change of the store. */
     readonly refresh: (workId: string) => Effect.Effect<void, CallError>;
+    /**
+     * Does the merge of a run and reads its work again. Until then the pages are not told that the
+     * merge began, as that means a merge whose end nobody saw.
+     */
+    readonly whileMerging: (
+      run: Pick<RunRecord, "runId" | "workId">,
+    ) => <A, E, R>(merge: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
     readonly work: (workId: string) => Effect.Effect<WorkView, CallError>;
     readonly watchWork: (input: {
       readonly workId: string;
@@ -77,11 +85,26 @@ const follow = <State, Update>(
     ),
   );
 
+/** The merges that go on now. Only in memory: after a crash the page must hear of them. */
+const makeMerges = () => {
+  const now = new Set<string>();
+  return {
+    hide: (run: RunRecord): RunRecord =>
+      now.has(run.runId) ? { ...run, seen: { ...run.seen, merging: false } } : run,
+    during: <A, E, R>(runId: string, merge: Effect.Effect<A, E, R>) =>
+      Effect.sync(() => now.add(runId)).pipe(
+        Effect.andThen(merge),
+        Effect.ensuring(Effect.sync(() => now.delete(runId))),
+      ),
+  };
+};
+
 const make = Effect.gen(function* () {
   const store = yield* Store;
   const one = yield* Semaphore.make(1);
   let shown = yield* readAll;
   const news = yield* PubSub.sliding<void>(1);
+  const merges = makeMerges();
 
   const work = Effect.fnUntraced(function* (workId: string) {
     return shown.works.get(workId) ?? (yield* notFound("work"));
@@ -89,7 +112,8 @@ const make = Effect.gen(function* () {
   // One at a time: otherwise an older reading could take the place of a newer one.
   const refresh = Effect.fn("Live.refresh")(function* (workId: string) {
     const record = yield* store.work(workId);
-    const view = workView(record, yield* store.runsOf(workId));
+    const runs = (yield* store.runsOf(workId)).map(merges.hide);
+    const view = workView(record, runs);
     const row = [workId, workRow(record, view, yield* store.chatsOf(workId))] as const;
     const isNew = !shown.rows.has(workId);
     shown = {
@@ -102,6 +126,12 @@ const make = Effect.gen(function* () {
   return Live.of({
     work,
     refresh,
+    whileMerging:
+      ({ runId, workId }) =>
+      (merge) =>
+        merges
+          .during(runId, merge)
+          .pipe(Effect.ensuring(refresh(workId).pipe(Effect.ignore({ log: true })))),
     watchAllWork: () => follow(news, () => shown.rows, rowUpdates),
     watchWork: ({ workId }) =>
       Stream.unwrap(

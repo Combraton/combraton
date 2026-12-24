@@ -41,7 +41,7 @@ const checkRun = Effect.fnUntraced(function* (run: RunRecord) {
   const store = yield* Store;
   const runs = yield* store.runsOf(run.workId);
   if ((yield* store.work(run.workId)).archived) {
-    return yield* notNow("This work is in the archive.", "Take it out of the archive first.");
+    return yield* notNow("This work is in the archive.", "Unarchive it first.");
   }
   const newest = runs.findLast(({ path }) => path === "first");
   if (run.path === "second") {

@@ -52,7 +52,7 @@ export class Drawings extends Context.Service<
     /** Stops the agent of a work. When none draws there, nothing happens. */
     readonly stop: (workId: string) => Effect.Effect<void, CallError>;
     /** The same, and then removes the copies of the project. Nobody waits for that. */
-    readonly putAway: (workId: string) => Effect.Effect<void, CallError>;
+    readonly archive: (workId: string) => Effect.Effect<void, CallError>;
   }
 >()("@combraton/server/draw/Drawings") {}
 
@@ -221,7 +221,7 @@ const make = Effect.gen(function* () {
       yield* FiberMap.remove(fibers, workId);
       yield* cutOff(workId, "youStopped");
     }, inTurn),
-    putAway: Effect.fn("Drawings.putAway")(function* (workId) {
+    archive: Effect.fn("Drawings.archive")(function* (workId) {
       yield* FiberMap.remove(fibers, workId);
       // Read now: by the time the agent has stopped, a new drawing can have a copy of its own.
       const copies = (yield* store.work(workId)).byAgent?.copies ?? [];
