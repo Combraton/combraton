@@ -141,9 +141,10 @@ const draw = Effect.fn("Drawings.draw")(function* (
   const { drawingId } = byAgent;
   const givenUp = Effect.fnUntraced(function* (trouble: Pick<CallError, "message" | "nextAction">) {
     const now = yield* (yield* Store).work(workId);
-    if (now.byAgent?.drawingId === drawingId) yield* later(endDrawing(now));
     yield* change(workId, drawingId, (latest) => withTrouble(latest, trouble));
-  });
+    if (now.byAgent?.drawingId === drawingId) yield* later(endDrawing(now));
+    // A stop in between would find nobody who draws, and leave the agent at work.
+  }, Effect.uninterruptible);
   yield* askAndSave(work, byAgent, later).pipe(
     Effect.catch(givenUp),
     Effect.catchDefect((cause) =>
@@ -188,8 +189,9 @@ const make = Effect.gen(function* () {
     const work = yield* store.work(workId);
     if (work.drawingState !== "drawing" || work.byAgent === null) return;
     const { drawingId, agent } = work.byAgent;
-    yield* laterFor(workId)(endDrawing(work));
+    // First this, or an old app that still ends could save another reason.
     yield* change(workId, drawingId, (now) => withTrouble(now, drawingCutOff(agent, why)));
+    yield* laterFor(workId)(endDrawing(work));
   }, here);
 
   for (const { workId, byAgent, archived } of yield* store.works) {

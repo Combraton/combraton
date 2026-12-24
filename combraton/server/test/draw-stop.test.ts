@@ -78,37 +78,41 @@ describe("a drawing that a person stops", () => {
     }).pipe(Effect.scoped),
   );
 
-  it.live("leaves no agent at work, at whatever moment the stop comes", () =>
-    Effect.gen(function* () {
-      const place = yield* makeTestPlace;
-      yield* place.whileOpen(
-        Effect.fnUntraced(function* (server) {
-          place.agents.answer = () => Effect.never;
-          for (let moment = 0; moment < 80; moment += 1) {
-            const { workId } = yield* createWork(server);
-            const asking = yield* Effect.forkChild(
-              server.askForChange({ workId, words: "Shorter" }),
-            );
-            for (let turn = 0; turn < moment; turn += 1) yield* Effect.yieldNow;
-            yield* server.stopDrawing({ workId });
-            yield* Fiber.join(asking);
-            const { drawnBy } = yield* watchUntil(server, workId, () => true);
-            // The stop can come before anybody draws. Then the drawing goes on, and can be stopped.
-            if (drawnBy?.isDrawing) yield* server.stopDrawing({ workId });
-          }
-          // It takes longer than what is left of the others.
-          const stopped = place.agents.asked.length;
-          place.agents.answer = () => Effect.succeed(says(good));
-          const last = yield* ask(server);
-          yield* watchUntil(server, last.workId, isDrawn);
-          expect(place.agents.asked.length).toBeLessThanOrEqual(stopped + 1);
-          for (const { key } of place.agents.asked) {
-            const end = place.steps.waitForStep({ key, chatId: "" });
-            expect((yield* end.pipe(Effect.timeout("2 seconds"))).outcome).not.toBe("failed");
-          }
-        }),
-      );
-    }).pipe(Effect.scoped),
+  // Each looks at ten moments, because eighty drawings are too much for one test.
+  it.live.each([0, 10, 20, 30, 40, 50, 60, 70])(
+    "leaves no agent at work, whether the stop comes %i turns later or a little after that",
+    (first) =>
+      Effect.gen(function* () {
+        const place = yield* makeTestPlace;
+        yield* place.whileOpen(
+          Effect.fnUntraced(function* (server) {
+            place.agents.answer = () => Effect.never;
+            // oxlint-disable-next-line combraton/no-polling-loop-in-tests -- It waits for nothing: each round stops the drawing at another moment of its start.
+            for (let moment = first; moment < first + 10; moment += 1) {
+              const { workId } = yield* createWork(server);
+              const asking = yield* Effect.forkChild(
+                server.askForChange({ workId, words: "Shorter" }),
+              );
+              for (let turn = 0; turn < moment; turn += 1) yield* Effect.yieldNow;
+              yield* server.stopDrawing({ workId });
+              yield* Fiber.join(asking);
+              const { drawnBy } = yield* watchUntil(server, workId, () => true);
+              // The stop can come before anybody draws. Then the drawing goes on, and can be stopped.
+              if (drawnBy?.isDrawing) yield* server.stopDrawing({ workId });
+            }
+            // It takes longer than what is left of the others.
+            const stopped = place.agents.asked.length;
+            place.agents.answer = () => Effect.succeed(says(good));
+            const last = yield* ask(server);
+            yield* watchUntil(server, last.workId, isDrawn);
+            expect(place.agents.asked.length).toBeLessThanOrEqual(stopped + 1);
+            for (const { key } of place.agents.asked) {
+              const end = place.steps.waitForStep({ key, chatId: "" });
+              expect((yield* end.pipe(Effect.timeout("2 seconds"))).outcome).not.toBe("failed");
+            }
+          }),
+        );
+      }).pipe(Effect.scoped),
   );
 
   it.live("is refused for a work that is gone, and does nothing where nobody draws", () =>
