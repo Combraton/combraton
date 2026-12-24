@@ -30,6 +30,7 @@ export const rows: readonly WorkRow[] = all.map((one) => {
     stepsDone: run?.steps.filter((step) => step.state === "done").length ?? 0,
     steps: steps.length,
     requests: one.runs.reduce((count, { requests }) => count + requests.length, 0),
+    requestIds: one.runs.flatMap(({ requests }) => requests.map(({ requestId }) => requestId)),
     now: run?.now ?? "",
     updatedAt: "2026-12-24T10:40:00.000Z",
     archived: false,
@@ -40,6 +41,8 @@ export const rows: readonly WorkRow[] = all.map((one) => {
             {
               stepId,
               chatId,
+              beganHere: false,
+              endedAt: run?.steps.find((step) => step.stepId === stepId)?.endedAt ?? null,
               name: steps.find(({ id }) => id === stepId)?.name ?? stepId,
             },
           ],

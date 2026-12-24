@@ -1,11 +1,12 @@
 // Following a run: the drawing, a step, what needs you, what went wrong, and the setup question.
 import type { Workflow } from "@combraton/drawing";
-import type { ProjectView, StepDetails } from "@combraton/drawing/views";
+import type { CallError, ProjectView, StepDetails, WorkUpdate } from "@combraton/drawing/views";
 
+import { connectionLost } from "../src/index.ts";
 import { type Answers, fails, type Lane, nothing, oneByOne } from "./lane.ts";
 import { oneStep, pickupWorkflow } from "./pickup.ts";
 import { loops, notes, patch, projectId, runAt, step, work } from "./story.ts";
-import { couldNotPrepare, failed, stopped } from "./stuck.ts";
+import { couldNotPrepare, failed, otherTroubles, stopped } from "./stuck.ts";
 
 /** Both agents of the start read side by side. */
 const running = runAt("Claude and Codex read at the same time.", [
@@ -138,6 +139,8 @@ const works = [
   }),
   work("stopped", { runs: [stopped] }),
   work("prepare-failed", { runs: [couldNotPrepare] }),
+  ...Object.entries(otherTroubles).map(([name, run]) => work(name, { runs: [run] })),
+  work("connection-lost", { runs: [running] }),
   work("one-step", {
     workflow: oneStep,
     runs: [
@@ -168,9 +171,17 @@ const works = [
   work("changing", { runs: [running] }),
 ];
 
+const failedTests = [
+  "✓ returns an error for an unknown parcel",
+  "× does not send twice when the worker restarts mid send",
+  "  expected 1 text message, got 2",
+  "Tests  1 failed, 37 passed (38)",
+  "",
+].join("\n");
+
 const testsResult = (runId: string) =>
   runId.startsWith("failed")
-    ? { command: "npm test -- notify", exitCode: 1, output: "Tests  1 failed, 37 passed (38)\n" }
+    ? { command: "npm test -- notify", exitCode: 1, output: failedTests }
     : { command: "npm test -- notify", exitCode: 0, output: "Tests  38 passed (38)\n" };
 
 /** What one step was given in one of its rounds, and what came out of it. */
@@ -230,11 +241,23 @@ export const followAnswers = {
   saveProjectSetup: nothing,
 } satisfies Answers;
 
+// The work arrives, and then the connection to the server is gone.
+const lost = (
+  _input: unknown,
+  onUpdate: (update: WorkUpdate) => void,
+  onProblem: (problem: CallError) => void,
+) => {
+  onUpdate({ type: "whole", work: work("connection-lost", { runs: [running] }) });
+  onProblem(connectionLost());
+  return () => undefined;
+};
+
 /** The examples of a run that goes on, waits or stands still. */
 export const follow: Lane = {
   works,
   pages: {},
   answers: {
+    "connection-lost": { watchWork: lost },
     changing: {
       watchWork: oneByOne(
         [running, asksQuestion, secondRound].map((run) => ({
