@@ -93,7 +93,16 @@ export const calls = {
     Schema.Struct({ workId: text }),
   ),
   changeWorkflow: operate(
-    { workId: text, workflow: Workflow, values: Schema.Record(text, text) },
+    {
+      workId: text,
+      /**
+       * The drawing that the page showed when the edit began, `null` when there was none. If the
+       * saved one is another by now, the call is refused, so that no edit undoes one it never saw.
+       */
+      basedOn: Schema.NullOr(Workflow),
+      workflow: Workflow,
+      values: Schema.Record(text, text),
+    },
     Schema.Struct({
       problems: Schema.Array(Problem),
       canRun: Schema.Boolean,
