@@ -38,7 +38,12 @@ const examples: Examples = {
     answer: { workId: "work-1" },
   },
   changeWorkflow: {
-    input: { workId: "work-1", workflow, values: { test_command: "npm test" } },
+    input: {
+      workId: "work-1",
+      basedOn: workflow,
+      workflow,
+      values: { test_command: "npm test" },
+    },
     answer: { problems: [problem], canRun: false, change: { sentence: "Claude now reviews." } },
   },
   askForChange: { input: { workId: "work-1", words: "Add a review" }, answer: {} },

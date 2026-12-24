@@ -1,8 +1,15 @@
 import type { CallAnswer, CallError, CallInput, CallName, calls } from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
+import { flow } from "effect/Function";
 import * as Stream from "effect/Stream";
 
 import { notBuiltYet } from "./errors.ts";
+import { Live } from "./live.ts";
+import { getProject, saveProjectSetup } from "./project-setup.ts";
+import { receipt } from "./receipt.ts";
+import { answer, continueRun, endRun, startRun, stopStep } from "./runs.ts";
+import { stepDetails } from "./step-details.ts";
+import { archiveWork, changeWorkflow, createWork } from "./works.ts";
 
 /** One function for every call of the page. The types ask for each call that is in the list. */
 export type Handlers = {
@@ -13,46 +20,73 @@ export type Handlers = {
     : Effect.Effect<CallAnswer<Name>, CallError>;
 };
 
+/** Every service that some call needs. */
+type Needs = Effect.Services<
+  ReturnType<
+    | typeof answer
+    | typeof archiveWork
+    | typeof changeWorkflow
+    | typeof continueRun
+    | typeof createWork
+    | typeof endRun
+    | typeof getProject
+    | typeof receipt
+    | typeof saveProjectSetup
+    | typeof startRun
+    | typeof stepDetails
+    | typeof stopStep
+  >
+>;
+
 const notYet = () => Effect.fail(notBuiltYet());
 const nothingToWatchYet = () => Stream.fail(notBuiltYet());
 
-/** Answers every call of the page. It is an effect so that it can take the services it needs. */
-export const makeHandlers: Effect.Effect<Handlers> = Effect.succeed({
-  watchAllWork: nothingToWatchYet,
-  watchWork: nothingToWatchYet,
-  watchTelegram: nothingToWatchYet,
+/** Answers every call of the page. Each line names the function that does it, and does no more. */
+export const makeHandlers = Effect.gen(function* () {
+  const here = Effect.provideContext(yield* Effect.context<Needs>());
+  // The calls of a page that goes away are interrupted. One that changes something is still done to
+  // its end, or it could be saved and neither shown nor started.
+  const toItsEnd = <A, E, R extends Needs>(work: Effect.Effect<A, E, R>) =>
+    here(Effect.uninterruptible(work));
+  const { watchAllWork, watchWork } = yield* Live;
+  const handlers: Handlers = {
+    watchAllWork,
+    watchWork,
+    watchTelegram: nothingToWatchYet,
 
-  createWork: notYet,
-  changeWorkflow: notYet,
-  askForChange: notYet,
-  archiveWork: notYet,
+    createWork: flow(createWork, toItsEnd),
+    changeWorkflow: flow(changeWorkflow, toItsEnd),
+    askForChange: notYet,
+    archiveWork: flow(archiveWork, toItsEnd),
 
-  startRun: notYet,
-  answer: notYet,
-  stopStep: notYet,
-  continueRun: notYet,
-  endRun: notYet,
-  stepDetails: notYet,
+    startRun: flow(startRun, toItsEnd),
+    answer: flow(answer, toItsEnd),
+    stopStep: flow(stopStep, toItsEnd),
+    continueRun: flow(continueRun, toItsEnd),
+    endRun: flow(endRun, toItsEnd),
+    stepDetails: flow(stepDetails, here),
 
-  branchFrom: notYet,
-  compare: notYet,
-  merge: notYet,
-  receipt: notYet,
+    branchFrom: notYet,
+    compare: notYet,
+    merge: notYet,
+    receipt: flow(receipt, here),
 
-  getProject: notYet,
-  saveProjectSetup: notYet,
-  saveDrawingRules: notYet,
+    getProject: flow(getProject, here),
+    saveProjectSetup: flow(saveProjectSetup, toItsEnd),
+    saveDrawingRules: notYet,
 
-  listTemplates: notYet,
-  saveTemplate: notYet,
-  removeTemplate: notYet,
-  describeTemplate: notYet,
+    listTemplates: notYet,
+    saveTemplate: notYet,
+    removeTemplate: notYet,
+    describeTemplate: notYet,
 
-  listMemory: notYet,
-  saveMemory: notYet,
-  decideMemory: notYet,
+    listMemory: notYet,
+    saveMemory: notYet,
+    decideMemory: notYet,
 
-  connectTelegram: notYet,
-  allowTelegramAccount: notYet,
-  disconnectTelegram: notYet,
+    connectTelegram: notYet,
+    allowTelegramAccount: notYet,
+    disconnectTelegram: notYet,
+  };
+  return handlers;
 });

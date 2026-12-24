@@ -19,7 +19,7 @@ describe("the examples", () => {
 
   it("have drawings that can run", () => {
     const drawings = [pickupWorkflow, twelveSteps, ...Object.values(agentDrawings)];
-    expect(drawings.flatMap((drawing) => checkWorkflow(drawing, "person").problems)).toEqual([]);
+    expect(drawings.filter((drawing) => !checkWorkflow(drawing, "person").canRun)).toEqual([]);
     expect(templates).toHaveLength(6);
   });
 

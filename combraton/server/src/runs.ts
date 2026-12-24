@@ -1,0 +1,235 @@
+import { checkWorkflow, fillBlanks, problemsWithValues, type Workflow } from "@combraton/drawing";
+import {
+  CallError,
+  type OpenRequest,
+  type RequestAnswer,
+  type RunView,
+} from "@combraton/drawing/views";
+import { DrawingRuns, RunFolders } from "@combraton/runner";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+
+import { fromRunner, notFound, notNow, wrongInput } from "./errors.ts";
+import { Following } from "./following.ts";
+import { Live } from "./live.ts";
+import { projectFolderOf, savedSetup } from "./project-setup.ts";
+import type { RunRecord, WorkRecord } from "./records.ts";
+import { Store } from "./store.ts";
+import { runView } from "./view.ts";
+
+const cannotRun = (message: string, nextAction: string) =>
+  new CallError({ reason: "cannotRun", message, nextAction });
+
+/** The drawing with its blanks filled, when it can run like that. */
+const workflowToRun = Effect.fnUntraced(function* ({ workflow, values }: WorkRecord) {
+  if (workflow === null) {
+    return yield* cannotRun("There is no drawing yet.", "Draw the steps first.");
+  }
+  // As it is drawn, and once more with the person's words in it: these become part of the commands.
+  const drawn = checkWorkflow(workflow, "person").problems;
+  const problem = [...drawn, ...problemsWithValues(workflow, values)].find(
+    ({ level }) => level === "mustFix",
+  );
+  if (problem) return yield* cannotRun(problem.text, "Mend this in the drawing, then press Run.");
+  return fillBlanks(workflow, values);
+});
+
+/** Whether a run can start in this project at all, and whether the person was asked how. */
+const checkProject = Effect.fnUntraced(function* (projectId: string) {
+  const folder = yield* projectFolderOf(projectId);
+  const state = yield* (yield* RunFolders).inspect(folder).pipe(Effect.catch(fromRunner));
+  if (state === "notGit") {
+    return yield* new CallError({
+      reason: "notGit",
+      message: "This project is not a git repository, so a run cannot get a folder of its own.",
+      nextAction: 'Run "git init" in the project and commit your files, then press Run.',
+    });
+  }
+  if (state === "noCommit") {
+    return yield* new CallError({
+      reason: "noCommit",
+      message: "This project has no commit yet, so a run has nothing to start from.",
+      nextAction: "Commit your files once, then press Run.",
+    });
+  }
+  if ((yield* savedSetup(projectId)) === null) {
+    return yield* new CallError({
+      reason: "setupNeeded",
+      message: "Combraton does not know yet how to get a new folder of this project ready.",
+      nextAction: "Say which command prepares it and which files may be copied.",
+    });
+  }
+  return folder;
+});
+
+const newRun = Effect.fnUntraced(function* (
+  work: WorkRecord,
+  workflow: Workflow,
+  projectFolder: string,
+) {
+  const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
+  const { workId, projectId, goal } = work;
+  const run: RunRecord = {
+    runId,
+    workId,
+    path: "first",
+    branchedFrom: null,
+    plan: {
+      runId,
+      projectId,
+      projectFolder,
+      goal,
+      workflow,
+      reused: [],
+      note: null,
+      continueChats: [],
+    },
+    folder: null,
+    trouble: null,
+    startedAt: DateTime.formatIso(yield* DateTime.now),
+    endedAt: null,
+    mergedAt: null,
+    view: null,
+    eventsSeen: 0,
+    receipt: null,
+  };
+  return { ...run, view: runView(run, []) };
+});
+
+/** Starts a run of the drawing as it is now. A second click gives the run of the first one. */
+export const startRun = Effect.fn("startRun")(function* ({ workId }: { readonly workId: string }) {
+  const store = yield* Store;
+  const following = yield* Following;
+  const start = Effect.gen(function* () {
+    const work = yield* store.work(workId);
+    if (work.archived) {
+      return yield* notNow("This work is in the archive.", "Take it out of the archive first.");
+    }
+    const workflow = yield* workflowToRun(work);
+    const open = (yield* store.runsOf(workId)).find(({ endedAt }) => endedAt === null);
+    if (open && Equal.equals(open.plan.workflow, workflow)) {
+      yield* following.carryOn(open.runId);
+      return { runId: open.runId };
+    }
+    if (open) {
+      return yield* notNow(
+        "This work is running already, with the drawing from before your change.",
+        "Wait until that run is finished, or end it.",
+      );
+    }
+    const run = yield* newRun(work, workflow, yield* checkProject(work.projectId));
+    yield* store.addRun(run);
+    // Getting the folder ready can take minutes, so the page gets its answer before that.
+    yield* following.launch(run.runId);
+    yield* (yield* Live).refresh(workId);
+    return { runId: run.runId };
+  });
+  return yield* following.oneByOne(workId)(start);
+});
+
+/** A run that has not ended, with what the page shows of it. */
+const openRun = Effect.fnUntraced(function* (runId: string) {
+  const run = yield* (yield* Store).run(runId);
+  if (run.endedAt !== null) {
+    return yield* notNow("This run has ended.", "Start a new run if you want to go on.");
+  }
+  const view: RunView = run.view ?? runView(run, []);
+  return { run, view };
+});
+
+/** Whether an answer is one of those that the request offers. */
+const fits = (request: OpenRequest, answer: RequestAnswer): boolean => {
+  if (request.kind === "agentQuestion") return false;
+  if (request.kind === "permission") return answer.kind === "allow" || answer.kind === "refuse";
+  if (answer.kind === "sendBack") return request.canSendBack;
+  return answer.kind === "choose" && request.answers[answer.index] !== undefined;
+};
+
+/** Hands the person's answer to the step that waits for it. */
+export const answer = Effect.fn("answer")(function* (input: {
+  readonly runId: string;
+  readonly requestId: string;
+  readonly answer: RequestAnswer;
+}) {
+  const { view } = yield* openRun(input.runId);
+  const request = view.requests.find(({ requestId }) => requestId === input.requestId);
+  if (!request) {
+    return yield* notNow("Nobody waits for this answer any more.", "Look at the drawing again.");
+  }
+  if (request.kind === "agentQuestion") {
+    return yield* wrongInput("The agent asks this in its chat.", "Open the chat and answer there.");
+  }
+  if (!fits(request, input.answer)) {
+    return yield* wrongInput("This answer does not fit the question.", "Pick one of the answers.");
+  }
+  yield* (yield* DrawingRuns).answer(input).pipe(Effect.catch(fromRunner));
+  return {};
+});
+
+/** Stops one step. The run pauses there, and the person decides how it goes on. */
+export const stopStep = Effect.fn("stopStep")(function* (input: {
+  readonly runId: string;
+  readonly stepId: string;
+}) {
+  const { view } = yield* openRun(input.runId);
+  const step = view.steps.find(({ stepId }) => stepId === input.stepId);
+  if (!step) return yield* notFound("step");
+  if (step.state !== "working" && step.state !== "needsYou") {
+    return yield* notNow("This step is not at work, so there is nothing to stop.");
+  }
+  yield* (yield* DrawingRuns).stopStep(input).pipe(Effect.catch(fromRunner));
+  return {};
+});
+
+/** Goes on after a pause, also after one that the server itself had to make. */
+export const continueRun = Effect.fn("continueRun")(function* (input: {
+  readonly runId: string;
+  readonly redo: boolean;
+  readonly note: string;
+}) {
+  const following = yield* Following;
+  const goOn = Effect.gen(function* () {
+    const { run, view } = yield* openRun(input.runId);
+    if (!view.pause) return yield* notNow("This run is not paused.");
+    if (!view.pause.actions.includes(input.redo ? "redo" : "continue")) {
+      return yield* notNow("The run cannot go on like this.", "Pick one of the buttons there.");
+    }
+    if (run.trouble !== null) return yield* following.launch(input.runId);
+    yield* (yield* DrawingRuns).continueRun(input).pipe(Effect.catch(fromRunner));
+  });
+  const { workId } = yield* (yield* Store).run(input.runId);
+  yield* following.oneByOne(workId)(goOn);
+  return {};
+});
+
+/** Gives a run up. Its folder and its receipt stay. Ending it twice is fine. */
+export const endRun = Effect.fn("endRun")(function* ({ runId }: { readonly runId: string }) {
+  const store = yield* Store;
+  const following = yield* Following;
+  const end = Effect.gen(function* () {
+    const run = yield* store.run(runId);
+    if (run.endedAt !== null) return;
+    // Before its folder is ready, the runner has never heard of a run.
+    if (run.folder === null) return yield* following.end(runId);
+    const runs = yield* DrawingRuns;
+    if (run.trouble === null) {
+      // "notNow" means that it has just come to its end by itself.
+      return yield* runs
+        .endRun(runId)
+        .pipe(Effect.catch((error) => (error.why === "notNow" ? Effect.void : fromRunner(error))));
+    }
+    // Only when the runner does not have it any more may the server say that it has ended.
+    yield* runs
+      .endRun(runId)
+      .pipe(
+        Effect.catch((error) =>
+          error.why === "notFound" || error.why === "notNow" ? Effect.void : fromRunner(error),
+        ),
+      );
+    yield* following.end(runId);
+  });
+  yield* following.oneByOne((yield* store.run(runId)).workId)(end);
+  return {};
+});
