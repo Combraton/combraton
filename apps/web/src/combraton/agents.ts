@@ -1,14 +1,19 @@
+import { scopeProjectRef } from "@combraton-base/client-runtime/environment";
 import {
   canWorkNow,
   type EnvironmentId,
+  ProjectId,
   ProviderDriverKind,
   type ServerProvider,
+  type ServerSettings,
   setUpAgentOf,
 } from "@combraton-base/contracts";
+import { usualModel } from "@combraton-base/shared/usualModel";
 import { agentNames, type AgentId } from "@combraton/drawing";
-import type { ReadyAgent } from "@combraton/web";
+import type { Host, ReadyAgent } from "@combraton/web";
 
 import { APP_VERSION } from "../branding";
+import { readProject, useServerConfigs } from "../state/entities";
 import { useEnvironmentProviders } from "../state/environments";
 
 /** The kind of agent whose picture the app has. MiniMax works in a Claude Code but has its own mark. */
@@ -53,6 +58,30 @@ export const useReadyAgents = (environmentId: EnvironmentId): readonly ReadyAgen
 /** The agent behind one of the person's set-up agents on a server. */
 export const useAgentOf = (environmentId: EnvironmentId, instanceId: string): AgentId | null =>
   agentIn(useProviders(environmentId), instanceId);
+
+/** The name of the model that an agent uses in a project when nobody picks one, or `null`. */
+export function usualModelIn(
+  providers: readonly ServerProvider[],
+  settings: ServerSettings,
+  project: Parameters<typeof usualModel>[3] & { readonly id: ProjectId },
+  agent: AgentId,
+): string | null {
+  const provider = setUpAgentOf(agent, providers);
+  if (provider === undefined) return null;
+  const usual = usualModel(provider, settings, project.id, project);
+  return provider.models.find(({ slug }) => slug === usual?.model)?.name ?? usual?.model ?? null;
+}
+
+/** The same for a server, or `null` as long as its settings or the project are not known. */
+export function useUsualModel(environmentId: EnvironmentId): Host["usualModel"] {
+  const providers = useProviders(environmentId);
+  const settings = useServerConfigs().get(environmentId)?.settings;
+  return (projectId, agent) => {
+    const project = readProject(scopeProjectRef(environmentId, ProjectId.make(projectId)));
+    if (settings === undefined || project === null) return null;
+    return usualModelIn(providers, settings, project, agent);
+  };
+}
 
 /** The versions of the app and of an agent on a server, as one line for a report. */
 export function useVersions(environmentId: EnvironmentId): (agent: AgentId | null) => string {

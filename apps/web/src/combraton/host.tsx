@@ -22,7 +22,7 @@ import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
 import { readProject, useServerConfigs } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
 import { buildThreadRouteParams } from "../threadRoutes";
-import { driverOfAgent, useReadyAgents, useVersions } from "./agents";
+import { driverOfAgent, useReadyAgents, useUsualModel, useVersions } from "./agents";
 import { callsFor } from "./calls";
 import { nameTip } from "./NameTip";
 import { ChatProblems, StepChat } from "./StepChat";
@@ -90,9 +90,11 @@ function useAppHost(environmentId: EnvironmentId): Host {
   const agents = useReadyAgents(environmentId);
   const openWork = useOpenWork(environmentId);
   const versions = useVersions(environmentId);
+  const usualModel = useUsualModel(environmentId);
   const homeFolder = useServerConfigs().get(environmentId)?.homeDirectory ?? null;
   return {
     agents,
+    usualModel,
     projectName: (projectId) =>
       readProject(scopeProjectRef(environmentId, ProjectId.make(projectId)))?.title ?? "",
     openChat: (chatId) =>

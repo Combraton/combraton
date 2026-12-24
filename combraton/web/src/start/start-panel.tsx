@@ -2,7 +2,7 @@ import type { Template } from "@combraton/drawing";
 import { useCallback } from "react";
 
 import { useCalls } from "../calls.ts";
-import { useHost } from "../host.ts";
+import { ProjectContext, useHost } from "../host.ts";
 import { AgentOptions } from "../parts/agent-options.tsx";
 import { Button } from "../parts/button.tsx";
 import { ModelSelect } from "../parts/model-select.tsx";
@@ -11,7 +11,7 @@ import { useAnswer } from "../use-answer.ts";
 import { Pick, TemplateCards, TemplateForm } from "./template-choice.tsx";
 import type { Start } from "./use-start.ts";
 
-const drawerLook = "max-w-56 rounded-lg border border-input bg-popover px-2 py-1 text-sm";
+const drawerLook = "max-w-72 rounded-lg border border-input bg-popover px-2 py-1 text-sm";
 
 // Who draws, and with which of its models.
 function AgentChoice({ start }: { readonly start: Start }) {
@@ -171,7 +171,11 @@ export function StartPanel({
       aria-label="New workflow"
       className="mb-2 flex max-h-[60vh] flex-col gap-3 overflow-auto rounded-xl border bg-card p-3 text-card-foreground"
     >
-      {template ? null : <AgentChoice start={start} />}
+      {template ? null : (
+        <ProjectContext value={projectId}>
+          <AgentChoice start={start} />
+        </ProjectContext>
+      )}
       <Ways
         start={start}
         templates={templates}

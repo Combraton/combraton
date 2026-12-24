@@ -86,11 +86,11 @@ describe("who draws", () => {
     };
     await using screen = await render(<Sends calls={calls} />);
     const model = screen.getByRole("combobox", { name: "Model" });
-    await expect.element(model).toHaveDisplayValue("The usual one");
+    await expect.element(model).toHaveDisplayValue("The usual one (Claude Opus 5.6)");
     await userEvent.selectOptions(model, "Opus 5.6");
     await screen.getByRole("button", { name: "Send" }).click();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Drawn by" }), "Codex");
-    await expect.element(model).toHaveDisplayValue("The usual one");
+    await expect.element(model).toHaveDisplayValue("The usual one (GPT-6 Sol)");
     await screen.getByRole("button", { name: "Send" }).click();
     await expect
       .poll(() => sent)

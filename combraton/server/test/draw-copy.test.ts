@@ -140,7 +140,7 @@ describe("the copy of the project that an agent draws in", () => {
       Effect.gen(function* () {
         const place = yield* makeTestPlace;
         const fs = yield* FileSystem.FileSystem;
-        const input = { projectId, words: "Mend a login", agent: "claude" } as const;
+        const input = { projectId, words: "Mend a login", agent: "claude", model: null } as const;
         place.agents.answer = () => Effect.succeed(says(good));
         const nextRemoved = yield* watchRemoved(place);
         yield* place.whileOpen(
