@@ -3,7 +3,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import type * as Path from "effect/Path";
+import * as Path from "effect/Path";
 import type * as Scope from "effect/Scope";
 
 import { workflow } from "./examples.ts";
@@ -44,6 +44,17 @@ const factsOf = Effect.fnUntraced(function* (
   return /About the project\n.+ not an order\.\n([^]*?)\n\nThe goal\n/.exec(brief)?.[1];
 });
 
+/** What an agent is told on Windows only, and the names that Python has on this computer. */
+const here = Effect.map(Path.Path, ({ sep }) =>
+  sep === "\\"
+    ? {
+        shell: ["This is Windows: the commands of the steps run in cmd.exe."],
+        python: "python",
+        programs: ".venv\\Scripts\\",
+      }
+    : { shell: [], python: "python3", programs: ".venv/bin/" },
+);
+
 const live = <E>(
   name: string,
   test: Effect.Effect<void, E, FileSystem.FileSystem | Path.Path | Scope.Scope>,
@@ -52,6 +63,7 @@ const live = <E>(
 live(
   "a project with scripts",
   Effect.gen(function* () {
+    const { shell } = yield* here;
     const scripts = { test: "vitest run", lint: "eslint .", odd: 7 };
     const facts = yield* factsOf({
       "package.json": JSON.stringify({ name: "birds", scripts }),
@@ -63,6 +75,7 @@ live(
       [
         'Files at the top: "package.json", "pnpm-lock.yaml", "src/", "tsconfig.json"',
         "Language: TypeScript",
+        ...shell,
         "Done already before the first step: pnpm install --frozen-lockfile",
         "Commands that are there:",
         '- pnpm run test (runs: "vitest run")',
@@ -75,6 +88,7 @@ live(
 live(
   "a Python project, in the way it was prepared",
   Effect.gen(function* () {
+    const { shell, python, programs } = yield* here;
     const files = {
       "requirements.txt": "pytest==9.0\n",
       "app.py": "",
@@ -84,13 +98,14 @@ live(
       [
         'Files at the top: "Makefile", "app.py", "requirements.txt"',
         "Language: Python",
-        "Done already before the first step: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt",
+        ...shell,
+        `Done already before the first step: ${python} -m venv .venv && ${programs}pip install -r requirements.txt`,
         "Commands that are there:",
-        "- .venv/bin/python -m pytest",
+        `- ${programs}python -m pytest`,
         "- make all",
       ].join("\n"),
     );
-    expect(yield* factsOf(files, null)).toContain("- python3 -m pytest");
+    expect(yield* factsOf(files, null)).toContain(`- ${python} -m pytest`);
     const uv = { "pyproject.toml": '[dependency-groups]\ndev = ["pytest"]', "uv.lock": "" };
     expect(yield* factsOf(uv)).toContain("- uv run pytest");
   }),
@@ -99,11 +114,13 @@ live(
 live(
   "a project without any test, and one that cannot be read",
   Effect.gen(function* () {
+    const { shell } = yield* here;
     const scripts = { test: 'echo "Error: no test specified" && exit 1' };
     expect(yield* factsOf({ "package.json": JSON.stringify({ scripts }) })).toBe(
       [
         'Files at the top: "package.json"',
         "Language: JavaScript",
+        ...shell,
         "No command that runs tests was found at the top of the project.",
       ].join("\n"),
     );
