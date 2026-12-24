@@ -2,6 +2,8 @@ import type { RunView, WorkView } from "@combraton/drawing/views";
 import { PlayIcon, SquareIcon } from "lucide-react";
 
 import { useCalls } from "../calls.ts";
+import { whyNotRun } from "../edit/checks.ts";
+import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import { TroubleNote } from "../errors/trouble-note.tsx";
 import { useHost } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
@@ -18,10 +20,14 @@ function RunButton({
   readonly starting: boolean;
   readonly onRun: () => void;
 }) {
+  const edits = useDrawingEdits(work);
+  const { workflow, values, drawnBy } = work;
+  // What runs is what the server has, so it has to be what the page shows, with nothing missing.
+  const held = workflow ? whyNotRun(edits, { workflow, values }, work.version) : null;
   const broken = work.problems.filter((one) => one.level === "mustFix");
   const more = broken.length > 1 ? ` And ${broken.length - 1} more to mend.` : "";
-  const why = work.canRun ? null : `${broken[0]?.text ?? "This drawing cannot run yet."}${more}`;
-  const { drawnBy } = work;
+  const unready = `${broken[0]?.text ?? "This drawing cannot run yet."}${more}`;
+  const why = held ?? (work.canRun ? null : unready);
   const off = drawnBy?.isDrawing
     ? `Run is off while ${agentNames[drawnBy.agent]} draws.`
     : why && `Run is off. ${why}`;

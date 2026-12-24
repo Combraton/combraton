@@ -1,0 +1,86 @@
+import type { Step } from "@combraton/drawing";
+import { useState } from "react";
+
+import { filled } from "../drawing/words.ts";
+import { Field, fieldLook } from "../parts/field.tsx";
+import { AgentFields } from "./agent-fields.tsx";
+import { AnswerFields } from "./answer-fields.tsx";
+import type { Drawing, DrawingStore } from "./drawing-store.ts";
+import { useTextOfStep } from "./use-text-of-step.ts";
+
+function CommandField({
+  step,
+  drawing,
+  store,
+}: {
+  readonly step: Extract<Step, { kind: "check" }>;
+  readonly drawing: Drawing;
+  readonly store: DrawingStore;
+}) {
+  const type = useTextOfStep(store, step.id);
+  const whole = filled(step.command, drawing.workflow, drawing.values);
+  return (
+    <>
+      <Field label="Command that proves it">
+        <textarea
+          rows={2}
+          value={step.command}
+          spellCheck={false}
+          onChange={(event) => {
+            const command = event.target.value;
+            type("command", (now) => (now.kind === "check" ? { ...now, command } : now));
+          }}
+          className={`${fieldLook} field-sizing-content font-mono text-xs`}
+        />
+      </Field>
+      {whole === step.command ? null : (
+        <p className="text-xs">
+          With your answers it runs:{" "}
+          <code className="font-mono break-all whitespace-pre-wrap">{whole}</code>
+        </p>
+      )}
+      <p className="text-xs text-muted-foreground">
+        It runs on your computer. The step passes only when the command does.
+      </p>
+    </>
+  );
+}
+
+/** The fields of one step, for what its kind has to say. */
+export function StepFields({
+  step,
+  drawing,
+  store,
+  added,
+}: {
+  readonly step: Step;
+  readonly drawing: Drawing;
+  readonly store: DrawingStore;
+  /** It was just added: the person goes on with its name. */
+  readonly added: boolean;
+}) {
+  const type = useTextOfStep(store, step.id);
+  const [name] = useState(() => (added ? (node: HTMLInputElement | null) => node?.focus() : null));
+  return (
+    <div className="flex flex-col gap-3">
+      <Field label="Name">
+        <input
+          ref={name}
+          value={step.name}
+          onChange={(event) => {
+            const name = event.target.value;
+            type("name", (now) => ({ ...now, name }));
+          }}
+          className={fieldLook}
+        />
+      </Field>
+      {step.kind === "check" ? (
+        <CommandField step={step} drawing={drawing} store={store} />
+      ) : step.kind === "question" ? (
+        <AnswerFields step={step} store={store} />
+      ) : (
+        <AgentFields step={step} store={store} />
+      )}
+    </div>
+  );
+}
