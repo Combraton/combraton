@@ -12,6 +12,7 @@ import { compare } from "../../examples/compare.ts";
 import { fakeHost } from "../../examples/fake-host.tsx";
 import { step } from "../../examples/story.ts";
 import { HostContext } from "../host.ts";
+import { shownSummary } from "../receipt/shown.ts";
 import { ComparisonTable } from "./comparison-table.tsx";
 import { checkRows, fileGroups, leftOut, type Paths } from "./facts.ts";
 import { sentence } from "./sentence.ts";
@@ -267,19 +268,19 @@ describe("the table", () => {
     }
   });
 
-  it("keeps the lines of a command, as it is typed", async () => {
+  it("keeps the lines of a command, and of what each agent tried", async () => {
     const { paths, files } = await read("two-paths");
-    const command = "npm ci &&\n  npm test";
-    const typed = ({ run, ...path }: Paths[number]) => {
+    const [command, approach] = ["npm ci &&\n  npm test", "Claude: one queue.\nCodex: one table."];
+    const typed = ({ run, summary, ...path }: Paths[number]) => {
       const steps = run.workflow.steps.map((one) =>
         one.kind === "check" ? { ...one, command } : one,
       );
-      return { ...path, run: { ...run, workflow: { ...run.workflow, steps } } };
+      const told = shownSummary({ ...summary, approach });
+      return { ...path, summary: told, run: { ...run, workflow: { ...run.workflow, steps } } };
     };
     const html = table([typed(paths[0]), typed(paths[1])], files);
-    expect(html).toMatch(
-      /<code class="[^"]*whitespace-pre-wrap[^"]*">npm ci &amp;&amp;\n {2}npm test</,
-    );
+    expect(html).toMatch(/whitespace-pre-wrap[^"]*">npm ci &amp;&amp;\n {2}npm test</);
+    expect(html).toContain(`<p class="whitespace-pre-line">${approach}</p>`);
   });
 
   it("says that a cost was not reported, never that it was nothing", async () => {

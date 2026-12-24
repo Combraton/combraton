@@ -98,10 +98,13 @@ describe("starting a second path", () => {
     expect(redoForm("window")).not.toContain("Who does it this time?");
   });
 
-  it("says when the first path is merged, so that a second one could not be", () => {
-    expect(redoForm("build", "receipt-merged")).toContain(
-      "The first path is in your folder already, so a second one can no longer be merged.",
-    );
+  it("offers no second path once the first is in the folder, and says why", () => {
+    const why = "The first path is in your folder already, so another one could never go there.";
+    const merged = panel("receipt-merged", "build");
+    expect(merged).toContain(why);
+    expect(merged.match(/<button[^>]*disabled=""/g)).toHaveLength(2);
+    expect(panel("done", "build")).not.toContain(why);
+    expect(panel("done", "build")).not.toContain('disabled=""');
     expect(redoForm("build")).toContain("There is room for one.");
   });
 });

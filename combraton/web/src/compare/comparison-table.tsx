@@ -72,7 +72,7 @@ function Tried({ path }: { readonly path: Path }) {
   const { branchedFrom, workflow } = path.run;
   return (
     <div className="flex flex-col gap-1">
-      <p>{path.summary.approach}</p>
+      <p className="whitespace-pre-line">{path.summary.approach}</p>
       {branchedFrom ? (
         <p className="text-muted-foreground">{branchWords(branchedFrom, workflow)}</p>
       ) : null}

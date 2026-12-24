@@ -57,6 +57,24 @@ function Ways({
   );
 }
 
+// Once the first path is in the folder, the server turns down another one: both ways are off.
+function Closed({ kinds }: { readonly kinds: readonly BranchKind[] }) {
+  return (
+    <div className="flex flex-col gap-2 px-3 py-2">
+      <div className="flex flex-wrap gap-2">
+        {kinds.map((kind) => (
+          <Button key={kind} size="small" disabled>
+            {wayNames[kind]}
+          </Button>
+        ))}
+      </div>
+      <p className="text-sm text-muted-foreground">
+        The first path is in your folder already, so another one could never go there.
+      </p>
+    </div>
+  );
+}
+
 /**
  * For the panel of a step: try another way from here. Nothing shows until the step has ended, and
  * once there is a second path it says so and leads to the comparison.
@@ -87,6 +105,7 @@ export function SecondPath({
   }
   const hasNext = run.workflow.steps.some((one) => one.after.includes(stepId));
   const kinds: readonly BranchKind[] = state === "done" && hasNext ? ["branch", "redo"] : ["redo"];
+  if (run.mergedAt !== null) return <Closed kinds={kinds} />;
   return (
     <Ways
       key={`${run.runId} ${stepId}`}

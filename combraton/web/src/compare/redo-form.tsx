@@ -91,13 +91,8 @@ function NoteField({
   );
 }
 
-const whatHappens = (kind: BranchKind, run: RunView) => {
-  const room =
-    run.mergedAt === null
-      ? "There is room for one."
-      : "The first path is in your folder already, so a second one can no longer be merged.";
-  return `${wayWords[kind]} This is a second path in a folder of its own: the first one stays as it is. ${room}`;
-};
+const whatHappens = (kind: BranchKind) =>
+  `${wayWords[kind]} This is a second path in a folder of its own: the first one stays as it is. There is room for one.`;
 
 /** Says what the chosen way does before the click, and starts the second path. */
 export function NoteForm({
@@ -132,7 +127,7 @@ export function NoteForm({
         });
       }}
     >
-      <p>{whatHappens(kind, run)}</p>
+      <p>{whatHappens(kind)}</p>
       {kind === "redo" && doneByAgent ? <WhoField onChange={setBy} /> : null}
       <NoteField value={note} onChange={setNote} />
       <div className="flex gap-2">
