@@ -30,6 +30,9 @@ If you change a rule or leave out more, prepare our own tree again and commit it
 sees that the last release now comes out different and adds it once more. Merge that before the next release, so
 both sides have the same names.
 
+A rule that changed too much needs no more than that: our own tree has no T3 name left to find, and the merge puts
+T3's word back.
+
 ## Rules
 
 - What we leave out is the table "Left out" in `combraton/docs/SEAMS.md`, and only that. `check-seams` reads the same

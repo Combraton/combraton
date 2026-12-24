@@ -26,13 +26,16 @@ export const RULES: ReadonlyArray<Rule> = [
     find: /(?<![\w-])t3(code|coderelay|tools)(\\?\.)com(?![\w-])/g,
     ours: "$1$2combraton$2invalid",
   },
-  // Names that OpenCode puts before every tool. With the tool they may have 64 letters, no more.
+  // Names that OpenCode puts before every tool. With the tool they may have 64 letters, no more, and
+  // a person must not have a server that begins like them: the rules for OpenCode refuse `cmbu-*`.
   // They are spelled in full, with a sample of a thread, or as the start that a check looks for.
   {
     find: small(String.raw`t3-code-(?=[*<[]|\$\{Hex|[0-9a-f]{8}|(?:thread|web)_|/i)`),
-    ours: "own-",
+    ours: "cmbr-",
   },
-  { find: small("t3u-"), ours: "user-" },
+  { find: small("t3u-"), ours: "cmbu-" },
+  // An AppImage runs from a folder that is named after the first six letters of its file.
+  { find: /(?<=\.mount_)T3-(?:Cod)?/g, ours: "Combra" },
   // Their account on GitHub, so `pingdotgg/t3code` becomes our own `combraton/combraton`.
   { find: /pingdotgg/g, ours: "combraton" },
   { find: /pingdotgg/gi, ours: "Combraton" },
@@ -45,7 +48,7 @@ export const RULES: ReadonlyArray<Rule> = [
   // Their two services, in sentences: "Turn on Connect".
   { find: /(?<!\w)T3(?:-|\s+)(?=(?:Connect|Chat)\b)/g, ours: "" },
   // A pattern for every way to write `t3-code`. We have one way.
-  { find: /(?<![A-Za-z0-9])t3\[[-_ ]+\]\??code/g, ours: "combraton" },
+  { find: /(?<![A-Za-z0-9])t3(?:\[[-_ ]+\]\??|_\?)code/g, ours: "combraton" },
   // Their company. A full stop stays where a new sentence follows.
   { find: /T3 Tools(?:,? Inc(?:\.(?!\s+[A-Z]))?)?(?![a-z])/g, ours: "Combraton" },
   // The Swedish "T3 Code's".
@@ -104,8 +107,10 @@ export const EXCEPTIONS: ReadonlyArray<Exception> = [
   {
     why: "The same code, where it names the folder or the app it belongs to.",
     path: /^packages\/shared\/src\/t3DataFolder\.ts$|^apps\/server\/src\/combraton\/(?:dataFolder|refusalSentence|spawnWithoutT3AgentHomes|t3AgentHome|testHome)[\w.]*$/,
-    words: /\.t3(?![\w-])|T3 Code|T3CODE_HOME/gi,
+    words: /\.t3(?:-old)?(?![\w-])|T3 Code|T3CODE_HOME/gi,
   },
+  // Careful: these patterns look at the words beside the name. After an edit of such a line, run the
+  // script on our own tree. If it changes the line, the guard would guard the wrong folder.
   {
     why: "Lines of ours in T3's files that name the folder we stay out of.",
     path: /^(?:apps\/server\/src|scripts)\/.*(?:AgentSessionScanner(?:\.test)?|ClaudeMaintenance\.test|UsageService\.test|GitVcsDriverCore|build-npm-launcher\.test|npm-launcher\/(?:t3|combraton))\.m?[jt]s$/,
@@ -125,7 +130,18 @@ export const EXCEPTIONS: ReadonlyArray<Exception> = [
   {
     why: "Speech libraries that T3 built. We download theirs.",
     path: /./,
-    words: /pingdotgg(?=\/audio\.cpp)|T3(?= release` workflow)/g,
+    words: /pingdotgg(?=\/audio\.cpp)|T3(?= release` workflow)|t3(?=-\d{4}\.\d{2}\.\d{2})/g,
+  },
+  {
+    why: "OpenAI writes this in every key. It is not T3's name.",
+    path: /./,
+    words: /T3(?=BlbkFJ)/g,
+  },
+  { why: "T3's note about its own fork of a package.", path: /^apps\/web\/deps\/README\.md$/ },
+  {
+    why: "The old name beside ours, where we read what a version before the new name wrote.",
+    path: /^packages\/provider-core\/src\/server\/orchestrationInstructions(?:\.test)?\.ts$/,
+    words: /(?<=combraton(?:\||_?", "))(?:t3_code|T3 Code)/gi,
   },
   {
     why: "Versions of other people's packages that T3 changed.",
