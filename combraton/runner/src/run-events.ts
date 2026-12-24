@@ -90,6 +90,8 @@ export const RunEvent = Schema.Union([
     to: Schema.String,
     round: Schema.Int,
     note: Schema.String,
+    /** What the person said of it. The note begins with these words, and the rest is by others. */
+    personSays: Schema.optionalKey(Schema.String),
   }),
   Schema.Struct({ type: Schema.Literal("agentRestarted"), ...inStep, chatId: Schema.String }),
   /** A step that only reads had changed these files, and they were put back. */

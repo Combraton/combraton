@@ -6,10 +6,13 @@ import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+type Environment = Readonly<Record<string, string | undefined>>;
+
 /** The environment that the person's commands get. The app takes out what belongs only to itself. */
 export class CommandEnvironment extends Context.Service<
   CommandEnvironment,
-  Readonly<Record<string, string | undefined>>
+  /** Read at each check, because the app looks for new programs of the person while it runs. */
+  { readonly current: Effect.Effect<Environment> }
 >()("@combraton/runner/run-check/CommandEnvironment") {}
 
 /** How a command ended. `exitCode` is `null` when it could not start or a signal ended it. */
@@ -29,7 +32,7 @@ const keepEnd = (text: string) => (text.length <= MOST_OUTPUT ? text : text.slic
  * also when the effect is interrupted.
  */
 export const runCommand = Effect.fn("runCommand")(
-  function* (command: string, folder: string, env: CommandEnvironment["Service"]) {
+  function* (command: string, folder: string, env: Environment) {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const running = yield* spawner.spawn(
       ChildProcess.make(command, [], {

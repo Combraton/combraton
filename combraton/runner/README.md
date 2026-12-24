@@ -49,6 +49,8 @@ does it and saves new events. So a move that was cut off can be made again.
   note sends the work back to the loop's target, or to the nearest agent before it, and the loop counts from zero.
 - A redo of an agent's step starts from the files before it, in a new chat. Only an agent that may change files goes
   back: a check, a review and a reader run again on the files as they are, because the person may have mended them.
+- A redo of a stopped agent step puts the files back to before the step, also what the person changed since.
+- A redo of a round whose agent could not start goes back to the files as they were just before that start.
 - What must change stays in the brief of a step until a round that was told so is done, also after a stop or a redo.
 - A step that goes on in a chat that was deleted starts a new one.
 - A check ends with its command. What the command left running is stopped then. A check gets the environment of the
@@ -58,7 +60,8 @@ does it and saves new events. So a move that was cut off can be made again.
 - An agent that crashed gets one successor in a new chat, from the files before the step. A second crash pauses.
 - An agent without a login or over its limit pauses the run at once. That is not a crash.
 - The person can end a run from the first second, also before its first event. They wait at most 3 seconds for the
-  agents to stop. An agent that is slower is stopped in the background, also after a restart.
+  agents to stop. An agent that is slower is stopped in the background. When the app closes before that agent got its
+  stop, nobody stops it after the restart: it ends its turn in the folder of the run, and nothing of it is saved.
 - "stepStarting" is saved before each start of an agent. When nothing follows it, the app stopped at that moment: the
   move is made again with the same key, so the same agent goes on, and no file is put back under it.
 - A mistake in our own code pauses the run with a sentence for the person. It never ends it without a word.
