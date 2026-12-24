@@ -22,13 +22,18 @@ const nothing: MergeRisks = { linesLost: [], filesLost: [], hasMovedOn: false };
 const committed = "export const split = 1;\n\nexport const last = 3;\n";
 const open = "export const split = 1;\nexport const total = 2;\n\nexport const last = 3;\n";
 
+const old = "function old() {\n  return 1;\n}\n";
+const persons = "function mine() {\n// 数\n  return 2;\n}\n";
+
 /** A project in which the person has written a line and a file, and committed neither. */
 const makeOpenWork = Effect.gen(function* () {
   const { folder } = yield* makeProject();
   write(folder, "split.mjs", committed);
+  write(folder, "shared.mjs", old);
   yield* git(folder, "add", "--all");
   yield* git(folder, "commit", "--quiet", "-m", "Split");
   write(folder, "split.mjs", open);
+  write(folder, "shared.mjs", `${old}${persons}`);
   write(folder, "notes é.md", "never committed\n");
   return folder;
 });
@@ -54,6 +59,28 @@ const cases: Record<string, readonly [(folder: string) => void, Partial<MergeRis
   "nothing when a line only moved": [
     (folder) => write(folder, "split.mjs", `${committed}export const total = 2;\n`),
     {},
+  ],
+  "nothing when only a sign that many lines share is fewer": [
+    // The person's own function stays, and one that git still has goes with its last line.
+    (folder) => write(folder, "shared.mjs", `${persons}const end = 1;\n`),
+    {},
+  ],
+  "nothing when a file only got another name": [
+    (folder) => {
+      for (const [from, to] of [
+        ["notes é.md", "new name.md"],
+        ["split.mjs", "parts/split.mjs"],
+      ] as const) {
+        const text = NodeFS.readFileSync(NodePath.join(folder, from));
+        remove(folder, from);
+        write(folder, to, text);
+      }
+    },
+    {},
+  ],
+  "a line without a Latin letter": [
+    (folder) => write(folder, "shared.mjs", `${old}${persons.replace("// 数\n", "")}`),
+    { linesLost: ["shared.mjs"] },
   ],
   "lines that are gone": [
     (folder) => write(folder, "split.mjs", `${committed}export const more = 4;\n`),
@@ -87,7 +114,10 @@ it.live.each(Object.entries(cases))(
       for (const { folder } of [first, second]) {
         work(folder);
         // What an agent commits is as new as the rest.
-        if (folder === second.folder) yield* git(folder, "commit", "--quiet", "-am", "Work");
+        if (folder === second.folder) {
+          yield* git(folder, "add", "--all");
+          yield* git(folder, "commit", "--quiet", "-m", "Work");
+        }
         const found = yield* folders.mergeRisks({ folder, projectFolder });
         expect(found).toEqual({ ...nothing, ...risks });
       }

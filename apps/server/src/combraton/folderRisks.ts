@@ -22,12 +22,15 @@ const countLines = (patch: string) => {
   return counts;
 };
 
+/** Files share lines like `}`. One fewer of them says nothing about the person's own lines. */
+const hasWords = (line: string) => /[\p{L}\p{N}]/u.test(line);
+
 /** Whether lines are gone that the person had added. When git shows no lines, they may be. */
 const losesLines = (persons: string | null, runs: string | null) => {
   if (persons === null || runs === null) return true;
   const after = countLines(runs);
   return [...countLines(persons)].some(
-    ([line, more]) => more > 0 && line.trim() !== "" && (after.get(line) ?? 0) < 0,
+    ([line, more]) => more > 0 && hasWords(line) && (after.get(line) ?? 0) < 0,
   );
 };
 
@@ -41,7 +44,10 @@ const findLost = Effect.fnUntraced(function* (
   const committed = yield* commitOf(run.top, `${run.start}^1`);
   const open = committed === null ? [] : yield* differenceOf(run, committed, run.start);
   const openNow = new Map(open.map((file) => [file.path, file]));
-  const both = changed.filter((file) => counts(file) && openNow.has(file.path));
+  const added = new Set(changed.map(({ from, to }) => (from === null ? to?.content : undefined)));
+  // The same content under a new name is still there.
+  const isRenamed = ({ from, to }: Difference) => to === null && added.has(from?.content);
+  const both = changed.filter((file) => counts(file) && openNow.has(file.path) && !isRenamed(file));
   if (committed === null || both.length === 0) return { linesLost: [], filesLost: [] };
   const persons = yield* patchesOf(run, committed, run.start, open);
   const runs = yield* patchesOf(run, run.start, tree, changed);
