@@ -13,7 +13,7 @@ import {
   stepOf,
   stepsAfter,
 } from "./progress.ts";
-import { fileCount } from "./words.ts";
+import { fileNames } from "./words.ts";
 
 type EventOf<Type extends RunEvent["type"]> = Extract<RunEvent, { readonly type: Type }>;
 
@@ -222,12 +222,8 @@ export function happen(progress: Progress, { at, event }: NumberedRunEvent): voi
       change(progress, event.stepId, { chatId: event.chatId });
       return warn(progress, event.stepId, "The agent stopped halfway and was started again.");
     case "changesUndone": {
-      const files = fileCount(event.files.length);
-      return warn(
-        progress,
-        event.stepId,
-        `It may only read. What it changed in ${files} was undone.`,
-      );
+      const what = `What it changed was undone: ${fileNames(event.files)}.`;
+      return warn(progress, event.stepId, `It may only read. ${what}`);
     }
     case "paused":
       return paused(progress, event, at);
