@@ -86,6 +86,26 @@ it.live("says what is wrong with a note, and knows no other project", () =>
   }).pipe(Effect.scoped, provided),
 );
 
+it.live("saves the person's note without what nobody can see, and leaves all that they can", () =>
+  Effect.gen(function* () {
+    const { whileOpen } = yield* makeTestPlace;
+    const unseen = [0xe0144, 0xe0165, 0xe016c].map((sign) => String.fromCodePoint(sign)).join("");
+    const seen = "पक्\u200Dषी 👩\u200D💻 ⚠️ 1️⃣ می\u200Cخواهم 葛\u{E0100}\n\nالسلام, a\u00A0b";
+    yield* whileOpen(
+      Effect.fnUntraced(function* (server) {
+        const { memoryId } = yield* save(server, `Use${unseen} tabs`);
+        expect(yield* textsOf(server)).toEqual(["Use tabs"]);
+        const change = { projectId, memoryId, files: [] };
+        yield* server.changeMemory({ ...change, text: `${seen}${unseen}` });
+        expect(yield* textsOf(server)).toEqual([seen]);
+        yield* save(server, seen);
+        expect(yield* textsOf(server)).toEqual([seen]);
+        expect((yield* Effect.flip(save(server, unseen))).message).toBe("A note needs some text.");
+      }),
+    );
+  }).pipe(Effect.scoped, provided),
+);
+
 it.live("lets the person change a note, and turn memory off for the agents", () =>
   Effect.gen(function* () {
     const { whileOpen } = yield* makeTestPlace;

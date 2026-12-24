@@ -9,7 +9,7 @@ import {
   waitFor,
 } from "../mend.ts";
 import { isWriter, stepsBefore } from "../order.ts";
-import { asSentence, called, quoted } from "../words.ts";
+import { asSentence, called, listed, quoted } from "../words.ts";
 import type { Step } from "../workflow.ts";
 import { at, type Finding, type Rule } from "./rule.ts";
 
@@ -49,7 +49,7 @@ export const noCircles: Rule = {
       const text =
         names.length === 1
           ? `${names[0]} waits for itself, so it can never start.`
-          : `${names.slice(0, -1).join(", ")} and ${names.at(-1)} wait for each other in a circle, so none of them can start.`;
+          : `${listed(names)} wait for each other in a circle, so none of them can start.`;
       return [at(step, text)];
     });
   },

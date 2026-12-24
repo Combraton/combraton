@@ -13,6 +13,10 @@ export const agentNames: Readonly<Record<AgentId | "unknown", string>> = {
 /** Words that end a sentence. A name or a question in them may end it itself: no second sign. */
 export const asSentence = (words: string): string => (/[.!?]"?$/.test(words) ? words : `${words}.`);
 
+/** Names in a sentence: "A", "A and B" or "A, B and C". */
+export const listed = (names: readonly string[]): string =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
 /** A text in quotes for the middle of a sentence. A very long one is cut. */
 export function quoted(text: string): string {
   const line = text.slice(0, 200).replace(/\s+/g, " ").trim();

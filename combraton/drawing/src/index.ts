@@ -4,6 +4,7 @@ export * from "./change.ts";
 export * from "./chat-card.ts";
 export * from "./check.ts";
 export * from "./fix.ts";
+export { stepsAfter, stepsBefore } from "./order.ts";
 export * from "./propose-blanks.ts";
 export * from "./read-text.ts";
 export * from "./receipt-text.ts";
@@ -11,11 +12,12 @@ export { riskyCommand } from "./risky-command.ts";
 export { rowsOf } from "./rows.ts";
 export { linesOf, oneLine, showCommand, showSentence, showSigns } from "./signs.ts";
 export * from "./templates.ts";
-export { cleanAnswers, cleanLine, replaceUnseen } from "./unseen.ts";
+export { cleanAnswers, cleanLine, cleanText, replaceUnseen } from "./unseen.ts";
 export {
   agentNames,
   asSentence,
   goingOn,
+  listed,
   redoSentence,
   stoppedHalfway,
   youStopped,

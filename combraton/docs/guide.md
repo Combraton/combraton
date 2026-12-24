@@ -151,8 +151,9 @@ notes that fit their work, whichever agent wrote them.
 
 A template is a drawing you can use again. It asks you for what is different each time. **Templates**, at the
 top of a drawing, lists them. **New template** makes one from your description, from a drawing, from a file or
-with your own agent. You can share it with the project as a file in the project's folder. Under **Drawing
-rules** you write what every agent that draws in this project should follow.
+with your own agent. From a drawing, you tick the names, files, versions and commands that it should ask for.
+You can share it with the project as a file in the project's folder. Under **Drawing rules** you write what
+every agent that draws in this project should follow.
 
 ## MiniMax and Gemini
 

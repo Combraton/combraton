@@ -12,7 +12,7 @@ import { layerTelegram } from "./telegram.ts";
 
 /** Everything of ours that runs in the app's server, put together once for all connections. */
 export const layerCombraton = layerTelegram.pipe(
-  Layer.provide(layer),
+  Layer.provideMerge(layer),
   // This and the memory go on to the app too, for the two tools of the agents.
   Layer.provideMerge(layerChatSteps),
   Layer.provide(layerDrawingRunsOfApp),

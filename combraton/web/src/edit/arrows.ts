@@ -1,9 +1,9 @@
 // What keeps the arrows of two sides whole when they are brought together.
-import type { Workflow } from "@combraton/drawing";
+import { stepsAfter, type Workflow } from "@combraton/drawing";
 import * as Equal from "effect/Equal";
 
 import type { Clash } from "./clash.ts";
-import { laterSteps, through } from "./step-edits.ts";
+import { through } from "./step-edits.ts";
 
 /** The steps of `base` that are not in `side`, each with what it waited for. */
 export function goneFrom(base: Workflow, side: Workflow) {
@@ -40,7 +40,7 @@ export function closeGaps(workflow: Workflow, ...before: readonly Workflow[]): W
 }
 
 const inCircle = (workflow: Workflow) =>
-  new Set(workflow.steps.flatMap(({ id }) => (laterSteps(workflow, id).has(id) ? [id] : [])));
+  new Set(workflow.steps.flatMap(({ id }) => (stepsAfter(workflow, id).has(id) ? [id] : [])));
 
 /**
  * Arrows that are fine on each side and go round in a circle together: mine stay, and the steps

@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest";
 
-import { asSentence, goingOn, youStopped } from "./index.ts";
+import { asSentence, goingOn, listed, youStopped } from "./index.ts";
 
 const steps = [
   { id: "tests", kind: "check" },
@@ -33,4 +33,14 @@ it("ends a sentence with one sign, also when the name in it ends one", () => {
     ["Mend the bug", "Keep it?", "Ship!", "Read the docs.", 'You chose "Why?"'].map(asSentence),
   ).toEqual(["Mend the bug.", "Keep it?", "Ship!", "Read the docs.", 'You chose "Why?"']);
   expect(youStopped("Keep it?")).toBe('You stopped "Keep it?"');
+});
+
+it("lists names as a person says them", () => {
+  const names = ["A", "B", "C"];
+  expect([0, 1, 2, 3].map((count) => listed(names.slice(0, count)))).toEqual([
+    "",
+    "A",
+    "A and B",
+    "A, B and C",
+  ]);
 });

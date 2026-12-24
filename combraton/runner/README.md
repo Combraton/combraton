@@ -133,7 +133,7 @@ above, can change at any time: it is read anew with each move.
 - `src/run-log.ts`: saves and follows the events.
 - `src/errors.ts`: `RunnerError`, with a sentence for the person.
 - `src/migration.ts`: the table of the events.
-- `src/testing/`: the fakes.
+- `src/testing/`: the fakes, and how the runner reads a run, for a test that compares another reader with it.
 - `test/slot-suite.ts`: the tests for any `StepRunner`, and what they ask of an agent.
 
 ## How to test it
