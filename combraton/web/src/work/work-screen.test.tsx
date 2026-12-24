@@ -44,6 +44,15 @@ describe("the page of a piece of work", () => {
     expect(links("two-paths")).toEqual(["Compare", "Receipt"]);
   });
 
+  it("says why Run is off while an agent draws", () => {
+    const draft = works.get("draft");
+    if (!draft) throw new Error("There is no example draft.");
+    const drawnBy = { agent: "claude", isDrawing: true, chatId: null, startedAt: "" } as const;
+    const page = html({ ...draft, canRun: false, drawnBy }, null);
+    expect(page).toContain("Run is off while Claude draws.");
+    expect(page).not.toContain("cannot run yet");
+  });
+
   it("offers a normal chat none of what belongs to a run", () => {
     const chat: PlainChat = {
       chatId: "chat-1",

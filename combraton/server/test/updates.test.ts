@@ -73,6 +73,19 @@ describe("what goes over the socket", () => {
     expect(kinds(workUpdates(after([]), next))).toEqual(["whole"]);
   });
 
+  it("lists the chat that the work began in under the work, once", () => {
+    const rowFrom = (chatId: string, view: (change: Partial<WorkRecord>) => WorkView) => {
+      const from = { startedFromChat: chatId, startedFromStep: "build" };
+      return workRow({ ...work, ...from }, view(from)).chats.filter((one) => one.chatId === chatId);
+    };
+    const name = workflow.steps.find(({ id }) => id === "build")?.name;
+    const listed = { stepId: "build", name, chatId: "chat-1" };
+    expect(rowFrom("chat-1", (from) => workView({ ...work, ...from }, []))).toEqual([listed]);
+    // A run that names the same chat lists it itself.
+    const ran = after(reviewed).runs[0]?.steps.find(({ chatId }) => chatId !== null);
+    expect(rowFrom(ran?.chatId ?? "", (from) => after(reviewed, from))).toHaveLength(1);
+  });
+
   it("is one row for the sidebar, with the number of open requests", () => {
     const rowOf = (view: WorkView) => new Map([[view.workId, workRow(work, view)]]);
     const asks: RunEvent = { type: "asked", requestId: "request-1", stepId: "decide" };

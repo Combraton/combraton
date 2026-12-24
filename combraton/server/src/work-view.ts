@@ -55,6 +55,22 @@ const lastTouched = (work: WorkRecord, runs: readonly RunView[]) =>
     ]),
   ].reduce((latest, at) => (at > latest ? at : latest));
 
+// The chats of the steps of all runs, and the chat the work began in, which no run may name.
+function chatsOf(view: WorkView): WorkRow["chats"] {
+  const ofRuns = view.runs.flatMap((one) =>
+    one.steps.flatMap(({ stepId, chatId, reused }) => {
+      const name = one.workflow.steps.find(({ id }) => id === stepId)?.name;
+      // A second path names the chats it took over once more, and one row for each is enough.
+      const isRepeated = reused && one.path === "second";
+      return chatId === null || name === undefined || isRepeated ? [] : [{ stepId, name, chatId }];
+    }),
+  );
+  const from = view.startedFromChat;
+  const card = view.workflow?.steps.find(({ id }) => id === from?.stepId);
+  if (!from || !card || ofRuns.some(({ chatId }) => chatId === from.chatId)) return ofRuns;
+  return [{ stepId: card.id, name: card.name, chatId: from.chatId }, ...ofRuns];
+}
+
 /** The same piece of work as a row of the sidebar. */
 export function workRow(work: WorkRecord, view: WorkView): WorkRow {
   const run = view.runs.at(-1);
@@ -70,15 +86,6 @@ export function workRow(work: WorkRecord, view: WorkView): WorkRow {
     now: (view.runs.find(({ state }) => state === view.state) ?? run)?.now ?? "Not started yet.",
     updatedAt: lastTouched(work, view.runs),
     archived: work.archived,
-    chats: view.runs.flatMap((one) =>
-      one.steps.flatMap(({ stepId, chatId, reused }) => {
-        const name = one.workflow.steps.find(({ id }) => id === stepId)?.name;
-        // A second path names the chats it took over once more, and one row for each is enough.
-        const isRepeated = reused && one.path === "second";
-        return chatId === null || name === undefined || isRepeated
-          ? []
-          : [{ stepId, name, chatId }];
-      }),
-    ),
+    chats: chatsOf(view),
   };
 }
