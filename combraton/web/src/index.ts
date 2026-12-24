@@ -16,6 +16,7 @@ export {
   useHost,
   type WorkPlace,
 } from "./host.ts";
+export { saveToMemory } from "./memory/memory-words.ts";
 export { ViewSwitch } from "./parts/view-switch.tsx";
 export { type NameTip, NameTipContext } from "./parts/whole-name.tsx";
 export { asCallError, connectionLost, outcomeUnknown } from "./problems.ts";

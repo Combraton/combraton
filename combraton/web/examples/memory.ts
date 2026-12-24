@@ -1,7 +1,7 @@
 // The memory of a project.
 import type { MemoryRow } from "@combraton/drawing/views";
 
-import { type Answers, type Lane, nothing, slowly } from "./lane.ts";
+import { type Answers, fails, type Lane, nothing, slowly } from "./lane.ts";
 
 const from = { workId: "done", runId: "done-run-1", stepId: "read", chatId: "chat-read" };
 
@@ -65,6 +65,12 @@ const memories: readonly MemoryRow[] = [
   },
 ];
 
+// What agents wrote in one busy week, for a look at a longer list.
+const many: readonly MemoryRow[] = Array.from({ length: 12 }, (_, at) => {
+  const memory = memories[at % memories.length] ?? memories[0];
+  return memory ? { ...memory, memoryId: `many-${at}`, text: `${memory.text} (${at + 1})` } : [];
+}).flat();
+
 /** How the server answers about the memory. */
 export const memoryAnswers = {
   listMemory: () => Promise.resolve({ memories }),
@@ -75,6 +81,22 @@ export const memoryAnswers = {
 /** The examples of the memory. */
 export const memory: Lane = {
   works: [],
-  pages: { memory: "memory", "memory-slow": "memory" },
-  answers: { "memory-slow": { listMemory: slowly({ memories }) } },
+  pages: {
+    memory: "memory",
+    "memory-slow": "memory",
+    "memory-empty": "memory",
+    "memory-many": "memory",
+    "memory-fails": "memory",
+  },
+  answers: {
+    "memory-slow": { listMemory: slowly({ memories }) },
+    "memory-empty": { listMemory: () => Promise.resolve({ memories: [] }) },
+    "memory-many": { listMemory: () => Promise.resolve({ memories: many }) },
+    "memory-fails": {
+      listMemory: fails(
+        "The memory could not be read.",
+        "Look in the app's own log for the reason.",
+      ),
+    },
+  },
 };

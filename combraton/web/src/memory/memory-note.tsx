@@ -1,0 +1,197 @@
+import type { MemoryRow, WorkRow } from "@combraton/drawing/views";
+import { TriangleAlertIcon } from "lucide-react";
+import { useState } from "react";
+
+import { useCalls } from "../calls.ts";
+import { useHost } from "../host.ts";
+import { AgentMark, Badge, Button, Dialog, ProblemNote } from "../parts/index.ts";
+import { useDoing } from "../telegram/use-doing.ts";
+import { kindNames, type Place, placeName, usesByPlace, usesLine, writer } from "./memory-words.ts";
+
+const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
+
+/** The place where something happened, as a link when the person can go there. */
+function PlaceLink({
+  place,
+  runId = null,
+  rows,
+}: {
+  readonly place: Place;
+  readonly runId?: string | null;
+  readonly rows: readonly WorkRow[];
+}) {
+  const { openChat, openWork } = useHost();
+  const name = placeName(place, rows);
+  const { workId, stepId, chatId } = place;
+  if (name === null) return null;
+  const open = rows.some((row) => row.workId === workId)
+    ? () => openWork(workId ?? "", { runId, stepId })
+    : chatId === null
+      ? null
+      : () => openChat(chatId);
+  if (open === null) return name;
+  return (
+    <button
+      type="button"
+      onClick={open}
+      className="cursor-pointer rounded-sm text-start underline decoration-foreground/24 underline-offset-2 outline-none hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {name}
+    </button>
+  );
+}
+
+function Uses({ memory, rows }: { readonly memory: MemoryRow; readonly rows: readonly WorkRow[] }) {
+  if (memory.uses.length === 0) return <p>{usesLine(memory.uses)}.</p>;
+  return (
+    <details>
+      <summary className="cursor-pointer rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+        {usesLine(memory.uses)}
+      </summary>
+      <ul className="mt-2 flex flex-col gap-1.5 border-s ps-3">
+        {usesByPlace(memory.uses).map(({ key, use, says }) => (
+          <li key={key} className="flex flex-wrap gap-x-1">
+            <span>{says}</span>
+            {placeName(use, rows) === null ? null : (
+              <span>
+                in <PlaceLink place={use} rows={rows} />
+              </span>
+            )}
+            <span>on {day.format(Date.parse(use.at))}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function Outdated({ files }: { readonly files: readonly string[] }) {
+  return (
+    <p className="flex gap-2 rounded-lg bg-warning/8 px-2.5 py-1.5 text-warning-foreground dark:bg-warning/16">
+      <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <span>
+        May be out of date. {files.length === 1 ? "This file" : "These files"} changed or went away
+        since: <span className="font-mono text-xs break-all">{files.join(", ")}</span>
+      </span>
+    </p>
+  );
+}
+
+function AskToDrop({
+  onDrop,
+  onClose,
+}: {
+  readonly onDrop: () => void;
+  readonly onClose: () => void;
+}) {
+  return (
+    <Dialog title="Drop this note?" onClose={onClose}>
+      <p className="text-sm">
+        No agent is given it any more, and it leaves this page. What earlier steps were given stays
+        in their record.
+      </p>
+      <div className="flex justify-end gap-2">
+        <Button look="quiet" onClick={onClose}>
+          Keep it
+        </Button>
+        <Button look="danger" onClick={onDrop}>
+          Drop the note
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
+function Buttons({
+  memory,
+  projectId,
+  doing,
+  run,
+}: {
+  readonly memory: MemoryRow;
+  readonly projectId: string;
+  readonly doing: boolean;
+  readonly run: (call: () => Promise<unknown>) => void;
+}) {
+  const { decideMemory, saveMemory } = useCalls();
+  const [dropping, setDropping] = useState(false);
+  const { memoryId, kind, text, files, source } = memory;
+  const decide = (keep: boolean) => run(() => decideMemory({ memoryIds: [memoryId], keep }));
+  // Saving the same note again takes its files as they are now.
+  const stillTrue = () =>
+    run(() => saveMemory({ projectId, kind, text, files, chatId: source.chatId }));
+  return (
+    <div className="ms-auto flex gap-1">
+      {memory.maybeOutdated ? (
+        <Button size="small" disabled={doing} onClick={stillTrue}>
+          Still true
+        </Button>
+      ) : memory.confirmed ? null : (
+        <Button size="small" disabled={doing} onClick={() => decide(true)}>
+          Confirm
+        </Button>
+      )}
+      <Button look="quiet" size="small" disabled={doing} onClick={() => setDropping(true)}>
+        Drop
+      </Button>
+      {dropping ? (
+        <AskToDrop
+          onClose={() => setDropping(false)}
+          onDrop={() => {
+            setDropping(false);
+            decide(false);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** One note: what it says, who wrote it and where, whether it still holds, and who used it. */
+export function MemoryNote({
+  memory,
+  projectId,
+  rows,
+  onChanged,
+}: {
+  readonly memory: MemoryRow;
+  readonly projectId: string;
+  readonly rows: readonly WorkRow[];
+  readonly onChanged: () => void;
+}) {
+  const { by, confirmed, files, source } = memory;
+  const { doing, problem, run: runOne } = useDoing();
+  const run = (call: () => Promise<unknown>) => runOne(call, onChanged);
+  return (
+    <li className="flex flex-col gap-2.5 py-5">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <Badge>{kindNames[memory.kind]}</Badge>
+        {confirmed ? null : <Badge look="needsYou">Not confirmed</Badge>}
+        <Buttons memory={memory} projectId={projectId} doing={doing} run={run} />
+      </div>
+      {problem ? <ProblemNote problem={problem} /> : null}
+      <p className="max-w-[70ch] text-base leading-6 break-words whitespace-pre-wrap">
+        {memory.text}
+      </p>
+      {memory.maybeOutdated ? <Outdated files={memory.changedFiles} /> : null}
+      <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+        <p className="flex flex-wrap items-center gap-x-1 gap-y-1">
+          {by === "person" ? null : <AgentMark agent={by} named />}
+          <span>Written by {by === "person" ? "you" : writer(by)}</span>
+          <span>on {day.format(Date.parse(memory.savedAt))}</span>
+          {placeName(source, rows) === null ? null : (
+            <span>
+              in <PlaceLink place={source} runId={source.runId} rows={rows} />
+            </span>
+          )}
+        </p>
+        {files.length === 0 ? null : (
+          <p>
+            About <span className="font-mono text-xs break-all">{files.join(", ")}</span>
+          </p>
+        )}
+        <Uses memory={memory} rows={rows} />
+      </div>
+    </li>
+  );
+}

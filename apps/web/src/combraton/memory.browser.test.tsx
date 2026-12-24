@@ -1,0 +1,146 @@
+// The memory page and "Save to memory", used with the mouse and the keyboard.
+import "../index.css";
+
+import type { MemoryRow } from "@combraton/drawing/views";
+import { type Calls, CallsContext, HostContext } from "@combraton/web";
+import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
+import { callsOf } from "@combraton/web/examples/fake-server.ts";
+import { ProjectScreen } from "@combraton/web/project-screen";
+import { SaveNote } from "@combraton/web/save-note";
+import type { ReactNode } from "react";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { render } from "../../test/render";
+
+const from = { workId: "done", runId: "done-run-1", stepId: "read", chatId: "chat-read" };
+const note: MemoryRow = {
+  memoryId: "note-1",
+  kind: "decision",
+  text: "Round the tax down, never up.",
+  by: "codex",
+  confirmed: false,
+  maybeOutdated: false,
+  changedFiles: [],
+  files: ["src/tax.ts"],
+  savedAt: "2026-12-24T10:00:00.000Z",
+  source: from,
+  uses: [{ ...from, how: "given", by: "claude", at: "2026-12-24T11:00:00.000Z" }],
+};
+
+const show = (screen: ReactNode, calls: Partial<Calls>, go = (_address: string) => undefined) =>
+  render(
+    <HostContext value={fakeHost(go)}>
+      <CallsContext value={{ ...callsOf("memory"), ...calls }}>
+        <div className="flex h-[900px] flex-col bg-background text-foreground">{screen}</div>
+      </CallsContext>
+    </HostContext>,
+  );
+const memoryPage = <ProjectScreen projectId="fernpost" page="memory" />;
+
+/** A server that keeps notes, as far as the page can tell. */
+function server(first: readonly MemoryRow[]) {
+  let memories = first;
+  const decideMemory = vi.fn<Calls["decideMemory"]>(({ memoryIds, keep }) => {
+    memories = memories.flatMap((one) =>
+      memoryIds.includes(one.memoryId) ? (keep ? [{ ...one, confirmed: true }] : []) : [one],
+    );
+    return Promise.resolve({});
+  });
+  const saveMemory = vi.fn<Calls["saveMemory"]>(({ text }) => {
+    memories = memories.map((one) =>
+      one.text === text ? { ...one, confirmed: true, maybeOutdated: false, changedFiles: [] } : one,
+    );
+    return Promise.resolve({ memoryId: "note-1" });
+  });
+  return { decideMemory, saveMemory, listMemory: () => Promise.resolve({ memories }) };
+}
+
+describe("the memory page", () => {
+  it("says who wrote a note and who used it, and leads to both places", async () => {
+    const go = vi.fn<(address: string) => undefined>();
+    await using screen = await show(memoryPage, server([note]), go);
+    await expect.element(screen.getByText("Written by Codex")).toBeVisible();
+    await screen
+      .getByRole("button", { name: /^the step “.+” of “/ })
+      .first()
+      .click();
+    expect(go.mock.lastCall?.[0]).toContain("step=read");
+    await screen.getByText("Given to an agent once").click();
+    await expect.element(screen.getByText("Claude was given it")).toBeVisible();
+  });
+
+  it("confirms a note, and then does not ask again", async () => {
+    const calls = server([note]);
+    await using screen = await show(memoryPage, calls);
+    await screen.getByRole("button", { name: "Confirm" }).click();
+    expect(calls.decideMemory).toHaveBeenCalledWith({ memoryIds: ["note-1"], keep: true });
+    await expect.element(screen.getByRole("button", { name: "Confirm" })).not.toBeInTheDocument();
+    await expect.element(screen.getByText(note.text)).toBeVisible();
+  });
+
+  it("asks before it drops a note", async () => {
+    const calls = server([note]);
+    await using screen = await show(memoryPage, calls);
+    await screen.getByRole("button", { name: "Drop" }).click();
+    expect(calls.decideMemory).not.toHaveBeenCalled();
+    await screen.getByRole("button", { name: "Drop the note" }).click();
+    expect(calls.decideMemory).toHaveBeenCalledWith({ memoryIds: ["note-1"], keep: false });
+    await expect.element(screen.getByText(/^Nothing is kept yet/)).toBeVisible();
+  });
+
+  it("names the file that changed, and takes the note as true with its files of now", async () => {
+    const old = { ...note, confirmed: true, maybeOutdated: true, changedFiles: ["src/tax.ts"] };
+    const calls = server([old]);
+    await using screen = await show(memoryPage, calls);
+    await expect.element(screen.getByText(/^May be out of date. This file changed/)).toBeVisible();
+    await screen.getByRole("button", { name: "Still true" }).click();
+    expect(calls.saveMemory).toHaveBeenCalledWith({
+      projectId: "fernpost",
+      kind: "decision",
+      text: note.text,
+      files: ["src/tax.ts"],
+      chatId: "chat-read",
+    });
+    await expect.element(screen.getByText(/^May be out of date/)).not.toBeInTheDocument();
+  });
+
+  it("finds a note by its words and by its kind", async () => {
+    const other: MemoryRow = { ...note, memoryId: "b", kind: "finding", text: "Mail is slow." };
+    await using screen = await show(memoryPage, server([note, other]));
+    await screen.getByRole("searchbox").fill("mail");
+    await expect.element(screen.getByText(note.text)).not.toBeInTheDocument();
+    await screen.getByRole("searchbox").fill("");
+    await screen.getByRole("button", { name: "Decisions 1" }).click();
+    await expect.element(screen.getByText(note.text)).toBeVisible();
+    await expect.element(screen.getByText("Mail is slow.")).not.toBeInTheDocument();
+  });
+});
+
+describe("saving to the memory", () => {
+  it("sends the text, the kind and the files, and says that it is saved", async () => {
+    const calls = server([]);
+    const dialog = (
+      <SaveNote projectId="shop" chatId="chat-1" text="Cash only." onClose={vi.fn()} />
+    );
+    await using screen = await show(dialog, calls);
+    await screen.getByRole("button", { name: "Rejected idea" }).click();
+    await screen.getByLabelText("Files it is about").fill("src/pay.ts\n\n src/pay.ts \nREADME.md");
+    await screen.getByRole("button", { name: "Save" }).click();
+    expect(calls.saveMemory).toHaveBeenCalledWith({
+      projectId: "shop",
+      chatId: "chat-1",
+      kind: "rejected",
+      text: "Cash only.",
+      files: ["src/pay.ts", "README.md"],
+    });
+    await expect.element(screen.getByText("Saved to memory")).toBeVisible();
+  });
+
+  it("warns when an agent would not be given all of it, and never sends an empty note", async () => {
+    const dialog = <SaveNote projectId="shop" text={"a".repeat(700)} onClose={vi.fn()} />;
+    await using screen = await show(dialog, server([]));
+    await expect.element(screen.getByText(/^This has 700 characters/)).toBeVisible();
+    await screen.getByLabelText("What agents should know").fill("  ");
+    await expect.element(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+});

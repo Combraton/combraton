@@ -2,7 +2,7 @@
 
 ## What it is
 
-Our screens: the page of a piece of work, the pages of a project, the rows in the sidebar and the panel above the message box. Changing a drawing, templates, memory and the comparison of two paths are still empty and say what comes there.
+Our screens: the page of a piece of work, the pages of a project, the rows in the sidebar and the panel above the message box. Changing a drawing, templates and the comparison of two paths are still empty and say what comes there.
 
 ## How to use it
 
@@ -28,6 +28,7 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 - `src/edit/`: changing a drawing before its first run. A click on a card then opens `step-editor.tsx` instead of `src/step/`.
 - `src/compare/`, `src/receipt/`: the other two pages of a piece of work.
 - `src/project/`: the frame of `src/memory/` and `src/templates/`.
+- `src/memory/`: the notes of a project. `memory-words.ts` holds what a note says about itself, and `save-note.tsx` is also the dialog behind "Save to memory" under an answer.
 - `src/start/`: the panel above the message box, and why a goal is not sent.
 - `src/sidebar/`: the rows in the sidebar.
 - `src/parts/`: button, badge, state word, dialog and the other small parts.
