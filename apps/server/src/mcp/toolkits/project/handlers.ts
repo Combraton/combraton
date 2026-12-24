@@ -79,7 +79,7 @@ function projectFailure(error: Project.ProjectServiceError) {
         ? "The project was not found."
         : error._tag === "ProjectConflictError"
           ? "The workspace is already registered to a project."
-          : "The project is not empty; force=true is required to delete it.";
+          : "The project has chats, so only the user can delete it, in the project's settings.";
   return new OrchestratorMcpFailure({ code: "invalid_request", message });
 }
 
@@ -991,7 +991,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
       const projects = yield* Project.ProjectService;
       const clones = yield* ProjectCloneTracker.ProjectCloneTracker;
       return yield* mutateProjectWithClone(projects, clones, {
-        ...input,
+        projectId: input.projectId,
         type: "project.delete",
         commandId: yield* newCommandId(),
       }).pipe(Effect.mapError(projectFailure));

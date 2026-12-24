@@ -108,11 +108,11 @@ const ProjectUpdateTool = Tool.make("combraton_project_update", {
 }).annotate(Tool.Destructive, true);
 const ProjectDeleteTool = Tool.make("combraton_project_delete", {
   ...shared,
-  description: "Delete one project. Nonempty needs `force: true`. Folder on disk stays.",
+  description:
+    "Delete one project without chats. Only the user can delete a project that has chats. Folder on disk stays.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     projectId: ProjectId,
-    force: Schema.optionalKey(Schema.Boolean),
   }),
   dependencies: [
     ...shared.dependencies,
