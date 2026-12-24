@@ -54,9 +54,13 @@ describe("trouble", () => {
     ),
   );
 
-  it.live("says what to do when a chat became too long, in our words", () =>
+  it.live.each([
+    "413 Too Large",
+    "Claude stopped: the prompt exceeds the model's context window. Run /compact or start a new thread.",
+    "Claude stopped: the context refilled too quickly after compaction.",
+  ])("says what to do when a chat became too long, in our words: %s", (message) =>
     withTurns(
-      () => [() => Effect.succeed({ failure: makeProviderFailure({ message: "413 Too Large" }) })],
+      () => [() => Effect.succeed({ failure: makeProviderFailure({ message }) })],
       Effect.fnUntraced(function* (folder) {
         const { end } = yield* doStep(step(folder));
         const reason = "The chat with Codex has become too long. Redo the step to start a new one.";

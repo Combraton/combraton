@@ -1,8 +1,6 @@
 packages:
   - apps/*
   - combraton/*
-  - evals
-  - infra/*
   - oxlint-plugin-combraton
   - packages/*
   - scripts
@@ -43,9 +41,6 @@ catalog:
   "@clerk/shared": 4.53.3
   "@cloudflare/workers-types": 5.20261129.1
   "@distilled.cloud/axiom": 1.0.0-rc.23
-  # Must match the version alchemy depends on: the relay overrides its
-  # Cloudflare retry policy through this package's Retry service.
-  "@distilled.cloud/cloudflare": 1.0.0-rc.23
   "@effect/atom-react": 4.2.0
   "@effect/graphql-generator": 4.2.0
   "@effect/openapi-generator": 4.2.0
@@ -81,8 +76,6 @@ catalog:
   lightningcss: 1.33.0
   objc-js: 1.5.0
   pele: ^1.8.0
-  # The relay deploy runs Alchemy migrations, whose Postgres executor needs the raw pg driver.
-  pg: 8.23.1
   plist: 3.1.1
   react: 19.3.0
   react-dom: 19.3.0
@@ -223,7 +216,6 @@ patchedDependencies:
   micromark-core-commonmark@2.0.3: patches/micromark-core-commonmark@2.0.3.patch
   micromark-extension-gfm-footnote@2.1.0: patches/micromark-extension-gfm-footnote@2.1.0.patch
   mdast-util-to-hast@13.2.1: patches/mdast-util-to-hast@13.2.1.patch
-  "@alchemy.run/test@2.0.0-beta.88": patches/@alchemy.run__test@2.0.0-beta.88.patch
   "@effect/vitest@4.2.0": patches/@effect__vitest@4.2.0.patch
   "@ff-labs/fff-node@0.11.0": patches/@ff-labs__fff-node@0.11.0.patch
   # Exports the dependency-light subpaths mobile and the web diff parser import, re-measures

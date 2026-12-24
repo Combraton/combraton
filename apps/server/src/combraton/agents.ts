@@ -1,23 +1,28 @@
 // Which agents of a drawing can work now, and what a person reads about the ones that cannot.
-import { type AgentId, agentNames } from "@combraton/drawing";
+import { AgentId, agentNames } from "@combraton/drawing";
+import { RunnerError } from "@combraton/runner";
 import {
   canWorkNow,
   instanceOfAgent,
   type ServerProvider,
   setUpAgentOf,
 } from "@combraton-base/contracts";
+import * as Effect from "effect/Effect";
 
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import { miniMaxTroubles } from "./agentsMiniMax.ts";
 
-const agentIds: readonly AgentId[] = ["claude", "codex", "minimax", "gemini"];
+/** How long a step or a drawing waits for the app to find an agent. */
+const LONGEST_LOOK = "30 seconds";
 
-const agentOfInstance = (instanceId: string): AgentId | undefined =>
-  agentIds.find((agent) => instanceOfAgent[agent] === instanceId);
+/** The agent that works in this set-up agent of the app, or `null` when no drawing can use it. */
+export const agentOfInstance = (instanceId: string): AgentId | null =>
+  AgentId.literals.find((agent) => instanceOfAgent[agent] === instanceId) ?? null;
 
 /** What the person calls the agent that works in this set-up agent of the app. */
 export function nameOfInstance(instanceId: string): string {
   const agent = agentOfInstance(instanceId);
-  return agent === undefined ? "The agent" : agentNames[agent];
+  return agent === null ? "The agent" : agentNames[agent];
 }
 
 /** What a person reads when an agent has no login. MiniMax has a key instead of a login. */
@@ -49,9 +54,38 @@ export function agentNow(
   return provider;
 }
 
+/**
+ * Right after its start, the app has not looked for the agents yet and calls each of them missing.
+ * So one that seems not to be ready is looked for once more. This never opens a login.
+ */
+const lookFor = Effect.fnUntraced(function* (agent: AgentId) {
+  const registry = yield* ProviderRegistry.ProviderRegistry;
+  const known = yield* registry.getProviders;
+  const isOff = setUpAgentOf(agent, known)?.enabled === false;
+  if (isOff || !("why" in agentNow(agent, known))) return known;
+  const message = `The app is still looking for ${agentNames[agent]} on this computer. Try again in a moment.`;
+  return yield* registry.refreshInstance(instanceOfAgent[agent]).pipe(
+    Effect.timeoutOrElse({
+      duration: LONGEST_LOOK,
+      orElse: () => new RunnerError({ why: "agentFailed", message }),
+    }),
+  );
+});
+
+/** The set-up agent behind an agent. It fails with the reason when the agent cannot work now. */
+export const checkReady = Effect.fn("combraton.checkReady")(function* (agent: AgentId) {
+  const now = agentNow(agent, yield* lookFor(agent));
+  return "why" in now ? yield* new RunnerError(now) : now;
+});
+
 /** The agents that can work now: the only ones that `authorPrompt` may be given. */
-export const readyAgents = (providers: readonly ServerProvider[]): readonly AgentId[] =>
-  agentIds.filter((agent) => {
-    const provider = setUpAgentOf(agent, providers);
-    return provider !== undefined && canWorkNow(provider);
-  });
+export const readyAgents = Effect.filter(
+  AgentId.literals,
+  (agent) =>
+    checkReady(agent).pipe(
+      Effect.map(canWorkNow),
+      Effect.orElseSucceed(() => false),
+    ),
+  // Beside each other, because looking for one that is not there can take a while.
+  { concurrency: "unbounded" },
+);
