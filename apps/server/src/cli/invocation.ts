@@ -5,6 +5,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
 import type { ServerInstallation } from "@combraton-base/contracts";
+import { NPM_PACKAGE_PUBLISHED } from "@combraton-base/shared/cliRelease";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
 import { resolveCommandPath } from "@combraton-base/shared/shell";
 
@@ -179,6 +180,7 @@ const resolveInstallLauncher = Effect.gen(function* () {
 
 /**
  * Uses this install's `combraton` on PATH, the originating runner, or its absolute launcher path.
+ * While we publish no npm package, it names `node` and its own file, never a bare name.
  * Arguments are quoted for POSIX shells or PowerShell on Windows.
  */
 export const resolveHostCliCommand = Effect.fn("invocation.resolveHostCliCommand")(function* (
@@ -207,7 +209,8 @@ export const resolveHostCliCommand = Effect.fn("invocation.resolveHostCliCommand
             ),
           )
         : null;
-    if (own === null || own === (yield* real(onPath))) {
+    // Until we publish, a `combraton` that cannot be shown to be this one may be a stranger's.
+    if (own === null ? NPM_PACKAGE_PUBLISHED : own === (yield* real(onPath))) {
       const path = yield* Path.Path;
       const searchPath = (yield* HostProcess.Environment).PATH ?? "";
       // With an empty or relative PATH entry, plain `combraton` depends on the directory it runs from.
@@ -224,7 +227,12 @@ export const resolveHostCliCommand = Effect.fn("invocation.resolveHostCliCommand
     }
   }
   const launcher = yield* resolveInstallLauncher;
-  if (Option.isNone(launcher)) return { command: withArgs(command), launcher: false };
+  if (Option.isNone(launcher)) {
+    if (NPM_PACKAGE_PUBLISHED) return { command: withArgs(command), launcher: false };
+    // The README starts the app as `node apps/server/dist/bin.mjs`, so name that file.
+    const entry = hostShellWord(platform, yield* resolveEntryPath);
+    return { command: withArgs(`node ${entry} ${subcommand}`), launcher: false };
+  }
   // PowerShell runs a quoted path only through the call operator.
   const quoted = hostShellWord(platform, launcher.value);
   const call = platform === "win32" ? `& ${quoted}` : quoted;
