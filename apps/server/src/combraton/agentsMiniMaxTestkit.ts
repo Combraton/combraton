@@ -66,8 +66,13 @@ export interface Project {
 
 const textOf = (content: unknown) => JSON.stringify(content);
 
+// At this address, and without a second try: a test does not wait half a minute for a refusal.
 const askingAt = (address: string, found: OnlyToMiniMax | undefined): OnlyToMiniMax =>
-  JSON.parse(textOf(found).replaceAll("https://api.minimax.io/anthropic", address));
+  JSON.parse(
+    textOf(found)
+      .replaceAll("https://api.minimax.io/anthropic", address)
+      .replace('"CLAUDE_CODE_MAX_RETRIES":"6"', '"CLAUDE_CODE_MAX_RETRIES":"0"'),
+  );
 
 const makeFolders = (files: Project["files"]) =>
   Effect.acquireRelease(

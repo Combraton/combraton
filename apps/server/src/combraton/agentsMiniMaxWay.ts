@@ -134,6 +134,9 @@ export function onlyToMiniMax(
     // Every tool is there from the start, also the one that hands back a step's result. MiniMax's
     // pages do not name the `tool_reference` that a search for tools needs.
     ENABLE_TOOL_SEARCH: "false",
+    // About half a minute, enough for a short "busy". The usual 10 tries take three minutes, and a
+    // wrong key or a used-up quota looks like work all that time.
+    CLAUDE_CODE_MAX_RETRIES: "6",
   };
   // Other programs can read the variables of a process, so there the key is empty.
   const variables = { ...env, ANTHROPIC_AUTH_TOKEN: "" };

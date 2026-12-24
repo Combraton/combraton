@@ -31,6 +31,7 @@ describe("the settings that MiniMax starts with", () => {
     expect(env).toMatchObject({
       ANTHROPIC_BASE_URL: "https://api.minimax.io/anthropic",
       CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1",
+      CLAUDE_CODE_MAX_RETRIES: "6",
     });
     expect(helper).toBe("");
   });
