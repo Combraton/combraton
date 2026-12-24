@@ -52,30 +52,50 @@ const small = ({ runs }: WorkView): readonly WorkUpdate[] =>
     { type: "run", run },
   ]);
 
+type Works = SubscriptionRef.SubscriptionRef<ReadonlyMap<string, WorkView>>;
+type Behaviour = { refusal: CallError | null; small: boolean; archived: boolean; silent: boolean };
+
+const watching = (works: Works, now: Behaviour) => ({
+  watchAllWork: () =>
+    now.silent
+      ? Stream.never
+      : SubscriptionRef.changes(works).pipe(
+          Stream.map((all) => {
+            const rows = [...all.values()].map(rowOf);
+            return {
+              type: "whole",
+              rows: rows.map((row) => ({ ...row, archived: now.archived })),
+            } as const;
+          }),
+        ),
+  watchWork: ({ workId }: CallInput<"watchWork">) =>
+    SubscriptionRef.changes(works).pipe(
+      Stream.map((all) => all.get(workId)),
+      Stream.filter((work) => work !== undefined),
+      Stream.changes,
+      Stream.mapAccum(
+        () => false,
+        (isThere, work) => [true, isThere && now.small ? small(work) : whole(work)] as const,
+      ),
+    ),
+});
+
 const makeFakeServer = Effect.gen(function* () {
-  const works = yield* SubscriptionRef.make<ReadonlyMap<string, WorkView>>(new Map());
+  const works: Works = yield* SubscriptionRef.make<ReadonlyMap<string, WorkView>>(new Map());
   const decided: Decided[] = [];
-  const now: { refusal: CallError | null; small: boolean } = { refusal: null, small: false };
+  const now: Behaviour = {
+    refusal: null,
+    small: false,
+    archived: false,
+    silent: false,
+  };
   const take = (one: Decided) =>
     Effect.suspend(() => {
       decided.push(one);
       return now.refusal === null ? Effect.succeed({}) : Effect.fail(now.refusal);
     });
   const calls = TelegramCalls.of({
-    watchAllWork: () =>
-      SubscriptionRef.changes(works).pipe(
-        Stream.map((all) => ({ type: "whole", rows: [...all.values()].map(rowOf) }) as const),
-      ),
-    watchWork: ({ workId }) =>
-      SubscriptionRef.changes(works).pipe(
-        Stream.map((all) => all.get(workId)),
-        Stream.filter((work) => work !== undefined),
-        Stream.changes,
-        Stream.mapAccum(
-          () => false,
-          (isThere, work) => [true, isThere && now.small ? small(work) : whole(work)] as const,
-        ),
-      ),
+    ...watching(works, now),
     answer: (input) => take({ call: "answer", input }),
     continueRun: (input) => take({ call: "continueRun", input }),
     endRun: (input) => take({ call: "endRun", input }),
@@ -86,6 +106,14 @@ const makeFakeServer = Effect.gen(function* () {
     decided,
     refuseWith: (refusal: CallError | null) => {
       now.refusal = refusal;
+    },
+    /** Puts all work into the archive, for whoever asks from now on. */
+    archive: () => {
+      now.archived = true;
+    },
+    /** From now on, nobody learns which work there is. */
+    sayNothing: () => {
+      now.silent = true;
     },
     /** From now on, a change comes as the real server sends it: only what is new. */
     sendSmallUpdates: () => {
@@ -156,3 +184,10 @@ export const makeOpenPlace = Effect.gen(function* () {
   place.telegram.asked.length = 0;
   return { ...place, page };
 });
+
+/** What `makeOpenPlace` gives. */
+export type Place = Effect.Success<typeof makeOpenPlace>;
+
+/** What the bot answered to each tap. */
+export const said = ({ telegram }: Pick<Place, "telegram">) =>
+  telegram.calls("answerCallbackQuery").map(({ body }) => body.text);

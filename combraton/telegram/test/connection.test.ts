@@ -70,6 +70,21 @@ describe("connecting", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("is disconnected at once, also when Telegram never answers", () =>
+    Effect.gen(function* () {
+      const { page, telegram, server } = yield* makeOpenPlace;
+      telegram.answerAfter("sendMessage", 100_000);
+      yield* server.show(asking);
+      yield* pass(5);
+      expect(telegram.calls("sendMessage")).toHaveLength(1);
+      yield* page.disconnectTelegram({});
+      expect((yield* page.view).state).toBe("off");
+      telegram.asked.length = 0;
+      yield* pass(100);
+      expect(telegram.asked).toEqual([]);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("keeps the accounts for a new key of the same bot, and not for another bot", () =>
     Effect.gen(function* () {
       const { page } = yield* makeOpenPlace;

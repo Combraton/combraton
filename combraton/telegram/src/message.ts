@@ -1,5 +1,8 @@
+// oxlint-disable effecttsgo/node-builtin-import -- Effect's own digest is an effect, and a button needs its hash at once
 // The text of a message. Telegram gets plain text and a list of what is bold or a command, so no
 // character in it can ever be taken as formatting.
+import * as NodeCrypto from "node:crypto";
+
 import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
 
@@ -60,16 +63,38 @@ export const withEnding = ({ text, entities }: Shown, ending: string): Shown => 
   entities,
 });
 
-// Characters that a phone does not show, or that change the order of the letters around them.
+// What a phone does not show, what changes the order of the letters around it, and every blank that
+// looks like a space and is none.
 const hidden =
-  /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u2028-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0]|[\u{E0000}-\u{E0FFF}]/gu;
+  /(?![ \t\n])[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/u;
+const allHidden = new RegExp(hidden.source, "gu");
+const hiddenAfter = new RegExp(`(\\\\*)(${hidden.source}|u\\{)`, "gu");
 
-/** A command with every hidden character written out, so that it cannot look like another one. */
+/**
+ * A command with every hidden character written out as `\u{...}`. Where the command itself holds such
+ * words, its backslashes are doubled, so that no two commands look the same.
+ */
 export const showHidden = (command: string): string =>
-  command.replace(hidden, (one) => `\\u{${(one.codePointAt(0) ?? 0).toString(16)}}`);
+  command.replace(hiddenAfter, (_all, slashes: string, one: string) => {
+    const shown = one === "u{" ? one : `\\u{${(one.codePointAt(0) ?? 0).toString(16)}}`;
+    return `${slashes}${slashes}${shown}`;
+  });
 
-/** A name without hidden characters, because anybody can choose the name of their account. */
-export const plainName = (name: string): string => clip(name.replace(hidden, ""), 80);
+// The parts of Unicode that are kept for scripts written from right to left. Without any sign for it,
+// a phone shows two such names in a row in the other order.
+const fromRightToLeft =
+  /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFE\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}]/u;
+
+/** Whether a phone may show the parts of this text in another order than they are in. */
+export const canTurnAround = (text: string): boolean => fromRightToLeft.test(text);
+
+/** A name on one line without hidden characters, because anybody can choose the name of their account. */
+export const plainName = (name: string): string =>
+  clip(name.replace(/\s+/g, " ").replace(allHidden, ""), 80);
+
+/** A short name for what a message shows. A button holds it, so that a tap says what was read. */
+export const hashOf = (shown: Shown): string =>
+  NodeCrypto.createHash("sha256").update(shown.text).digest("base64url").slice(0, 12);
 
 /** Whether two messages look the same. */
 export const sameShown = (one: Shown, other: Shown): boolean =>

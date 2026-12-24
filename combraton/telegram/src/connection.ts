@@ -6,6 +6,7 @@ import {
   type WorkView,
 } from "@combraton/drawing/views";
 import * as Clock from "effect/Clock";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
@@ -61,6 +62,7 @@ const listenOnce = Effect.fnUntraced(function* (line: Line, next: number | null,
 
 /** Listens until Telegram refuses the key. After any other problem it goes on by itself. */
 const listen = Effect.fnUntraced(function* (line: Line, show: Show) {
+  yield* Effect.timeoutOption(Deferred.await(line.knowsWorks), "10 seconds");
   let botName: string | null = null;
   let next = yield* line.store.nextUpdate;
   let nextIsFrom = yield* Clock.currentTimeMillis;
@@ -107,8 +109,8 @@ const oneWork = ({ calls }: Line, workId: string): Stream.Stream<WorkView> =>
   );
 
 /** Every piece of work that is not in the archive, each time that something in it changes. */
-const allWork = (line: Line): Stream.Stream<WorkView> => {
-  const known = new Set<string>();
+const allWork = (line: Line, onList: Effect.Effect<void>): Stream.Stream<WorkView> => {
+  const known = line.listed;
   return Stream.suspend(() => line.calls.watchAllWork({})).pipe(
     Stream.retry(untilItWorks),
     Stream.orDie,
@@ -118,25 +120,36 @@ const allWork = (line: Line): Stream.Stream<WorkView> => {
       for (const { workId } of more) known.add(workId);
       return more;
     }),
+    // Also a list without any work is one.
+    Stream.tap(() => onList),
     Stream.flattenIterable,
     Stream.flatMap(({ workId }) => oneWork(line, workId), { concurrency: "unbounded" }),
   );
 };
 
-/** Listens and sends, until Telegram refuses the key or it is stopped. */
-export const keepConnected = (line: Line, show: Show) => {
-  const follow = Stream.runForEach(allWork(line), (work) =>
+const followAll = (line: Line) => {
+  // Before that, a tap would find no work and be lost.
+  const seeWhetherAll = Effect.suspend(() =>
+    [...line.listed].every((workId) => line.works.has(workId))
+      ? Effect.asVoid(Deferred.succeed(line.knowsWorks, undefined))
+      : Effect.void,
+  );
+  return Stream.runForEach(allWork(line, seeWhetherAll), (work) =>
     followWork(line, work).pipe(
       Effect.catch((error) =>
         Effect.logWarning("A piece of work was not read for Telegram", { error }),
       ),
+      Effect.andThen(seeWhetherAll),
     ),
   );
-  return Effect.raceFirst(
+};
+
+/** Listens and sends, until Telegram refuses the key or it is stopped. */
+export const keepConnected = (line: Line, show: Show) =>
+  Effect.raceFirst(
     listen(line, show),
-    Effect.all([sendNews(line), Effect.andThen(follow, Effect.never)], {
+    Effect.all([sendNews(line), Effect.andThen(followAll(line), Effect.never)], {
       concurrency: "unbounded",
       discard: true,
     }),
   );
-};

@@ -1,4 +1,5 @@
 // What a piece of work has to tell the person right now, with the buttons that decide it.
+import { goingOn } from "@combraton/drawing";
 import type {
   CallInput,
   OpenRequest,
@@ -8,7 +9,16 @@ import type {
   WorkView,
 } from "@combraton/drawing/views";
 
-import { clip, cut, longestText, type Shown, showHidden, write } from "./message.ts";
+import {
+  canTurnAround,
+  clip,
+  cut,
+  hashOf,
+  longestText,
+  type Shown,
+  showHidden,
+  write,
+} from "./message.ts";
 
 /** One of the calls that the app itself makes when the person decides something. */
 export type Decision =
@@ -23,9 +33,11 @@ export interface Choice {
 }
 
 /** A button under a message. `data` is what Telegram sends back when it is tapped. */
-export interface Button extends Choice {
+export interface Button {
   readonly label: string;
   readonly data: string;
+  /** What a tap does. Ending a run cannot be taken back, so that asks first, and "keep" is the "No". */
+  readonly does: Choice | "askToEnd" | "keep";
 }
 
 /** Something that waits for the person. `event` names it, and no two events have the same name. */
@@ -34,8 +46,31 @@ export interface Waiting {
   readonly event: string;
   readonly shown: Shown;
   readonly buttons: readonly Button[];
+  /** The buttons that take their place while the message asks whether to end the run. */
+  readonly endButtons: readonly Button[];
+  /** The same can happen again under the same name, once it was decided. */
+  readonly canRepeat: boolean;
   /** What words in reply to the message do. `null` when only the buttons work. */
   readonly withWords: ((note: string) => Choice) | null;
+}
+
+// Puts a message together. Each button holds what was shown above it, so that a tap which comes late
+// cannot decide about something else.
+function waitingFor(
+  parts: Pick<Waiting, "runId" | "event" | "shown"> &
+    Partial<Pick<Waiting, "buttons" | "endButtons" | "canRepeat" | "withWords">>,
+): Waiting {
+  const { buttons = [], endButtons = [], canRepeat = false, withWords = null } = parts;
+  const hash = hashOf(parts.shown);
+  const marked = (all: readonly Button[]) =>
+    all.map((button) => ({ ...button, data: `${button.data}:${hash}` }));
+  return {
+    ...parts,
+    buttons: marked(buttons),
+    endButtons: marked(endButtons),
+    canRepeat,
+    withWords,
+  };
 }
 
 /** The event of a run that has reached its end. */
@@ -63,52 +98,67 @@ const longestLabel = 40;
 type Question = Extract<OpenRequest, { readonly kind: "question" }>;
 type Permission = Extract<OpenRequest, { readonly kind: "permission" }>;
 
-function askQuestion(work: WorkView, run: RunView, request: Question): Omit<Waiting, "event"> {
+const tooLong = "The answers are too long for a message. Pick one in the app.";
+const withNote = "Or reply to this message, and your words go back with it as a note.";
+
+// What stands below the question, and the label of each answer. There are no labels when not every
+// answer fits, because nobody may pick a number whose words they cannot read.
+function offer({ answers, canSendBack }: Question) {
+  const full = answers.map(({ say, then }) => {
+    const ends = then === "end" ? " (ends the work)" : "";
+    return { label: `${say}${ends}`, listed: `${clip(say, 300)}${ends}` };
+  });
+  const reply = canSendBack ? `\n\n${withNote}` : "";
+  // A phone cuts a long label without a word, so long answers stand in the text, with a number.
+  if (full.every(({ label }) => label.length <= longestLabel)) {
+    return { end: reply, labels: full.map(({ label }) => label) };
+  }
+  const list = full.map(({ listed }, index) => `${index + 1}. ${listed}`).join("\n");
+  return list.length > longestText / 2
+    ? { end: `\n\n${tooLong}${reply}`, labels: null }
+    : { end: `\n\n${list}${reply}`, labels: full.map((_one, index) => String(index + 1)) };
+}
+
+function askQuestion(work: WorkView, run: RunView, request: Question, event: string): Waiting {
   const { runId } = run;
   const { requestId } = request;
-  const full = request.answers.map(
-    ({ say, then }) => `${say}${then === "end" ? " (ends the work)" : ""}`,
-  );
-  // A phone cuts a long label without a word, so long answers stand in the text, with a number.
-  const isLong = full.some((label) => label.length > longestLabel);
-  const list = full.map((label, index) => `${index + 1}. ${clip(label, 300)}`).join("\n");
-  const reply = "Or reply to this message, and your words go back with it as a note.";
-  const end = cut(
-    `${isLong ? `\n\n${list}` : ""}${request.canSendBack ? `\n\n${reply}` : ""}`,
-    longestText / 2,
-  );
+  const { end, labels } = offer(request);
   const title = heading(work, run);
   const room = longestText - title.words.length - end.length - 1;
   const body = cut(`${request.title.trim()}${saidBefore(run, request.stepId)}`, room);
-  return {
+  const answered = (answer: CallInput<"answer">["answer"], did: string): Choice => ({
+    decision: { call: "answer", input: { runId, requestId, answer } },
+    did,
+  });
+  return waitingFor({
     runId,
+    event,
     shown: write([title, `\n${body}${end}`]),
-    buttons: request.answers.map(({ say }, index) => ({
-      label: isLong ? String(index + 1) : (full[index] ?? say),
+    buttons: (labels ?? []).map((label, index) => ({
+      label,
       data: `choose:${index}`,
-      decision: {
-        call: "answer",
-        input: { runId, requestId, answer: { kind: "choose", index } },
-      },
-      did: `chose "${say}"`,
+      does: answered({ kind: "choose", index }, `chose "${request.answers[index]?.say ?? label}"`),
     })),
     withWords: request.canSendBack
-      ? (note) => ({
-          decision: {
-            call: "answer",
-            input: { runId, requestId, answer: { kind: "sendBack", note } },
-          },
-          did: `sent it back: "${note}"`,
-        })
+      ? (note) => answered({ kind: "sendBack", note }, `sent it back: "${note}"`)
       : null,
-  };
+  });
+}
+
+// Why a command cannot be allowed from a phone, or nothing when it can.
+function whyNotHere(command: string, whole: Shown): string | null {
+  if (command === "") return "It did not say for which command.";
+  if (canTurnAround(command)) {
+    return "The command has letters that are written from right to left. A phone can show its parts in another order.";
+  }
+  return whole.text.length > longestText ? "The command is too long for a message." : null;
 }
 
 /**
  * A permission from a phone is a risk. So the buttons are there only when the message holds every
- * character of the command.
+ * character of the command, in the order in which it runs.
  */
-function askPermission(work: WorkView, run: RunView, request: Permission): Omit<Waiting, "event"> {
+function askPermission(work: WorkView, run: RunView, request: Permission, event: string): Waiting {
   const { runId } = run;
   const { requestId } = request;
   const title = heading(work, run);
@@ -119,45 +169,53 @@ function askPermission(work: WorkView, run: RunView, request: Permission): Omit<
     `${who} ${showHidden(request.title).trim()}\n\n`,
     { as: "pre", words: command },
   ]);
-  if (command === "" || whole.text.length > longestText) {
-    const why =
-      command === ""
-        ? "It did not say for which command."
-        : "The command is too long for a message.";
+  const why = whyNotHere(command, whole);
+  if (why !== null) {
     const shown = write([title, `${who} ${why}\n\nAnswer this one in the app.`]);
-    return { runId, shown, buttons: [], withWords: null };
+    return waitingFor({ runId, event, shown });
   }
   const button = (kind: "allow" | "refuse", label: string, did: string): Button => ({
     label,
     data: kind,
-    decision: { call: "answer", input: { runId, requestId, answer: { kind } } },
-    did,
+    does: { decision: { call: "answer", input: { runId, requestId, answer: { kind } } }, did },
   });
-  return {
+  return waitingFor({
     runId,
+    event,
     shown: whole,
     buttons: [button("allow", "Allow", "allowed it"), button("refuse", "Refuse", "refused it")],
-    withWords: null,
-  };
+  });
 }
 
 function askRequest(work: WorkView, run: RunView, request: OpenRequest): Waiting {
   const event = `request:${request.requestId}`;
-  if (request.kind === "question") return { event, ...askQuestion(work, run, request) };
-  if (request.kind === "permission") return { event, ...askPermission(work, run, request) };
+  if (request.kind === "question") return askQuestion(work, run, request, event);
+  if (request.kind === "permission") return askPermission(work, run, request, event);
   const title = heading(work, run);
   const end = "\n\nAnswer it in its chat in Combraton.";
   const asks = `"${nameOf(run, request.stepId)}" asks you: ${request.title.trim()}`;
   const body = cut(asks, longestText - title.words.length - end.length - 1);
-  const shown = write([title, `\n${body}${end}`]);
-  return { event, runId: run.runId, shown, buttons: [], withWords: null };
+  return waitingFor({ event, runId: run.runId, shown: write([title, `\n${body}${end}`]) });
 }
 
-const pauseButtons = {
-  continue: { label: "Continue", did: 'chose "Continue"' },
-  redo: { label: "Redo the step", did: 'chose "Redo the step"' },
-  end: { label: "End the run", did: "ended the run" },
-};
+// The buttons of a pause. Past a failed check or review, another try comes before going on.
+function pauseButtons({ runId, workflow }: RunView, pause: Pause): readonly Button[] {
+  const { unproved, label } = goingOn(workflow.steps, pause);
+  const goOn = (redo: boolean, words: string): Choice => ({
+    decision: { call: "continueRun", input: { runId, redo, note: "" } },
+    did: `chose "${words}"`,
+  });
+  const redoLabel = "Redo the step";
+  const all = {
+    continue: { label, data: "continue", does: goOn(false, label) },
+    redo: { label: redoLabel, data: "redo", does: goOn(true, redoLabel) },
+    end: { label: "End the run", data: "end", does: "askToEnd" },
+  } as const;
+  const order = unproved
+    ? (["redo", "continue", "end"] as const)
+    : (["continue", "redo", "end"] as const);
+  return order.filter((action) => pause.actions.includes(action)).map((action) => all[action]);
+}
 
 function tellPause(work: WorkView, run: RunView, pause: Pause): Waiting {
   const { runId } = run;
@@ -165,21 +223,22 @@ function tellPause(work: WorkView, run: RunView, pause: Pause): Waiting {
   const place = pause.stepId === null ? "Paused." : `Paused at "${nameOf(run, pause.stepId)}".`;
   const title = heading(work, run);
   const body = cut(`${place} ${pause.text.trim()}`, longestText - title.words.length - 1);
-  return {
+  const ended: Choice = {
+    decision: { call: "endRun", input: { runId } },
+    did: "ended the run",
+  };
+  return waitingFor({
     runId,
     // A pause has no name of its own. The same step can fail again, but not at the same moment.
     event: ["pause", pause.why, pause.stepId, step?.round, step?.endedAt].join(":"),
     shown: write([title, `\n${body}`]),
-    buttons: pause.actions.map((action) => ({
-      ...pauseButtons[action],
-      data: action,
-      decision:
-        action === "end"
-          ? { call: "endRun", input: { runId } }
-          : { call: "continueRun", input: { runId, redo: action === "redo", note: "" } },
-    })),
-    withWords: null,
-  };
+    buttons: pauseButtons(run, pause),
+    endButtons: [
+      { label: "Yes, end the run", data: "yes", does: ended },
+      { label: "No", data: "no", does: "keep" },
+    ],
+    canRepeat: pause.stepId === null,
+  });
 }
 
 /** Everything of a piece of work that waits for the person. Normal progress gives nothing. */

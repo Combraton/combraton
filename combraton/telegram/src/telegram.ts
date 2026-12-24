@@ -7,7 +7,7 @@ import {
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FiberHandle from "effect/FiberHandle";
-import { flow } from "effect/Function";
+import { flow, identity } from "effect/Function";
 import { HttpClient } from "effect/http";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
@@ -162,7 +162,10 @@ const allowAccount = Effect.fn("Telegram.allow")(function* (
 ) {
   const { accounts } = yield* SubscriptionRef.get(view);
   const wasWaiting = accounts.some((one) => one.accountId === accountId && !one.allowed);
-  const isThere = yield* store.allow(accountId, allowed).pipe(orSay("This was not saved."));
+  const open = yield* Ref.get(line);
+  // A message that is on its way is written down first, so that its buttons go away too.
+  const inTurn = open === null ? identity : open.oneAtATime.withPermit;
+  const isThere = yield* inTurn(store.allow(accountId, allowed)).pipe(orSay("This was not saved."));
   yield* accountsChanged;
   if (!isThere) {
     return yield* callProblem(
@@ -171,10 +174,9 @@ const allowAccount = Effect.fn("Telegram.allow")(function* (
       "Write to your bot again from this account.",
     );
   }
-  const open = yield* Ref.get(line);
   if (open === null) return {};
   yield* lookAgain(open, open.works.keys());
-  if (allowed && wasWaiting) yield* Effect.ignore(open.bot.send(accountId, welcome));
+  if (allowed && wasWaiting) yield* open.bot.say(accountId, welcome);
   return {};
 });
 

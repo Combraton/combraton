@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import { asking } from "./examples.ts";
+import { asking, permission, workWith } from "./examples.ts";
 import { ada, ben, botKey, tapped, wrote, wroteInGroup } from "./fake-telegram.ts";
 import { makeOpenPlace, makePlace, pass } from "./testkit.ts";
 
@@ -43,7 +43,7 @@ it.effect("shows a stranger in the app, and says one sentence that gives nothing
       accounts: [{ accountId: "2222222", name: "Ben Test (@ben)", allowed: false }],
     });
     expect(textsTo(telegram.asked, ben.id)).toEqual([
-      "This bot is private. Its owner has to let you in first.",
+      "This bot is private. Its owner has to let you in first. Your account number is 2222222.",
     ]);
   }).pipe(Effect.scoped),
 );
@@ -83,7 +83,7 @@ it.effect("does nothing when a stranger taps a button, and says nothing", () =>
     yield* server.show(asking);
     yield* pass(1);
     telegram.asked.length = 0;
-    telegram.incoming.add(tapped(ben, 366, "choose:0"));
+    telegram.incoming.add(tapped(ben, 367, "choose:0"));
     yield* pass(3);
     expect(server.decided).toEqual([]);
     expect(telegram.calls("answerCallbackQuery")).toEqual([]);
@@ -101,7 +101,7 @@ it.effect("takes the buttons away from an account that is no longer allowed", ()
     const [changed] = telegram.calls("editMessageText");
     expect(changed?.body.text).toMatch(/\n\nThis account does not get messages any more\.$/);
     expect(changed?.body.reply_markup).toEqual({ inline_keyboard: [] });
-    telegram.incoming.add(tapped(ada, changed?.body.message_id ?? 0, "choose:0"));
+    telegram.incoming.add(telegram.tap(ada, "Yes"));
     telegram.incoming.add(wrote(ada, "Hello?"));
     yield* pass(2);
     expect(server.decided).toEqual([]);
@@ -128,5 +128,68 @@ it.effect("says so when the account is not in the list", () =>
     const { page } = yield* makeOpenPlace;
     const error = yield* Effect.flip(page.allowTelegramAccount({ accountId: "77", allowed: true }));
     expect(error.reason).toBe("notFound");
+  }).pipe(Effect.scoped),
+);
+
+it.effect("does not let a stranger look like the owner", () =>
+  Effect.gen(function* () {
+    const { telegram, page } = yield* makeOpenPlace;
+    for (const [id, name] of [
+      [666, "Ada Test (@ada)"],
+      [667, "Ada Test \uFF08\uFF20ada\uFF09"],
+    ]) {
+      telegram.incoming.add(
+        `"message":{"message_id":1,"from":{"id":${id},"is_bot":false,"first_name":"${name}"},"chat":{"id":${id},"type":"private"},"date":1,"text":"hi"}`,
+      );
+    }
+    yield* pass(3);
+    expect((yield* page.view).accounts.map(({ name }) => name)).toEqual([
+      "Ada Test (@ada)",
+      "Ada Test ada",
+      "Ada Test ada",
+    ]);
+  }).pipe(Effect.scoped),
+);
+
+it.effect("sends nothing to an account that is removed while Telegram is slow", () =>
+  Effect.gen(function* () {
+    const { telegram, page, server } = yield* makeOpenPlace;
+    telegram.incoming.add(wrote(ben, "/start"));
+    yield* pass(2);
+    yield* page.allowTelegramAccount({ accountId: "2222222", allowed: true });
+    yield* pass(1);
+    telegram.asked.length = 0;
+    telegram.answerAfter("sendMessage", 10);
+    yield* server.show(asking);
+    yield* pass(2);
+    expect(textsTo(telegram.asked, ada.id)).toHaveLength(1);
+    yield* Effect.forkChild(page.allowTelegramAccount({ accountId: "2222222", allowed: false }));
+    yield* pass(30);
+    expect(textsTo(telegram.asked, ben.id)).toEqual([]);
+    expect((yield* page.view).accounts.at(-1)?.allowed).toBe(false);
+  }).pipe(Effect.scoped),
+);
+
+it.effect("shows a new command to nobody who was removed while Telegram is slow", () =>
+  Effect.gen(function* () {
+    const { telegram, page, server } = yield* makeOpenPlace;
+    telegram.incoming.add(wrote(ben, "/start"));
+    yield* pass(2);
+    yield* page.allowTelegramAccount({ accountId: "2222222", allowed: true });
+    yield* pass(1);
+    yield* server.show(workWith({ state: "needsYou", requests: [permission("npm test")] }));
+    yield* pass(1);
+    telegram.answerAfter("editMessageText", 10);
+    yield* server.show(workWith({ state: "needsYou", requests: [permission("cat notes")] }));
+    yield* pass(2);
+    yield* Effect.forkChild(page.allowTelegramAccount({ accountId: "2222222", allowed: false }));
+    yield* pass(40);
+    const toBen = telegram
+      .calls("editMessageText")
+      .filter(({ body }) => body.chat_id === ben.id)
+      .map(({ body }) => body.text);
+    expect(toBen).toEqual([
+      expect.stringMatching(/npm test\n\nThis account does not get messages/),
+    ]);
   }).pipe(Effect.scoped),
 );

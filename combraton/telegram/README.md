@@ -16,11 +16,16 @@ of the settings page (`Telegram`).
 - It may import only `@combraton/drawing` of our packages.
 - The bot key never reaches the page, our database, a log or an error. It is a part of the address of
   every request, so problems of the HTTP client are dropped and its tracing is off.
-- Only accounts that the person allowed are answered, and only in a private chat. Anybody else reads
-  one sentence, once.
+- Only accounts that the person allowed are answered, and only in a private chat. Anybody else is told
+  once that the bot is private, and the number of their account. The person knows themselves by that
+  number, because anybody can choose any name.
+- Before each message we look whether its account is still allowed and whether it is still true.
 - An answer goes through the same calls as in the app. What is not the same as the message showed is
   not answered.
-- A command is shown whole or has no buttons.
+- A command is shown whole or has no buttons. Hidden characters and strange blanks are written out, and
+  a command with letters from right to left has no buttons.
+- A button holds a hash of the words above it, so a late tap cannot decide about other words.
+- Ending a run asks first, in the message itself.
 - One message for one event. When nothing waits any more, its buttons go away.
 - Without a key it asks nobody anything.
 

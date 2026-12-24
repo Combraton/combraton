@@ -34,7 +34,7 @@ const messagesThatChange = Effect.gen(function* () {
   // Nothing was ever written into the first form of this table.
   yield* sql`DROP TABLE telegram_messages`;
   // `event` names what the message is about. `is_over`: this is not in the work any more.
-  // `ending` says who decided what in Telegram. `can_change`: it does not show its end yet.
+  // `ending` says who decided what in Telegram, and `decided_at` when. `can_change`: it does not show its end yet.
   yield* sql`
     CREATE TABLE telegram_messages (
       account_id TEXT NOT NULL,
@@ -44,6 +44,7 @@ const messagesThatChange = Effect.gen(function* () {
       event TEXT NOT NULL,
       shown_json TEXT NOT NULL,
       ending TEXT,
+      decided_at TEXT,
       is_over INTEGER NOT NULL DEFAULT 0,
       can_change INTEGER NOT NULL,
       sent_at TEXT NOT NULL,

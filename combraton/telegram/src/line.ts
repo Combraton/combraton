@@ -1,5 +1,6 @@
 import type { WorkView } from "@combraton/drawing/views";
 import type * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Semaphore from "effect/Semaphore";
@@ -24,8 +25,10 @@ export interface Line {
   readonly bell: Queue.Queue<void>;
   /** What Telegram will not take, such as a message to somebody who blocked the bot. */
   readonly refused: Set<string>;
-  /** Where "End the run" was tapped once. */
-  readonly askedToEnd: Set<string>;
+  /** The work that our server has told us about, also what is not in `works` yet. */
+  readonly listed: Set<string>;
+  /** Done as soon as all work that was there at the start is in `works`. */
+  readonly knowsWorks: Deferred.Deferred<void>;
 }
 
 /** A new line to a bot. Nothing goes over it yet. */
@@ -36,10 +39,11 @@ export const makeLine = Effect.fn("combraton.telegram.makeLine")(function* (
     ...parts,
     oneAtATime: yield* Semaphore.make(1),
     works: new Map(),
+    listed: new Set(),
     toTell: new Set(),
     bell: yield* Queue.sliding<void>(1),
     refused: new Set(),
-    askedToEnd: new Set(),
+    knowsWorks: yield* Deferred.make<void>(),
   };
   return line;
 });

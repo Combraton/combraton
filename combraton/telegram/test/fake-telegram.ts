@@ -90,6 +90,13 @@ export const tapped = (person: Person, messageId: number, data: string): Update 
 
 type Refusal = readonly [number, string];
 
+interface ShownButton {
+  readonly chatId: number;
+  readonly messageId: number;
+  readonly label: string;
+  readonly data: string;
+}
+
 /** What comes in, until the bot says that it has read it. */
 class Incoming {
   private next = 10_000;
@@ -116,21 +123,40 @@ class Incoming {
   }
 }
 
+/** The messages of all chats, with every button that was ever under one. */
+class Messages {
+  private next = 365;
+  private readonly buttons: ShownButton[] = [];
+
+  /** Takes a new message or a change of one, and answers as Telegram does. */
+  write({ message_id, chat_id = 0, reply_markup }: Asked["body"]): string {
+    const messageId = message_id ?? this.next++;
+    for (const { text, callback_data } of reply_markup?.inline_keyboard.flat() ?? []) {
+      this.buttons.push({ chatId: chat_id, messageId, label: text, data: callback_data });
+    }
+    return `{"message_id":${messageId},"from":${me},"chat":{"id":${chat_id},"first_name":"Ada","type":"private"},"date":1766570000,"text":"..."}`;
+  }
+
+  /** A tap on the button with this label that was shown last, also when it is gone by now. */
+  tap(person: Person, label: string): Update {
+    const found = this.buttons.findLast((one) => one.chatId === person.id && one.label === label);
+    if (!found) throw new Error(`${person.first} never saw the button "${label}".`);
+    return tapped(person, found.messageId, found.data);
+  }
+}
+
 /** Makes a Telegram server. A test changes what it does by its functions. */
 export function makeFakeTelegram() {
-  const asked: Asked[] = [];
-  const urls: string[] = [];
+  const [asked, urls]: [Asked[], string[]] = [[], []];
   const problems = new Map<string, Refusal | "noNetwork">();
+  const seconds = new Map<string, number>();
   const incoming = new Incoming();
-  let nextMessage = 365;
+  const messages = new Messages();
 
   const result = (method: string, body: Asked["body"]): Effect.Effect<string> => {
     if (method === "getUpdates") return incoming.read(body);
     if (method === "getMe") return Effect.succeed(me);
-    if (method === "answerCallbackQuery") return Effect.succeed("true");
-    return Effect.succeed(
-      `{"message_id":${body.message_id ?? nextMessage++},"from":${me},"chat":{"id":${body.chat_id},"first_name":"Ada","type":"private"},"date":1766570000,"text":"..."}`,
-    );
+    return Effect.succeed(method === "answerCallbackQuery" ? "true" : messages.write(body));
   };
 
   const client = HttpClient.make((request, url) =>
@@ -149,6 +175,7 @@ export function makeFakeTelegram() {
         200,
         `{"ok":true,"result":${yield* result(method, body)}}`,
       ];
+      yield* Effect.sleep(`${seconds.get(method) ?? 0} seconds`);
       return HttpClientResponse.fromWeb(request, new Response(answer, { status }));
     }),
   );
@@ -158,6 +185,9 @@ export function makeFakeTelegram() {
     incoming,
     asked,
     urls,
+    /** From now on, this method does its work at once, and says so only after so many seconds. */
+    answerAfter: (method: string, wait: number) => void seconds.set(method, wait),
+    tap: messages.tap.bind(messages),
     calls: (method: string) => asked.filter((one) => one.method === method),
     /** From now on, this method (or "everything") gets this answer. `null` ends that. */
     fail: (method: string, problem: Refusal | "noNetwork" | null) => {

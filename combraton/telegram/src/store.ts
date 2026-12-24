@@ -23,6 +23,7 @@ export interface SentMessage {
   readonly shown: Shown;
   /** Who decided what in Telegram, once somebody has. */
   readonly ending: string | null;
+  readonly decidedAt: string | null;
   /** What it is about is not in the work any more. */
   readonly isOver: boolean;
   /** It does not show its end yet, so it may still have buttons. */
@@ -40,6 +41,7 @@ const MessageRow = Schema.Struct({
   event: Schema.String,
   shown: ShownJson,
   ending: Schema.NullOr(Schema.String),
+  decidedAt: Schema.NullOr(Schema.String),
   isOver: Schema.Int,
   canChange: Schema.Int,
 });
@@ -137,7 +139,7 @@ const makeTaking = (sql: SqlClient.SqlClient) => ({
 
 const makeMessageReads = (sql: SqlClient.SqlClient) => {
   const columns = sql.literal(`account_id AS accountId, message_id AS messageId, work_id AS workId,
-    run_id AS runId, event, shown_json AS shown, ending, is_over AS isOver, can_change AS canChange`);
+    run_id AS runId, event, shown_json AS shown, ending, decided_at AS decidedAt, is_over AS isOver, can_change AS canChange`);
   return {
     /** All that was sent about a piece of work, the oldest first. */
     messagesOf: (workId: string) =>
@@ -156,7 +158,7 @@ const makeMessageReads = (sql: SqlClient.SqlClient) => {
 
 const makeMessageChanges = (sql: SqlClient.SqlClient) => ({
   addMessage: Effect.fn("combraton.telegram.store.addMessage")(function* (
-    message: Omit<SentMessage, "ending" | "isOver">,
+    message: Omit<SentMessage, "ending" | "decidedAt" | "isOver">,
   ) {
     yield* sql`
       INSERT INTO telegram_messages ${sql.insert({
@@ -188,7 +190,7 @@ const makeMessageChanges = (sql: SqlClient.SqlClient) => ({
     did: string,
   ) {
     yield* sql`
-      UPDATE telegram_messages SET ending = CASE WHEN account_id = ${accountId}
+      UPDATE telegram_messages SET decided_at = ${yield* now}, ending = CASE WHEN account_id = ${accountId}
         THEN ${`You ${did}.`}
         ELSE (SELECT name FROM telegram_accounts WHERE account_id = ${accountId}) || ${` ${did}.`} END
       WHERE run_id = ${runId} AND event = ${event} AND ending IS NULL`;

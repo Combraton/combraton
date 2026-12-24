@@ -1,4 +1,5 @@
-import type { OpenRequest } from "@combraton/drawing/views";
+import type { Step } from "@combraton/drawing";
+import type { OpenRequest, Pause } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { clip, cut, plainName, showHidden, withEnding, write } from "../src/message.ts";
@@ -49,7 +50,74 @@ describe("a permission", () => {
   });
 });
 
+describe("a command that a phone could show as another one", () => {
+  it("has every blank written out that is not a plain space", () => {
+    expect(showHidden("rm a\u00A0b\u3000c\u2800d\u2009e\u202Ff\uD800")).toBe(
+      "rm a\\u{a0}b\\u{3000}c\\u{2800}d\\u{2009}e\\u{202f}f\\u{d800}",
+    );
+  });
+
+  it("is not the same as one that holds the words for a hidden sign", () => {
+    expect(showHidden("\\u{202e}")).toBe("\\\\u{202e}");
+    const texts = ["\u202E", "\\u{202e}", "\\\u202E", "\\\\u{202e}"].map(showHidden);
+    expect(new Set(texts).size).toBe(4);
+  });
+
+  it.each(["cp \u05D0 \u05D1", "cat \u0627.txt", "ls \u07D0", "ls \u{1E900}"])(
+    "has no buttons with letters from right to left: %s",
+    (command) => {
+      const { shown, buttons } = only(permission(command));
+      expect(buttons).toEqual([]);
+      expect(shown.text).toMatch(/from right to left[^]*\n\nAnswer this one in the app\.$/);
+      expect(shown.text).not.toContain(command);
+    },
+  );
+});
+
+describe("a pause", () => {
+  const labels = (stepId: string, why: Pause["why"]) => {
+    const steps = run.workflow.steps.map((step) =>
+      step.id === "build" ? ({ ...step, kind: "review", files: "reads" } as Step) : step,
+    );
+    const pause = { stepId, why, text: "", output: null, actions: ["continue", "redo", "end"] };
+    const work = workWith({
+      state: "paused",
+      workflow: { ...run.workflow, steps },
+      pause: pause as Pause,
+    });
+    return waitingOf(work)[0]?.buttons.map(({ label }) => label);
+  };
+
+  it("says what going on gives up", () => {
+    const first = "Redo the step";
+    expect(labels("tests", "checkFailed")).toEqual([
+      first,
+      "Go on without this proof",
+      "End the run",
+    ]);
+    expect(labels("build", "loopLimit")).toEqual([
+      first,
+      "Go on without this approval",
+      "End the run",
+    ]);
+    expect(labels("tests", "youStopped")).toEqual(["Continue", first, "End the run"]);
+  });
+});
+
 describe("a question", () => {
+  it("has no buttons when not every answer fits into the text", () => {
+    const answers = Array.from({ length: 10 }, (_, index) => ({
+      say: `Option ${index + 1} ${"x".repeat(320)}`,
+      then: "end",
+    }));
+    const { shown, buttons } = only({ ...question, answers } as OpenRequest);
+    expect(buttons).toEqual([]);
+    expect(shown.text).toContain("The answers are too long for a message. Pick one in the app.");
+    const three = only({ ...question, answers: answers.slice(0, 3) } as OpenRequest);
+    expect(three.buttons).toHaveLength(3);
+    expect(three.shown.text.match(/^\d\. Option .*… \(ends the work\)$/gm)).toHaveLength(3);
+  });
+
   it("lists long answers in the text and numbers their buttons", () => {
     const say = "Move all of the old data first and then switch over on a Sunday";
     const answers = [

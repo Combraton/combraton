@@ -58,6 +58,8 @@ export function waitAfter({ why, retryAfter }: BotProblem, tries: number): Durat
 }
 
 const answerWithin = Duration.seconds(15);
+// A message that Telegram took, but was slow to confirm, would be sent a second time.
+const sentWithin = Duration.seconds(60);
 
 const readAnswer = Schema.decodeUnknownEffect(Answer);
 const readMe = Schema.decodeUnknownEffect(Me);
@@ -118,11 +120,18 @@ export function makeBot(client: HttpClient.HttpClient, key: Redacted.Redacted) {
         Duration.sum(Duration.seconds(timeout), answerWithin),
       ).pipe(Effect.flatMap((updates) => orNoAnswer(readUpdates(updates)))),
     /** Writes to an account, and gives the number of the message. */
-    send: (accountId: string, shown: Shown, buttons: readonly Button[] = []) =>
-      ask("sendMessage", { chat_id: Number(accountId), ...content(shown, buttons) }).pipe(
+    send: (accountId: string, shown: Shown, buttons: readonly Button[]) =>
+      ask(
+        "sendMessage",
+        { chat_id: Number(accountId), ...content(shown, buttons) },
+        sentWithin,
+      ).pipe(
         Effect.flatMap((sent) => orNoAnswer(readSent(sent))),
         Effect.map(({ message_id }) => message_id),
       ),
+    /** Says something that may get lost. It is not said again, so nobody waits long for it. */
+    say: (accountId: string, shown: Shown) =>
+      Effect.ignore(ask("sendMessage", { chat_id: Number(accountId), ...content(shown, []) })),
     /** Replaces a message and its buttons. */
     change: (accountId: string, message_id: number, shown: Shown, buttons: readonly Button[]) =>
       ask("editMessageText", {

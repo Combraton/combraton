@@ -3,18 +3,14 @@ import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
 import { asking, paused, permission, workWith } from "./examples.ts";
-import { ada, ben, refusals, tapped, wrote } from "./fake-telegram.ts";
-import { makeOpenPlace, pass } from "./testkit.ts";
-
-type Place = Effect.Success<typeof makeOpenPlace>;
+import { ada, ben, refusals, wrote } from "./fake-telegram.ts";
+import { makeOpenPlace, pass, type Place, said } from "./testkit.ts";
 
 const lastMessage = ({ telegram }: Place, chat = ada.id) => {
   // The fake counts its messages from 365 on, and the first two went to Ada before the test.
   const sent = telegram.calls("sendMessage").findIndex(({ body }) => body.chat_id === chat);
   return 367 + sent;
 };
-const said = ({ telegram }: Place) =>
-  telegram.calls("answerCallbackQuery").map(({ body }) => body.text);
 
 it.effect("gives an answer to the same call as the app, and says so in the message", () =>
   Effect.gen(function* () {
@@ -22,7 +18,7 @@ it.effect("gives an answer to the same call as the app, and says so in the messa
     const { telegram, server } = place;
     yield* server.show(asking);
     yield* pass(1);
-    telegram.incoming.add(tapped(ada, lastMessage(place), "choose:0"));
+    telegram.incoming.add(telegram.tap(ada, "Yes"));
     yield* pass(2);
     expect(server.decided).toEqual([
       {
@@ -54,11 +50,11 @@ it.effect("does nothing twice when a button is tapped twice, also after a restar
     const { telegram, server, page, open } = place;
     yield* server.show(asking);
     yield* pass(1);
-    telegram.incoming.add(tapped(ada, lastMessage(place), "choose:0"));
-    telegram.incoming.add(tapped(ada, lastMessage(place), "choose:1"));
+    telegram.incoming.add(telegram.tap(ada, "Yes"));
+    telegram.incoming.add(telegram.tap(ada, "Stop here (ends the work)"));
     yield* pass(2);
     yield* page.close;
-    telegram.incoming.add(tapped(ada, lastMessage(place), "choose:0"));
+    telegram.incoming.add(telegram.tap(ada, "Yes"));
     yield* open;
     yield* pass(2);
     expect(server.decided).toHaveLength(1);
@@ -83,7 +79,7 @@ it.effect("says that it was decided already when the app was faster", () =>
         nextAction: "Look at the drawing again.",
       }),
     );
-    telegram.incoming.add(tapped(ada, lastMessage(place), "choose:0"));
+    telegram.incoming.add(telegram.tap(ada, "Yes"));
     yield* pass(2);
     expect(said(place)).toEqual([
       "This was decided already. Nothing happened a second time. Nobody waits for this answer any more.",
@@ -99,10 +95,10 @@ it.effect("keeps the buttons when the answer did not get through", () =>
     yield* pass(1);
     const failed = { reason: "failed", message: "The agent is gone.", nextAction: "Try again." };
     server.refuseWith(new CallError({ ...failed, reason: "failed" }));
-    telegram.incoming.add(tapped(ada, lastMessage(place), "choose:0"));
+    telegram.incoming.add(telegram.tap(ada, "Yes"));
     yield* pass(2);
     server.refuseWith(null);
-    telegram.incoming.add(tapped(ada, lastMessage(place), "choose:0"));
+    telegram.incoming.add(telegram.tap(ada, "Yes"));
     yield* pass(2);
     expect(said(place)).toEqual(["The agent is gone. Try again.", 'You chose "Yes".']);
   }).pipe(Effect.scoped),
@@ -118,8 +114,8 @@ it.effect("tells the other accounts who answered, and takes their buttons away",
     yield* pass(1);
     yield* server.show(asking);
     yield* pass(1);
-    telegram.incoming.add(tapped(ada, 369, "choose:0"));
-    telegram.incoming.add(tapped(ben, 370, "choose:1"));
+    telegram.incoming.add(telegram.tap(ada, "Yes"));
+    telegram.incoming.add(telegram.tap(ben, "Stop here (ends the work)"));
     yield* pass(2);
     expect(server.decided).toHaveLength(1);
     const ends = telegram
@@ -169,40 +165,21 @@ it.effect("does not take words where only buttons work, or words that are no rep
     expect(texts.slice(1)).toEqual([
       "Words do not work here. Use the buttons under the message, or open Combraton.",
       "I write to you when a workflow needs you, failed or is done. Reply to a question to send it back with a note.",
-      "This message is old. Open Combraton to see what waits for you.",
-    ]);
-  }).pipe(Effect.scoped),
-);
-
-it.effect("asks once more before it ends a run", () =>
-  Effect.gen(function* () {
-    const place = yield* makeOpenPlace;
-    const { telegram, server } = place;
-    yield* server.show(paused());
-    yield* pass(1);
-    telegram.incoming.add(tapped(ada, lastMessage(place), "end"));
-    yield* pass(2);
-    expect(server.decided).toEqual([]);
-    telegram.incoming.add(tapped(ada, lastMessage(place), "end"));
-    yield* pass(2);
-    expect(server.decided).toEqual([{ call: "endRun", input: { runId: "run-1" } }]);
-    expect(said(place)).toEqual([
-      'Tap "End the run" once more to end it. Finished steps and their files stay.',
-      "You ended the run.",
+      "This message is old, and there may be a newer one. Open Combraton to see what waits for you.",
     ]);
   }).pipe(Effect.scoped),
 );
 
 it.effect.each([
-  ["continue", false],
-  ["redo", true],
-] as const)("goes on after a pause: %s", ([button, redo]) =>
+  ["Go on without this proof", false],
+  ["Redo the step", true],
+] as const)("goes on after a pause: %s", ([label, redo]) =>
   Effect.gen(function* () {
     const place = yield* makeOpenPlace;
     const { telegram, server } = place;
     yield* server.show(paused());
     yield* pass(1);
-    telegram.incoming.add(tapped(ada, lastMessage(place), button));
+    telegram.incoming.add(telegram.tap(ada, label));
     yield* pass(2);
     expect(server.decided).toEqual([
       { call: "continueRun", input: { runId: "run-1", redo, note: "" } },
@@ -220,13 +197,13 @@ it.effect("allows exactly the command that was shown", () =>
     telegram.fail("editMessageText", "noNetwork");
     yield* server.show(workWith({ state: "needsYou", requests: [permission("rm -rf /")] }));
     yield* pass(1);
-    telegram.incoming.add(tapped(ada, lastMessage(place), "allow"));
+    telegram.incoming.add(telegram.tap(ada, "Allow"));
     yield* pass(2);
     expect(server.decided).toEqual([]);
     expect(said(place)).toEqual(["This has changed in the meantime. Read the new message first."]);
     telegram.fail("editMessageText", null);
     yield* pass(10);
-    telegram.incoming.add(tapped(ada, lastMessage(place), "allow"));
+    telegram.incoming.add(telegram.tap(ada, "Allow"));
     yield* pass(2);
     expect(server.decided.map(({ input }) => input)).toEqual([
       { runId: "run-1", requestId: "request-2", answer: { kind: "allow" } },
@@ -242,7 +219,7 @@ it.effect("does the answer also when Telegram cannot be told, and changes the me
     yield* pass(1);
     telegram.fail("answerCallbackQuery", refusals.broken);
     telegram.fail("editMessageText", refusals.broken);
-    telegram.incoming.add(tapped(ada, lastMessage(place), "choose:0"));
+    telegram.incoming.add(telegram.tap(ada, "Yes"));
     yield* pass(5);
     expect(server.decided).toHaveLength(1);
     telegram.fail("editMessageText", null);

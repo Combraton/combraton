@@ -5,6 +5,14 @@ import { asking, paused, question, run, workWith } from "./examples.ts";
 import { ada, ben, refusals, wrote } from "./fake-telegram.ts";
 import { makeOpenPlace, pass } from "./testkit.ts";
 
+const noFolder = {
+  stepId: null,
+  why: "prepareFailed",
+  text: "The folder could not be prepared.",
+  output: null,
+  actions: ["continue", "end"],
+} as const;
+
 const done = (endedAt: string) => workWith({ state: "done", now: "Finished.", endedAt });
 
 it.effect("sends a question with what the steps before it said, and its answers as buttons", () =>
@@ -26,8 +34,13 @@ Or reply to this message, and your words go back with it as a note.`,
         entities: [{ type: "bold", offset: 0, length: 14 }],
         reply_markup: {
           inline_keyboard: [
-            [{ text: "Yes", callback_data: "choose:0" }],
-            [{ text: "Stop here (ends the work)", callback_data: "choose:1" }],
+            [{ text: "Yes", callback_data: expect.stringMatching(/^choose:0:[\w-]{12}$/) }],
+            [
+              {
+                text: "Stop here (ends the work)",
+                callback_data: expect.stringMatching(/^choose:1:[\w-]{12}$/),
+              },
+            ],
           ],
         },
       },
@@ -71,8 +84,8 @@ it.effect("tells why a run is paused, without what the command printed", () =>
       'Mend the login\nPaused at "Run the tests". The tests did not pass.',
     );
     expect(sent?.body.reply_markup?.inline_keyboard.flat().map(({ text }) => text)).toEqual([
-      "Continue",
       "Redo the step",
+      "Go on without this proof",
       "End the run",
     ]);
   }).pipe(Effect.scoped),
@@ -95,13 +108,7 @@ it.effect("tells it again when the same step fails a second time", () =>
 it.effect("tells a pause without a step again, when the run went on in between", () =>
   Effect.gen(function* () {
     const { telegram, server } = yield* makeOpenPlace;
-    const pause = {
-      stepId: null,
-      why: "prepareFailed",
-      text: "The folder could not be prepared.",
-      output: null,
-      actions: ["continue", "end"],
-    } as const;
+    const pause = noFolder;
     // Telegram cannot be reached all the time, so only what we keep ourselves can tell them apart.
     yield* server.show(workWith({ state: "paused", pause }));
     yield* pass(1);
@@ -239,5 +246,32 @@ it.effect("follows a question that comes in a small update", () =>
     yield* server.show({ ...asking, runs: [{ ...run, state: "needsYou", requests: [question] }] });
     yield* pass(1);
     expect(telegram.calls("sendMessage")).toHaveLength(1);
+  }).pipe(Effect.scoped),
+);
+
+it.effect("sends a message once when Telegram needs 20 seconds to say that it has it", () =>
+  Effect.gen(function* () {
+    const { telegram, server } = yield* makeOpenPlace;
+    telegram.answerAfter("sendMessage", 20);
+    yield* server.show(asking);
+    yield* pass(120);
+    expect(telegram.calls("sendMessage")).toHaveLength(1);
+  }).pipe(Effect.scoped),
+);
+
+it.effect("tells a pause again that came back before anybody saw the run go on", () =>
+  Effect.gen(function* () {
+    const { telegram, server } = yield* makeOpenPlace;
+    yield* server.show(workWith({ state: "paused", pause: noFolder }));
+    yield* pass(1);
+    telegram.incoming.add(telegram.tap(ada, "Continue"));
+    yield* pass(2);
+    expect(server.decided).toHaveLength(1);
+    expect(telegram.calls("sendMessage")).toHaveLength(1);
+    // The server sends no news at all, because the run looks the same as before.
+    yield* pass(10);
+    expect(telegram.calls("sendMessage")).toHaveLength(2);
+    yield* pass(60);
+    expect(telegram.calls("sendMessage")).toHaveLength(2);
   }).pipe(Effect.scoped),
 );

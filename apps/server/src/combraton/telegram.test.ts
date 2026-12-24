@@ -143,11 +143,12 @@ it.live("a question of a run goes to Telegram, and the tap there reaches the run
     for (const event of asks) yield* push(runId, event);
     let sent = yield* telegram.next("sendMessage");
     while (!sent.body.includes("Keep it?")) sent = yield* telegram.next("sendMessage");
-    expect(sent.body).toContain('"callback_data":"choose:0"');
+    const button = /"callback_data":"(choose:0:[\w-]+)"/.exec(sent.body)?.[1];
+    expect(button).toBeDefined();
 
     yield* Queue.offer(
       telegram.updates,
-      `{"update_id":2,"callback_query":{"id":"7",${from},"message":{"message_id":${sent.messageId},${chat},"date":1},"chat_instance":"1","data":"choose:0"}}`,
+      `{"update_id":2,"callback_query":{"id":"7",${from},"message":{"message_id":${sent.messageId},${chat},"date":1},"chat_instance":"1","data":"${button}"}}`,
     );
     expect((yield* telegram.next("answerCallbackQuery")).body).toContain(
       'You chose \\"Keep it\\".',
