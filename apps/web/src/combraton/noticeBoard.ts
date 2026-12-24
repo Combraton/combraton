@@ -6,10 +6,38 @@ import type { PlacedRow } from "./sidebarRows";
 
 /** What a message says. */
 export interface Words {
+  readonly about: About;
   readonly title: string;
   readonly body: string;
   /** Never used twice: Windows closes a message at once when its tag was used before. */
   readonly tag: string;
+}
+
+/** Where the person is, as the address of the open page says it. */
+export interface Where {
+  readonly inFront: boolean;
+  readonly page: {
+    readonly environmentId?: string;
+    readonly workId?: string;
+    readonly threadId?: string;
+  };
+}
+
+/**
+ * How a message reaches the person: as the system's while they look elsewhere, as the app's small
+ * one when a step needs them on a page that does not show it, or not at all.
+ */
+export function reachOf(
+  about: About,
+  { environmentId, row }: PlacedRow,
+  { inFront, page }: Where,
+): "system" | "app" | null {
+  if (!inFront) return "system";
+  if (about !== "asks") return null;
+  const isHere =
+    page.environmentId === environmentId &&
+    (page.workId === row.workId || row.chats.some(({ chatId }) => chatId === page.threadId));
+  return isHere ? null : "app";
 }
 
 /** Shows a message, or gives `null` when none is shown now. */
@@ -34,7 +62,7 @@ export function noticeBoard(tell: Tell): (placed: PlacedRow) => void {
     close(key);
     shown += 1;
     const { about, title, body } = news;
-    const message = tell(placed, { title, body, tag: `${key}:${shown}` });
+    const message = tell(placed, { about, title, body, tag: `${key}:${shown}` });
     if (message) open.set(key, { message, about });
   };
 }

@@ -33,6 +33,7 @@ const rowOf = (work: WorkView): WorkRow => ({
   stepsDone: 0,
   steps: 3,
   requests: 0,
+  newestRequest: null,
   now: "",
   updatedAt: "",
   archived: false,

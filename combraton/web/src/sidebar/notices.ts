@@ -8,6 +8,7 @@ export type About = "asks" | "paused" | "finished";
 /** What a row showed the last time it was seen. */
 export interface Seen {
   readonly requests: number;
+  readonly newestRequest: string | null;
   readonly state: WorkRow["state"];
 }
 
@@ -17,8 +18,15 @@ const titles: Readonly<Record<About, string>> = {
   finished: "A workflow is finished",
 };
 
+/** The word on the button of the app's small message, which leads to the work. */
+export const openWords = "Open";
+
 function newsIn(before: Seen, row: WorkRow): About | null {
-  if (row.requests > before.requests) return "asks";
+  // One may be answered just as the next one arrives, so that their number stays the same.
+  const isAnother = row.newestRequest !== null && row.newestRequest !== before.newestRequest;
+  if (row.requests > before.requests || (row.requests === before.requests && isAnother)) {
+    return "asks";
+  }
   if (row.state === before.state) return null;
   // The person knows what they stopped themselves.
   if (row.state === "paused") return saysYouStopped(row.now) ? null : "paused";
@@ -45,4 +53,8 @@ export function stillHolds(about: About, row: WorkRow): boolean {
 }
 
 /** What to remember of a row for the next time. */
-export const seenOf = ({ requests, state }: WorkRow): Seen => ({ requests, state });
+export const seenOf = ({ requests, newestRequest, state }: WorkRow): Seen => ({
+  requests,
+  newestRequest,
+  state,
+});

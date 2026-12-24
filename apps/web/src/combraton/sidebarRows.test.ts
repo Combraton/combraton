@@ -17,6 +17,7 @@ const placed = (environmentId: EnvironmentId, change: Partial<WorkRow>): PlacedR
     stepsDone: 3,
     steps: 5,
     requests: 0,
+    newestRequest: null,
     now: "",
     updatedAt: "2026-12-24T10:00:00.000Z",
     archived: false,

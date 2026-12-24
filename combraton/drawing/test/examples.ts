@@ -167,6 +167,7 @@ const row: WorkRow = {
   stepsDone: 1,
   steps: 4,
   requests: 0,
+  newestRequest: null,
   now: "Claude reviews the change.",
   updatedAt: at,
   archived: false,

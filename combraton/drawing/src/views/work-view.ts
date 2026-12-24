@@ -38,6 +38,8 @@ export const WorkRow = Schema.Struct({
   steps: Schema.Int,
   /** How many questions and permissions wait for the person. */
   requests: Schema.Int,
+  /** The id of the one that came last, so that a new one in place of an answered one is seen. */
+  newestRequest: Schema.NullOr(Schema.String),
   now: Schema.String,
   updatedAt: Schema.String,
   archived: Schema.Boolean,

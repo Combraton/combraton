@@ -1,7 +1,7 @@
 import type { WorkRow } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
-import { noticeBoard, type Words } from "./noticeBoard";
+import { noticeBoard, reachOf, type Words } from "./noticeBoard";
 import type { PlacedRow } from "./sidebarRows";
 
 const row = (change: Partial<WorkRow>): PlacedRow =>
@@ -12,6 +12,7 @@ const row = (change: Partial<WorkRow>): PlacedRow =>
       title: "Retry messages",
       state: "running",
       requests: 0,
+      newestRequest: null,
       archived: false,
       now: "Codex builds.",
       chats: [],
@@ -31,7 +32,7 @@ function watching() {
   return { see, shown };
 }
 
-const asking = { state: "needsYou", requests: 1 } as const;
+const asking = { state: "needsYou", requests: 1, newestRequest: "first" } as const;
 const paused = { state: "paused", now: "The tests still fail." } as const;
 
 describe("the system messages about a workflow", () => {
@@ -43,6 +44,14 @@ describe("the system messages about a workflow", () => {
     expect(shown.map(({ title, body }) => [title, body])).toEqual([
       ["A workflow needs you", "Retry messages"],
     ]);
+  });
+
+  it("come again when one request is answered as the next one arrives", () => {
+    const { see, shown } = watching();
+    see({});
+    see(asking);
+    see({ ...asking, newestRequest: "second" });
+    expect(shown.map(({ closed }) => closed)).toEqual([true, false]);
   });
 
   it("go when the request was answered elsewhere", () => {
@@ -60,5 +69,28 @@ describe("the system messages about a workflow", () => {
     see(paused);
     expect(shown.map(({ closed }) => closed)).toEqual([true, false]);
     expect(new Set(shown.map(({ tag }) => tag)).size).toBe(2);
+  });
+});
+
+describe("how a message reaches the person", () => {
+  const placed = row({ chats: [{ chatId: "chat-1" }] as unknown as WorkRow["chats"] });
+  const reach = (about: "asks" | "finished", inFront: boolean, page: Record<string, string> = {}) =>
+    reachOf(about, placed, { inFront, page });
+  const here = { environmentId: "server-1" };
+
+  it("is a system message while the window is not in front", () => {
+    expect(reach("asks", false)).toBe("system");
+    expect(reach("finished", false)).toBe("system");
+  });
+
+  it("is the app's small message when a step needs the person and they are on another page", () => {
+    expect(reach("asks", true)).toBe("app");
+    expect(reach("asks", true, { ...here, workId: "another" })).toBe("app");
+  });
+
+  it("is nothing on the page of that work or of one of its chats, or for other news", () => {
+    expect(reach("asks", true, { ...here, workId: "work-1" })).toBeNull();
+    expect(reach("asks", true, { ...here, threadId: "chat-1" })).toBeNull();
+    expect(reach("finished", true)).toBeNull();
   });
 });

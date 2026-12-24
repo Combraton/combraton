@@ -101,7 +101,10 @@ describe("what goes over the socket", () => {
     const [before, now] = [rowOf(after(reviewed)), rowOf(after([...reviewed, asks]))];
     const updates = rowUpdates(before, now);
     expect(updates).toMatchObject([
-      { type: "row", row: { requests: 1, state: "needsYou", stepsDone: 2, steps: 4 } },
+      {
+        type: "row",
+        row: { requests: 1, newestRequest: "request-1", state: "needsYou", stepsDone: 2, steps: 4 },
+      },
     ]);
     expect(updates.reduce(applyWorkListUpdate, [...before.values()])).toEqual([...now.values()]);
     expect(rowUpdates(now, now)).toEqual([]);

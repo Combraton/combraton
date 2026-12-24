@@ -79,6 +79,7 @@ function chatsOf(view: WorkView): WorkRow["chats"] {
 export function workRow(work: WorkRecord, view: WorkView): WorkRow {
   const run = view.runs.at(-1);
   const steps = (run?.workflow ?? view.workflow)?.steps ?? [];
+  const requests = view.runs.flatMap((one) => one.requests);
   return {
     workId: view.workId,
     projectId: view.projectId,
@@ -86,7 +87,8 @@ export function workRow(work: WorkRecord, view: WorkView): WorkRow {
     state: view.state,
     stepsDone: run?.steps.filter(({ state }) => state === "done").length ?? 0,
     steps: steps.length,
-    requests: view.runs.reduce((count, { requests }) => count + requests.length, 0),
+    requests: requests.length,
+    newestRequest: requests.at(-1)?.requestId ?? null,
     now: (view.runs.find(({ state }) => state === view.state) ?? run)?.now ?? "Not started yet.",
     updatedAt: lastTouched(work, view.runs),
     archived: work.archived,
