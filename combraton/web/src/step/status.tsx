@@ -2,9 +2,9 @@ import type { Step } from "@combraton/drawing";
 import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
 
 import { type ChatProblem, useHost, type WorkPlace } from "../host.ts";
+import { ranLook } from "../drawing/cards.ts";
 import { answering } from "../needs-you/answer-key.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
-import { stepLook } from "../parts/state-word.tsx";
 import { stepName, takenFrom } from "../work/reading.ts";
 import { CopyReport } from "./copy-report.tsx";
 import { Facts } from "./facts.tsx";
@@ -49,13 +49,23 @@ function Report({ work, run, view, step, who, problems }: StatusProps) {
           step: stepName(run.workflow, view.stepId),
           who: who ?? (step?.kind === "question" ? "a question to you" : "a command"),
           round: view.round,
-          state: stepLook(view, takenFrom(work, run, view)).word,
+          state: ranLook(step, view, takenFrom(work, run, view)).word,
           line: view.line,
           warning: view.warning,
           problems,
           versions: versions(agent),
         }}
       />
+    </div>
+  );
+}
+
+// Stop while there is something to stop.
+function Stop({ run: { runId }, view: { stepId, state, startedAt } }: StatusProps) {
+  if (state !== "working" && state !== "needsYou") return null;
+  return (
+    <div className="flex">
+      <StopStep key={`${runId} ${stepId} ${startedAt}`} runId={runId} stepId={stepId} />
     </div>
   );
 }
@@ -77,16 +87,13 @@ export function Status(props: StatusProps) {
       {...answering("card")}
       className="flex min-h-0 flex-col gap-3 overflow-auto px-3 py-2 outline-none"
     >
-      <Facts view={{ ...view, line }} who={who} state={stepLook(view, from)} takenFrom={from} />
-      {!plain && (view.state === "working" || view.state === "needsYou") ? (
-        <div className="flex">
-          <StopStep
-            key={`${runId} ${view.stepId} ${view.startedAt}`}
-            runId={runId}
-            stepId={view.stepId}
-          />
-        </div>
-      ) : null}
+      <Facts
+        view={{ ...view, line }}
+        who={who}
+        state={ranLook(props.step, view, from)}
+        takenFrom={from}
+      />
+      {plain ? null : <Stop {...props} />}
       {failure && sentence !== null ? (
         <WentWrong
           sentence={sentence}

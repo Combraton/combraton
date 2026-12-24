@@ -2,8 +2,9 @@
 import type { AgentId, Step } from "@combraton/drawing";
 import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
 
+import { ranLook } from "../drawing/cards.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
-import { type StateLook, stepLook } from "../parts/state-word.tsx";
+import type { StateLook } from "../parts/state-word.tsx";
 import { takenFrom } from "../work/reading.ts";
 
 /** A stretch of time in milliseconds. */
@@ -53,7 +54,8 @@ function rowOf(work: WorkView, run: RunView, step: Step, now: number): TimeRow {
     stepId: step.id,
     name: step.name,
     ...whoOf(step),
-    state: view && view.state !== "waiting" ? stepLook(view, takenFrom(work, run, view)) : null,
+    state:
+      view && view.state !== "waiting" ? ranLook(step, view, takenFrom(work, run, view)) : null,
     span: spanOf(view, now),
     waits: step.kind === "question" || asked,
   };

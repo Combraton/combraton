@@ -71,6 +71,13 @@ function planOf(step: Step, { workflow, values }: Cards): Pick<CardModel, "line"
   return { line: fill(text), command: null };
 }
 
+/** The state of a step that has run, in the words a card, its panel and the line of time share. */
+export function ranLook(step: Step | undefined, view: StepView, from: string | null): StateLook {
+  if (step?.kind === "question" && view.state === "done")
+    return { word: "Answered", tone: "quiet" };
+  return stepLook(view, from);
+}
+
 // The step that a chat became, in a drawing that has not run: it is done already.
 const isYourChat = (step: Step, { run, startedFromChat }: Cards): boolean =>
   run === null && startedFromChat?.stepId === step.id;
@@ -87,8 +94,7 @@ function stateOf(
     const stops = step.kind === "question" && !of.run?.endedAt;
     return stops ? { word: "Stops for you", tone: "needsYou" } : null;
   }
-  if (step.kind === "question" && view.state === "done") return { word: "Answered", tone: "quiet" };
-  return stepLook(view, of.run && takenFrom(of, of.run, view));
+  return ranLook(step, view, of.run && takenFrom(of, of.run, view));
 }
 
 // How urgent a card is. A step that stands still in a paused run waits for the person too.
