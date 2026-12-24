@@ -10,7 +10,7 @@ import * as Schema from "effect/Schema";
 
 import { hasCode } from "./folderDisk.ts";
 import { failed, ignoredOf, type Place } from "./folderGit.ts";
-import { isBelow, realPlace } from "./folderLinks.ts";
+import { isBelow, isProgram, realPlace } from "./folderLinks.ts";
 
 const isRunnerError = Schema.is(RunnerError);
 
@@ -35,15 +35,6 @@ interface Copy {
   readonly over: readonly string[];
 }
 
-/**
- * Whether a link in a ticked folder leads to a program, as the one to python in `.venv/bin` does. Some
- * programs do not start from another place, so such a link stays.
- */
-const isProgram = async (text: string, place: string) => {
-  const found = await NodeFSP.stat(place);
-  return NodePath.isAbsolute(text) && found.isFile() && (found.mode & 0o111) !== 0;
-};
-
 /** Copies one file or folder and all below it. Gives the links to look at, and what is still to copy. */
 const copyOne = async (
   { name, from, to, within, over }: Copy,
@@ -62,7 +53,8 @@ const copyOne = async (
       const text = await NodeFSP.readlink(file);
       const place = staysRight(file, text) ? null : await realPlace(file);
       if (place === null) kept.push(copy);
-      else if (file !== from && (await isProgram(text, place))) return true;
+      // A link to a program stays, but not when it is what was ticked.
+      else if (file !== from && NodePath.isAbsolute(text) && (await isProgram(place))) return true;
       else if (over.includes(place) || isBelow(place, copy)) throw tooMuch(name);
       else next.push({ name, from: place, to: copy, within: place, over: [...over, place] });
       return place === null;

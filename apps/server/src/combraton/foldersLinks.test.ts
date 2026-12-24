@@ -158,6 +158,7 @@ it.live(
       NodeFS.chmodSync(NodePath.join(outside, "bin/python"), 0o755);
       // A program may not start from another place. As a whole folder or by its own, it is copied.
       link(folder, "cache/bin/python", `${outside}/bin/python`);
+      link(folder, "cache/bin/python3", "python");
       link(folder, "cache/programs", `${outside}/bin`);
       link(folder, ".program", `${outside}/bin/python`);
       const before = [readFiles(outside), readFiles(folder)];
@@ -169,6 +170,7 @@ it.live(
       const links = Object.entries(files).filter(([, what]) => what.startsWith("link to"));
       expect(Object.fromEntries(links)).toEqual({
         "cache/bin/python": `link to ${outside}/bin/python`,
+        "cache/bin/python3": "link to python",
         "cache/bin/run": "link to ../tool/run.js",
         "cache/dead": `link to ${outside}/not there`,
         "cache/real/beside": "link to a.txt",

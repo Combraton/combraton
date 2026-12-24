@@ -23,6 +23,16 @@ export const realPlace = (path: string) =>
     throw error;
   });
 
+/**
+ * Whether a place holds a program, as the one that `.venv/bin/python` leads to. Some do not start from
+ * another place, so links to them stay in what the person ticked. That is a hole we leave on purpose:
+ * a command can still write into this one file, but not into anything beside it.
+ */
+export const isProgram = async (place: string) => {
+  const found = await NodeFSP.stat(place);
+  return found.isFile() && (found.mode & 0o111) !== 0;
+};
+
 /** The real file or folder outside of `top` that a link leads to, or `null` when there is none. */
 const placeOutside = async (top: string, link: string) => {
   const place = await realPlace(NodePath.join(top, link));
@@ -48,10 +58,14 @@ export const refuseLinksOut = Effect.fn("combraton.folders.refuseLinksOut")(func
   run: Place,
   project: Place,
   links: readonly string[],
+  isFine: (place: string) => Promise<boolean> = () => Promise.resolve(false),
 ) {
   for (const link of links) {
     const place = yield* Effect.tryPromise({
-      try: () => placeOutside(run.top, link),
+      try: async () => {
+        const outside = await placeOutside(run.top, link);
+        return outside === null || (await isFine(outside)) ? null : outside;
+      },
       catch: (cause) =>
         failed(`Nobody can tell where this link leads: ${seenFrom(project, link)}`, cause),
     });

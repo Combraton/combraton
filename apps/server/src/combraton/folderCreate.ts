@@ -14,7 +14,7 @@ import * as ProcessRunner from "../processRunner.ts";
 import { indexDifference } from "./folderDifference.ts";
 import { copyIgnored } from "./folderCopy.ts";
 import { askGit, cannotWrite, commitOf, failed, git, objectsIn, type Place } from "./folderGit.ts";
-import { linksIn, refuseLinksOut } from "./folderLinks.ts";
+import { isProgram, linksIn, refuseLinksOut } from "./folderLinks.ts";
 import { commitTree, copiedInto, keepCopied, openPoint, treeOfNow } from "./folderPoints.ts";
 import {
   copyCommits,
@@ -141,7 +141,9 @@ export const makeRunFolder = Effect.fn("combraton.folders.makeRunFolder")(
     const folder = path.resolve(top, project.prefix);
     yield* fs.makeDirectory(folder, { recursive: true });
     const ignored = yield* copyIgnored(project, run, input.copyFiles);
-    yield* refuseLinksOut(run, project, [...links, ...ignored.links]);
+    // A link that led nowhere may lead somewhere now.
+    yield* refuseLinksOut(run, project, links);
+    yield* refuseLinksOut(run, project, ignored.links, isProgram);
     yield* keepCopied(run, [...new Set([...copied, ...ignored.copied])]);
     return folder;
   },
