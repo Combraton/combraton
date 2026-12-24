@@ -6,6 +6,7 @@ import {
   type Calls,
   CallsContext,
   HostContext,
+  NameTipContext,
   plainDrawing,
   type WorkPlace,
 } from "@combraton/web";
@@ -16,6 +17,7 @@ import { StrictMode, useState } from "react";
 import { page } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
+import { nameTip } from "./NameTip";
 
 // The page as the app would show it beside its sidebar, on a window of 1440 by 900.
 function Screen({
@@ -36,9 +38,11 @@ function Screen({
   return (
     <HostContext value={host}>
       <CallsContext value={calls}>
-        <div className="flex h-[900px] w-[1152px] flex-col bg-background text-foreground">
-          <WorkPage workId={name} place={place} />
-        </div>
+        <NameTipContext value={nameTip}>
+          <div className="flex h-[900px] w-[1152px] flex-col bg-background text-foreground">
+            <WorkPage workId={name} place={place} />
+          </div>
+        </NameTipContext>
       </CallsContext>
     </HostContext>
   );

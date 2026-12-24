@@ -2,7 +2,7 @@
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@combraton-base/client-runtime/state/shell";
 import { type ScopedProjectRef, ThreadId } from "@combraton-base/contracts";
-import { EarlierWork, WaitingItem, waitingForYou, WorkItem } from "@combraton/web";
+import { EarlierWork, NameTipContext, WaitingItem, waitingForYou, WorkItem } from "@combraton/web";
 import { useNavigate, useParams } from "@tanstack/react-router";
 
 import { useSidebar } from "../components/ui/sidebar";
@@ -11,6 +11,7 @@ import { buildThreadRouteParams } from "../threadRoutes";
 import { useUiStateStore } from "../uiStateStore";
 import { useHeldChats, usePlacedRows } from "./allWork";
 import { useOpenWork } from "./host";
+import { nameTip } from "./NameTip";
 import { type PlacedRow, placedWork, withoutWorkChats } from "./sidebarRows";
 
 // Without the servers the person has hidden in the sidebar.
@@ -82,10 +83,10 @@ function WorkOfProjects({
     <PlacedWorkItem key={`${one.environmentId}:${one.row.workId}`} placed={one} named={named} />
   );
   return (
-    <>
+    <NameTipContext value={nameTip}>
       {recent.map(item)}
       <EarlierWork count={earlier.length}>{earlier.map(item)}</EarlierWork>
-    </>
+    </NameTipContext>
   );
 }
 

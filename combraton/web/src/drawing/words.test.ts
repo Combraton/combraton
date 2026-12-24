@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 
 import { pickupWorkflow } from "../../examples/pickup.ts";
 import { runAt, step as stepOfRun } from "../../examples/story.ts";
-import { answersSentence, filled, firstSentence, loopNow, loopWords } from "./words.ts";
+import { answersSentence, filled, firstParagraph, loopNow, loopWords } from "./words.ts";
 
 const step = (id: string) => pickupWorkflow.steps.find((one) => one.id === id);
 
@@ -55,9 +55,13 @@ describe("the words of a card", () => {
     );
   });
 
-  it("take the first sentence of a brief, not stopping inside a file name", () => {
-    expect(firstSentence("Change send.ts only. Then stop.")).toBe("Change send.ts only.");
-    expect(firstSentence("Look around")).toBe("Look around");
+  it("take the first paragraph of a brief, its line breaks read as spaces", () => {
+    expect(firstParagraph("Build this: a test that\nit is there\n\nRead the project first.")).toBe(
+      "Build this: a test that it is there",
+    );
+    expect(firstParagraph("  Change send.ts only. Then stop.\n  \nMore.")).toBe(
+      "Change send.ts only. Then stop.",
+    );
   });
 
   it("say which answers go on and which end the work", () => {

@@ -15,9 +15,9 @@ export function filled(
   return fillText(text, Object.fromEntries(shown));
 }
 
-/** The first sentence of a brief, which says what an agent is going to do. */
-export const firstSentence = (text: string): string =>
-  text.trim().match(/^[\s\S]*?[.!?](?=\s|$)/)?.[0] ?? text.trim();
+/** The first paragraph of a brief, which says what an agent is going to do, as one line. */
+export const firstParagraph = (text: string): string =>
+  (text.trim().split(/\n\s*\n/)[0] ?? "").replaceAll(/\s*\n\s*/g, " ");
 
 /** A list in words: "a", "a or b", "a, b or c". */
 function either(words: readonly string[]): string {

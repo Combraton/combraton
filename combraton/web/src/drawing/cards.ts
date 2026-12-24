@@ -5,7 +5,7 @@ import type { OpenRequest, RunView, StepView, WorkView } from "@combraton/drawin
 import { agentNames } from "../parts/agent-mark.tsx";
 import { type StateLook, stepLook, type Tone } from "../parts/state-word.tsx";
 import type { PlainChat } from "../work/plain-chat.ts";
-import { answersSentence, filled, firstSentence } from "./words.ts";
+import { answersSentence, filled, firstParagraph } from "./words.ts";
 
 /** One card as it is shown: who, a short name and one line in words. */
 export interface CardModel {
@@ -38,6 +38,16 @@ export interface Cards {
 
 const rank: Readonly<Partial<Record<Tone, number>>> = { needsYou: 3, failed: 2, working: 1 };
 
+// What the server says on a working card when it has nothing to tell beside the state.
+const onlyTheState = ["Working", "Working again", "Reading the work", "Reading the work again"];
+
+// The line of a step that has something of its own to tell. A step that waits says what it will do,
+// whatever the server says it waits for, and so does one whose line only repeats that it works.
+function toldBy(view: StepView | undefined): string {
+  if (!view || view.state === "waiting") return "";
+  return view.state === "working" && onlyTheState.includes(view.line) ? "" : view.line;
+}
+
 function whoOf(step: Step, plainChat: PlainChat | null): Pick<CardModel, "agent" | "who"> {
   if (step.kind === "check") return { agent: null, who: "Proof" };
   if (step.kind === "question") return { agent: null, who: "You" };
@@ -49,7 +59,7 @@ function whoOf(step: Step, plainChat: PlainChat | null): Pick<CardModel, "agent"
 function planOf(step: Step, { workflow, values }: Cards): Pick<CardModel, "line" | "command"> {
   const fill = (text: string) => filled(text, workflow, values);
   if (step.kind === "check") return { line: "", command: fill(step.command) };
-  const text = step.kind === "question" ? step.question : firstSentence(step.brief);
+  const text = step.kind === "question" ? step.question : firstParagraph(step.brief);
   return { line: fill(text), command: null };
 }
 
@@ -82,8 +92,7 @@ export function cardsOf(of: Cards): readonly CardModel[] {
     const view = run?.steps.find((one) => one.stepId === step.id);
     const broken =
       run === null && problems.some((one) => one.level === "mustFix" && one.stepId === step.id);
-    // A step that waits says what it will do, whatever the server says it waits for.
-    const result = view && view.state !== "waiting" ? view.line : "";
+    const result = toldBy(view);
     const card: CardModel = {
       step,
       ...whoOf(step, plainChat),

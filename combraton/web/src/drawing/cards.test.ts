@@ -77,6 +77,18 @@ describe("what a card says", () => {
     });
   });
 
+  it("shows the plan when the line only repeats that the step is working", () => {
+    const saying = (line: string) => (run: RunView) => ({
+      ...run,
+      steps: run.steps.map((one) => (one.stepId === "read" ? { ...one, line } : one)),
+    });
+    const plan = card("draft", "read").line;
+    for (const line of ["Working", "Working again", "Reading the work", "Reading the work again"]) {
+      expect(card("running", "read", saying(line)).line).toBe(plan);
+    }
+    expect(card("running", "read", saying("Reading send.ts")).line).toBe("Reading send.ts");
+  });
+
   it("says nobody will be asked once the run has ended", () => {
     const ended = (run: RunView): RunView => ({
       ...run,

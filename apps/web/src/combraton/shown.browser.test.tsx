@@ -1,13 +1,15 @@
 // What the person decides on is shown whole, and what they typed stays.
-import { CallsContext, HostContext, useStart } from "@combraton/web";
+import { CallsContext, HostContext, NameTipContext, useStart, WorkItem } from "@combraton/web";
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
+import { rows } from "@combraton/web/examples/works.ts";
 import { StartPanel } from "@combraton/web/start-panel";
 import { useState } from "react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { render } from "../../test/render";
 import { aMoment, liveExample } from "./liveExample";
+import { nameTip } from "./NameTip";
 
 const command = [
   "node -e '",
@@ -78,6 +80,50 @@ describe("before an answer", () => {
     await expect.element(screen.getByText(name, { exact: true })).toBeVisible();
     const card = find("[data-step='read']")();
     expect(card === null ? null : card.scrollWidth - card.clientWidth).toBeLessThanOrEqual(0);
+  });
+});
+
+describe("a name that is cut", () => {
+  const row = rows.find((one) => one.workId === "second-round");
+  const name = row?.title ?? "";
+  // The heading or the row, and the tooltip over it.
+  const shown = () =>
+    [...document.querySelectorAll("*")].filter(
+      (one) => one.childElementCount === 0 && one.textContent === name,
+    ).length;
+
+  it("is whole in a tooltip at the top of the page", async () => {
+    expect(name).toHaveLength(80);
+    const live = liveExample("second-round");
+    await using screen = await live.show();
+    const heading = screen.getByRole("heading", { level: 1 });
+    await expect.element(heading).toHaveTextContent(name);
+    const before = shown();
+    await heading.hover();
+    await expect.poll(shown).toBe(before + 1);
+  });
+
+  it("is whole in a tooltip in the sidebar", async () => {
+    if (!row) throw new Error("The example with the long name is missing.");
+    await using screen = await render(
+      <NameTipContext value={nameTip}>
+        <ul className="w-60">
+          <WorkItem
+            row={row}
+            projectName={null}
+            open={false}
+            openChatId={null}
+            onOpenWork={() => undefined}
+            onOpenChat={() => undefined}
+          />
+        </ul>
+      </NameTipContext>,
+    );
+    const button = screen.getByRole("button", { name: /^Retry the pickup messages/ });
+    await expect.element(button).toBeVisible();
+    const before = shown();
+    await button.hover();
+    await expect.poll(shown).toBe(before + 1);
   });
 });
 
