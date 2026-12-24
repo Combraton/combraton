@@ -1,19 +1,87 @@
-import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
+import {
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from "react";
+
+// A browser closes at a second Escape even when the first was turned down, so the key is held.
+function useHeldEscape(holds: boolean) {
+  useEffect(() => {
+    if (!holds) return;
+    const hold = (event: KeyboardEvent) => {
+      if (event.key === "Escape") event.preventDefault();
+    };
+    document.addEventListener("keydown", hold, true);
+    return () => document.removeEventListener("keydown", hold, true);
+  }, [holds]);
+}
+
+// A title that asks for the keyboard gets it at the start and whenever `focus` changes, so that a long
+// dialog opens at its top. Only such a title can take it: else it would get it before an `autoFocus`.
+function Title({
+  id,
+  focus,
+  children,
+}: {
+  readonly id: string;
+  readonly focus: number | undefined;
+  readonly children: string;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focus !== undefined) heading.current?.focus();
+  }, [focus]);
+  return (
+    <h2
+      ref={heading}
+      id={id}
+      tabIndex={focus === undefined ? undefined : -1}
+      className="text-lg font-semibold outline-none"
+    >
+      {children}
+    </h2>
+  );
+}
+
+// Text marked inside and let go beside the dialog is not a click beside it.
+function useClickBeside(box: RefObject<HTMLDialogElement | null>, onClick: () => void) {
+  const pressedBeside = useRef(false);
+  return {
+    onPointerDown: (event: PointerEvent) => {
+      pressedBeside.current = event.target === box.current;
+    },
+    onClick: (event: MouseEvent) => {
+      if (pressedBeside.current && event.target === box.current) onClick();
+    },
+  };
+}
+
+// As high as the window allows, so that a part inside can scroll and the rest stay.
+const content = "flex max-h-[calc(100dvh-2.5rem)] flex-col gap-4 p-6";
 
 /** A question or a form in front of the page. Escape and a click beside it call `onClose`. */
 export function Dialog({
   title,
   onClose,
+  holds = false,
+  focusTitle,
   children,
 }: {
   readonly title: string;
   readonly onClose: () => void;
+  /** Something is under way that cannot be stopped: nothing closes the dialog. */
+  readonly holds?: boolean;
+  /** When given, the keyboard goes to the title at the start and whenever this changes. */
+  readonly focusTitle?: number;
   readonly children: ReactNode;
 }) {
   const box = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  // Text marked inside and let go beside the dialog is not a click beside it.
-  const pressedBeside = useRef(false);
   useLayoutEffect(() => {
     const dialog = box.current;
     // Only `showModal` keeps the keyboard inside and the page behind it still.
@@ -21,26 +89,26 @@ export function Dialog({
     // Closing it, not only taking it away, gives the keyboard back to where it was.
     return () => dialog?.close();
   }, []);
+  useHeldEscape(holds);
+  const close = () => {
+    if (!holds) onClose();
+  };
+  const beside = useClickBeside(box, close);
   return (
     <dialog
       ref={box}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        close();
       }}
-      onPointerDown={(event) => {
-        pressedBeside.current = event.target === box.current;
-      }}
-      onClick={(event) => {
-        if (pressedBeside.current && event.target === box.current) onClose();
-      }}
+      {...beside}
       className="m-auto w-full max-w-lg rounded-2xl border bg-popover p-0 text-popover-foreground shadow-lg backdrop:bg-black/40"
     >
-      <div className="flex flex-col gap-4 p-6">
-        <h2 id={titleId} className="text-lg font-semibold">
+      <div className={content}>
+        <Title id={titleId} focus={focusTitle}>
           {title}
-        </h2>
+        </Title>
         {children}
       </div>
     </dialog>

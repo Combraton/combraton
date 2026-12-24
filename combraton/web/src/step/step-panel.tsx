@@ -3,6 +3,7 @@ import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
 import { useState } from "react";
 
 import { type ChatProblem, useHost, type WorkPlace } from "../host.ts";
+import { SecondPath } from "../compare/second-path.tsx";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import type { PlainChat } from "../work/plain-chat.ts";
@@ -125,6 +126,9 @@ function Content({
             }))
           }
         />
+      ) : null}
+      {run && !plain ? (
+        <SecondPath work={work} run={run} stepId={stepId} onPlace={onPlace} />
       ) : null}
       {workflow && step ? (
         <Body

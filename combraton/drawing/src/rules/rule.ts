@@ -9,6 +9,8 @@ export interface Finding {
   readonly stepId: string | null;
   readonly text: string;
   readonly mends?: readonly Mend[];
+  /** Only tells a person, and never stops them. An agent has to mend it. */
+  readonly isHint?: boolean;
 }
 
 /** One rule: its number, the sentence an agent is told, and the places where a drawing breaks it. */

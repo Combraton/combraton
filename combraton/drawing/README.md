@@ -43,6 +43,11 @@ Give `authorPrompt` only the agents that are ready. `changePrompt` asks for anot
 a file or a command. The person picks, and `withBlanks` puts the picked ones in.
 
 **A receipt:** `receiptText` is the whole receipt as plain text, to copy. What is not proved comes from the server.
+`costLine` and `timeLine` are its sentences for cost and time.
+
+**Text from agents and files:** `showSigns` writes out signs that hide or move letters, such as in a file name.
+`oneLine` also puts the text on one line. `showSentence` is for a sentence and leaves the spaces of a language
+alone. `showCommand` is for a command and keeps its lines.
 
 **The name of an agent** is in `agentNames`. The server and the page use this one list.
 
