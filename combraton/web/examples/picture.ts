@@ -33,7 +33,8 @@ async function picture() {
   await server.listen();
   const address = server.resolvedUrls?.local[0];
   if (address === undefined) throw new Error("The examples page did not start.");
-  await using browser = await chromium.launch();
+  // On macOS the browser's own graphics process can stop answering, and then no picture is ever taken.
+  await using browser = await chromium.launch({ args: ["--in-process-gpu"] });
   const page = await browser.newPage({
     viewport: { width: Number(values.width), height: 900 },
     deviceScaleFactor: 2,
