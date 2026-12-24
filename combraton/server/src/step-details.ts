@@ -3,8 +3,9 @@ import { type NumberedRunEvent, RunFolders } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
 import { notFound } from "./errors.ts";
+import { givenTo, notesNow, notesOf } from "./memory.ts";
 import type { RunRecord } from "./records.ts";
-import { changedBy, endedRounds, eventsOf, notesOf } from "./run-past.ts";
+import { changedBy, endedRounds, eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
 
 /** The differences of these files from the start of the run. A lost folder still leaves the names. */
@@ -69,14 +70,12 @@ export const stepDetails = Effect.fn("stepDetails")(function* (input: {
     stepId,
     round,
     brief: started?.brief ?? null,
-    memoryGiven: [],
-    memoryText: "",
-    notSearched: [],
+    ...(yield* givenTo(run, { stepId, round })),
     command: check
       ? { command: check.command, exitCode: check.exitCode, output: check.output }
       : null,
     changedFiles: yield* changesOf(run, ended ? changedBy(ended) : []),
-    notes: ended ? notesOf(runId, ended) : [],
+    notes: ended ? yield* notesNow(run, notesOf(run, ended.step, ended.end)) : [],
     attempts: started ? 1 + restarts.length : 0,
   };
   return details;

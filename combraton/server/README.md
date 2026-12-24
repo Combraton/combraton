@@ -5,16 +5,17 @@
 Everything between the page and the runner. It saves each piece of work, its drawing and its runs in our own database,
 hands orders to the runner, turns what happens there into what the page shows, and sends the page what changed.
 
-Built: works, their drawings, runs with their questions and pauses, the details of a step, the receipt and the setup of a
-project. The other calls answer that they are not built yet: drawing by an agent, own templates, memory, a second path
-and merging. The four calls for Telegram are answered in `apps/server/src/combraton/telegram.ts`, which lies over this
+Built: works, their drawings, runs with their questions and pauses, the details of a step, the receipt, the setup of a
+project and its memory. The other calls answer that they are not built yet: drawing by an agent, own templates, a second
+path and merging. The four calls for Telegram are answered in `apps/server/src/combraton/telegram.ts`, which lies over this
 package.
 
 ## How to use it
 
 The app's server provides `CombratonServer` once, in `apps/server/src/combraton/layer.ts`, and hands every call of the
 page to it. The layer needs our database, `Projects` (where the files of a project are), and `RunFolders` and
-`DrawingRuns` of `@combraton/runner`.
+`DrawingRuns` of `@combraton/runner`, and `ProjectMemory` of `@combraton/memory`. `layerStepMemory` is what the runner asks
+for each brief.
 
 To build a call, write one function in the file that owns the idea and name it in its line in `makeHandlers`. A function
 asks for the services it needs, and `makeHandlers` gives them to it.
@@ -40,7 +41,9 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - A pause that the server itself made is the `trouble` of a run: its folder could not be prepared, or the runner lost it.
   "Continue" then prepares the folder or starts the run again. After such a failure, a folder is prepared again only when the person says so.
 - Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
-- The receipt is made when a run ends, and stays as it was then.
+- The receipt is made when a run ends, and stays as it was then. Only its notes follow what the person says about them.
+- **A note of a step is the agent's**, also when the agent says that it reports the person's words. Only a click of the
+  person confirms it. Reading the event of a step again saves nothing twice, and brings no dropped note back.
 
 ## Where things are
 
@@ -49,6 +52,7 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - `src/following.ts`: gets a run's folder ready, starts the run and follows it.
 - `src/view.ts`: a drawing and its events in, what the page shows out. `progress.ts` and `happen.ts` go through the events,
   `proof.ts` says which changes a command has checked, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.
+- `src/memory.ts`: the calls of the memory page and the notes of the steps. `src/step-memory.ts`: what a step is given.
 - `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates.
 - `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
 - `src/run-past.ts`: reads the events of a run again, for its details and its receipt.

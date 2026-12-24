@@ -1,8 +1,7 @@
 # Design of Combraton V1
 
-**Almost all of this page is a plan.** Only stage 1 works: T3 Code under our name, with its own data
-folder, no contact with the T3 team, and our checks. Of the drawing, the runner and memory there are the types,
-calls and tables, but nothing behind them yet. The
+**Much of this page is still a plan.** Stage 1 works: T3 Code under our name, with its own data folder, no contact
+with the T3 team, and our checks. A drawing from a template runs with real agents, and memory reaches them. The
 [build order](#build-order) says what comes when. Words are explained in the [glossary](glossary.md).
 
 ## What we are making, and why
@@ -58,7 +57,7 @@ they need, and the joining code provides it.
 | ---------------------------- | -------------------------------------------------------------- | ----------------------------------------- |
 | `combraton/drawing/`         | What a drawing is, its rules, templates, the text of a receipt | Exists, with one template                 |
 | `combraton/runner/`          | The runner's calls, and the version that uses T3               | Exists                                    |
-| `combraton/memory/`          | CBR v1: save, ask, check, show                                 | Exists, not joined yet                    |
+| `combraton/memory/`          | CBR v1: save, ask, check, show                                 | Exists                                    |
 | `combraton/server/`          | Joins the three to T3's server                                 | Works, runs and receipts                  |
 | `combraton/web/`             | The drawing screen, side panel, compare, receipt, memory       | The drawing, its steps, start and receipt |
 | `combraton/brand/`           | Our name and mark                                              | Exists                                    |
@@ -123,6 +122,9 @@ again:
 | `check` | Say which items may be out of date because a file they name changed                        |
 | `show`  | Show exactly what one step was given                                                       |
 
+Beside these, the person can confirm, change or drop an item, and turn memory off for a project. Memory also keeps
+who was given an item, who looked it up and who acted on it.
+
 V1 ships a small memory of its own, CBR v1: a TypeScript module on SQLite.
 
 - Every item has a source and, where possible, the files it depends on with a fingerprint of their content,
@@ -135,7 +137,9 @@ V1 ships a small memory of its own, CBR v1: a TypeScript module on SQLite.
 
 Claude and Codex keep their own private memories, and those stay on. Neither can see the other's. CBR is
 the shared one, and it reaches every agent in two ways: the app puts what matters into the brief, and two
-small tools, `memory_ask` and `memory_note`, let an agent look something up or note it.
+small tools, `memory_ask` and `memory_note`, let an agent look something up or note it. In a brief, what the person
+confirmed stands like the person's own words. What only agents said stands between marks, as information with its
+author, so that no agent can give another one an order.
 
 Agents hand in short notes at the end of a step. The person keeps or drops them on the receipt. Another
 agent may use a note at once, marked "not confirmed" until the person confirms it. In a plain chat, any
@@ -299,7 +303,7 @@ Each stage ends with something you can open and use.
 | 2. First real drawing  | A two step drawing runs real agents, and a branch from step 1 works                           | Planned |
 | 3. Full drawing        | An agent draws, the checker, editing, loops, questions, the step chat                         | Planned |
 | 4. Branch and compare  | Two paths run and compare                                                                     | Planned |
-| 5. Memory (CBR v1)     | Notes, "may be out of date", "what this step was given", who used it                          | Planned |
+| 5. Memory (CBR v1)     | Notes, "may be out of date", "what this step was given", who used it                          | Exists  |
 | 6. Receipt and release | Receipt, three templates and the template maker, error states, one start command              | Planned |
 
 If stage 2 fights T3 too much, we stop and rethink. The three templates are: build a feature, fix a bug,

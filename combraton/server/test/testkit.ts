@@ -2,7 +2,12 @@
 import * as NodeSqliteClient from "@combraton-base/shared/nodeSqliteClient";
 import type { WorkUpdate, WorkView } from "@combraton/drawing/views";
 import { applyWorkUpdate } from "@combraton/drawing/views";
-import { DrawingRuns, type RunEvent, RunFolders } from "@combraton/runner";
+import {
+  layer as layerMemory,
+  migrations as memoryMigrations,
+  ProjectMemory,
+} from "@combraton/memory";
+import { DrawingRuns, type RunEvent, RunFolders, StepMemory } from "@combraton/runner";
 import {
   FakeDrawingRuns,
   layerFakeDrawingRuns,
@@ -19,7 +24,7 @@ import * as Migrator from "effect/sql/Migrator";
 import * as Stream from "effect/Stream";
 
 import type { Handlers } from "../src/index.ts";
-import { CombratonServer, layer, migrations, Projects } from "../src/index.ts";
+import { CombratonServer, layer, layerStepMemory, migrations, Projects } from "../src/index.ts";
 import { workflow } from "./examples.ts";
 
 /** The project of all tests. */
@@ -34,6 +39,10 @@ const layerDatabase = (filename: string) =>
       yield* Migrator.make({})({
         loader: Migrator.fromRecord(migrations),
         table: "combraton_server_migrations",
+      });
+      yield* Migrator.make({})({
+        loader: Migrator.fromRecord(memoryMigrations),
+        table: "combraton_memory_migrations",
       });
     }),
   ).pipe(Layer.provideMerge(NodeSqliteClient.layer({ filename, writerWorker: true })));
@@ -67,7 +76,7 @@ export interface TestPlace {
   /** Opens the server, does the work and closes it, as one start and stop of the app. */
   readonly whileOpen: <A, E, R>(
     work: (server: Handlers) => Effect.Effect<A, E, R>,
-  ) => Effect.Effect<A, E, R>;
+  ) => Effect.Effect<A, E, Exclude<R, ProjectMemory | StepMemory>>;
 }
 
 /**
@@ -89,14 +98,17 @@ export const makeTestPlace = Effect.gen(function* () {
       Effect.scoped(
         Effect.gen(function* () {
           const server = yield* Layer.build(
-            layer.pipe(
+            Layer.merge(layer, layerStepMemory).pipe(
+              Layer.provideMerge(layerMemory),
               Layer.provide(Layer.fresh(layerDatabase(database))),
               Layer.provide(Layer.succeedContext(outside)),
               Layer.provide(Layer.succeedContext(services)),
               Layer.orDie,
             ),
           );
-          return yield* work(Context.get(server, CombratonServer));
+          return yield* work(Context.get(server, CombratonServer)).pipe(
+            Effect.provideContext(Context.pick(ProjectMemory, StepMemory)(server)),
+          );
         }),
       ),
   };

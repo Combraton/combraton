@@ -5,6 +5,7 @@ import * as Stream from "effect/Stream";
 
 import { notBuiltYet } from "./errors.ts";
 import { Live } from "./live.ts";
+import { decideMemory, listMemory, saveMemory } from "./memory.ts";
 import { getProject, saveProjectSetup } from "./project-setup.ts";
 import { receipt } from "./receipt.ts";
 import { answer, continueRun, endRun, startRun, stopStep } from "./runs.ts";
@@ -29,9 +30,12 @@ type Needs = Effect.Services<
     | typeof changeWorkflow
     | typeof continueRun
     | typeof createWork
+    | typeof decideMemory
     | typeof endRun
     | typeof getProject
+    | typeof listMemory
     | typeof receipt
+    | typeof saveMemory
     | typeof saveProjectSetup
     | typeof startRun
     | typeof stepDetails
@@ -82,9 +86,9 @@ export const makeHandlers = Effect.gen(function* () {
     removeTemplate: notYet,
     describeTemplate: notYet,
 
-    listMemory: notYet,
-    saveMemory: notYet,
-    decideMemory: notYet,
+    listMemory: flow(listMemory, here),
+    saveMemory: flow(saveMemory, toItsEnd),
+    decideMemory: flow(decideMemory, toItsEnd),
 
     connectTelegram: notYet,
     allowTelegramAccount: notYet,
