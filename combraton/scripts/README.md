@@ -39,7 +39,7 @@ While a merge is open, `check-seams` compares with the newest release that eithe
 - `check-boundaries.ts`: the direction of imports.
 - `check-docs.ts`: READMEs, doc comments and file length.
 - `check.ts`: runs `check-seams`, `check-name`, `check-boundaries` and `check-docs`.
-- `build-desktop-app.ts`: builds the unsigned Mac app into `release/desktop/`, with the build script we took over. It writes no update feed, and gives the packager a `pnpm` it can start.
+- `build-desktop-app.ts`: builds the unsigned Mac app into `release/desktop/`, with the build script we took over. It writes no update feed, and gives the packager a `pnpm` it can start. It refuses while the server or the app of this checkout runs, and it replaces the last app only when the build succeeded.
 - `build-app.ts`: the build step of `pnpm combraton`. It builds only when a file that git has or would add changed since the last build, or the built app is gone.
 - `check-name.ts`: finds T3's name in a text, a path or a package name. The rules and exceptions of `combraton/upstream/` say what counts.
 - `check-hosts.ts`: fails when a built file holds an address of the T3 team. An address that stays is on its short list with the reason. It also covers the packages of other people that the build holds, which `check-name.ts` does not read. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job. Given folders, it reads those: `node combraton/scripts/check-hosts.ts release/desktop/mac-arm64/Combraton.app/Contents/Resources` for the Mac app. GitHub reads the desktop bundle, without building the app, in its own job.

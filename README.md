@@ -121,6 +121,8 @@ Where the app says `combraton <command>`, run `node apps/server/dist/bin.mjs <co
 On a Mac with an Apple chip you can build Combraton as an app. You also need [Rust](https://rustup.rs) and
 Apple's command line tools (`xcode-select --install`).
 
+Stop Combraton before you build.
+
 ```sh
 pnpm install
 pnpm combraton:desktop
