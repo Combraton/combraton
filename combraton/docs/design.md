@@ -1,9 +1,8 @@
 # Design of Combraton V1
 
-**Almost all of this page is a plan.** Only stage 1 works: T3 Code under our name, with its own data
-folder, no contact with the T3 team, and our checks. Of the drawing, the runner and memory there are the types,
-calls and tables, but nothing behind them yet. The
-[build order](#build-order) says what comes when. Words are explained in the [glossary](glossary.md).
+All six stages of the [build order](#build-order) are built. There is no release yet. Real agents were tried
+with Claude Code and Codex. MiniMax, Gemini and Telegram were tested only against made up services. Words are
+explained in the [glossary](glossary.md), and the [guide](guide.md) says how to use the app.
 
 ## What we are making, and why
 
@@ -54,28 +53,30 @@ Our code is in one top folder. Everything outside it is T3 Code, except two smal
 server and web app that only join the two sides. Our packages never import from T3's apps. They say what
 they need, and the joining code provides it.
 
-| Folder                       | What it holds                                                  | Today                                     |
-| ---------------------------- | -------------------------------------------------------------- | ----------------------------------------- |
-| `combraton/drawing/`         | What a drawing is, its rules, templates, the text of a receipt | Exists                                    |
-| `combraton/runner/`          | The runner's calls, and the version that uses T3               | Exists                                    |
-| `combraton/memory/`          | CBR v1: save, ask, check, show                                 | Exists, not joined yet                    |
-| `combraton/server/`          | Joins the three to T3's server                                 | Works, runs and receipts                  |
-| `combraton/web/`             | The drawing screen, side panel, compare, receipt, memory       | The drawing, its steps, start and receipt |
-| `combraton/brand/`           | Our name and mark                                              | Exists                                    |
-| `combraton/scripts/`         | Checks and the T3 update script                                | Exists                                    |
-| `combraton/docs/`            | This design, decisions, glossary, `SEAMS.md`                   | Exists                                    |
-| `apps/server/src/combraton/` | Gives our code T3's chats, folders and saved points            | Exists                                    |
-| `apps/web/src/combraton/`    | Gives our screens T3's chat view and message box               | Exists, the message box not yet           |
+| Folder                       | What it holds                                                       | Today  |
+| ---------------------------- | ------------------------------------------------------------------- | ------ |
+| `combraton/drawing/`         | What a drawing is, its rules, templates, the text of a receipt      | Exists |
+| `combraton/runner/`          | The runner's calls, and the version that uses T3                    | Exists |
+| `combraton/memory/`          | CBR v1: save, ask, check, show                                      | Exists |
+| `combraton/server/`          | Joins the three to T3's server                                      | Exists |
+| `combraton/web/`             | The drawing screen, side panel, compare, receipt, memory, templates | Exists |
+| `combraton/telegram/`        | Questions and answers through your own Telegram bot                 | Exists |
+| `combraton/upstream/`        | The rules of our name, used when we update from T3                  | Exists |
+| `combraton/brand/`           | Our name and mark                                                   | Exists |
+| `combraton/scripts/`         | Checks and the T3 update script                                     | Exists |
+| `combraton/docs/`            | This design, decisions, glossary, guide, `SEAMS.md`                 | Exists |
+| `apps/server/src/combraton/` | Gives our code T3's chats, folders and saved points                 | Exists |
+| `apps/web/src/combraton/`    | Gives our screens T3's chat view and message box                    | Exists |
 
-Our own data (drawings, branches, memory) has its own SQLite file, `combraton.sqlite`, with our own
-database changes. We never add to T3's numbered ones, because the next T3 release would use the same
-numbers. [SEAMS.md](SEAMS.md) lists every T3 file we changed, and a check fails when one is missing. That
-is what keeps updates from T3 possible.
+Our own data (drawings, branches, memory) has its own SQLite file, `combraton.sqlite`, with our own database
+changes. The engine that keeps runs going has a second file, `combraton-runs.sqlite`. We never add to T3's
+numbered changes, because the next T3 release would use the same numbers. [SEAMS.md](SEAMS.md) lists every T3
+file we changed, and a check fails when one is missing. That is what keeps updates from T3 possible.
 
 ## Where a new kind of step goes
 
-A drawing will have four kinds of step: an agent, a check (a command), a question to the person, and a
-review by a second agent. **None of them runs yet.** The written format is there. A new kind of step touches these
+A drawing has four kinds of step: an agent, a check (a command), a question to the person, and a review by
+a second agent. The agents are Claude Code, Codex, Gemini and MiniMax. A new kind of step touches these
 places:
 
 1. `combraton/drawing/`: the written format and the checker's rules for it.
@@ -100,18 +101,16 @@ The runner is a fixed set of calls, so that the part behind it can be replaced.
 V1 does this with T3's threads. PIO replaces it one agent type at a time, only when it does something T3
 cannot, and the same tests pass for both.
 
-T3 has what most of this needs, with gaps. On v0.1.17, a saved point holds files that were never committed,
-but not ignored files. The points below were seen on a newer T3 Code than v0.1.17, and stage 2 checks them
-again:
+T3 has what most of this needs, with gaps. A saved point of T3 holds files that were never committed, but not
+ignored files. So:
 
-- T3's own workflow engine runs the steps. It is an experimental feature, off by default. It needs two
-  small changes: load our built in runner from code, and give steps our folder calls.
-- The engine will not load a changed workflow while old runs of it are unfinished. Our general runner keeps
-  its old version until they end. A drawing is data, so editing one is not affected.
-- T3's fork of a chat keeps the same folder. A new path needs three calls: fork the chat, make a folder
-  from the saved point, move the chat there.
-- If an agent crashes, the engine starts it once more by itself. Our runner first puts back the files from
-  before the step, so it does not work on half finished edits.
+- T3's workflow engine keeps a run going, also over a restart of the app. It has a database of its own. What a
+  run does next is decided in our runner.
+- A change of our runner that old runs cannot follow needs a new version number, and the old version stays
+  until they end. A drawing is data, so editing one is not affected.
+- A new path makes a folder from the saved point, and then copies the chat into it.
+- If an agent crashes, it is started once more by itself. Our runner first puts back the files from before the
+  step, so it does not work on half finished edits.
 - T3 has no "read only" mode for agents.
 
 ## Memory
@@ -122,6 +121,9 @@ again:
 | `ask`   | Return what matters for a goal and a set of files                                          |
 | `check` | Say which items may be out of date because a file they name changed                        |
 | `show`  | Show exactly what one step was given                                                       |
+
+Beside these, the person can confirm, change or drop an item, and turn memory off for a project. Memory also keeps
+who was given an item, who looked it up and who acted on it.
 
 V1 ships a small memory of its own, CBR v1: a TypeScript module on SQLite.
 
@@ -135,11 +137,13 @@ V1 ships a small memory of its own, CBR v1: a TypeScript module on SQLite.
 
 Claude and Codex keep their own private memories, and those stay on. Neither can see the other's. CBR is
 the shared one, and it reaches every agent in two ways: the app puts what matters into the brief, and two
-small tools, `memory_ask` and `memory_note`, let an agent look something up or note it.
+small tools, `memory_ask` and `memory_note`, let an agent look something up or note it. In a brief, what the person
+confirmed stands like the person's own words. What only agents said stands between marks, as information with its
+author, so that no agent can give another one an order.
 
 Agents hand in short notes at the end of a step. The person keeps or drops them on the receipt. Another
-agent may use a note at once, marked "not confirmed" until the person confirms it. In a plain chat, any
-answer has "Save to memory".
+agent may use a note at once, marked "not confirmed" until the person confirms it. In a chat of a project, any
+answer has "Save to memory". Each project has a memory page.
 
 ## The drawing
 
@@ -152,8 +156,8 @@ it works? What is happening now, or what went wrong?
 1. The story comes first: one or two plain sentences above the drawing tell the whole workflow.
 2. It reads from top to bottom. At most three steps side by side. Up to eight steps fit on a 1440 by 900
    screen without moving the drawing.
-3. A card shows three things: who, a short name, and one line in words. Time, cost, model and files appear
-   after a click.
+3. A card shows who, a short name, one line in words and, once there is something to say, its state in a
+   word. Time, cost, model and files appear after a click.
 4. The line on a finished card is its result, such as "Found 3 places that send messages". It does not only
    say "Finished".
 5. One thing stands out: first what needs you, then what failed, then what is working. The rest is quiet.
@@ -214,11 +218,11 @@ answers are taken out when the answers are saved, because an answer can become a
 
 The name of the drawing, the name of a step and an answer stand on one line, because they are quoted inside
 sentences and receipts. An agent that draws is sent back to write them so. For a person, and for a template
-file, it is only a hint: the drawing still runs, and "Fix" turns the line break into one space.
+file, it is only worth a look: the drawing still runs, and "Fix" turns the line break into one space.
 
 ### The 4 reading rules
 
-An agent must meet them. For a person's own edits they are only a hint and never stop Run.
+An agent must meet them. For a person's own edits they are only worth a look and never stop Run.
 
 1. A summary of at most 40 words.
 2. Step names of 2 to 5 words, with no agent or file names.
@@ -227,25 +231,25 @@ An agent must meet them. For a person's own edits they are only a hint and never
 
 ### What an agent may do inside a step
 
-The app will decide order, stops, checks and loop limits. Agents will only work inside a step. An agent will
-not be able to skip a check or approve itself.
+The app decides order, stops, checks and loop limits. Agents only work inside a step. An agent cannot skip a
+check or approve its own work.
 
-The checker will read the commands drawn as checks. It will not control what an agent does inside its own
-step. T3's default permission lets an agent do anything without asking, so every agent step will run in T3's
-"Auto" permission mode. **Auto does not always ask before a risky action.** So pushing will be switched off
-in a run's folder, and the checker will want a question to the person before an agent publishes, deploys or
-deletes.
+The checker reads the commands drawn as checks. It does not control what an agent does inside its own step.
+T3's default permission lets an agent do anything without asking, so every agent step runs in T3's "Auto"
+permission mode. **Auto does not always ask before a risky action.** So pushing is switched off in a run's
+folder, and the checker wants a question to the person before an agent publishes, deploys or deletes. An agent
+is not locked into the folder of its run: a command can change files elsewhere.
 
-At any question the person will also be able to send the work back with a note to the step before it. This
-is not a loop in the drawing, because the person is the limit.
+At any question the person can also send the work back with a note to the step before it. This is not a loop
+in the drawing, because the person is the limit.
 
 ### A step, opened
 
-A click on a step shows the whole story as a chat: brief, memories given, messages, files read, commands
-with exit code and output, edits, permissions, notes and errors. Each action is one line that opens.
-Filters: Everything, Problems, Messages only. "What went wrong" jumps to the failing line. "Copy for
-debugging" gives a text report. After the step, the person can ask the same agent about what it did. "All
-steps" shows every agent on one timeline.
+A click on a step opens a panel with the step's chat, its changed files and what the agent was given. The
+chat shows messages, files read, commands with exit code and output, edits, permissions and errors, and each
+action is one line that opens. Filters: Everything, Problems, Messages only. A failed step shows what went
+wrong and leads to the line. "Copy for debugging" gives a text report. After the step, the person can ask the
+same agent about what it did. "All steps" shows every agent on one timeline.
 
 "Needs you" is one list with two sources: questions from the workflow, and permission requests from the
 agents' chats.
@@ -255,18 +259,19 @@ continue, do the step again, or end the run.
 
 ### Templates and your own rules
 
-A template is a workflow file with a name, "use it when", and blanks to fill in. A person makes one by
-describing it to an agent, from a workflow they ran, or by bringing a file. "Use your own agent" shows the
-instructions for making a template, to copy into any agent. Every template passes the same
-checker before it can be saved. Shared templates are plain files in the project (`.combraton/workflows/`),
-so a team gets them through git.
+A template is a workflow file with a name, "use it when", and blanks to fill in. Four come with the app:
+"Build, then review", "Build a feature", "Fix a bug" and "Research a decision". A person makes one by
+describing it to an agent, from a drawing of the project, or by bringing a file. "Your own agent" shows the
+instructions for making a template, to copy into any agent. Every template passes the same checker before it
+can be saved. Shared templates are plain files in the project (`.combraton/workflows/`), so a team gets them
+through git.
 
 A short text per project is added every time an agent draws, for example "Always run the tests before
 asking me".
 
 ## Folders
 
-- A plain chat works in your own folder. "Use a separate folder" is a choice.
+- A plain chat works in your own folder. "New worktree" gives it a separate one.
 - A workflow run gets its own folder. It starts from your files as they are now, including changes not
   committed, so added steps see what the chat did.
 - Steps that change files run one after another. Steps marked "only reads" may run side by side. T3 cannot
@@ -275,8 +280,8 @@ asking me".
 - A new folder lacks ignored files such as `node_modules` and `.env`. The first time, the app asks once per
   project which command prepares the folder and which ignored files may be copied. Nothing secret is copied
   without a yes. The command runs once for each run folder, not once for each agent.
-- **Merge** puts the difference into your folder. If one of those files changed there meanwhile, nothing is
-  touched, the branch is kept, and the app says which files clash.
+- **Merge** puts the difference into your folder, not committed. If one of those files changed there
+  meanwhile, nothing is touched, the path stays, and the app says which files clash.
   It brings only what the list before it showed. A paused run can be merged as it is, and that ends it.
 
 ## Branch
@@ -286,41 +291,42 @@ One mechanism with two buttons:
 - **Branch from here** keeps this step and runs what follows again, with your note.
 - **Redo this step** goes back to just before it and runs it again, with your note.
 
-Both make a new folder from the right saved point, reuse earlier results, and leave the first path as it
-was. A new agent gets the earlier results and your note as text. The conversation itself is copied only
-when the same agent continues, which in a plain chat is always so. If T3 could not copy it and gave the agent
-a written history instead, the app says so.
+Both make a new folder from the right saved point, reuse earlier results, and leave the first path as it was.
+A run has at most one second path, and only one of the two can be merged. When a step is redone, the person
+can choose another agent or model for it. A new agent gets the earlier results and your note as text. The
+conversation itself is copied only when the same agent continues, which in a plain chat is always so. If T3
+could not copy it and gave the agent a written history instead, the app says so.
 
 ## Colours
 
-Green means a command passed. Nothing else is green, not even an approval by a reviewer.
+Green means a command passed on exactly the files that are there now. Nothing else is green, not even an
+approval by a reviewer or a result taken over from the first path.
 
 ## Receipt
 
-Asked, Done, Proved (command and result), Not proved, Decisions, and cost where the agent reports it.
+Asked, Done, Proved (command and result), Not proved, Decisions, notes from the agents, and cost and time.
+Cost is shown where the agent reports it.
 Merging with something not proved is allowed after a clear warning that lists it.
 
 ## When things break
 
-Agent signed out, agent crashed, usage limit reached, merge conflict, uncommitted changes in your folder,
-server restarted: each has its own message on the step and one next action. A stopped step is never shown
-as finished.
+Agent signed out, agent crashed, usage limit reached, server restarted, a command that cannot run, a folder
+that is gone: each pauses the run, with its own message and the next thing to do. A merge that clashes touches
+nothing and names the files. Changes you have not committed are no problem: a run starts from your files as
+they are. A stopped step is never shown as finished.
 
 ## Build order
 
 Each stage ends with something you can open and use.
 
-| Stage                  | Result                                                                                        | Today   |
-| ---------------------- | --------------------------------------------------------------------------------------------- | ------- |
-| 1. Base                | T3 Code under our name, our own data folder, nothing sent to the T3 team, agent files, checks | Exists  |
-| 2. First real drawing  | A two step drawing runs real agents, and a branch from step 1 works                           | Planned |
-| 3. Full drawing        | An agent draws, the checker, editing, loops, questions, the step chat                         | Planned |
-| 4. Branch and compare  | Two paths run and compare                                                                     | Planned |
-| 5. Memory (CBR v1)     | Notes, "may be out of date", "what this step was given", who used it                          | Planned |
-| 6. Receipt and release | Receipt, three templates and the template maker, error states, one start command              | Planned |
-
-If stage 2 fights T3 too much, we stop and rethink. The three templates are: build a feature, fix a bug,
-research a decision.
+| Stage                  | Result                                                                                        | Today              |
+| ---------------------- | --------------------------------------------------------------------------------------------- | ------------------ |
+| 1. Base                | T3 Code under our name, our own data folder, nothing sent to the T3 team, agent files, checks | Exists             |
+| 2. First real drawing  | A two step drawing runs real agents, and a branch from step 1 works                           | Exists             |
+| 3. Full drawing        | An agent draws, the checker, editing, loops, questions, the step chat                         | Exists             |
+| 4. Branch and compare  | Two paths run and compare                                                                     | Exists             |
+| 5. Memory (CBR v1)     | Notes, "may be out of date", "what this step was given", who used it                          | Exists             |
+| 6. Receipt and release | Receipt, templates and the template maker, error states, one start command                    | Exists, no release |
 
 ## Known risks
 
@@ -333,4 +339,5 @@ research a decision.
 - **Memory may not help.** A small test showed that agents follow a memory they are given. It did not show
   that the right memory is picked in a large project after weeks of use. V1 records for every memory who got
   it, who looked it up and who acted on it. If memory makes no difference, we remove it.
-- **No signed Mac app.** V1 opens in the browser from one command.
+- **No signed Mac app.** V1 opens in the browser from one command. A Mac app can be built from the source,
+  and Apple has not signed it.
