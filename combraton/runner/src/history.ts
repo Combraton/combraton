@@ -201,6 +201,8 @@ const goOn = (draft: Draft, event: Extract<RunEvent, { type: "continued" }>) => 
   if (judged && redo && note !== "") return change(draft, stepId, { mend: note });
   say(draft, { text: note }, judged && !redo ? [] : [stepId]);
   if (judged && !redo) return change(draft, stepId, { letThrough: true });
+  // Its end is not known. So the runner decides whether it may start again, as after a stop of the app.
+  if (working !== null && stepOf(draft, stepId)?.kind === "check") return;
   // A round that could not even start has nothing to go on with.
   const neverStarted = working === null && finished === null;
   const goesOn = neverStarted ? reason.how : "goOn";

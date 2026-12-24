@@ -21,7 +21,9 @@ const problemOf = (event: RunEvent, step: Step): string | null => {
       return "changed files that it may only read, and that was undone";
     case "paused":
       // A command has no other event that says it was stopped.
-      return event.why === "youStopped" && step.kind === "check" ? "was stopped" : null;
+      if (step.kind !== "check") return null;
+      if (event.why === "restarted") return "was cut off by a stop of the app";
+      return event.why === "youStopped" ? "was stopped" : null;
     default:
       return null;
   }

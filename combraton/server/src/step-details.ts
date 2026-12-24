@@ -77,9 +77,11 @@ export const stepDetails = Effect.fn("stepDetails")(function* (asked: Input) {
     (one) => one.step.id === stepId && one.round === round,
   );
   const check = lastOf(events, "checkEnded", stepId, round);
-  const restarts = events.filter(
+  const starts = events.filter(
     ({ event }) =>
-      event.type === "agentRestarted" && event.stepId === stepId && event.round === round,
+      (event.type === "stepStarted" || event.type === "agentRestarted") &&
+      event.stepId === stepId &&
+      event.round === round,
   );
   const details: StepDetails = {
     runId,
@@ -92,7 +94,7 @@ export const stepDetails = Effect.fn("stepDetails")(function* (asked: Input) {
       : null,
     changedFiles: yield* changesOf(run, ended ? changedBy(ended) : []),
     notes: ended ? (yield* notesNow(run, notesOf(run, ended.step, ended.end))).notes : [],
-    attempts: started ? 1 + restarts.length : 0,
+    attempts: starts.length,
   };
   return details;
 });

@@ -199,7 +199,16 @@ describe("riskyCommand", () => {
   });
 
   it("survives a command of any length and depth", () => {
-    const parts = ["rm -rf dist && ", `'"\\`, "$(", "bash -c ", "../", "npm exec ", '"$(', "A= "];
+    const parts = [
+      "rm -rf dist && ",
+      `'"\\`,
+      "$(",
+      "bash -c ",
+      "../",
+      "npm exec ",
+      '"$(',
+      "A= ",
+    ].concat("x git ", "x bash ", "x npm exec ", "find -exec ", "x rm a ");
     for (const part of parts) {
       expect(typeof riskyCommand(part.repeat(10_000 / part.length))).toBe("boolean");
       expect(riskyCommand(part.repeat(100_000))).toBe(true);
@@ -209,7 +218,7 @@ describe("riskyCommand", () => {
 
 it("does not follow commands inside of commands without end", () => {
   for (const part of ["xargs ", "npm exec ", "python -m ", "ssh a ", "sh -c ", "eval "]) {
-    expect(riskyCommand(part.repeat(1_000)), part).toBe(part !== "sh -c " && part !== "eval ");
+    expect(riskyCommand(part.repeat(1_000)), part).toBe(part !== "eval ");
   }
   expect(riskyCommand(`echo "${"$(".repeat(4_000)}"`)).toBe(false);
 });
