@@ -68,7 +68,7 @@ const makeApp = Effect.gen(function* () {
       layerRunLogInMemory(saved),
       layerFakeRunFolders,
       layerNoMemory,
-      Layer.succeed(CommandEnvironment, {}),
+      Layer.succeed(CommandEnvironment, { current: Effect.succeed({}) }),
       layerFromPath(path.join(parent, "runs.sqlite")),
     ]),
     Layer.provide(NodeCrypto.layer),

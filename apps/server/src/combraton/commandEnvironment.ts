@@ -14,9 +14,14 @@ export const layerCommandEnvironment = Layer.effect(
   CommandEnvironment,
   Effect.gen(function* () {
     const server = yield* HostProcess.Environment;
-    const git = unsetInheritedRepositoryEnv(server, yield* HostProcess.Platform);
-    return Object.fromEntries(
-      Object.entries(server).filter(([name]) => !OURS.test(name) && !(name in git)),
-    );
+    const platform = yield* HostProcess.Platform;
+    return {
+      current: Effect.sync(() => {
+        const git = unsetInheritedRepositoryEnv(server, platform);
+        return Object.fromEntries(
+          Object.entries(server).filter(([name]) => !OURS.test(name) && !(name in git)),
+        );
+      }),
+    };
   }),
 );

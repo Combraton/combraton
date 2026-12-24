@@ -52,6 +52,7 @@ const events: readonly RunEvent[] = [
   { type: "agentAsked", ...asked, chatId: "chat-1", title: "Which time zone?" },
   { type: "agentAnswered", requestId: "request-1" },
   { type: "sentBack", from: "review", to: "build", round: 2, note: "Name the time zone." },
+  { type: "sentBack", from: "a", to: "b", round: 2, note: "Owls\n\nNo", personSays: "Owls" },
   { type: "agentRestarted", ...inStep, chatId: "chat-1" },
   { type: "changesUndone", stepId: "build", files: ["a.ts"] },
   { type: "paused", stepId: null, why: "restarted", text: "The app was started again." },

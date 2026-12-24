@@ -134,7 +134,8 @@ const doCheck = Effect.fn("RunWork.check")(function* (
     if (!(yield* save(runId, { ...started, filesBefore: before }))) return;
   }
   const byPerson: CommandEnd = { exitCode: null, output: "You stopped this command." };
-  const end = yield* runCommand(step.command, folder, yield* CommandEnvironment).pipe(
+  const environment = yield* (yield* CommandEnvironment).current;
+  const end = yield* runCommand(step.command, folder, environment).pipe(
     Effect.raceFirst(Effect.as(Deferred.await(stopped), byPerson)),
   );
   const { command } = step;

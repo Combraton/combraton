@@ -1,13 +1,14 @@
 // What the person's files and words are worth when a step goes on or runs again.
-import { describe, expect } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 
-import { DrawingRuns, RunWork } from "../src/index.ts";
+import { readHistory } from "../src/history.ts";
+import { DrawingRuns, type RunEvent, RunnerError, RunWork } from "../src/index.ts";
 import type { FakeAgent } from "../src/testing/index.ts";
-import { agent, check, did, reader, review } from "./drawings.ts";
-import { live, makeMoves, makeRun, provided, put, types, writes } from "./run-kit.ts";
+import { agent, check, did, numbered, reader, review, runOf } from "./drawings.ts";
+import { live, makeMoves, makeRun, provided, put, type Runner, types, writes } from "./run-kit.ts";
 
 describe("a redo", () => {
   live("of a failed check runs it on the files as they are, with the person's own fix", () =>
@@ -51,6 +52,85 @@ describe("a redo", () => {
       }),
     ),
   );
+});
+
+describe("a round whose agent could not start", () => {
+  /** Signs the agent out for its second start. */
+  const signedOutOnce = () => {
+    let starts = 0;
+    return (runner: Runner): Runner => ({
+      ...runner,
+      startStep: (step) =>
+        ++starts === 2
+          ? Effect.fail(new RunnerError({ why: "signedOut", message: "Claude is signed out." }))
+          : runner.startStep(step),
+    });
+  };
+
+  live("keeps the work before it and the person's own files at a redo", () =>
+    provided(
+      Effect.gen(function* () {
+        const steps = [agent("build"), check("test", ["build"], "test -f fixed.txt")];
+        let tries = 0;
+        const build: FakeAgent = ({ folder }) =>
+          put(folder, ++tries === 1 ? "round 1.txt" : "fixed.txt", "x").pipe(
+            Effect.as({ result: "Built it" }),
+          );
+        const run = yield* makeRun(steps, { build }, [], signedOutOnce());
+        yield* Effect.gen(function* () {
+          const runs = yield* DrawingRuns;
+          yield* runs.start(run.input);
+          yield* run.until("paused");
+          yield* put(run.folder, "by hand.txt", "x");
+          yield* runs.continueRun({ runId: "run-1", redo: true, note: "Mend it" });
+          expect(yield* run.until("paused", 2)).toMatchObject({ why: "signedOut" });
+          yield* runs.continueRun({ runId: "run-1", redo: true, note: "" });
+          yield* run.until("finished");
+        }).pipe(Effect.provide(run.layer));
+        const names = ["birds.txt", "by hand.txt", "fixed.txt", "round 1.txt"];
+        expect([...(yield* run.files).keys()].toSorted()).toEqual(names);
+      }),
+    ),
+  );
+
+  live("keeps what the person changed since a redo when they only go on", () =>
+    provided(
+      Effect.gen(function* () {
+        let tries = 0;
+        const build: FakeAgent = ({ folder }) =>
+          ++tries === 1
+            ? put(folder, "half.txt", "x").pipe(Effect.as({}))
+            : Effect.succeed({ result: "Built it" });
+        const run = yield* makeRun([agent("build")], { build }, [], signedOutOnce());
+        yield* Effect.gen(function* () {
+          const runs = yield* DrawingRuns;
+          yield* runs.start(run.input);
+          yield* run.until("paused");
+          yield* runs.continueRun({ runId: "run-1", redo: true, note: "" });
+          yield* run.until("paused", 2);
+          yield* put(run.folder, "by hand.txt", "x");
+          yield* runs.continueRun({ runId: "run-1", redo: false, note: "" });
+          yield* run.until("finished");
+        }).pipe(Effect.provide(run.layer));
+        expect([...(yield* run.files).keys()].toSorted()).toEqual(["birds.txt", "by hand.txt"]);
+      }),
+    ),
+  );
+
+  it("still knows the files before a step that was stopped and went on", () => {
+    const [started, ended] = did("a", 1, { outcome: "stopped", why: "youStopped" });
+    const later = { folder: "/runs/run-1", ref: "later" };
+    const about = { type: "stepStarting", stepId: "a", round: 2, chatId: null } as const;
+    const goOn: readonly RunEvent[] = [
+      started!,
+      ended!,
+      { type: "paused", stepId: "a", why: "youStopped", text: "" },
+      { type: "continued", stepId: "a", redo: false, note: "" },
+      { ...about, again: false, filesBefore: later },
+    ];
+    const known = readHistory(runOf([agent("a")]), numbered(goOn)).steps.get("a")!;
+    expect(started).toMatchObject({ filesBefore: known.filesBefore });
+  });
 });
 
 describe("a stop", () => {

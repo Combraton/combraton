@@ -69,13 +69,14 @@ function agentBefore(steps: readonly Step[], step: Step): Step | null {
   return null;
 }
 
-const wentBack = (place: Place, from: Step, to: string, note: string) =>
+const wentBack = (place: Place, from: Step, to: string, note: string, personSays?: string) =>
   ({
     type: "sentBack",
     from: from.id,
     to,
     round: (place.history.steps.get(to)?.rounds ?? 0) + 1,
     note,
+    ...(personSays === undefined ? {} : { personSays }),
   }) as const;
 
 const loopFrom = ({ input }: Place, step: Step): Loop | undefined =>
@@ -115,7 +116,7 @@ const sendsBack = (place: Place, step: Step) => {
   if (byPerson !== null) {
     const to = loop?.backTo ?? agentBefore(place.input.workflow.steps, step)?.id ?? step.id;
     const note = complaint === null ? byPerson : `${byPerson}\n\n${complaint}`;
-    return [wentBack(place, step, to, note)];
+    return [wentBack(place, step, to, note, byPerson)];
   }
   if (complaint === null || loop === undefined) return [];
   return [wentBack(place, step, loop.backTo, complaint)];

@@ -115,10 +115,20 @@ interface Draft {
 const change = (draft: Draft, stepId: string, by: Partial<StepHistory>) =>
   draft.steps.set(stepId, { ...(draft.steps.get(stepId) ?? untouched), ...by });
 
+/** The files that a redo goes back to. A step that goes on keeps those from before its first part. */
+const filesToKeep = ({ reason, filesBefore }: StepHistory, now: FilePoint | null) =>
+  reason.how === "goOn" && filesBefore !== null ? filesBefore : now;
+
+const announce = (draft: Draft, event: Extract<RunEvent, { type: "stepStarting" }>) => {
+  const before = draft.steps.get(event.stepId) ?? untouched;
+  // The second agent after a crash belongs to the same round. Its files are known already.
+  const filesBefore = event.again ? before.filesBefore : filesToKeep(before, event.filesBefore);
+  change(draft, event.stepId, { starting: event, filesBefore });
+};
+
 const start = (draft: Draft, event: Extract<RunEvent, { type: "stepStarted" }>) => {
   const { stepId, round, brief, filesBefore, chatId } = event;
   const before = draft.steps.get(stepId) ?? untouched;
-  const goesOn = before.reason.how === "goOn" && before.filesBefore !== null;
   change(draft, stepId, {
     rounds: round,
     working: { brief, filesBefore, chatId, restarted: false, requestId: null },
@@ -127,7 +137,7 @@ const start = (draft: Draft, event: Extract<RunEvent, { type: "stepStarted" }>) 
     letThrough: false,
     mend: null,
     chatId: chatId ?? before.chatId,
-    filesBefore: goesOn ? before.filesBefore : filesBefore,
+    filesBefore: filesToKeep(before, filesBefore),
     reason: { how: "again", note: "" },
   });
 };
@@ -135,25 +145,17 @@ const start = (draft: Draft, event: Extract<RunEvent, { type: "stepStarted" }>) 
 const finish = (draft: Draft, stepId: string, finished: Finished) =>
   change(draft, stepId, { working: null, starting: null, finished });
 
-/** Tells the person's words in a note of "sentBack" from those of the step that sends back. */
-const wordsOf = (note: string, sender: StepHistory | undefined): readonly MustChange[] => {
-  const said = sender?.finished?.kind === "question" ? note : (sender?.mend ?? "");
-  const words = [
+const sendBack = (draft: Draft, event: Extract<RunEvent, { type: "sentBack" }>) => {
+  const { from, to, note, personSays } = event;
+  const { steps } = draft.input.workflow;
+  const key = loopKey({ from, backTo: to });
+  if (personSays !== undefined) draft.loopsUsed.clear();
+  else draft.loopsUsed.set(key, (draft.loopsUsed.get(key) ?? 0) + 1);
+  const said = personSays ?? "";
+  const news = [
     { text: said, byPerson: true },
     { text: note.slice(said.length).trim(), byPerson: false },
-  ];
-  return words.filter(({ text }) => text !== "");
-};
-
-const sendBack = (draft: Draft, { from, to, note }: Extract<RunEvent, { type: "sentBack" }>) => {
-  const { steps } = draft.input.workflow;
-  const sender = draft.steps.get(from);
-  const byPerson = sender?.mend != null || sender?.finished?.kind === "question";
-  const key = loopKey({ from, backTo: to });
-  if (byPerson) draft.loopsUsed.clear();
-  else draft.loopsUsed.set(key, (draft.loopsUsed.get(key) ?? 0) + 1);
-  // Before the step is changed below, because a step can send its own work back.
-  const news = wordsOf(note, sender);
+  ].filter(({ text }) => text !== "");
   for (const id of fromHereOn(steps, to)) {
     const { rounds, reason } = draft.steps.get(id) ?? untouched;
     const keeps = reason.how === "sentBack" || (rounds === 0 && reason.how === "first");
@@ -176,7 +178,8 @@ const goOn = (draft: Draft, event: Extract<RunEvent, { type: "continued" }>) => 
   draft.paused = false;
   if (redo) draft.loopsUsed.clear();
   if (stepId === null) return;
-  const { finished, working, reason } = draft.steps.get(stepId) ?? untouched;
+  const known = draft.steps.get(stepId) ?? untouched;
+  const { finished, working, reason } = known;
   const judged =
     finished?.kind === "check" || (finished?.kind === "agent" && finished.end.outcome === "done");
   if (judged && !redo) return change(draft, stepId, { letThrough: true });
@@ -189,6 +192,8 @@ const goOn = (draft: Draft, event: Extract<RunEvent, { type: "continued" }>) => 
     finished: null,
     working: null,
     starting: null,
+    // To go on after a redo that put the files back must not put them back once more.
+    filesBefore: known.starting !== null && goesOn === "redo" && !redo ? null : known.filesBefore,
     reason: { how: redo ? "redo" : goesOn, note: notes.join("\n\n") },
   });
 };
@@ -196,7 +201,7 @@ const goOn = (draft: Draft, event: Extract<RunEvent, { type: "continued" }>) => 
 const apply = (draft: Draft, event: RunEvent) => {
   switch (event.type) {
     case "stepStarting":
-      return change(draft, event.stepId, { starting: event });
+      return announce(draft, event);
     case "stepStarted":
       return start(draft, event);
     case "stepEnded":
