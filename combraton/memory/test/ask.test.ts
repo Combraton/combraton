@@ -265,7 +265,7 @@ it.live("answers quickly from 5,000 memories", () =>
         return Number((yield* Clock.currentTimeNanos) - before) / 1e6;
       }),
     );
-    // The goal is 50 ms. A busy computer needs longer, and a search without its index far longer.
+    // The goal is 50 ms. A busy computer needs longer.
     expect(Math.min(...times)).toBeLessThan(250);
   }).pipe(Effect.scoped, inMemory),
 );
