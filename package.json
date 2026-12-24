@@ -26,6 +26,7 @@
     "check:changed": "node scripts/check-changed.ts",
     "combraton": "pnpm install && node combraton/scripts/build-app.ts && node apps/server/dist/bin.mjs",
     "combraton:check": "node combraton/scripts/check.ts",
+    "combraton:desktop": "node combraton/scripts/build-desktop-app.ts",
     "report:server": "node scripts/metrics/server/server-metrics.ts",
     "report:client": "node scripts/metrics/web/client-metrics.ts",
     "report:wire": "node scripts/metrics/wire/wire-metrics.ts",

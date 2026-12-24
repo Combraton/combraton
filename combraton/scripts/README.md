@@ -14,7 +14,7 @@ pnpm combraton                                   # install, build when a file ch
 pnpm combraton:check                             # all checks, a few seconds
 node combraton/scripts/check-seams.ts            # one check
 node combraton/scripts/check-hosts.ts            # after a build: no address of the T3 team
-node combraton/scripts/build-desktop-app.ts      # Combraton.app for a Mac with an Apple chip
+pnpm combraton:desktop                           # Combraton.app for a Mac with an Apple chip
 node combraton/scripts/check-data-folder.ts      # after a build: T3 Code's data is left alone
 node combraton/scripts/check-no-connect.ts       # after a build: the server refuses Connect
 combraton/scripts/import-upstream.sh v0.1.17     # put a T3 release on the upstream branch

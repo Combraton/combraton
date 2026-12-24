@@ -20,7 +20,7 @@ The old rule said that building Combraton starts only after PIO and CBR are rele
 
 A person may run both. So our data is in `~/.combraton`, we never read `T3CODE_HOME` and refuse any path into `~/.t3` that a flag or a setting gives us (`packages/shared/src/t3DataFolder.ts` decides; the npm launcher holds a copy), and the port (4773), the background service and the sign in cookie have our own names. A saved setting is never changed: an agent whose home folder is inside `.t3` shows that reason and is not started, and we read nothing from that folder. A terminal keeps the person's own variables, also one that leads into `~/.t3`: this is meant, because what they type there is their own command.
 
-Tailscale Serve uses port 8443, because T3 Code uses 443. One thing is still shared: the AppArmor profile that `sudo combraton browser setup` writes keeps T3's file name, because two profiles under two names would claim the same program. The desktop app, which we do not build yet, still starts Tailscale Serve on 443.
+Tailscale Serve uses port 8443, because T3 Code uses 443. One thing is still shared: the AppArmor profile that `sudo combraton browser setup` writes keeps T3's file name, because two profiles under two names would claim the same program.
 
 ## 23 December 2026: Combraton contacts no server of the T3 team
 

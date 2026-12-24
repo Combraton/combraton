@@ -123,7 +123,7 @@ Apple's command line tools (`xcode-select --install`).
 
 ```sh
 pnpm install
-node combraton/scripts/build-desktop-app.ts
+pnpm combraton:desktop
 ```
 
 The command ends by saying where `Combraton.app` is. The app has the same chats as `pnpm combraton` and keeps
