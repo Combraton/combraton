@@ -24,7 +24,7 @@ it.live("a note in the chat of a step at work is not kept, and the agent hears w
     const actedOn = [known?.memory.id ?? ""];
     expect(yield* call("memory_note", { ...rule, actedOn })).toEqual({
       saved:
-        'Not saved here: hand it back at the end of your step, under "notes". Then it is kept once.',
+        'Not saved here: hand it back at the end of your step, under "notes". Only then is it kept.',
     });
     // What it acted on is still kept, because the end of a step does not say that.
     expect(yield* memory.list({ project })).toMatchObject([
