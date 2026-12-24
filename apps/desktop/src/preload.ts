@@ -35,7 +35,10 @@ function isSnapShotEvent(value: unknown): value is DesktopSnapShotEvent {
   );
 }
 
-exposeClerkBridge({ passkeys: true });
+// Upstream's sign-in bridge. Combraton's build names no account service, so it is left out.
+if (__COMBRATON_BUILD_CONNECT_CONFIG__ !== null) {
+  exposeClerkBridge({ passkeys: true });
+}
 
 // Runs before any app script reads localStorage. See DesktopLegacyLocalStorage.
 try {
