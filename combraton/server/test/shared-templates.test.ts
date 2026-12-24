@@ -6,6 +6,7 @@ import * as FileSystem from "effect/FileSystem";
 import type * as Path from "effect/Path";
 import type * as Scope from "effect/Scope";
 import type { Handlers } from "../src/index.ts";
+import { sharedTemplateOf } from "../src/shared-templates.ts";
 import { workflow } from "./examples.ts";
 import { makeTestPlace, projectId } from "./testkit.ts";
 
@@ -59,7 +60,7 @@ describe("shared templates", () => {
               broken: [
                 {
                   file: `${PLACE}/cut.json`,
-                  text: "The drawing in this text is cut off or not written as correct JSON.",
+                  text: "This file is not written as correct JSON.",
                 },
                 {
                   file: `${PLACE}/field.json`,
@@ -78,6 +79,58 @@ describe("shared templates", () => {
             expect(yield* added(server)).toMatchObject([{ workflow: renamed }]);
           }),
         );
+      }),
+    ),
+  );
+
+  it.live("are read up to 200 files, and what is left out is said", () =>
+    scoped(
+      Effect.gen(function* () {
+        const name = (index: number) => `${String(index).padStart(3, "0")}.JSON`;
+        const text = JSON.stringify(workflow);
+        const { place } = yield* withFiles(
+          Object.fromEntries(Array.from({ length: 203 }, (_, index) => [name(index), text])),
+        );
+        yield* place.whileOpen(
+          Effect.fnUntraced(function* (server) {
+            const { templates, broken } = yield* server.listTemplates({ projectId });
+            expect(templates.at(-1)?.templateId).toBe(`${PLACE}/${name(199)}`);
+            expect(templates).toHaveLength(builtInTemplates.length + 200);
+            expect(broken).toEqual([
+              {
+                file: `${PLACE}/${name(200)}`,
+                text: "Only the first 200 files here are read. This one and 2 more are left out.",
+              },
+            ]);
+          }),
+        );
+      }),
+    ),
+  );
+
+  it.live("start a work with only their own file, by a name in this folder", () =>
+    scoped(
+      Effect.gen(function* () {
+        const { place, fs, folder } = yield* withFiles({
+          "a.json": JSON.stringify(workflow),
+          "cut.json": "{",
+        });
+        yield* fs.writeFileString(`${place.project}/outside.json`, JSON.stringify(workflow));
+        const read: string[] = [];
+        const stat: typeof fs.stat = (file) => {
+          read.push(file.slice(file.lastIndexOf("/") + 1));
+          return fs.stat(file);
+        };
+        const one = (templateId: string) =>
+          sharedTemplateOf(place.project, templateId).pipe(
+            Effect.provideService(FileSystem.FileSystem, { ...fs, stat }),
+          );
+        expect(yield* one(`${PLACE}/a.json`)).toMatchObject({ from: "project", workflow });
+        expect(read).toEqual(["a.json"]);
+        for (const name of ["../../outside.json", "cut.json", "gone.json", "", "../a.json"]) {
+          expect((yield* Effect.flip(one(`${PLACE}/${name}`))).reason).toBe("notFound");
+        }
+        expect(yield* fs.exists(folder)).toBe(true);
       }),
     ),
   );
