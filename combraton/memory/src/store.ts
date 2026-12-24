@@ -19,6 +19,7 @@ export interface MemoryRow {
   readonly step_id: string | null;
   readonly chat_id: string | null;
   readonly saved_at: string;
+  readonly quote: string | null;
 }
 
 interface UseRow extends Pick<
@@ -58,6 +59,7 @@ const toMemory = (row: MemoryRow, files: Memory["files"]): Memory => ({
   },
   files,
   savedAt: row.saved_at,
+  ...(row.quote === null ? {} : { quote: row.quote }),
 });
 
 // The person's word is what counts now: the spelling, the files, and that the note is in use. Other
@@ -75,12 +77,13 @@ const renew = Effect.fn("combraton.memory.renew")(function* (
   yield* sql`
     UPDATE memories SET text = ${text}, confirmed = 1, dropped_at = NULL, replaced_by = NULL,
       saved_at = CASE WHEN text = ${text} THEN saved_at ELSE ${savedAt} END,
+      quote = CASE WHEN text = ${text} THEN quote END,
       author = CASE WHEN text = ${text} THEN author ELSE 'person' END
     WHERE memory_id = ${id}`;
   yield* sql`DELETE FROM memory_files WHERE memory_id = ${id}`;
 });
 
-// An agent may name more files for a note that is still open, and changes nothing else about it.
+// An agent may add files and a missing quote to a note that is still open, and changes nothing else.
 const isOpen = (sql: SqlClient.SqlClient, id: string) =>
   Effect.map(
     sql`SELECT 1 FROM memories WHERE memory_id = ${id} AND dropped_at IS NULL AND confirmed = 0`,
@@ -97,9 +100,9 @@ const makeWrite = (sql: SqlClient.SqlClient) => {
     const { workId, runId, stepId, chatId } = note.source;
     const added = yield* sql`
       INSERT INTO memories (memory_id, project_id, kind, text, author, confirmed,
-        work_id, run_id, step_id, chat_id, saved_at)
+        work_id, run_id, step_id, chat_id, saved_at, quote)
       VALUES (${id}, ${projectId}, ${note.kind}, ${note.text}, ${note.by}, 0,
-        ${workId}, ${runId}, ${stepId}, ${chatId}, ${savedAt})
+        ${workId}, ${runId}, ${stepId}, ${chatId}, ${savedAt}, ${note.quote ?? null})
       ON CONFLICT (memory_id) DO NOTHING RETURNING memory_id`;
     if (added.length > 0) {
       const words = wordsOf(note.text).join(" ");
@@ -107,6 +110,9 @@ const makeWrite = (sql: SqlClient.SqlClient) => {
     }
     if (note.by === "person") yield* renew(sql, id, note, savedAt);
     else if (!(yield* isOpen(sql, id))) return id;
+    else if (note.quote !== undefined) {
+      yield* sql`UPDATE memories SET quote = ${note.quote} WHERE memory_id = ${id} AND quote IS NULL`;
+    }
     for (const { path, hash } of note.files) {
       // A fingerprint that is kept stays: an agent that repeats a note has not looked at it again.
       yield* sql`INSERT INTO memory_files (memory_id, path, hash) VALUES (${id}, ${path}, ${hash})

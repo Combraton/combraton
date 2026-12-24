@@ -92,6 +92,12 @@ const replaced = Effect.gen(function* () {
   yield* sql`ALTER TABLE memories ADD COLUMN replaced_by TEXT`;
 });
 
+const quotes = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  // The person's own words behind a note of an agent. `NULL` for every note that has none.
+  yield* sql`ALTER TABLE memories ADD COLUMN quote TEXT`;
+});
+
 /** The tables of memory, in the order they came. Never change one that was released: add one. */
 export const migrations = {
   "0001_memories": memories,
@@ -99,4 +105,5 @@ export const migrations = {
   "0003_search": search,
   "0004_turned_off": turnedOff,
   "0005_replaced": replaced,
+  "0006_quotes": quotes,
 };

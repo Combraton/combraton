@@ -172,8 +172,8 @@ const unknownSource = { workId: null, runId: null, stepId: null, chatId: null };
 /** A note with only what a test cares about. */
 export const note = (
   text: string,
-  { kind = "decision", by = "person", files = [], source = {} }: NotePart = {},
-): NewMemory => ({ kind, text, by, files, source: { ...unknownSource, ...source } });
+  { kind = "decision", by = "person", files = [], source = {}, ...rest }: NotePart = {},
+): NewMemory => ({ kind, text, by, files, source: { ...unknownSource, ...source }, ...rest });
 
 interface NotePart extends Partial<Omit<NewMemory, "text" | "source">> {
   readonly source?: Partial<NewMemory["source"]>;
