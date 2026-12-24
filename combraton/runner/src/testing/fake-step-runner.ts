@@ -17,8 +17,8 @@ import {
   StepRunner,
 } from "../slot.ts";
 import { type FakeChat, makeFakeRequests } from "./fake-chat.ts";
-import { filesAt, folderProblem, savePointOf } from "./file-points.ts";
-import { changedNames, putFiles, readKeptFiles } from "./folder-files.ts";
+import { savePointOf } from "./file-points.ts";
+import { changedNames, readKeptFiles } from "./folder-files.ts";
 
 /** What a made up agent answers. Without `result`, the step fails, as with a real agent. */
 export type FakeAnswer = Partial<
@@ -155,17 +155,10 @@ const savePoint = Effect.fnUntraced(function* (parent: string, records: Records,
 const branchFrom = Effect.fnUntraced(function* (
   parent: string,
   records: Records,
-  { chatId, files }: SavePoint,
+  { chatId }: SavePoint,
   folder: string,
 ) {
-  const fs = yield* FileSystem.FileSystem;
   const work = yield* records.byChat(chatId);
-  const wanted = yield* filesAt(files);
-  yield* fs.makeDirectory(folder, { recursive: true }).pipe(
-    Effect.andThen(readKeptFiles(folder)),
-    Effect.flatMap((now) => putFiles(folder, changedNames(now, wanted), wanted)),
-    Effect.mapError(folderProblem),
-  );
   const copy = yield* records.add(`${chatId}/copy-${records.size() + 1}`, folder);
   // The chat may be at work again since the point was saved.
   const hasEnd = typeof work !== "string" && (yield* Deferred.isDone(work.ended));

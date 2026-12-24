@@ -76,6 +76,29 @@ it.live("a second path from step 2 still counts from the start of the first", ()
   }).pipe(Effect.scoped, Effect.provide(layerFakes)),
 );
 
+it.live("keeps what the person changed after the chat that became step one", () =>
+  Effect.gen(function* () {
+    const input = yield* makeProject;
+    const { projectFolder } = input;
+    const layerWithChat = layerFakeStepRunner(() => Effect.succeed({}), { chat: projectFolder });
+    yield* Effect.gen(function* () {
+      const folders = yield* RunFolders;
+      const runner = yield* StepRunner;
+      const point = yield* runner.savePoint({ chatId: "chat" });
+      yield* put(projectFolder, "old.txt", "by the person");
+      const { folder } = yield* folders.create(input);
+
+      yield* runner.branchFrom(point, folder);
+      expect((yield* readFolder(folder)).get("old.txt")).toBe("by the person");
+      expect(yield* folders.mergeInto({ folder, projectFolder })).toEqual({
+        merged: true,
+        files: [],
+      });
+      expect((yield* readFolder(projectFolder)).get("old.txt")).toBe("by the person");
+    }).pipe(Effect.provide(layerWithChat));
+  }).pipe(Effect.scoped, Effect.provide(layerFakes)),
+);
+
 it.live("puts files back and says which, and leaves the ignored ones", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
