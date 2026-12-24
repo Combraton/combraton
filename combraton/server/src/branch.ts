@@ -5,6 +5,7 @@ import {
   type Step,
   stepsAfter,
   type Workflow,
+  givesUp,
 } from "@combraton/drawing";
 import type { CallInput, StepView } from "@combraton/drawing/views";
 import { type NumberedRunEvent, RunFolders, type RunInput, saidIn } from "@combraton/runner";
@@ -87,7 +88,7 @@ const isEndedBy = (step: Step, events: readonly NumberedRunEvent[]) => {
     ({ event }) => event.type === "answered" && event.stepId === step.id,
   )?.event;
   if (step.kind !== "question" || last?.type !== "answered") return false;
-  return last.answer.kind === "choose" && step.answers[last.answer.index]?.then === "end";
+  return last.answer.kind === "choose" && givesUp(step.answers, step.answers[last.answer.index]);
 };
 
 /** Whether the second path can leave the first one at this step. */

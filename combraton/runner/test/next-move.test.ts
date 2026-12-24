@@ -1,4 +1,4 @@
-import type { Loop, Step } from "@combraton/drawing";
+import type { Loop, QuestionStep, Step } from "@combraton/drawing";
 import { describe, expect, it } from "vite-plus/test";
 
 import { readHistory } from "../src/history.ts";
@@ -224,6 +224,27 @@ describe("a question", () => {
     expect(with_({ kind: "sendBack", note: "Not yet" })).toEqual(
       goesBack("ask", "a", 2, "Not yet", { personSays: "Not yet" }),
     );
+  });
+});
+
+describe("the last question", () => {
+  const chose = (input: RunInput, index: number) =>
+    after(input, did("a"), answered("ask", { kind: "choose", index }));
+  const asked = question("ask", ["a"]);
+  const lastOf = (ask: QuestionStep) => runOf([agent("a"), ask]);
+
+  it("takes each answer as a plain decision when none goes on", () => {
+    const answers = [
+      { say: "Keep it", then: "end" },
+      { say: "Stop here", then: "end" },
+    ] as const;
+    const input = lastOf({ ...asked, answers });
+    expect([chose(input, 0), chose(input, 1)]).toEqual([{ type: "finish" }, { type: "finish" }]);
+  });
+
+  it("finishes with the answer that goes on, and gives up with the one that ends", () => {
+    const input = lastOf(asked);
+    expect([chose(input, 0), chose(input, 1)]).toEqual([{ type: "finish" }, { type: "end" }]);
   });
 });
 

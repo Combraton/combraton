@@ -1,4 +1,5 @@
 import type { OpenRequest, RequestAnswer } from "@combraton/drawing/views";
+import { givesUp } from "@combraton/drawing";
 import { useRef, useState } from "react";
 
 import { useCalls } from "../calls.ts";
@@ -77,9 +78,9 @@ function QuestionButtons({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {request.answers.map(({ say, then }, index) => (
+      {request.answers.map((one, index) => (
         <Button
-          key={say}
+          key={one.say}
           size="small"
           data-answer={index + 1}
           aria-keyshortcuts={String(index + 1)}
@@ -88,8 +89,10 @@ function QuestionButtons({
         >
           <Numbered number={index + 1} />
           <span>
-            {say}
-            {then === "end" ? <span className="text-muted-foreground">, ends the work</span> : null}
+            {one.say}
+            {givesUp(request.answers, one) ? (
+              <span className="text-muted-foreground">, ends the work</span>
+            ) : null}
           </span>
         </Button>
       ))}

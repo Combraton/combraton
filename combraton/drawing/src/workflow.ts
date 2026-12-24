@@ -15,6 +15,13 @@ export const Answer = Schema.Struct({
 });
 export type Answer = typeof Answer.Type;
 
+/**
+ * Whether choosing `chosen` gives the run up: it ends the work where another answer goes on. Where
+ * none goes on, as a last question may be drawn, each answer is a plain decision.
+ */
+export const givesUp = (answers: readonly Answer[], chosen: Answer | undefined): boolean =>
+  chosen?.then === "end" && answers.some(({ then }) => then === "continue");
+
 const everyStep = {
   id: Schema.String,
   name: Schema.String,

@@ -1,5 +1,12 @@
 // What each event of a run changes.
-import { asSentence, isChatCard, type Loop, stepsAfter, stoppedHalfway } from "@combraton/drawing";
+import {
+  asSentence,
+  isChatCard,
+  type Loop,
+  stepsAfter,
+  stoppedHalfway,
+  givesUp,
+} from "@combraton/drawing";
 import type { OpenRequest } from "@combraton/drawing/views";
 import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
 
@@ -131,8 +138,8 @@ function answered(progress: Progress, event: EventOf<"answered">, at: string) {
   }
   const chosen =
     answer.kind === "choose" && step?.kind === "question" ? step.answers[answer.index] : undefined;
-  if (!chosen) return;
-  if (chosen.then === "end") progress.endingAnswer = chosen.say;
+  if (step?.kind !== "question" || !chosen) return;
+  if (givesUp(step.answers, chosen)) progress.endingAnswer = chosen.say;
   const line = asSentence(`You chose "${chosen.say}"`);
   change(progress, stepId, { state: "done", line, endedAt: at });
 }
