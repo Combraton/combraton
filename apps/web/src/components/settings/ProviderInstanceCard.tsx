@@ -20,6 +20,7 @@ import * as Result from "effect/Result";
 import { Fragment, useState, type ReactElement, type ReactNode } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
 import {
+  instanceOfAgent,
   isProviderDriverKind,
   resolveProviderInstanceEnabled,
   type ProviderInstanceConfig,
@@ -65,6 +66,7 @@ import {
 } from "./ProviderSettingsForm";
 import { ProviderModelsSection } from "./ProviderModelsSection";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import { MiniMaxMark } from "./MiniMaxMark";
 import { ProviderAccentColorPicker } from "./ProviderAccentColorPicker";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
 import { PROVIDER_PRESENTATION } from "../usage/usageProviders";
@@ -1003,9 +1005,13 @@ export function ProviderInstanceCard({
     onUpdate({ ...instance, enabled: value });
   };
 
-  const readsUsage = Object.values(PROVIDER_PRESENTATION).some(
-    (presentation) => presentation.driverKind === instance.driver,
-  );
+  const isMiniMax = instanceId === instanceOfAgent.minimax;
+  // The usage of its driver is the usage of a Claude account.
+  const readsUsage =
+    !isMiniMax &&
+    Object.values(PROVIDER_PRESENTATION).some(
+      (presentation) => presentation.driverKind === instance.driver,
+    );
   const updateUsageAccess = (allowed: boolean) =>
     onUpdate({ ...instance, usageAccess: allowed ? "allowed" : "denied" });
 
@@ -1064,7 +1070,9 @@ export function ProviderInstanceCard({
     updateEnvironment(providerEnvironmentWithoutNames(instance.environment, new Set([field.name])));
   };
 
-  const titleIconNode = (
+  const titleIconNode = isMiniMax ? (
+    <MiniMaxMark aria-hidden className="size-4 shrink-0" />
+  ) : (
     <ProviderInstanceIcon
       driverKind={driverKind ?? instance.driver}
       displayName={displayName}

@@ -24,6 +24,7 @@ import {
 import {
   defaultInstanceIdForDriver,
   type EnvironmentId,
+  instanceOfAgent,
   type AcpRegistryUrlAuthAction,
   PROVIDER_DISPLAY_NAMES,
   ProviderDriverKind,
@@ -103,6 +104,7 @@ import { Switch } from "../ui/switch";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { AddProviderInstanceDialog } from "./AddProviderInstanceDialog";
+import { AddMiniMax, ChangeMiniMaxKey } from "./MiniMaxKey";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ExpandableText } from "./ExpandableText";
 import { IntervalSecondsField } from "./IntervalSecondsField";
@@ -1163,6 +1165,11 @@ export function EnvironmentProviderSettings({
             )}
           </div>
         </SettingsGroup>
+        {canAddProvider && !rows.some((row) => row.instanceId === instanceOfAgent.minimax) ? (
+          <SettingsGroup>
+            <AddMiniMax environmentId={environmentId} onAdded={setSelectedInstanceId} />
+          </SettingsGroup>
+        ) : null}
       </SettingsSection>
 
       <UsageProviderSettings
@@ -1432,7 +1439,14 @@ function ProviderInstanceRow({
       }
       canWriteSettings={canWriteSettings}
       setup={
-        mode === "editor" && driver === "antigravity" ? (
+        mode === "editor" && instanceId === instanceOfAgent.minimax ? (
+          readOnly ? null : (
+            <ChangeMiniMaxKey
+              instance={instance}
+              onUpdate={(next) => actions.updateInstance(instanceId, instance, next)}
+            />
+          )
+        ) : mode === "editor" && driver === "antigravity" ? (
           <ProviderSetupSection
             environmentId={environmentId}
             environmentLabel={environmentLabel}

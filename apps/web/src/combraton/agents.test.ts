@@ -1,0 +1,66 @@
+import {
+  ProviderDriverKind,
+  ProviderInstanceId,
+  type ServerProvider,
+} from "@combraton-base/contracts";
+import { describe, expect, it } from "vite-plus/test";
+
+import { miniMaxFolderBeside } from "../components/settings/MiniMaxKey";
+import { deriveProviderInstanceEntries } from "../providerInstances";
+import { agentIn, readyAgentsIn } from "./agents";
+
+const provider = (
+  instanceId: string,
+  driver: string,
+  change: Partial<ServerProvider> = {},
+): ServerProvider => ({
+  instanceId: ProviderInstanceId.make(instanceId),
+  driver: ProviderDriverKind.make(driver),
+  enabled: true,
+  installed: true,
+  version: "1.0.0",
+  status: "ready",
+  auth: { status: "authenticated" },
+  checkedAt: "2026-12-24T10:00:00.000Z",
+  models: [
+    { slug: "claude-opus-5-5", name: "Opus", isCustom: false, capabilities: null },
+    { slug: "MiniMax-M4[1m]", name: "MiniMax M4", isCustom: true, capabilities: null },
+  ],
+  slashCommands: [],
+  skills: [],
+  ...change,
+});
+
+const all = deriveProviderInstanceEntries([
+  provider("claude_work", "claudeAgent"),
+  provider("claudeAgent", "claudeAgent"),
+  provider("minimax", "claudeAgent"),
+  provider("antigravity", "antigravity"),
+  provider("codex", "codex", { status: "error", auth: { status: "unauthenticated" } }),
+]);
+
+describe("the agents a drawing may use", () => {
+  it("are the ready ones, and MiniMax has only its own models", () => {
+    const ready = readyAgentsIn(all);
+    expect(ready.map(({ agent }) => agent)).toEqual(["claude", "minimax", "gemini"]);
+    expect(ready[1]?.models).toEqual([{ model: "MiniMax-M4[1m]", name: "MiniMax M4" }]);
+  });
+
+  it("are known by their set-up agent, and a second account counts as the same agent", () => {
+    expect(agentIn(all, "minimax")).toBe("minimax");
+    expect(agentIn(all, "claude_work")).toBe("claude");
+    expect(agentIn(all, "antigravity")).toBe("gemini");
+    expect(agentIn(all, "nobody")).toBeNull();
+  });
+});
+
+describe("the folder of MiniMax", () => {
+  it.each([
+    ["/home/a/.combraton/userdata/keybindings.json", "/home/a/.combraton/userdata/minimax"],
+    ["C:\\data\\userdata\\keybindings.json", "C:\\data\\userdata\\minimax"],
+    [undefined, null],
+    ["keybindings.json", null],
+  ])("beside %s", (file, folder) => {
+    expect(miniMaxFolderBeside(file)).toBe(folder);
+  });
+});
