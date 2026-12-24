@@ -55,8 +55,10 @@ export function proofOf(
     if (end.event.exitCode !== 0) continue;
     const { files } = end.event;
     const later = all.filter(({ number }) => number > end.number);
-    // Until somebody looks at the files, what the agents say they changed is all there is.
-    const isOlder = now === null && changes.some((number) => number > start.number);
+    // Until somebody looks at the files, and for a command that named none, what the agents say they
+    // changed is all there is.
+    const isOlder =
+      (now === null || files === undefined) && changes.some((number) => number > start.number);
     const byNames = standingOf(files, later, now);
     const standing = isOlder && byNames !== "changedFiles" ? "older" : byNames;
     passed.set(stepId, { start: start.number, end: end.number, standing, files });

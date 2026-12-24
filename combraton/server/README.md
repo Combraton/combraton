@@ -76,6 +76,8 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   command, before the next step can start. `standing.ts` compares these names with the files of now. Until somebody looks at
   the folder, the last name and what the agents said they changed count.
 - **A name that is not known proves nothing.** That is so when nobody could look, and in runs from before the names.
+- **A card and its receipt say the same.** A run without a kept receipt gets its card anew at each start, because an older
+  version may have made it by other rules. A run that was merged keeps what it said.
 - A command that changed a file that was there is not green, because nobody ran it on its own result. One that only added files
   stays green, and so do those before it, or two commands that each write a report could never both be green. The list
   names the new files that no command ran on.

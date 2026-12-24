@@ -16,7 +16,7 @@ import { Chats } from "./chats.ts";
 import { Live } from "./live.ts";
 import { projectFolderOf, savedSetup } from "./project-setup.ts";
 import type { Projects } from "./projects.ts";
-import { keepReceipt } from "./receipt.ts";
+import { keepReceipt, remakeCard } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
@@ -217,7 +217,19 @@ const make = Effect.gen(function* () {
     known.delete(runId);
   }, here);
 
-  for (const { runId, endedAt, view, trouble, folder } of yield* store.runs) {
+  const all = yield* store.runs;
+  // In the background, so that a run whose events cannot be read never holds up the start.
+  yield* Effect.forEach(
+    all.filter(
+      ({ view, receipt, mergedAt }) => view !== null && receipt === null && mergedAt === null,
+    ),
+    (run) =>
+      remakeCard(run).pipe(
+        Effect.catch((error) => Effect.logWarning("A card could not be made anew", error)),
+      ),
+    { concurrency: "unbounded", discard: true },
+  ).pipe(here, Effect.forkScoped);
+  for (const { runId, endedAt, view, trouble, folder } of all) {
     if (endedAt !== null && view !== null) continue;
     // Only the person can say that a folder is to be prepared once more.
     if (trouble !== null && folder === null) continue;

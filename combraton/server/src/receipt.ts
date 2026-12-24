@@ -107,6 +107,21 @@ const keep = Effect.fn("keep")(function* (
   yield* (yield* Live).refresh(workId);
 });
 
+/**
+ * Makes the card of a run by the rules of this version, from the events that it was made from before.
+ * A run without a kept receipt gets one by these rules, and both must say the same.
+ */
+export const remakeCard = Effect.fn("remakeCard")(function* (run: RunRecord) {
+  const events = yield* eventsOf(run);
+  yield* (yield* Store).changeRun(run.runId, (now) => {
+    // What was kept meanwhile is newer.
+    const isKept = now.mergedAt !== null || now.receipt !== null;
+    if (isKept || now.eventsSeen !== run.eventsSeen) return now;
+    return { ...now, view: runView(now, events) };
+  });
+  yield* (yield* Live).refresh(run.workId);
+});
+
 /** Looks at a run for the comparison or a merge, and keeps what is new when nothing works there. */
 export const lookAndKeep = Effect.fn("lookAndKeep")(function* (run: RunRecord, folder: string) {
   const look = yield* lookAt(run, folder);
