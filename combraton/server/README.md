@@ -44,12 +44,14 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
 - The receipt is made when a run ends, and stays as it was then.
 - **An agent that draws works in a copy of the project.** It is told to only read, but no lock makes it: the copy protects
-  the person's files. After each answer the copy is made as it was, so what the agent changed there never counts. What it
+  the person's files. After each answer the copy is made as it was, so what the agent changed there does not count. What it
   asks to do is refused, and a question in words ends the drawing.
 - **There is normally one such copy for each piece of work.** The next drawing removes the one before, the archive removes
   the last one, and a template from words removes its own when the answer is there. The agent in it has to end first.
-- **A copy in which the person made something is never removed.** They can go on in the chat of a drawing. So a copy stays
-  as long as its chat is at work or a file in it is different. Ignored files do not count.
+- **What a person asks for in the chat of a drawing is never lost.** They can write there at any time, also while the agent
+  still draws. From then on nobody can tell their files from the agent's, so the copy is never made as it was and never
+  removed again. The app's own messages do not count, and a deleted chat has no person in it.
+- A copy also stays as long as its chat is at work or a file in it is different. Ignored files do not count.
 - A copy of a drawing that had to stay, or could not be removed, is looked at again at the next drawing, at the archive and
   at the next start of the app. One of a template is not.
 - **A drawing can be stopped at any time**, also while a run goes on with the older drawing. `drawnBy` says who draws.
