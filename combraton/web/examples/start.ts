@@ -129,7 +129,7 @@ export const start: Lane = {
           rule: 0,
           level: "mustFix",
           stepId: null,
-          text: "Claude Code did not write a drawing we can read, also not after two hints.",
+          text: "Claude did not write a drawing we can read, also not after two hints.",
         },
       ],
     }),
