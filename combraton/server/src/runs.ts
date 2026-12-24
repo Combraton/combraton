@@ -13,6 +13,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 
 import { fromRunner, notFound, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
+import { goalOf } from "./goal.ts";
 import { Live } from "./live.ts";
 import { projectFolderOf, savedSetup } from "./project-setup.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
@@ -70,7 +71,7 @@ const newRun = Effect.fnUntraced(function* (
   projectFolder: string,
 ) {
   const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
-  const { workId, projectId, goal } = work;
+  const { workId, projectId } = work;
   const run: RunRecord = {
     runId,
     workId,
@@ -80,7 +81,7 @@ const newRun = Effect.fnUntraced(function* (
       runId,
       projectId,
       projectFolder,
-      goal,
+      goal: goalOf(work),
       workflow,
       reused: [],
       note: null,

@@ -1,4 +1,4 @@
-import { AgentId } from "@combraton/drawing";
+import { AgentId, builtInTemplates } from "@combraton/drawing";
 import { calls } from "@combraton/drawing/views";
 import { authors } from "@combraton/memory";
 import { expect, it } from "@effect/vitest";
@@ -17,12 +17,20 @@ it.live("has a handler for every call and no other", () =>
 it.live("says that a call is not built yet, and what to do", () =>
   Effect.gen(function* () {
     const { whileOpen } = yield* makeTestPlace;
-    const error = yield* whileOpen((server) => Effect.flip(server.listTemplates({ projectId })));
+    const error = yield* whileOpen((server) => Effect.flip(server.listMemory({ projectId })));
     expect(error).toMatchObject({
       reason: "notBuiltYet",
       message: "This part of Combraton is not built yet.",
       nextAction: "Use a normal chat for now.",
     });
+  }),
+);
+
+it.live("lists the templates that come with the app", () =>
+  Effect.gen(function* () {
+    const { whileOpen } = yield* makeTestPlace;
+    const { templates } = yield* whileOpen((server) => server.listTemplates({ projectId }));
+    expect(templates).toEqual(builtInTemplates);
   }),
 );
 

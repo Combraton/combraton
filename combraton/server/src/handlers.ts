@@ -9,6 +9,7 @@ import { getProject, saveProjectSetup } from "./project-setup.ts";
 import { receipt } from "./receipt.ts";
 import { answer, continueRun, endRun, startRun, stopStep } from "./runs.ts";
 import { stepDetails } from "./step-details.ts";
+import { listTemplates } from "./templates.ts";
 import { archiveWork, changeWorkflow, createWork } from "./works.ts";
 
 /** One function for every call of the page. The types ask for each call that is in the list. */
@@ -75,7 +76,7 @@ export const makeHandlers = Effect.gen(function* () {
     saveProjectSetup: flow(saveProjectSetup, toItsEnd),
     saveDrawingRules: notYet,
 
-    listTemplates: notYet,
+    listTemplates,
     saveTemplate: notYet,
     removeTemplate: notYet,
     describeTemplate: notYet,

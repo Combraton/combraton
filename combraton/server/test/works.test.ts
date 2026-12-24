@@ -191,7 +191,8 @@ describe("Run is refused with a sentence and one thing to do", () => {
           });
           const work = yield* watchUntil(server, workId, () => true);
           expect(work).toMatchObject({
-            title: "Build, then review",
+            goal: "A list of orders",
+            title: "A list of orders",
             origin: { kind: "template", templateId: "build-then-review" },
             values,
           });
@@ -210,6 +211,7 @@ describe("Run is refused with a sentence and one thing to do", () => {
           yield* watchUntil(server, workId, ({ runs }) => runs[0]?.now === "The next step starts.");
           const [order] = yield* runner.orders;
           const sent = order?.order === "start" ? order.input.workflow : null;
+          expect(order?.order === "start" ? order.input.goal : null).toBe("A list of orders");
           expect(sent?.blanks).toEqual([]);
           expect(sent?.steps.find(({ kind }) => kind === "check")).toMatchObject({
             command: "npm test",

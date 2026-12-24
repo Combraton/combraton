@@ -1,6 +1,7 @@
 import { checkWorkflow } from "@combraton/drawing";
 import type { RunState, RunView, WorkRow, WorkState, WorkView } from "@combraton/drawing/views";
 
+import { goalOf } from "./goal.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
 import { runView } from "./view.ts";
 
@@ -28,7 +29,7 @@ export function workView(work: WorkRecord, runs: readonly RunRecord[]): WorkView
   return {
     workId: work.workId,
     projectId: work.projectId,
-    goal: work.goal,
+    goal: goalOf(work),
     title: work.title,
     origin: work.origin,
     state: stateOf(work, views),

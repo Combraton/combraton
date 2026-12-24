@@ -1,10 +1,4 @@
-import {
-  builtInTemplates,
-  checkWorkflow,
-  describeChange,
-  fillBlanks,
-  type Workflow,
-} from "@combraton/drawing";
+import { builtInTemplates, checkWorkflow, describeChange, type Workflow } from "@combraton/drawing";
 import type { CallInput, Origin } from "@combraton/drawing/views";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -13,6 +7,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 
 import { notBuiltYet, notFound, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
+import { titleOf } from "./goal.ts";
 import { Live } from "./live.ts";
 import { projectFolderOf } from "./project-setup.ts";
 import type { WorkRecord } from "./records.ts";
@@ -60,17 +55,15 @@ export const createWork = Effect.fn("createWork")(function* (input: CallInput<"c
   const workflow = yield* readable(given);
   const workId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
   const now = DateTime.formatIso(yield* DateTime.now);
+  const asked = { goal: goal.trim(), origin, workflow, values };
   yield* (yield* Store).addWork({
+    ...asked,
     workId,
     projectId,
-    goal: goal.trim(),
-    title: fillBlanks(workflow, values).name,
-    origin,
+    title: titleOf(asked),
     drawingState: "draft",
     startedFromChat: chatId,
     startedFromStep: chatId === null ? null : cardOfChat(workflow),
-    workflow,
-    values,
     sentBack: 0,
     lastChange: null,
     archived: false,
@@ -102,7 +95,7 @@ const edited = Effect.fnUntraced(function* (
     ...work,
     workflow,
     values,
-    title: fillBlanks(workflow, values).name,
+    title: titleOf({ ...work, workflow, values }),
     drawingState: "draft",
     startedFromStep:
       work.startedFromChat === null || hasCard ? work.startedFromStep : cardOfChat(workflow),
