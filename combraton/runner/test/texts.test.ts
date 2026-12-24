@@ -197,6 +197,12 @@ describe("what a review wants changed", () => {
     expect(brief).not.toContain("stopped halfway");
   });
 
+  it("is not mixed up with a stop, which cuts an edit off as if the person had refused it", () => {
+    const stopped = did("build", 1, { outcome: "stopped", why: "youStopped" });
+    const brief = briefOf(input, [...stopped, paused, continued(false)], "build");
+    expect(brief).toContain("That is wrong, it was only cut off by the stop");
+  });
+
   it("is still said after that round was stopped, until one of its rounds is done", () => {
     const stopped = did("build", 2, { outcome: "stopped", why: "youStopped" });
     for (const redo of [true, false]) {

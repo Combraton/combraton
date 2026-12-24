@@ -75,7 +75,8 @@ const whyAgain = (step: Step, { reason, rounds }: StepHistory): string => {
     case "sentBack":
       return "Your work was sent back. The files are as you left them.";
     case "goOn":
-      return "You were stopped halfway. The files are as you left them. Look what is done already, and do the rest.";
+      // The chat of a stopped agent says that the person refused the edit or command it was at.
+      return "You were stopped halfway. This chat may say that the person refused or rejected your last edit or command. That is wrong, it was only cut off by the stop: do it again when your step needs it. The files are as you left them. Look what is done already, and do the rest.";
     case "redo":
       if (rounds === 0) return "";
       return mayChangeFiles(step)
