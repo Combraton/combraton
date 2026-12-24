@@ -1,8 +1,16 @@
+import type { Step } from "@combraton/drawing";
 import { describe, expect, it } from "@effect/vitest";
 
 import { pickupWorkflow } from "../../examples/pickup.ts";
 import { runAt, step as stepOfRun } from "../../examples/story.ts";
-import { answersSentence, filled, firstParagraph, loopNow, loopWords } from "./words.ts";
+import {
+  answersSentence,
+  filled,
+  firstParagraph,
+  inTurnSentence,
+  loopNow,
+  loopWords,
+} from "./words.ts";
 
 const step = (id: string) => pickupWorkflow.steps.find((one) => one.id === id);
 
@@ -82,5 +90,41 @@ describe("the words of a card", () => {
         { say: "Stop here", then: "end" },
       ]),
     ).toBe('The work finishes with "Keep it" or "Stop here".');
+  });
+});
+
+describe("why steps that change files wait for each other", () => {
+  const change = (id: string, after: readonly string[]): Step => ({
+    kind: "agent",
+    id,
+    name: id,
+    agent: "claude",
+    files: "changes",
+    brief: "",
+    gives: "",
+    after,
+  });
+  const test = (after: readonly string[]): Step => {
+    return { kind: "check", id: "test", name: "test", command: "npm test", after };
+  };
+  const said = (goal: string, ...steps: readonly Step[]) =>
+    inTurnSentence({ ...pickupWorkflow, steps }, goal);
+  const why =
+    "Steps that change files work one after the other, so that none overwrites the work of another.";
+
+  it("is said when one of them waits only for the other", () => {
+    expect(said("Add a page and a guide", change("page", []), change("guide", ["page"]))).toBe(why);
+  });
+
+  it("is said when the goal wants them at the same time, also with a check between them", () => {
+    const steps = [change("page", []), test(["page"]), change("guide", ["test"])];
+    expect(said("Add a page and a guide", ...steps)).toBe(null);
+    expect(said("Two agents work at the same time", ...steps)).toBe(why);
+    expect(said("Do both in parallel.", ...steps)).toBe(why);
+  });
+
+  it("is not said of a step that changes files beside one that only reads", () => {
+    const read = { ...change("read", []), files: "reads" } as Step;
+    expect(said("Do it in parallel", read, change("page", ["read"]))).toBe(null);
   });
 });

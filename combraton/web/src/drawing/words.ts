@@ -3,6 +3,7 @@ import {
   agentNames,
   type Answer,
   fillText,
+  isWriter,
   type Loop,
   type Step,
   type Workflow,
@@ -87,6 +88,20 @@ export function answersSentence(answers: readonly Answer[]): string {
   ]
     .filter((sentence) => sentence !== null)
     .join(" ");
+}
+
+const wantsTogether = /\b(at the same time|in parallel|simultaneously|side by side)\b/i;
+
+/**
+ * Why steps that change files wait for each other, or `null` where nobody would ask: the goal wants
+ * them at the same time, or one waits only for the other, with nothing between the two.
+ */
+export function inTurnSentence({ steps }: Workflow, goal: string): string | null {
+  const writers = steps.filter(isWriter);
+  const isWriterId = (id: string) => writers.some((writer) => writer.id === id);
+  const inARow = writers.some(({ after }) => after.length === 1 && after.every(isWriterId));
+  if (writers.length < 2 || !(inARow || wantsTogether.test(goal))) return null;
+  return "Steps that change files work one after the other, so that none overwrites the work of another.";
 }
 
 /** The words beside the arrow of a loop: why it goes back, and which round it is. */
