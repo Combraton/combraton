@@ -111,19 +111,25 @@ const setMerging = Effect.fnUntraced(function* (runId: string, merging: boolean)
  * be asked, the mark stays, or both paths could end up in the person's folder.
  */
 const unmark = Effect.fnUntraced(
-  function* (runId: string, folder: string) {
-    if (yield* (yield* RunFolders).mayBeMerged(folder)) return;
-    yield* setMerging(runId, false);
+  function* ({ runId, workId }: Pick<RunRecord, "runId" | "workId">, folder: string) {
+    const mayBeThere = yield* (yield* RunFolders).mayBeMerged(folder).pipe(
+      Effect.tapError((error) => Effect.logWarning("Nobody knows what became of a merge", error)),
+      Effect.orElseSucceed(() => true),
+    );
+    if (!mayBeThere) yield* setMerging(runId, false);
+    // The card says it as long as nobody knows.
+    yield* (yield* Live).refresh(workId);
   },
   Effect.ignore({ log: true }),
 );
 
 /** What a merge would bring into the person's folder now. They see this before they say yes. */
 export const toMerge = Effect.fn("toMerge")(function* ({ runId }: { readonly runId: string }) {
-  const { workId, folder, seen } = yield* (yield* Store).run(runId);
+  const run = yield* (yield* Store).run(runId);
+  const { workId, folder, seen } = run;
   // The app was ended in a merge. When nothing went over, the person may take the other path.
   if (seen.merging && folder !== null) {
-    yield* (yield* Following).oneByOne(workId)(unmark(runId, folder));
+    yield* (yield* Following).oneByOne(workId)(unmark(run, folder));
   }
   const { look } = yield* mergeable(yield* (yield* Store).run(runId));
   return toMergeOf(look);
@@ -156,10 +162,10 @@ const bringOver = Effect.fnUntraced(function* (look: Look, folder: string) {
     .mergeInto({ folder, projectFolder, seen: look.changes.state })
     .pipe(
       Effect.catch(fromRunner),
-      Effect.onError(() => unmark(runId, folder)),
+      Effect.onError(() => unmark(look.run, folder)),
     );
   if (!done.merged) {
-    yield* unmark(runId, folder);
+    yield* unmark(look.run, folder);
     return done.why === "clash"
       ? ({ result: "clash", files: done.clash } as const)
       : ({ result: "notSeen" } as const);
