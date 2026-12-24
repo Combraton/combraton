@@ -1,0 +1,76 @@
+{
+  "format": "combraton.workflow/1",
+  "name": "Find and fix duplicate pickup messages",
+  "summary": "Claude reads the code to find why pickup messages send twice. Codex fixes it and adds a test. Claude reviews the change, the tests prove it, then you decide.",
+  "useWhen": "Pick this when pickup messages go out twice and you need the cause found and fixed even though you cannot reproduce it yet.",
+  "blanks": [
+    {
+      "id": "test_command",
+      "ask": "Which command runs the tests?",
+      "example": "npm test"
+    }
+  ],
+  "steps": [
+    {
+      "id": "read",
+      "kind": "agent",
+      "name": "Find why messages repeat",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Trace how pickup messages are sent, including retries, timeouts, event handlers, queue workers and any concurrent senders. List each place a message could be sent more than once, with file and line, and rank the likely causes. Do not edit any file.",
+      "gives": "ranked likely causes",
+      "after": []
+    },
+    {
+      "id": "build",
+      "kind": "agent",
+      "name": "Fix the duplicate sending",
+      "agent": "codex",
+      "files": "changes",
+      "brief": "Fix the most likely cause from the ranked list. Add a regression test that fails before the fix and passes after it. Keep the change minimal and do not change unrelated behavior.",
+      "gives": "the fix and test",
+      "after": ["read"]
+    },
+    {
+      "id": "review",
+      "kind": "review",
+      "name": "Review the fix",
+      "agent": "claude",
+      "files": "reads",
+      "brief": "Check that the fix addresses the cause found earlier, that the test really fails without the fix, and that no other sending path is broken. Report any problem with file and line.",
+      "gives": "reviewed fix",
+      "after": ["build"]
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "name": "Run the tests",
+      "command": "{{test_command}}",
+      "after": ["review"]
+    },
+    {
+      "id": "ok",
+      "kind": "question",
+      "name": "Your decision",
+      "question": "Keep this work?",
+      "answers": [
+        {
+          "say": "Keep it",
+          "then": "continue"
+        },
+        {
+          "say": "Stop here",
+          "then": "end"
+        }
+      ],
+      "after": ["tests"]
+    }
+  ],
+  "loops": [
+    {
+      "from": "review",
+      "backTo": "build",
+      "max": 3
+    }
+  ]
+}

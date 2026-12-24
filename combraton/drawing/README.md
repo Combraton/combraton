@@ -20,8 +20,15 @@ schema yourself, and do not send it to the server unchecked: a schema silently d
 `applyWorkUpdate`. The first one is the whole work, the later ones only what changed. `applyWorkListUpdate` does the
 same for the list in the sidebar.
 
-`checkWorkflow` knows only rule 0 so far, `fillBlanks` fills in nothing, and `fixProblem`, `describeChange` and
-`builtInTemplates` have nothing to give yet.
+**A run:** `checkWorkflow` says if the drawing is right, `problemsWithValues` if the person's answers fit into its
+blanks. When both have nothing to mend, `fillBlanks` gives the drawing that runs. Never run one with a `{{blank}}` left.
+
+**A blank in a command is run by a shell.** Whatever the person types there is carried out on their computer, so it is
+not only a word in a sentence. The page must show the whole command, with the answer in it, before the run starts, and
+again when an answer changes. An answer that publishes, deploys or deletes breaks rule 13: `problemsWithValues` says so.
+
+**An edit by hand:** `describeChange` says in one sentence what is different now, or `null` when the same will happen.
+`fixProblem` gives a mended drawing, or `null` when only the person can decide. Show its button only when it has one.
 
 ## Rules
 
@@ -31,16 +38,27 @@ same for the list in the sidebar.
 - Every call between page and server is in `calls`, once. A new call is one line there. The wire and the rights follow
   from it, and the types then ask for a handler in `combraton/server`.
 - Only a command that passed sets `proved`.
+- A rule is one small function with its number and the sentence that agents read. No rule knows another.
+- Rule 13 reads commands and briefs as text. It finds "then deploy it" and lets "explain how we deploy" pass, but it
+  cannot see what a script does. It is a guard, not a proof: pushing is switched off in a run's folder as well.
+- A mended drawing never has a problem that it did not have before. `fixProblem` checks that itself.
 
 ## Where things are
 
 - `src/workflow.ts`: the written format and `Template`.
-- `src/check.ts`: the checker, its problems and rule numbers.
-- `src/rows.ts`: which steps stand side by side.
-- `src/change.ts`: filling in blanks, mending a problem, and saying what an edit changed.
-- `src/templates.ts`: the templates that come with the app.
+- `src/read.ts`: rule 0, from an unknown input to a drawing. A missing text becomes empty, so that a rule can name it.
+- `src/check.ts`: runs the rules, with and without the person's answers.
+- `src/rules.ts`: the list of the 17 rules. `src/rules/` holds them by subject.
+- `src/risky-command.ts` and `src/risky-order.ts`: what publishes, deploys or deletes, in a command and in a brief.
+- `src/fix.ts`: mends one problem. `src/mend.ts` holds the small edits.
+- `src/order.ts`: what comes before what. `src/rows.ts`: which steps stand side by side.
+- `src/blanks.ts`: finds and fills blanks.
+- `src/change.ts`: the sentence about an edit, from `change-steps.ts` and `change-order.ts`.
+- `src/templates.ts`: the templates that come with the app, one file each in `src/templates/`.
 - `src/views/`: what page and server say to each other, one file per subject. `calls.ts` is the list of calls.
 - `test/examples.ts`: one full example of everything on the wire.
+- `test/damages.ts` and `test/more-damages.ts`: every kind of broken drawing, with the rule and step to be named.
+- `fixtures/`: 18 drawings that three real models made on their first try. All of them can run.
 
 ## How to test it
 
