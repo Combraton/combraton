@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { Button, EmptyPlace, ProblemNote } from "../parts/index.ts";
+import { useDoing } from "../telegram/use-doing.ts";
 import { useAllWork } from "../use-all-work.ts";
 import { useAnswer } from "../use-answer.ts";
 import { MemoryNote } from "./memory-note.tsx";
@@ -90,6 +91,39 @@ function useMemories(projectId: string) {
   return { ...answered, rows, again: () => setChanges((count) => count + 1) };
 }
 
+/** Turns memory on or off for the agents of this project. Off is said in a sentence, never hidden. */
+function Switch({
+  projectId,
+  isOn,
+  onChanged,
+}: {
+  readonly projectId: string;
+  readonly isOn: boolean;
+  readonly onChanged: () => void;
+}) {
+  const { turnMemory } = useCalls();
+  const { doing, problem, run } = useDoing();
+  return (
+    <>
+      <p className="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm">
+        <span className="flex-1 basis-60">
+          {isOn
+            ? "Agents of this project use its memory."
+            : "Memory is off for this project. Agents are given no notes and write none."}
+        </span>
+        <Button
+          size="small"
+          disabled={doing}
+          onClick={() => run(() => turnMemory({ projectId, on: !isOn }), onChanged)}
+        >
+          {isOn ? "Turn off for agents" : "Turn on"}
+        </Button>
+      </p>
+      {problem ? <ProblemNote problem={problem} /> : null}
+    </>
+  );
+}
+
 // The notes with their search and filter. Before the first note there is nothing to look through.
 function Notes({
   projectId,
@@ -161,7 +195,10 @@ export function MemoryPage({ projectId }: { readonly projectId: string }) {
         </ProblemNote>
       ) : null}
       {value ? (
-        <Notes projectId={projectId} memories={value.memories} rows={rows} onChanged={again} />
+        <>
+          <Switch projectId={projectId} isOn={value.isOn} onChanged={again} />
+          <Notes projectId={projectId} memories={value.memories} rows={rows} onChanged={again} />
+        </>
       ) : null}
       {adding ? (
         <SaveNote

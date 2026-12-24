@@ -149,7 +149,11 @@ export const calls = {
   removeTemplate: operate({ projectId: text, templateId: text }, nothing),
   describeTemplate: operate({ projectId: text, words: text, agent: AgentId }, CheckResult),
 
-  listMemory: read({ projectId: text }, Schema.Struct({ memories: Schema.Array(MemoryRow) })),
+  /** `isOn` is `false` when the person turned memory off for the agents of this project. */
+  listMemory: read(
+    { projectId: text },
+    Schema.Struct({ isOn: Schema.Boolean, memories: Schema.Array(MemoryRow) }),
+  ),
   saveMemory: operate(
     {
       projectId: text,
@@ -161,6 +165,12 @@ export const calls = {
     Schema.Struct({ memoryId: text }),
   ),
   decideMemory: operate({ memoryIds: Schema.Array(text), keep: Schema.Boolean }, nothing),
+  /** The person's own words for a note. They are a new note, which takes the place of the old one. */
+  changeMemory: operate(
+    { projectId: text, memoryId: text, text, files: Schema.Array(text) },
+    Schema.Struct({ memoryId: text }),
+  ),
+  turnMemory: operate({ projectId: text, on: Schema.Boolean }, nothing),
 
   connectTelegram: operate({ botKey: text }, nothing),
   allowTelegramAccount: operate({ accountId: text, allowed: Schema.Boolean }, nothing),

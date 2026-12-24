@@ -5,7 +5,7 @@ import * as Stream from "effect/Stream";
 
 import { notBuiltYet } from "./errors.ts";
 import { Live } from "./live.ts";
-import { decideMemory, listMemory, saveMemory } from "./memory.ts";
+import { changeMemory, decideMemory, listMemory, saveMemory, turnMemory } from "./memory.ts";
 import { getProject, saveProjectSetup } from "./project-setup.ts";
 import { receipt } from "./receipt.ts";
 import { answer, continueRun, endRun, startRun, stopStep } from "./runs.ts";
@@ -27,6 +27,7 @@ type Needs = Effect.Services<
   ReturnType<
     | typeof answer
     | typeof archiveWork
+    | typeof changeMemory
     | typeof changeWorkflow
     | typeof continueRun
     | typeof createWork
@@ -40,6 +41,7 @@ type Needs = Effect.Services<
     | typeof startRun
     | typeof stepDetails
     | typeof stopStep
+    | typeof turnMemory
   >
 >;
 
@@ -89,7 +91,8 @@ export const makeHandlers = Effect.gen(function* () {
     listMemory: flow(listMemory, here),
     saveMemory: flow(saveMemory, toItsEnd),
     decideMemory: flow(decideMemory, toItsEnd),
-
+    changeMemory: flow(changeMemory, toItsEnd),
+    turnMemory: flow(turnMemory, toItsEnd),
     connectTelegram: notYet,
     allowTelegramAccount: notYet,
     disconnectTelegram: notYet,

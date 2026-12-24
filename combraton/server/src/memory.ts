@@ -20,6 +20,8 @@ import { Store } from "./store.ts";
 const refused = (error: MemoryError) =>
   error.reason === "notFound" ? Effect.fail(notFound("note")) : broken(error.message)(error.cause);
 
+const emptyNote = wrongInput("A note needs some text.", "Write one sentence.");
+
 /** The person's own folder of a project, for a look at the files that a note names. */
 const projectOf = Effect.fnUntraced(function* (projectId: string) {
   const project: Project = { id: projectId, folder: yield* projectFolderOf(projectId) };
@@ -53,13 +55,15 @@ const rowOf = ({ memory, uses, maybeOutdated, changedFiles }: ListedMemory): Mem
   })),
 });
 
-/** Every memory of a project, the newest first. */
+/** Every memory of a project, the newest first, and whether its agents use them. */
 export const listMemory = Effect.fn("listMemory")(function* (input: {
   readonly projectId: string;
 }) {
   const project = yield* projectOf(input.projectId);
-  const all = yield* (yield* ProjectMemory).list({ project }).pipe(Effect.catch(refused));
-  return { memories: all.map(rowOf) };
+  const memory = yield* ProjectMemory;
+  const all = yield* memory.list({ project }).pipe(Effect.catch(refused));
+  const isOn = yield* memory.isOn({ project }).pipe(Effect.catch(refused));
+  return { isOn, memories: all.map(rowOf) };
 });
 
 /**
@@ -79,8 +83,34 @@ export const saveMemory = Effect.fn("saveMemory")(function* (input: {
   const [saved] = yield* (yield* ProjectMemory)
     .save({ project, notes: [{ kind, text, files, by: "person", source }] })
     .pipe(Effect.catch(refused));
-  if (!saved) return yield* wrongInput("A note needs some text.", "Write one sentence.");
+  if (!saved) return yield* emptyNote;
   return { memoryId: saved.id };
+});
+
+/** Puts the person's own words in the place of a note. The text is then theirs, and confirmed. */
+export const changeMemory = Effect.fn("changeMemory")(function* (input: {
+  readonly projectId: string;
+  readonly memoryId: string;
+  readonly text: string;
+  readonly files: readonly string[];
+}) {
+  const { projectId, memoryId, text, files } = input;
+  if (text.trim() === "") return yield* emptyNote;
+  const project = yield* projectOf(projectId);
+  const changed = yield* (yield* ProjectMemory)
+    .change({ project, id: memoryId, text, files })
+    .pipe(Effect.catch(refused));
+  return { memoryId: changed.id };
+});
+
+/** Turns memory on or off for the agents of a project. The person still sees and saves notes. */
+export const turnMemory = Effect.fn("turnMemory")(function* (input: {
+  readonly projectId: string;
+  readonly on: boolean;
+}) {
+  const project = yield* projectOf(input.projectId);
+  yield* (yield* ProjectMemory).turn({ project, on: input.on }).pipe(Effect.catch(refused));
+  return {};
 });
 
 /** Keeps or drops notes. Only the person can, so nothing but the page may call this. */

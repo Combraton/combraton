@@ -116,6 +116,8 @@ const makeCalls = (server: EnvironmentId): Calls => ({
   listMemory: ask(server, "listMemory"),
   saveMemory: ask(server, "saveMemory"),
   decideMemory: ask(server, "decideMemory"),
+  changeMemory: ask(server, "changeMemory"),
+  turnMemory: ask(server, "turnMemory"),
   connectTelegram: ask(server, "connectTelegram"),
   allowTelegramAccount: ask(server, "allowTelegramAccount"),
   disconnectTelegram: ask(server, "disconnectTelegram"),

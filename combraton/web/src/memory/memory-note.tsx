@@ -6,6 +6,7 @@ import { useCalls } from "../calls.ts";
 import { useHost } from "../host.ts";
 import { AgentMark, Badge, Button, Dialog, ProblemNote } from "../parts/index.ts";
 import { useDoing } from "../telegram/use-doing.ts";
+import { ChangeNote } from "./change-note.tsx";
 import { kindNames, type Place, placeName, usesByPlace, usesLine, writer } from "./memory-words.ts";
 
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
@@ -102,21 +103,23 @@ function AskToDrop({
   );
 }
 
+/** What the person can do with a note. `run` sends one thing at a time and then asks for the notes. */
 function Buttons({
   memory,
   projectId,
   doing,
   run,
+  onOpen,
 }: {
   readonly memory: MemoryRow;
   readonly projectId: string;
   readonly doing: boolean;
   readonly run: (call: () => Promise<unknown>) => void;
+  readonly onOpen: (dialog: "change" | "drop") => void;
 }) {
   const { decideMemory, saveMemory } = useCalls();
-  const [dropping, setDropping] = useState(false);
   const { memoryId, kind, text, files, source } = memory;
-  const decide = (keep: boolean) => run(() => decideMemory({ memoryIds: [memoryId], keep }));
+  const confirm = () => run(() => decideMemory({ memoryIds: [memoryId], keep: true }));
   // Saving the same note again takes its files as they are now.
   const stillTrue = () =>
     run(() => saveMemory({ projectId, kind, text, files, chatId: source.chatId }));
@@ -127,23 +130,47 @@ function Buttons({
           Still true
         </Button>
       ) : memory.confirmed ? null : (
-        <Button size="small" disabled={doing} onClick={() => decide(true)}>
+        <Button size="small" disabled={doing} onClick={confirm}>
           Confirm
         </Button>
       )}
-      <Button look="quiet" size="small" disabled={doing} onClick={() => setDropping(true)}>
+      <Button look="quiet" size="small" disabled={doing} onClick={() => onOpen("change")}>
+        Change
+      </Button>
+      <Button look="quiet" size="small" disabled={doing} onClick={() => onOpen("drop")}>
         Drop
       </Button>
-      {dropping ? (
-        <AskToDrop
-          onClose={() => setDropping(false)}
-          onDrop={() => {
-            setDropping(false);
-            decide(false);
-          }}
-        />
-      ) : null}
     </div>
+  );
+}
+
+// Who wrote the note, when and where, and the files it is about.
+function Facts({
+  memory,
+  rows,
+}: {
+  readonly memory: MemoryRow;
+  readonly rows: readonly WorkRow[];
+}) {
+  const { by, files, source } = memory;
+  return (
+    <>
+      <p className="flex flex-wrap items-center gap-x-1 gap-y-1">
+        {by === "person" ? null : <AgentMark agent={by} named />}
+        <span>Written by {by === "person" ? "you" : writer(by)}</span>
+        <span>on {day.format(Date.parse(memory.savedAt))}</span>
+        {placeName(source, rows) === null ? null : (
+          <span>
+            in <PlaceLink place={source} runId={source.runId} rows={rows} />
+          </span>
+        )}
+      </p>
+      {files.length === 0 ? null : (
+        <p>
+          About <span className="font-mono text-xs break-all">{files.join(", ")}</span>
+        </p>
+      )}
+    </>
   );
 }
 
@@ -159,15 +186,22 @@ export function MemoryNote({
   readonly rows: readonly WorkRow[];
   readonly onChanged: () => void;
 }) {
-  const { by, confirmed, files, source } = memory;
+  const { decideMemory } = useCalls();
   const { doing, problem, run: runOne } = useDoing();
+  const [open, setOpen] = useState<"change" | "drop" | null>(null);
   const run = (call: () => Promise<unknown>) => runOne(call, onChanged);
+  const close = () => setOpen(null);
+  const drop = () => {
+    close();
+    run(() => decideMemory({ memoryIds: [memory.memoryId], keep: false }));
+  };
+  const change = { memory, projectId, onChanged, onClose: close };
   return (
     <li className="flex flex-col gap-2.5 py-5">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge>{kindNames[memory.kind]}</Badge>
-        {confirmed ? null : <Badge look="needsYou">Not confirmed</Badge>}
-        <Buttons memory={memory} projectId={projectId} doing={doing} run={run} />
+        {memory.confirmed ? null : <Badge look="needsYou">Not confirmed</Badge>}
+        <Buttons {...{ memory, projectId, doing, run }} onOpen={setOpen} />
       </div>
       {problem ? <ProblemNote problem={problem} /> : null}
       <p className="max-w-[70ch] text-base leading-6 break-words whitespace-pre-wrap">
@@ -175,23 +209,11 @@ export function MemoryNote({
       </p>
       {memory.maybeOutdated ? <Outdated files={memory.changedFiles} /> : null}
       <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-        <p className="flex flex-wrap items-center gap-x-1 gap-y-1">
-          {by === "person" ? null : <AgentMark agent={by} named />}
-          <span>Written by {by === "person" ? "you" : writer(by)}</span>
-          <span>on {day.format(Date.parse(memory.savedAt))}</span>
-          {placeName(source, rows) === null ? null : (
-            <span>
-              in <PlaceLink place={source} runId={source.runId} rows={rows} />
-            </span>
-          )}
-        </p>
-        {files.length === 0 ? null : (
-          <p>
-            About <span className="font-mono text-xs break-all">{files.join(", ")}</span>
-          </p>
-        )}
+        <Facts memory={memory} rows={rows} />
         <Uses memory={memory} rows={rows} />
       </div>
+      {open === "change" ? <ChangeNote {...change} /> : null}
+      {open === "drop" ? <AskToDrop onClose={close} onDrop={drop} /> : null}
     </li>
   );
 }

@@ -52,7 +52,19 @@ function server(first: readonly MemoryRow[]) {
     );
     return Promise.resolve({ memoryId: "note-1" });
   });
-  return { decideMemory, saveMemory, listMemory: () => Promise.resolve({ memories }) };
+  const changeMemory = vi.fn<Calls["changeMemory"]>(({ memoryId, text }) => {
+    memories = memories.map((one) =>
+      one.memoryId === memoryId ? { ...one, text, by: "person", confirmed: true } : one,
+    );
+    return Promise.resolve({ memoryId });
+  });
+  let isOn = true;
+  const turnMemory = vi.fn<Calls["turnMemory"]>(({ on }) => {
+    isOn = on;
+    return Promise.resolve({});
+  });
+  const listMemory = () => Promise.resolve({ isOn, memories });
+  return { decideMemory, saveMemory, changeMemory, turnMemory, listMemory };
 }
 
 describe("the memory page", () => {
@@ -102,6 +114,31 @@ describe("the memory page", () => {
       chatId: "chat-read",
     });
     await expect.element(screen.getByText(/^May be out of date/)).not.toBeInTheDocument();
+  });
+
+  it("puts the person's own words in the place of a note", async () => {
+    const calls = server([note]);
+    await using screen = await show(memoryPage, calls);
+    await screen.getByRole("button", { name: "Change" }).click();
+    await screen.getByLabelText("What agents should know").fill("Round every tax down.");
+    await screen.getByRole("button", { name: "Save" }).click();
+    expect(calls.changeMemory).toHaveBeenCalledWith({
+      projectId: "fernpost",
+      memoryId: "note-1",
+      text: "Round every tax down.",
+      files: ["src/tax.ts"],
+    });
+    await expect.element(screen.getByText("Written by you")).toBeVisible();
+  });
+
+  it("turns memory off for the project, says so, and turns it on again", async () => {
+    const calls = server([note]);
+    await using screen = await show(memoryPage, calls);
+    await screen.getByRole("button", { name: "Turn off for agents" }).click();
+    expect(calls.turnMemory).toHaveBeenCalledWith({ projectId: "fernpost", on: false });
+    await expect.element(screen.getByText(/^Memory is off for this project/)).toBeVisible();
+    await screen.getByRole("button", { name: "Turn on" }).click();
+    await expect.element(screen.getByText("Agents of this project use its memory.")).toBeVisible();
   });
 
   it("finds a note by its words and by its kind", async () => {

@@ -83,15 +83,17 @@ const kinds = (["decision", "finding", "rejected"] as const).map((value) => ({
   label: kindNames[value],
 }));
 
-/** The fields of a note, for a new one. */
+/** The fields of a note. A note keeps its kind for good, so `kindIsFixed` leaves the choice out. */
 export function NoteForm({
   first,
+  kindIsFixed = false,
   sending,
   problem,
   onSave,
   onCancel,
 }: {
   readonly first: WrittenNote;
+  readonly kindIsFixed?: boolean;
   readonly sending: boolean;
   readonly problem: CallError | null;
   readonly onSave: (note: WrittenNote) => void;
@@ -112,9 +114,11 @@ export function NoteForm({
         save();
       }}
     >
-      <div className="flex">
-        <Choice label="What it is" value={kind} onChange={setKind} options={kinds} />
-      </div>
+      {kindIsFixed ? null : (
+        <div className="flex">
+          <Choice label="What it is" value={kind} onChange={setKind} options={kinds} />
+        </div>
+      )}
       <TextField text={text} onChange={setText} />
       <FilesField files={files} onChange={setFiles} />
       {problem ? <ProblemNote problem={problem} /> : null}

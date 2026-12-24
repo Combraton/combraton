@@ -86,6 +86,33 @@ it.live("says what is wrong with a note, and knows no other project", () =>
   }).pipe(Effect.scoped, provided),
 );
 
+it.live("lets the person change a note, and turn memory off for the agents", () =>
+  Effect.gen(function* () {
+    const { whileOpen } = yield* makeTestPlace;
+    yield* whileOpen(
+      Effect.fnUntraced(function* (server) {
+        const { memoryId } = yield* save(server, "Use tabs", ["login.ts"]);
+        const change = { projectId, memoryId, files: [] };
+        const changed = yield* server.changeMemory({ ...change, text: "Use spaces" });
+        expect(yield* server.listMemory({ projectId })).toMatchObject({
+          isOn: true,
+          memories: [{ ...changed, text: "Use spaces", by: "person", confirmed: true, files: [] }],
+        });
+        const empty = server.changeMemory({ ...change, text: " " });
+        expect((yield* Effect.flip(empty)).reason).toBe("wrongInput");
+        const gone = server.changeMemory({ ...change, text: "Use both" });
+        expect((yield* Effect.flip(gone)).reason).toBe("notFound");
+
+        yield* server.turnMemory({ projectId, on: false });
+        expect((yield* server.listMemory({ projectId })).isOn).toBe(false);
+        expect(yield* textsOf(server)).toEqual(["Use spaces"]);
+        const elsewhere = server.turnMemory({ projectId: "project-2", on: true });
+        expect((yield* Effect.flip(elsewhere)).reason).toBe("notFound");
+      }),
+    );
+  }).pipe(Effect.scoped, provided),
+);
+
 const notes = [
   agentNote("Keep the old API", { by: "person" }),
   agentNote("UTC only", { files: ["login.ts"] }),

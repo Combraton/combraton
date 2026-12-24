@@ -84,12 +84,17 @@ const examples: Examples = {
     input: { ...inProject, words: "Mends a bug", agent: "minimax" },
     answer: example.checkResult,
   },
-  listMemory: { input: inProject, answer: { memories: [example.memory] } },
+  listMemory: { input: inProject, answer: { isOn: true, memories: [example.memory] } },
   saveMemory: {
     input: { ...inProject, kind: "finding", text: "It is the date.", files: [], chatId: "chat-1" },
     answer: { memoryId: "memory-1" },
   },
   decideMemory: { input: { memoryIds: ["memory-1"], keep: true }, answer: {} },
+  changeMemory: {
+    input: { ...inProject, memoryId: "memory-1", text: "It is the time.", files: ["src/date.ts"] },
+    answer: { memoryId: "memory-2" },
+  },
+  turnMemory: { input: { ...inProject, on: false }, answer: {} },
   connectTelegram: { input: { botKey: "1:abc" }, answer: {} },
   allowTelegramAccount: { input: { accountId: "42", allowed: false }, answer: {} },
   disconnectTelegram: { input: {}, answer: {} },

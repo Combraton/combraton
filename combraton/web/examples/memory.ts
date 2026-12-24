@@ -73,9 +73,11 @@ const many: readonly MemoryRow[] = Array.from({ length: 12 }, (_, at) => {
 
 /** How the server answers about the memory. */
 export const memoryAnswers = {
-  listMemory: () => Promise.resolve({ memories }),
+  listMemory: () => Promise.resolve({ isOn: true, memories }),
   saveMemory: () => Promise.resolve({ memoryId: "memory-5" }),
   decideMemory: nothing,
+  changeMemory: () => Promise.resolve({ memoryId: "memory-6" }),
+  turnMemory: nothing,
 } satisfies Answers;
 
 /** The examples of the memory. */
@@ -89,9 +91,9 @@ export const memory: Lane = {
     "memory-fails": "memory",
   },
   answers: {
-    "memory-slow": { listMemory: slowly({ memories }) },
-    "memory-empty": { listMemory: () => Promise.resolve({ memories: [] }) },
-    "memory-many": { listMemory: () => Promise.resolve({ memories: many }) },
+    "memory-slow": { listMemory: slowly({ isOn: true, memories }) },
+    "memory-empty": { listMemory: () => Promise.resolve({ isOn: true, memories: [] }) },
+    "memory-many": { listMemory: () => Promise.resolve({ isOn: false, memories: many }) },
     "memory-fails": {
       listMemory: fails(
         "The memory could not be read.",
