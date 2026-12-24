@@ -51,6 +51,8 @@ export const StepEnd = Schema.Struct({
   verdict: Schema.NullOr(Schema.Literals(["approved", "sendBack"])),
   /** What the review wants changed. The step it goes back to gets this text. */
   mustChange: Schema.NullOr(Schema.String),
+  /** US dollars. `null` when the agent does not report it. */
+  cost: Schema.NullOr(Schema.Finite),
 });
 export type StepEnd = typeof StepEnd.Type;
 

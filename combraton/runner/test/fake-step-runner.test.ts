@@ -1,7 +1,10 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
+import { StepRunner } from "../src/index.ts";
 import { type FakeAgent, layerFakeStepRunner } from "../src/testing/index.ts";
 import { describeSlot, slotBriefs } from "./slot-suite.ts";
 
@@ -43,3 +46,32 @@ describeSlot({
     return folder;
   }),
 });
+
+it.live("gives the cost that the made up agent reports, and null when it reports none", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const folder = yield* fs.makeTempDirectoryScoped();
+    const costOf = (key: string, cost?: number) =>
+      Effect.gen(function* () {
+        const runner = yield* StepRunner;
+        const step = yield* runner.startStep({
+          key,
+          kind: "agent",
+          folder,
+          title: "Look",
+          agent: "claude",
+          brief: "Look around.",
+          files: "reads",
+        });
+        return (yield* runner.waitForStep(step)).cost;
+      }).pipe(
+        Effect.provide(
+          layerFakeStepRunner(() =>
+            Effect.succeed({ result: "Looked", ...(cost === undefined ? {} : { cost }) }),
+          ),
+        ),
+      );
+    expect(yield* costOf("run/look/1", 0.42)).toBe(0.42);
+    expect(yield* costOf("run/look/2")).toBeNull();
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);

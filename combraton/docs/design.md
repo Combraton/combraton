@@ -67,8 +67,8 @@ they need, and the joining code provides it.
 | `apps/server/src/combraton/` | Will give our code T3's chats, folders and saved points        | Rules that keep T3 Code's data and T3 Connect out |
 | `apps/web/src/combraton/`    | Will give our screens T3's chat view and message box           | Mark and credit                                   |
 
-Our own data (drawings, branches, memory) will be in our own SQLite file, `combraton.sqlite`, with our own
-database changes. We never add to T3's numbered ones, because the next T3 release would use the same
+Our own data (drawings, branches, memory) has its own SQLite file, `combraton.sqlite`, with our own
+database changes. Its tables are there, still empty. We never add to T3's numbered ones, because the next T3 release would use the same
 numbers. [SEAMS.md](SEAMS.md) lists every T3 file we changed, and a check fails when one is missing. That
 is what keeps updates from T3 possible.
 

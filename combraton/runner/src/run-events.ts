@@ -9,11 +9,12 @@ const stepOrNull = Schema.NullOr(Schema.String);
 
 /** One thing that happened in a run. A saved event is never changed, so add fields as optional. */
 export const RunEvent = Schema.Union([
-  /** `chatId` is `null` for a check and a question, which have no agent. */
+  /** `brief` is word for word what the agent was given. A check and a question have no agent. */
   Schema.Struct({
     type: Schema.Literal("stepStarted"),
     ...inStep,
     chatId: Schema.NullOr(Schema.String),
+    brief: Schema.NullOr(Schema.String),
   }),
   Schema.Struct({ type: Schema.Literal("stepEnded"), ...inStep, end: StepEnd }),
   /** `exitCode` is `null` when the command could not start or was stopped. */

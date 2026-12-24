@@ -17,7 +17,7 @@ import { readFolder, writeFolder } from "./folder-files.ts";
 
 /** What a made up agent answers. Without `result`, the step fails, as with a real agent. */
 export type FakeAnswer = Partial<
-  Pick<StepEnd, "result" | "said" | "notes" | "verdict" | "mustChange">
+  Pick<StepEnd, "result" | "said" | "notes" | "verdict" | "mustChange" | "cost">
 >;
 
 /** An agent that a test makes up. It may change files in `step.folder`. An error or a defect is a crash. */
@@ -40,6 +40,7 @@ const failed = (reason: string): StepEnd => ({
   reason,
   verdict: null,
   mustChange: null,
+  cost: null,
 });
 const stopped: StepEnd = { ...failed("You stopped this step."), outcome: "stopped" };
 
@@ -68,6 +69,7 @@ const runAgent = Effect.fn("fakeStepRunner.runAgent")(function* (
     reason,
     verdict: isReview ? (answer.verdict ?? null) : null,
     mustChange: isReview ? (answer.mustChange ?? null) : null,
+    cost: answer.cost ?? null,
   };
   return end;
 });

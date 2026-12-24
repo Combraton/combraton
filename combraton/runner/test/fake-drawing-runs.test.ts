@@ -7,7 +7,7 @@ import { DrawingRuns } from "../src/index.ts";
 import { FakeDrawingRuns, layerFakeDrawingRuns } from "../src/testing/index.ts";
 
 const started = (stepId: string) =>
-  ({ type: "stepStarted", stepId, round: 1, chatId: null }) as const;
+  ({ type: "stepStarted", stepId, round: 1, chatId: null, brief: null }) as const;
 
 it.effect("sends a run's events from the start, then live, and ends after the last one", () =>
   Effect.gen(function* () {

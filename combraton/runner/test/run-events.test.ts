@@ -1,25 +1,28 @@
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
-import { NumberedRunEvent, type RunEvent, RunInput } from "../src/index.ts";
+import { NumberedRunEvent, type RunEvent, RunInput, type StepEnd } from "../src/index.ts";
 
 const inStep = { stepId: "build", round: 1 };
 const asked = { requestId: "request-1", stepId: "build" };
+const end: StepEnd = {
+  outcome: "done",
+  result: "Found two problems",
+  said: "I found two problems.",
+  notes: [{ kind: "finding", by: "agent", text: "It is the date.", files: ["a.ts"] }],
+  changedFiles: ["a.ts"],
+  reason: null,
+  verdict: "sendBack",
+  mustChange: "Name the time zone.",
+  cost: 0.42,
+};
 const events: readonly RunEvent[] = [
-  { type: "stepStarted", ...inStep, chatId: "chat-1" },
+  { type: "stepStarted", ...inStep, chatId: "chat-1", brief: "Build it.\nKeep it small." },
+  { type: "stepStarted", stepId: "check", round: 1, chatId: null, brief: null },
   {
     type: "stepEnded",
     ...inStep,
-    end: {
-      outcome: "done",
-      result: "Found two problems",
-      said: "I found two problems.",
-      notes: [{ kind: "finding", by: "agent", text: "It is the date.", files: ["a.ts"] }],
-      changedFiles: ["a.ts"],
-      reason: null,
-      verdict: "sendBack",
-      mustChange: "Name the time zone.",
-    },
+    end,
   },
   { type: "checkEnded", ...inStep, command: "npm test", exitCode: 1, output: "1 failed" },
   { type: "asked", ...asked },
@@ -45,6 +48,25 @@ describe("a saved event", () => {
     const saved = { number: 1, at: "2026-12-24T10:00:00.000Z", event };
     expect(decode(encode(saved))).toEqual(saved);
     expect(isEvent({ ...saved, event: { ...event, type: "unknown" } })).toBe(false);
+  });
+});
+
+describe("a saved event that leaves something out", () => {
+  const saved = { number: 1, at: "2026-12-24T10:00:00.000Z" };
+  const { cost: _, ...withoutCost } = end;
+
+  it("is refused when a step ended without a word about its cost", () => {
+    expect(isEvent({ ...saved, event: { type: "stepEnded", ...inStep, end } })).toBe(true);
+    expect(isEvent({ ...saved, event: { type: "stepEnded", ...inStep, end: withoutCost } })).toBe(
+      false,
+    );
+    const unknown = { ...withoutCost, cost: null };
+    expect(isEvent({ ...saved, event: { type: "stepEnded", ...inStep, end: unknown } })).toBe(true);
+  });
+
+  it("is refused when a step started without a word about its brief", () => {
+    const started = { type: "stepStarted", ...inStep, chatId: "chat-1" };
+    expect(isEvent({ ...saved, event: started })).toBe(false);
   });
 });
 
