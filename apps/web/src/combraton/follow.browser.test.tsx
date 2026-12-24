@@ -28,6 +28,31 @@ describe("a failed step", () => {
   });
 });
 
+describe("the report to copy for debugging", () => {
+  it("is read, and can be changed, before anything is copied", async () => {
+    const live = liveExample("agent-failed");
+    await using screen = await live.show({ stepId: "build" });
+    await screen.getByRole("button", { name: "Copy for debugging" }).click();
+    const report = screen.getByRole("textbox", { name: "Read it before you share it" });
+    await expect.element(report).toHaveFocus();
+    expect((report.element() as HTMLTextAreaElement).value).toContain(
+      "Step: Build the retry queue",
+    );
+    expect(live.sent).toEqual([]);
+    await userEvent.fill(report, "only this");
+    await screen.getByRole("button", { name: "Copy", exact: true }).click();
+    await expect.poll(() => live.sent).toEqual([{ call: "copyText", input: "only this" }]);
+    await expect.element(screen.getByRole("button", { name: "Copied" })).toBeVisible();
+    await userEvent.fill(report, "something else");
+    await expect.element(screen.getByRole("button", { name: "Copy", exact: true })).toBeVisible();
+    (report.element() as HTMLTextAreaElement).focus();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(report).not.toBeInTheDocument();
+    // Escape closed the report only, not the panel behind it.
+    await expect.element(screen.getByRole("complementary")).toBeVisible();
+  });
+});
+
 describe("another try of a step", () => {
   it("says before the click that the files go back, and sends the note", async () => {
     const live = liveExample("stopped");

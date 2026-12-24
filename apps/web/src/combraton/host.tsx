@@ -17,7 +17,7 @@ import { ProviderInstanceIcon } from "../components/chat/ProviderInstanceIcon";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
 import { isElectron } from "../env";
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
-import { readProject } from "../state/entities";
+import { readProject, useServerConfigs } from "../state/entities";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { driverOfAgent, useReadyAgents, useVersions } from "./agents";
 import { callsFor } from "./calls";
@@ -86,6 +86,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
   const agents = useReadyAgents(environmentId);
   const openWork = useOpenWork(environmentId);
   const versions = useVersions(environmentId);
+  const homeFolder = useServerConfigs().get(environmentId)?.homeDirectory ?? null;
   return {
     agents,
     projectName: (projectId) =>
@@ -96,6 +97,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
         params: buildThreadRouteParams(scopeThreadRef(environmentId, ThreadId.make(chatId))),
       }),
     openWork,
+    homeFolder,
     openProject: (projectId, page) =>
       void navigate({
         to: "/project/$environmentId/$projectId/$page",

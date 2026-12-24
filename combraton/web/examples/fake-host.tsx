@@ -43,6 +43,7 @@ export function fakeHost(go: (address: string) => void): Host {
     ),
     StepChat: FakeChat,
     ChatProblems: ({ chatId, children }) => children(problemsOfChat[chatId ?? ""] ?? []),
+    homeFolder: null,
     versions: (agent) => (agent === null ? "Combraton 0.0.0" : `Combraton 0.0.0, ${agent} 1.0.0`),
     Patch: ({ patch }) => (
       <pre className="overflow-auto rounded-lg border p-3 font-mono text-xs">{patch}</pre>

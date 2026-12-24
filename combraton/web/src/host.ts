@@ -63,6 +63,8 @@ export interface Host {
     readonly chatId: string | null;
     readonly children: (problems: readonly ChatProblem[]) => ReactNode;
   }>;
+  /** The person's home folder on the server, so that a report can leave their name out. */
+  readonly homeFolder: string | null;
   /** The versions of the app and of an agent, for a report about something that went wrong. */
   readonly versions: (agent: AgentId | null) => string;
   /** The difference of one or more files, with colours for its language. */
