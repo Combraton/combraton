@@ -29,6 +29,7 @@ it.live("gives the words of the person as theirs, and not the sentence of the ag
     expect(below).toMatch(
       /^All of these words are older than your task\. .* do what your task says/,
     );
+    expect(below).toContain("as long as both can be done, do your task in the way the rule says");
     // Two notes about the same words tell them once.
     expect(lines).toEqual([
       expect.stringMatching(
