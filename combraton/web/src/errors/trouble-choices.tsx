@@ -1,4 +1,4 @@
-import type { goingOn } from "@combraton/drawing";
+import { type goingOn, stoppedHalfway } from "@combraton/drawing";
 import type { Pause, RunView } from "@combraton/drawing/views";
 
 import { Button } from "../parts/button.tsx";
@@ -22,7 +22,7 @@ function mendOf({ run, pause, going, choose }: ChoicesProps) {
     const words = worksWithKey(agentOf(run, pause)) ? "Open the settings" : "Sign in";
     return { words, run: choose.openSettings, main: true };
   }
-  if (couldNotStart(pause) || (pause.why === "youStopped" && going.unproved === "check")) {
+  if (couldNotStart(pause) || (stoppedHalfway(pause.why) && going.unproved === "check")) {
     return { words: "Run the check again", run: choose.runAgain, main: true };
   }
   // Only a command that ran and printed something is there to be changed.
@@ -68,7 +68,7 @@ export function Choices(props: ChoicesProps) {
   const { pause, going, off, choose } = props;
   const has = (action: Pause["actions"][number]) => pause.actions.includes(action);
   const mend = mendOf(props);
-  const judged = going.unproved !== null && pause.why !== "youStopped";
+  const judged = going.unproved !== null && !stoppedHalfway(pause.why);
   // Where a program is missing, installing it comes first, and the note to the agent second.
   const missing = couldNotStart(pause);
   const redoFirst = !missing && (judged || pause.why === "noResult");

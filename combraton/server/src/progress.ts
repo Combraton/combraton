@@ -25,6 +25,8 @@ export interface Progress {
   readonly complaints: Set<string>;
   /** The checks and reviews without a good end that the person went on without. */
   readonly letThrough: Set<string>;
+  /** The commands that a stop of the app cut off and that did not start again by themselves. */
+  readonly cutOff: Set<string>;
   /** Reviews whose agent approved. What their card says depends on the checks too. */
   readonly approved: Map<string, string>;
   endedAt: string | null;
@@ -59,6 +61,7 @@ export const newProgress = (workflow: Workflow): Progress => ({
   exitCodes: new Map(),
   complaints: new Set(),
   letThrough: new Set(),
+  cutOff: new Set(),
   approved: new Map(),
   endedAt: null,
 });

@@ -106,12 +106,10 @@ describe("a pause", () => {
       "Go on without this approval",
       "End the run",
     ]);
-    // A check that the person stopped has proved nothing either.
-    expect(labels("tests", "youStopped")).toEqual([
-      first,
-      "Go on without this proof",
-      "End the run",
-    ]);
+    // A check that the person or a stop of the app cut off has proved nothing either.
+    for (const why of ["youStopped", "restarted"] as const) {
+      expect(labels("tests", why)).toEqual([first, "Go on without this proof", "End the run"]);
+    }
   });
 });
 
