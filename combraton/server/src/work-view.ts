@@ -93,12 +93,41 @@ const nowOf = (work: WorkRecord, { state, runs }: WorkView): string => {
 const chatOfDrawing = ({ byAgent }: WorkRecord): WorkRow["chats"] =>
   byAgent === null || byAgent.chatId === null
     ? []
-    : [{ stepId: null, name: "The drawing", chatId: byAgent.chatId }];
+    : [
+        {
+          stepId: null,
+          name: "The drawing",
+          chatId: byAgent.chatId,
+          beganHere: false,
+          endedAt: null,
+        },
+      ];
+
+// The chats of the steps of all runs, and the chat the work began in, which no run may name.
+function chatsOf(view: WorkView): WorkRow["chats"] {
+  const from = view.startedFromChat;
+  const ofRuns = view.runs.flatMap((one) =>
+    one.steps.flatMap(({ stepId, chatId, reused, state, endedAt }) => {
+      const name = one.workflow.steps.find(({ id }) => id === stepId)?.name;
+      // A second path names the chats it took over once more, and one row for each is enough.
+      const isRepeated = reused && one.path === "second";
+      if (chatId === null || name === undefined || isRepeated) return [];
+      const isAtWork = state === "working" || state === "needsYou";
+      const beganHere = chatId === from?.chatId;
+      return [{ stepId, name, chatId, beganHere, endedAt: isAtWork ? null : endedAt }];
+    }),
+  );
+  const card = view.workflow?.steps.find(({ id }) => id === from?.stepId);
+  if (!from || !card || ofRuns.some((one) => one.beganHere)) return ofRuns;
+  const began = { stepId: card.id, name: card.name, chatId: from.chatId };
+  return [{ ...began, beganHere: true, endedAt: null }, ...ofRuns];
+}
 
 /** The same piece of work as a row of the sidebar. */
 export function workRow(work: WorkRecord, view: WorkView): WorkRow {
   const run = view.runs.at(-1);
   const steps = (run?.workflow ?? view.workflow)?.steps ?? [];
+  const requests = view.runs.flatMap((one) => one.requests);
   return {
     workId: view.workId,
     projectId: view.projectId,
@@ -106,22 +135,11 @@ export function workRow(work: WorkRecord, view: WorkView): WorkRow {
     state: view.state,
     stepsDone: run?.steps.filter(({ state }) => state === "done").length ?? 0,
     steps: steps.length,
-    requests: view.runs.reduce((count, { requests }) => count + requests.length, 0),
+    requests: requests.length,
+    requestIds: requests.map((one) => one.requestId),
     now: nowOf(work, view),
     updatedAt: lastTouched(work, view.runs),
     archived: work.archived,
-    chats: [
-      ...chatOfDrawing(work),
-      ...view.runs.flatMap((one) =>
-        one.steps.flatMap(({ stepId, chatId, reused }) => {
-          const name = one.workflow.steps.find(({ id }) => id === stepId)?.name;
-          // A second path names the chats it took over once more, and one row for each is enough.
-          const isRepeated = reused && one.path === "second";
-          return chatId === null || name === undefined || isRepeated
-            ? []
-            : [{ stepId, name, chatId }];
-        }),
-      ),
-    ],
+    chats: [...chatOfDrawing(work), ...chatsOf(view)],
   };
 }

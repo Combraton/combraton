@@ -41,7 +41,7 @@ describe("a button that has worked once", () => {
   it("stays off while the pause is the same, and works for the next one", async () => {
     const live = liveExample("prepare-failed");
     await using screen = await live.show();
-    const goOn = screen.getByRole("button", { name: "Continue" });
+    const goOn = screen.getByRole("button", { name: "Try again" });
     await goOn.click();
     await expect.element(goOn).toBeDisabled();
     // Another update of the run, sent before the server has gone on.

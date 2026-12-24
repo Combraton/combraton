@@ -133,6 +133,7 @@ describe("a run", () => {
             why: "prepareFailed",
             text: "The command that prepares the folder failed.",
             output: "false: it did not work",
+            exitCode: null,
             actions: ["continue", "end"],
           });
           expect(yield* place.runner.orders).toEqual([]);

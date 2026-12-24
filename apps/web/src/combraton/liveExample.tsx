@@ -24,14 +24,17 @@ function Screen({
   name,
   calls,
   at,
+  copyText,
 }: {
   readonly name: string;
   readonly calls: Calls;
   readonly at: Partial<WorkPlace>;
+  readonly copyText: (text: string) => Promise<void>;
 }) {
   const [place, setPlace] = useState<WorkPlace>({ ...plainDrawing, ...at });
   const [host] = useState(() => ({
     ...fakeHost(() => undefined),
+    copyText,
     openWork: (_workId: string, next: Partial<WorkPlace> = {}) =>
       setPlace({ ...plainDrawing, ...next }),
   }));
@@ -47,6 +50,19 @@ function Screen({
     </HostContext>
   );
 }
+
+// Puts the page of an example on a window of 1440 by 900, at the place the test asks for.
+const shows =
+  (screen: Omit<Parameters<typeof Screen>[0], "at">) =>
+  async (at: Partial<WorkPlace> = {}) => {
+    await page.viewport(1440, 900);
+    // Strict as the app is, so that what runs twice there runs twice here.
+    return render(
+      <StrictMode>
+        <Screen {...screen} at={at} />
+      </StrictMode>,
+    );
+  };
 
 /**
  * The example `name`, with what its buttons send kept in `sent`. `change` sends every watcher a
@@ -88,15 +104,11 @@ export function liveExample(name: string, calls: (base: Calls) => Partial<Calls>
     work = changed;
     for (const listener of listeners) listener({ type: "whole", work: changed });
   };
-  const show = async (at: Partial<WorkPlace> = {}) => {
-    await page.viewport(1440, 900);
-    // Strict as the app is, so that what runs twice there runs twice here.
-    return render(
-      <StrictMode>
-        <Screen name={name} calls={made} at={at} />
-      </StrictMode>,
-    );
-  };
+  const show = shows({
+    name,
+    calls: made,
+    copyText: async (text) => void (await keep("copyText")(text)),
+  });
   return { sent, change, show };
 }
 

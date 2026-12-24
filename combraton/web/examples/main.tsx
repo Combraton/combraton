@@ -116,7 +116,7 @@ function Screen({ shown }: { readonly shown: Shown }) {
     case "project":
       return <ProjectScreen projectId={projectId} page={shown.page} />;
     case "chat":
-      return <host.StepChat chatId={shown.chatId} />;
+      return <host.StepChat chatId={shown.chatId} show="everything" />;
     case "start":
       return <StartExample />;
     case "parts":

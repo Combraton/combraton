@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react";
+import type { ComponentProps, KeyboardEvent } from "react";
 
 import { ComparePage } from "../compare/compare-page.tsx";
 import { Drawing } from "../drawing/drawing.tsx";
@@ -8,6 +8,7 @@ import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { ReceiptPage } from "../receipt/receipt-page.tsx";
 import { SetupQuestion } from "../setup/setup-question.tsx";
+import { AllSteps } from "../step/all-steps.tsx";
 import { StepPanel } from "../step/step-panel.tsx";
 import { plainDrawing, shownRun } from "./reading.ts";
 import { useStartRun } from "./use-start-run.ts";
@@ -53,7 +54,9 @@ function DrawingWithPanel(props: WorkScreenProps) {
   const start = useStartRun(work);
   const run = shownRun(work, place.runId);
   const draft = plainChat === null && work.runs.length === 0;
-  const close = () => onPlace({ ...plainDrawing, runId: place.runId });
+  // Closing a panel stays on the page it was opened from.
+  const stays = place.page === "steps" ? place.page : plainDrawing.page;
+  const close = () => onPlace({ ...plainDrawing, page: stays, runId: place.runId });
   const escape = (event: KeyboardEvent) => {
     const open = place.stepId !== null || place.page === "needsYou";
     if (event.key !== "Escape" || event.defaultPrevented || !open) return;
@@ -67,14 +70,20 @@ function DrawingWithPanel(props: WorkScreenProps) {
       <main className="flex min-w-0 flex-1 flex-col overflow-auto">
         {start.problem === null ? null : <ProblemNote problem={start.problem} />}
         {draft ? <EditBar work={work} place={place} onPlace={onPlace} /> : null}
-        <Drawing {...props} starting={start.starting} onRun={() => void start.run()} />
+        <Shown {...props} starting={start.starting} onRun={() => void start.run()} />
       </main>
       {place.page === "needsYou" ? (
         <NeedsYou work={work} onPlace={onPlace} onClose={close} />
-      ) : place.stepId === null ? null : draft ? (
+      ) : place.stepId === null ? null : draft && place.stepId !== work.startedFromChat?.stepId ? (
         <StepEditor work={work} stepId={place.stepId} onPlace={onPlace} onClose={close} />
       ) : (
-        <StepPanel work={work} run={run} stepId={place.stepId} onPlace={onPlace} onClose={close} />
+        <StepPanel
+          // Another step opens on its own chat, not on what was looked at in the last one.
+          key={place.stepId}
+          {...{ work, run, plainChat, onPlace }}
+          stepId={place.stepId}
+          onClose={close}
+        />
       )}
       {start.setupNeeded ? (
         <SetupQuestion
@@ -84,5 +93,20 @@ function DrawingWithPanel(props: WorkScreenProps) {
         />
       ) : null}
     </div>
+  );
+}
+
+// The drawing, or all its steps on one line of time.
+function Shown(props: ComponentProps<typeof Drawing>) {
+  const { work, place, onPlace } = props;
+  const run = shownRun(work, place.runId);
+  if (place.page !== "steps" || run === null) return <Drawing {...props} />;
+  return (
+    <AllSteps
+      work={work}
+      run={run}
+      openStepId={place.stepId}
+      onOpen={(stepId) => onPlace({ page: "steps", runId: place.runId, stepId })}
+    />
   );
 }

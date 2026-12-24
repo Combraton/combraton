@@ -269,6 +269,7 @@ import {
   sourceControlHostIcon,
 } from "./CommandPaletteAddProject";
 import { useCommandPaletteThreadActions } from "./CommandPaletteThreadActions";
+import { useHeldChats } from "../combraton/allWork";
 import {
   CommandPaletteThreadQueryContext,
   useCommandPaletteThreadItems,
@@ -1181,8 +1182,11 @@ function OpenCommandPaletteDialog(props: {
   const activeThreadValue = activeThread
     ? `thread:${activeThread.environmentId}:${activeThread.id}`
     : null;
+  // The chats of a workflow's steps stand under their work; a search still finds them.
+  const stepChats = useHeldChats();
   const recentThreadItems = allThreadItems
     .filter((item) => item.value !== activeThreadValue)
+    .filter((item) => !stepChats.has(item.value.slice("thread:".length)))
     .toSorted(
       (left, right) =>
         (right.threadSearch ? threadRecentUse(right.threadSearch) : 0) -
