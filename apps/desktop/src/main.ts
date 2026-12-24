@@ -12,12 +12,13 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Version output must flush before Electron exits, without acquiring the runtime.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- The data folder is checked before any runtime starts.
+import * as NodePath from "node:path";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Path from "effect/Path";
 
 import * as Electron from "electron";
 
@@ -99,17 +100,6 @@ if (process.argv.includes("--version")) {
 
 const layerDesktopEnvironment = Layer.unwrap(
   Effect.gen(function* () {
-    // Before anything writes to the data folder. A message box works before Electron is ready.
-    const refusal = dataFolderRefusal({
-      homeDirectory: NodeOS.homedir(),
-      joinPath: (yield* Path.Path).join,
-      combratonHome: Option.fromUndefinedOr((yield* HostProcess.Environment).COMBRATON_HOME),
-    });
-    if (refusal !== undefined) {
-      Electron.dialog.showErrorBox("Combraton", refusal);
-      Electron.app.exit(1);
-      return yield* Effect.interrupt;
-    }
     const metadata = yield* Effect.service(ElectronApp.ElectronApp).pipe(
       Effect.flatMap((app) => app.metadata),
     );
@@ -299,4 +289,16 @@ const layerDesktopRuntime = layerDesktopClerk.pipe(
   Layer.provideMerge(DesktopPreReadyPlatform.layer),
 );
 
-DesktopApp.program.pipe(Effect.provide(layerDesktopRuntime), NodeRuntime.runMain);
+// Asked before any layer is built, so nothing has been read or written in a folder we must leave.
+const refusal = dataFolderRefusal({
+  homeDirectory: NodeOS.homedir(),
+  joinPath: NodePath.join,
+  combratonHome: Option.fromUndefinedOr(process.env.COMBRATON_HOME),
+});
+if (refusal === undefined) {
+  DesktopApp.program.pipe(Effect.provide(layerDesktopRuntime), NodeRuntime.runMain);
+} else {
+  // A message box works before Electron is ready.
+  Electron.dialog.showErrorBox("Combraton", refusal);
+  Electron.app.exit(1);
+}
