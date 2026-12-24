@@ -14,7 +14,7 @@ import {
 import { failed, git, objectsIn, type Place, placeOf } from "./folderGit.ts";
 import { lookAtDisk, type OnDisk, seenOf } from "./folderLook.ts";
 import { settleBefore } from "./folderNotes.ts";
-import { scratchIndex, treeOfNow } from "./folderPoints.ts";
+import { countedIn, scratchIndex, treeOfNow } from "./folderPoints.ts";
 import {
   isOfProject,
   refuseInner,
@@ -94,15 +94,17 @@ export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* (
   yield* settleBefore(run, project);
   const tree = yield* treeOfNow(run);
   yield* refuseInner(run, tree);
-  const files = yield* differenceOf(run, run.start, tree);
+  const files = (yield* differenceOf(run, run.start, tree)).filter(yield* countedIn(run));
   const merge = { run, project, files };
   const first = yield* compare(merge);
   // Writing the new files next to the old ones takes a moment, and the person may be typing.
   const look = compare(merge);
   const home = path.dirname(run.top);
   const what = { home, from: run, tree, to: project, files: first.open, look };
-  const clash = first.clash.length > 0 ? first.clash : yield* writeFiles(what);
+  const written = first.clash.length > 0 ? null : yield* writeFiles(what);
+  const clash = written?.inTheWay ?? first.clash;
   const names = (paths: readonly string[]) => paths.map((name) => seenFrom(project, name));
-  const merged = { merged: true, files: names(files.map((file) => file.path)) } as const;
-  return (clash.length > 0 ? { merged: false, clash: names(clash) } : merged) satisfies FolderMerge;
+  if (clash.length > 0) return { merged: false, clash: names(clash) } satisfies FolderMerge;
+  const changed = names(files.map((file) => file.path));
+  return { merged: true, files: changed, kept: written?.kept ?? null } satisfies FolderMerge;
 });

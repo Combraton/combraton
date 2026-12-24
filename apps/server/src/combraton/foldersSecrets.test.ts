@@ -128,7 +128,7 @@ it.live(
       const nobody = ["-c", "user.name=A", "-c", "user.email=a@example.com"];
       yield* git(inner, ...nobody, "commit", "--quiet", "-m", "Inner");
       const sentence =
-        "There is a git repository of its own in inner, and its files cannot be kept. Remove its .git folder and try again.";
+        "There is a git repository of its own in inner, and its files cannot be kept. Remove inner/.git and try again.";
       const calls = [
         Effect.asVoid(folders.save(folder)),
         Effect.asVoid(folders.restore({ folder, to })),

@@ -19,8 +19,8 @@ import { askGit, commitOf, failed, findPlace, gitNames, ignoredOf, placeOf } fro
 import { makeRunFolder, prepareFolder } from "./folderCreate.ts";
 import { hasCode } from "./folderDisk.ts";
 import { mergeRun } from "./folderMerge.ts";
-import { settleAll, settleRun, workPrefix } from "./folderNotes.ts";
-import { keepPoint, treeOfNow } from "./folderPoints.ts";
+import { hasNote, settleAll, settleRun, workPrefix } from "./folderNotes.ts";
+import { countedIn, keepPoint, treeOfNow } from "./folderPoints.ts";
 import { pinCommit, projectOf, refuseInner, runOf, unpinCommit } from "./folderRepository.ts";
 import { restoreFolder } from "./folderRestore.ts";
 
@@ -144,12 +144,19 @@ const removeFolder = Effect.fnUntraced(function* (folder: string) {
   });
 });
 
+/** A note that waits for the disk of the project stays. The next start or merge finds it. */
+const removeRun = Effect.fnUntraced(function* (home: string, top: string) {
+  yield* removeFolder(top);
+  if (!(yield* hasNote(home))) yield* removeFolder(home);
+});
+
 const remove = Effect.fnUntraced(function* (runs: string, folder: string) {
   const { runId, home, top } = yield* findRun(runs, folder);
   yield* refuseOpenRun(runId);
-  yield* settleRun(home, "remove");
+  const left = yield* settleRun(home, "remove");
+  if (left !== null) return yield* failed(left.sentence);
   const project = yield* projectOf(top);
-  yield* removeFolder(home);
+  yield* removeRun(home, top);
   if (project !== null) yield* unpinCommit(project, runId);
 });
 
@@ -204,10 +211,7 @@ const create = Effect.fnUntraced(function* (
     // So that the next try starts from the person's files as they are then. When removing fails,
     // `unfinished` stays, and the next try removes the rest.
     Effect.onError(() =>
-      Effect.andThen(removeFolder(top), removeFolder(home)).pipe(
-        Effect.ignore,
-        Effect.andThen(unpinCommit(project.top, runId)),
-      ),
+      removeRun(home, top).pipe(Effect.ignore, Effect.andThen(unpinCommit(project.top, runId))),
     ),
     Effect.tap(() => fs.remove(unfinished, { force: true })),
   );
@@ -229,7 +233,7 @@ const save = Effect.fnUntraced(function* (folder: string) {
 
 const changes = Effect.fnUntraced(function* (folder: string) {
   const run = yield* runOf(folder);
-  return yield* changesBetween(run, run.start, yield* treeOfNow(run));
+  return yield* changesBetween(run, run.start, yield* treeOfNow(run), yield* countedIn(run));
 });
 
 const make = Effect.gen(function* () {

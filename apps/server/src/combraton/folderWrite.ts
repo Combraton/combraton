@@ -12,7 +12,7 @@ import { hasCode, lookAt, seenAt } from "./folderDisk.ts";
 import { askGit, cannotWrite, failed, git, type Place } from "./folderGit.ts";
 import { settleRun, workPrefix, writeNote } from "./folderNotes.ts";
 import { scratchIndex } from "./folderPoints.ts";
-import { swapFiles, type SwapNote } from "./folderSwap.ts";
+import { newerFiles, swapFiles, type SwapNote } from "./folderSwap.ts";
 
 const nulls = (paths: readonly string[]) => paths.map((path) => `${path}\0`).join("");
 
@@ -54,7 +54,12 @@ export interface FilesToWrite<R> {
   readonly files: readonly Difference[];
   /** Looks at the files once more, right before the first one is touched. */
   readonly look: Effect.Effect<Look, RunnerError, R>;
+  /** Keeps old files that are newer than the look. Without it, such a file is in the way. */
+  readonly keepNewer?: (newer: NewerFiles) => Effect.Effect<void, RunnerError, R>;
 }
+
+/** Files that somebody saved in the last moment, each with the folder it was moved to. */
+export type NewerFiles = Effect.Success<ReturnType<typeof newerIn>>;
 
 const nothingChanged = (cause: unknown) => {
   const why = hasCode(cause, "ENOSPC") ? " The disk is full." : "";
@@ -63,6 +68,8 @@ const nothingChanged = (cause: unknown) => {
 
 const tryIt = <A>(work: () => Promise<A>) =>
   Effect.tryPromise({ try: work, catch: nothingChanged });
+
+const newerIn = (note: SwapNote) => tryIt(() => newerFiles(note));
 
 /** Git knows only whether a file can be run. Who may read and write it stays as it was. */
 const keepRights = async (oldFile: string, newFile: string) => {
@@ -103,12 +110,13 @@ const planSteps = async (note: SwapNote, files: readonly Difference[], { seen }:
   return { ...note, steps, newFolders: await findNewFolders(note.top, paths) } satisfies SwapNote;
 };
 
-const makeWork = Effect.fnUntraced(function* ({ home, to }: { home: string; to: Place }) {
+const makeWork = Effect.fnUntraced(function* (home: string, to: Place, anyOld: boolean) {
   const fs = yield* FileSystem.FileSystem;
   // On the same disk as the files, so that a rename is enough. Git does not show it to the person.
   const work = yield* fs.makeTempDirectory({ directory: to.top, prefix: workPrefix });
   const stays = NodePath.resolve(to.top, to.prefix);
-  const note: SwapNote = { top: to.top, work, stays, steps: [], newFolders: [], isDone: false };
+  const nothing = { steps: [], newFolders: [], isDone: false };
+  const note: SwapNote = { top: to.top, work, stays, anyOld, ...nothing };
   yield* tryIt(() => writeNote(home, note)).pipe(
     Effect.onError(() => fs.remove(work, { recursive: true }).pipe(Effect.ignore)),
   );
@@ -118,28 +126,32 @@ const makeWork = Effect.fnUntraced(function* ({ home, to }: { home: string; to: 
 }, Effect.mapError(nothingChanged));
 
 /**
- * Writes the files and removes those that should be gone. It gives the files that were in the way.
- * If there is one, or if it fails, all is as it was before. It never looks away from a file that
+ * Writes the files and removes those that should be gone. It gives the files that were in the way,
+ * and in `kept` where old files are that somebody saved while they were taken away. If one was in the way, or if it fails, all is as it was before. It never looks away from a file that
  * the person saved meanwhile: that one goes back, or the error says where it is.
  */
 export const writeFiles = Effect.fn("combraton.folders.writeFiles")(function* <R = never>(
   what: FilesToWrite<R>,
 ) {
-  const { home, from, tree, env = {}, files, look } = what;
-  if (files.length === 0) return [];
+  const { home, from, to, tree, env = {}, files, look, keepNewer } = what;
+  if (files.length === 0) return { inTheWay: [], kept: null };
   const swap = Effect.gen(function* () {
-    const note = yield* makeWork(what);
+    const note = yield* makeWork(home, to, keepNewer !== undefined);
     const paths = files.filter((file) => file.to !== null).map(({ path }) => path);
     yield* checkOutInto({ from, tree, env, paths, into: NodePath.join(note.work, "new") });
     const found = yield* look;
     if (found.clash.length > 0) return found.clash;
     const plan = yield* tryIt(() => planSteps(note, files, found));
     yield* tryIt(() => writeNote(home, plan));
-    const changed = yield* tryIt(() => swapFiles(plan, (next) => writeNote(home, next)));
-    return changed === null ? [] : [changed];
+    const swapped = yield* tryIt(() => swapFiles(plan, (next) => writeNote(home, next)));
+    if (swapped.inTheWay !== null) return [swapped.inTheWay];
+    if (keepNewer !== undefined) yield* keepNewer(yield* newerIn(swapped.note));
+    yield* tryIt(() => writeNote(home, { ...swapped.note, isDone: true }));
+    return [];
   });
   const done = yield* Effect.exit(swap);
   // This undoes everything, also after an error, unless the note says that all steps are done.
-  yield* settleRun(home);
-  return yield* done;
+  const left = yield* settleRun(home);
+  if (left !== null && left.kept === null) return yield* failed(left.sentence);
+  return { inTheWay: yield* done, kept: left?.kept ?? null };
 }, Effect.uninterruptible);

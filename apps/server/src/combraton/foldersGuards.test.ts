@@ -49,7 +49,7 @@ it.live(
       const worktree = NodePath.join(parent, "worktree");
       yield* git(home, "worktree", "add", "--quiet", "-b", "side", worktree);
       const merge = yield* folders.mergeInto({ folder, projectFolder: worktree });
-      expect(merge).toEqual({ merged: true, files: ["kept.txt"] });
+      expect(merge).toEqual({ merged: true, files: ["kept.txt"], kept: null });
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

@@ -170,16 +170,15 @@ it.live(
         if (`${to}`.endsWith("staged.txt")) NodeFS.writeSync(open, "typed just now\n");
       });
       const merge = folders.mergeInto({ folder, projectFolder: home });
-      const { message } = yield* Effect.flip(merge);
+      const first = yield* merge;
       NodeFS.closeSync(open);
       const [work = ""] = workFolders(home);
-      expect(message).toContain("The new files are in place");
-      expect(message).toContain(NodePath.join(home, work, "old"));
+      expect(first).toMatchObject({ merged: true, kept: NodePath.join(home, work, "old") });
       const old = NodeFS.readdirSync(NodePath.join(home, work, "old"), { recursive: true });
       const kept = old.map(String).find((name) => name.endsWith("kept.txt")) ?? "";
       expect(read(NodePath.join(home, work, "old"), kept)).toContain("typed just now\n");
       expect(read(home, "kept.txt")).toBe("by the agent\n");
-      expect((yield* merge).merged).toBe(true);
+      expect(yield* merge).toMatchObject({ merged: true, kept: null });
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );
