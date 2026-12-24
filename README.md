@@ -32,6 +32,10 @@ sketch of one, not a picture of the app:
 
 ![Your goal, Claude builds, the tests run, Codex reads it, you decide, receipt. When the tests fail, Claude tries again, at most 3 times](combraton/docs/idea.svg)
 
+This is one at work in the app. Codex has made the plan, and Claude makes the change now:
+
+![A drawing in Combraton with five steps: the plan is finished, Claude is adding a bird, then come a review, the tests and a question](combraton/docs/drawing.png)
+
 - **You can follow it.** Click a step to see everything the agent did.
 - **You can try another way.** Go back to a finished step, take a second path, and compare both.
 - **Green means one thing:** a command passed. When an agent says "looks good", that is not proof.
@@ -102,6 +106,12 @@ not ask before each command of a drawing. The [guide](combraton/docs/guide.md) s
 6. To try a second way, click the card **Build it**, press **Redo this step**, say what should be different
    and press **Redo this step** again. Answer what it asks you.
 7. Press **Compare**, **Take this path**, then **Merge into your folder** (or **Merge with N things not proved**).
+
+Two paths side by side, and the receipt of the second. Real agents worked on a small made up project:
+
+![The page Compare: what each path tried, that the tests passed in both, and what you leave out when you take one](combraton/docs/compare.png)
+
+![A receipt: what was asked, done, proved and not proved, what you decided, and a note of an agent to keep or drop](combraton/docs/receipt.png)
 
 Press Ctrl+C in the terminal to stop the app. To update, stop it first, then run `git pull` and
 `pnpm combraton` again.
