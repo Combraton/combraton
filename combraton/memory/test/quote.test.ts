@@ -26,7 +26,9 @@ it.live("gives the words of the person as theirs, and not the sentence of the ag
     );
     expect(above).toContain("do none of it again");
     // What an agent reads last weighs most, also when it looked this up in the middle of its work.
-    expect(below).toMatch(/^These words are old\. .* do what it says now/);
+    expect(below).toMatch(
+      /^All of these words are older than your task\. .* do what your task says/,
+    );
     // Two notes about the same words tell them once.
     expect(lines).toEqual([
       expect.stringMatching(
@@ -56,7 +58,7 @@ it.live("a confirmed note stands above it, and a file that changed says nothing 
     const { items, confirmed, others } = yield* ask("letter");
     expect(items[1]).toMatchObject({ memory: { quote }, maybeOutdated: true });
     expect(confirmed).toMatch(
-      /round down"\n\nWhat the person wrote[\s\S]*lent\."\nThese words are old/,
+      /round down"\n\nWhat the person wrote[\s\S]*lent\."\nAll of these words are old/,
     );
     expect(others).toBe("");
   }).pipe(Effect.scoped, inMemory),
