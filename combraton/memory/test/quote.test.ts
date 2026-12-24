@@ -27,9 +27,9 @@ it.live("gives the words of the person as theirs, and not the sentence of the ag
     expect(above).toContain("do none of it again");
     // What an agent reads last weighs most, also when it looked this up in the middle of its work.
     expect(below).toMatch(
-      /^All of these words are older than your task\. .* do what your task says/,
+      /^All of these words are older than your task, .* do what your task says/,
     );
-    expect(below).toContain("as long as both can be done, do your task in the way the rule says");
+    expect(below).toContain("A name or a verb in your task takes nothing back");
     // Two notes about the same words tell them once.
     expect(lines).toEqual([
       expect.stringMatching(
@@ -54,7 +54,7 @@ it.live("a confirmed note stands above it, and one warning below them speaks of 
   Effect.gen(function* () {
     const { project, memory, ask } = yield* remember(note("Always round down"));
     const alone = (yield* ask("letter")).confirmed;
-    expect(alone).toMatch(/round down"\nAll of these words are older than your task\./);
+    expect(alone).toMatch(/round down"\nAll of these words are older than your task,/);
     put(project, "a.ts", "1");
     yield* memory.save({ project, notes: [note("Say lent", { ...open, files: ["a.ts"] })] });
     put(project, "a.ts", "22");
