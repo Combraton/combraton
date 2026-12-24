@@ -3,6 +3,7 @@ import type { AgentStep, ReviewStep, Step } from "@combraton/drawing";
 import type { Finished, RunHistory, StepHistory } from "./history.ts";
 import { mayChangeFiles, onlyReads } from "./next-move.ts";
 import type { RunInput } from "./runs.ts";
+import type { Reminder } from "./step-memory.ts";
 
 /** Longer texts of earlier steps are cut, so that the agent's own task stays in sight. */
 const MOST_OF_A_TEXT = 4000;
@@ -132,8 +133,7 @@ export function writeBrief(about: {
   readonly input: RunInput;
   readonly step: AgentStep | ReviewStep;
   readonly history: RunHistory;
-  /** From memory. Empty when there is nothing to tell. */
-  readonly memory: string;
+  readonly memory: Reminder;
   /** A word that no other agent can know. It marks what others said. */
   readonly mark: string;
 }): string {
@@ -143,12 +143,14 @@ export function writeBrief(about: {
   const says = own === undefined ? "" : own.reason.note;
   const earlier = earlierResults(input.workflow.steps, step, history, mark);
   const changes = own === undefined ? "" : changesText(own, mark);
-  const isMarked = `${earlier}${changes}`.includes(`<${mark}>`);
+  const others = inMarks(mark, memory.others);
+  const isMarked = `${others}${earlier}${changes}`.includes(`<${mark}>`);
   return parts(
     `You do one step of a larger piece of work. Other agents do the other steps, so do only yours.`,
     isMarked ? aboutMarks(mark) : "",
     `# The goal of the whole work\n${input.goal}`,
-    memory,
+    memory.confirmed,
+    others,
     earlier,
     `# Your step: ${step.name}\n${step.brief}`,
     note?.stepIds.includes(step.id) ? `The person says: ${note.text}` : "",

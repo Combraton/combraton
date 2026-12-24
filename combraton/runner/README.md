@@ -94,7 +94,8 @@ above, can change at any time: it is read anew with each move.
 
 - `src/slot.ts`: `StepRunner`, which runs one step with an agent.
 - `src/folders.ts`: `RunFolders`, the separate folders of the runs.
-- `src/step-memory.ts`: `StepMemory`, the text that memory adds to a brief.
+- `src/step-memory.ts`: `StepMemory`, the two texts that memory adds to a brief: what the person confirmed, and what
+  only agents said.
 - `src/runs.ts`: `DrawingRuns`, which runs a whole drawing.
 - `src/run-events.ts`: everything that can happen in a run.
 - `src/drawing-runs.ts`: the orders of the person, and `RunEngine`.

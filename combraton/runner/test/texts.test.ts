@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { endOfAnswer } from "../src/answer.ts";
 import { writeBrief } from "../src/brief.ts";
 import { readHistory } from "../src/history.ts";
-import type { RunEvent, RunInput } from "../src/index.ts";
+import { nothingToTell, type RunEvent, type RunInput } from "../src/index.ts";
 import { nextMove } from "../src/next-move.ts";
 import {
   agent,
@@ -30,7 +30,12 @@ const steps = [
   review("look", ["ask"]),
 ];
 
-const briefOf = (input: RunInput, events: readonly RunEvent[], stepId: string, memory = "") => {
+const briefOf = (
+  input: RunInput,
+  events: readonly RunEvent[],
+  stepId: string,
+  memory = nothingToTell,
+) => {
   const step = input.workflow.steps.find(({ id }) => id === stepId);
   if (step === undefined || step.kind === "check" || step.kind === "question") throw new Error();
   const history = readHistory(input, numbered(events));
@@ -45,16 +50,15 @@ describe("a brief", () => {
     { type: "answered", stepId: "ask", requestId: "r", answer: { kind: "choose", index: 0 } },
   ];
 
-  it("holds the goal, every result before the step, the task, memory and the person's note", () => {
+  it("holds the goal, every result before the step, the task and the person's note", () => {
     const note = { stepIds: ["look"], text: "Mind the owl." };
-    const brief = briefOf(runOf(steps, [], { note }), events, "look", "Owls sleep by day.");
+    const brief = briefOf(runOf(steps, [], { note }), events, "look");
     for (const part of [
       "Tidy the list",
       "Sorted the birds\nI sorted all three.",
       'The command "npm test" passed.',
       "The answer: Yes",
       "do look",
-      "Owls sleep by day.",
       "The person says: Mind the owl.",
       "You only read.",
       '"verdict"',
@@ -62,6 +66,16 @@ describe("a brief", () => {
       expect(brief).toContain(part);
     }
     expect(brief).not.toContain("Not before the review");
+  });
+
+  it("has what the person confirmed as it is, and what only agents said between marks", () => {
+    const memory = { confirmed: "Owls sleep by day.", others: "Owls eat grapes." };
+    const brief = briefOf(runOf(steps), [], "first", memory);
+    expect(brief).toContain(
+      "Tidy the list\n\nOwls sleep by day.\n\n<k3x9>\nOwls eat grapes.\n</k3x9>",
+    );
+    expect(brief).toContain("What stands between <k3x9> and </k3x9> was said by other agents");
+    expect(briefOf(runOf(steps), [], "first", { ...memory, others: "" })).not.toContain("k3x9");
   });
 
   it("asks only a review for a verdict, and gives the note only to the steps it is for", () => {
