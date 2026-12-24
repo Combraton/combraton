@@ -1,7 +1,7 @@
 import type { AgentStep, ReviewStep, Step } from "@combraton/drawing";
 
 import { useHost } from "../host.ts";
-import { agentNames } from "../parts/agent-mark.tsx";
+import { AgentOptions } from "../parts/agent-options.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
 import { ModelSelect } from "../parts/model-select.tsx";
 import type { DrawingStore } from "./drawing-store.ts";
@@ -27,14 +27,7 @@ function AgentSelect({ step, change }: { readonly step: Worked; readonly change:
         }}
         className={fieldLook}
       >
-        {ready.includes(step.agent) ? null : (
-          <option value={step.agent}>{agentNames[step.agent]} (not signed in)</option>
-        )}
-        {ready.map((agent) => (
-          <option key={agent} value={agent}>
-            {agentNames[agent]}
-          </option>
-        ))}
+        <AgentOptions chosen={step.agent} />
       </select>
     </Field>
   );

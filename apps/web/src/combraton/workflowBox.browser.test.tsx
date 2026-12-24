@@ -2,14 +2,20 @@
 import "../index.css";
 
 import { KindChoice } from "@combraton/web";
+import { GitBranchIcon } from "lucide-react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { render } from "../../test/render";
 import toolbar from "../components/BranchToolbar.tsx?raw";
+import branchSelector from "../components/BranchToolbarBranchSelector.tsx?raw";
 import { BranchToolbarEnvModeSelector } from "../components/BranchToolbarEnvModeSelector";
 import { ComposerAttachButton } from "../components/chat/ComposerAttachmentStrip";
 import composer from "../components/chat/ChatComposer.tsx?raw";
-import { workflowBoxClass } from "./workflowBox";
+import { composerShortcutCommands } from "../components/chat/composerShortcuts";
+import type { ChatComposerHandle } from "../components/chat/ChatComposer";
+import { Combobox, ComboboxTrigger } from "../components/ui/combobox";
+import { Separator } from "../components/ui/separator";
+import { boxOffers, workflowBoxClass } from "./workflowBox";
 
 const nothing = () => undefined;
 
@@ -39,12 +45,22 @@ function Box({ className }: { readonly className: string }) {
       <button type="button" data-composer-shortcut="composer.host composer.workspace">
         Run on
       </button>
-      <BranchToolbarEnvModeSelector
-        envLocked={false}
-        effectiveEnvMode="local"
-        activeWorktreePath={null}
-        onEnvModeChange={nothing}
-      />
+      <div className="flex">
+        <Separator orientation="vertical" className="h-3.5!" data-testid="line" />
+        <BranchToolbarEnvModeSelector
+          envLocked={false}
+          effectiveEnvMode="local"
+          activeWorktreePath={null}
+          onEnvModeChange={nothing}
+        />
+      </div>
+      {/* Upstream's branch picker is this trigger with this icon. */}
+      <Combobox>
+        <ComboboxTrigger>
+          <GitBranchIcon />
+          main
+        </ComboboxTrigger>
+      </Combobox>
     </div>
   );
 }
@@ -60,15 +76,70 @@ describe("the message box while Workflow is chosen", () => {
         .not.toBeVisible();
     }
     await expect.element(screen.getByRole("button", { name: "One agent" })).toBeVisible();
+    await expect.element(screen.getByTestId("line")).not.toBeVisible();
+    // The branch of the project's folder is where a run starts from.
+    await expect.element(screen.getByText("main")).toBeVisible();
     // Which computer does the work still counts.
     await expect.element(screen.getByRole("button", { name: "Run on" })).toBeVisible();
   });
 
+  // Each run has its own workspace then, made from the project's folder.
+  it("shows no branch either when the chat works in a worktree", async () => {
+    await using screen = await render(<Box className={workflowBoxClass(true, true)} />);
+    await expect.element(screen.getByText("main")).not.toBeVisible();
+  });
+
   it("shows them all again with One agent", async () => {
-    await using screen = await render(<Box className={workflowBoxClass(false)} />);
+    await using screen = await render(<Box className={workflowBoxClass(false, true)} />);
+    await expect.element(screen.getByTestId("line")).toBeVisible();
+    await expect.element(screen.getByText("main")).toBeVisible();
     for (const name of noPart) {
       await expect.element(screen.getByLabelText(name).or(screen.getByText(name))).toBeVisible();
     }
+  });
+
+  it.each([
+    { where: "Workflow", box: workflowBoxClass(true), ran: ["branch"] },
+    { where: "Workflow in a worktree", box: workflowBoxClass(true, true), ran: [] },
+    {
+      where: "One agent",
+      box: workflowBoxClass(false, true),
+      ran: ["model", "more", "less", "branch", "previous"],
+    },
+  ])("answers only the keys of controls in sight, with $where", async ({ box, ran }) => {
+    await using screen = await render(
+      <div className={box}>
+        <form aria-label="Message" />
+      </div>,
+    );
+    const form = screen.getByRole("form").element();
+    const done: string[] = [];
+    // The stand-in composer has only what these keys ask for.
+    const handle = {
+      offers: (control) => boxOffers(form, control),
+      isModelPickerOpen: () => false,
+      toggleModelPicker: () => void done.push("model"),
+      stepReasoningEffort: (direction) => void done.push(direction === 1 ? "more" : "less"),
+    } satisfies Partial<ChatComposerHandle> as Partial<ChatComposerHandle> as ChatComposerHandle;
+    const commands = composerShortcutCommands(
+      { current: handle },
+      {
+        current: {
+          openBranchPicker: () => void done.push("branch"),
+          usePreviousWorktree: () => void done.push("previous"),
+        },
+      },
+    );
+    for (const key of [
+      "modelPicker.toggle",
+      "composer.increaseEffort",
+      "composer.decreaseEffort",
+      "composer.branch",
+      "composer.previousWorktree",
+    ] as const) {
+      commands[key]?.({ event: new KeyboardEvent("keydown"), terminalFocusOwner: null });
+    }
+    expect(done).toEqual(ran);
   });
 
   // A release that renames them would bring the controls back without a word.
@@ -77,5 +148,12 @@ describe("the message box while Workflow is chosen", () => {
     expect(composer).toContain('data-chat-composer-controls="footer"');
     expect(composer).toContain('data-chat-composer-resting-controls="true"');
     expect(toolbar).toContain('showWorkspaceMenu && !envModeLocked ? "composer.workspace" : ""');
+    expect(branchSelector).toContain("<ComboboxTrigger");
+    expect(branchSelector).toContain("<GitBranchIcon");
+    expect(composer).toContain("offers: (control) => boxOffers(composerFormRef.current, control)");
+    // "/model" in the box opens no picker that is not there.
+    expect(composer).toContain(
+      'setIsComposerModelPickerOpen(boxOffers(composerFormRef.current, "model"))',
+    );
   });
 });

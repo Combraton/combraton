@@ -3,7 +3,7 @@ import { useCallback } from "react";
 
 import { useCalls } from "../calls.ts";
 import { useHost } from "../host.ts";
-import { agentNames } from "../parts/agent-mark.tsx";
+import { AgentOptions } from "../parts/agent-options.tsx";
 import { Button } from "../parts/button.tsx";
 import { ModelSelect } from "../parts/model-select.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
@@ -39,11 +39,7 @@ function AgentChoice({ start }: { readonly start: Start }) {
           }}
           className={drawerLook}
         >
-          {agents.map(({ agent }) => (
-            <option key={agent} value={agent}>
-              {agentNames[agent]}
-            </option>
-          ))}
+          <AgentOptions chosen={chosen?.agent ?? null} />
         </select>
       </label>
       {chosen ? (
@@ -57,8 +53,8 @@ function AgentChoice({ start }: { readonly start: Start }) {
           />
         </label>
       ) : null}
-      <span className="text-xs text-muted-foreground">
-        It draws the steps from your words. Nothing runs until you press Run.
+      <span role="status" className="text-xs text-muted-foreground">
+        {start.sendOff ?? "It draws the steps from your words. Nothing runs until you press Run."}
       </span>
     </div>
   );
@@ -115,11 +111,9 @@ function Ways({
   readonly loading: boolean;
   readonly goalSoFar: () => string;
 }) {
-  const { agents } = useHost();
   const templateId = start.from?.kind === "template" ? start.from.templateId : null;
   const byAgent = () => {
-    const agent = agents[0]?.agent;
-    if (agent) start.setFrom({ kind: "agent", agent, model: null });
+    if (start.byAgent) start.setFrom(start.byAgent);
   };
   // The message box goes away, so what stands in it moves to the first question.
   const pick = (id: string) => {
