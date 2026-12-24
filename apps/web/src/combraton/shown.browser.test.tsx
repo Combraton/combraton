@@ -231,7 +231,7 @@ function StartBox() {
   const start = useStart({
     boxKey: "box",
     createWork: async () => ({ workId: "new" }),
-    agents: [],
+    agents: fakeHost(() => undefined).agents,
     projectId: "fernpost",
     chatId: null,
   });

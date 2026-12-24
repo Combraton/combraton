@@ -10,6 +10,7 @@ import toolbar from "../components/BranchToolbar.tsx?raw";
 import branchSelector from "../components/BranchToolbarBranchSelector.tsx?raw";
 import { BranchToolbarEnvModeSelector } from "../components/BranchToolbarEnvModeSelector";
 import { ComposerAttachButton } from "../components/chat/ComposerAttachmentStrip";
+import { ComposerControl } from "../components/chat/ComposerControl";
 import composer from "../components/chat/ChatComposer.tsx?raw";
 import { composerShortcutCommands } from "../components/chat/composerShortcuts";
 import type { ChatComposerHandle } from "../components/chat/ChatComposer";
@@ -54,9 +55,9 @@ function Box({ className }: { readonly className: string }) {
           onEnvModeChange={nothing}
         />
       </div>
-      {/* Upstream's branch picker is this trigger with this icon. */}
+      {/* Upstream draws its branch picker so: the control takes the place of the trigger. */}
       <Combobox>
-        <ComboboxTrigger>
+        <ComboboxTrigger render={<ComposerControl size="xs" />}>
           <GitBranchIcon />
           main
         </ComboboxTrigger>
@@ -148,7 +149,7 @@ describe("the message box while Workflow is chosen", () => {
     expect(composer).toContain('data-chat-composer-controls="footer"');
     expect(composer).toContain('data-chat-composer-resting-controls="true"');
     expect(toolbar).toContain('showWorkspaceMenu && !envModeLocked ? "composer.workspace" : ""');
-    expect(branchSelector).toContain("<ComboboxTrigger");
+    expect(branchSelector).toContain('<ComposerControl size="xs" />');
     expect(branchSelector).toContain("<GitBranchIcon");
     expect(composer).toContain("offers: (control) => boxOffers(composerFormRef.current, control)");
     // "/model" in the box opens no picker that is not there.
