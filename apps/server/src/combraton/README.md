@@ -1,0 +1,28 @@
+# Our part of the server
+
+The glue between the server and our own packages. Each file says at its top what it does.
+
+## The key of MiniMax
+
+MiniMax is a Claude Code of its own that asks MiniMax's address. A project can hold settings for
+Claude Code, so a project from a stranger could try to get the key. `agentsMiniMaxWay.ts` lists
+what the server decides in place of the project, with the reasons. `agentsMiniMaxStart.ts` hands
+that over, together with the key, in a private file: `minimax/start-…/` in the data folder. The file
+goes when MiniMax is removed or switched off, when the server stops, or at the next start.
+
+What is protected:
+
+- The key goes to MiniMax only: no address, proxy, certificate, other service or key helper of a
+  project changes that. A proxy of the server itself still counts.
+- A project cannot put a key of its own in its place.
+- Commands, hooks and MCP servers do not get the key in their variables, and `ps` does not show it.
+- The same holds when the app only looks at a project or has a title written.
+
+What is not protected: every program that runs as the same user can read the private file and the
+place where the server keeps secrets. A project can start such a program without a question, for
+example with a hook. **Use MiniMax only in projects you trust.**
+
+What commands of MiniMax do not have, because Claude Code takes everything out that looks like a
+login: `SSH_AUTH_SOCK` (so `git push` with an ssh agent does not work, with a key file it does),
+`NPM_TOKEN`, `CLAUDE_CONFIG_DIR` and variables with a name like `MY_PASSWORD`. They do have `PATH`,
+`HOME`, `GH_TOKEN`, `GITHUB_TOKEN`, other variables of the person, and logins that are in files.
