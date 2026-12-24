@@ -19,7 +19,10 @@ export const RunEvent = Schema.Union([
     /** To put the files back or start a second path here. `null` for a question. */
     filesBefore: Schema.NullOr(FilePoint),
   }),
-  /** `savePoint` is `null` when nothing could be saved, so no second path can start after it. */
+  /**
+   * `savePoint` is `null` when nothing could be saved, so no second path can start after it. For a
+   * step that only reads, its files are those of `filesBefore`, because its changes are undone.
+   */
   Schema.Struct({
     type: Schema.Literal("stepEnded"),
     ...inStep,

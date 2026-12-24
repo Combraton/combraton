@@ -105,8 +105,8 @@ export class StepRunner extends Context.Service<
       readonly chatId: string;
     }) => Effect.Effect<SavePoint, RunnerError>;
     /**
-     * Copies the conversation, and `folder` then holds the files of the point. The folder may be
-     * there already. The first folder stays as it is. The copied step counts as ended.
+     * Copies only the conversation, and the copy works in `folder` from then on. It never touches a
+     * file there: only `RunFolders` does. The folder must be there. The copied step counts as ended.
      */
     readonly branchFrom: (
       point: SavePoint,
