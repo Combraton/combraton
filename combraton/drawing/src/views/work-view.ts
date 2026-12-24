@@ -74,6 +74,11 @@ export const WorkView = Schema.Struct({
   workflow: Schema.NullOr(Workflow),
   /** What the person filled into the blanks, by the id of the blank. */
   values: Schema.Record(Schema.String, Schema.String),
+  /**
+   * The number of this drawing with its answers. A new number means that something in them is
+   * different.
+   */
+  version: Schema.Int,
   problems: Schema.Array(Problem),
   canRun: Schema.Boolean,
   /** The last time that an agent drew here, or changed the drawing. `null` when none ever did. */

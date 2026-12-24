@@ -1,4 +1,4 @@
-import type { CallError } from "@combraton/drawing/views";
+import type { CallError, WorkView } from "@combraton/drawing/views";
 import { useState } from "react";
 
 import { useCalls } from "../calls.ts";
@@ -15,15 +15,17 @@ export interface StartRun {
   readonly giveUp: () => void;
 }
 
-/** Starts the drawing when the person presses Run. */
-export function useStartRun(workId: string): StartRun {
+/** Starts the drawing that the page shows when the person presses Run. */
+export function useStartRun({ workId, version }: Pick<WorkView, "workId" | "version">): StartRun {
   const { startRun } = useCalls();
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState<CallError | null>(null);
   const run = async () => {
     setStarting(true);
     setProblem(null);
-    await startRun({ workId }).catch((error: unknown) => setProblem(asCallError(error)));
+    await startRun({ workId, seen: version }).catch((error: unknown) =>
+      setProblem(asCallError(error)),
+    );
     setStarting(false);
   };
   const setupNeeded = problem?.reason === "setupNeeded";

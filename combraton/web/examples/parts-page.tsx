@@ -27,7 +27,7 @@ const states: readonly StepState[] = [
   "stopped",
 ];
 
-const failingCall = () => callsOf("draft").startRun({ workId: "draft" });
+const failingCall = () => callsOf("draft").startRun({ workId: "draft", seen: 1 });
 
 /** Every small part of our screens in one place, to compare them in light and dark. */
 export function PartsPage() {

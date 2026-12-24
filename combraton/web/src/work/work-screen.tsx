@@ -51,7 +51,7 @@ export function WorkScreen(
 
 function DrawingWithPanel(props: WorkScreenProps) {
   const { work, place, plainChat, onPlace } = props;
-  const start = useStartRun(work.workId);
+  const start = useStartRun(work);
   const run = shownRun(work, place.runId);
   const draft = plainChat === null && work.runs.length === 0;
   // Closing a panel stays on the page it was opened from.
