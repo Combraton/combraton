@@ -31,8 +31,8 @@ export const RunEvent = Schema.Union([
     filesBefore: Schema.NullOr(FilePoint),
   }),
   /**
-   * `savePoint` is `null` when nothing could be saved, so no second path can start after it. For a
-   * step that only reads, its files are those of `filesBefore`, because its changes are undone.
+   * `savePoint` is where the chat stood then, so that a second path can go on in a copy of it. It is
+   * `null` when the chat could not be read.
    */
   Schema.Struct({
     type: Schema.Literal("stepEnded"),

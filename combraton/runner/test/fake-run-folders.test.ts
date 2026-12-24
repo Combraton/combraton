@@ -58,13 +58,12 @@ it.live("a second path from step 2 still counts from the start of the first", ()
         files: "changes",
       });
       yield* runner.waitForStep(step);
-      return step;
     });
     yield* write(folder, "one.txt");
-    const two = yield* write(folder, "two.txt");
+    yield* write(folder, "two.txt");
+    const from = yield* folders.save(folder);
     yield* write(folder, "three.txt");
 
-    const { files: from } = yield* runner.savePoint({ chatId: two.chatId });
     const second = yield* folders.create({ ...input, runId: "run-2", from });
     yield* write(second.folder, "other.txt");
     const names = ["one.txt", "other.txt", "two.txt"];

@@ -1,14 +1,10 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import * as Path from "effect/Path";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 
-import type { RunnerError } from "../src/errors.ts";
-import type { FilePoint } from "../src/folders.ts";
 import { type StartStep, StepRunner } from "../src/slot.ts";
 import { readFolder } from "../src/testing/folder-files.ts";
 
@@ -39,14 +35,7 @@ export interface SlotSuite<LayerError, RepositoryError> {
     RepositoryError,
     NodeServices.NodeServices | Scope.Scope
   >;
-  /** `restore` of the `RunFolders` that belong to this runner, to see what a point holds. */
-  readonly restore: Restore;
 }
-
-type Restore = (how: {
-  readonly folder: string;
-  readonly to: FilePoint;
-}) => Effect.Effect<unknown, RunnerError, NodeServices.NodeServices>;
 
 const step = (folder: string, change: Partial<StartStep> = {}): StartStep => ({
   key: "run-1/step/1",
@@ -65,7 +54,6 @@ export function describeSlot<LayerError, RepositoryError>({
   name,
   layer,
   makeRepository,
-  restore,
 }: SlotSuite<LayerError, RepositoryError>) {
   const slotLayer = layer.pipe(Layer.provideMerge(NodeServices.layer));
   const run = <E>(
@@ -91,15 +79,9 @@ export function describeSlot<LayerError, RepositoryError>({
       run(permission(makeRepository, allowed)),
     );
   });
-  describe(`${name}: saved points`, () => {
-    it.live("hold only the earlier files, also when they are asked for after a later step", () =>
-      run(latePoint(makeRepository, restore)),
-    );
-    it.live(
-      "hold files that were never committed, and a branch leaves the first folder alone",
-      () => run(branches(makeRepository, restore)),
-    );
-  });
+  it.live(`${name}: copies a chat once, and the copy works in its own folder`, () =>
+    run(branches(makeRepository)),
+  );
 }
 
 const startsOnce = Effect.fnUntraced(function* <E, R>(makeRepository: Effect.Effect<string, E, R>) {
@@ -185,33 +167,6 @@ const permission = Effect.fnUntraced(function* <E, R>(
   expect(yield* runner.requests(handle).pipe(Stream.runCollect)).toEqual([]);
 });
 
-const latePoint = Effect.fnUntraced(function* <E, R>(
-  makeRepository: Effect.Effect<string, E, R>,
-  restore: Restore,
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const runner = yield* StepRunner;
-  const folder = yield* makeRepository;
-  const first = yield* runner.startStep(step(folder));
-  yield* runner.waitForStep(first);
-  const afterFirst = yield* readFolder(folder);
-  const later = step(folder, { key: "run-1/later/1" });
-  yield* runner.waitForStep(yield* runner.startStep(later));
-  expect(yield* readFolder(folder)).not.toEqual(afterFirst);
-
-  const point = yield* runner.savePoint({ chatId: first.chatId });
-  expect(point).toMatchObject({ chatId: first.chatId, files: { folder } });
-  // A later step goes on in a copy of the first chat, and the work in between stays.
-  yield* fs.writeFileString(path.join(folder, "newer.txt"), "newer\n");
-  const afterLater = yield* readFolder(folder);
-  yield* runner.branchFrom(point, folder, "run-1/next/1");
-  expect(yield* readFolder(folder)).toEqual(afterLater);
-
-  yield* restore({ folder, to: point.files });
-  expect(yield* readFolder(folder)).toEqual(afterFirst);
-});
-
 const verdicts = Effect.fnUntraced(function* <E, R>(makeRepository: Effect.Effect<string, E, R>) {
   const runner = yield* StepRunner;
   const folder = yield* makeRepository;
@@ -229,38 +184,27 @@ const verdicts = Effect.fnUntraced(function* <E, R>(makeRepository: Effect.Effec
   expect(yield* endOf({})).toMatchObject({ outcome: "done", verdict: null, mustChange: null });
 });
 
-const branches = Effect.fnUntraced(function* <E, R>(
-  makeRepository: Effect.Effect<string, E, R>,
-  restore: Restore,
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+const branches = Effect.fnUntraced(function* <E, R>(makeRepository: Effect.Effect<string, E, R>) {
   const runner = yield* StepRunner;
   const folder = yield* makeRepository;
-  yield* fs.writeFileString(path.join(folder, "never committed é.txt"), "loose\n");
   const handle = yield* runner.startStep(step(folder));
   yield* runner.waitForStep(handle);
-  const point = yield* runner.savePoint({ chatId: handle.chatId });
-  const atPoint = yield* readFolder(folder);
-  yield* fs.writeFileString(path.join(folder, "later.txt"), "later\n");
+  const point = yield* runner.savePoint(handle);
   const first = yield* readFolder(folder);
 
   const second = yield* makeRepository;
-  yield* restore({ folder: second, to: point.files });
-  expect(yield* readFolder(second)).toEqual(atPoint);
+  const before = yield* readFolder(second);
   const copy = yield* runner.branchFrom(point, second, "run-2/step/1");
   // Asked for once more, as after a restart of the app.
   expect(yield* runner.branchFrom(point, second, "run-2/step/1")).toEqual(copy);
-  expect(atPoint.get("never committed é.txt")).toBe("loose\n");
   expect(copy.chatId).not.toBe(handle.chatId);
+  expect(yield* readFolder(second)).toEqual(before);
 
-  // The copied chat was no step yet, and can be saved all the same.
-  expect((yield* runner.savePoint({ chatId: copy.chatId })).files.folder).toBe(second);
   const next = step(second, { key: "run-2/step/1", chatId: copy.chatId });
   const started = yield* runner.startStep(next);
   yield* runner.waitForStep(started);
   expect(yield* runner.branchFrom(point, second, "run-2/step/1")).toEqual(copy);
   expect(yield* runner.startStep(next)).toEqual(started);
-  expect((yield* readFolder(second)).get("started.txt")).not.toBe(atPoint.get("started.txt"));
+  expect((yield* readFolder(second)).get("started.txt")?.trim()).toBe("started");
   expect(yield* readFolder(folder)).toEqual(first);
 });
