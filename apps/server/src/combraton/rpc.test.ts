@@ -55,7 +55,7 @@ describe("our calls on the app's socket", () => {
     Effect.gen(function* () {
       const answer = yield* send(
         [AuthOrchestrationReadScope],
-        '{"_tag":"Request","id":"1","tag":"combraton.startRun","payload":{"workId":"work-1"},"headers":[]}',
+        '{"_tag":"Request","id":"1","tag":"combraton.startRun","payload":{"workId":"work-1","seen":1},"headers":[]}',
       );
       expect(answer).toMatchObject({
         exit: {

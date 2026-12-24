@@ -85,7 +85,7 @@ const edited = Effect.fnUntraced(function* (
   changed: Pick<WorkRecord, "updatedAt" | "lastChange"> & { readonly workflow: Workflow },
 ) {
   if (work.drawingState === "drawing") return yield* isBeingDrawn();
-  if (!Equal.equals(work.workflow, basedOn)) {
+  if (work.version !== basedOn) {
     return yield* notNow(
       "This drawing was changed somewhere else in the meantime.",
       "Look at it again, then make your change once more.",
@@ -111,22 +111,22 @@ const edited = Effect.fnUntraced(function* (
 export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
   input: CallInput<"changeWorkflow">,
 ) {
-  const { workId, basedOn, values } = input;
+  const { workId, values } = input;
   const store = yield* Store;
   const workflow = yield* readable(input.workflow);
   const { problems, canRun } = checkWorkflow(workflow, "person");
-  const said = basedOn === null ? null : describeChange(basedOn, workflow);
   const isRunning = (yield* store.runsOf(workId)).some(({ endedAt }) => endedAt === null);
   const before = yield* store.work(workId);
-  const isOther = !Equal.equals(basedOn, workflow) || !Equal.equals(before.values, values);
+  const said = before.workflow === null ? null : describeChange(before.workflow, workflow);
+  const isOther = !Equal.equals(before.workflow, workflow) || !Equal.equals(before.values, values);
   const later = "The run that goes on now keeps its drawing. The next one takes this.";
   const sentence = isRunning && isOther ? [said, later].filter(Boolean).join(" ") : said;
   const updatedAt = DateTime.formatIso(yield* DateTime.now);
-  yield* store.changeWork(workId, (work) =>
+  const { version } = yield* store.changeWork(workId, (work) =>
     edited(work, input, { workflow, updatedAt, lastChange: sentence }),
   );
   yield* (yield* Live).refresh(workId);
-  return { problems, canRun, change: sentence === null ? null : { sentence } };
+  return { problems, canRun, change: sentence === null ? null : { sentence }, version };
 });
 
 /**

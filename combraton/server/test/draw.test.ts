@@ -56,9 +56,9 @@ describe("an agent that draws", () => {
             now: "Claude is drawing.",
           });
           const refused = [
-            server.startRun({ workId }),
+            server.startRun({ workId, seen: 1 }),
             server.askForChange({ workId, words: "More" }),
-            server.changeWorkflow({ workId, basedOn: null, workflow, values: {} }),
+            server.changeWorkflow({ workId, basedOn: 1, workflow, values: {} }),
           ];
           for (const call of refused) {
             expect(yield* Effect.flip(call)).toMatchObject({

@@ -65,6 +65,8 @@ export const WorkRecord = Schema.Struct({
   startedFromStep: textOrNull,
   workflow: Schema.NullOr(json(Workflow)),
   values: json(Schema.Record(Schema.String, Schema.String)),
+  /** The number of `workflow` with `values`. Only the store changes it. */
+  version: Schema.Int,
   sentBack: Schema.Int,
   lastChange: textOrNull,
   archived: Schema.BooleanFromBit,

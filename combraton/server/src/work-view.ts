@@ -61,6 +61,7 @@ export function workView(work: WorkRecord, runs: readonly RunRecord[]): WorkView
     startedFromChat: chatId === null ? null : { chatId, stepId },
     workflow,
     values: work.values,
+    version: work.version,
     problems,
     canRun: work.drawingState === "draft" && problems.every(({ level }) => level === "look"),
     drawnBy: drawnBy(work),

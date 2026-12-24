@@ -30,6 +30,7 @@ const work: WorkRecord = {
   startedFromStep: null,
   workflow,
   values: {},
+  version: 1,
   sentBack: 0,
   lastChange: null,
   archived: false,
@@ -117,7 +118,7 @@ it.live("a slow page holds nobody back, and gets what it missed in one go", () =
         );
         yield* Deferred.await(hasFirst);
 
-        const { runId } = yield* server.startRun({ workId });
+        const { runId } = yield* server.startRun({ workId, seen: 1 });
         const events = [...reviewed, started("tests"), checked(0), { type: "finished" } as const];
         for (const event of events) yield* place.runner.push(runId, event);
         const quick = yield* watchUntil(server, workId, ({ state }) => state === "done");

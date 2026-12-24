@@ -101,6 +101,7 @@ export function plainChatWork(chat: PlainChat): WorkView {
     startedFromChat: { chatId, stepId: "chat" },
     workflow,
     values: {},
+    version: 1,
     problems: [],
     canRun: false,
     drawnBy: null,

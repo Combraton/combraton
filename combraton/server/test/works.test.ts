@@ -89,9 +89,9 @@ describe("a new piece of work", () => {
           yield* server.archiveWork({ workId, archived: true });
           expect(yield* rowsNow(server)).toMatchObject([{ workId, archived: true }]);
           yield* server.saveProjectSetup({ projectId, setup: nothingToPrepare });
-          expect((yield* Effect.flip(server.startRun({ workId }))).reason).toBe("notNow");
+          expect((yield* Effect.flip(server.startRun({ workId, seen: 1 }))).reason).toBe("notNow");
           yield* server.archiveWork({ workId, archived: false });
-          yield* server.startRun({ workId });
+          yield* server.startRun({ workId, seen: 1 });
           const refused = yield* Effect.flip(server.archiveWork({ workId, archived: true }));
           expect(refused.reason).toBe("notNow");
         }),
@@ -120,7 +120,7 @@ describe("an edit", () => {
             withBrief("build", "Use UTC."),
             withBrief("review", "Be strict."),
           ];
-          const edit = { workId, basedOn: workflow, values: {} };
+          const edit = { workId, basedOn: 1, values: {} };
           yield* server.changeWorkflow({ ...edit, workflow: first });
           expect(
             yield* Effect.flip(server.changeWorkflow({ ...edit, workflow: second })),
@@ -131,7 +131,7 @@ describe("an edit", () => {
           });
           const drawing = watchUntil(server, workId, () => true);
           expect((yield* drawing).workflow).toEqual(first);
-          yield* server.changeWorkflow({ ...edit, basedOn: first, workflow: second });
+          yield* server.changeWorkflow({ ...edit, basedOn: 2, workflow: second });
           expect((yield* drawing).workflow).toEqual(second);
         }),
       );
@@ -146,7 +146,7 @@ describe("Run is refused with a sentence and one thing to do", () => {
       yield* whileOpen(
         Effect.fnUntraced(function* (server) {
           const { workId } = yield* createWork(server);
-          expect(yield* Effect.flip(server.startRun({ workId }))).toMatchObject({
+          expect(yield* Effect.flip(server.startRun({ workId, seen: 1 }))).toMatchObject({
             reason: "setupNeeded",
             nextAction: "Say which command prepares it and which files may be copied.",
           });
@@ -157,11 +157,11 @@ describe("Run is refused with a sentence and one thing to do", () => {
           const withBlank = { ...workflow, blanks: [blank], steps };
           yield* server.changeWorkflow({
             workId,
-            basedOn: workflow,
+            basedOn: 1,
             workflow: withBlank,
             values: { when: " " },
           });
-          expect(yield* Effect.flip(server.startRun({ workId }))).toMatchObject({
+          expect(yield* Effect.flip(server.startRun({ workId, seen: 2 }))).toMatchObject({
             reason: "cannotRun",
             message: "This still needs your answer: On which day does it fail?",
           });
@@ -190,18 +190,20 @@ describe("Run is refused with a sentence and one thing to do", () => {
             origin: { kind: "template", templateId: "build-then-review" },
             values,
           });
-          expect((yield* Effect.flip(server.startRun({ workId }))).reason).toBe("cannotRun");
+          expect((yield* Effect.flip(server.startRun({ workId, seen: 1 }))).reason).toBe(
+            "cannotRun",
+          );
 
           const { workflow: drawing } = work;
           if (drawing === null) throw new Error("The template has a drawing.");
           const better = { ...values, proof_command: "npm test" };
           yield* server.changeWorkflow({
             workId,
-            basedOn: drawing,
+            basedOn: 1,
             workflow: drawing,
             values: better,
           });
-          yield* server.startRun({ workId });
+          yield* server.startRun({ workId, seen: 2 });
           yield* watchUntil(server, workId, ({ runs }) => runs[0]?.now === "The next step starts.");
           const [order] = yield* runner.orders;
           const sent = order?.order === "start" ? order.input.workflow : null;
@@ -223,7 +225,7 @@ describe("Run is refused with a sentence and one thing to do", () => {
       yield* whileOpen(
         Effect.fnUntraced(function* (server) {
           const { workId } = yield* createWork(server);
-          expect(yield* Effect.flip(server.startRun({ workId }))).toMatchObject({
+          expect(yield* Effect.flip(server.startRun({ workId, seen: 1 }))).toMatchObject({
             reason: "notGit",
             nextAction: 'Run "git init" in the project and commit your files, then press Run.',
           });

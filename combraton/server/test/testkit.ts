@@ -35,14 +35,14 @@ import { workflow } from "./examples.ts";
 /** The project of all tests. */
 export const projectId = "project-1";
 
-/** Opens the database file as the app does. */
-const layerDatabase = (filename: string) =>
+/** Opens the database file as the app does, or as an older one did that knew fewer migrations. */
+export const layerDatabase = (filename: string, known: Partial<typeof migrations> = migrations) =>
   Layer.effectDiscard(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       yield* sql`PRAGMA foreign_keys = ON`;
       yield* Migrator.make({})({
-        loader: Migrator.fromRecord(migrations),
+        loader: Migrator.fromRecord(known),
         table: "combraton_server_migrations",
       });
     }),
@@ -81,6 +81,8 @@ export interface TestAgents {
 /** What a test works with. */
 export interface TestPlace {
   readonly project: string;
+  /** The file that the server keeps everything in. */
+  readonly database: string;
   readonly runner: Context.Service.Shape<typeof FakeDrawingRuns>;
   /** What the server uses. A test may put another function in, to make one of them slow or fail. */
   readonly runs: Context.Service.Shape<typeof DrawingRuns>;
@@ -132,6 +134,7 @@ export const makeTestPlace = Effect.gen(function* () {
   const services = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
   const place: TestPlace = {
     project,
+    database,
     runner: Context.get(outside, FakeDrawingRuns),
     runs: Context.get(outside, DrawingRuns),
     folders: Context.get(outside, RunFolders),
@@ -211,7 +214,7 @@ export const nowHas = (text: string) => (work: WorkView) =>
 export const startWork = Effect.fnUntraced(function* (server: Handlers) {
   yield* server.saveProjectSetup({ projectId, setup });
   const { workId } = yield* createWork(server);
-  const { runId } = yield* server.startRun({ workId });
+  const { runId } = yield* server.startRun({ workId, seen: 1 });
   yield* watchUntil(server, workId, nowHas("The next step starts"));
   return { workId, runId };
 });

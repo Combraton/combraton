@@ -1,6 +1,7 @@
 import { checkWorkflow, fillBlanks, problemsWithValues, type Workflow } from "@combraton/drawing";
 import {
   CallError,
+  type CallInput,
   type OpenRequest,
   type RequestAnswer,
   type RunView,
@@ -84,8 +85,12 @@ const newRun = Effect.fnUntraced(function* (
   return { ...run, view: runView(run, []) };
 });
 
-/** Starts a run of the drawing as it is now. A second click gives the run of the first one. */
-export const startRun = Effect.fn("startRun")(function* ({ workId }: { readonly workId: string }) {
+/**
+ * Starts a run of the drawing that the person looked at, unless it is another one by now. A second
+ * click gives the run of the first one.
+ */
+export const startRun = Effect.fn("startRun")(function* (input: CallInput<"startRun">) {
+  const { workId, seen } = input;
   const store = yield* Store;
   const following = yield* Following;
   const start = Effect.gen(function* () {
@@ -94,6 +99,12 @@ export const startRun = Effect.fn("startRun")(function* ({ workId }: { readonly 
       return yield* notNow("This work is in the archive.", "Take it out of the archive first.");
     }
     if (work.drawingState === "drawing") return yield* isBeingDrawn();
+    if (work.version !== seen) {
+      return yield* notNow(
+        "This drawing has changed since you looked at it.",
+        "Look at it again, then press Run.",
+      );
+    }
     const workflow = yield* workflowToRun(work);
     const open = (yield* store.runsOf(workId)).find(({ endedAt }) => endedAt === null);
     if (open && Equal.equals(open.plan.workflow, workflow)) {
