@@ -1,14 +1,7 @@
 import { builtInTemplates, checkWorkflow, describeChange, type Workflow } from "@combraton/drawing";
 import { describe, expect, it } from "@effect/vitest";
 
-import {
-  addStepAfter,
-  laterSteps,
-  moveEarlier,
-  moveLater,
-  removeStep,
-  setLoop,
-} from "./step-edits.ts";
+import { addStepAfter, moveEarlier, moveLater, removeStep, setLoop } from "./step-edits.ts";
 
 const [template] = builtInTemplates;
 if (!template) throw new Error("There is no built-in template.");
@@ -74,10 +67,6 @@ describe("moving a step", () => {
 });
 
 describe("arrows and loops", () => {
-  it("knows which steps come later, so that no circle can be drawn", () => {
-    expect([...laterSteps(drawing, "review")].toSorted()).toEqual(["decide", "proof"]);
-  });
-
   it("sets how often the work goes back, or takes the loop away", () => {
     expect(setLoop(drawing, "review", "build", 5).loops).toEqual([
       { from: "review", backTo: "build", max: 5 },

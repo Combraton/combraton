@@ -1,10 +1,10 @@
 // The one list of what is not proved. The receipt, the comparison and the merge all show this one.
-import type { Step } from "@combraton/drawing";
+import { asSentence, listed, type Step } from "@combraton/drawing";
 import type { StepView } from "@combraton/drawing/views";
 
 import { isAfter, type Proof } from "./proof.ts";
 import { changedBy, type EndedRound } from "./run-past.ts";
-import { list, someNames } from "./words.ts";
+import { someNames } from "./words.ts";
 
 /** A run so far, with what it took over from a first path. */
 export interface Past {
@@ -25,6 +25,10 @@ const failure = (past: Past, one: OneStep) => {
   return lastRound(past, one)?.end.outcome === "done" ? null : "did not finish its work";
 };
 
+/** What the card of a command says that a stop of the app cut off. */
+const stopOfApp = ({ step, view: { warning } }: OneStep) =>
+  step.kind === "check" && warning !== null ? [warning] : [];
+
 const stepProblem = (past: Past, one: OneStep): string | null => {
   switch (one.view.state) {
     case "done":
@@ -32,7 +36,7 @@ const stepProblem = (past: Past, one: OneStep): string | null => {
     case "failed":
       return failure(past, one);
     case "stopped":
-      return "was stopped before its end";
+      return ["was stopped before its end", ...stopOfApp(one)].join(". ");
     case "waiting":
       return past.isOver ? "did not run" : "has not run yet";
     case "working":
@@ -80,7 +84,7 @@ const newFilesProblem = ({ steps, proof }: Past, { step }: OneStep) => {
   const how =
     others.length === 0
       ? `made ${files} itself, and no command ran on ${them}`
-      : `made ${files}, and ${list(others.map((one) => `"${one.step.name}"`))} ran before that`;
+      : `made ${files}, and ${listed(others.map((one) => `"${one.step.name}"`))} ran before that`;
   return [`"${step.name}" ${how}: ${someNames(made.added)}.`];
 };
 
@@ -107,7 +111,7 @@ export const notProved = (past: Past): readonly string[] => {
   const problems = past.steps.flatMap((one) => {
     const how = checkProblem(past, one) ?? stepProblem(past, one) ?? reviewProblem(past, one);
     return [
-      ...(how === null ? [] : [`"${one.step.name}" ${how}.`]),
+      ...(how === null ? [] : [asSentence(`"${one.step.name}" ${how}`)]),
       ...changeProblem(past, one),
       ...newFilesProblem(past, one),
     ];

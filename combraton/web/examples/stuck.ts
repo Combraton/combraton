@@ -95,6 +95,28 @@ const stoppedCheck = runAt(
   },
 );
 
+const cutOff = "The app was stopped while this command ran. It may have done its work.";
+/** The app was stopped during a command that cannot be taken back. */
+const cutOffCheck = runAt(
+  cutOff,
+  [
+    step("build", "done", { line: "All three messages go through the queue." }),
+    step("review", "done", { line: "Approved." }),
+    step("tests", "stopped", { line: "Stopped.", warning: cutOff }),
+  ],
+  {
+    state: "paused",
+    pause: {
+      stepId: "tests",
+      why: "restarted",
+      text: cutOff,
+      output: null,
+      exitCode: null,
+      actions: ["continue", "redo", "end"],
+    },
+  },
+);
+
 // A run that stands at the build, for one of the reasons the build itself can give.
 function atBuild(
   why: Trouble,
@@ -111,6 +133,7 @@ function atBuild(
 /** One run for each other reason a run can stand still, by the name of its example. */
 export const otherTroubles = {
   "stopped-check": stoppedCheck,
+  "cut-off-check": cutOffCheck,
   "signed-out": atBuild("signedOut", "Codex is signed out. Sign in, then continue."),
   "limit-reached": atBuild(
     "limitReached",

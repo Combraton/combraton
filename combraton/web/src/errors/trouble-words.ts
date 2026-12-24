@@ -1,6 +1,6 @@
 // oxlint-disable effecttsgo/global-date -- Screen code with no Effect runtime.
 // What the person can do about each reason a run stands still, in words.
-import { type AgentId, agentNames } from "@combraton/drawing";
+import { type AgentId, agentNames, stoppedHalfway } from "@combraton/drawing";
 import type { Pause, RunView, Trouble } from "@combraton/drawing/views";
 
 import type { ChatProblem } from "../host.ts";
@@ -92,7 +92,7 @@ const isOurs = ({ why, stepId, output }: Pause): boolean =>
 export function nextSentence(pause: Pause, facts: TroubleFacts): string | null {
   if (couldNotStart(pause)) return notRunSentence(pause);
   if (isOurs(pause)) return "Try again, or end the run.";
-  if (pause.why === "youStopped" && facts.unproved === "check") {
+  if (stoppedHalfway(pause.why) && facts.unproved === "check") {
     return "The check did not finish, so nothing is proved. Run it again, or go on without this proof.";
   }
   if (pause.why === "signedOut") {

@@ -1,10 +1,10 @@
-import type { Loop, Step } from "@combraton/drawing";
+import { type Loop, stepsAfter } from "@combraton/drawing";
 import type { RequestAnswer } from "@combraton/drawing/views";
 
 import type { FilePoint } from "./folders.ts";
 import type { NumberedRunEvent, RunEvent } from "./run-events.ts";
 import type { RunInput, SaidBefore } from "./runs.ts";
-import { afterDone, chosenAt, type Said, withWords } from "./said.ts";
+import { chosenAt, withWords } from "./said.ts";
 import type { StepEnd } from "./slot.ts";
 
 /** How the last round of a step came out. "reused" was taken over from a first path. */
@@ -67,7 +67,7 @@ export interface RunHistory {
   /** How often each loop was used since the person last decided. The key is from `loopKey`. */
   readonly loopsUsed: ReadonlyMap<string, number>;
   /** All that the person said, the newest last. Nothing that others say in their name is here. */
-  readonly said: readonly Said[];
+  readonly said: readonly SaidBefore[];
   readonly paused: boolean;
   readonly over: boolean;
   /** Open permissions and questions of agents, by request, with the step that asks. */
@@ -90,22 +90,12 @@ const untouched: StepHistory = {
   mustChange: [],
 };
 
-/** A step and all that come after it, over any number of arrows. */
-function fromHereOn(steps: readonly Step[], stepId: string): ReadonlySet<string> {
-  const found = new Set([stepId]);
-  for (let size = 0; size !== found.size;) {
-    size = found.size;
-    for (const { id, after } of steps) if (after.some((one) => found.has(one))) found.add(id);
-  }
-  return found;
-}
-
 interface Draft {
   readonly input: RunInput;
   readonly steps: Map<string, StepHistory>;
   readonly loopsUsed: Map<string, number>;
   readonly openRequests: Map<string, { readonly stepId: string; readonly kind: string }>;
-  said: readonly Said[];
+  said: readonly SaidBefore[];
   paused: boolean;
   over: boolean;
 }
@@ -152,23 +142,19 @@ const finish = (draft: Draft, stepId: string, finished: Finished) =>
 
 const endRound = (draft: Draft, { stepId, end }: Extract<RunEvent, { type: "stepEnded" }>) => {
   for (const words of end.personSaid ?? []) say(draft, words, [stepId]);
-  if (end.outcome === "done") {
-    change(draft, stepId, { mustChange: [] });
-    draft.said = afterDone(draft.said, stepId);
-  }
+  if (end.outcome === "done") change(draft, stepId, { mustChange: [] });
   finish(draft, stepId, { kind: "agent", end });
 };
 
 const sendBack = (draft: Draft, event: Extract<RunEvent, { type: "sentBack" }>) => {
   const { from, to, note, personSays } = event;
-  const { steps } = draft.input.workflow;
   const key = loopKey({ from, backTo: to });
   if (personSays !== undefined) draft.loopsUsed.clear();
   else draft.loopsUsed.set(key, (draft.loopsUsed.get(key) ?? 0) + 1);
   const words = personSays ?? "";
   const byOthers = note.slice(words.length).trim();
   say(draft, { text: words }, [to]);
-  for (const id of fromHereOn(steps, to)) {
+  for (const id of [to, ...stepsAfter(draft.input.workflow, to)]) {
     const { rounds, reason } = draft.steps.get(id) ?? untouched;
     const keeps = reason.how === "sentBack" || (rounds === 0 && reason.how === "first");
     change(draft, id, {
@@ -201,6 +187,8 @@ const goOn = (draft: Draft, event: Extract<RunEvent, { type: "continued" }>) => 
   if (judged && redo && note !== "") return change(draft, stepId, { mend: note });
   say(draft, { text: note }, judged && !redo ? [] : [stepId]);
   if (judged && !redo) return change(draft, stepId, { letThrough: true });
+  // Its end is not known. So the runner decides whether it may start again, as after a stop of the app.
+  if (working !== null && stepOf(draft, stepId)?.kind === "check") return;
   // A round that could not even start has nothing to go on with.
   const neverStarted = working === null && finished === null;
   const goesOn = neverStarted ? reason.how : "goOn";
@@ -272,7 +260,7 @@ export function readHistory(input: RunInput, events: readonly NumberedRunEvent[]
     steps: new Map(input.workflow.steps.map(({ id }) => [id, untouched])),
     loopsUsed: new Map(),
     openRequests: new Map(),
-    said: saidBefore.map((words) => ({ ...words, waiting: [] })),
+    said: saidBefore,
     paused: false,
     over: false,
   };
@@ -288,5 +276,4 @@ export function readHistory(input: RunInput, events: readonly NumberedRunEvent[]
 export const saidIn = (
   input: RunInput,
   events: readonly NumberedRunEvent[],
-): readonly SaidBefore[] =>
-  readHistory(input, events).said.map(({ waiting: _waiting, ...said }) => said);
+): readonly SaidBefore[] => readHistory(input, events).said;

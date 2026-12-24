@@ -14,7 +14,6 @@ import { WorkListUpdate, WorkUpdate } from "./work-view.ts";
 
 /** Why a call failed, for code that must tell the cases apart. */
 export const CallProblem = Schema.Literals([
-  "notBuiltYet",
   "notFound",
   "notGit",
   "noCommit",

@@ -1,18 +1,10 @@
 // The sentences of a run, for a person who sees the drawing for the first time.
-import { agentNames, asSentence, type Step, youStopped } from "@combraton/drawing";
+import { agentNames, asSentence, listed, type Step, youStopped } from "@combraton/drawing";
 import { type OpenRequest, plainWorkingLines, type StepView } from "@combraton/drawing/views";
 import type { CommandFiles } from "@combraton/runner";
 
 import { type Progress, stepOf } from "./progress.ts";
 import type { Proof } from "./proof.ts";
-
-/** "A", "A and B" or "A, B and C", each name once. */
-export const list = (names: readonly string[]) => {
-  const all = [...new Set(names)];
-  return all.length < 2
-    ? (all[0] ?? "")
-    : `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}`;
-};
 
 const MOST_FILE_NAMES = 2;
 
@@ -20,7 +12,7 @@ const MOST_FILE_NAMES = 2;
 export function fileNames(files: readonly string[]): string {
   const more = files.length - MOST_FILE_NAMES;
   const rest = more > 0 ? [more === 1 ? "1 more file" : `${more} more files`] : [];
-  return list([...files.slice(0, MOST_FILE_NAMES), ...rest]);
+  return listed([...files.slice(0, MOST_FILE_NAMES), ...rest]);
 }
 
 const MOST_NAMED = 3;
@@ -50,7 +42,9 @@ export function waitingLine(progress: Progress, step: Step): string {
       progress.steps.get(id)?.state !== "done" &&
       !progress.letThrough.has(id),
   );
-  return missing.length === 0 ? "Starts next" : `Waits for ${list(missing.map(waitedFor))}`;
+  return missing.length === 0
+    ? "Starts next"
+    : `Waits for ${listed([...new Set(missing.map(waitedFor))])}`;
 }
 
 /** What a card says while its step works. */
@@ -101,7 +95,7 @@ function runningNow(progress: Progress): string {
   if (again !== null) return again;
   if (working.length > 1) {
     const agents = [...new Set(working.map((step) => agentOf(step) ?? "a command"))];
-    const who = agents.length > 1 ? `${list(agents)} work` : `${agents[0]} works`;
+    const who = agents.length > 1 ? `${listed(agents)} work` : `${agents[0]} works`;
     return agents.length > 1
       ? `${who} at the same time.`
       : `${who} on ${working.length} steps at the same time.`;
@@ -128,7 +122,7 @@ function finishedNow({ workflow, steps }: Progress, { passed, counts }: Proof): 
   const passedHere = [...passed.keys()].some((id) => steps.get(id)?.reused === false);
   if (proofs.length === 0 && passedHere) return "Finished. No command checked the last change.";
   if (proofs.length === 0) return "Finished. No command proved it.";
-  return `Finished. ${list(proofs.map(({ name }) => `"${name}"`))} passed.`;
+  return `Finished. ${listed(proofs.map(({ name }) => `"${name}"`))} passed.`;
 }
 
 /** The one sentence at the top of the drawing: what is happening, or what it waits for. */
