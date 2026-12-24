@@ -131,6 +131,9 @@ export function onlyToMiniMax(
     ),
     // Claude Code takes its logins out of what it starts: commands, hooks and MCP servers.
     CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1",
+    // Every tool is there from the start, also the one that hands back a step's result. MiniMax's
+    // pages do not name the `tool_reference` that a search for tools needs.
+    ENABLE_TOOL_SEARCH: "false",
   };
   // Other programs can read the variables of a process, so there the key is empty.
   const variables = { ...env, ANTHROPIC_AUTH_TOKEN: "" };
