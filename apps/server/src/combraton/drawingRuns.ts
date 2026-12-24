@@ -6,7 +6,7 @@ import * as Path from "effect/Path";
 import * as ServerConfig from "../config.ts";
 import { layerFromPath } from "../persistence/Sqlite.ts";
 import { layerCommandEnvironment } from "./commandEnvironment.ts";
-import { layerStepRunner } from "./stepRunner.ts";
+import { layerStepRunnerAfterStart } from "./stepAfterStart.ts";
 
 /**
  * The engine of the drawings, in a database of its own: only one engine may work in a database, and
@@ -33,7 +33,7 @@ const layerEngine = Layer.unwrap(
 export const layerDrawingRunsOfApp = layerDrawingRuns.pipe(
   Layer.provide(layerEngine),
   Layer.provideMerge(layerRunWork),
-  Layer.provideMerge(layerStepRunner),
+  Layer.provideMerge(layerStepRunnerAfterStart),
   Layer.provideMerge(layerRunLog),
   Layer.provide(layerCommandEnvironment),
   // The agent that draws is given memory too.

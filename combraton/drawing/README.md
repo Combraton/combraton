@@ -72,6 +72,7 @@ alone. `showCommand` is for a command and keeps its lines.
 - `src/workflow.ts`: the written format and `Template`.
 - `src/read.ts`: rule 0, from an unknown input to a drawing. A missing text becomes empty, so that a rule can name it.
 - `src/check.ts`: runs the rules, with and without the person's answers.
+- `src/chat-card.ts`: the card of the chat that work began in. It is no step to count, and nobody runs it.
 - `src/rules.ts`: the list of the 18 rules. `src/rules/` holds them by subject.
 - `src/risky-command.ts` and `src/risky-order.ts`: what publishes, deploys or deletes, in a command and in a brief.
   `src/shell-text.ts` cuts a command into words, `src/risky-programs.ts` knows single programs such as git and curl.

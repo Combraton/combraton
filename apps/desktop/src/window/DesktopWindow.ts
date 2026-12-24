@@ -27,6 +27,8 @@ import * as DesktopState from "../app/DesktopState.ts";
 import * as ElectronMenu from "../electron/ElectronMenu.ts";
 import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import { getDesktopOrigin, getDesktopUrl } from "../electron/ElectronProtocol.ts";
+import * as ElectronDialog from "../electron/ElectronDialog.ts";
+import { closedWithRunsAtWork } from "../app/runsAtWork.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
@@ -56,6 +58,7 @@ import { makeQuitShortcutHandler } from "./QuitHold.ts";
 import { copyContextMenuImage } from "./ContextMenuImage.ts";
 import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
 import { resolveSpellCheckerLanguages } from "./SpellCheckerLanguages.ts";
+import { forgetWorkCounts } from "../ipc/methods/notificationBadge.ts";
 import { holdBackgroundThrottlingOff } from "./backgroundThrottling.ts";
 
 const WINDOWS_TITLEBAR_HEIGHT = 40;
@@ -345,6 +348,14 @@ function concealPendingQuitWindow(
   window.setOpacity(0);
 }
 
+// A full screen window leaves its space first, which would else stay behind, black.
+function hideWindow(window: Electron.BrowserWindow): void {
+  if (window.isDestroyed()) return;
+  if (!window.isFullScreen()) return window.hide();
+  window.once("leave-full-screen", () => window.hide());
+  window.setFullScreen(false);
+}
+
 function getWindowTitleBarOptions(
   shouldUseDarkColors: boolean,
   platform: NodeJS.Platform,
@@ -422,6 +433,20 @@ export const make = Effect.gen(function* () {
   const electronApp = yield* ElectronApp.ElectronApp;
   const rendererHistory = yield* DesktopRendererHistory.DesktopRendererHistory;
   const backendReadyRef = yield* Ref.make(false);
+  const electronDialog = yield* ElectronDialog.ElectronDialog;
+  const saidRunsGoOn = yield* Ref.make(false);
+  // Once for each start of the app, at the first close with work under way. It hangs on the window
+  // that is closing, so it holds up nothing else of the app.
+  const sayRunsGoOn = Effect.fn("desktop.window.sayRunsGoOn")(
+    function* (window: Electron.BrowserWindow) {
+      const { atWork } = yield* Ref.get(desktopState.workCounts);
+      if (atWork === 0 || (yield* Ref.getAndSet(saidRunsGoOn, true))) return;
+      const message = closedWithRunsAtWork(atWork);
+      const detail = "Click Combraton in the Dock to come back.";
+      yield* electronDialog.showMessageBox({ type: "info", message, detail }, window);
+    },
+    Effect.ignore({ log: true }),
+  );
   let backendHasStarted = false;
   let mainClosedDuringStartup = false;
   const splashWindowRef = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
@@ -951,7 +976,10 @@ export const make = Effect.gen(function* () {
       for (const popout of threadPopouts.values()) popout.destroy();
     };
     // A committed load replaces the page. A link that `will-navigate` cancels does not.
-    window.webContents.on("did-navigate", closeThreadPopouts);
+    window.webContents.on("did-navigate", () => {
+      closeThreadPopouts();
+      runFork(forgetWorkCounts());
+    });
     const altMenuTap =
       environment.platform === "darwin"
         ? undefined
@@ -1030,8 +1058,12 @@ export const make = Effect.gen(function* () {
     window.on("move", scheduleBoundsPersist);
     window.on("maximize", scheduleBoundsPersist);
     window.on("unmaximize", scheduleBoundsPersist);
-    window.on("close", () => {
+    window.on("close", (event) => {
       runFork(flushBoundsPersist);
+      // On a Mac a closed window is only hidden: its page lives on and tells of questions.
+      if (environment.platform !== "darwin" || Ref.getUnsafe(desktopState.quitting)) return;
+      event.preventDefault();
+      runFork(sayRunsGoOn(window).pipe(Effect.andThen(Effect.sync(() => hideWindow(window)))));
     });
 
     if (environment.platform === "darwin") {
@@ -1135,6 +1167,7 @@ export const make = Effect.gen(function* () {
     );
     window.webContents.on("render-process-gone", (_event, details) => {
       closeThreadPopouts();
+      runFork(forgetWorkCounts());
       const recoverable =
         details.reason === "crashed" ||
         details.reason === "oom" ||

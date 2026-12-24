@@ -32,6 +32,7 @@ import * as DesktopUserData from "./DesktopUserData.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import * as DesktopState from "./DesktopState.ts";
 import * as DesktopWebLinks from "./DesktopWebLinks.ts";
+import { workLinkRoute } from "./workLinks.ts";
 
 declare const __COMBRATON_BUILD_CLERK_PUBLISHABLE_KEY__: string | undefined;
 
@@ -326,8 +327,8 @@ export const make = Effect.gen(function* () {
         return true;
       };
       const openAppLink = (value: string | undefined) => {
-        if (!value || (promptLinkAppPath(value) === null && readPairingAppLink(value) === null))
-          return false;
+        const known = [promptLinkAppPath, readPairingAppLink, workLinkRoute];
+        if (!value || known.every((read) => read(value) === null)) return false;
         void runPromise(webLinks.receive(value));
         return true;
       };

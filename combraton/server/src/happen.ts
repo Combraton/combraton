@@ -1,5 +1,5 @@
 // What each event of a run changes.
-import { asSentence, type Loop } from "@combraton/drawing";
+import { asSentence, isChatCard, type Loop } from "@combraton/drawing";
 import type { OpenRequest } from "@combraton/drawing/views";
 import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
 
@@ -110,8 +110,10 @@ function asked(progress: Progress, { requestId, stepId }: EventOf<"asked">, at: 
   const step = stepOf(progress, stepId);
   if (step?.kind !== "question") return;
   const { question: title, answers } = step;
+  // Nobody works on the chat that the work began in, so nothing goes back to it.
   const canSendBack = progress.workflow.steps.some(
-    ({ id, kind }) => kind === "agent" && stepsAfter(progress.workflow, id).has(stepId),
+    (one) =>
+      stepsAfter(progress.workflow, one.id).has(stepId) && one.kind === "agent" && !isChatCard(one),
   );
   ask(progress, { kind: "question", requestId, stepId, title, answers, canSendBack }, at);
 }

@@ -4,6 +4,8 @@ import {
   agentNames,
   type CheckResult,
   describeChange,
+  keepChatCard,
+  withChatInFront,
   type Workflow,
 } from "@combraton/drawing";
 import type { CallError } from "@combraton/drawing/views";
@@ -47,6 +49,23 @@ export const withTrouble = (
     work.workflow === null ? work.lastChange : `The drawing is as it was. ${message} ${nextAction}`,
 });
 
+/**
+ * What an agent drew, with the card of the chat that the work began in. The agent does not draw it.
+ * `agent` is the one of that chat, or `null` when no drawing can use it.
+ */
+export function withChatCard(
+  { origin, startedFromChat, workflow: before }: WorkRecord,
+  given: CheckResult,
+  agent: AgentId | null,
+): CheckResult {
+  const { workflow } = given;
+  if (workflow === null || startedFromChat === null || origin.kind === "chat") return given;
+  return {
+    ...given,
+    workflow: before === null ? withChatInFront(workflow, agent) : keepChatCard(before, workflow),
+  };
+}
+
 /** The work with what the agent gave. A change that cannot run never replaces a drawing. */
 export function withDrawing(
   work: WorkRecord,
@@ -69,7 +88,7 @@ export function withDrawing(
     workflow,
     drawingState: "draft",
     title: titleOf({ ...work, workflow }),
-    startedFromStep: work.startedFromChat === null ? null : cardOfChat(workflow),
+    startedFromStep: cardOfChat(work, workflow),
     lastChange: said === null ? null : `${said}${later}`,
   };
   return next;

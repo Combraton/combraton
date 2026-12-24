@@ -1,6 +1,6 @@
 // One piece of work from its drawing to its end, as a page sees it through the app's real socket.
 import { CommandId, ProjectId } from "@combraton-base/contracts";
-import type { RunEvent } from "@combraton/runner";
+import { type RunEvent, RunFolders } from "@combraton/runner";
 import { FakeDrawingRuns } from "@combraton/runner/testing";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
@@ -68,9 +68,14 @@ it.live("a page makes a work, runs it, answers its question and sees it done", (
     const { runId } = (yield* decodeStarted(isStarted)).value;
     const { push, orders } = Context.get(page.context, FakeDrawingRuns);
     const start = { round: 1, chatId: null, brief: null, filesBefore: null } as const;
-    const command = { command: "npm test", exitCode: 0, output: "" } as const;
+    yield* push(runId, { type: "stepStarted", stepId: "tests", ...start });
+    yield* page.until(({ runs }) => runs[0]?.steps[0]?.state === "working");
+    const input = (yield* orders).flatMap((one) => (one.order === "start" ? [one.input] : []))[0];
+    const { state } = yield* Context.get(page.context, RunFolders).changes(input?.folder ?? "");
+    const none = { paths: [], count: 0 };
+    const files = { before: state, after: state, changed: none, added: none };
+    const command = { command: "npm test", exitCode: 0, output: "", files } as const;
     const asks: readonly RunEvent[] = [
-      { type: "stepStarted", stepId: "tests", ...start },
       { type: "checkEnded", stepId: "tests", round: 1, ...command },
       { type: "stepStarted", stepId: "decide", ...start },
       { type: "asked", stepId: "decide", requestId: "request-1" },

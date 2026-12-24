@@ -8,6 +8,7 @@ import {
   layerNoMemory,
   type RunEvent,
   RunFolders,
+  RunnerError,
   type StartStep,
   StepRunner,
 } from "@combraton/runner";
@@ -31,8 +32,16 @@ import * as Migrator from "effect/sql/Migrator";
 import * as Stream from "effect/Stream";
 
 import type { Handlers } from "../src/index.ts";
-import { Chats, CombratonServer, layer, migrations, Projects, ReadyAgents } from "../src/index.ts";
-import { workflow } from "./examples.ts";
+import {
+  type ChatNow,
+  Chats,
+  CombratonServer,
+  layer,
+  migrations,
+  Projects,
+  ReadyAgents,
+} from "../src/index.ts";
+import { sameFiles, workflow } from "./examples.ts";
 
 /** The project of all tests. */
 export const projectId = "project-1";
@@ -93,11 +102,22 @@ export interface TestPlace {
   readonly folders: Context.Service.Shape<typeof RunFolders>;
   readonly agents: TestAgents;
   readonly steps: Context.Service.Shape<typeof StepRunner>;
+  /** The chats of the app. A test adds the ones it needs, and those that came only as a text. */
+  readonly chats: Map<string, ChatNow>;
+  readonly asText: Set<string>;
   /** Opens the server, does the work and closes it, as one start and stop of the app. */
   readonly whileOpen: <A, E, R>(
     work: (server: Handlers) => Effect.Effect<A, E, R>,
   ) => Effect.Effect<A, E, R>;
 }
+
+const makeAgents = (): TestAgents => ({
+  answer: () => Effect.succeed({}),
+  ready: ["claude", "codex"],
+  asked: [],
+  chatsAtWork: new Set(),
+  chatsWithPerson: new Set(),
+});
 
 /** Notes each step at its start, before the chat is known. The agent itself begins a moment later. */
 const noteAsked = (steps: TestPlace["steps"], { asked }: TestAgents) => {
@@ -110,10 +130,22 @@ const noteAsked = (steps: TestPlace["steps"], { asked }: TestAgents) => {
   });
 };
 
-const layerChats = ({ chatsAtWork, chatsWithPerson }: TestAgents) =>
+const layerChats = (
+  { chatsAtWork, chatsWithPerson }: TestAgents,
+  chats: TestPlace["chats"],
+  asText: TestPlace["asText"],
+) =>
   Layer.succeed(Chats, {
     isAtWork: (chatId) => Effect.sync(() => chatsAtWork.has(chatId)),
     personWrote: (chatId) => Effect.sync(() => chatsWithPerson.has(chatId)),
+    look: (chatId) => {
+      const gone = new RunnerError({ why: "notFound", message: "This chat was deleted." });
+      return Effect.suspend(() => {
+        const chat = chats.get(chatId);
+        return chat ? Effect.succeed(chat) : Effect.fail(gone);
+      });
+    },
+    cameAsText: (chatId) => Effect.sync(() => asText.has(chatId)),
   });
 
 const MOST_AT_ONCE = 1000;
@@ -141,13 +173,9 @@ const endWithTest = Effect.fnUntraced(function* (folders: TestPlace["folders"]) 
  */
 export const makeTestPlace = Effect.gen(function* () {
   const { project, database } = yield* makePlace;
-  const agents: TestAgents = {
-    answer: () => Effect.succeed({}),
-    ready: ["claude", "codex"],
-    asked: [],
-    chatsAtWork: new Set(),
-    chatsWithPerson: new Set(),
-  };
+  const chats = new Map<string, ChatNow>();
+  const asText = new Set<string>();
+  const agents = makeAgents();
   const outside = yield* Layer.build(
     Layer.mergeAll(
       layerFakeDrawingRuns,
@@ -155,7 +183,7 @@ export const makeTestPlace = Effect.gen(function* () {
       layerProjects(project),
       layerNoMemory,
       Layer.succeed(ReadyAgents, { list: Effect.sync(() => agents.ready) }),
-      layerChats(agents),
+      layerChats(agents, chats, asText),
       layerFakeStepRunner((step, chat) => agents.answer(step, chat)),
     ),
   );
@@ -171,6 +199,8 @@ export const makeTestPlace = Effect.gen(function* () {
     folders: Context.get(outside, RunFolders),
     agents,
     steps,
+    chats,
+    asText,
     whileOpen: (work) =>
       Effect.scoped(
         Effect.gen(function* () {
@@ -250,6 +280,20 @@ export const startWork = Effect.fnUntraced(function* (server: Handlers) {
   return { workId, runId };
 });
 
+/** The end of a command with the name of the files that are in the folder of its run. */
+const withFiles = Effect.fnUntraced(function* (place: TestPlace, runId: string, event: RunEvent) {
+  if (event.type !== "checkEnded") return event;
+  const starts = (yield* place.runner.orders).filter((one) => one.order === "start");
+  const { state } = yield* place.folders.changes(starts.at(-1)?.input.folder ?? "");
+  return { ...event, files: sameFiles(state) };
+});
+
 /** Lets the runner report these events, one after the other. */
-export const pushAll = (place: TestPlace, runId: string, events: readonly RunEvent[]) =>
-  Effect.forEach(events, (event) => place.runner.push(runId, event), { discard: true });
+export const pushAll = Effect.fnUntraced(function* (
+  place: TestPlace,
+  runId: string,
+  events: readonly RunEvent[],
+) {
+  for (const event of events)
+    yield* place.runner.push(runId, yield* withFiles(place, runId, event));
+});
