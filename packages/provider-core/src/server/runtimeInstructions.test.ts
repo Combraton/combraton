@@ -6,6 +6,12 @@ import {
 } from "./runtimeInstructions.ts";
 
 describe("buildRuntimeInstructions", () => {
+  it("tells every agent when to use the memory of the project", () => {
+    const text = buildRuntimeInstructions({ harness: "Codex", pullRequestLinking: false });
+    assert.include(text, "Call memory_ask once before you build or change something");
+    assert.include(text, "call memory_note before you answer");
+  });
+
   it("lists a multi-folder thread's folders and leaves single-folder text unchanged", () => {
     const base = { runtimeMode: "full-access", interactionMode: "default" } as const;
     const single = buildRuntimeInstructions({ harness: "Codex" });
