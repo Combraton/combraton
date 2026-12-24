@@ -7,9 +7,9 @@ import * as NodePath from "node:path";
 
 import { expect, type Page, test as base } from "playwright/test";
 
-import { run, startServer } from "../built-server.ts";
+import { type BuiltServer, run, startServer } from "../built-server.ts";
 import { namesAsked, type Play } from "./agents/play.ts";
-import { makeHome, makeProject } from "./project.ts";
+import { makeHome, makeProject, NO_GIT_SETTINGS } from "./project.ts";
 
 /** What a journey can use besides the page. */
 export interface Journey {
@@ -18,8 +18,10 @@ export interface Journey {
   readonly folder: string;
   /** What the made up agents were asked so far, by the names in the play. */
   readonly asked: () => readonly string[];
-  /** Ends the server at once, as a power cut would, and starts it again at the same address. */
-  readonly cutOffAndStart: () => Promise<void>;
+  /** Ends the server at once, as a power cut would. */
+  readonly cutOff: () => Promise<void>;
+  /** Starts it again at the same address. */
+  readonly startAgain: () => Promise<void>;
 }
 
 function environment(home: string, path: string): NodeJS.ProcessEnv {
@@ -32,6 +34,7 @@ function environment(home: string, path: string): NodeJS.ProcessEnv {
     COMBRATON_HOME: NodePath.join(home, "data"),
     COMBRATON_TELEMETRY_ENABLED: "false",
     DO_NOT_TRACK: "1",
+    ...NO_GIT_SETTINGS,
   };
 }
 
@@ -130,17 +133,21 @@ export function journey(
     const output = await NodeFSP.open(testInfo.outputPath("server.log"), "a");
     atTheEnd(() => output.close());
 
-    let server = await test.step("start the app", () => startServer(env, { output: output.fd }));
+    let server: BuiltServer = await startServer(env, { output: output.fd });
     atTheEnd(() => server.stop("SIGTERM"));
     const { url } = server;
+    await test.step("start the app", server.ready);
     const watch = watchPage(page, new URL(url).host);
     await openApp(page, { url, folder, env });
-    const cutOffAndStart = async () => {
+    const cutOff = () => {
       watch.expectNoServer();
-      await server.stop("SIGKILL");
-      server = await startServer(env, { port: Number(new URL(url).port), output: output.fd });
+      return server.stop("SIGKILL");
     };
-    await walk({ page, folder, asked: () => namesAsked(home), cutOffAndStart });
+    const startAgain = async () => {
+      server = await startServer(env, { port: Number(new URL(url).port), output: output.fd });
+      await server.ready();
+    };
+    await walk({ page, folder, asked: () => namesAsked(home), cutOff, startAgain });
     expect(watch.problems).toEqual([]);
   });
 }

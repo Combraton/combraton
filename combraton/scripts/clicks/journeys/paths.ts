@@ -1,5 +1,4 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Click tests, with no Effect runtime.
-import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 
@@ -9,6 +8,7 @@ import type { Move } from "../agents/play.ts";
 import { journey } from "../journey.ts";
 import { card, drawFromTemplate, letAgentDraw, panel, press, runFirst, see } from "../on-screen.ts";
 import { approve, buildOwl, draw } from "../plays.ts";
+import { git } from "../project.ts";
 
 const NOTE = "Put the birds in the order of the alphabet.";
 const SORTED = `export const birds = ["owl", "robin", "wren"];\n`;
@@ -20,11 +20,7 @@ const buildSorted: readonly Move[] = [
 ];
 
 /** What git says is different in the person's folder. */
-const changesIn = (folder: string): string =>
-  NodeChildProcess.execFileSync("git", ["status", "--porcelain"], {
-    cwd: folder,
-    encoding: "utf8",
-  });
+const changesIn = (folder: string): string => git(folder, "status", "--porcelain");
 
 journey(
   "a step is done again, and the person takes the second path",

@@ -27,6 +27,8 @@ record of every click (`node_modules/.bin/playwright show-trace <trace.zip>`). G
 - `plays.ts`: what the made up agents do, where several journeys share it.
 - `journey.ts`: starts the app for a journey, opens it and looks for errors.
 - `project.ts`: the made up project and home folder. It stops when a real agent would be found.
+  Your own git settings play no part.
 - `agents/claude.ts`, `agents/codex.ts`: the two programs. They speak what the real ones speak. What they
   do comes from `play.json` in the project (`agents/play.ts`): a list of moves for each step by its name.
+- `agents/chats.ts`: the chats they have saved. Like the real ones, they refuse a number they do not know.
 - `agents/mcp.ts`: hands in the end of a step with the app's own tool, as a real agent does.

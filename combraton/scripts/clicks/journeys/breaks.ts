@@ -20,13 +20,15 @@ journey("a step is stopped at work, and goes on", play, async ({ page }) => {
 });
 
 journey("the server is cut off in a run, and the page finds back", play, async (journey) => {
-  const { page, cutOffAndStart } = journey;
+  const { page, cutOff, startAgain } = journey;
   await letAgentDraw(page);
   await runFirst(page);
   await card(page, "Add the bird.").click();
   await see(panel(page, "Add the bird"), "Running sleep");
   await press(page, "Close");
-  await cutOffAndStart();
+  await cutOff();
+  await see(page, "The connection is lost.");
+  await startAgain();
   // Nobody loads the page again or presses anything: the run goes on by itself.
   await see(page, 'Finished. "Run the tests" passed.');
   await expect(page.getByText("The connection is lost.")).toBeHidden();
