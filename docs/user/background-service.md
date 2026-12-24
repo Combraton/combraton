@@ -4,8 +4,8 @@ Run Combraton as a background user service on Linux, macOS, or Windows so your h
 
 ## Manage the service
 
-> Combraton has no release yet, and none of the commands on this page exist today. The page says how the background
-> service will work. Until then, keep `pnpm combraton serve` open in a terminal on the host machine.
+> Combraton has no release yet, and the commands `up`, `status`, `update`, `uninstall` and `service` do not exist
+> today. Until they do, keep `pnpm combraton serve` open in a terminal on the host machine.
 
 These will be the commands:
 
@@ -69,7 +69,7 @@ lasts only on that device, and a different problem always shows. A notice hidden
 until the problem clears also shows again if the problem comes back later, or if
 no device was connected to that machine for a while. The thread warning icons
 stay. A machine running an older Combraton can't tell when a problem clears, so there only the timed choices are
-offered and a swipe hides the pill for an hour.
+offered.
 
 ## Troubleshooting
 
