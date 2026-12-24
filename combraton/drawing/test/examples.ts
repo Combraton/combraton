@@ -150,6 +150,7 @@ const work: WorkView = {
   startedFromChat: { chatId: "chat-0", stepId: null },
   workflow,
   values: { test_command: "npm test" },
+  version: 3,
   problems: [problem],
   canRun: true,
   drawnBy: { agent: "claude", isDrawing: false, chatId: "chat-0", startedAt: at },
@@ -212,7 +213,7 @@ const path = (name: "first" | "second"): PathSummary => ({
 const comparison: Comparison = {
   sameUntil: "fix",
   paths: [path("first"), path("second")],
-  files: [{ path: "src/login.ts", first: "@@ -1 +1 @@", second: null }],
+  files: [{ path: "src/login.ts", first: { how: "changed", patch: "@@ -1 +1 @@" }, second: null }],
 };
 
 const receipt: Receipt = {

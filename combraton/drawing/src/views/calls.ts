@@ -3,7 +3,7 @@ import * as Schema from "effect/Schema";
 
 import { CheckResult, Problem } from "../check.ts";
 import { AgentId, Template, Workflow } from "../workflow.ts";
-import { Comparison, MergeResult } from "./comparison.ts";
+import { Comparison, MergeResult, ToMerge } from "./comparison.ts";
 import { MemoryRow, NoteKind } from "./memory-view.ts";
 import { Change, ProjectSetup, ProjectView } from "./project.ts";
 import { Receipt } from "./receipt.ts";
@@ -96,10 +96,10 @@ export const calls = {
     {
       workId: text,
       /**
-       * The drawing that the page showed when the edit began, `null` when there was none. If the
-       * saved one is another by now, the call is refused, so that no edit undoes one it never saw.
+       * The `version` of the drawing that the edit was made on. If the saved one has another by now,
+       * the call is refused, so that no edit undoes one it never saw.
        */
-      basedOn: Schema.NullOr(Workflow),
+      basedOn: Schema.Int,
       workflow: Workflow,
       values: Schema.Record(text, text),
     },
@@ -107,6 +107,8 @@ export const calls = {
       problems: Schema.Array(Problem),
       canRun: Schema.Boolean,
       change: Schema.NullOr(Change),
+      /** The number that this save got. It is the same as before when nothing is different. */
+      version: Schema.Int,
     }),
   ),
   askForChange: operate({ workId: text, words: text }, nothing),
@@ -114,7 +116,11 @@ export const calls = {
   stopDrawing: operate({ workId: text }, nothing),
   archiveWork: operate({ workId: text, archived: Schema.Boolean }, nothing),
 
-  startRun: operate({ workId: text }, Schema.Struct({ runId: text })),
+  /**
+   * `seen` is the `version` of the drawing that the person looked at. If the saved one has another by
+   * now, nothing starts.
+   */
+  startRun: operate({ workId: text, seen: Schema.Int }, Schema.Struct({ runId: text })),
   answer: operate({ runId: text, requestId: text, answer: RequestAnswer }, nothing),
   stopStep: operate({ runId: text, stepId: text }, nothing),
   continueRun: operate({ runId: text, redo: Schema.Boolean, note: text }, nothing),
@@ -122,12 +128,22 @@ export const calls = {
   /** `round` is `null` for the latest one. */
   stepDetails: read({ runId: text, stepId: text, round: Schema.NullOr(Schema.Int) }, StepDetails),
 
+  /** `by` is who does the step of a "redo" this time. `null` is the same agent and model as before. */
   branchFrom: operate(
-    { runId: text, stepId: text, kind: BranchKind, note: text },
+    {
+      runId: text,
+      stepId: text,
+      kind: BranchKind,
+      note: text,
+      by: Schema.NullOr(Schema.Struct({ agent: AgentId, model: textOrNull })),
+    },
     Schema.Struct({ runId: text }),
   ),
   compare: read({ workId: text }, Comparison),
-  merge: operate({ runId: text, acceptNotProved: Schema.Boolean }, MergeResult),
+  /** What a merge would do now. The person sees this before they say yes. */
+  toMerge: read({ runId: text }, ToMerge),
+  /** `seen` is the `state` that the person saw. Anything else is never merged. */
+  merge: operate({ runId: text, seen: text }, MergeResult),
   receipt: read({ runId: text }, Receipt),
 
   getProject: read({ projectId: text }, ProjectView),

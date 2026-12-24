@@ -35,7 +35,8 @@ export function fillText(
   });
 }
 
-function changeStepTexts(step: Step, change: (text: string) => string): Step {
+/** The same step with every text changed that a person or an agent reads, or a shell runs. */
+export function changeStepTexts(step: Step, change: (text: string) => string): Step {
   const name = change(step.name);
   switch (step.kind) {
     case "agent":

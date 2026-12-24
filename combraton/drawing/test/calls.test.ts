@@ -40,16 +40,21 @@ const examples: Examples = {
   changeWorkflow: {
     input: {
       workId: "work-1",
-      basedOn: workflow,
+      basedOn: 3,
       workflow,
       values: { test_command: "npm test" },
     },
-    answer: { problems: [problem], canRun: false, change: { sentence: "Claude now reviews." } },
+    answer: {
+      problems: [problem],
+      canRun: false,
+      change: { sentence: "Claude now reviews." },
+      version: 4,
+    },
   },
   askForChange: { input: { workId: "work-1", words: "Add a review" }, answer: {} },
   stopDrawing: { input: { workId: "work-1" }, answer: {} },
   archiveWork: { input: { workId: "work-1", archived: true }, answer: {} },
-  startRun: { input: { workId: "work-1" }, answer: run },
+  startRun: { input: { workId: "work-1", seen: 3 }, answer: run },
   answer: {
     input: { ...run, requestId: "request-1", answer: { kind: "sendBack", note: "Shorter." } },
     answer: {},
@@ -58,10 +63,21 @@ const examples: Examples = {
   continueRun: { input: { ...run, redo: true, note: "" }, answer: {} },
   endRun: { input: run, answer: {} },
   stepDetails: { input: { ...step, round: null }, answer: example.stepDetails },
-  branchFrom: { input: { ...step, kind: "branch", note: "No cache" }, answer: { runId: "run-2" } },
+  branchFrom: {
+    input: { ...step, kind: "redo", note: "No cache", by: { agent: "codex", model: null } },
+    answer: { runId: "run-2" },
+  },
   compare: { input: { workId: "work-1" }, answer: example.comparison },
+  toMerge: {
+    input: run,
+    answer: {
+      state: "state-1",
+      files: [{ path: "a.ts", how: "removed", patch: null }],
+      notProved: ["Nothing checked the last change."],
+    },
+  },
   merge: {
-    input: { ...run, acceptNotProved: false },
+    input: { ...run, seen: "state-1" },
     answer: { result: "clash", files: ["a.ts"] },
   },
   receipt: { input: run, answer: example.receipt },
@@ -142,6 +158,7 @@ describe("the list of calls", () => {
       "watchTelegram",
       "stepDetails",
       "compare",
+      "toMerge",
       "receipt",
       "getProject",
       "listTemplates",

@@ -23,7 +23,7 @@ describe("End", () => {
     Object.assign(place.runs, { start: () => Effect.fail(lost) });
     yield* server.saveProjectSetup({ projectId, setup });
     const { workId } = yield* createWork(server);
-    const { runId } = yield* server.startRun({ workId });
+    const { runId } = yield* server.startRun({ workId, seen: 1 });
     yield* watchUntil(server, workId, runStateIs("paused"));
     return { workId, runId };
   });

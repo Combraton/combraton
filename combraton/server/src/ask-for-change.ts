@@ -1,0 +1,76 @@
+import { CallError } from "@combraton/drawing/views";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+
+import { Drawings, newByAgent, wordsForAgent } from "./draw.ts";
+import { isBeingDrawn, notNow, wrongInput } from "./errors.ts";
+import { Following } from "./following.ts";
+import { Live } from "./live.ts";
+import { folderToRunIn } from "./project-setup.ts";
+import { ReadyAgents } from "./ready-agents.ts";
+import type { WorkRecord } from "./records.ts";
+import { Store } from "./store.ts";
+
+/** The agent that drew here last, or the first one that is ready. */
+const whoDraws = Effect.fnUntraced(function* ({ byAgent }: WorkRecord) {
+  const ready = yield* (yield* ReadyAgents).list;
+  if (byAgent !== null && ready.includes(byAgent.agent)) return byAgent;
+  const [agent] = ready;
+  if (agent !== undefined) return { agent, model: null };
+  return yield* new CallError({
+    reason: "agentFailed",
+    message: "No agent is ready to draw.",
+    nextAction: "Sign in to one in the settings.",
+  });
+});
+
+/**
+ * Lets an agent change a drawing as the person says in words. Where there is no drawing yet, it draws
+ * the goal again, and `words` may be empty.
+ */
+export const askForChange = Effect.fn("askForChange")(function* (input: {
+  readonly workId: string;
+  readonly words: string;
+}) {
+  const { workId } = input;
+  const store = yield* Store;
+  const words = yield* wordsForAgent(input.words);
+  const ask = Effect.gen(function* () {
+    const work = yield* store.work(workId);
+    if (work.archived) {
+      return yield* notNow("This work is in the archive.", "Take it out of the archive first.");
+    }
+    if (work.workflow !== null && words === "") {
+      return yield* wrongInput("Nothing is asked for yet.", "Say what should be different.");
+    }
+    yield* folderToRunIn(work.projectId, "ask again");
+    const byAgent = yield* newByAgent(yield* whoDraws(work), words, work.byAgent?.copies);
+    const updatedAt = DateTime.formatIso(yield* DateTime.now);
+    yield* store.changeWork(workId, (now) =>
+      now.drawingState === "drawing"
+        ? isBeingDrawn()
+        : Effect.succeed({
+            ...now,
+            byAgent,
+            origin: now.workflow === null ? { kind: "agent", agent: byAgent.agent } : now.origin,
+            drawingState: "drawing",
+            sentBack: 0,
+            updatedAt,
+          }),
+    );
+    yield* (yield* Live).refresh(workId);
+    yield* (yield* Drawings).begin(workId);
+  });
+  // Not while a run of it is about to start.
+  yield* (yield* Following).oneByOne(workId)(ask);
+  return {};
+});
+
+/**
+ * Stops the agent that draws, also while a run goes on. A drawing that was there before stays. Where
+ * nobody draws, nothing happens.
+ */
+export const stopDrawing = Effect.fn("stopDrawing")(function* (input: { readonly workId: string }) {
+  yield* (yield* Drawings).stop(input.workId);
+  return {};
+});

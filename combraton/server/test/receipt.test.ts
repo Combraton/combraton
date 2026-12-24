@@ -113,7 +113,7 @@ it.live("shows a step word for word, round by round, and keeps the receipt of an
         yield* server.saveProjectSetup({ projectId, setup });
         const from = { kind: "workflow", workflow } as const;
         const { workId } = yield* server.createWork({ projectId, goal: "", from, chatId: null });
-        const { runId } = yield* server.startRun({ workId });
+        const { runId } = yield* server.startRun({ workId, seen: 1 });
         yield* watchUntil(server, workId, ({ runs }) => runs[0]?.now === "The next step starts.");
         const [order] = yield* place.runner.orders;
         const folder = order?.order === "start" ? order.input.folder : "";

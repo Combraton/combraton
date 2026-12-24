@@ -32,3 +32,10 @@ What commands of MiniMax do not have, because Claude Code takes everything out t
 login: `SSH_AUTH_SOCK` (so `git push` with an ssh agent does not work, with a key file it does),
 `NPM_TOKEN`, `CLAUDE_CONFIG_DIR` and variables with a name like `MY_PASSWORD`. They do have `PATH`,
 `HOME`, `GH_TOKEN`, `GITHUB_TOKEN`, other variables of the person, and logins that are in files.
+
+## The folders of the runs
+
+`folders.ts` and `folder*.ts` make a separate folder for each run and merge it into the project. The
+reasons and the limits are in `combraton/docs/decisions.md`. One more limit: a file name with an
+accent that was committed in the other of its two spellings (an old repository with
+`core.precomposeunicode` off) shows twice after a change, and the merge calls it a clash.

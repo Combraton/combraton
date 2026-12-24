@@ -39,7 +39,8 @@ export const signedOut = Effect.fn("stepRunner.signedOut")(function* (instanceId
 /** The sentence for the person when an agent has no login. */
 export const signInFirst = (name: string) => `${name} is signed out. Sign in, then continue.`;
 
-const checkReady = Effect.fnUntraced(function* (agent: AgentId) {
+/** The provider behind an agent. It fails with the reason when the agent cannot work now. */
+export const checkReady = Effect.fnUntraced(function* (agent: AgentId) {
   const { instanceId, name } = agents[agent];
   const providers = yield* (yield* ProviderRegistry.ProviderRegistry).getProviders;
   const provider = providers.find((candidate) => candidate.instanceId === instanceId);

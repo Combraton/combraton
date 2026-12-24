@@ -97,6 +97,7 @@ export const startAnswers = {
       problems: [],
       canRun: true,
       change: { sentence: "The review now comes before the tests." },
+      version: 2,
     }),
   askForChange: nothing,
   stopDrawing: nothing,

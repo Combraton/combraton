@@ -20,6 +20,7 @@ import {
   readFiles,
   readProject,
   write,
+  mergeSeen,
 } from "./folderTestkit.ts";
 
 const slow = { timeout: 90_000 };
@@ -57,12 +58,11 @@ it.live.each([1, 2, 3, 5, 6])(
       expect(readFiles(home)).not.toEqual(before.files);
 
       const again = Effect.gen(function* () {
-        const folders = yield* RunFolders;
         expect(yield* readProject(home)).toEqual(before);
         expect(workFolders(home)).toEqual([]);
         expect(NodeFS.existsSync(NodePath.join(home, "empty/inner"))).toBe(true);
         expect(NodeFS.existsSync(NodePath.join(home, "new"))).toBe(false);
-        const merge = yield* folders.mergeInto({ folder, projectFolder: home });
+        const merge = yield* mergeSeen({ folder, projectFolder: home });
         expect(merge.merged).toBe(true);
         expect(read(home, "mine.txt")).toBe("by the agent\n");
       });
@@ -81,7 +81,7 @@ it.live(
       const { home, folder } = yield* makeBoth();
       NodeChildProcess.spawnSync(process.execPath, [child, baseDir, folder, home, "4"]);
       write(home, "changed.txt", "typed after the power cut\n");
-      const merge = folders.mergeInto({ folder, projectFolder: home });
+      const merge = mergeSeen({ folder, projectFolder: home });
       const { message } = yield* Effect.flip(merge);
       const [work = ""] = workFolders(home);
       expect(message).toContain(NodePath.join(home, work, "old"));
@@ -91,7 +91,7 @@ it.live(
       const old = Object.values(readFiles(NodePath.join(home, work, "old")));
       expect(old).toHaveLength(1);
       // Told once. From now on it is a normal clash, and the old file stays where it is.
-      expect(yield* merge).toEqual({ merged: false, clash: ["changed.txt"] });
+      expect(yield* merge).toEqual({ merged: false, why: "clash", clash: ["changed.txt"] });
       expect(workFolders(home)).toEqual([work]);
       expect(yield* folders.ignoredFiles(home)).toEqual([]);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
@@ -102,7 +102,6 @@ it.live(
   "never loses what the person saves between the last look and the renames",
   () =>
     Effect.gen(function* () {
-      const folders = yield* RunFolders;
       const { home, folder } = yield* makeBoth();
       const before = readFiles(home);
       let isSaved = false;
@@ -113,8 +112,8 @@ it.live(
         }
         return real(from, to);
       });
-      const merge = yield* folders.mergeInto({ folder, projectFolder: home });
-      expect(merge).toEqual({ merged: false, clash: ["kept.txt"] });
+      const merge = yield* mergeSeen({ folder, projectFolder: home });
+      expect(merge).toEqual({ merged: false, why: "clash", clash: ["kept.txt"] });
       expect(read(home, "kept.txt")).toBe("typed just now\n");
       expect({ ...readFiles(home), "kept.txt": before["kept.txt"] }).toEqual(before);
       expect(workFolders(home)).toEqual([]);
@@ -126,7 +125,6 @@ it.live(
   "never writes over a file that appears at the last moment, also where links do not work",
   () =>
     Effect.gen(function* () {
-      const folders = yield* RunFolders;
       const { home, folder } = yield* makeBoth();
       const before = readFiles(home);
       const noLinks: () => Promise<void> = async () => {
@@ -138,8 +136,8 @@ it.live(
       yield* Effect.scoped(
         Effect.gen(function* () {
           yield* instead("link", () => noLinks);
-          const merge = yield* folders.mergeInto({ folder, projectFolder: home });
-          expect(merge).toEqual({ merged: false, clash: ["new/one.txt"] });
+          const merge = yield* mergeSeen({ folder, projectFolder: home });
+          expect(merge).toEqual({ merged: false, why: "clash", clash: ["new/one.txt"] });
         }),
       );
       expect(read(home, "new/one.txt")).toBe("typed just now\n");
@@ -150,7 +148,7 @@ it.live(
         if (`${to}`.startsWith(home)) throw Object.assign(new Error("no"), { code: "ENOTSUP" });
         return real(from, to);
       });
-      const merge = yield* folders.mergeInto({ folder, projectFolder: home });
+      const merge = yield* mergeSeen({ folder, projectFolder: home });
       expect(merge.merged).toBe(true);
       expect(readFiles(home)).toEqual(readFiles(folder));
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
@@ -161,7 +159,6 @@ it.live(
   "keeps the file that an editor wrote into while the merge took it away",
   () =>
     Effect.gen(function* () {
-      const folders = yield* RunFolders;
       const { home, folder } = yield* makeBoth();
       const open = NodeFS.openSync(NodePath.join(home, "kept.txt"), "a");
       // The last file is in place, and the old ones are not deleted yet.
@@ -169,17 +166,16 @@ it.live(
         await real(from, to);
         if (`${to}`.endsWith("staged.txt")) NodeFS.writeSync(open, "typed just now\n");
       });
-      const merge = folders.mergeInto({ folder, projectFolder: home });
-      const { message } = yield* Effect.flip(merge);
+      const merge = mergeSeen({ folder, projectFolder: home });
+      const first = yield* merge;
       NodeFS.closeSync(open);
       const [work = ""] = workFolders(home);
-      expect(message).toContain("The new files are in place");
-      expect(message).toContain(NodePath.join(home, work, "old"));
+      expect(first).toMatchObject({ merged: true, kept: NodePath.join(home, work, "old") });
       const old = NodeFS.readdirSync(NodePath.join(home, work, "old"), { recursive: true });
       const kept = old.map(String).find((name) => name.endsWith("kept.txt")) ?? "";
       expect(read(NodePath.join(home, work, "old"), kept)).toContain("typed just now\n");
       expect(read(home, "kept.txt")).toBe("by the agent\n");
-      expect((yield* merge).merged).toBe(true);
+      expect(yield* merge).toMatchObject({ merged: true, kept: null });
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );
@@ -188,7 +184,6 @@ it.live(
   "puts back what it can when undoing fails for one file, and never over a new one",
   () =>
     Effect.gen(function* () {
-      const folders = yield* RunFolders;
       const { home, folder } = yield* makeBoth();
       const before = readFiles(home);
       yield* instead("link", (real) => async (from, to) => {
@@ -198,7 +193,7 @@ it.live(
         }
         return real(from, to);
       });
-      const merge = folders.mergeInto({ folder, projectFolder: home });
+      const merge = mergeSeen({ folder, projectFolder: home });
       const { message } = yield* Effect.flip(merge);
       const [work = ""] = workFolders(home);
       expect(message).toContain(NodePath.join(home, work, "old"));
@@ -218,7 +213,6 @@ it.live(
   "puts the other files back when the disk refuses one, and that one at the next start",
   () =>
     Effect.gen(function* () {
-      const folders = yield* RunFolders;
       const { baseDir } = yield* ServerConfig.ServerConfig;
       const { home, folder } = yield* makeBoth();
       const before = yield* readProject(home);
@@ -227,7 +221,7 @@ it.live(
         if (refuses && `${to}` === NodePath.join(home, "mine.txt")) throw new Error("no disk");
         return real(from, to);
       });
-      const merge = folders.mergeInto({ folder, projectFolder: home });
+      const merge = mergeSeen({ folder, projectFolder: home });
       const { message } = yield* Effect.flip(merge);
       expect(message).toMatch(/not everything could be put back\..*: mine\.txt$/);
       const { "mine.txt": _, ...others } = before.files;

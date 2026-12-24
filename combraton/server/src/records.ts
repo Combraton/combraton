@@ -1,5 +1,5 @@
 // What is saved of a piece of work and of its runs: one record for one row of a table.
-import { Workflow } from "@combraton/drawing";
+import { AgentId, Workflow } from "@combraton/drawing";
 import {
   BranchedFrom,
   Origin,
@@ -9,7 +9,7 @@ import {
   RunView,
   Trouble,
 } from "@combraton/drawing/views";
-import { RunInput } from "@combraton/runner";
+import { FilePoint, RunInput } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -21,6 +21,35 @@ const json = Schema.fromJsonString;
 const canBeMadeAgain = <S extends Schema.Top>(schema: S) =>
   Schema.NullOr(json(schema)).pipe(Schema.catchDecoding(() => Effect.succeedSome(null)));
 
+/** A copy of the project that an agent drew in. */
+export const DrawingCopy = Schema.Struct({
+  drawingId: Schema.String,
+  folder: Schema.String,
+  /** Its files before the agent began. */
+  start: FilePoint,
+  /** The chat that works in it. `null` before the agent has one. */
+  chatId: textOrNull,
+});
+export type DrawingCopy = typeof DrawingCopy.Type;
+
+/** The last time that an agent drew or changed a drawing. */
+export const ByAgent = Schema.Struct({
+  /** Names its folder and each of its answers. */
+  drawingId: Schema.String,
+  agent: AgentId,
+  /** `null` is the person's usual one. */
+  model: textOrNull,
+  /** What the person wanted different. Empty when there was no drawing yet. */
+  words: Schema.String,
+  chatId: textOrNull,
+  startedAt: Schema.String,
+  /** Its copy of the project, and those of drawings before it that could not go yet. */
+  copies: Schema.Array(DrawingCopy),
+  /** Why no drawing came out of it. */
+  trouble: Schema.NullOr(Schema.Struct({ message: Schema.String, nextAction: Schema.String })),
+});
+export type ByAgent = typeof ByAgent.Type;
+
 /** A piece of work as it is saved. What its runs do is not here. */
 export const WorkRecord = Schema.Struct({
   workId: Schema.String,
@@ -29,11 +58,15 @@ export const WorkRecord = Schema.Struct({
   title: Schema.String,
   origin: json(Origin),
   drawingState: Schema.Literals(["drawing", "couldNotDraw", "draft"]),
+  /** `null` when no agent ever drew here. */
+  byAgent: Schema.NullOr(json(ByAgent)),
   startedFromChat: textOrNull,
   /** The card that is this chat. */
   startedFromStep: textOrNull,
   workflow: Schema.NullOr(json(Workflow)),
   values: json(Schema.Record(Schema.String, Schema.String)),
+  /** The number of `workflow` with `values`. Only the store changes it. */
+  version: Schema.Int,
   sentBack: Schema.Int,
   lastChange: textOrNull,
   archived: Schema.BooleanFromBit,
@@ -45,6 +78,7 @@ export const WorkRecord = Schema.Struct({
     projectId: "project_id",
     origin: "origin_json",
     drawingState: "drawing_state",
+    byAgent: "by_agent_json",
     startedFromChat: "started_from_chat",
     startedFromStep: "started_from_step",
     workflow: "workflow_json",

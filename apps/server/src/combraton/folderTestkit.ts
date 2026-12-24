@@ -34,10 +34,9 @@ export const layerFolders = layerFoldersIn({ prefix: "run folders é " });
 type FilesModule = typeof NodeFS.promises;
 
 /** Does something else than Node's own `rename` or `link`, until the test ends. */
-export const instead = Effect.fn("instead")(function* <K extends "rename" | "link" | "unlink">(
-  name: K,
-  make: (real: FilesModule[K]) => FilesModule[K],
-) {
+export const instead = Effect.fn("instead")(function* <
+  K extends "rename" | "link" | "unlink" | "readFile",
+>(name: K, make: (real: FilesModule[K]) => FilesModule[K]) {
   const real = NodeFS.promises[name];
   const use = (what: FilesModule[K]) =>
     Effect.sync(() => {
@@ -155,4 +154,14 @@ export const makeRun = Effect.fn("makeRun")(function* (
   const folders = yield* RunFolders;
   const plain = { runId: "run-1", copyFiles: [], prepareCommand: null, from: null };
   return yield* folders.create({ ...plain, projectFolder, ...change });
+});
+
+/** Merges as a person does, who looks at the list of changes and then presses Merge. */
+export const mergeSeen = Effect.fn("mergeSeen")(function* (merge: {
+  readonly folder: string;
+  readonly projectFolder: string;
+}) {
+  const folders = yield* RunFolders;
+  const { state } = yield* folders.changes(merge.folder);
+  return yield* folders.mergeInto({ ...merge, seen: state });
 });
