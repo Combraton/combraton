@@ -100,5 +100,5 @@ export const migrations = {
   "0003_progress_of_runs": progressOfRuns,
   "0004_drawings_by_agents": drawingsByAgents,
   "0005_versions_of_drawings": versionsOfDrawings,
-  "0006_what_was_seen": whatWasSeen,
+  "0007_what_was_seen": whatWasSeen,
 };
