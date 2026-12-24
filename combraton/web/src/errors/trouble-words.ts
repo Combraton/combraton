@@ -55,8 +55,12 @@ export const worksWithKey = (agent: AgentId | null): boolean => agent === "minim
 export const latestReset = (problems: readonly ChatProblem[]): string | null =>
   problems.findLast((one) => one.kind === "told")?.resetsAt ?? null;
 
-function resetSentence({ resetsAt, now }: TroubleFacts): string {
+// Both pause a run in the same way, but then nothing is used up: too many asked at the same time.
+const isOnlyBusy = ({ text }: Pause): boolean => /^\w+ is busy\./.test(text);
+
+function resetSentence(pause: Pause, { resetsAt, now }: TroubleFacts): string {
   const at = resetsAt === null ? Number.NaN : Date.parse(resetsAt);
+  if (Number.isNaN(at) && isOnlyBusy(pause)) return "Press Continue in a few minutes.";
   if (Number.isNaN(at)) return "Press Continue when the limit is reset.";
   if (at <= now) return "The limit has been reset. Press Continue.";
   const time = new Date(at);
@@ -94,5 +98,7 @@ export function nextSentence(pause: Pause, facts: TroubleFacts): string | null {
     const name = facts.agent === null ? "the agent" : agentNames[facts.agent];
     return `Sign in to ${name} in the settings, then press Continue.`;
   }
-  return pause.why === "limitReached" ? resetSentence(facts) : (sentences[pause.why] ?? null);
+  return pause.why === "limitReached"
+    ? resetSentence(pause, facts)
+    : (sentences[pause.why] ?? null);
 }

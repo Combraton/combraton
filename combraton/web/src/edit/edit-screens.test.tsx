@@ -109,6 +109,24 @@ describe("Run over a drawing", () => {
 });
 
 describe("the panel of a step", () => {
+  it("says of an agent that cannot work now only that it is not ready", () => {
+    const work = works.get("edit-broken");
+    const steps = work?.workflow?.steps.map((step) =>
+      "agent" in step ? { ...step, agent: "minimax" as const } : step,
+    );
+    const step = steps?.find((one) => "agent" in one);
+    if (!work?.workflow || !steps || !step) throw new Error("There is no agent's step.");
+    const page = html("edit-broken", () => (
+      <StepEditor
+        work={{ ...work, workflow: { ...work.workflow!, steps } }}
+        stepId={step.id}
+        onPlace={none}
+        onClose={none}
+      />
+    ));
+    expect(page).toContain("MiniMax (not ready)");
+  });
+
   it("has a named field for everything an agent's step says", () => {
     const page = panel("edit", "build");
     for (const label of ["Name", "Agent", "Model", "What it is asked to do", "Files"]) {
