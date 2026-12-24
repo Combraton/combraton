@@ -67,6 +67,27 @@ export const gitNames = Effect.fn("combraton.folders.gitNames")(function* (call:
   return yield* failed(`The name of this file cannot be read, so rename it: ${unreadable}`);
 });
 
+/** Which of these files or folders git ignores. A new index in `env` makes it forget tracked ones. */
+export const ignoredOf = Effect.fn("combraton.folders.ignoredOf")(function* (
+  cwd: string,
+  names: readonly string[],
+  env: NodeJS.ProcessEnv = {},
+) {
+  if (names.length === 0) return [];
+  // With `./`, a name that begins with `:` has no special meaning for git.
+  const stdin = names.map((name) => `./${name}\0`).join("");
+  const { exitCode, stdout, stderr } = yield* askGit({
+    cwd,
+    env,
+    args: ["check-ignore", "-z", "--stdin"],
+    stdin,
+  });
+  // It ends with 1 when none is ignored, and with more when it could not tell.
+  if (exitCode > 1) return yield* failed("Git could not say which files are ignored.", stderr);
+  const found = stdout.split("\0").filter((name) => name !== "");
+  return found.map((name) => name.replace(/^\.\//, ""));
+});
+
 /** Where a folder lies in its repository. */
 export interface Place {
   /** The top of the repository. `folder` may be a folder inside it. */
@@ -79,7 +100,7 @@ export interface Place {
 }
 
 /** The error for a folder that somebody deleted or moved. */
-export const folderMissing = (folder: string) =>
+const folderMissing = (folder: string) =>
   new RunnerError({ why: "folderMissing", message: `This folder is gone: ${folder}` });
 
 /** Finds the repository of a folder, or gives the reason git has for not finding one. */

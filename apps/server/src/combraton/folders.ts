@@ -11,7 +11,7 @@ import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { changesBetween } from "./folderDifference.ts";
-import { askGit, commitOf, failed, findPlace, gitNames, placeOf } from "./folderGit.ts";
+import { askGit, commitOf, failed, findPlace, gitNames, ignoredOf, placeOf } from "./folderGit.ts";
 import { makeRunFolder, prepareFolder } from "./folderCreate.ts";
 import { mergeRun } from "./folderMerge.ts";
 import { keepPoint, treeOfNow } from "./folderPoints.ts";
@@ -46,9 +46,7 @@ const ignoredFiles = Effect.fnUntraced(function* (folder: string) {
   const kinds = ["--others", "--ignored", "--exclude-standard", "--directory"];
   const found = yield* gitNames({ cwd: folder, args: ["ls-files", ...kinds, "-z"] });
   // Git also lists a folder that is not ignored when everything in it is.
-  const stdin = found.map((name) => `${name}\0`).join("");
-  const { stdout } = yield* askGit({ cwd: folder, args: ["check-ignore", "-z", "--stdin"], stdin });
-  const names = stdout.split("\0").filter((name) => name !== "");
+  const names = yield* ignoredOf(folder, found);
   return names.map((name) => name.replace(/\/$/, "")).toSorted();
 });
 
@@ -63,16 +61,32 @@ const findRunsFolder = Effect.gen(function* () {
   return runs;
 });
 
+/**
+ * All that belongs to a run is in `home`, and its repository is in `top`, one level deeper. When a
+ * folder of a chat is missing, the app makes a worktree there, but only for a path of two levels
+ * below its worktrees folder. An agent could push from such a worktree.
+ */
+const placesOf = (path: Path.Path, runs: string, runId: string) => {
+  const home = path.join(runs, runId);
+  return { home, top: path.join(home, "files"), unfinished: path.join(home, "unfinished") };
+};
+
 /** Finds the run whose folder this is. It refuses every path that is not ours to remove. */
 const findRun = Effect.fnUntraced(function* (runs: string, folder: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const [runId = ""] = path.relative(runs, path.resolve(folder)).split(path.sep);
-  const top = path.join(runs, runId);
+  const [runId = "", inner] = path.relative(runs, path.resolve(folder)).split(path.sep);
+  const { home, top } = placesOf(path, runs, runId);
   const refused = failed(`This is not the folder of a run, so it stays: ${folder}`);
-  if (!path.isAbsolute(folder) || !isRunId(runId)) return yield* refused;
-  const real = yield* fs.realPath(top).pipe(Effect.orElseSucceed(() => top));
-  return real === top ? { runId, top } : yield* refused;
+  const isOurs = path.isAbsolute(folder) && isRunId(runId) && inner === path.basename(top);
+  if (!isOurs) return yield* refused;
+  const isLinked = (place: string) =>
+    fs.realPath(place).pipe(
+      Effect.map((real) => real !== place),
+      Effect.orElseSucceed(() => false),
+    );
+  if ((yield* isLinked(home)) || (yield* isLinked(top))) return yield* refused;
+  return { runId, home, top };
 });
 
 const refuseOpenRun = Effect.fnUntraced(function* (runId: string) {
@@ -94,10 +108,10 @@ const removeFolder = Effect.fnUntraced(function* (top: string) {
 });
 
 const remove = Effect.fnUntraced(function* (runs: string, folder: string) {
-  const { runId, top } = yield* findRun(runs, folder);
+  const { runId, home, top } = yield* findRun(runs, folder);
   yield* refuseOpenRun(runId);
   const project = yield* projectOf(top);
-  yield* removeFolder(top);
+  yield* removeFolder(home);
   if (project !== null) yield* unpinCommit(project, runId);
 });
 
@@ -122,9 +136,8 @@ const create = Effect.fnUntraced(function* (runs: string, input: NewRunFolder) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   if (!isRunId(runId)) return yield* failed(`This cannot be the name of a run: ${runId}`);
-  const top = path.join(runs, runId);
-  // Beside the folder and not in it: while it is there, nobody has worked in the folder yet.
-  const unfinished = `${top}.unfinished`;
+  // While `unfinished` is there, nobody has worked in the folder yet.
+  const { home, top, unfinished } = placesOf(path, runs, runId);
   if ((yield* fs.exists(top)) && !(yield* fs.exists(unfinished))) {
     return yield* findReady(top, projectFolder);
   }
@@ -132,6 +145,7 @@ const create = Effect.fnUntraced(function* (runs: string, input: NewRunFolder) {
   const head = yield* commitOf(project.top, "HEAD");
   if (head === null) return yield* failed("This project has no commit yet. Make one first.");
 
+  yield* fs.makeDirectory(home, { recursive: true });
   yield* fs.writeFileString(unfinished, "");
   yield* removeFolder(top);
   return yield* Effect.gen(function* () {
@@ -144,7 +158,7 @@ const create = Effect.fnUntraced(function* (runs: string, input: NewRunFolder) {
   }).pipe(
     // So that the next try starts from the person's files as they are then.
     Effect.onError(() =>
-      Effect.andThen(Effect.ignore(removeFolder(top)), unpinCommit(project.top, runId)),
+      Effect.andThen(Effect.ignore(removeFolder(home)), unpinCommit(project.top, runId)),
     ),
     Effect.ensuring(fs.remove(unfinished, { force: true }).pipe(Effect.ignore)),
   );
