@@ -155,6 +155,9 @@ const askBeforeQuit = Effect.fn("desktop.lifecycle.askBeforeQuit")(function* (qu
   const electronDialog = yield* ElectronDialog.ElectronDialog;
   const state = yield* DesktopState.DesktopState;
   quit.runs = "asking";
+  // The quit shortcut made the windows invisible before it asked the app to quit.
+  const electronWindow = yield* ElectronWindow.ElectronWindow;
+  yield* electronWindow.syncAllAppearance((window) => Effect.sync(() => window.setOpacity(1)));
   const { response } = yield* (
     electronDialog
       .showMessageBox({
@@ -168,10 +171,7 @@ const askBeforeQuit = Effect.fn("desktop.lifecycle.askBeforeQuit")(function* (qu
       .pipe(Effect.orElseSucceed(() => ({ response: 0 })))
   );
   quit.runs = response === 0 ? "agreed" : "notAsked";
-  if (response === 0) return yield* (yield* ElectronApp.ElectronApp).quit;
-  // The quit shortcut made the windows invisible before it asked the app to quit.
-  const electronWindow = yield* ElectronWindow.ElectronWindow;
-  yield* electronWindow.syncAllAppearance((window) => Effect.sync(() => window.setOpacity(1)));
+  if (response === 0) yield* (yield* ElectronApp.ElectronApp).quit;
 });
 
 function handleBeforeQuit(

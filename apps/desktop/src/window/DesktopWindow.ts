@@ -349,6 +349,7 @@ function concealPendingQuitWindow(
 
 // A full screen window leaves its space first, which would else stay behind, black.
 function hideWindow(window: Electron.BrowserWindow): void {
+  if (window.isDestroyed()) return;
   if (!window.isFullScreen()) return window.hide();
   window.once("leave-full-screen", () => window.hide());
   window.setFullScreen(false);
@@ -433,16 +434,18 @@ export const make = Effect.gen(function* () {
   const backendReadyRef = yield* Ref.make(false);
   const electronDialog = yield* ElectronDialog.ElectronDialog;
   const saidRunsGoOn = yield* Ref.make(false);
-  // Once for each start of the app, at the first close with work under way.
-  const sayRunsGoOn = Effect.gen(function* () {
-    const { atWork } = yield* Ref.get(desktopState.workCounts);
-    if (atWork === 0 || (yield* Ref.getAndSet(saidRunsGoOn, true))) return;
-    yield* electronDialog.showMessageBox({
-      type: "info",
-      message: closedWithRunsAtWork(atWork),
-      detail: "Click Combraton in the Dock to come back.",
-    });
-  }).pipe(Effect.ignore({ log: true }));
+  // Once for each start of the app, at the first close with work under way. It hangs on the window
+  // that is closing, so it holds up nothing else of the app.
+  const sayRunsGoOn = Effect.fn("desktop.window.sayRunsGoOn")(
+    function* (window: Electron.BrowserWindow) {
+      const { atWork } = yield* Ref.get(desktopState.workCounts);
+      if (atWork === 0 || (yield* Ref.getAndSet(saidRunsGoOn, true))) return;
+      const message = closedWithRunsAtWork(atWork);
+      const detail = "Click Combraton in the Dock to come back.";
+      yield* electronDialog.showMessageBox({ type: "info", message, detail }, window);
+    },
+    Effect.ignore({ log: true }),
+  );
   let backendHasStarted = false;
   let mainClosedDuringStartup = false;
   const splashWindowRef = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
@@ -1056,8 +1059,7 @@ export const make = Effect.gen(function* () {
       // On a Mac a closed window is only hidden: its page lives on and tells of questions.
       if (environment.platform !== "darwin" || Ref.getUnsafe(desktopState.quitting)) return;
       event.preventDefault();
-      hideWindow(window);
-      runFork(sayRunsGoOn);
+      runFork(sayRunsGoOn(window).pipe(Effect.andThen(Effect.sync(() => hideWindow(window)))));
     });
 
     if (environment.platform === "darwin") {

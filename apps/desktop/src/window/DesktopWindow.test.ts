@@ -1,6 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import { DesktopSnapShotId } from "@combraton-base/contracts";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
@@ -264,7 +265,10 @@ function layerTest(input: {
   }>;
   readonly primaryPasteEnabled?: boolean;
   readonly previewPasskeyBridgeEnabled?: boolean;
-  readonly onMessageBox?: (options: Electron.MessageBoxOptions) => Effect.Effect<void>;
+  readonly onMessageBox?: (
+    options: Electron.MessageBoxOptions,
+    owner?: Electron.BrowserWindow,
+  ) => Effect.Effect<void>;
 }) {
   let desktopSettings = input.desktopSettings ?? DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS;
   const layerDesktopAppSettings = Layer.succeed(DesktopAppSettings.DesktopAppSettings, {
@@ -372,8 +376,8 @@ function layerTest(input: {
         layerElectronTheme,
         layerElectronWindow,
         Layer.mock(ElectronDialog.ElectronDialog)({
-          showMessageBox: (options) =>
-            (input.onMessageBox?.(options) ?? Effect.void).pipe(
+          showMessageBox: (options, owner) =>
+            (input.onMessageBox?.(options, owner) ?? Effect.void).pipe(
               Effect.as({ response: 0, checkboxChecked: false }),
             ),
         }),
@@ -675,11 +679,16 @@ describe("DesktopWindow", () => {
       const createCount = yield* Ref.make(0);
       const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
       const said: Electron.MessageBoxOptions[] = [];
+      const read = yield* Deferred.make<void>();
       const layer = layerTest({
         window: fake.window,
         createCount,
         mainWindow,
-        onMessageBox: (options) => Effect.sync(() => void said.push(options)),
+        onMessageBox: (options, owner) =>
+          Effect.sync(() => {
+            assert.strictEqual(owner, fake.window);
+            said.push(options);
+          }).pipe(Effect.andThen(Deferred.await(read))),
       });
 
       yield* Effect.gen(function* () {
@@ -688,14 +697,21 @@ describe("DesktopWindow", () => {
         yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
 
         assert.isTrue(close(fake));
-        assert.equal(fake.hide.mock.calls.length, 1);
         yield* Effect.yieldNow;
+        assert.equal(fake.hide.mock.calls.length, 1);
         assert.deepEqual(said, []);
 
         yield* Ref.set(state.workCounts, { atWork: 2, waiting: 0 });
         assert.isTrue(close(fake));
+        yield* Effect.yieldNow;
+        // The window stays until the words are read.
+        assert.equal(fake.hide.mock.calls.length, 1);
+        yield* Deferred.succeed(read, undefined);
+        yield* Effect.yieldNow;
+        assert.equal(fake.hide.mock.calls.length, 2);
         assert.isTrue(close(fake));
         yield* Effect.yieldNow;
+        assert.equal(fake.hide.mock.calls.length, 3);
         assert.deepEqual(
           said.map(({ message, detail }) => [message, detail]),
           [
@@ -720,6 +736,7 @@ describe("DesktopWindow", () => {
         yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
 
         assert.isTrue(close(fake));
+        yield* Effect.yieldNow;
         assert.deepEqual(fake.setFullScreen.mock.calls, [[false]]);
         assert.equal(fake.hide.mock.calls.length, 0);
         fake.windowListeners.get("leave-full-screen")!();

@@ -403,6 +403,8 @@ describe("DesktopLifecycle", () => {
           quit();
           quit();
           yield* settle;
+          // The quit shortcut had made the window invisible, so it shows again with the question.
+          assert.deepEqual(opacities, [1]);
           assert.deepEqual(
             asked.map(({ message, buttons }) => [message, buttons]),
             [[question, ["Quit", "Cancel"]]],
@@ -411,8 +413,6 @@ describe("DesktopLifecycle", () => {
           yield* settle;
           assert.equal(quits, 0);
           assert.isFalse(yield* Ref.get(state.quitting));
-          // The quit shortcut had made the window invisible.
-          assert.deepEqual(opacities, [1]);
 
           quit();
           yield* Queue.offer(answers, 0);
