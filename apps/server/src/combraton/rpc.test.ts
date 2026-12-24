@@ -28,7 +28,7 @@ describe("our calls on the app's socket", () => {
     Effect.gen(function* () {
       const answer = yield* send(
         [AuthOrchestrationReadScope],
-        '{"_tag":"Request","id":"1","tag":"combraton.receipt","payload":{"runId":"gone"},"headers":[]}',
+        '{"_tag":"Request","id":"1","tag":"combraton.listTemplates","payload":{"projectId":"project-1"},"headers":[]}',
       );
       expect(answer).toEqual({
         _tag: "Exit",
@@ -41,7 +41,7 @@ describe("our calls on the app's socket", () => {
               error: {
                 _tag: "CallError",
                 reason: "notFound",
-                message: "This run is no longer here.",
+                message: "This project is no longer here.",
                 nextAction: "Pick another one on the left.",
               },
             },

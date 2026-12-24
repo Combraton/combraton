@@ -4,7 +4,7 @@ import { askBefore } from "../mend.ts";
 import { stepsBefore } from "../order.ts";
 import { LONGEST_COMMAND, riskyCommand } from "../risky-command.ts";
 import { tellsRisk } from "../risky-order.ts";
-import { called } from "../words.ts";
+import { asSentence, called } from "../words.ts";
 import type { QuestionStep, Step, Workflow } from "../workflow.ts";
 import { at, type Rule } from "./rule.ts";
 
@@ -80,7 +80,7 @@ export const askBeforeRisk: Rule = {
         return [at(step, text, mend)];
       }
       if (!isUnasked(step)) return [];
-      const text = `${name}. A loop repeats it, but you are asked only once. The question must be in the repeated part too.`;
+      const text = `${asSentence(name)} A loop repeats it, but you are asked only once. The question must be in the repeated part too.`;
       return [at(step, text)];
     });
   },

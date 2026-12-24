@@ -1,5 +1,5 @@
 // What each card of a drawing says, and which one stands out.
-import type { AgentId, Step, Workflow } from "@combraton/drawing";
+import { type AgentId, asSentence, type Step, type Workflow } from "@combraton/drawing";
 import {
   type OpenRequest,
   plainWorkingLines,
@@ -150,8 +150,9 @@ export function spokenLabel(card: CardModel, after: readonly string[]): string {
     after.length > 0 ? `After ${after.join(" and ")}` : null,
   ]
     .filter((part) => part !== null && part !== "")
-    .map((part) => String(part).replace(/\.$/, ""))
-    .join(". ");
+    .map(String)
+    .reduce((said, part) => `${asSentence(said)} ${part}`)
+    .replace(/\.$/, "");
 }
 
 /** What to say aloud when cards change their state, or `null` when none did. */

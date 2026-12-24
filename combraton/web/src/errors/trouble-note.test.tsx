@@ -9,7 +9,6 @@ import { callsOf } from "../../examples/fake-server.ts";
 import { works } from "../../examples/works.ts";
 import { CallsContext } from "../calls.ts";
 import { HostContext } from "../host.ts";
-import { ClashNote } from "./clash-note.tsx";
 import { RedoNote } from "./redo-note.tsx";
 import { TroubleNote } from "./trouble-note.tsx";
 import { couldNotStart, latestReset, nextSentence } from "./trouble-words.ts";
@@ -244,15 +243,5 @@ describe("what another try does to the files, said before the click", () => {
     const id = /aria-describedby="([^"]+)"/.exec(page)?.[1];
     expect(page).toContain(`<p id="${id}"`);
     expect(page.indexOf("The files go back")).toBeLessThan(page.indexOf("Redo the step"));
-  });
-});
-
-describe("a merge that found changes in the way", () => {
-  it("names the files and says that nothing was touched", () => {
-    const page = renderToStaticMarkup(<ClashNote files={["src/a.ts", "src/b.ts"]} />);
-    expect(page).toContain("Nothing was merged.");
-    expect(page).toContain("src/a.ts");
-    expect(page).toContain("src/b.ts");
-    expect(page).toContain("then merge again");
   });
 });

@@ -2,7 +2,7 @@
 import { blanksIn, blanksOfStep, notBlanksIn } from "../blanks.ts";
 import { isChatCard } from "../chat-card.ts";
 import { giveNumber } from "../mend.ts";
-import { called, quoted } from "../words.ts";
+import { asSentence, called, quoted } from "../words.ts";
 import type { Step } from "../workflow.ts";
 import { at, type Rule } from "./rule.ts";
 
@@ -44,7 +44,11 @@ export const unique: Rule = {
         ? [at(step, `${called(step, steps)} has the same id as another step: ${quoted(step.id)}.`)]
         : []),
       ...(!isEmpty(step.name) && isSecond(index, ({ name }) => name.trim().toLowerCase())
-        ? [at(step, `Two steps are called ${quoted(step.name)}.`, () => giveNumber(workflow, step))]
+        ? [
+            at(step, asSentence(`Two steps are called ${quoted(step.name)}`), () =>
+              giveNumber(workflow, step),
+            ),
+          ]
         : []),
     ]);
   },

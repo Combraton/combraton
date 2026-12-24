@@ -1,5 +1,5 @@
 // Both paths of a piece of work beside each other: only facts, and never which one is better.
-import { agentNames } from "@combraton/drawing";
+import { agentNames, oneLine } from "@combraton/drawing";
 import type { Comparison, FileChange, PathSummary } from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
 
@@ -20,7 +20,8 @@ const approachOf = ({ run, events }: Look, shared: ReadonlySet<string>) => {
   const said = runView(run, events).steps.flatMap(({ stepId, state, line }) => {
     const step = workflow.steps.find(({ id }) => id === stepId);
     if (step?.kind !== "agent" || state !== "done" || shared.has(stepId)) return [];
-    return [`${agentNames[step.agent]}: ${line}`];
+    // One line for each agent, so that none can write one that reads as another agent's.
+    return [`${agentNames[step.agent]}: ${oneLine(line)}`];
   });
   if (said.length > 0) return said.join("\n");
   return run.endedAt === null

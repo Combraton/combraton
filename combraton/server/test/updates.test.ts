@@ -81,20 +81,33 @@ describe("what goes over the socket", () => {
       return workRow({ ...work, ...from }, view(from)).chats.filter((one) => one.chatId === chatId);
     };
     const name = workflow.steps.find(({ id }) => id === "build")?.name;
-    const listed = { stepId: "build", name, chatId: "chat-1", beganHere: true, endedAt: null };
+    const listed = { stepId: "build", name, chatId: "chat-1", state: "waiting", endedAt: null };
     expect(rowFrom("chat-1", (from) => workView({ ...work, ...from }, []))).toEqual([listed]);
     // A run that names the same chat lists it itself.
     const ran = after(reviewed).runs[0]?.steps.find(({ chatId }) => chatId !== null);
     expect(rowFrom(ran?.chatId ?? "", (from) => after(reviewed, from))).toHaveLength(1);
   });
 
-  it("says of each chat of a step since when the step is no longer at work", () => {
+  it("says of each chat of a step whether it works, and since when it does no more", () => {
     const endOf = (events: readonly RunEvent[], stepId: string) =>
       workRow(work, after(events)).chats.find((one) => one.stepId === stepId)?.endedAt;
     const build = after(reviewed).runs[0]?.steps.find((step) => step.stepId === "build");
     expect(build?.endedAt).not.toBeNull();
     expect(endOf(reviewed, "build")).toBe(build?.endedAt);
     expect(endOf(reviewed.slice(0, 1), "build")).toBeNull();
+    const stateIn = (events: readonly RunEvent[]) =>
+      workRow(work, after(events)).chats.find((one) => one.stepId === "build")?.state;
+    expect(stateIn(reviewed.slice(0, 1))).toBe("working");
+    const back = { type: "sentBack", from: "review", to: "build", round: 1, note: "" } as const;
+    expect([stateIn(reviewed), stateIn([...reviewed, back])]).toEqual(["done", "waiting"]);
+  });
+
+  it("names the runs that paused on their own, not those that the person stopped", () => {
+    const paused = (why: "youStopped" | "agentFailed") => {
+      const pause = { type: "paused", stepId: "build", why, text: "Paused." } as const;
+      return workRow(work, after([started("build"), pause])).pausedRunIds;
+    };
+    expect([paused("agentFailed"), paused("youStopped")]).toEqual([["run-1"], []]);
   });
 
   it("is one row for the sidebar, with the number of open requests", () => {

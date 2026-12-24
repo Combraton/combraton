@@ -212,6 +212,10 @@ first sign of a line, a command has at most 8 spaces in a row, and at most 8 emp
 it may have more, because nothing comes after them. "Fix" deletes what nobody can see. The marks in a person's
 answers are taken out when the answers are saved, because an answer can become a part of a command.
 
+The name of the drawing, the name of a step and an answer stand on one line, because they are quoted inside
+sentences and receipts. An agent that draws is sent back to write them so. For a person, and for a template
+file, it is only a hint: the drawing still runs, and "Fix" turns the line break into one space.
+
 ### The 4 reading rules
 
 An agent must meet them. For a person's own edits they are only a hint and never stop Run.

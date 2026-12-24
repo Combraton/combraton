@@ -17,6 +17,7 @@ import {
   runRecord,
   sentBack,
   started,
+  workflow,
 } from "./examples.ts";
 
 const viewOf = (events: readonly RunEvent[], run: Partial<RunRecord> = {}) =>
@@ -224,4 +225,24 @@ describe("what the page shows", () => {
     expect(view.steps.map((step) => [step.state, step.line])).toEqual(cards);
     expect([view.state, view.now]).toEqual([state, now]);
   });
+});
+
+it("puts no full stop after a name that ends its sentence itself", () => {
+  const [, , check, question] = workflow.steps;
+  if (check?.kind !== "check" || question?.kind !== "question") throw new Error("Other steps.");
+  const named = {
+    ...workflow,
+    steps: [
+      { ...question, name: "Keep it?", after: [] },
+      { ...check, after: ["decide"] },
+    ],
+    loops: [],
+  };
+  const { plan } = runRecord();
+  const now = (events: readonly RunEvent[]) =>
+    viewOf(events, { plan: { ...plan, workflow: named } }).now;
+  expect([now([started("decide")]), now([started("decide"), asks])]).toEqual([
+    "Waiting for your answer: Keep it? Next, a command checks it.",
+    "Waiting for your answer: Keep it?",
+  ]);
 });

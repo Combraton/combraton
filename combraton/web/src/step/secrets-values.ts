@@ -3,12 +3,15 @@
 /** What stands where something was taken out. */
 export const hidden = "[hidden]";
 
-// `pass` and `auth` count where a part of a name begins or ends with them: not in "passed: 38".
-const passOrAuth = /(?:pass|auth)$|^(?:passw|passphrase|passcode|authori[sz]|authtoken|authkey)/i;
+// `pass` and `auth` count where a part of a name begins or ends with them: not in "passed: 38"
+// or "bypass: true".
+const passOrAuth = /(?:(?<!by)pass|auth)$|^(?:passphrase|passcode|authori[sz]|authtoken|authkey)/i;
 
+// An error's name, such as `KeyError`, is no secret: what follows it is the reason.
 const isSecretName = (name: string): boolean =>
-  /key|cookie|credential|secret|token|pwd/i.test(name) ||
-  name.split(/[_.:-]|(?<=[a-z0-9])(?=[A-Z])/).some((part) => passOrAuth.test(part));
+  !/(?:Error|Exception)$/.test(name) &&
+  (/key|cookie|credential|secret|token|pwd|passw/i.test(name) ||
+    name.split(/[_.:-]|(?<=[a-z0-9])(?=[A-Z])/).some((part) => passOrAuth.test(part)));
 
 // A name that ends its line: the value stands below. `|` and `>` begin a YAML block. No two runs of
 // spaces stand side by side, here or below, since a long line would then take minutes.
@@ -32,6 +35,9 @@ function isUnder(line: string, column: number, below: Below): boolean {
   if (column === below.column && line.startsWith("- ", column)) return true;
   return below.isFirst && alone.test(line);
 }
+
+// What a diff or a numbered listing puts in front of each line. `- ` begins a list in YAML.
+const margin = /^(?:[ \t]*\d+(?:\t|[ \t]*[|→][ \t]?)|\d+[:-](?=[ \t]|[\w"'-]+:)|\+|-(?! [^ ]))?/;
 
 // Hides the values that stand on the lines under their name.
 function hideBelow(text: string): string {
@@ -65,19 +71,39 @@ function hideBelow(text: string): string {
     }
     return line;
   };
-  return text.split("\n").map(hide).join("\n");
+  const behindMargin = (line: string) => {
+    const front = margin.exec(line)?.[0] ?? "";
+    return front + hide(line.slice(front.length));
+  };
+  return text.split("\n").map(behindMargin).join("\n");
 }
 
 // Spaces, also over a line that ends in `\`.
 const space = String.raw`(?:[ \t]|\\\r?\n)*`;
-// `name=value`, `name: value` and `"name": "value"`.
-const attached = new RegExp(String.raw`(?:\\*["'])?${space}(?:=>|:=|[=:])${space}`, "y");
-// `--name value`.
-const flagged = /(?:[ \t]|\\\r?\n)+(?!-)/y;
+// `name=value`, `name: value` and `"name": "value"`, also with the marks of Markdown around them.
+const marked = String.raw`(?:[*_\x60]+(?=[ \t])${space})?`;
+const attached = new RegExp(
+  String.raw`(?:\\*["'])?[*\x60]*${space}(?:=>|:=|=|:(?!:))${space}${marked}`,
+  "y",
+);
+// `--name value`, and `NAME value` as commands and settings write it.
+const flagged = /(?:[ \t]|\\\r?\n)+(?![-|(])/y;
+// After a space, these are the words of a sentence: "API_KEY is not set".
+const sentence =
+  /^(?:a|an|and|are|by|can|env|environment|for|from|has|have|in|is|may|missing|must|not|of|or|required|should|the|to|undefined|variable|was|were)$/i;
+
+// Whether a space is enough between this name and its value: an option, a name with `_` or one in
+// capitals. The name of a test is followed by its result, not by a value.
+const takesSpace = (name: string): boolean =>
+  name.startsWith("--") ||
+  (!name.startsWith("test_") &&
+    (name.includes("_") || (/[A-Z]/.test(name) && !/[a-z]/.test(name))));
 // A header says what kind its value is, and the value comes after that word.
 const kind = /(?:bearer|basic|token|bot|digest|apikey)[ \t]+/iy;
-// In quotes, also escaped ones, up to the closing quote. Else up to the end of the word.
-const quoted = /(\\*["'])(?:\\[\s\S]|[^\\\n])*?\1/y;
+// In quotes, also escaped ones, up to the closing quote. A string may go on over lines, but not for
+// ever: an apostrophe opens none. Else up to the end of the word.
+const quoted = /(\\*["'\x60])(?:\\[\s\S]|[^\\\n])*?\1/y;
+const overLines = /(\\*["'\x60])(?:\\[\s\S]|[^\\]){0,500}?\1/y;
 const bare = /(?:\\\r?\n[ \t]*|[^\s\\]+|\\)+/y;
 const restOfLine = /[^\n]+/y;
 
@@ -92,7 +118,7 @@ interface Span {
 }
 
 function valueFrom(text: string, start: number): Span | null {
-  const inQuotes = at(quoted, text, start);
+  const inQuotes = at(quoted, text, start) ?? at(overLines, text, start);
   if (inQuotes) {
     const quote = inQuotes[1]?.length ?? 0;
     return { from: start + quote, to: start + inQuotes[0].length - quote };
@@ -103,7 +129,8 @@ function valueFrom(text: string, start: number): Span | null {
 
 // The value behind the name that ends at `end`.
 function valueAfter(text: string, name: string, end: number): Span | null {
-  const link = at(attached, text, end) ?? (name.startsWith("--") ? at(flagged, text, end) : null);
+  const signed = at(attached, text, end);
+  const link = signed ?? (takesSpace(name) ? at(flagged, text, end) : null);
   if (!link) return null;
   const start = end + link[0].length;
   if (/cookie/i.test(name) && link[0].includes(":")) {
@@ -118,7 +145,8 @@ function valueAfter(text: string, name: string, end: number): Span | null {
     link[0] === ":" &&
     /\.[a-z]{1,4}$/i.test(name) &&
     /^\d+(?::\d+)?\W*$/.test(text.slice(found.from, found.to));
-  return isPlace ? null : found;
+  const isSentence = !signed && found && sentence.test(text.slice(found.from, found.to));
+  return isPlace || isSentence ? null : found;
 }
 
 function hideAttached(text: string): string {
@@ -148,6 +176,21 @@ function hideInCommand(line: string): string {
   return line.slice(0, after) + line.slice(after).replace(short, `$1${hidden}`);
 }
 
+// `PASSWORD 'x'` and `IDENTIFIED BY 'x'`, as SQL writes it.
+const sql =
+  /\b((?:password|identified(?:[ \t]+with[ \t]+\w+)?[ \t]+by(?:[ \t]+password)?)[ \t]+(["']))(?:(?!\2)[^\n])*(?=\2)/gi;
+
+// In a table, the cell after one that ends in a secret name.
+function inTable(line: string): string {
+  if (!/^[ \t]*\|/.test(line)) return line;
+  const cells = line.split("|");
+  const isName = (cell: string) =>
+    isSecretName(cell.split(/[^\w.-]+/).findLast((word) => word !== "") ?? "");
+  return cells
+    .map((cell, at) => (cell.trim() && isName(cells[at - 1] ?? "") ? ` ${hidden} ` : cell))
+    .join("|");
+}
+
 /** A text without the values that a name, a tag or a command marks as secret. */
 export function hideNamedValues(text: string): string {
   const tagged = hideBelow(text).replace(
@@ -155,13 +198,13 @@ export function hideNamedValues(text: string): string {
     (all, tag: string, name: string) => (isSecretName(name) ? `${tag}${hidden}` : all),
   );
   return (
-    hideAttached(tagged)
+    hideAttached(tagged.replace(sql, `$1${hidden}`))
       // A command may go on over lines that end in `\`.
       .split(/(?<!\\\r?)\n/)
       .map(hideInCommand)
       .join("\n")
       .split("\n")
-      .map((line) => (isNetrc(line) ? line.replace(netrc, `$1$2${hidden}`) : line))
+      .map((line) => inTable(isNetrc(line) ? line.replace(netrc, `$1$2${hidden}`) : line))
       .join("\n")
   );
 }

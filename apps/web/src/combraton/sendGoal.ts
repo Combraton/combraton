@@ -10,6 +10,16 @@ export interface MessageBox {
   readonly write: (text: string) => void;
 }
 
+/**
+ * The box as a template sees it: it takes no goal, so the text in the box is neither sent nor taken
+ * out, and is there again when an agent is to draw.
+ */
+export const leftAsItIs = (box: MessageBox): MessageBox => ({
+  ...box,
+  readText: () => "",
+  holdsOnlyText: () => true,
+});
+
 /** A piece of work that was just made. `open` is `false` when the person is busy with something else. */
 export interface StartedWork {
   readonly workId: string;

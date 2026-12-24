@@ -124,7 +124,11 @@ const askAndSave = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAge
   const given = yield* askToDraw(
     { drawingId, projectId, copy, agent, model, title, prompt },
     {
-      started: ({ chatId }) => changeThis((now) => withChat(now, chatId)),
+      // Kept also when the drawing was stopped just now: the chat is there, and it is ours.
+      started: Effect.fnUntraced(function* ({ chatId }) {
+        yield* (yield* Store).keepChats(workId, [chatId]);
+        yield* changeThis((now) => withChat(now, chatId));
+      }),
       sentBack: (times) => changeThis((now) => ({ ...now, sentBack: times })),
     },
   );

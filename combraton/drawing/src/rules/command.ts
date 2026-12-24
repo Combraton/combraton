@@ -1,9 +1,10 @@
 // The rule that nothing is hidden. A person reads a drawing before it runs, so it must show all it does.
 import { replaceStep } from "../mend.ts";
+import { linesOf } from "../signs.ts";
 import { placeAt, unseenIn, withoutUnseen } from "../unseen.ts";
 import { called } from "../words.ts";
 import type { Step, Workflow } from "../workflow.ts";
-import { at, type Finding, type Rule } from "./rule.ts";
+import { at, type Finding, type Mend, type Rule } from "./rule.ts";
 
 const MOST_SPACES = 8;
 // What stands before the first sign of a line only moves it to the right, as in Python.
@@ -117,12 +118,40 @@ const inStep = (workflow: Workflow, step: Step): readonly Finding[] => {
   return [...found, at(step, told)];
 };
 
+// Names and answers are quoted inside our own sentences and receipts, so each stands on one line. A
+// break in one hides nothing, so a person is only told, and "Fix" makes one space of it.
+const onOneLine = ["its name", "an answer"];
+
+const breakIn = <Whole>(whose: string, { what, text, put }: Place<Whole>) => {
+  const lines = linesOf(text);
+  if (!onOneLine.includes(what) || lines.length === 1) return [];
+  const told = `${whose} has a line break in ${what}. Write it on one line.`;
+  const joined = lines.map((line) => line.trim()).filter(Boolean);
+  return [{ text: told, mended: () => put(joined.join(" ")) }];
+};
+
+const hint = (stepId: string | null, text: string, mend: Mend): Finding => {
+  return { stepId, text, isHint: true, mends: [mend] };
+};
+
+const brokenLines = (workflow: Workflow): readonly Finding[] => [
+  ...placesOfDrawing(workflow)
+    .flatMap((place) => breakIn("The drawing", place))
+    .map(({ text, mended }) => hint(null, text, mended)),
+  ...workflow.steps.flatMap((step) =>
+    placesIn(step)
+      .flatMap((place) => breakIn(called(step, workflow.steps), place))
+      .map(({ text, mended }) => hint(step.id, text, () => replaceStep(workflow, step, mended()))),
+  ),
+];
+
 /** 18. A drawing hides nothing. It came last, so it stands after the reading rules. */
 export const nothingHidden: Rule = {
   number: 18,
   sentence:
-    "A drawing hides nothing. No text has signs that nobody can see. In a command there are at most 8 spaces in a row after the first sign of a line, and at most 8 empty lines in a row.",
+    "A drawing hides nothing. A name and an answer stand on one line. No text has signs that nobody can see. In a command there are at most 8 spaces in a row after the first sign of a line, and at most 8 empty lines in a row.",
   check: (workflow) => [
+    ...brokenLines(workflow),
     ...placesOfDrawing(workflow)
       .flatMap((place) => signIn("The drawing", place))
       .map(({ text, mended }): Finding => ({ stepId: null, text, mends: [mended] })),

@@ -13,9 +13,11 @@ const row = (change: Partial<WorkRow>): PlacedRow =>
       state: "running",
       requests: 0,
       requestIds: [],
+      pausedRunIds: [],
       archived: false,
       now: "Codex builds.",
       chats: [],
+      heldChatIds: [],
       ...change,
     },
   }) as PlacedRow;
@@ -33,7 +35,7 @@ function watching() {
 }
 
 const asking = { state: "needsYou", requests: 1, requestIds: ["first"] } as const;
-const paused = { state: "paused", now: "The tests still fail." } as const;
+const paused = { state: "paused", pausedRunIds: ["run-1"] } as const;
 
 describe("the system messages about a workflow", () => {
   it("say that it needs the person, whichever chat of it asks", () => {
@@ -75,7 +77,11 @@ describe("the system messages about a workflow", () => {
 });
 
 describe("how a message reaches the person", () => {
-  const placed = row({ chats: [{ chatId: "chat-1" }] as unknown as WorkRow["chats"] });
+  const chats = [
+    { chatId: "chat-1", state: "needsYou" },
+    { chatId: "chat-2", state: "working" },
+  ] as unknown as WorkRow["chats"];
+  const placed = row({ chats });
   const reach = (about: "asks" | "finished", inFront: boolean, page: Record<string, string> = {}) =>
     reachOf(about, placed, { inFront, page });
   const here = { environmentId: "server-1" };
@@ -90,7 +96,11 @@ describe("how a message reaches the person", () => {
     expect(reach("asks", true, { ...here, workId: "another" })).toBe("app");
   });
 
-  it("is nothing on the page of that work or of one of its chats, or for other news", () => {
+  it("is the app's small message also on the chat of another step than the one that asks", () => {
+    expect(reach("asks", true, { ...here, threadId: "chat-2" })).toBe("app");
+  });
+
+  it("is nothing on the page of that work or of the chat that asks, or for other news", () => {
     expect(reach("asks", true, { ...here, workId: "work-1" })).toBeNull();
     expect(reach("asks", true, { ...here, threadId: "chat-1" })).toBeNull();
     expect(reach("finished", true)).toBeNull();
