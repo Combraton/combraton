@@ -36,7 +36,9 @@ export function fakeHost(go: (address: string) => void): Host {
     back: () => history.back(),
     copyText: (text) => navigator.clipboard.writeText(text),
     PageHeader: ({ children }) => (
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b px-4">{children}</header>
+      <header className="flex min-h-13 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-3">
+        {children}
+      </header>
     ),
     AgentPicture: ({ agent }) => (
       <span className="flex size-4 items-center justify-center rounded-sm bg-secondary text-2xs">

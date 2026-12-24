@@ -12,7 +12,8 @@ export function WorkHeader({ work, place, onPlace, plainChat }: WorkScreenProps)
   const chatId = chatToShow(work, place);
   return (
     <PageHeader>
-      <div className="flex min-w-36 flex-1 items-center gap-2 text-sm font-medium">
+      {/* So wide that a name of ordinary length can be read. Otherwise the links go below. */}
+      <div className="flex min-w-0 flex-1 basis-80 items-center gap-2 text-sm font-medium">
         <span className="shrink-0 text-muted-foreground max-lg:hidden">
           {projectName(work.projectId)}
         </span>
@@ -53,7 +54,7 @@ function WorkLinks({ work, place, onPlace, plainChat }: LinkProps) {
   return (
     <nav
       aria-label="This work and its project"
-      className="flex min-w-0 items-center gap-1 overflow-x-auto"
+      className="-ms-2.5 flex min-w-0 items-center gap-1 overflow-x-auto"
     >
       {waiting > 0 || place.page === "needsYou" ? (
         <Button {...linkTo("needsYou")}>
