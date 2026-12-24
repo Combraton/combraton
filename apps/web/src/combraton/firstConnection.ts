@@ -1,26 +1,30 @@
 import type { EnvironmentConnectionPhase } from "@combraton-base/client-runtime/connection";
-import type { Atom, AtomRegistry } from "effect/reactivity";
+import { Atom, type AtomRegistry } from "effect/reactivity";
 
-type Phase = EnvironmentConnectionPhase | undefined;
-
-const isOpening = (phase: Phase) =>
-  phase === undefined || phase === "available" || phase === "connecting";
+const opening = new Set<EnvironmentConnectionPhase | undefined>([
+  undefined,
+  "available",
+  "connecting",
+]);
 
 /**
  * Waits while a page that was just opened connects for the first time, so that a screen does not ask
- * too early and then say that the connection is lost. It also ends when there is no connection.
+ * too early and then say that the connection is lost. It also ends when there is no connection, and
+ * when `noServer` says that there can be none, because this browser does not know the server.
  */
 export function firstConnection(
   registry: AtomRegistry.AtomRegistry,
-  phaseAtom: Atom.Atom<Phase>,
+  phase: Atom.Atom<EnvironmentConnectionPhase | undefined>,
+  noServer: Atom.Atom<boolean>,
 ): Promise<void> {
+  const isOpening = Atom.make((get) => !get(noServer) && opening.has(get(phase)));
   return new Promise((resolve) => {
-    const stop = registry.subscribe(phaseAtom, (phase) => {
-      if (isOpening(phase)) return;
+    const stop = registry.subscribe(isOpening, (still) => {
+      if (still) return;
       stop();
       resolve();
     });
-    if (isOpening(registry.get(phaseAtom))) return;
+    if (registry.get(isOpening)) return;
     stop();
     resolve();
   });

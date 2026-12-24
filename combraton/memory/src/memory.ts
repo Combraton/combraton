@@ -80,6 +80,12 @@ export interface ListedMemory extends Pick<Freshness, "maybeOutdated" | "changed
   readonly uses: readonly Use[];
 }
 
+/** A run whose notes are about other files, `except` those of the steps with these ids. */
+export interface OtherPath {
+  readonly runId: string;
+  readonly except: readonly string[];
+}
+
 /** Why memory could not do what it was asked. `message` is one plain sentence for the person. */
 export class MemoryError extends Schema.TaggedError<MemoryError>()("MemoryError", {
   reason: Schema.Literals(["notBuiltYet", "notFound", "failed"]),
@@ -117,6 +123,8 @@ export class ProjectMemory extends Context.Service<
         readonly stepId: string;
         readonly round: number;
       } | null;
+      /** A run that changes files elsewhere. What the person has not confirmed of it is left out. */
+      readonly otherPath?: OtherPath | null;
     }) => Answer<Pack>;
     /** Which of these name a file that has changed or is gone, in the order of the ids. */
     readonly check: (input: {

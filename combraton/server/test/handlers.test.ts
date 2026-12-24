@@ -17,7 +17,7 @@ it.live("has a handler for every call and no other", () =>
 it.live("says that a call is not built yet, and what to do", () =>
   Effect.gen(function* () {
     const { whileOpen } = yield* makeTestPlace;
-    const error = yield* whileOpen((server) => Effect.flip(server.compare({ workId: "work" })));
+    const error = yield* whileOpen((server) => Effect.flip(server.disconnectTelegram({})));
     expect(error).toMatchObject({
       reason: "notBuiltYet",
       message: "This part of Combraton is not built yet.",

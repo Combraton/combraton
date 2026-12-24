@@ -169,7 +169,8 @@ it works? What is happening now, or what went wrong?
 
 A chat is a drawing with one step. The header has `Chat | Drawing`. In the sidebar a workflow is one row,
 with its agents' chats folded under it. Choosing Workflow inside a chat makes that chat step one of the
-drawing. A step's panel looks like the chat, not like a terminal.
+drawing: a card of its own that is done already, in front of every step of the template or of the agent
+that draws. A step's panel looks like the chat, not like a terminal.
 
 ### An agent draws it, a checker checks it
 
@@ -280,6 +281,7 @@ asking me".
   without a yes. The command runs once for each run folder, not once for each agent.
 - **Merge** puts the difference into your folder. If one of those files changed there meanwhile, nothing is
   touched, the branch is kept, and the app says which files clash.
+  It brings only what the list before it showed. A paused run can be merged as it is, and that ends it.
 
 ## Branch
 

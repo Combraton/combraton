@@ -38,6 +38,15 @@ export interface FolderChanges {
   readonly files: readonly FileChange[];
 }
 
+/** What became of the files since a point. `before` and `after` are names as `state` is one. */
+export interface FilesSince {
+  readonly before: string;
+  readonly after: string;
+  /** The files that were there and are different now, or gone. */
+  readonly changed: readonly string[];
+  readonly added: readonly string[];
+}
+
 /** How a merge went. When it is not merged, nothing in the person's folder was touched. */
 export type FolderMerge =
   | {
@@ -69,6 +78,11 @@ export class RunFolders extends Context.Service<
     }) => Effect.Effect<readonly string[], RunnerError>;
     /** What is different from the start of the run. */
     readonly changes: (folder: string) => Effect.Effect<FolderChanges, RunnerError>;
+    /** What is different from a point of this run, by name only. */
+    readonly since: (what: {
+      readonly folder: string;
+      readonly from: FilePoint;
+    }) => Effect.Effect<FilesSince, RunnerError>;
     /** Brings exactly the changes that the person saw into their folder, and nothing else. */
     readonly mergeInto: (merge: {
       readonly folder: string;

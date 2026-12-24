@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect";
 
-import type { Memory } from "./memory.ts";
+import type { Memory, OtherPath } from "./memory.ts";
 import { asList, type MemoryRow, type Store } from "./store.ts";
 import { mostWords, searchQuery, searchWords } from "./words.ts";
 
@@ -16,6 +16,11 @@ export const possiblePaths = (goal: string): string[] =>
     .map((piece) => piece.replace(/[.:!?]+$/u, ""))
     .filter((piece) => piece !== "");
 
+interface Where {
+  readonly projectId: string;
+  readonly otherPath: OtherPath | null;
+}
+
 const makeFinding = (sql: Store["sql"]) => {
   // What the person confirmed comes first, then what names one of the files, then what fits best.
   const bestOf = (kind: Memory["kind"]) => sql`
@@ -27,7 +32,7 @@ const makeFinding = (sql: Store["sql"]) => {
 
   // Decisions come first, then rejected ideas, then findings. Picking the best of each kind before
   // reading whole lines keeps this fast when thousands of memories fit.
-  return (projectId: string, words: readonly string[], files: readonly string[]) =>
+  return ({ projectId, otherPath }: Where, words: readonly string[], files: readonly string[]) =>
     sql<MemoryRow & { all_found: number }>`
       WITH hits AS (
         SELECT memory_id, rank AS score, 0 AS by_file, 1 AS fits FROM memory_words
@@ -43,6 +48,8 @@ const makeFinding = (sql: Store["sql"]) => {
           max(by_file) AS by_file, max(fits) AS fits
         FROM hits JOIN memories USING (memory_id)
         WHERE project_id = ${projectId} AND dropped_at IS NULL
+          AND (confirmed OR run_id IS NULL OR run_id IS NOT ${otherPath?.runId ?? null}
+            OR step_id IN (SELECT value FROM json_each(${asList(otherPath?.except ?? [])})))
         GROUP BY memory_id
       )
       SELECT memories.*, (SELECT count(*) FROM found) AS all_found
@@ -61,12 +68,12 @@ export const makeSearch = ({ sql, withFiles }: Pick<Store, "sql" | "withFiles">)
    * it, and before the person has confirmed it. So the newest always come along, after those that fit.
    */
   return Effect.fn("combraton.memory.search")(function* (
-    projectId: string,
+    where: Where,
     goal: string,
     files: readonly string[],
   ) {
     const words = searchWords(goal);
-    const rows = yield* find(projectId, words.slice(0, mostWords), files);
+    const rows = yield* find(where, words.slice(0, mostWords), files);
     return {
       memories: yield* withFiles(rows),
       /** How many could matter too, but are over the limits of a search. */

@@ -33,15 +33,15 @@ export const makeAsk = (
   const search = makeSearch(store);
 
   const answer = Effect.fn("combraton.memory.answer")(function* (
-    project: Project,
-    goal: string,
-    asked: readonly string[],
+    question: Pick<Parameters<Service["ask"]>[0], "project" | "goal" | "files" | "otherPath">,
   ) {
+    const { project, goal, files: asked, otherPath = null } = question;
     const kept = yield* files.keptPaths(project.folder, asked);
     const outside = asked.filter((_, index) => kept[index] === undefined);
     const inGoal = yield* files.keptPaths(project.folder, possiblePaths(goal));
     const paths = [...kept, ...inGoal].filter((path) => path !== undefined);
-    const { memories, leftOut, wordsLeftOut } = yield* search(project.id, goal, paths);
+    const where = { projectId: project.id, otherPath };
+    const { memories, leftOut, wordsLeftOut } = yield* search(where, goal, paths);
     const tooManyWords = `Only the first ${mostWords} different words of the goal were searched.`;
     return makePack({
       found: yield* freshnessOf(project.folder, memories),
@@ -53,15 +53,16 @@ export const makeAsk = (
     });
   });
 
-  return Effect.fn("combraton.memory.ask")(function* ({ project, goal, files: asked, givenTo }) {
+  return Effect.fn("combraton.memory.ask")(function* (question) {
+    const { project, givenTo } = question;
     // Before anything else: what a round was given earlier is not given again either.
     if (!(yield* store.isOn(project.id))) return turnedOff;
-    if (givenTo === null) return yield* answer(project, goal, asked);
+    if (givenTo === null) return yield* answer(question);
     // The same round again means that the step was started again: it gets the same brief.
     const before = yield* readGiven(store.sql, project, givenTo);
     if (before) return before;
     const { runId, stepId, round } = givenTo;
-    const pack = yield* answer(project, goal, asked);
+    const pack = yield* answer(question);
     const kept = yield* packToKeep(pack);
     const at = yield* now;
     yield* store.sql`

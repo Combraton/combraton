@@ -1,0 +1,110 @@
+// The one list of what is not proved. The receipt, the comparison and the merge all show this one.
+import type { Step } from "@combraton/drawing";
+import type { StepView } from "@combraton/drawing/views";
+
+import { isAfter, type Proof } from "./proof.ts";
+import { changedBy, type EndedRound } from "./run-past.ts";
+import { someNames } from "./words.ts";
+
+/** A run so far, with what it took over from a first path. */
+export interface Past {
+  readonly isOver: boolean;
+  readonly steps: readonly { readonly step: Step; readonly view: StepView }[];
+  readonly rounds: readonly EndedRound[];
+  readonly proof: Proof;
+}
+
+type OneStep = Past["steps"][number];
+
+const lastRound = ({ rounds }: Past, { step }: OneStep) =>
+  rounds.findLast((round) => round.step.id === step.id);
+
+/** How a check or an agent failed. Of a review that wants changes, `reviewProblem` tells. */
+const failure = (past: Past, one: OneStep) => {
+  if (one.step.kind === "check") return "did not pass";
+  return lastRound(past, one)?.end.outcome === "done" ? null : "did not finish its work";
+};
+
+const stepProblem = (past: Past, one: OneStep): string | null => {
+  switch (one.view.state) {
+    case "done":
+      return null;
+    case "failed":
+      return failure(past, one);
+    case "stopped":
+      return "was stopped before its end";
+    case "waiting":
+      return past.isOver ? "did not run" : "has not run yet";
+    case "working":
+    case "needsYou":
+      return "is not finished yet";
+  }
+};
+
+const checkProblem = ({ proof }: Past, { step, view }: OneStep): string | null => {
+  if (step.kind !== "check" || proof.counts.has(step.id)) return null;
+  if (view.reused) {
+    return proof.passed.has(step.id)
+      ? "ran only on the first path, not here"
+      : "did not pass on the first path, and it did not run here";
+  }
+  const command = proof.passed.get(step.id);
+  switch (command?.standing) {
+    case "older":
+      return "passed before the last change";
+    case "unknown":
+      return "passed, but nobody knows whether the files changed since";
+    case "changedFiles":
+      return command.files === undefined
+        ? null
+        : `passed, but it changed files itself: ${someNames(command.files.changed)}`;
+    default:
+      return null;
+  }
+};
+
+/** A command says nothing about the files that it made. Another one that ran on them later does. */
+const newFilesProblem = ({ proof }: Past, { step }: OneStep) => {
+  const command = proof.passed.get(step.id);
+  const added = command?.files?.added;
+  if (!proof.counts.has(step.id) || !command || !added || added.count === 0) return [];
+  const others = [...proof.counts].map((id) => proof.passed.get(id));
+  if (others.some((other) => other !== undefined && other.start > command.end)) return [];
+  const [files, them] =
+    added.count === 1 ? ["1 new file", "it"] : [`${added.count} new files`, "them"];
+  return [
+    `"${step.name}" made ${files} itself, and no command ran on ${them}: ${someNames(added)}.`,
+  ];
+};
+
+const changeProblem = ({ rounds, proof }: Past, { step }: OneStep) => {
+  const last = rounds.findLast((round) => round.step.id === step.id && changedBy(round).length > 0);
+  if (!last || !isAfter(last.number, proof.last)) return [];
+  const wasReviewed = rounds.some(
+    ({ end, number }) => end.verdict === "approved" && number > last.number,
+  );
+  return [
+    wasReviewed
+      ? `An agent approved what "${step.name}" changed, but no command checked it.`
+      : `Nothing checked what "${step.name}" changed.`,
+  ];
+};
+
+const reviewProblem = (past: Past, one: OneStep) => {
+  if (one.step.kind !== "review" || one.view.state === "waiting") return null;
+  return lastRound(past, one)?.end.verdict === "sendBack" ? "did not approve the work" : null;
+};
+
+/** What the person has to know before they trust the work. It is never empty without a proof. */
+export const notProved = (past: Past): readonly string[] => {
+  const problems = past.steps.flatMap((one) => {
+    const how = checkProblem(past, one) ?? stepProblem(past, one) ?? reviewProblem(past, one);
+    return [
+      ...(how === null ? [] : [`"${one.step.name}" ${how}.`]),
+      ...changeProblem(past, one),
+      ...newFilesProblem(past, one),
+    ];
+  });
+  const isProved = past.proof.counts.size > 0;
+  return problems.length === 0 && !isProved ? ["No command checked this work."] : problems;
+};

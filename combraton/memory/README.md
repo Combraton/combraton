@@ -15,6 +15,7 @@ Effect's `FileSystem` and `Path`. `layerEmpty` keeps nothing and finds nothing, 
 - `ask` finds what matters for a goal and some files. `confirmed` is what the person stands behind, `others` is what
   only agents said, and `text` is both. Each is empty when there is nothing to tell. With `givenTo`, the answer is also kept word for word, and `show` gives exactly that back. The same
   round of a step always gets the answer that was kept, so a step that starts again after a crash has the same brief.
+- `otherPath` in `ask` names a run whose files are elsewhere. What it wrote down is left out until the person confirms it.
 - `change` puts the person's new text in the place of a note, all of it or nothing, and gives what is kept now. Its id is
   a new one, unless only spaces and capitals have changed.
 - `check` and `list` say which memories name a file that has changed or is gone. With `runFolders`, `list` looks for the

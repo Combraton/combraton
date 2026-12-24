@@ -6,14 +6,16 @@ import { firstConnection } from "./firstConnection";
 
 function phases(first: EnvironmentConnectionPhase | undefined) {
   const phase = Atom.make(first);
+  const noServer = Atom.make(false);
   const registry = AtomRegistry.make();
   let isOver = false;
-  const waiting = firstConnection(registry, phase).then(() => {
+  const waiting = firstConnection(registry, phase, noServer).then(() => {
     isOver = true;
   });
   return {
     waiting,
     isOver: () => Promise.resolve().then(() => isOver),
+    hasNoServer: () => registry.set(noServer, true),
     next: (value: EnvironmentConnectionPhase) => registry.set(phase, value),
   };
 }
@@ -25,6 +27,13 @@ describe("the first connection of a page", () => {
     page.next("connecting");
     expect(await page.isOver()).toBe(false);
     page.next("connected");
+    await page.waiting;
+  });
+
+  it("is not waited for when this browser does not know the server", async () => {
+    const page = phases(undefined);
+    expect(await page.isOver()).toBe(false);
+    page.hasNoServer();
     await page.waiting;
   });
 

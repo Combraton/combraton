@@ -108,6 +108,16 @@ const chatsOfWork = Effect.gen(function* () {
   `;
 });
 
+const whatWasSeen = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    ALTER TABLE runs ADD COLUMN seen_json TEXT NOT NULL
+    DEFAULT '{"now":null,"chatAsText":[],"merging":false,"merged":null}'
+  `;
+  // They say what is proved without knowing whether the files changed since, so they are made again.
+  yield* sql`UPDATE runs SET receipt_json = NULL WHERE merged_at IS NULL`;
+});
+
 /** The tables of the server, in the order they came. Never change one that was released: add one. */
 export const migrations = {
   "0001_work_and_runs": workAndRuns,
@@ -116,4 +126,5 @@ export const migrations = {
   "0004_drawings_by_agents": drawingsByAgents,
   "0005_versions_of_drawings": versionsOfDrawings,
   "0006_chats_of_work": chatsOfWork,
+  "0007_what_was_seen": whatWasSeen,
 };

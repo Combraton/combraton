@@ -29,6 +29,8 @@ export const SwapNote = Schema.Struct({
   /** Old files may be others than the last check saw, because a point keeps what they are. */
   anyOld: Schema.Boolean,
   isDone: Schema.Boolean,
+  /** The name of the files that a merge brings over. Missing when files go back into a run. */
+  merges: Schema.optionalKey(Schema.String),
 });
 export type SwapNote = typeof SwapNote.Type;
 type SwapStep = typeof SwapStep.Type;

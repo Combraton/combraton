@@ -22,7 +22,7 @@ import * as Stream from "effect/Stream";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import { environmentPresentations } from "../state/presentation";
+import { environmentPresentations, environmentUnreachableAtom } from "../state/presentation";
 import { problemOfAsk, problemOfWatch } from "./callProblem";
 import { firstConnection } from "./firstConnection";
 
@@ -35,6 +35,7 @@ function ask<Name extends AskName>(environmentId: EnvironmentId, name: Name): As
     await firstConnection(
       appAtomRegistry,
       environmentPresentations.connectionPhaseAtom(environmentId),
+      environmentUnreachableAtom(environmentId),
     );
     const result = await runAtomCommand(
       appAtomRegistry,

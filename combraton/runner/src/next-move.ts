@@ -1,4 +1,4 @@
-import type { Loop, Step } from "@combraton/drawing";
+import { isChatCard, type Loop, type Step } from "@combraton/drawing";
 import type { Trouble } from "@combraton/drawing/views";
 
 import { type Finished, loopKey, type RunHistory, type StepHistory } from "./history.ts";
@@ -54,13 +54,16 @@ const complaintOf = (step: Step, finished: Finished): string | null => {
   return finished.end.mustChange ?? finished.end.said;
 };
 
-/** The nearest agent before a step. A review or a check cannot mend anything. */
+/**
+ * The nearest agent before a step. A review or a check cannot mend anything, and nobody works on the
+ * chat that the work began in.
+ */
 function agentBefore(steps: readonly Step[], step: Step): Step | null {
   const seen = new Set<string>();
   let row: readonly string[] = step.after;
   while (row.length > 0) {
     const here = steps.filter(({ id }) => row.includes(id) && !seen.has(id));
-    const agents = here.filter(({ kind }) => kind === "agent");
+    const agents = here.filter((one) => one.kind === "agent" && !isChatCard(one));
     const agent = agents.find((one) => !onlyReads(one)) ?? agents[0];
     if (agent !== undefined) return agent;
     for (const { id } of here) seen.add(id);

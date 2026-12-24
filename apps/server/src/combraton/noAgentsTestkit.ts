@@ -1,16 +1,40 @@
-import { layerNoMemory } from "@combraton/runner";
+import { layerNoMemory, RunnerError } from "@combraton/runner";
 import { layerFakeStepRunner } from "@combraton/runner/testing";
-import { Chats, ReadyAgents } from "@combraton/server";
+import { type ChatNow, Chats, ReadyAgents } from "@combraton/server";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-/** What our server needs to let agents draw, for tests in which none is ready. */
+const no = Effect.succeed(false);
+
+/**
+ * The chats that a test makes up. An agent works in those of `atWork`, no person wrote in any, and
+ * each copy of one is a whole one.
+ */
+export const layerChatsOf = (
+  chats: ReadonlyMap<string, ChatNow>,
+  atWork: ReadonlySet<string> = new Set(),
+) =>
+  Layer.succeed(Chats, {
+    isAtWork: Effect.fnUntraced(function* (chatId) {
+      return yield* Effect.sync(() => atWork.has(chatId));
+    }),
+    personWrote: Effect.fnUntraced(function* () {
+      return yield* no;
+    }),
+    look: Effect.fnUntraced(function* (chatId) {
+      const chat = chats.get(chatId);
+      if (chat) return chat;
+      return yield* new RunnerError({ why: "notFound", message: "This chat was deleted." });
+    }),
+    cameAsText: Effect.fnUntraced(function* () {
+      return yield* no;
+    }),
+  });
+
+/** What our server needs from the app, for tests in which no agent is ready and there is no chat. */
 export const layerNoAgents = Layer.mergeAll(
   Layer.succeed(ReadyAgents, { list: Effect.succeed([]) }),
-  Layer.succeed(Chats, {
-    isAtWork: Effect.fn("Chats.isAtWork")(() => Effect.succeed(false)),
-    personWrote: Effect.fn("Chats.personWrote")(() => Effect.succeed(false)),
-  }),
+  layerChatsOf(new Map()),
   layerFakeStepRunner(() => Effect.succeed({})),
   layerNoMemory,
 );

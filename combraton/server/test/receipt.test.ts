@@ -5,13 +5,31 @@ import * as FileSystem from "effect/FileSystem";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 
 import { receiptOf } from "../src/receipt.ts";
-import { checked, ended, numbered, reviewed, runRecord, started, workflow } from "./examples.ts";
+import {
+  answers,
+  asks,
+  checked,
+  ended,
+  numbered,
+  reviewed,
+  runRecord,
+  started,
+  workflow,
+} from "./examples.ts";
 import { makeTestPlace, projectId, watchUntil } from "./testkit.ts";
 
 const receipt = (events: readonly RunEvent[]) =>
   receiptOf(runRecord(), numbered(events), ["login.ts"]);
-const passed = [...reviewed, started("tests"), checked(0, "Tests  38 passed (38)")];
+const passed = [
+  ...reviewed,
+  started("tests"),
+  checked(0, "Tests  38 passed (38)"),
+  started("decide"),
+  asks,
+  answers(0),
+];
 const finished: RunEvent = { type: "finished" };
+const over: RunEvent = { type: "ended" };
 
 describe("the receipt", () => {
   it("says what was done and proved, and how long it took", () => {
@@ -21,6 +39,7 @@ describe("the receipt", () => {
       done: [
         { name: "Mend the login", line: "build is ready" },
         { name: "Review the change", line: "Approved: All good" },
+        { name: "Your decision", line: 'You chose "Keep it".' },
       ],
       proved: [{ name: "Login tests", command: "npm test", line: "38 tests passed." }],
       notProved: [],
@@ -28,17 +47,18 @@ describe("the receipt", () => {
       files: ["login.ts"],
       cost: 0.25,
       costMissingFor: ["claude"],
-      milliseconds: 7 * 60_000,
+      milliseconds: 10 * 60_000,
       mergedAt: null,
     });
   });
 
   it("never counts an approval as proof", () => {
-    const { proved, notProved } = receipt([...reviewed, finished]);
+    const { proved, notProved } = receipt([...reviewed, over]);
     expect(proved).toEqual([]);
     expect(notProved).toEqual([
       'An agent approved what "Mend the login" changed, but no command checked it.',
       '"Login tests" did not run.',
+      '"Your decision" did not run.',
     ]);
   });
 
@@ -46,6 +66,7 @@ describe("the receipt", () => {
     const later = [...passed, started("build", 2), ended("build", { changedFiles: ["a.ts"] }, 2)];
     expect(receipt([...later, finished]).notProved).toEqual([
       'Nothing checked what "Mend the login" changed.',
+      '"Login tests" passed before the last change.',
     ]);
   });
 
@@ -55,10 +76,34 @@ describe("the receipt", () => {
       started("tests"),
       ended("build", { changedFiles: ["a.ts"] }),
       checked(0),
-      finished,
     ];
-    expect(receipt(meanwhile).notProved).toEqual([
+    expect(receipt(meanwhile).notProved.slice(0, 1)).toEqual([
       'Nothing checked what "Mend the login" changed.',
+    ]);
+    expect(receipt(meanwhile).notProved).toContain('"Login tests" passed before the last change.');
+  });
+
+  it("names every step that did not come to its end", () => {
+    const stopped = ended("build", { outcome: "stopped", changedFiles: ["login.ts"] });
+    expect(receipt([started("build"), stopped, over]).notProved).toEqual([
+      '"Mend the login" was stopped before its end.',
+      'Nothing checked what "Mend the login" changed.',
+      '"Review the change" did not run.',
+      '"Login tests" did not run.',
+      '"Your decision" did not run.',
+    ]);
+    const failed = ended("build", { outcome: "failed", reason: "No login" });
+    expect(receipt([started("build"), failed, over]).notProved[0]).toBe(
+      '"Mend the login" did not finish its work.',
+    );
+  });
+
+  it("does not call a step of an open run one that never ran", () => {
+    expect(receipt([...reviewed.slice(0, 2), started("review")]).notProved).toEqual([
+      'Nothing checked what "Mend the login" changed.',
+      '"Review the change" is not finished yet.',
+      '"Login tests" has not run yet.',
+      '"Your decision" has not run yet.',
     ]);
   });
 
@@ -83,6 +128,8 @@ describe("the receipt", () => {
       ended("review", { verdict: "sendBack" }),
       started("tests"),
       checked(1),
+      started("decide"),
+      answers(1),
       finished,
     ];
     expect(receipt(events).notProved).toEqual([

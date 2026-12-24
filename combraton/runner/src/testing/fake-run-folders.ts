@@ -1,5 +1,6 @@
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Hash from "effect/Hash";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import type * as PlatformError from "effect/PlatformError";
@@ -35,9 +36,9 @@ const prepare = Effect.fnUntraced(function* (command: string | null) {
   });
 });
 
-/** The text of all files is as good a name as any. */
+/** Only a number made from the text, because our server saves the name of a state in its database. */
 const stateOf = (files: Files) =>
-  JSON.stringify([...files].toSorted(([one], [other]) => (one < other ? -1 : 1)));
+  `${Hash.string(JSON.stringify([...files].toSorted(([one], [other]) => (one < other ? -1 : 1))))}`;
 
 type Merge = Parameters<RunFolders["Service"]["mergeInto"]>[0];
 
@@ -93,6 +94,17 @@ const changes = Effect.fnUntraced(function* (start: Files, folder: string) {
   return { state: stateOf(now), files: changedNames(start, now).map(changeOf(start, now)) };
 });
 
+const since = Effect.fnUntraced(function* (folder: string, from: FilePoint) {
+  const [before, now] = [yield* filesAt(from), yield* readKeptFiles(folder)];
+  const names = changedNames(before, now);
+  return {
+    before: stateOf(before),
+    after: stateOf(now),
+    changed: names.filter((name) => before.has(name)),
+    added: names.filter((name) => !before.has(name)),
+  };
+});
+
 const listIgnored = Effect.fnUntraced(function* (folder: string) {
   return changedNames(yield* readKeptFiles(folder), yield* readFolder(folder));
 });
@@ -124,6 +136,7 @@ const make = Effect.gen(function* () {
     restore: ({ folder, to }) => run(restore(folder, to)),
     changes: (folder) =>
       run(startOf(starts, folder).pipe(Effect.flatMap((start) => changes(start, folder)))),
+    since: ({ folder, from }) => run(since(folder, from)),
     mergeInto: (how) =>
       run(startOf(starts, how.folder).pipe(Effect.flatMap((start) => merge(start, how)))),
     ignoredFiles: (folder) => run(listIgnored(folder)),

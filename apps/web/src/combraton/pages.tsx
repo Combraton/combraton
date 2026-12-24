@@ -1,18 +1,41 @@
 // The three pages of ours. Each route file only reads its address and names one of them.
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { EnvironmentId, ThreadId } from "@combraton-base/contracts";
-import { connectionLost, plainDrawing, type ProjectPage, type WorkPlace } from "@combraton/web";
+import {
+  connectionLost,
+  noServer,
+  plainDrawing,
+  ProblemNote,
+  type ProjectPage,
+  type WorkPlace,
+} from "@combraton/web";
 import { PlainChatScreen } from "@combraton/web/plain-chat";
 import { ProjectScreen } from "@combraton/web/project-screen";
 import { WorkPage } from "@combraton/web/work-page";
+import { useAtomValue } from "@effect/atom-react";
 import { type ReactNode, useState } from "react";
 
 import { SidebarInset } from "../components/ui/sidebar";
+import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
+import { isElectron } from "../env";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { useThreadShell } from "../state/entities";
+import { environmentUnreachableAtom } from "../state/presentation";
 import { useAgentOf } from "./agents";
 import { chatState } from "./chatState";
 import { CombratonScreens } from "./host";
+
+// Instead of a page that would wait for ever.
+function NoServer() {
+  return (
+    <>
+      <WorkspacePageHeader electron={isElectron} className="border-b" />
+      <div className="p-3">
+        <ProblemNote problem={noServer()} />
+      </div>
+    </>
+  );
+}
 
 function Page({
   environmentId,
@@ -21,12 +44,17 @@ function Page({
   readonly environmentId: EnvironmentId;
   readonly children: ReactNode;
 }) {
+  const hasNoServer = useAtomValue(environmentUnreachableAtom(environmentId));
   return (
     <SidebarInset
       {...workspaceAreaProps("work", 1)}
       className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
     >
-      <CombratonScreens environmentId={environmentId}>{children}</CombratonScreens>
+      {hasNoServer ? (
+        <NoServer />
+      ) : (
+        <CombratonScreens environmentId={environmentId}>{children}</CombratonScreens>
+      )}
     </SidebarInset>
   );
 }

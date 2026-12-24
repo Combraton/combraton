@@ -78,7 +78,10 @@ export const waitForTurn = Effect.fn("stepRunner.waitForTurn")(function* (
         Effect.repeat({ while: ({ timedOut }) => timedOut }),
         Effect.mapError(cannot("The agent could not be waited for.")),
       );
-  const first = (yield* look({})).run ?? turn;
+  let first = (yield* look({})).run ?? turn;
+  // The app reads the turns before it asks whether one goes on. When the new turn begins between the
+  // two, the cut off one looks like the last. A second look finds the new one, which is saved by then.
+  if (first.status === "cancelled") first = (yield* look({})).run ?? first;
   if (first.status !== "completed" || first.output !== undefined) return first;
   const last = yield* look({ untilDelegatedWorkSettled: true });
   if (last.run?.output !== undefined) return last.run;

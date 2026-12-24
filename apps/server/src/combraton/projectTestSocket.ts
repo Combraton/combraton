@@ -80,7 +80,7 @@ const layerProjects = RuntimeLayer.layerProjectService.pipe(
 );
 const layerOurs = layerCombratonServer.pipe(
   Layer.provide(layerNoAgents),
-  Layer.provide(layerFakeRunFolders),
+  Layer.provideMerge(layerFakeRunFolders),
   Layer.provideMerge(layerFakeDrawingRuns),
   Layer.provide(layerMemory),
   Layer.provide(layerFromPath(":memory:")),

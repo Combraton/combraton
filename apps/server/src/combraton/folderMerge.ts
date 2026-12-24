@@ -15,6 +15,7 @@ import {
 import { hasCode, hasSameLines, lookAt } from "./folderDisk.ts";
 import { failed, git, objectsIn, type Place, placeOf } from "./folderGit.ts";
 import { lookAtDisk, type OnDisk, seenOf } from "./folderLook.ts";
+import { readMerged } from "./folderMerged.ts";
 import { settleBefore } from "./folderNotes.ts";
 import { countedIn, scratchIndex, treeOfNow } from "./folderPoints.ts";
 import {
@@ -135,7 +136,7 @@ export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* ({
   if (!(yield* isOfProject(run, project))) {
     return yield* failed("This run belongs to another project, so it cannot be merged here.");
   }
-  yield* settleBefore(run, project);
+  yield* settleBefore(run, project, seen);
   // From here on only this tree counts. Git writes the new files from it, whatever the run does now.
   const tree = yield* treeOfNow(run);
   yield* refuseInner(run, tree);
@@ -143,17 +144,32 @@ export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* ({
   const files = (yield* differenceOf(run, run.start, tree)).filter(yield* countedIn(run));
   const merge = { run, project, files };
   const first = yield* compare(merge);
+  const home = path.dirname(run.top);
+  const names = (paths: readonly string[]) => paths.map((name) => seenFrom(project, name));
+  const changed = names(files.map((file) => file.path));
+  const before = yield* readMerged(home, tree);
+  if (first.clash.length > 0 && before !== null) {
+    // It went through, and nobody heard of it. What the person wrote into these files since stays.
+    return { merged: true, files: changed, kept: before.kept } satisfies FolderMerge;
+  }
   // Writing the new files next to the old ones takes a moment, and the person may be typing.
   const look = compare(merge);
-  const home = path.dirname(run.top);
   // With the person's own settings, because an agent can change those of the run's folder.
   const env = yield* objectsIn(run.objects, [project.objects]);
-  const what = { home, from: project, tree, env, to: project, files: first.open, look };
+  const what = {
+    home,
+    from: project,
+    tree,
+    env,
+    to: project,
+    files: first.open,
+    look,
+    isMerge: true,
+  };
   const written = first.clash.length > 0 ? null : yield* writeFiles(what);
   const clash = written?.inTheWay ?? first.clash;
-  const names = (paths: readonly string[]) => paths.map((name) => seenFrom(project, name));
   if (clash.length > 0)
     return { merged: false, why: "clash", clash: names(clash) } satisfies FolderMerge;
-  const changed = names(files.map((file) => file.path));
-  return { merged: true, files: changed, kept: written?.kept ?? null } satisfies FolderMerge;
+  const kept = written?.kept ?? before?.kept ?? null;
+  return { merged: true, files: changed, kept } satisfies FolderMerge;
 });

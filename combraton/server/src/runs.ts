@@ -1,4 +1,10 @@
-import { checkWorkflow, fillBlanks, problemsWithValues, type Workflow } from "@combraton/drawing";
+import {
+  checkWorkflow,
+  doneFirst,
+  fillBlanks,
+  problemsWithValues,
+  type Workflow,
+} from "@combraton/drawing";
 import {
   CallError,
   type CallInput,
@@ -7,22 +13,28 @@ import {
   type RunView,
 } from "@combraton/drawing/views";
 import { DrawingRuns } from "@combraton/runner";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 
-import { fromRunner, isBeingDrawn, notFound, notNow, wrongInput } from "./errors.ts";
+import {
+  cannotRun,
+  fromRunner,
+  isBeingDrawn,
+  mayBeMerged,
+  notFound,
+  notNow,
+  wrongInput,
+} from "./errors.ts";
 import { Following } from "./following.ts";
+import { fromChat } from "./from-chat.ts";
 import { goalOf } from "./goal.ts";
 import { Live } from "./live.ts";
+import { newRun } from "./new-run.ts";
 import { folderToRunIn, savedSetup } from "./project-setup.ts";
-import type { RunRecord, WorkRecord } from "./records.ts";
+import type { RunPlan, WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
-
-const cannotRun = (message: string, nextAction: string) =>
-  new CallError({ reason: "cannotRun", message, nextAction });
 
 /** The drawing with its blanks filled, when it can run like that. */
 const workflowToRun = Effect.fnUntraced(function* ({ workflow, values }: WorkRecord) {
@@ -51,39 +63,15 @@ const checkProject = Effect.fnUntraced(function* (projectId: string) {
   return folder;
 });
 
-const newRun = Effect.fnUntraced(function* (
-  work: WorkRecord,
-  workflow: Workflow,
-  projectFolder: string,
-) {
-  const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
-  const { workId, projectId } = work;
-  const run: RunRecord = {
-    runId,
-    workId,
-    path: "first",
-    branchedFrom: null,
-    plan: {
-      runId,
-      projectId,
-      projectFolder,
-      goal: goalOf(work),
-      workflow,
-      reused: [],
-      note: null,
-      continueChats: [],
-    },
-    folder: null,
-    trouble: null,
-    startedAt: DateTime.formatIso(yield* DateTime.now),
-    endedAt: null,
-    mergedAt: null,
-    view: null,
-    eventsSeen: 0,
-    receipt: null,
-  };
-  return { ...run, view: runView(run, []) };
-});
+/** Whether a run is one of this drawing. The card of a chat has the agent of the chat there. */
+const isOf = ({ workflow, reused: [chat] }: RunPlan, drawn: Workflow) => {
+  if (chat === undefined) return Equal.equals(workflow, drawn);
+  const { stepId } = chat;
+  const steps = doneFirst(drawn, stepId).steps.map((step) =>
+    step.id === stepId ? (workflow.steps.find(({ id }) => id === stepId) ?? step) : step,
+  );
+  return Equal.equals(workflow, { ...drawn, steps });
+};
 
 /**
  * Starts a run of the drawing that the person looked at, unless it is another one by now. A second
@@ -106,23 +94,34 @@ export const startRun = Effect.fn("startRun")(function* (input: CallInput<"start
       );
     }
     const workflow = yield* workflowToRun(work);
-    const open = (yield* store.runsOf(workId)).find(({ endedAt }) => endedAt === null);
-    if (open && Equal.equals(open.plan.workflow, workflow)) {
-      yield* following.carryOn(open.runId);
-      return { runId: open.runId };
+    const open = (yield* store.runsOf(workId)).filter(({ endedAt }) => endedAt === null);
+    const same = open.find(({ path, plan }) => path === "first" && isOf(plan, workflow));
+    if (same) {
+      yield* following.carryOn(same.runId);
+      return { runId: same.runId };
     }
-    if (open) {
+    if (open.some(({ path }) => path === "second")) {
+      return yield* notNow(
+        "The second path of this work is still open.",
+        "Wait for its end, or end it. Then start a new run.",
+      );
+    }
+    if (open.length > 0) {
       return yield* notNow(
         "This work is running already, with the drawing from before your change.",
         "Wait until that run is finished, or end it.",
       );
     }
-    const run = yield* newRun(work, workflow, yield* checkProject(work.projectId));
-    yield* store.addRun(run);
+    const { projectId } = work;
+    const projectFolder = yield* checkProject(projectId);
+    const begun = yield* fromChat(work, workflow);
+    const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
+    const plan = { ...begun, runId, projectId, projectFolder, goal: goalOf(work), note: null };
+    yield* store.addRun(yield* newRun({ workId, path: "first", branchedFrom: null, plan }));
     // Getting the folder ready can take minutes, so the page gets its answer before that.
-    yield* following.launch(run.runId);
+    yield* following.launch(runId);
     yield* (yield* Live).refresh(workId);
-    return { runId: run.runId };
+    return { runId };
   });
   return yield* following.oneByOne(workId)(start);
 });
@@ -190,6 +189,13 @@ export const continueRun = Effect.fn("continueRun")(function* (input: {
   const following = yield* Following;
   const goOn = Effect.gen(function* () {
     const { run, view } = yield* openRun(input.runId);
+    if (run.mergedAt !== null) {
+      return yield* notNow(
+        "This path is in your folder already, so it does not go on.",
+        "Start a new run to go on from your files as they are now.",
+      );
+    }
+    if (run.seen.merging) return yield* mayBeMerged(run.path);
     if (!view.pause) return yield* notNow("This run is not paused.");
     if (!view.pause.actions.includes(input.redo ? "redo" : "continue")) {
       return yield* notNow("The run cannot go on like this.", "Pick one of the buttons there.");
