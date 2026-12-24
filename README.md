@@ -29,15 +29,7 @@ project.
 A drawing shows who does what, where the work stops for you, and what proves that it is right. This one is a
 sketch of the plan, not a picture of the app:
 
-```mermaid
-flowchart LR
-  goal([Your goal]) --> build[Claude builds it]
-  build --> tests{Do the tests pass?}
-  tests -- "no, at most 3 times" --> build
-  tests -- yes --> review[Codex reviews it]
-  review --> you[You decide]
-  you --> receipt([Receipt])
-```
+![Your goal, Claude builds, the tests run, Codex reads it, you decide, receipt. When the tests fail, Claude tries again, at most 3 times](combraton/docs/idea.svg)
 
 - **You can follow it.** Click a step to see everything the agent did.
 - **You can try another way.** Go back to a finished step, take a second path, and compare both.
