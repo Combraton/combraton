@@ -62,6 +62,7 @@ export const makeRun = Effect.fnUntraced(function* (
   agents: Record<string, FakeAgent> = {},
   loops: readonly Loop[] = [],
   change: (runner: Runner) => Runner = (runner) => runner,
+  changeFolders: (folders: Folders) => Folders = (folders) => folders,
 ) {
   const fs = yield* FileSystem.FileSystem;
   const folder = yield* fs.makeTempDirectoryScoped({ prefix: "a run é " });
@@ -76,7 +77,9 @@ export const makeRun = Effect.fnUntraced(function* (
       Layer.effect(StepRunner, Effect.map(StepRunner, change)).pipe(
         Layer.provide(layerFakeStepRunner(obey)),
       ),
-      layerFakeRunFolders,
+      Layer.effect(RunFolders, Effect.map(RunFolders, changeFolders)).pipe(
+        Layer.provide(layerFakeRunFolders),
+      ),
       layerNoMemory,
       layerCommands,
     ]),

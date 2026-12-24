@@ -59,7 +59,7 @@ export interface StepHistory {
   readonly mend: string | null;
   /** The newest chat of this step in this run. */
   readonly chatId: string | null;
-  /** The files before its work, also when it was stopped and went on since. */
+  /** The files before its round, also when it was stopped and went on since. */
   readonly filesBefore: FilePoint | null;
   readonly reason: Reason;
   /** Why its work was sent back. It stays until a round that was told so is done. */
@@ -165,6 +165,8 @@ const sendBack = (draft: Draft, event: Extract<RunEvent, { type: "sentBack" }>) 
       starting: null,
       letThrough: false,
       mend: null,
+      // Those of the round before. A new round has none until it starts.
+      filesBefore: null,
       reason: keeps ? reason : { how: "again", note: "" },
     });
   }
