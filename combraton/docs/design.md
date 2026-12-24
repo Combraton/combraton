@@ -143,8 +143,9 @@ author, so that no agent can give another one an order.
 
 Agents hand in short notes at the end of a step. The person keeps or drops them on the receipt. Another agent
 may use a note at once, marked "not confirmed" until the person confirms it. In a chat of a project, any
-answer has "Save to memory". Each project has a memory page. A path is not given the notes of the other path.
-After a merge, the notes of the path that was not taken are given to no agent until the person confirms them.
+answer has "Save to memory". Each project has a memory page. A path is not given the notes of the other path,
+also when its agents search memory. After a merge, the notes of the path that was not taken are given to no
+agent until the person confirms them.
 
 ## The drawing
 
@@ -304,8 +305,9 @@ could not copy it and gave the agent a written history instead, the app says so.
 
 ## Colours
 
-Green means a command passed on exactly the files that are there now. Nothing else is green, not even an
-approval by a reviewer or a result taken over from the first path.
+Green means a command passed on the files that are there now. New files that a command itself added do not
+count against it, and ignored files are not compared. Nothing else is green, not even an approval by a
+reviewer or a result taken over from the first path.
 
 ## Receipt
 

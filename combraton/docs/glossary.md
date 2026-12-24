@@ -36,20 +36,20 @@ The person using the app is "you" on screen and "the person" in documents.
 
 A step says one of these. A step that has not started says nothing on its card.
 
-| State             | What it means                                                 |
-| ----------------- | ------------------------------------------------------------- |
-| Not started       | It has not run                                                |
-| Stops for you     | A question that the work has not reached yet                  |
-| Done in your chat | The step that your chat became, before the run                |
-| Needs a fix       | The drawing has a mistake in this step                        |
-| Working           | An agent or a command is at work                              |
-| Needs you         | It waits for your answer                                      |
-| Finished          | It is done                                                    |
-| Passed            | A check is done, and it proves the files that are there now   |
-| Answered          | You answered the question                                     |
-| Taken over        | The result comes from your chat or the first path. It says so |
-| Failed            | It did not succeed                                            |
-| Stopped           | It was stopped before its end                                 |
+| State             | What it means                                                             |
+| ----------------- | ------------------------------------------------------------------------- |
+| Not started       | It has not run                                                            |
+| Stops for you     | A question that the work has not reached yet                              |
+| Done in your chat | The step that your chat became, before the run                            |
+| Needs a fix       | The drawing has a mistake in this step                                    |
+| Working           | An agent or a command is at work                                          |
+| Needs you         | It waits for your answer                                                  |
+| Finished          | It is done                                                                |
+| Passed            | A check passed on the files there now. Files a command added do not count |
+| Answered          | You answered the question                                                 |
+| Taken over        | The result comes from your chat or the first path. It says so             |
+| Failed            | It did not succeed                                                        |
+| Stopped           | It was stopped before its end                                             |
 
 A piece of work can also say these: "Being drawn" (an agent draws it), "Could not be drawn", "Draft" (it has
 not run), "Paused" (the run waits for you) and "Ended" (you or a question ended the run).

@@ -5,14 +5,16 @@ and the places where it stops for you. The [README](../../README.md#start-it) sa
 
 ## Before you start
 
-- You need a project that is a git repository with at least one commit. Projects with git submodules are not
-  supported. Git LFS and Windows are not tested.
+- Your project must be a folder that git keeps track of, with at least one saved version (a commit). Projects
+  with git submodules are not supported. Git LFS and Windows are not tested.
 - We tried real agents with Claude Code and Codex. MiniMax, Gemini and Telegram were tested only against made
   up services so far.
 - An agent works in a separate folder for each run but is not locked in: a command can change other files.
-- The steps of a drawing do not ask before each command. They use the
-  [Auto mode](../../docs/user/permission-modes.md), which does not always ask before a risky action. Use it in
-  projects you trust.
+- The steps of a drawing do not ask before each command. They use the [Auto
+  mode](../../docs/user/permission-modes.md), which does not always ask before a risky action. Gemini does ask
+  when Auto is not available for your account. Use drawings in projects you trust.
+- A check's command runs with your own rights and asks nobody. Agents and commands can read a `.env` that you
+  let the app copy.
 
 ## From a goal to a drawing
 
@@ -34,12 +36,14 @@ Nothing runs until you press **Run**. If the chat already had messages, it is th
 - Click a card to change that step, or to add a step after it. A step is an agent, a review, a command or a
   question to you. **Undo** and **Redo** take edits back and forth.
 
-A line that starts with **To fix** stops the run until you mend it. One with **Worth a look** does not. Read
-**Commands it runs on your computer** before you press **Run**.
+You can change a drawing only before its first run. For another try, use a second path or start a new
+workflow. Anything listed to fix stops the run until you mend it. A line with **Worth a look** does not. Read
+the command on each **Proof** card before you press **Run**. Long ones are whole under **Commands it runs on
+your computer**. What agents run themselves is not listed.
 
-The first run in a project shows **Before the first run**. It asks for a command that gets a new copy of your
-project ready, and which files that git ignores to copy into it. Such files may hold passwords or keys. Then
-press **Save and run**.
+The first run in a project shows **Before the first run**. Each run works in a fresh copy of your project. Say
+which command installs what the project needs, such as `npm install`. Tick files that git leaves out, such as
+`.env`, only if the work needs them: they may hold passwords or keys. Then press **Save and run**.
 
 ## The cards and their colours
 
@@ -54,15 +58,19 @@ a question to you.
 | Needs a fix, Failed         | The drawing has a mistake, or the step did not succeed           | Red    |
 | Stopped, Finished, Answered | It was stopped, it is done, or you answered                      | Grey   |
 | Taken over, From ...        | The result comes from your chat or the first path, not run again | Grey   |
-| Passed                      | A command passed on exactly the files that are there now         | Green  |
+| Passed                      | A command passed on the files that are there now                 | Green  |
 
-Green means only that. A review is an opinion, so an approval is never green. A command that passed before the
-last change is not green, and neither is one that changed existing files itself.
+Green means only that. A review is an opinion, so an approval is never green. If files change after a command
+passed, the green goes away. A command that changes existing files itself never turns green. New files that a
+command added do not count against it, and the receipt lists them with the changed files. Files that git
+ignores are not looked at.
 
 Click a card to see what happened. **Chat** shows the whole step, **Changes** shows the files and **Given**
 shows what the agent was told. **Copy for debugging** makes a text to share. Read it before you share it.
 
 ## Answer a question
+
+An answer puts nothing into your folder, also not **Keep it**. Only a merge does.
 
 What waits for you is in **Needs you** on the drawing, and under **Waiting for you** in the sidebar. A
 question has numbered answers: press the button or its number. **Send it back with a note** returns the work
@@ -74,32 +82,39 @@ it. It counts more than your goal.
 
 ## When a step waits or fails
 
-With an arrow back, a failed check or review sends the work back by itself, up to its limit. Then it pauses.
+With an arrow back, a failed check or review sends the work back by itself, up to its limit. Then the run
+pauses. Without an arrow back, a failed check pauses it at once. **A review without an arrow back does not
+stop the run:** its card says Finished, and its line says Not approved.
 
-| What happened                                   | What you can press                                              |
-| ----------------------------------------------- | --------------------------------------------------------------- |
-| **Stop**, a restart, or an agent did not finish | **Continue**, **Redo with a note** or **End the run**           |
-| A check did not pass                            | **Redo with a note** or **Go on without this proof**            |
-| A review still wants changes                    | **Redo with a note** or **Go on without this approval**         |
-| A check's command could not run                 | Make it work on your computer, then **Run the check again**     |
-| The command that gets the copy ready failed     | **Change the command** or **Try again**                         |
-| An agent is signed out                          | **Sign in** (MiniMax: **Open the settings**), then **Continue** |
-| A usage limit is reached                        | **Continue** after the time it names                            |
+| What happened                                   | What you can press                                                            |
+| ----------------------------------------------- | ----------------------------------------------------------------------------- |
+| **Stop**, a restart, or an agent did not finish | **Continue** or **Redo with a note**                                          |
+| You pressed **Stop** during a check             | **Run the check again**, **Redo with a note** or **Go on without this proof** |
+| A check did not pass                            | **Redo with a note** or **Go on without this proof**                          |
+| A review still wants changes                    | **Redo with a note** or **Go on without this approval**                       |
+| A check's command could not run                 | Make it work, then **Run the check again**                                    |
+| Getting the copy ready failed                   | **Try again** or **Change the command**                                       |
+| The app could not go on, at no step             | **Try again**                                                                 |
+| An agent is signed out                          | **Sign in** (MiniMax: **Open the settings**), then **Continue**               |
+| A usage limit is reached                        | **Continue** when the limit is reset                                          |
+| The run's folder is gone                        | Only **End the run**                                                          |
 
-**Redo with a note** on a step that changes files first puts the files back to how they were before the step,
-also what you changed there since. **End the run** keeps finished steps and their files.
+**End the run** is always there too. It keeps finished steps and their files. **Redo with a note** on a step
+that changes files first puts the files back to how they were before the step, also what you changed there
+since. The app names the time of a usage limit if it knows it.
 
 ## Try a second way
 
-Open a finished step. **Redo this step** runs it again. **Branch from here** keeps it and runs what comes
-after. Say what should be different, or leave it empty. When you redo an agent or a review, you can choose who
-does it. The second path has a folder of its own, and the first one stays as it is. There is room for one
-second path.
+Open a step that is finished, failed or stopped, and press **Redo this step** to run it again. On a finished
+step with steps after it, **Branch from here** keeps it and runs only what comes after. Say what should be
+different, or leave it empty. When you redo an agent or a review, you can choose who does it. The second path
+has a folder of its own, and the first one stays as it is. There is room for one second path.
 
 **Compare** puts both side by side: what each tried, each check, what is not proved, size, time and cost.
 Press **Take this path** to merge one. With only one path, press **Merge into your folder**. You see the files
-and what is not proved before anything changes. The changes are not committed. After a merge, the other path
-can no longer be merged.
+and what is not proved first. If something is not proved, the button says **Merge with N things not proved**.
+The changes are not committed. Merging a paused run ends it. After a merge, both ways to start a second path
+are off.
 
 **A clash** happens when a file changed in your folder since the work started, and the path changed it too.
 Then nothing in your folder is touched, and the app names the files. Put your own changes aside, for example
@@ -119,14 +134,16 @@ text** copies the receipt. An agent that reports no cost is named.
 A note is a short decision, finding or rejected idea about a project. Agents in that project are given the
 notes that fit their work, whichever agent wrote them.
 
-- Agents write notes when they finish a step. On the receipt, **Keep** or **Drop** them.
+- Agents write notes when they finish a step, and in any chat of the project. On the receipt, **Keep** or
+  **Drop** them. What an agent notes reaches later agents before you confirm it.
 - Under an agent's answer in a chat, **Save to memory** keeps a marked part or the whole answer.
 - **Memory**, at the top of a drawing, opens the page of the project. There you can **Add a note**,
   **Confirm**, **Change** or **Drop** one, and search.
 - A note you have not confirmed is only a hint for the agents. A confirmed one counts like your own words.
-- **May be out of date** means a file that the note is about changed or went away.
-- A path does not get the notes of the other one. After a merge, notes of the path you did not take stay
-  unused until you confirm them.
+- **May be out of date** means a file that the note is about changed or went away. The button on such a note
+  says **Still true**.
+- An agent on one path is not told the notes of the other one, also when it searches. After a merge, no agent
+  is told the notes of the path you did not take until you confirm them.
 - **Turn off for agents** stops it: agents then get no notes and write none.
 
 ## Templates
@@ -138,18 +155,23 @@ rules** you write what every agent that draws in this project should follow.
 
 ## MiniMax and Gemini
 
-- **MiniMax:** in **Settings**, **Providers**, choose **Add MiniMax** and paste your MiniMax key. It works
-  through the program `claude`, which must be installed, with the MiniMax key and not your Claude login. A
-  program in the project could read the key, so use MiniMax only in projects you trust.
+- **MiniMax:** in **Settings**, **Providers**, choose **Add MiniMax** and paste your MiniMax key. The key is
+  kept on this computer and sent only to MiniMax. MiniMax works through the program `claude`, which must be
+  installed, not with your Claude login. A program in the project could read the key, so use MiniMax only in
+  projects you trust.
 - **Gemini:** it works through Google's Antigravity. [Set it up](../../docs/user/providers-antigravity.md)
   in the settings. In a drawing it is called Gemini. On a second path it gets the earlier chat as text.
 
 ## Telegram
 
-Your own bot can write to you when a workflow needs you, failed or is done, and you answer with a button. Open
-**Settings**, **Telegram**. Make a bot with `/newbot` at @BotFather, paste its key, press **Connect**, write
-any message to your bot and **Allow** the number the page shows. Someone you allow can let an agent run a
-command on your computer. It works only while the app runs.
+Your own bot can write to you when a workflow needs you, failed or is done. Open **Settings**, **Telegram**.
+Make a bot with `/newbot` at @BotFather, paste its key, press **Connect**, write any message to your bot and
+**Allow** the number the page shows. It works only while the app runs.
+
+You answer with a button or with words: a reply to a question sends the work back, with your words as a note.
+Someone you allow can continue, redo or end a run, and let an agent run a command on your computer. Very long
+commands and an agent's questions in words you answer in the app. Questions, commands, results and a short
+receipt go through Telegram's servers.
 
 ## Close, restart and put away
 
@@ -157,4 +179,5 @@ command on your computer. It works only while the app runs.
   window stops nothing and quitting stops the runs.
 - After a start, open runs go on. Some pause and wait for **Continue**. An open question stays.
 - A drawing that was still being drawn is not drawn again by itself. Press **Let it draw again**.
-- To put finished work away, use the archive button on its row in the sidebar. **Unarchive** brings it back.
+- To put work away, point at its row in the sidebar and press the archive button. It shows only then, and not
+  while a run is open. **Unarchive** is on the work's page, and in **Settings** under **Archive**.

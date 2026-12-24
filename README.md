@@ -90,8 +90,8 @@ pnpm combraton
 
 ### Your first drawing
 
-The project must be a git repository with at least one commit. Use one you trust: the agents of a drawing do
-not ask before each command. The [guide](combraton/docs/guide.md) says more than these steps.
+The project must be a git repository with at least one commit. Use one you trust: Claude Code and Codex do
+not ask before each command of a drawing. The [guide](combraton/docs/guide.md) says more than these steps.
 
 1. Open a chat of your project. Under the text box, choose **Workflow**.
 2. Click **Build, then review**. Write what to build and a command that proves it, such as your test command.
@@ -101,7 +101,7 @@ not ask before each command. The [guide](combraton/docs/guide.md) says more than
 5. Press **Receipt** and read **Proved** and **Not proved**.
 6. To try a second way, click the card **Build it**, press **Redo this step**, say what should be different
    and press **Redo this step** again. Answer what it asks you.
-7. Press **Compare**, then **Take this path** on the one you want, then **Merge into your folder**.
+7. Press **Compare**, **Take this path**, then **Merge into your folder** (or **Merge with N things not proved**).
 
 Press Ctrl+C in the terminal to stop the app. To update, stop it first, then run `git pull` and
 `pnpm combraton` again.
@@ -168,8 +168,9 @@ Security**, and click **Open Anyway**. You need to do this only once.
 - **A drawing runs in a folder of its own, but its agents are not locked in there.** A command can change files
   elsewhere. Files that git ignores are not compared, and a merge does not bring them.
 - **MiniMax works through the program `claude`,** with its own key. Use it only in projects you trust.
-- **Your data stays on your computer,** in `~/.combraton`. Your agents send your messages and code to their own
-  makers, just as they do without Combraton.
+- **Your data stays on your computer,** in `~/.combraton`. Your agents send your messages and code to their
+  own makers, just as they do without Combraton. If you connect Telegram, questions, commands, results and a
+  short receipt go through Telegram's servers.
 - **We collect nothing.** No usage reports, crash reports or feedback go to us or to the T3 team.
 - **The app looks up a few public things:** new versions of your agents, a list of models and their prices.
   You can switch off **Provider update checks** in the settings.

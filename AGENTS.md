@@ -1,13 +1,14 @@
 # Combraton
 
 Combraton is an app for running coding agents, built on T3 Code v0.1.17 (MIT licence), which is copied here.
-It runs on your computer and opens in the browser. Today it is a normal agent chat: T3 Code under our name,
-with its own data folder and no contact with the T3 team.
-The plan is to show the same work as an easy drawing. **It is half built:** a drawing from a template, or from an agent
-that was given a goal, runs with real agents and is shown on screen. A finished step can start a second path, and one of
-the two can be merged. What an agent learned reaches the next ones through the memory of the project.
-[design.md](combraton/docs/design.md) says what it will be.
-The drawing is for a person to see and understand the work. That decides every choice about it.
+It runs on your computer and opens in the browser. It has its own data folder and no contact with the T3 team.
+
+Combraton shows an agent chat, and the same work as a drawing: steps, checks, loops and questions to the
+person. All six stages are built, and there is no release yet. An agent or a template makes the drawing, real
+agents run it, a finished step can start a second path, one path can be merged, and a receipt says what was
+proved. Agents share the memory of the project.
+[design.md](combraton/docs/design.md) says why it is built this way. The drawing is for a person to see and
+understand the work. That decides every choice about it.
 
 ## Where things are
 
