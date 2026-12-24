@@ -209,7 +209,7 @@ export const continueRun = Effect.fn("continueRun")(function* (input: {
   return {};
 });
 
-/** Gives a run up. Its folder and its receipt stay. Ending it twice is fine. */
+/** Gives a run up. Its receipt stays, and its folder until the person removes it. Ending it twice is fine. */
 export const endRun = Effect.fn("endRun")(function* ({ runId }: { readonly runId: string }) {
   const store = yield* Store;
   const following = yield* Following;

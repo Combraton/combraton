@@ -44,7 +44,7 @@ const chatsOf = (events: readonly NumberedRunEvent[]) => [
  * An agent can still write into the folder of a run that is over: one that got its stop too late,
  * as after a restart, or one that the person asked for more in its chat.
  */
-const refuseAtWork = Effect.fnUntraced(function* (run: RunRecord) {
+export const refuseAtWork = Effect.fnUntraced(function* (run: RunRecord) {
   const events = yield* eventsOf(run);
   const runner = yield* StepRunner;
   const chats = yield* Chats;
@@ -83,6 +83,12 @@ const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
   if (run.folder === null) {
     return yield* notNow(
       "This path never got a folder, so it changed nothing.",
+      "Start a new run.",
+    );
+  }
+  if (run.folderRemoved !== null) {
+    return yield* notNow(
+      "You removed the folder of this path, so its changes cannot go into yours any more.",
       "Start a new run.",
     );
   }

@@ -11,6 +11,7 @@ import { changeMemory, decideMemory, listMemory, saveMemory, turnMemory } from "
 import { merge, toMerge } from "./merge.ts";
 import { getProject, saveProjectSetup } from "./project-setup.ts";
 import { receipt } from "./receipt.ts";
+import { removeFolder } from "./remove-folder.ts";
 import { answer, continueRun, endRun, startRun, stopStep } from "./runs.ts";
 import { saveDrawingRules } from "./rules.ts";
 import { stepDetails } from "./step-details.ts";
@@ -53,6 +54,7 @@ type Needs = Effect.Services<
     | typeof listTemplates
     | typeof merge
     | typeof receipt
+    | typeof removeFolder
     | typeof removeTemplate
     | typeof saveDrawingRules
     | typeof saveMemory
@@ -89,7 +91,8 @@ export const makeHandlers = Effect.gen(function* () {
     answer: flow(answer, toItsEnd),
     stopStep: flow(stopStep, toItsEnd),
     continueRun: flow(continueRun, toItsEnd),
-    endRun: flow(endRun, toItsEnd),
+    endRun: ({ runId, removeFolder: seen }) =>
+      toItsEnd(seen === undefined ? endRun({ runId }) : removeFolder({ runId, seen })),
     stepDetails: flow(stepDetails, here),
 
     branchFrom: flow(branchFrom, toItsEnd),

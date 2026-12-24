@@ -123,7 +123,11 @@ export const calls = {
   answer: operate({ runId: text, requestId: text, answer: RequestAnswer }, nothing),
   stopStep: operate({ runId: text, stepId: text }, nothing),
   continueRun: operate({ runId: text, redo: Schema.Boolean, note: text }, nothing),
-  endRun: operate({ runId: text }, nothing),
+  /**
+   * With `removeFolder` it ends nothing: it removes the folder of a run that is over. The text is the
+   * `state` that the person saw in the list. When the files are others by now, nothing is removed.
+   */
+  endRun: operate({ runId: text, removeFolder: Schema.optionalKey(text) }, nothing),
   /** `round` is `null` for the latest one. */
   stepDetails: read({ runId: text, stepId: text, round: Schema.NullOr(Schema.Int) }, StepDetails),
 
@@ -145,7 +149,11 @@ export const calls = {
   merge: operate({ runId: text, seen: text }, MergeResult),
   receipt: read({ runId: text }, Receipt),
 
-  getProject: read({ projectId: text }, ProjectView),
+  /** `withOldFolders` asks for the folders of its old runs and nothing else, as that can take long. */
+  getProject: read(
+    { projectId: text, withOldFolders: Schema.optionalKey(Schema.Boolean) },
+    ProjectView,
+  ),
   saveProjectSetup: operate({ projectId: text, setup: ProjectSetup }, nothing),
   saveDrawingRules: operate({ projectId: text, text }, nothing),
 

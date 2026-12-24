@@ -1,24 +1,21 @@
 import type { FileChange, StepDetails } from "@combraton/drawing/views";
-import { type NumberedRunEvent, RunFolders } from "@combraton/runner";
+import type { NumberedRunEvent } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
 import { notFound } from "./errors.ts";
+import { changesOf } from "./look.ts";
 import type { RunRecord } from "./records.ts";
 import { changedBy, endedRounds, eventsOf } from "./run-past.ts";
 import { givenTo, notesNow, notesOf } from "./step-notes.ts";
 import { Store } from "./store.ts";
 
 /** The differences of these files from the start of the run. A lost folder still leaves the names. */
-const changesOf = Effect.fnUntraced(function* ({ folder }: RunRecord, names: readonly string[]) {
-  if (folder === null || names.length === 0) return [];
-  const folders = yield* RunFolders;
-  const all = yield* folders.changes(folder).pipe(
+const differencesOf = Effect.fnUntraced(function* (run: RunRecord, names: readonly string[]) {
+  if (run.folder === null || names.length === 0) return [];
+  const all = yield* changesOf(run, run.folder).pipe(
     Effect.map(({ files }) => files),
-    Effect.catch(({ message, cause }) =>
-      Effect.logWarning("The changes of a run cannot be read", { message, cause }).pipe(
-        Effect.as<readonly FileChange[]>([]),
-      ),
-    ),
+    // The reason is in the log already.
+    Effect.orElseSucceed((): readonly FileChange[] => []),
   );
   return names.map(
     (path): FileChange =>
@@ -92,7 +89,7 @@ export const stepDetails = Effect.fn("stepDetails")(function* (asked: Input) {
     command: check
       ? { command: check.command, exitCode: check.exitCode, output: check.output }
       : null,
-    changedFiles: yield* changesOf(run, ended ? changedBy(ended) : []),
+    changedFiles: yield* differencesOf(run, ended ? changedBy(ended) : []),
     notes: ended ? (yield* notesNow(run, notesOf(run, ended.step, ended.end))).notes : [],
     attempts: starts.length,
   };

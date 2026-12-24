@@ -70,3 +70,12 @@ An agent must not be able to push from a run's folder, while the person's folder
 - **A restore does not wait for quiet.** A server that an agent left running may write all the time. So in the folder of a run a newer file is replaced too, and a second point keeps it as it was right before. What a program writes in the moment between taking the old file away and putting the other one there is lost.
 - **Not supported yet:** a project with a submodule, or another repository inside it that git does not ignore. It is refused with a sentence, because git keeps no files of an inner repository, and a run would miss them silently. When an agent makes one in the run's folder, saving, restoring and merging are refused until its `.git` is gone. A sparse checkout of a clone with a filter (`--filter=blob:none`) is refused too, because git has not downloaded all its files. In a clone with only the filter a run works, but git cannot show old versions of files there, as in `git log -p`.
 - Upstream's cleanup of old worktrees leaves these folders alone, because they are no worktrees. We remove them ourselves. A run's folder is three levels below the app's folder for worktrees, `combraton-runs/<run>/files`: for a chat whose folder of two levels is gone, upstream makes a real worktree there, and an agent could push from it.
+
+## 25 December 2026: only the person removes the folder of a run
+
+Every run keeps its folder, and with a big project that fills a disk. The app cleans up some things by rules and days. We do not: a folder can hold work that is nowhere else, and no rule can know that.
+
+- **It stands in Settings, Maintenance, under the app's own cleanup.** A person looks there when the disk is full, and it shows the work of all projects together. In the menu of a piece of work they would have to open one after the other.
+- **Only work that is in the person's folder is ticked at first.** A merged run whose files were changed afterwards is not.
+- **What a run changed is kept as text.** So the comparison and the changes of a step can still be read. Going on needs the files, so redo, branch, merge and writing in the chat are off.
+- **The folder gets another name before it is deleted.** Deleting takes a while and can fail in the middle. Half a folder looks like a run that removed the other half, and a merge would do that to the person's files.

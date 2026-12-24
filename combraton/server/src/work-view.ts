@@ -57,12 +57,17 @@ const withCutOffMerge = (view: RunView, { seen, path }: RunRecord): RunView => {
   return { ...view, now, pause: view.pause && { ...view.pause, text: now, actions: ["end"] } };
 };
 
+const withoutFolder = (view: RunView, { folderRemoved }: RunRecord): RunView =>
+  folderRemoved === null ? view : { ...view, folderRemoved: true };
+
 /** Everything the drawing screen shows of a piece of work. `runs` are all of its runs. */
 export function workView(work: WorkRecord, runs: readonly RunRecord[]): WorkView {
   const { startedFromChat: chatId, startedFromStep: stepId, workflow } = work;
   // Checked each time, so that a better checker is also there for work that was saved before.
   const problems = problemsOf(work);
-  const views = shownRuns(runs).map((run) => withCutOffMerge(run.view ?? runView(run, []), run));
+  const views = shownRuns(runs).map((run) =>
+    withoutFolder(withCutOffMerge(run.view ?? runView(run, []), run), run),
+  );
   return {
     workId: work.workId,
     projectId: work.projectId,
