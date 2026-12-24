@@ -4,6 +4,7 @@ export {
   type AskName,
   type Calls,
   CallsContext,
+  ConnectedContext,
   useCalls,
   type Watch,
   type WatchName,

@@ -31,6 +31,9 @@ export type Calls = { readonly [Name in AskName]: Ask<Name> } & {
 /** Gives the calls to every screen below it. */
 export const CallsContext = createContext<Calls | null>(null);
 
+/** Whether the server can be reached now. When it can again, a screen asks anew what had failed. */
+export const ConnectedContext = createContext(true);
+
 /** The calls to the server of the work or project on screen. */
 export function useCalls(): Calls {
   const found = use(CallsContext);

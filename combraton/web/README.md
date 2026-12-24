@@ -8,7 +8,7 @@ Our screens: the page of a piece of work, the pages of a project, the rows in th
 
 The app fills two things and puts a screen inside them. `apps/web/src/combraton/host.tsx` does both.
 
-- `Calls` (`src/calls.ts`): one function for each call of `@combraton/drawing/views`. A call with one answer gives a promise that fails with a `CallError`. A watching call takes `(input, onUpdate, onProblem)` and gives the function that stops it. A screen gets them with `useCalls()`.
+- `Calls` (`src/calls.ts`): one function for each call of `@combraton/drawing/views`. A call with one answer gives a promise that fails with a `CallError`. A watching call takes `(input, onUpdate, onProblem)` and gives the function that stops it. A screen gets them with `useCalls()`. `ConnectedContext` says whether the server can be reached, and a screen whose question failed asks again when it can.
 - `Host` (`src/host.ts`): opens a chat, a piece of work or a page of the project, copies text, and gives what only the app has: the page header, the picture of an agent, the chat of a step (all of it, its problems or its messages), what went wrong in a chat, the versions and a coloured patch. A screen gets it with `useHost()`.
 
 `useWork`, `useAllWork` and `useAnswer` fetch for a screen. What they give has a `problem` when there is no news, so show it with `ProblemNote`.
