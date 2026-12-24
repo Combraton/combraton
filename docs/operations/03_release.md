@@ -18,7 +18,7 @@ Unified release workflow: `.github/workflows/release.yml`. Beta is a product lab
 - **Standalone CLI archives & Node pin:** `engines.node` in root `package.json` must stay exact (Node SEA builds reject mismatches). There is no macOS x64 CLI archive (SEA is unsupported there; x64 desktop uses Electron).
 - **Smoke fixture:** `scripts/fixtures/desktop-launch` is intentionally an old SQLite snapshot to verify forward migrations on packaged builds—never regenerate it on schema changes.
 - **Managed policy fixtures:** `apps/server/src/policy/fixtures/v*.json` are frozen policy snapshots from shipped releases—never edit or delete their keys on schema changes. On each stable release, copy `apps/server/src/policy/fixtures/current.json` to `vX.Y.Z.json` and freeze any new Windows Group Policy names in `apps/server/src/policy/policyTemplates.test.ts`.
-- **Hosted web & marketing:** Vercel Git auto-deployments stay disabled (`apps/{web,marketing}/vercel.ts`). Releases build with `--skip-domain` and alias `app.combraton.invalid` / `latest.app.combraton.invalid` (stable) or `nightly.app.combraton.invalid` + marketing (nightly) only after publication.
+- **Hosted web & marketing:** Vercel Git auto-deployments stay disabled. Releases build with `--skip-domain` and alias `app.combraton.invalid` / `latest.app.combraton.invalid` (stable) or `nightly.app.combraton.invalid` + marketing (nightly) only after publication.
 
 ## Update feed
 

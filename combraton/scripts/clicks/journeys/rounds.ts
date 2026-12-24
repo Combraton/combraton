@@ -1,0 +1,55 @@
+import { expect } from "playwright/test";
+
+import { journey } from "../journey.ts";
+import { card, drawFromTemplate, letAgentDraw, press, runFirst, see } from "../on-screen.ts";
+import { approve, buildOwl, buildWrongBird, draw } from "../plays.ts";
+
+journey(
+  "a review sends the work back once",
+  {
+    "Build it": [buildWrongBird, buildOwl],
+    "Review the change": [
+      [
+        {
+          do: "handIn",
+          result: "The owl is missing",
+          verdict: "sendBack",
+          mustChange: "Add the owl, not the crow.",
+        },
+      ],
+      approve,
+    ],
+  },
+  async ({ page }) => {
+    await drawFromTemplate(page);
+    await see(page, "Up to 4 rounds");
+    await runFirst(page);
+    await see(page, "Waiting for your answer: Decide what happens.");
+    await see(page, "Round 2 of 4");
+    await card(page, "Build it. Claude. Finished.").click();
+    await see(page, "Claude, round 2");
+    await page.getByText("Given", { exact: true }).click();
+    await see(page, "Add the owl, not the crow.");
+  },
+);
+
+journey(
+  "a check fails until its rounds are used up, and a note helps",
+  {
+    drawing: [draw("claude")],
+    "Add the bird": [buildWrongBird, buildWrongBird, buildOwl],
+  },
+  async ({ page }) => {
+    await letAgentDraw(page);
+    await runFirst(page);
+    await see(page, 'Paused. "Run the tests" still fails after going back once.');
+    await expect(card(page, "Run the tests. Proof. Failed.")).toBeVisible();
+    await press(page, "Redo with a note");
+    await page.getByLabel("A note for the new try").fill("The owl, not the crow.");
+    await press(page, "Redo the step");
+    await see(page, 'Finished. "Run the tests" passed.');
+    await card(page, "Add the bird. Claude. Finished.").click();
+    await page.getByText("Given", { exact: true }).click();
+    await see(page, "The person says: The owl, not the crow.");
+  },
+);

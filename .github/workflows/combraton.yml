@@ -116,10 +116,50 @@ jobs:
         with:
           save-pnpm-store: "false"
       - run: vp run --filter combraton build
-      # The built app holds no address of the T3 team, leaves T3 Code's data alone and refuses Connect.
+      # The built app holds no address of the T3 team, leaves T3 Code's data alone, refuses Connect and asks npm nothing.
       - run: node combraton/scripts/check-hosts.ts
       - run: node combraton/scripts/check-data-folder.ts
       - run: node combraton/scripts/check-no-connect.ts
+      - run: node combraton/scripts/check-npm.ts
+
+  clicks:
+    name: Click through the built app
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+      # The same steps and cache key as in the job above.
+      - name: Resolve Playwright version
+        id: playwright_version
+        run: echo "version=$(node -p "require('./combraton/scripts/node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Chromium
+        id: chromium_cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright_version.outputs.version }}
+      - name: Install Chromium
+        if: steps.chromium_cache.outputs.cache-hit != 'true'
+        run: node combraton/scripts/node_modules/playwright/cli.js install --only-shell chromium
+      - name: Install missing Chromium system dependencies
+        run: |
+          browser=$(find "$HOME/.cache/ms-playwright" -name chrome-headless-shell -type f -print -quit)
+          test -n "$browser"
+          if ldd "$browser" | grep '=> not found'; then
+            node combraton/scripts/node_modules/playwright/cli.js install-deps chromium
+          fi
+      - run: vp run --filter combraton build
+      - run: pnpm combraton:clicks
+      # The picture, the server's output and the record of every click of each red journey.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: red-journeys
+          path: combraton/scripts/clicks/results
+          retention-days: 3
 
   desktop-addresses:
     name: Desktop app addresses
