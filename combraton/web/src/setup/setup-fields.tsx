@@ -1,7 +1,6 @@
 // What a person answers about a new copy of their project. The question before the first run and the
 // project's page ask the same.
 import type { ProjectSetup, ProjectView } from "@combraton/drawing/views";
-import { useState } from "react";
 
 import { filesToChoose } from "./files.ts";
 import { mayHoldSecrets } from "./secret.ts";
@@ -12,25 +11,32 @@ export const noRun = {
   noCommit: "This project has no commit yet, so no run can get its own copy of it.",
 };
 
-/** What the person has typed and ticked, and the answer that it makes. */
-export interface SetupDraft {
+/** What the person has typed and ticked. */
+export interface SetupTyped {
   readonly command: string;
-  readonly setCommand: (command: string) => void;
   readonly chosen: ReadonlySet<string>;
-  readonly setChosen: (chosen: ReadonlySet<string>) => void;
-  readonly setup: ProjectSetup;
+}
+
+/** The answer that this makes. */
+export const setupOf = ({ command, chosen }: SetupTyped): ProjectSetup => ({
+  prepareCommand: command.trim() || null,
+  copyFiles: [...chosen],
+});
+
+/** What stands in the fields, and what a change does. */
+export interface SetupDraft {
+  readonly typed: SetupTyped;
+  readonly change: (typed: SetupTyped) => void;
 }
 
 /**
  * Starts from the saved answer, and before there is one from the command we suggest. No file is
  * ticked beforehand: it is copied only when the person says so.
  */
-export function useSetupDraft({ setup: saved, suggestion }: ProjectView): SetupDraft {
-  const [command, setCommand] = useState((saved ?? suggestion).prepareCommand ?? "");
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set(saved?.copyFiles));
-  const setup = { prepareCommand: command.trim() || null, copyFiles: [...chosen] };
-  return { command, setCommand, chosen, setChosen, setup };
-}
+export const firstTyped = ({ setup: saved, suggestion }: ProjectView): SetupTyped => ({
+  command: (saved ?? suggestion).prepareCommand ?? "",
+  chosen: new Set(saved?.copyFiles),
+});
 
 function IgnoredFiles({
   files,
@@ -89,25 +95,25 @@ function CommandField({
 /** The command that makes a new copy ready, and the ignored files that may be copied into it. */
 export function SetupFields({
   project,
-  draft,
+  typed,
+  change,
   takesKeyboard = false,
-}: {
+}: SetupDraft & {
   readonly project: ProjectView;
-  readonly draft: SetupDraft;
   /** For a dialog whose fields arrive after it has opened. */
   readonly takesKeyboard?: boolean;
 }) {
   return (
     <>
       <CommandField
-        command={draft.command}
+        command={typed.command}
         takesKeyboard={takesKeyboard}
-        onChange={draft.setCommand}
+        onChange={(command) => change({ ...typed, command })}
       />
       <IgnoredFiles
         files={filesToChoose(project.suggestion.ignoredFiles, project.setup?.copyFiles)}
-        chosen={draft.chosen}
-        onChange={draft.setChosen}
+        chosen={typed.chosen}
+        onChange={(chosen) => change({ ...typed, chosen })}
       />
     </>
   );

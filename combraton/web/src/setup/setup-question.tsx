@@ -1,5 +1,5 @@
 import type { ProjectView } from "@combraton/drawing/views";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { Button } from "../parts/button.tsx";
@@ -7,7 +7,7 @@ import { Dialog } from "../parts/dialog.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAnswer } from "../use-answer.ts";
 import { useSend } from "../use-send.ts";
-import { noRun, SetupFields, useSetupDraft } from "./setup-fields.tsx";
+import { firstTyped, noRun, SetupFields, setupOf } from "./setup-fields.tsx";
 
 function SetupForm({
   project,
@@ -20,10 +20,10 @@ function SetupForm({
 }) {
   const { saveProjectSetup } = useCalls();
   const sending = useSend();
-  const draft = useSetupDraft(project);
+  const [typed, setTyped] = useState(() => firstTyped(project));
   const save = async () => {
     const { projectId } = project;
-    const saved = await sending.send(() => saveProjectSetup({ projectId, setup: draft.setup }));
+    const saved = await sending.send(() => saveProjectSetup({ projectId, setup: setupOf(typed) }));
     if (saved) onDone();
   };
   return (
@@ -34,7 +34,7 @@ function SetupForm({
         void save();
       }}
     >
-      <SetupFields project={project} draft={draft} takesKeyboard />
+      <SetupFields project={project} typed={typed} change={setTyped} takesKeyboard />
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
       <div className="flex justify-end gap-2">
         <Button onClick={onClose}>Not now</Button>

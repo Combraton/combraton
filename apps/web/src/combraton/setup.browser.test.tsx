@@ -67,3 +67,25 @@ it("keeps what was changed when it could not be saved", async () => {
   await expect.element(keys).not.toBeChecked();
   await expect.element(screen.getByText("Not saved yet.")).toBeVisible();
 });
+
+it("keeps a change that is not saved while the person looks elsewhere, until it is saved", async () => {
+  const saves = { ...callsOf("setup"), saveProjectSetup: async () => ({}) };
+  const changed = { name: /^notes\.local\.md/ };
+  {
+    const { screen } = await open(saves);
+    await using _ = screen;
+    await screen.getByRole("checkbox", changed).click();
+  }
+  {
+    const { screen } = await open(saves);
+    await using _ = screen;
+    await expect.element(screen.getByRole("checkbox", changed)).toBeChecked();
+    await expect.element(screen.getByText("Not saved yet.")).toBeVisible();
+    await screen.getByRole("button", { name: "Save" }).click();
+    await expect.element(screen.getByText("Saved. The next run takes this.")).toBeVisible();
+  }
+  // Nothing is kept any more, so the page shows what the server holds.
+  const { screen } = await open(saves);
+  await using _ = screen;
+  await expect.element(screen.getByRole("checkbox", changed)).not.toBeChecked();
+});
