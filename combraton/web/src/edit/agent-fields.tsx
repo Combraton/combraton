@@ -51,8 +51,9 @@ function ModelField({ step, change }: { readonly step: Worked; readonly change: 
 function WhoDoesIt({ step, store }: { readonly step: Worked; readonly store: DrawingStore }) {
   const type = useTextOfStep(store, step.id);
   const change: Change = (field, next) => type(field, (now) => (isWorked(now) ? next(now) : now));
+  // The model is wider: its name is the longest word here.
   return (
-    <div className="flex flex-wrap gap-3 [&>label]:flex-1 [&>label]:basis-36">
+    <div className="flex flex-wrap gap-3 [&>label]:flex-1 [&>label]:basis-32 [&>label:last-child]:basis-60">
       <AgentSelect step={step} change={change} />
       <ModelField step={step} change={change} />
     </div>
