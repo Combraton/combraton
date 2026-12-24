@@ -97,7 +97,7 @@ const makeFakeServer = Effect.gen(function* () {
 });
 
 /** Lets everything run that can run without the clock. */
-export const settle = Effect.gen(function* () {
+const settle = Effect.gen(function* () {
   for (let turn = 0; turn < 300; turn++) yield* Effect.yieldNow;
 });
 
