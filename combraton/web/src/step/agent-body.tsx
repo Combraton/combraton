@@ -137,7 +137,7 @@ export function AgentBody({
   const tab = chatId === null && looking.tab === "chat" ? "given" : looking.tab;
   return (
     <>
-      <div className="px-3 pb-2">
+      <div className="flex px-3 pb-2">
         <Choice
           label="What to see of this step"
           options={chatId === null ? tabs.slice(1) : tabs}

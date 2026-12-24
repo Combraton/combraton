@@ -72,7 +72,7 @@ function Now({ work, run }: { readonly work: WorkView; readonly run: RunView }) 
   if (run.pause) {
     return (
       <>
-        <TroubleNote run={run} pause={run.pause} />
+        <TroubleNote run={run} pause={run.pause} projectId={work.projectId} />
         <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden">
           <StopButton key={key} run={run} words="Stop what still works" />
         </div>

@@ -39,7 +39,7 @@ function Ended({ command }: { readonly command: Command }) {
       ) : null}
       <Part title="Command">
         <code className={commandLook}>{command.command}</code>
-        <p className="text-xs text-muted-foreground">{howItEnded(command)}</p>
+        {failed ? null : <p className="text-xs text-muted-foreground">{howItEnded(command)}</p>}
       </Part>
       <Part title="Output">
         <pre className="rounded-lg border bg-muted/48 p-2 font-mono text-xs whitespace-pre-wrap wrap-anywhere">

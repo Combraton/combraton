@@ -1,0 +1,183 @@
+// oxlint-disable effecttsgo/global-date -- Plain dates with no Effect runtime.
+import type { Pause, RunView, Trouble, WorkView } from "@combraton/drawing/views";
+import { describe, expect, it } from "@effect/vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { fakeHost } from "../../examples/fake-host.tsx";
+import { callsOf } from "../../examples/fake-server.ts";
+import { works } from "../../examples/works.ts";
+import { CallsContext } from "../calls.ts";
+import { HostContext } from "../host.ts";
+import { ClashNote } from "./clash-note.tsx";
+import { RedoNote } from "./redo-note.tsx";
+import { TroubleNote } from "./trouble-note.tsx";
+import { nextSentence, redoSentence } from "./trouble-words.ts";
+
+const workOf = (name: string): WorkView => {
+  const found = works.get(name);
+  if (!found) throw new Error(`There is no example "${name}".`);
+  return found;
+};
+
+const paused = (name: string): { readonly run: RunView; readonly pause: Pause } => {
+  const run = workOf(name).runs[0];
+  if (!run?.pause) throw new Error(`"${name}" is not paused.`);
+  return { run, pause: run.pause };
+};
+
+const note = (name: string) =>
+  renderToStaticMarkup(
+    <HostContext value={fakeHost(() => undefined)}>
+      <CallsContext value={callsOf(name)}>
+        <TroubleNote {...paused(name)} projectId="fernpost" />
+      </CallsContext>
+    </HostContext>,
+  );
+
+// The words of the buttons in their order, and which one is filled.
+const buttons = (page: string) =>
+  [...page.matchAll(/<button[^>]*class="([^"]*)"[^>]*>(.*?)<\/button>/g)].map(
+    ([, look, inside]) => {
+      const words = (inside ?? "").replace(/<[^>]*>/g, "");
+      return look?.includes("bg-primary ") ? `*${words}` : words;
+    },
+  );
+
+const examples: ReadonlyArray<readonly [string, Trouble, string, readonly string[]]> = [
+  [
+    "stopped",
+    "youStopped",
+    "Continue goes on where it stopped.",
+    ["*Continue", "Redo with a note", "End the run"],
+  ],
+  [
+    "signed-out",
+    "signedOut",
+    "Sign in to Codex in the settings, then press Continue.",
+    ["*Sign in", "Continue", "Redo with a note", "End the run"],
+  ],
+  [
+    "limit-reached",
+    "limitReached",
+    "The limit is reset at",
+    ["*Continue", "Redo with a note", "End the run"],
+  ],
+  [
+    "crashed",
+    "crashed",
+    "It was started again once by itself and broke off again.",
+    ["*Continue", "Redo with a note", "End the run"],
+  ],
+  [
+    "restarted",
+    "restarted",
+    "Continue goes on where the agent was.",
+    ["*Continue", "Redo with a note", "End the run"],
+  ],
+  [
+    "agent-failed",
+    "agentFailed",
+    "Open the step to see what went wrong.",
+    ["*Continue", "Redo with a note", "End the run"],
+  ],
+  [
+    "no-result",
+    "noResult",
+    "Redo it with a note that says what you want back.",
+    ["*Redo with a note", "Continue", "End the run"],
+  ],
+  ["folder-gone", "folderMissing", "End the run and start the work again.", ["*End the run"]],
+  [
+    "prepare-failed",
+    "prepareFailed",
+    "If the command is wrong, change it.",
+    ["Change the command", "*Try again", "End the run"],
+  ],
+  [
+    "check-not-run",
+    "checkFailed",
+    "The command did not start, so nothing was checked.",
+    ["*Run the check again", "Go on without this proof", "End the run"],
+  ],
+  [
+    "failed",
+    "loopLimit",
+    "Your note goes to the agent before this check.",
+    ["*Redo with a note", "Go on without this proof", "End the run"],
+  ],
+];
+
+describe("why a run stands still", () => {
+  it.each(examples)("says what to do next for %s", (name, why, next, words) => {
+    expect(paused(name).pause.why).toBe(why);
+    const page = note(name);
+    expect(page).toContain(paused(name).pause.text.replaceAll('"', "&quot;"));
+    expect(page).toContain(next);
+    expect(buttons(page)).toEqual(words);
+  });
+
+  it("shows what a failed command printed", () => {
+    expect(note("prepare-failed")).toContain("npm error code ERESOLVE");
+    expect(note("check-not-run")).toContain("spawn pnpm ENOENT");
+  });
+
+  it("says when a usage limit ends, on another day with the date, and when it has ended", () => {
+    const { pause } = paused("limit-reached");
+    const at = (resetsAt: string | null, now: string) =>
+      nextSentence(pause, { agent: "Codex", resetsAt, now: Date.parse(now) });
+    const reset = new Date(2026, 11, 26, 9, 0).toISOString();
+    expect(at(reset, new Date(2026, 11, 26, 7, 0).toISOString())).toBe(
+      "The limit is reset at 09:00. Press Continue then.",
+    );
+    expect(at(reset, new Date(2026, 11, 24, 7, 0).toISOString())).toBe(
+      "The limit is reset at 09:00 on 26 Dec. Press Continue then.",
+    );
+    expect(at(reset, new Date(2026, 11, 27).toISOString())).toBe(
+      "The limit has been reset. Press Continue.",
+    );
+    expect(at(null, reset)).toBe("Press Continue when the limit is reset.");
+  });
+});
+
+const stepOf = (stepId: string) =>
+  workOf("failed").workflow?.steps.find((step) => step.id === stepId);
+
+describe("what another try does to the files, said before the click", () => {
+  it("warns that they go back, for a step that changes files", () => {
+    expect(redoSentence(stepOf("build"))).toBe(
+      "The files go back to how they were before this step. What you changed in the run's folder since then goes too.",
+    );
+  });
+
+  it("says that a check, a review and a step that only reads run on the files as they are", () => {
+    for (const stepId of ["tests", "review", "read"]) {
+      const sentence = redoSentence(stepOf(stepId));
+      expect(sentence).toContain("on the files as they are");
+      expect(sentence).not.toContain("go back");
+    }
+  });
+
+  it("stands where the note is written, and belongs to it for a screen reader", () => {
+    const page = renderToStaticMarkup(
+      <RedoNote
+        effect={redoSentence(stepOf("build"))}
+        off={false}
+        onRedo={() => undefined}
+        onCancel={() => undefined}
+      />,
+    );
+    const id = /aria-describedby="([^"]+)"/.exec(page)?.[1];
+    expect(page).toContain(`<p id="${id}"`);
+    expect(page.indexOf("The files go back")).toBeLessThan(page.indexOf("Redo the step"));
+  });
+});
+
+describe("a merge that found changes in the way", () => {
+  it("names the files and says that nothing was touched", () => {
+    const page = renderToStaticMarkup(<ClashNote files={["src/a.ts", "src/b.ts"]} />);
+    expect(page).toContain("Nothing was merged.");
+    expect(page).toContain("src/a.ts");
+    expect(page).toContain("src/b.ts");
+    expect(page).toContain("then merge again");
+  });
+});

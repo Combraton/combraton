@@ -1,4 +1,6 @@
 // Runs that stand still: stopped by the person, not prepared, and tests that fail too often.
+import type { Pause, Trouble } from "@combraton/drawing/views";
+
 import { loops, runAt, step } from "./story.ts";
 
 /** The person pressed Stop on the build. */
@@ -68,3 +70,48 @@ export const failed = runAt(
     },
   },
 );
+
+// A run that stands at the build, for one of the reasons the build itself can give.
+function atBuild(
+  why: Trouble,
+  text: string,
+  state: "failed" | "stopped" = "failed",
+  actions: Pause["actions"] = ["continue", "redo", "end"],
+) {
+  return runAt(text, [step("build", state, { line: text, chatId: "chat-build" })], {
+    state: "paused",
+    pause: { stepId: "build", why, text, output: null, actions },
+  });
+}
+
+/** One run for each other reason a run can stand still, by the name of its example. */
+export const otherTroubles = {
+  "signed-out": atBuild("signedOut", "Codex is signed out. Sign in, then continue."),
+  "limit-reached": atBuild(
+    "limitReached",
+    "Codex has reached its limit. Continue when it is reset.",
+  ),
+  crashed: atBuild("crashed", "Codex broke off in the middle of the work."),
+  restarted: atBuild(
+    "restarted",
+    "The app was restarted while the agent worked on this step.",
+    "stopped",
+  ),
+  "agent-failed": atBuild("agentFailed", "Codex ended with an error."),
+  "no-result": atBuild("noResult", "The agent ended without a result."),
+  "folder-gone": atBuild("folderMissing", "The folder of this run is gone.", "failed", ["end"]),
+  "check-not-run": runAt(
+    "The check did not run.",
+    [step("tests", "failed", { line: "Failed: the command did not run to its end." })],
+    {
+      state: "paused",
+      pause: {
+        stepId: "tests",
+        why: "checkFailed",
+        text: "The command of the check could not be started.",
+        output: "The command could not run. spawn pnpm ENOENT",
+        actions: ["continue", "redo", "end"],
+      },
+    },
+  ),
+};

@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/global-date -- Plain dates with no Effect runtime.
 // The chats of the examples. The app shows its own; these stand in for it.
 import type { ChatProblem, ChatShow } from "../src/index.ts";
 
@@ -18,6 +19,16 @@ const testsFailed: ChatProblem = {
 export const problemsOfChat: Readonly<Record<string, readonly ChatProblem[]>> = {
   "failed-chat-build": [testsFailed],
   "agent-failed-chat-build": [testsFailed],
+  "limit-reached-chat-build": [
+    {
+      kind: "told",
+      subject: "You have reached your usage limit.",
+      exitCode: null,
+      output: null,
+      // Three hours from now, so that the example always has a time that is still ahead.
+      resetsAt: new Date(Date.now() + 3 * 3_600_000).toISOString(),
+    },
+  ],
 };
 
 /** A chat of two lines, with what went wrong in it. */
