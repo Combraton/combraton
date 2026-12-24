@@ -9,6 +9,7 @@ const title = "Retry failed pickup messages";
 const since = (seconds: number) => new Date(Date.now() - seconds * 1000).toISOString();
 const claude = (seconds: number, chatId: string | null = "drawing-chat") => ({
   agent: "claude" as const,
+  isDrawing: true,
   chatId,
   startedAt: since(seconds),
 });
@@ -36,7 +37,7 @@ export const drawingWorks: readonly WorkView[] = [
     canRun: false,
     sentBack: 2,
     title,
-    drawnBy: claude(200),
+    drawnBy: { ...claude(200), isDrawing: false },
     problems: [
       {
         rule: 0,

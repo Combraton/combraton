@@ -46,7 +46,7 @@ export function liveDraft(
       const startedAt = new Date().toISOString();
       change({
         state: "drawing",
-        drawnBy: { agent: "claude", chatId: "drawing-chat", startedAt },
+        drawnBy: { agent: "claude", isDrawing: true, chatId: "drawing-chat", startedAt },
       });
       setTimeout(() => {
         if (work.state !== "drawing") return;
