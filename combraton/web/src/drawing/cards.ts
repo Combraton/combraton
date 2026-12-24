@@ -41,11 +41,15 @@ const rank: Readonly<Partial<Record<Tone, number>>> = { needsYou: 3, failed: 2, 
 // What the server says on a working card when it has nothing to tell beside the state.
 const onlyTheState = ["Working", "Working again", "Reading the work", "Reading the work again"];
 
+/** Whether the line of a step says nothing that its state does not say already. */
+export const saysOnlyTheState = ({ state, line }: StepView): boolean =>
+  state === "working" && onlyTheState.includes(line);
+
 // The line of a step that has something of its own to tell. A step that waits says what it will do,
 // whatever the server says it waits for, and so does one whose line only repeats that it works.
 function toldBy(view: StepView | undefined): string {
   if (!view || view.state === "waiting") return "";
-  return view.state === "working" && onlyTheState.includes(view.line) ? "" : view.line;
+  return saysOnlyTheState(view) ? "" : view.line;
 }
 
 function whoOf(step: Step, plainChat: PlainChat | null): Pick<CardModel, "agent" | "who"> {

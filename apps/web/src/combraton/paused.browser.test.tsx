@@ -1,6 +1,7 @@
 // A run that stands still, and stopping what works.
-import { CallError } from "@combraton/drawing/views";
+import { CallError, type RunView } from "@combraton/drawing/views";
 import { describe, expect, it } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 
 import { aMoment, liveExample } from "./liveExample";
 
@@ -37,15 +38,36 @@ describe("after a check or a review did not pass", () => {
 });
 
 describe("a button that has worked once", () => {
-  it("works again for the next pause", async () => {
+  it("stays off while the pause is the same, and works for the next one", async () => {
     const live = liveExample("prepare-failed");
     await using screen = await live.show();
     const goOn = screen.getByRole("button", { name: "Continue" });
     await goOn.click();
     await expect.element(goOn).toBeDisabled();
-    // The same words again: the next try failed in the same way.
+    // Another update of the run, sent before the server has gone on.
     live.change((run) => ({ ...run, pause: run.pause && { ...run.pause } }));
+    await aMoment();
+    await expect.element(goOn).toBeDisabled();
+    let paused: RunView["pause"] = null;
+    live.change((run) => {
+      paused = run.pause;
+      return { ...run, pause: null };
+    });
+    await expect.element(goOn).not.toBeInTheDocument();
+    live.change((run) => ({ ...run, pause: paused }));
     await expect.element(goOn).toBeEnabled();
+  });
+
+  it("closes the note when the next pause comes at once", async () => {
+    const live = liveExample("failed");
+    await using screen = await live.show();
+    await screen.getByRole("button", { name: "Redo with a note" }).click();
+    await userEvent.keyboard("Save the key first");
+    await screen.getByRole("button", { name: "Redo the step" }).click();
+    await aMoment();
+    live.change((run) => ({ ...run, pause: run.pause && { ...run.pause, stepId: "review" } }));
+    await expect.element(screen.getByRole("textbox")).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("button", { name: "Redo with a note" })).toBeEnabled();
   });
 
   it("works again for the step that is opened next", async () => {

@@ -83,6 +83,13 @@ function failedProof(run: RunView, { why, stepId }: Pause): Unproved | null {
 
 const goOnWords = { check: "Go on without this proof", review: "Go on without this approval" };
 
+// Another pause than the one before, which starts afresh: no old note, and buttons that work. An
+// update of the run alone leaves it the same. After another try the step has other times.
+function pauseKey(run: RunView, { why, stepId, text, output }: Pause): string {
+  const step = run.steps.find((one) => one.stepId === stepId);
+  return JSON.stringify([why, stepId, text, output, step?.round, step?.startedAt, step?.endedAt]);
+}
+
 // Going on past a check or a review says what is given up, and another try comes first.
 function Choices({
   pause,
@@ -125,8 +132,7 @@ function Choices({
 
 function Actions({ run, pause }: { readonly run: RunView; readonly pause: Pause }) {
   const { continueRun, endRun } = useCalls();
-  // A new pause is a new question, even when it says the same as the one before.
-  const sending = useSend(pause);
+  const sending = useSend();
   const [asked, setAsked] = useState<Asked>("nothing");
   const { runId } = run;
   const goOn = (redo: boolean, note: string) =>
@@ -182,7 +188,7 @@ export function TroubleNote({ run, pause }: { readonly run: RunView; readonly pa
         />
         <span>Paused. {pause.text}</span>
       </p>
-      <Actions run={run} pause={pause} />
+      <Actions key={pauseKey(run, pause)} run={run} pause={pause} />
       {pause.output === null ? null : (
         <details className="w-full text-xs">
           <summary className="cursor-pointer text-muted-foreground">

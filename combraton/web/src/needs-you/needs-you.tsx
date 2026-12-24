@@ -7,7 +7,7 @@ import { shownRows } from "../sidebar/rows.ts";
 import { useAllWork } from "../use-all-work.ts";
 import { stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
-import { pressAnswerKey } from "./answer-key.ts";
+import { answering } from "./answer-key.ts";
 import { RequestButtons } from "./request.tsx";
 import { Follow, useWaiting, type Waiting } from "./waiting.tsx";
 
@@ -83,8 +83,7 @@ export function NeedsYou({
       <div
         ref={list}
         tabIndex={-1}
-        data-answers="list"
-        onKeyDown={pressAnswerKey}
+        {...answering("list")}
         className="min-h-0 flex-1 overflow-auto outline-none"
       >
         <ul>

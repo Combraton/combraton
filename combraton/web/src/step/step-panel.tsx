@@ -6,12 +6,12 @@ import { useState } from "react";
 import { useCalls } from "../calls.ts";
 import { useHost, type WorkPlace } from "../host.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
-import { forgetAnswer, pressAnswerKey } from "../needs-you/answer-key.ts";
+import { answering } from "../needs-you/answer-key.ts";
 import { Button } from "../parts/button.tsx";
 import { Choice } from "../parts/choice.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useSend } from "../use-send.ts";
-import { stepName } from "../work/reading.ts";
+import { shownWorkflow, stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
 import { Changes, CommandResult, Given, useStepDetails, Waiting } from "./details.tsx";
 import { Facts } from "./facts.tsx";
@@ -25,7 +25,8 @@ const tabs = [
   { value: "given", label: "Given" },
 ] as const;
 
-const bodyLook = "flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3";
+// The part below keeps a height at which it can be used, however much stands above it.
+const bodyLook = "flex min-h-48 flex-1 flex-col gap-3 overflow-auto p-3";
 
 // An agent's step: its own chat, what it changed and what it was given.
 function AgentBody({ run, view }: { readonly run: RunView; readonly view: StepView }) {
@@ -48,7 +49,7 @@ function AgentBody({ run, view }: { readonly run: RunView; readonly view: StepVi
         />
       </div>
       {tab === "chat" && view.chatId !== null ? (
-        <div className="flex min-h-0 flex-1 flex-col border-t">
+        <div className="flex min-h-48 flex-1 flex-col border-t">
           <StepChat key={view.chatId} chatId={view.chatId} />
         </div>
       ) : (
@@ -114,12 +115,11 @@ function Status({
   const requests = run.requests.filter((request) => request.stepId === stepId);
   const atWork = view.state === "working" || view.state === "needsYou";
   return (
+    // A long command makes it scroll: what is allowed here can be read to its end first.
     <div
       tabIndex={-1}
-      data-answers="card"
-      onKeyDown={pressAnswerKey}
-      onBlur={forgetAnswer}
-      className="flex flex-col gap-3 px-3 py-2 outline-none"
+      {...answering("card")}
+      className="flex min-h-0 flex-col gap-3 overflow-auto px-3 py-2 outline-none"
     >
       <Facts view={view} step={step} />
       {atWork ? (
@@ -185,7 +185,7 @@ export function StepPanel({
   readonly onPlace: (place: Partial<WorkPlace>) => void;
   readonly onClose: () => void;
 }) {
-  const workflow = run?.workflow ?? work.workflow;
+  const workflow = shownWorkflow(work, run);
   const step = workflow?.steps.find((one) => one.id === stepId);
   const view = run?.steps.find((one) => one.stepId === stepId);
   return (
