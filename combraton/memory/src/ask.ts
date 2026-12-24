@@ -11,15 +11,16 @@ import { mostWords } from "./words.ts";
 
 type Service = ProjectMemory["Service"];
 
-/** The notes without the quotes that the work which asks has in its goal, or in what was said in it. */
-const withoutOwnQuotes = (
+/** The notes without the quotes that are no older words: of a run that is not settled, or in the goal. */
+const withOlderQuotes = (
   memories: readonly Memory[],
-  { goal, forWork = null }: Pick<Parameters<Service["ask"]>[0], "goal" | "forWork">,
+  goal: string,
+  settledRuns: readonly string[],
 ) => {
   const now = goal.replace(/\s+/gu, " ");
   return memories.map(({ quote, ...memory }) => {
     if (quote === undefined || now.includes(quote)) return memory;
-    return forWork !== null && memory.source.workId === forWork ? memory : { ...memory, quote };
+    return settledRuns.includes(memory.source.runId ?? "") ? { ...memory, quote } : memory;
   });
 };
 
@@ -47,16 +48,16 @@ export const makeAsk = (
   const answer = Effect.fn("combraton.memory.answer")(function* (
     question: Omit<Parameters<Service["ask"]>[0], "givenTo">,
   ) {
-    const { project, goal, files: asked, otherPaths = [] } = question;
+    const { project, goal, files: asked, otherPaths = [], settledRuns = [] } = question;
     const kept = yield* files.keptPaths(project.folder, asked);
     const outside = asked.filter((_, index) => kept[index] === undefined);
     const inGoal = yield* files.keptPaths(project.folder, possiblePaths(goal));
     const paths = [...kept, ...inGoal].filter((path) => path !== undefined);
-    const where = { projectId: project.id, otherPaths };
+    const where = { projectId: project.id, otherPaths, settledRuns };
     const { memories, leftOut, wordsLeftOut } = yield* search(where, goal, paths);
     const tooManyWords = `Only the first ${mostWords} different words of the goal were searched.`;
     return makePack({
-      found: yield* freshnessOf(project.folder, withoutOwnQuotes(memories, question)),
+      found: yield* freshnessOf(project.folder, withOlderQuotes(memories, goal, settledRuns)),
       leftOut,
       notSearched: [
         ...(wordsLeftOut > 0 ? [tooManyWords] : []),

@@ -128,8 +128,8 @@ export class ProjectMemory extends Context.Service<
       } | null;
       /** Runs with files of their own. What the person has not confirmed of them is left out. */
       readonly otherPaths?: readonly OtherPath[];
-      /** The work that asks. A quote of its own is nothing older, so its note is told as a hint. */
-      readonly forWork?: string | null;
+      /** Runs of other work that came to a good end. A quote of any other run is told as a hint. */
+      readonly settledRuns?: readonly string[];
     }) => Answer<Pack>;
     /** Which of these name a file that has changed or is gone, in the order of the ids. */
     readonly check: (input: {

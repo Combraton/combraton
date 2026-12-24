@@ -42,12 +42,14 @@ it.live("writes one line per note, with its author and what is not sure about it
     const [rule, finding, idea] = yield* memory.save({ project, notes });
     yield* memory.confirm({ ids: [idea?.id ?? ""] });
     put(project, "tax.ts", "22");
+    // The warning below them speaks of the later one.
+    const day = rule?.savedAt.slice(0, 10);
     const pack = yield* ask("tax");
     expect(pack.items.map((item) => item.maybeOutdated)).toEqual([true, false, false]);
     expect(pack.notSearched).toEqual([]);
     expect(pack.confirmed.split("\n").slice(1, -1)).toEqual([
-      `- [${rule?.id}] Decision by the person, confirmed: "Round tax down" (may be out of date, check it. Changed or gone: "tax.ts")`,
-      `- [${idea?.id}] Rejected idea by codex, confirmed by the person: "Tax in a service"`,
+      `- [${rule?.id}] Decision by the person on ${day}, confirmed: "Round tax down" (may be out of date, check it. Changed or gone: "tax.ts")`,
+      `- [${idea?.id}] Rejected idea by codex on ${day}, confirmed by the person: "Tax in a service"`,
     ]);
     expect(pack.others.split("\n").slice(1)).toEqual([
       `- [${finding?.id}] Finding by claude, not confirmed: "Tax is slow"`,
@@ -80,15 +82,15 @@ it.live("keeps what the person confirmed apart from what only agents said", () =
     const before = yield* ask("login");
     expect(before.confirmed.split("\n").slice(0, -1)).toEqual([
       "What the person confirmed for this project. Keep to the decisions, and do not try a rejected idea again.",
-      expect.stringContaining(
-        'Rejected idea by the person, confirmed: "Login with a phone number"',
+      expect.stringMatching(
+        /Rejected idea by the person on .*, confirmed: "Login with a phone num/,
       ),
     ]);
     expect(before.others).toContain("The login keeps a session");
     yield* memory.confirm({ ids: before.items.map((item) => item.memory.id) });
     const after = yield* ask("login");
-    expect(after.confirmed).toContain(
-      'Decision by minimax, confirmed by the person: "The login keeps a session"',
+    expect(after.confirmed).toMatch(
+      /Decision by minimax on [-\d]{10}, confirmed by the person: "The login keeps a session"/,
     );
     expect(after.others).toBe("");
   }).pipe(Effect.scoped, inMemory),

@@ -185,6 +185,6 @@ export const remember = Effect.fnUntraced(function* (...notes: readonly NewMemor
   const memory = yield* ProjectMemory;
   yield* memory.save({ project, notes });
   const ask = (goal: string, files: readonly string[] = []) =>
-    memory.ask({ project, goal, files, givenTo: null });
+    memory.ask({ project, goal, files, givenTo: null, settledRuns: ["run-1", "run-2"] });
   return { project, memory, ask };
 });

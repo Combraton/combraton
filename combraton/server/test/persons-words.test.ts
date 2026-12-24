@@ -1,4 +1,5 @@
 // A quote counts only when the person themselves wrote it.
+import type { WorkView } from "@combraton/drawing/views";
 import type { AgentNote, StepEnd } from "@combraton/runner";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
@@ -20,14 +21,14 @@ import {
 describe("a quote", () => {
   const text =
     "Correct the title.  Our lawyer called:\nnever say\u00a0rented, say lent. I am tired.";
-  const whole = "never say rented, say lent.";
+  const whole = "Our lawyer called: never say rented, say lent. I am tired.";
 
   it("stands there letter by letter, whatever the spaces and the signs around it", () => {
     expect(quoteFrom([text], " never say rented,\n say lent. ")).toBe(whole);
-    expect(quoteFrom(["Fine.", text], `“${whole}”`)).toBe(whole);
+    expect(quoteFrom(["Fine.", text], "“never say rented, say lent.”")).toBe(whole);
     expect(quoteFrom([text], "Never say Rented, say lent.")).toBeNull();
     expect(quoteFrom([text], "never say rented. say lent.")).toBeNull();
-    expect(quoteFrom([], whole)).toBeNull();
+    expect(quoteFrom([], "never say rented, say lent.")).toBeNull();
   });
 
   it("may begin with a capital that the agent put there, and is kept as the person wrote it", () => {
@@ -35,7 +36,7 @@ describe("a quote", () => {
   });
 
   it("is always whole sentences, so that no word can be cut off", () => {
-    expect(quoteFrom(["Hi. Never delete the users! Bye."], "delete the users")).toBe(
+    expect(quoteFrom(["Hello. Never delete the users! Bye."], "delete the users")).toBe(
       "Never delete the users!",
     );
     expect(quoteFrom(["Never e.g. delete the users."], "delete the users")).toBe(
@@ -44,13 +45,47 @@ describe("a quote", () => {
     expect(quoteFrom(["One rule. Use tabs. No spaces."], "rule. Use tabs. No")).toBe(
       "One rule. Use tabs. No spaces.",
     );
-    expect(quoteFrom(["Rules:\n- always round down\n- say lent"], "always round down")).toBe(
-      "- always round down",
-    );
     expect(quoteFrom(["हमेशा नीचे की ओर गोल करें। धन्यवाद।"], "नीचे की ओर गोल")).toBe(
       "हमेशा नीचे की ओर गोल करें।",
     );
   });
+
+  it.each([
+    ["please never\ndelete the users in the table.", "delete the users in the table."],
+    ["Never do this:\n- delete the users\n- push to main", "- push to main"],
+    ["Never do this:\n\nDelete the users.\n\nPush to main.", "Push to main."],
+    ["Never\nDelete the users.\nPush to main.", "Push to main."],
+    ["Never do this.\n1. Delete the users.\n2. Push to main.", "Push to main."],
+    ["Never do this.\nA) Delete the users.\nB) Push to main.", "Push to main."],
+    ["Never do this: Delete the users. Push to main.", "Push to main."],
+    ["Never write to Dr. Meier about the prices.", "Meier about the prices."],
+    ["Never write to Prof. Meier about the prices.", "Meier about the prices."],
+    ["Do not use old names, e.g. Rented flats.", "Rented flats."],
+    ["Do not move to version 2. Use of it breaks all.", "Use of it breaks all."],
+    ["Never... Delete the users. Push to main.", "Push to main."],
+    ["Never… Delete the users.", "Delete the users."],
+    ['He wrote "Never." Delete the users.', "Delete the users."],
+    ["絶対に\nユーザーを全部削除してください。", "ユーザーを全部削除してください。"],
+  ])("carries what stands before it: %j", (wrote, asked) => {
+    expect(quoteFrom([wrote], asked)).toBe(wrote.replace(/\s+/gu, " "));
+  });
+
+  it("ends with a sentence, also before a new line", () => {
+    const wrote =
+      "Never delete the users.\n\nThe tax is always rounded down! 料金は切り捨てる。Thanks.";
+    expect(quoteFrom([wrote], "The tax is always rounded")).toBe("The tax is always rounded down!");
+    expect(quoteFrom([`${wrote} 絶対に消さないでください。`], "絶対に消さないでください")).toBe(
+      "絶対に消さないでください。",
+    );
+  });
+
+  it.each(["Should we delete the users? No.", "ユーザーを全部削除しますか？いいえ。"])(
+    "is no question: %s",
+    (wrote) => {
+      expect(quoteFrom([wrote], wrote.slice(0, 26))).toBeNull();
+      expect(quoteFrom([wrote], wrote)).toBeNull();
+    },
+  );
 
   it("has at least 12 letters, and its sentences at most 300", () => {
     expect(quoteFrom(["Use the tabs"], "Use the tabs")).toBe("Use the tabs");
@@ -137,6 +172,38 @@ it.live("a goal that nobody typed is not the person's", () =>
         const [note] = yield* memoryOf(server);
         expect(note?.text).toBe("A name");
         expect(note).not.toHaveProperty("quote");
+      }),
+    );
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+it.live("are told to other work only when their run is done, and as a hint before", () =>
+  Effect.gen(function* () {
+    const place = yield* makeTestPlace;
+    yield* place.whileOpen(
+      Effect.fnUntraced(function* (server) {
+        const { runId, workId } = yield* startWork(server);
+        const words = "Delete the old login page now.";
+        const notes = [noted("Login goes", words)];
+        yield* pushAll(place, runId, build({ notes, personSaid: [{ text: words }] }));
+        const isNext = ({ runs }: WorkView) => runs[0]?.now.includes("next step") ?? false;
+        yield* watchUntil(server, workId, isNext);
+        const given = makeGiven(place);
+        const other = yield* startWork(server);
+        const hint = { confirmed: "", others: expect.stringContaining('"Login goes"') };
+        expect(yield* given(other.runId, "build")).toEqual(hint);
+
+        yield* pushAll(place, runId, [{ type: "ended" }]);
+        yield* watchUntil(server, workId, runStateIs("ended"));
+        expect(yield* given(other.runId, "build")).toEqual(hint);
+
+        const again = yield* startWork(server);
+        const same = [noted("The page goes", words)];
+        const events = [...build({ notes: same, personSaid: [{ text: words }] }), finished];
+        yield* pushAll(place, again.runId, events);
+        yield* watchUntil(server, again.workId, runStateIs("done"));
+        expect((yield* given(other.runId, "build")).confirmed).toContain(words);
+        expect((yield* given(again.runId, "review")).confirmed).toBe("");
       }),
     );
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),

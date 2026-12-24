@@ -77,7 +77,8 @@ it.live("comes before a hint when there are too many, and is left out with its p
     expect((yield* ask("Write a letter")).confirmed).toContain(quote);
     const otherPaths = [{ runId: "run-1", taken: { steps: [], before: "" } }];
     const goal = "Write a letter";
-    const { text } = yield* memory.ask({ project, goal, files: [], givenTo: null, otherPaths });
+    const about = { project, goal, files: [], givenTo: null, settledRuns: ["run-1"] };
+    const { text } = yield* memory.ask({ ...about, otherPaths });
     expect(text).not.toContain(quote);
   }).pipe(Effect.scoped, inMemory),
 );
@@ -86,11 +87,25 @@ it.live(
   "a repeated note gets the quote that it did not have, but not when the person decided",
   () =>
     Effect.gen(function* () {
-      const { project, memory } = yield* remember(note("Say lent", { by: "claude" }));
+      const { project, memory } = yield* remember(
+        note("Say lent", { by: "claude", source: open.source }),
+      );
       const again = { project, notes: [note("say lent", open)] };
       expect(yield* memory.save(again)).toMatchObject([{ by: "claude", quote }]);
       const other = { project, notes: [note("Say lent", { ...open, quote: "Something else." })] };
       expect(yield* memory.save(other)).toMatchObject([{ quote }]);
+      // The words of another run would stay when its path is left out.
+      yield* memory.save({
+        project,
+        notes: [note("Use UTC", { by: "claude", source: open.source })],
+      });
+      const source = { runId: "run-2" };
+      const [first] = yield* memory.save({
+        project,
+        notes: [note("Use UTC", { ...open, source })],
+      });
+      expect(first).toMatchObject({ source: { runId: "run-1" } });
+      expect(first).not.toHaveProperty("quote");
 
       const [kept] = yield* memory.save({ project, notes: [note("Use tabs", { by: "claude" })] });
       yield* memory.confirm({ ids: [kept?.id ?? ""] });
@@ -101,15 +116,24 @@ it.live(
 
 it.live("goes away when the person changes the note, also only its spelling", () =>
   Effect.gen(function* () {
-    const { project, memory } = yield* remember(note("Say lent", open), note("Use tabs", open));
+    const { project, memory } = yield* remember(
+      note("Say lent", open),
+      note("Use tabs", { ...open, quote: "Use tabs everywhere." }),
+    );
     const all = yield* memory.list({ project });
     const idOf = (text: string) => all.find((one) => one.memory.text === text)?.memory.id ?? "";
     const change = (id: string, text: string) => memory.change({ project, id, text, files: [] });
     expect(yield* change(idOf("Say lent"), "Say given")).not.toHaveProperty("quote");
     expect(yield* change(idOf("Use tabs"), "use Tabs")).not.toHaveProperty("quote");
-    const [confirmed] = yield* memory.save({ project, notes: [note("Use UTC", open)] });
+    const utc = "All times are in UTC.";
+    const [confirmed] = yield* memory.save({
+      project,
+      notes: [note("Use UTC", { ...open, quote: utc })],
+    });
     yield* memory.confirm({ ids: [confirmed?.id ?? ""] });
-    expect(yield* memory.save({ project, notes: [note("Use UTC")] })).toMatchObject([{ quote }]);
+    expect(yield* memory.save({ project, notes: [note("Use UTC")] })).toMatchObject([
+      { quote: utc },
+    ]);
   }).pipe(Effect.scoped, inMemory),
 );
 
@@ -117,26 +141,32 @@ it.live("is kept word for word with what a step was given", () =>
   Effect.gen(function* () {
     const { project, memory } = yield* remember(note("Say lent", open));
     const round = { runId: "run-2", stepId: "step", round: 1 };
-    const given = yield* memory.ask({ project, goal: "letter", files: [], givenTo: round });
+    const given = yield* memory.ask({
+      project,
+      goal: "letter",
+      files: [],
+      givenTo: round,
+      settledRuns: ["run-1"],
+    });
     expect(yield* memory.show({ project, ...round })).toEqual(given);
     expect(given.items).toMatchObject([{ memory: { quote } }]);
   }).pipe(Effect.scoped, inMemory),
 );
 
-it.live("is no older word for the work that it comes from, which has it in its goal", () =>
+it.live("is a hint as long as its run is not settled, and when it stands in the goal", () =>
   Effect.gen(function* () {
-    const source = { ...open.source, workId: "work-1" };
-    const { project, memory, ask } = yield* remember(note("Say lent", { ...open, source }));
+    const { project, memory, ask } = yield* remember(note("Say lent", open));
     const about = { project, goal: "Write a letter", files: [], givenTo: null };
     for (const pack of [
-      yield* memory.ask({ ...about, forWork: "work-1" }),
+      yield* memory.ask(about),
+      yield* memory.ask({ ...about, settledRuns: ["run-2"] }),
       yield* ask(`Write a letter.\n${quote.replace(" ", "\n")} Thanks.`),
     ]) {
       expect(pack.confirmed).toBe("");
       expect(pack.others).toContain('Decision by codex, not confirmed: "Say lent"');
       expect(pack.items[0]?.memory).not.toHaveProperty("quote");
     }
-    expect((yield* memory.ask({ ...about, forWork: "work-2" })).confirmed).toContain(quote);
+    expect((yield* ask("Write a letter")).confirmed).toContain(quote);
   }).pipe(Effect.scoped, inMemory),
 );
 
@@ -168,6 +198,7 @@ it.live("a memory from before there were quotes opens, and its notes have none",
       const made = yield* remember(note("Say lent", { by: "claude" }));
       const sql = yield* SqlClient.SqlClient;
       yield* sql`ALTER TABLE memories DROP COLUMN quote`;
+      yield* sql`DROP TABLE memory_words_taken_back`;
       yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id = 6`;
       return made;
     }).pipe(Effect.provide(layerMemory(database)));

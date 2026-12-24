@@ -12,14 +12,27 @@ const mostLetters = 300;
 
 const lettersIn = (text: string) => [...text].length;
 const oneSpace = (text: string) => text.replace(/\s+/gu, " ").trim();
-const sentences = new Intl.Segmenter("en", { granularity: "sentence" });
+
+// Where a sentence may end: before a capital, or a letter of a script without capitals. A small
+// letter, a number, "A)" or a sign such as "-" goes on with what stands before it.
+const endSign = /(?:(?<![.!?])[.!?]+(?=\s|$)|[。।]+)\s*(?!\p{L}[.)])(?=[\p{Lu}\p{Lt}\p{Lo}]|$)/gu;
+// "Dr.", "e.g." and "2." end nothing, and neither do three dots.
+const goesOn = /(?:^|[\s(])(?:\S{0,3}|\S*\.\S*|prof|capt|corp|dept|sept|messrs|approx)\.\s*$/iu;
+// After a colon, three dots or a line without an end, all the rest may belong to it: "Never do this:".
+const opensAll = /(?::|\.\.|…)\s|[^.!?。।\s][^\S\n]*\n\s*(?!\p{Ll}|\s)/u;
+const question = /[?？؟]/u;
 
 /** A text with single spaces, and where each of its sentences begins and ends in it. */
 const inSentences = (text: string) => {
+  const opens = text.search(opensAll);
+  const ends = Array.from(text.matchAll(endSign), (sign) => sign.index + sign[0].length).filter(
+    (end) => (opens === -1 || end <= opens) && !goesOn.test(text.slice(Math.max(0, end - 40), end)),
+  );
   let whole = "";
-  const places = Array.from(sentences.segment(text), ({ segment }) => {
+  const places = [...ends, text.length].map((end, index) => {
+    const sentence = text.slice(ends[index - 1] ?? 0, end);
     const from = whole.length;
-    whole += `${oneSpace(segment)}${/\s$/u.test(segment) ? " " : ""}`;
+    whole += `${oneSpace(sentence)}${/\s$/u.test(sentence) ? " " : ""}`;
     return { from, to: whole.length };
   });
   return { whole, places };
@@ -27,7 +40,8 @@ const inSentences = (text: string) => {
 
 /**
  * The whole sentences that these words stand in, letter by letter, or `null` when the person did not
- * write them. Whole, because "delete the users" can be cut out of "never delete the users".
+ * write them. Whole, because "delete the users" can be cut out of "never delete the users". What
+ * stands in a question is no rule.
  */
 export function quoteFrom(texts: readonly string[], words: string): string | null {
   // An agent often puts signs of its own around what it quotes.
@@ -41,7 +55,7 @@ export function quoteFrom(texts: readonly string[], words: string): string | nul
     const from = places.findLast((one) => one.from <= at)?.from ?? 0;
     const to = places.find((one) => one.to >= at + asked.length)?.to;
     const quote = whole.slice(from, to).trim();
-    if (lettersIn(quote) <= mostLetters) return quote;
+    if (lettersIn(quote) <= mostLetters && !question.test(quote)) return quote;
   }
   return null;
 }

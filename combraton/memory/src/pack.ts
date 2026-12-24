@@ -82,10 +82,12 @@ const quote = (text: string, most: number) => {
 
 const kinds = { decision: "Decision", rejected: "Rejected idea", finding: "Finding" };
 
-const authorOf = ({ by, confirmed }: Memory) => {
-  if (by === "person") return "the person, confirmed";
+const authorOf = ({ by, confirmed, savedAt }: Memory) => {
+  // The warning below the person's notes speaks of the later one, so each has its day.
+  const day = savedAt.slice(0, 10);
+  if (by === "person") return `the person on ${day}, confirmed`;
   const agent = by === "unknown" ? "another agent" : by;
-  return confirmed ? `${agent}, confirmed by the person` : `${agent}, not confirmed`;
+  return confirmed ? `${agent} on ${day}, confirmed by the person` : `${agent}, not confirmed`;
 };
 
 const outdated = (changedFiles: readonly string[]) => {

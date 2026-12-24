@@ -17,8 +17,8 @@ Effect's `FileSystem` and `Path`. `layerEmpty` keeps nothing and finds nothing, 
   round of a step always gets the answer that was kept, so a step that starts again after a crash has the same brief.
 - `otherPaths` in `ask` names runs whose files are elsewhere. What they wrote down is left out until the person confirms it,
   except what the steps in `taken` wrote before that moment.
-- `forWork` in `ask` names the work that asks. Its own quotes, and those that stand in the goal, are nothing older, so these
-  notes are told as hints.
+- `settledRuns` in `ask` names the runs of other work that came to a good end. Only their quotes are told as the person's
+  words. The note of any other run is a hint, and so is one whose quote stands in the goal.
 - `change` puts the person's new text in the place of a note, all of it or nothing, and gives what is kept now. Its id is
   a new one, unless only spaces and capitals have changed.
 - `check` and `list` say which memories name a file that has changed or is gone. With `runFolders`, `list` looks for the
@@ -45,7 +45,9 @@ What is kept:
 
 - Only the person makes a memory confirmed. What the person writes is confirmed at once.
 - A note of an agent can carry a `quote`: what the person wrote themselves. Memory keeps it as it comes, so whoever saves
-  it has to check it first. It goes away when the person changes the note, and an agent can only add a missing one.
+  it has to check it first. An agent can only add a missing one, and only to a note of the same run.
+- When the person drops or changes a note, its quote goes away from every note of the project that has a part of it, and
+  no later note gets it back. `memory_words_taken_back` keeps these quotes.
 - The same note is kept once: the same project, kind and text, apart from spaces and capitals. Its id is made from
   these three. A note without text is not kept.
 - When the person saves a note that is there, it takes their spelling, exactly their files, and the fingerprints of now.
@@ -69,8 +71,9 @@ What an agent is given:
   a file of the question or of the goal, then those that fit the words best. At most 15 of each kind are taken.
 - Up to 10 decisions and rejected ideas that do not fit come along, in the same order and then the newest: a rule like
   "round down" matters although the goal does not name it, and before the person has confirmed it.
-- What the person confirmed stands in a part of its own, because an agent has to keep to it. After it stand the person's
-  own words, each once, with their day and whether they decided or rejected something. The sentence of the agent is not
+- What the person confirmed stands in a part of its own, because an agent has to keep to it. After it stand the
+  person's own words, each once, and whether they decided or rejected something. Each line of both parts has its day.
+  The sentence of the agent is not
   told then, because nobody checked that it says the same. One
   warning below both parts says that they are older than the task and that the task wins. The rest are hints: such a note may change how an agent does its task, never what it does.
 - The text has at most 6,000 bytes, about 1,500 tokens. The first note of each kind always fits, and rejected ideas and

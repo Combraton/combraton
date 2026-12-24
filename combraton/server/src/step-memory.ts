@@ -6,7 +6,7 @@ import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 
-import { pathsLeftOut } from "./other-paths.ts";
+import { whatCounts } from "./other-paths.ts";
 import { layerStore, Store } from "./store.ts";
 
 const withoutMemory = (error: MemoryError | CallError) =>
@@ -24,8 +24,7 @@ const textFor = Effect.fn("StepMemory.textFor")(function* (step: StepToRemind) {
     goal: `${goal}\n${brief}`,
     files: [],
     givenTo: { runId, stepId, round },
-    otherPaths: yield* pathsLeftOut(projectId, run),
-    forWork: workId,
+    ...(yield* whatCounts(projectId, run)),
   });
   const use = { how: "given", by: agent, workId, runId, stepId, round, chatId: null } as const;
   yield* memory

@@ -124,7 +124,7 @@ export const saveMissing = Effect.fn("saveMissing")(function* (ids: readonly str
 });
 
 // Where the person's own words count, they stand there as the person's.
-const asDecided = (note: NoteView, memory: Memory): NoteView => {
+const asDecided = ({ quote: _, ...note }: NoteView, memory: Memory): NoteView => {
   const { text, confirmed, quote } = memory;
   const known = { ...note, memoryId: memory.id, text, confirmed };
   const now = quote === undefined ? known : { ...known, quote };

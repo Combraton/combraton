@@ -1,13 +1,12 @@
 // Which step of a run is done in a chat. Only our own records say so, never the agent in the chat.
 import type { CallError } from "@combraton/drawing/views";
-import type { OtherPath } from "@combraton/memory";
 import { DrawingRuns } from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 
-import { pathsLeftOut } from "./other-paths.ts";
+import { type WhatCounts, whatCounts } from "./other-paths.ts";
 import type { RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
 import { layerStore, Store } from "./store.ts";
@@ -23,11 +22,9 @@ export interface ChatStep {
 }
 
 /** What the memory tools have to know about the chat they are called from. */
-export interface ChatPlace {
+export interface ChatPlace extends WhatCounts {
   /** `null` for a normal chat, and for the chat of an agent that draws. */
   readonly step: ChatStep | null;
-  /** Whose notes this chat is not told, as `ask` of the memory takes it. */
-  readonly otherPaths: readonly OtherPath[];
 }
 
 /** Tells the memory tools of an agent where they are called from. */
@@ -61,9 +58,9 @@ const placeOf = Effect.fn("ChatSteps.placeOf")(function* (chat: {
 }) {
   for (const run of yield* (yield* Store).runsWithChat(chat.chatId)) {
     const step = yield* stepIn(run, chat.chatId);
-    if (step) return { step, otherPaths: yield* pathsLeftOut(chat.projectId, run) };
+    if (step) return { step, ...(yield* whatCounts(chat.projectId, run)) };
   }
-  return { step: null, otherPaths: yield* pathsLeftOut(chat.projectId, null) };
+  return { step: null, ...(yield* whatCounts(chat.projectId, null)) };
 });
 
 /** Reads it from the runs of this app. */
