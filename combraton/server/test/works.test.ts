@@ -62,6 +62,34 @@ describe("a new piece of work", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.live("keeps the person's answers without the marks that came along with copied text", () =>
+    Effect.gen(function* () {
+      const { whileOpen } = yield* makeTestPlace;
+      yield* whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const pasted = { feature: "\u200eA\u200b bird", test_command: "\ufeffnpm test" };
+          const template = {
+            kind: "template",
+            templateId: "build-a-feature",
+            values: pasted,
+          } as const;
+          const { workId } = yield* server.createWork({
+            projectId,
+            goal: "",
+            from: template,
+            chatId: null,
+          });
+          const made = yield* watchUntil(server, workId, () => true);
+          expect(made.values).toEqual({ feature: "A bird", test_command: "npm test" });
+          const values = { feature: "An\u00ad owl" };
+          yield* server.changeWorkflow({ workId, basedOn: 1, workflow, values });
+          const changed = yield* watchUntil(server, workId, () => true);
+          expect(changed.values).toEqual({ feature: "An owl" });
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
   it.live("is refused for a project or a template that is not there", () =>
     Effect.gen(function* () {
       const { whileOpen } = yield* makeTestPlace;
