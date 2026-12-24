@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 
 import { readHistory } from "../src/history.ts";
-import { DrawingRuns, type RunEvent, RunnerError, RunWork } from "../src/index.ts";
+import { DrawingRuns, type RunEvent, type RunFolders, RunnerError, RunWork } from "../src/index.ts";
 import type { FakeAgent } from "../src/testing/index.ts";
 import { agent, check, did, numbered, reader, review, runOf } from "./drawings.ts";
 import { live, makeMoves, makeRun, provided, put, type Runner, types, writes } from "./run-kit.ts";
@@ -131,6 +131,72 @@ describe("a round whose agent could not start", () => {
     const known = readHistory(runOf([agent("a")]), numbered(goOn)).steps.get("a")!;
     expect(started).toMatchObject({ filesBefore: known.filesBefore });
   });
+});
+
+describe("the files that a redo goes back to", () => {
+  /** Counts how often files are saved, and refuses it once. */
+  const refusingOnce = (at: number) => {
+    const count = { saves: 0 };
+    const change = (folders: RunFolders["Service"]): RunFolders["Service"] => ({
+      ...folders,
+      save: (folder) =>
+        ++count.saves === at
+          ? Effect.fail(new RunnerError({ why: "failed", message: "Remove its .git folder." }))
+          : folders.save(folder),
+    });
+    return { count, change };
+  };
+
+  live("are never those of the round before, when the work was sent back and could not start", () =>
+    provided(
+      Effect.gen(function* () {
+        const steps = [agent("build"), check("test", ["build"], "test -f fixed.txt")];
+        let tries = 0;
+        const build: FakeAgent = ({ folder }) =>
+          put(folder, ++tries === 1 ? "round 1.txt" : "fixed.txt", "x").pipe(
+            Effect.as({ result: "Built it" }),
+          );
+        // The first two are before the first round and before the check.
+        const { change } = refusingOnce(3);
+        const back = [{ from: "test", backTo: "build", max: 2 }];
+        const run = yield* makeRun(steps, { build }, back, (runner) => runner, change);
+        yield* Effect.gen(function* () {
+          const runs = yield* DrawingRuns;
+          yield* runs.start(run.input);
+          expect(yield* run.until("paused")).toMatchObject({ text: "Remove its .git folder." });
+          yield* put(run.folder, "by hand.txt", "x");
+          yield* runs.continueRun({ runId: "run-1", redo: true, note: "" });
+          yield* run.until("finished");
+        }).pipe(Effect.provide(run.layer));
+        const names = ["birds.txt", "by hand.txt", "fixed.txt", "round 1.txt"];
+        expect([...(yield* run.files).keys()].toSorted()).toEqual(names);
+      }),
+    ),
+  );
+
+  live("are not saved once more after they were put back, because that could fail", () =>
+    provided(
+      Effect.gen(function* () {
+        let tries = 0;
+        const build: FakeAgent = ({ folder }) =>
+          ++tries === 1
+            ? put(folder, "half.txt", "x").pipe(Effect.as({}))
+            : Effect.succeed({ result: "Built it" });
+        const { count, change } = refusingOnce(2);
+        const run = yield* makeRun([agent("build")], { build }, [], (runner) => runner, change);
+        yield* Effect.gen(function* () {
+          const runs = yield* DrawingRuns;
+          yield* runs.start(run.input);
+          yield* run.until("paused");
+          yield* runs.continueRun({ runId: "run-1", redo: true, note: "" });
+          yield* run.until("finished").pipe(Effect.raceFirst(run.until("paused", 2)));
+        }).pipe(Effect.provide(run.layer));
+        expect(run.events().at(-1)).toEqual({ type: "finished" });
+        expect(count.saves).toBe(1);
+        expect([...(yield* run.files).keys()]).toEqual(["birds.txt"]);
+      }),
+    ),
+  );
 });
 
 describe("a stop", () => {

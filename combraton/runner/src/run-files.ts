@@ -35,6 +35,8 @@ export const filesBefore = Effect.fnUntraced(function* (
   if (saved != null) return saved;
   if (known?.reason.how === "redo" && known.filesBefore !== null && mayChangeFiles(step)) {
     yield* folders.restore({ folder, to: known.filesBefore });
+    // Not saved again: if that failed, to go on would put the files back a second time.
+    return known.filesBefore;
   }
   return yield* folders.save(folder);
 });
