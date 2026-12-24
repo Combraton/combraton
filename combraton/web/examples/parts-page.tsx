@@ -1,0 +1,70 @@
+import type { StepState } from "@combraton/drawing/views";
+import { useState } from "react";
+
+import {
+  AgentMark,
+  Badge,
+  Button,
+  Dialog,
+  ProblemNote,
+  StateWord,
+  stepLook,
+  ViewSwitch,
+} from "../src/parts/index.ts";
+
+const states: readonly StepState[] = [
+  "waiting",
+  "working",
+  "needsYou",
+  "done",
+  "failed",
+  "stopped",
+];
+
+/** Every small part of our screens in one place, to compare them in light and dark. */
+export function PartsPage() {
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState<"chat" | "drawing">("chat");
+  return (
+    <main className="flex flex-col items-start gap-6 p-6">
+      <div className="flex flex-wrap gap-2">
+        <Button look="main">Run</Button>
+        <Button onClick={() => setOpen(true)}>Open a dialog</Button>
+        <Button look="quiet">Cancel</Button>
+        <Button look="danger">Stop</Button>
+        <Button disabled>Not now</Button>
+        <Button size="small">Small</Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-4">
+        {states.map((state) => (
+          <StateWord key={state} {...stepLook({ state, proved: false })} />
+        ))}
+        <StateWord {...stepLook({ state: "done", proved: true })} />
+      </div>
+      <div className="flex items-center gap-3">
+        <Badge>4</Badge>
+        <Badge look="needsYou">2</Badge>
+        <Badge look="failed">1</Badge>
+        <AgentMark agent="claude" />
+        <AgentMark agent="codex" />
+        <AgentMark agent="minimax" />
+        <AgentMark agent="gemini" />
+      </div>
+      <ViewSwitch view={view} onChange={setView} />
+      <ViewSwitch view="drawing" noChat="No agent has a chat here yet." onChange={setView} />
+      <ProblemNote
+        problem={{ message: "Codex is signed out.", nextAction: "Sign in and continue." }}
+      >
+        <Button size="small">Continue</Button>
+      </ProblemNote>
+      {open ? (
+        <Dialog title="Before the first run" onClose={() => setOpen(false)}>
+          <p className="text-sm">How should a new folder of this project be prepared?</p>
+          <Button look="main" onClick={() => setOpen(false)}>
+            Save
+          </Button>
+        </Dialog>
+      ) : null}
+    </main>
+  );
+}

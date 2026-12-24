@@ -3,6 +3,8 @@
 @import "tailwindcss";
 /* The terminal surface builds its DOM with utility classes from the shared package. */
 @source "../../../packages/terminal-ghostty/src";
+/* Our own screens. */
+@source "../../../combraton/web/src";
 
 /* Resizing changes this value every frame. Only width consumers opt into inheriting it. */
 @property --resizable-width {

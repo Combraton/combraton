@@ -1,0 +1,24 @@
+import type { WorkPlace } from "../host.ts";
+import { plainChatWork, type PlainChat } from "./plain-chat.ts";
+import { WorkScreen } from "./work-screen.tsx";
+
+/** The drawing of a normal chat: one card, and the chat itself in the side panel. */
+export function PlainChatScreen({
+  chat,
+  place,
+  onPlace,
+}: {
+  readonly chat: PlainChat;
+  readonly place: WorkPlace;
+  readonly onPlace: (place: Partial<WorkPlace>) => void;
+}) {
+  return (
+    <WorkScreen
+      work={plainChatWork(chat)}
+      place={place}
+      onPlace={onPlace}
+      problem={null}
+      plainChat
+    />
+  );
+}

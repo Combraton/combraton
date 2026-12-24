@@ -1,0 +1,47 @@
+import { type ProjectPage, useHost } from "../host.ts";
+import { MemoryPage } from "../memory/memory-page.tsx";
+import { Button, Choice } from "../parts/index.ts";
+import { DrawingRulesPage } from "../templates/drawing-rules-page.tsx";
+import { TemplatesPage } from "../templates/templates-page.tsx";
+
+/** The pages of a project: its memory, its templates and the rules for its drawings. */
+export function ProjectScreen({
+  projectId,
+  page,
+}: {
+  readonly projectId: string;
+  readonly page: ProjectPage;
+}) {
+  const { PageHeader, projectName, openProject, back } = useHost();
+  return (
+    <div className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
+      <PageHeader>
+        <div className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
+          <h1 className="min-w-0 truncate">{projectName(projectId)}</h1>
+          <Choice
+            label="Pages of this project"
+            value={page}
+            onChange={(next) => openProject(projectId, next)}
+            options={[
+              { value: "memory", label: "Memory" },
+              { value: "templates", label: "Templates" },
+              { value: "rules", label: "Drawing rules" },
+            ]}
+          />
+        </div>
+        <Button look="quiet" size="small" onClick={back}>
+          Back
+        </Button>
+      </PageHeader>
+      <main className="flex min-h-0 flex-1 flex-col overflow-auto">
+        {page === "memory" ? (
+          <MemoryPage projectId={projectId} />
+        ) : page === "templates" ? (
+          <TemplatesPage projectId={projectId} />
+        ) : (
+          <DrawingRulesPage projectId={projectId} />
+        )}
+      </main>
+    </div>
+  );
+}

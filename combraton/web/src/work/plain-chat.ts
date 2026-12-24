@@ -1,0 +1,97 @@
+import type { AgentId, Workflow } from "@combraton/drawing";
+import type { RunView, StepState, StepView, WorkView } from "@combraton/drawing/views";
+
+/** What the app knows about a normal chat, one that no drawing started. */
+export interface PlainChat {
+  readonly chatId: string;
+  readonly projectId: string;
+  readonly title: string;
+  readonly agent: AgentId;
+  readonly state: StepState;
+  readonly startedAt: string;
+}
+
+const line: Readonly<Record<StepState, string>> = {
+  waiting: "Nothing was asked yet.",
+  working: "The agent is working.",
+  needsYou: "The agent waits for you.",
+  done: "The agent has finished.",
+  failed: "The agent could not finish.",
+  stopped: "The agent was stopped.",
+};
+
+const oneStep = ({ title, agent }: PlainChat): Workflow => ({
+  format: "combraton.workflow/1",
+  name: title,
+  summary: "One agent works in one chat.",
+  useWhen: "",
+  blanks: [],
+  steps: [
+    {
+      kind: "agent",
+      id: "chat",
+      name: title,
+      after: [],
+      agent,
+      brief: "",
+      gives: "",
+      files: "changes",
+    },
+  ],
+  loops: [],
+});
+
+function oneRun(chat: PlainChat, workflow: Workflow): RunView {
+  const { chatId, state, startedAt } = chat;
+  const step: StepView = {
+    stepId: "chat",
+    state,
+    line: line[state],
+    round: 1,
+    chatId,
+    startedAt,
+    endedAt: null,
+    proved: false,
+    warning: null,
+    cost: null,
+    reused: false,
+  };
+  return {
+    runId: chatId,
+    workId: chatId,
+    path: "first",
+    branchedFrom: null,
+    workflow,
+    state: state === "needsYou" ? "needsYou" : state === "working" ? "running" : "done",
+    now: line[state],
+    steps: [step],
+    requests: [],
+    pause: null,
+    startedAt,
+    endedAt: null,
+    mergedAt: null,
+  };
+}
+
+/** A normal chat as a drawing with one card, so that Chat and Drawing work everywhere. */
+export function plainChatWork(chat: PlainChat): WorkView {
+  const { chatId, projectId, title } = chat;
+  const workflow = oneStep(chat);
+  const run = oneRun(chat, workflow);
+  return {
+    workId: chatId,
+    projectId,
+    goal: title,
+    title,
+    origin: { kind: "chat", chatId },
+    state: run.state,
+    startedFromChat: chatId,
+    workflow,
+    values: {},
+    problems: [],
+    canRun: false,
+    sentBack: 0,
+    lastChange: null,
+    runs: [run],
+  };
+}
