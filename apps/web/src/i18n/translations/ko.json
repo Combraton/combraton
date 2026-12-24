@@ -16819,6 +16819,7 @@
   "727bc3e934cdd026": "키를 저장하지 못했습니다. 다시 시도하세요.",
   "02ca74ceac84173a": "MiniMax 구독을 사용합니다. 키는 platform.minimax.io의 Plan Details에 있습니다.",
   "56eb11c689d0f1a2": "MiniMax 추가",
+  "ac5f81cd3dd97295": "다른 에이전트가 인스턴스 ID “minimax”를 사용하고 있습니다. 그 에이전트를 다른 ID로 다시 추가하고 이전 것을 삭제하면 여기에서 MiniMax를 추가할 수 있습니다.",
   "8adb29d8e3fb0340": "Claude 로그인은 MiniMax에 절대 사용되지 않습니다.",
   "6305649ea34ab00a": "MiniMax",
   "0091393e5bd84d4b": [

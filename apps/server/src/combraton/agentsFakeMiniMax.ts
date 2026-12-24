@@ -6,7 +6,12 @@ import type * as NodeNet from "node:net";
 import * as Effect from "effect/Effect";
 
 /** What the fake server does with the next requests. */
-export type FakeMode = "works" | "wrongKey" | "noQuota" | "noCredit";
+export type FakeMode =
+  | "works"
+  | "wrongKey"
+  | "noQuota"
+  | "noCredit"
+  | { readonly redirect: string };
 
 /** What the made up model says next. `null` never answers. */
 export type FakeReply =
@@ -18,6 +23,8 @@ export type FakeReply =
 export interface FakeRequest {
   readonly path: string;
   readonly key: string;
+  /** The header that the key came in. */
+  readonly sign: "authorization" | "x-api-key" | undefined;
   readonly model: string | undefined;
   readonly body: string;
 }
@@ -101,7 +108,10 @@ const respond = async (
     void response.writeHead(status, { "content-type": type }).end(text);
   const json = (status: number, value: unknown) =>
     send(status, "application/json", JSON.stringify(value));
-  const asksModels = path.startsWith("/anthropic/v1/models");
+  if (typeof fake.mode === "object") {
+    return void response.writeHead(302, { location: fake.mode.redirect }).end();
+  }
+  const asksModels = path.endsWith("/v1/models");
   if (path.startsWith("/backend/")) return json(200, quota(fake.mode === "noQuota"));
   if (fake.mode !== "works" && (fake.mode === "wrongKey" || !asksModels)) {
     const [status, type, message] = refusals[fake.mode];
@@ -116,6 +126,7 @@ const respond = async (
   if (reply !== null) send(200, "text/event-stream", streamOf(model, reply));
 };
 
+const signs = ["authorization", "x-api-key"] as const;
 const keyIn = ({ authorization, "x-api-key": apiKey }: NodeHttp.IncomingHttpHeaders) =>
   authorization?.replace(/^Bearer /, "") ?? String(apiKey ?? "");
 
@@ -131,12 +142,18 @@ export const startFakeMiniMax = Effect.acquireRelease(
         const request = {
           path: incoming.url ?? "",
           key: keyIn(incoming.headers),
+          sign: signs.find((name) => incoming.headers[name] !== undefined),
           model: modelIn(body),
           body,
         };
         requests.push(request);
         void respond(fake, request, response);
       });
+    });
+    // Somebody who takes it for a proxy asks it to open the way to another server.
+    server.on("connect", ({ url: path = "", headers }, socket) => {
+      requests.push({ path, key: keyIn(headers), sign: undefined, model: undefined, body: "" });
+      socket.destroy();
     });
     const reply = () => ({ text: "Hello from the fake." });
     const fake: FakeMiniMax = { address: "", requests, mode: "works", reply };

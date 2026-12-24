@@ -1,4 +1,5 @@
 import {
+  isMiniMaxInstance,
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
@@ -6,7 +7,6 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import { miniMaxFolderBeside } from "../components/settings/MiniMaxKey";
-import { deriveProviderInstanceEntries } from "../providerInstances";
 import { agentIn, readyAgentsIn } from "./agents";
 
 const provider = (
@@ -31,13 +31,14 @@ const provider = (
   ...change,
 });
 
-const all = deriveProviderInstanceEntries([
+const miniMax = { status: "authenticated", endpoint: "https://api.minimax.io" } as const;
+const all = [
   provider("claude_work", "claudeAgent"),
   provider("claudeAgent", "claudeAgent"),
-  provider("minimax", "claudeAgent"),
+  provider("minimax", "claudeAgent", { auth: miniMax }),
   provider("antigravity", "antigravity"),
   provider("codex", "codex", { status: "error", auth: { status: "unauthenticated" } }),
-]);
+];
 
 describe("the agents a drawing may use", () => {
   it("are the ready ones, and MiniMax has only its own models", () => {
@@ -51,6 +52,18 @@ describe("the agents a drawing may use", () => {
     expect(agentIn(all, "claude_work")).toBe("claude");
     expect(agentIn(all, "antigravity")).toBe("gemini");
     expect(agentIn(all, "nobody")).toBeNull();
+  });
+});
+
+describe("an own agent with the name of MiniMax", () => {
+  it.each([
+    ["claudeAgent", "claude"],
+    ["codex", "codex"],
+  ] as const)("is what it is: %s", (driver, agent) => {
+    const own = [provider("minimax", driver)];
+    expect(agentIn(own, "minimax")).toBe(agent);
+    expect(readyAgentsIn(own)).toEqual([]);
+    expect(isMiniMaxInstance("minimax", { driver: ProviderDriverKind.make(driver) })).toBe(false);
   });
 });
 

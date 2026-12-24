@@ -111,14 +111,29 @@ export function AddMiniMax({
   };
   return (
     <SettingsRow
-      title={
-        <span className="flex items-center gap-2">
-          <MiniMaxMark aria-hidden className="size-4" />
-          <T>MiniMax</T>
-        </span>
-      }
+      title={<MiniMaxTitle />}
       description={gt`Use your MiniMax subscription. The key is under Plan Details at platform.minimax.io.`}
       control={<MiniMaxKeyField has={false} button={gt`Add MiniMax`} save={add} />}
+    />
+  );
+}
+
+function MiniMaxTitle() {
+  return (
+    <span className="flex items-center gap-2">
+      <MiniMaxMark aria-hidden className="size-4" />
+      <T>MiniMax</T>
+    </span>
+  );
+}
+
+/** In place of "Add MiniMax" when the person gave its name to another agent, which stays as it is. */
+export function MiniMaxNameTaken() {
+  const gt = useGT();
+  return (
+    <SettingsRow
+      title={<MiniMaxTitle />}
+      description={gt`Another of your agents has the instance ID “minimax”: add it again under another ID and delete the old one, then you can add MiniMax here.`}
     />
   );
 }

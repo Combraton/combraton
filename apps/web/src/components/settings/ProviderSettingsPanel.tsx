@@ -25,6 +25,7 @@ import {
   defaultInstanceIdForDriver,
   type EnvironmentId,
   instanceOfAgent,
+  isMiniMaxInstance,
   type AcpRegistryUrlAuthAction,
   PROVIDER_DISPLAY_NAMES,
   ProviderDriverKind,
@@ -104,7 +105,7 @@ import { Switch } from "../ui/switch";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { AddProviderInstanceDialog } from "./AddProviderInstanceDialog";
-import { AddMiniMax, ChangeMiniMaxKey } from "./MiniMaxKey";
+import { AddMiniMax, ChangeMiniMaxKey, MiniMaxNameTaken } from "./MiniMaxKey";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ExpandableText } from "./ExpandableText";
 import { IntervalSecondsField } from "./IntervalSecondsField";
@@ -826,6 +827,7 @@ export function EnvironmentProviderSettings({
     }
   }
 
+  const namedMiniMax = settings.providerInstances?.[instanceOfAgent.minimax];
   const targetInstanceMissing =
     targetInstanceId !== undefined &&
     selectedInstanceId === targetInstanceId &&
@@ -1165,9 +1167,14 @@ export function EnvironmentProviderSettings({
             )}
           </div>
         </SettingsGroup>
-        {canAddProvider && !rows.some((row) => row.instanceId === instanceOfAgent.minimax) ? (
+        {canAddProvider &&
+        !(namedMiniMax && isMiniMaxInstance(instanceOfAgent.minimax, namedMiniMax)) ? (
           <SettingsGroup>
-            <AddMiniMax environmentId={environmentId} onAdded={setSelectedInstanceId} />
+            {namedMiniMax ? (
+              <MiniMaxNameTaken />
+            ) : (
+              <AddMiniMax environmentId={environmentId} onAdded={setSelectedInstanceId} />
+            )}
           </SettingsGroup>
         ) : null}
       </SettingsSection>
@@ -1439,7 +1446,7 @@ function ProviderInstanceRow({
       }
       canWriteSettings={canWriteSettings}
       setup={
-        mode === "editor" && instanceId === instanceOfAgent.minimax ? (
+        mode === "editor" && isMiniMaxInstance(instanceId, instance) ? (
           readOnly ? null : (
             <ChangeMiniMaxKey
               instance={instance}

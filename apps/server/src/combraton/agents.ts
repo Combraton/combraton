@@ -1,6 +1,11 @@
 // Which agents of a drawing can work now, and what a person reads about the ones that cannot.
 import { type AgentId, agentNames } from "@combraton/drawing";
-import { instanceOfAgent, type ServerProvider } from "@combraton-base/contracts";
+import {
+  canWorkNow,
+  instanceOfAgent,
+  type ServerProvider,
+  setUpAgentOf,
+} from "@combraton-base/contracts";
 
 import { miniMaxTroubles } from "./agentsMiniMax.ts";
 
@@ -32,14 +37,13 @@ export function agentNow(
   agent: AgentId,
   providers: readonly ServerProvider[],
 ): ServerProvider | NotReady {
-  const instanceId = instanceOfAgent[agent];
-  const provider = providers.find((candidate) => candidate.instanceId === instanceId);
+  const provider = setUpAgentOf(agent, providers);
   const name = agentNames[agent];
   const notReady = (message: string): NotReady => ({ why: "agentFailed", message });
   if (provider === undefined) return notReady(`${name} is not set up in the settings.`);
   if (!provider.enabled) return notReady(`${name} is switched off in the settings.`);
   if (provider.auth.status === "unauthenticated") {
-    return { why: "signedOut", message: signInFirst(instanceId) };
+    return { why: "signedOut", message: signInFirst(provider.instanceId) };
   }
   if (!provider.installed) return notReady(`${name} is not installed on this computer.`);
   return provider;
@@ -48,7 +52,6 @@ export function agentNow(
 /** The agents that can work now: the only ones that `authorPrompt` may be given. */
 export const readyAgents = (providers: readonly ServerProvider[]): readonly AgentId[] =>
   agentIds.filter((agent) => {
-    const now = agentNow(agent, providers);
-    if ("why" in now || now.status === "error") return false;
-    return now.message !== miniMaxTroubles.noQuota;
+    const provider = setUpAgentOf(agent, providers);
+    return provider !== undefined && canWorkNow(provider);
   });

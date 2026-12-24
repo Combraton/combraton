@@ -17682,6 +17682,7 @@
   "727bc3e934cdd026": "Nyckeln kunde inte sparas. Försök igen.",
   "02ca74ceac84173a": "Använd ditt MiniMax-abonnemang. Nyckeln finns under ”Plan Details” på platform.minimax.io.",
   "56eb11c689d0f1a2": "Lägg till MiniMax",
+  "ac5f81cd3dd97295": "En annan av dina agenter har instans-ID:t ”minimax”: lägg till den igen under ett annat ID och ta bort den gamla, sedan kan du lägga till MiniMax här.",
   "8adb29d8e3fb0340": "Din Claude-inloggning används aldrig för MiniMax.",
   "6305649ea34ab00a": "MiniMax",
   "0091393e5bd84d4b": [

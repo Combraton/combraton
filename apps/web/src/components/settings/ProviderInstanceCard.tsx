@@ -20,7 +20,7 @@ import * as Result from "effect/Result";
 import { Fragment, useState, type ReactElement, type ReactNode } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
 import {
-  instanceOfAgent,
+  isMiniMaxInstance,
   isProviderDriverKind,
   resolveProviderInstanceEnabled,
   type ProviderInstanceConfig,
@@ -1005,7 +1005,7 @@ export function ProviderInstanceCard({
     onUpdate({ ...instance, enabled: value });
   };
 
-  const isMiniMax = instanceId === instanceOfAgent.minimax;
+  const isMiniMax = isMiniMaxInstance(instanceId, instance);
   // The usage of its driver is the usage of a Claude account.
   const readsUsage =
     !isMiniMax &&

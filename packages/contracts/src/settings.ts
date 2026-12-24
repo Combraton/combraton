@@ -1,4 +1,5 @@
 import type { AgentId } from "@combraton/drawing";
+import type { ServerProvider } from "./server.ts";
 import { ReadAloudPreference } from "./readAloud.ts";
 import { EasDeviceHostConfigs, SimlockDeviceHostConfigs, SshDeviceHostConfigs } from "./device.ts";
 import {
@@ -2587,18 +2588,49 @@ export const instanceOfAgent: Readonly<Record<AgentId, ProviderInstanceId>> = {
 };
 
 const miniMaxModel = "MiniMax-M4[1m]";
-// An empty value also keeps out what the server itself was started with.
-const miniMaxAddress = {
-  ANTHROPIC_BASE_URL: "https://api.minimax.io/anthropic",
-  ANTHROPIC_API_KEY: "",
-  CLAUDE_CODE_OAUTH_TOKEN: "",
-  CLAUDE_CODE_USE_BEDROCK: "",
-  CLAUDE_CODE_USE_VERTEX: "",
-  CLAUDE_CODE_USE_FOUNDRY: "",
-};
+const miniMaxAddress = "https://api.minimax.io/anthropic";
 
 /**
- * MiniMax as a Claude Code of its own, with its own folder and no way to the person's Claude login.
+ * Whether an agent of the app is our MiniMax: a Claude Code with its name that asks MiniMax.
+ * A person may have given the name to another agent, and that one stays as it is.
+ */
+export const isMiniMax = (instanceId: string, driver: string, address = ""): boolean =>
+  instanceId === instanceOfAgent.minimax &&
+  driver === "claudeAgent" &&
+  URL.parse(address)?.origin === new URL(miniMaxAddress).origin;
+
+/** `isMiniMax` for an agent as the settings hold it. */
+export const isMiniMaxInstance = (
+  instanceId: string,
+  { driver, environment = [] }: Pick<ProviderInstanceConfig, "driver" | "environment">,
+): boolean => {
+  const address = environment.find(({ name }) => name === "ANTHROPIC_BASE_URL")?.value;
+  return isMiniMax(instanceId, driver, typeof address === "string" ? address : undefined);
+};
+
+/** The set-up agent that does the steps of `agent`, among those that a server reports. */
+export const setUpAgentOf = (
+  agent: AgentId,
+  providers: readonly ServerProvider[],
+): ServerProvider | undefined =>
+  providers.find(
+    ({ instanceId, driver, auth }) =>
+      instanceId === instanceOfAgent[agent] &&
+      (agent !== "minimax" || isMiniMax(instanceId, driver, auth.endpoint)),
+  );
+
+/** Whether a set-up agent can work now. The server and the page both go by this. */
+export const canWorkNow = (provider: ServerProvider): boolean =>
+  provider.enabled &&
+  provider.installed &&
+  provider.availability !== "unavailable" &&
+  provider.auth.status !== "unauthenticated" &&
+  // A warning beside a login that works is about something else, such as a late list of models.
+  (provider.status === "ready" ||
+    (provider.status === "warning" && provider.auth.status === "authenticated"));
+
+/**
+ * MiniMax as a Claude Code of its own, with its own folder.
  * Names and values: platform.minimax.io/docs/m-plan/claude-code, read on 24 December 2026.
  */
 export const miniMaxInstance = (key: string, configFolder: string): ProviderInstanceConfig => ({
@@ -2609,7 +2641,7 @@ export const miniMaxInstance = (key: string, configFolder: string): ProviderInst
   environment: [
     { name: "ANTHROPIC_AUTH_TOKEN", value: key, sensitive: true },
     ...Object.entries({
-      ...miniMaxAddress,
+      ANTHROPIC_BASE_URL: miniMaxAddress,
       ANTHROPIC_MODEL: miniMaxModel,
       ANTHROPIC_DEFAULT_OPUS_MODEL: miniMaxModel,
       ANTHROPIC_DEFAULT_SONNET_MODEL: miniMaxModel,
@@ -2628,7 +2660,5 @@ export const miniMaxInstance = (key: string, configFolder: string): ProviderInst
       { slug: "MiniMax-M3.1-Flash[1m]", name: "MiniMax M3.1 Flash" },
       { slug: "DeepSeek-Flash", name: "DeepSeek Flash" },
     ],
-    // Without this a project's own Claude settings could send the key to another address.
-    launchArgs: `--settings '${JSON.stringify({ env: miniMaxAddress })}'`,
   },
 });

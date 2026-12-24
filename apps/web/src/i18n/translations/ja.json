@@ -16926,6 +16926,7 @@
   "727bc3e934cdd026": "キーを保存できませんでした。もう一度お試しください。",
   "02ca74ceac84173a": "MiniMax のサブスクリプションを使います。キーは platform.minimax.io の「Plan Details」にあります。",
   "56eb11c689d0f1a2": "MiniMax を追加",
+  "ac5f81cd3dd97295": "別のエージェントがインスタンス ID「minimax」を使っています。そのエージェントを別の ID で追加し直し、古いほうを削除すると、ここで MiniMax を追加できます。",
   "8adb29d8e3fb0340": "Claude のログインが MiniMax に使われることはありません。",
   "6305649ea34ab00a": "MiniMax",
   "0091393e5bd84d4b": [
