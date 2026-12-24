@@ -51,7 +51,7 @@ const examples: Examples = {
   stopStep: { input: step, answer: {} },
   continueRun: { input: { ...run, redo: true, note: "" }, answer: {} },
   endRun: { input: run, answer: {} },
-  stepDetails: { input: step, answer: example.stepDetails },
+  stepDetails: { input: { ...step, round: null }, answer: example.stepDetails },
   branchFrom: { input: { ...step, kind: "branch", note: "No cache" }, answer: { runId: "run-2" } },
   compare: { input: { workId: "work-1" }, answer: example.comparison },
   merge: {

@@ -57,3 +57,25 @@ it.live("makes our tables, and opening the file again changes nothing", () =>
     }).pipe(Effect.provide(layerFromPath(file)));
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
+
+it.live("keeps every run of a path, what each round was given, and a dropped memory", () =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const at = "2026-12-24T10:00:00.000Z";
+    const work = { work_id: "work-1", project_id: "project-1", goal: "", title: "" };
+    const from = { started_from_chat: "chat-1", started_from_step: "build" };
+    const rest = { origin_json: "{}", drawing_state: "draft", values_json: "{}", sent_back: 0 };
+    const times = { archived: 0, created_at: at, updated_at: at };
+    yield* sql`INSERT INTO works ${sql.insert({ ...work, ...from, ...rest, ...times })}`;
+    const run = { work_id: "work-1", path: "first", input_json: "{}", started_at: at };
+    yield* sql`INSERT INTO runs ${sql.insert({ ...run, run_id: "run-1" })}`;
+    yield* sql`INSERT INTO runs ${sql.insert({ ...run, run_id: "run-2" })}`;
+
+    const given = { run_id: "run-1", step_id: "build", project_id: "project-1", at };
+    yield* sql`INSERT INTO memory_given ${sql.insert({ ...given, round: 1, pack_json: "one" })}`;
+    yield* sql`INSERT INTO memory_given ${sql.insert({ ...given, round: 2, pack_json: "two" })}`;
+    const packs = yield* sql`SELECT pack_json FROM memory_given ORDER BY round`;
+    expect(packs).toEqual([{ pack_json: "one" }, { pack_json: "two" }]);
+    expect(yield* sql`SELECT dropped_at FROM memories`).toEqual([]);
+  }).pipe(Effect.provide(layerFromPath(":memory:")), Effect.scoped),
+);

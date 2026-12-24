@@ -7,6 +7,7 @@ import * as Layer from "effect/Layer";
 export interface StepToRemind {
   readonly runId: string;
   readonly stepId: string;
+  readonly round: number;
   readonly goal: string;
   readonly brief: string;
   readonly agent: AgentId;

@@ -67,7 +67,10 @@ export type QuestionStep = typeof QuestionStep.Type;
 export const Step = Schema.Union([AgentStep, ReviewStep, CheckStep, QuestionStep]);
 export type Step = typeof Step.Type;
 
-/** An arrow back to an earlier step, followed at most `max` times. */
+/**
+ * An arrow back to an earlier step. The work can go back `max` times, so 2 means at most 3 rounds.
+ * A "Redo" by the person does not count.
+ */
 export const Loop = Schema.Struct({
   from: Schema.String,
   backTo: Schema.String,

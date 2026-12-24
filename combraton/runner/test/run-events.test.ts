@@ -1,7 +1,13 @@
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
-import { NumberedRunEvent, type RunEvent, RunInput, type StepEnd } from "../src/index.ts";
+import {
+  NumberedRunEvent,
+  type RunEvent,
+  RunInput,
+  RunnerError,
+  type StepEnd,
+} from "../src/index.ts";
 
 const inStep = { stepId: "build", round: 1 };
 const asked = { requestId: "request-1", stepId: "build" };
@@ -11,29 +17,43 @@ const end: StepEnd = {
   said: "I found two problems.",
   notes: [{ kind: "finding", by: "agent", text: "It is the date.", files: ["a.ts"] }],
   changedFiles: ["a.ts"],
+  why: null,
   reason: null,
   verdict: "sendBack",
   mustChange: "Name the time zone.",
   cost: 0.42,
 };
+const files = { folder: "/runs/run-1", ref: "point-1" };
+const savePoint = { chatId: "chat-1", files };
 const events: readonly RunEvent[] = [
-  { type: "stepStarted", ...inStep, chatId: "chat-1", brief: "Build it.\nKeep it small." },
-  { type: "stepStarted", stepId: "check", round: 1, chatId: null, brief: null },
+  {
+    type: "stepStarted",
+    ...inStep,
+    chatId: "chat-1",
+    brief: "Build it.\nKeep it small.",
+    filesBefore: files,
+  },
+  { type: "stepStarted", stepId: "check", round: 1, chatId: null, brief: null, filesBefore: null },
+  { type: "stepEnded", ...inStep, end, savePoint },
   {
     type: "stepEnded",
     ...inStep,
-    end,
+    end: { ...end, outcome: "failed", why: "crashed" },
+    savePoint: null,
   },
   { type: "checkEnded", ...inStep, command: "npm test", exitCode: 1, output: "1 failed" },
   { type: "asked", ...asked },
   { type: "answered", ...asked, answer: { kind: "choose", index: 0 } },
   { type: "permissionAsked", ...asked, chatId: "chat-1", title: "Run a command", detail: "ls" },
   { type: "permissionAnswered", requestId: "request-1", allowed: false },
+  { type: "permissionAnswered", requestId: "request-1", allowed: null },
+  { type: "agentAsked", ...asked, chatId: "chat-1", title: "Which time zone?" },
+  { type: "agentAnswered", requestId: "request-1" },
   { type: "sentBack", from: "review", to: "build", round: 2, note: "Name the time zone." },
   { type: "agentRestarted", ...inStep, chatId: "chat-1" },
   { type: "changesUndone", stepId: "build", files: ["a.ts"] },
   { type: "paused", stepId: null, why: "restarted", text: "The app was started again." },
-  { type: "continued", stepId: "build", redo: true },
+  { type: "continued", stepId: "build", redo: true, note: "Without a cache." },
   { type: "finished" },
   { type: "ended" },
 ];
@@ -56,22 +76,37 @@ describe("a saved event that leaves something out", () => {
   const { cost: _, ...withoutCost } = end;
 
   it("is refused when a step ended without a word about its cost", () => {
-    expect(isEvent({ ...saved, event: { type: "stepEnded", ...inStep, end } })).toBe(true);
-    expect(isEvent({ ...saved, event: { type: "stepEnded", ...inStep, end: withoutCost } })).toBe(
-      false,
+    expect(isEvent({ ...saved, event: { type: "stepEnded", ...inStep, savePoint, end } })).toBe(
+      true,
     );
+    expect(
+      isEvent({ ...saved, event: { type: "stepEnded", ...inStep, savePoint, end: withoutCost } }),
+    ).toBe(false);
     const unknown = { ...withoutCost, cost: null };
-    expect(isEvent({ ...saved, event: { type: "stepEnded", ...inStep, end: unknown } })).toBe(true);
+    expect(
+      isEvent({ ...saved, event: { type: "stepEnded", ...inStep, savePoint, end: unknown } }),
+    ).toBe(true);
   });
 
   it("is refused when a step started without a word about its brief", () => {
-    const started = { type: "stepStarted", ...inStep, chatId: "chat-1" };
+    const started = { type: "stepStarted", ...inStep, chatId: "chat-1", filesBefore: null };
     expect(isEvent({ ...saved, event: started })).toBe(false);
+    expect(isEvent({ ...saved, event: { ...started, brief: null } })).toBe(true);
   });
 });
 
 describe("RunInput", () => {
   it("is refused without a workflow", () => {
     expect(isInput({ runId: "run-1", goal: "Mend it" })).toBe(false);
+  });
+});
+
+describe("RunnerError", () => {
+  it("says also that something is not there or comes too late, and carries a command's output", () => {
+    const whys = ["notFound", "notNow", "failed", "crashed"] as const;
+    expect(whys.map((why) => new RunnerError({ why, message: "No." }).why)).toEqual(whys);
+    expect(new RunnerError({ why: "failed", message: "No." }).output).toBeNull();
+    const error = new RunnerError({ why: "prepareFailed", message: "No.", output: "1 error" });
+    expect(error.output).toBe("1 error");
   });
 });

@@ -92,21 +92,27 @@ export class ProjectMemory extends Context.Service<
       readonly project: Project;
       readonly goal: string;
       readonly files: readonly string[];
-      readonly givenTo: { readonly runId: string; readonly stepId: string } | null;
+      readonly givenTo: {
+        readonly runId: string;
+        readonly stepId: string;
+        readonly round: number;
+      } | null;
     }) => Answer<Pack>;
     readonly check: (input: {
       readonly project: Project;
       readonly ids: readonly string[];
     }) => Answer<readonly Freshness[]>;
-    /** Word for word what a step was given, also when the memories have changed since. */
+    /** Word for word what a step was given in one round, also when the memories have changed since. */
     readonly show: (input: {
       readonly project: Project;
       readonly runId: string;
       readonly stepId: string;
+      readonly round: number;
     }) => Answer<Pack>;
     readonly list: (input: { readonly project: Project }) => Answer<readonly ListedMemory[]>;
     /** Ids are unique over all projects, so this and `drop` need no project. */
     readonly confirm: (input: { readonly ids: readonly string[] }) => Answer<void>;
+    /** For good: a dropped note that is saved again stays dropped. */
     readonly drop: (input: { readonly ids: readonly string[] }) => Answer<void>;
     readonly recordUse: (input: {
       readonly project: Project;

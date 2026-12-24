@@ -17,17 +17,20 @@ In a test, use the fakes:
 import {
   FakeDrawingRuns,
   layerFakeDrawingRuns,
+  layerFakeRunFolders,
   layerFakeStepRunner,
 } from "@combraton/runner/testing";
 ```
 
-`layerFakeStepRunner(agent)` runs a function of the test in place of an agent. With `layerFakeDrawingRuns`, the test
-pushes events into a run and reads which orders were given.
+`layerFakeStepRunner(agent)` runs a function of the test in place of an agent. The function can change files, ask
+for a permission and crash. `layerFakeRunFolders` makes real folders, without git. The two understand each other's
+saved points. With `layerFakeDrawingRuns`, the test pushes events into a run and reads which orders were given.
 
 ## Rules
 
 - It may import only `@combraton/drawing` of our packages.
 - A step without a result is "failed" with a reason, never "done". A review without a verdict too.
+- A crash of an agent is an end of its step, never an error of the call.
 - A saved event is never changed. A new field is optional, because old runs do not have it.
 - Every `StepRunner` passes `test/slot-suite.ts`. Give `describeSlot` a layer and a way to make a repository.
 - `reason` and `message` are sentences for the person. What went wrong underneath goes into `cause`, for the log.

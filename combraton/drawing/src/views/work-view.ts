@@ -55,7 +55,10 @@ export const WorkView = Schema.Struct({
   title: Schema.String,
   origin: Origin,
   state: WorkState,
-  startedFromChat: Schema.NullOr(Schema.String),
+  /** The chat it began in, and the step it became. That is `null` while nothing is drawn. */
+  startedFromChat: Schema.NullOr(
+    Schema.Struct({ chatId: Schema.String, stepId: Schema.NullOr(Schema.String) }),
+  ),
   /** The drawing as it is now, with its blanks not filled. `null` while there is none. */
   workflow: Schema.NullOr(Workflow),
   /** What the person filled into the blanks, by the id of the blank. */
@@ -65,6 +68,10 @@ export const WorkView = Schema.Struct({
   /** How often the checker sent the drawing back to the agent. */
   sentBack: Schema.Int,
   lastChange: Schema.NullOr(Schema.String),
+  /**
+   * The newest run with the path "first", and the "second" that came from it if there is one. Older
+   * runs stay saved, but are not here.
+   */
   runs: Schema.Array(RunView),
 });
 export type WorkView = typeof WorkView.Type;
