@@ -54,6 +54,13 @@ export const turnStarted = (input: Input, startedAt: DateTime.Utc): Event => ({
   },
 });
 
+/** The chat is at work. The app goes on after a restart only with such a one. */
+export const threadAtWork = ({ providerThread }: Input): Event => ({
+  type: "provider_thread.updated",
+  driver,
+  providerThread: { ...providerThread, status: "active" },
+});
+
 /** What the agent said at the end. */
 export const saidEvent = (input: Input, text: string, at: DateTime.Utc): Event => ({
   type: "turn_item.updated",

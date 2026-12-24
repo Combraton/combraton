@@ -25,6 +25,7 @@ import {
   requestCard,
   requestEvents,
   saidEvent,
+  threadAtWork,
   threadOf,
   turnIdOf,
   turnStarted,
@@ -84,7 +85,7 @@ const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, 
   });
   return {
     start: Effect.fnUntraced(function* (input: Input) {
-      yield* send(turnStarted(input, yield* DateTime.now));
+      yield* send(threadAtWork(input), turnStarted(input, yield* DateTime.now));
       const fiber = yield* Effect.forkDetach(Effect.asVoid(work(input)));
       working.set(turnIdOf(input), { input, fiber });
     }),

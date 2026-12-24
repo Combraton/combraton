@@ -8,7 +8,11 @@ import {
   type StepEnd,
   stoppedEnd,
 } from "@combraton/runner";
-import type { OrchestrationV2ProviderFailure, OrchestrationV2Run } from "@combraton-base/contracts";
+import type {
+  OrchestrationV2ProviderFailure,
+  OrchestrationV2Run,
+  OrchestrationV2TurnItem,
+} from "@combraton-base/contracts";
 import {
   SUBAGENT_RESULT_TURN_ITEM_TYPES,
   subagentResultForRun,
@@ -103,6 +107,28 @@ export const saidIn = Effect.fn("stepRunner.saidIn")(function* (turn: Orchestrat
   return subagentResultForRun(records, turn).text;
 });
 
+const cutOffEnd = failed("restarted", "The app was restarted while the agent worked on this step.");
+
+/** Whether a restart of the app cut a turn off, as the app notes in the turn itself. */
+const isCutOff = ({ type, title }: OrchestrationV2TurnItem) =>
+  type === "system_notice" && (title === "Server restarted" || title === "Server shut down");
+
+/**
+ * The end of a step whose agent did nothing yet when the app was restarted, or `null`. Its agent may
+ * never have got the brief, and in a copied chat it would go on with the step of the first path.
+ */
+export const endBeforeWork = Effect.fn("stepRunner.endBeforeWork")(function* (
+  turn: OrchestrationV2Run,
+) {
+  if (turn.status !== "cancelled") return null;
+  const { turnItems } = yield* (yield* ThreadManagement.ThreadManagementService)
+    .getThreadRecords(turn.threadId, ["turnItems"], { turnItemRunId: turn.id })
+    .pipe(unread);
+  // What the agent itself did names its turn. What the app did before, such as the folder, does not.
+  const didNothing = turnItems.every(({ providerTurnId }) => providerTurnId === null);
+  return didNothing && turnItems.some(isCutOff) ? cutOffEnd : null;
+});
+
 /** The end of a step whose last turn is this one. */
 export const endOfTurn = Effect.fn("stepRunner.endOfTurn")(function* (turn: OrchestrationV2Run) {
   const threads = yield* ThreadManagement.ThreadManagementService;
@@ -119,12 +145,5 @@ export const endOfTurn = Effect.fn("stepRunner.endOfTurn")(function* (turn: Orch
     const error = turnItems.findLast((item) => item.type === "error");
     return yield* endOfFailure(turn, error?.type === "error" ? error.failure : undefined);
   }
-  // The app writes this notice into each turn that it cut off, and no turn it could go on with.
-  const cutOff = turnItems.some(
-    ({ type, title }) =>
-      type === "system_notice" && (title === "Server restarted" || title === "Server shut down"),
-  );
-  return cutOff
-    ? failed("restarted", "The app was restarted while the agent worked on this step.")
-    : stoppedEnd;
+  return turnItems.some(isCutOff) ? cutOffEnd : stoppedEnd;
 });

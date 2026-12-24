@@ -21,6 +21,8 @@ import { makeScheduledTaskServiceLayer } from "../../testkit/ScheduledTaskHarnes
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as EffectWorker from "../orchestration-v2/EffectWorker.ts";
+import type * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
+import type * as Recovery from "../orchestration-v2/ProviderRuntimeRecoveryService.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ThreadWorkspace from "../project/ThreadWorkspaceService.ts";
@@ -155,7 +157,12 @@ export const withTurns = <E>(
   ) => Effect.Effect<
     void,
     E,
-    StepRunner | ThreadManagement.ThreadManagementService | Scope.Scope | NodeServices.NodeServices
+    | StepRunner
+    | ThreadManagement.ThreadManagementService
+    | Orchestrator.OrchestratorV2
+    | Recovery.ProviderRuntimeRecoveryService
+    | Scope.Scope
+    | NodeServices.NodeServices
   >,
 ) => {
   const texts: string[] = [];
