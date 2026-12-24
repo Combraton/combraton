@@ -14,17 +14,23 @@ one of our changes.
 git fetch origin
 git switch --no-track -c t3-<version> origin/main
 git fetch origin upstream:upstream upstream-renamed:upstream-renamed   # our local copies, up to date
+node combraton/upstream/record-release.ts          # adds a commit only for new rows under "Left out"
+git merge upstream-renamed                         # that commit alone: it only removes files
 combraton/scripts/import-upstream.sh v<version>    # one commit on upstream, without .repos
 node combraton/upstream/record-release.ts          # the same release with our name, on upstream-renamed
 git log --oneline -2 upstream-renamed
 git merge upstream-renamed
 ```
 
+The first merge matters. Without it git merges what we deleted together with T3's news, and takes files of
+ours for moved files of T3. Should it do so even here, keep our file.
+
 Never merge `upstream`: T3's name is still in it. If `record-release.ts` stops, it says which text or file its
 rules cannot handle. [Its README](../../../combraton/upstream/README.md) says how to change a rule. If it names a
 row that leaves out nothing any more, correct that row in `SEAMS.md`.
 
-Most conflicts are in the translations. Take T3's files whole and put our few sentences back:
+Many conflicts are in the translations (22 of 114 on a trial of 25 December 2026). Take T3's files whole and
+put our few sentences back:
 
 ```sh
 git checkout upstream-renamed -- apps/web/src/i18n/translations apps/desktop/src/i18n/translations
@@ -37,6 +43,16 @@ in the other languages. Copy those translations from `git show HEAD:<file>`.
 For each other conflict, find the file's row in [SEAMS.md](../../../combraton/docs/SEAMS.md). Its last column
 says how to do our change again. A file that we removed and T3 changed stays removed (`git rm`). For
 `pnpm-lock.yaml`, take T3's and then run `pnpm install`.
+
+Look for modules that are gone, not only for conflicts. An import of ours from a module that T3 removed or
+moved stops the build, and git says nothing; the type check names it. T3 may drop
+`packages/contracts/src/index.ts` and offer each file on its own. Then, in place of our line in that file, give
+`"./combraton": "./src/combraton.ts"` a line in the `exports` of its `package.json`, and run:
+
+```sh
+node combraton/scripts/split-contracts-imports.ts      # our folders; other files go in as arguments
+pnpm exec vp fmt combraton apps/*/src/combraton
+```
 
 If there was a conflict, commit the merge with `git commit`. If there was none, git has already committed it
 without our hook: run `pnpm combraton:check` now. Either way the checks compare with the new release, so a
@@ -60,7 +76,8 @@ git diff --name-only --diff-filter=A t3-merge^1 t3-merge -- .github .agents .cur
 ```
 
 A new file in `.github/workflows/` would run on our GitHub. Delete it. Each file that you delete needs a row
-under "Left out", unless the row of its folder covers it.
+under "Left out", unless the row of its folder covers it. After new rows, record the release again and merge
+that commit alone, with the two commands `record-release.ts` and `git merge upstream-renamed` from above.
 
 ## Go through SEAMS.md row by row
 
