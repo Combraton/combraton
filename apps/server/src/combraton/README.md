@@ -34,3 +34,7 @@ login: `SSH_AUTH_SOCK` (so `git push` with an ssh agent does not work, with a ke
 reasons and the limits are in `combraton/docs/decisions.md`. One more limit: a file name with an
 accent that was committed in the other of its two spellings (an old repository with
 `core.precomposeunicode` off) shows twice after a change, and the merge calls it a clash.
+
+Beside the folder of a run are two small files. `merge.json` is there only during a merge or a restore,
+so that a start after a crash can undo it or clear up. `merged.json` names the last merge that went
+through, for when the app ended before it could tell anybody.

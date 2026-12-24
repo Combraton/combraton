@@ -35,6 +35,15 @@ export function agentAtWork(
   return handle;
 }
 
+/** The agents of a run without a known end. In a run that is over, one may have missed its stop. */
+export const agentsLeftAtWork = (
+  runId: string,
+  events: readonly NumberedRunEvent[],
+): readonly StepHandle[] =>
+  stepsAtWork(events)
+    .map((stepId) => agentAtWork(runId, stepId, events))
+    .filter((agent) => agent !== null);
+
 /** The steps in which an agent or a command is at work now. */
 export function stepsAtWork(events: readonly NumberedRunEvent[]): readonly string[] {
   const working = new Set<string>();

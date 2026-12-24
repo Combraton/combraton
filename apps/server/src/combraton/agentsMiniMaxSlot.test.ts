@@ -1,7 +1,7 @@
 // oxlint-disable effecttsgo/node-builtin-import -- the outside of a real program: its folder, its process number.
 // The slot suite on the real `claude` program, set up as our MiniMax, with a fake MiniMax behind it.
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { ProviderInstanceId, type ServerProvider } from "@combraton-base/contracts";
+import type { ServerProvider } from "@combraton-base/contracts";
 import * as ProviderContinuationRequests from "@combraton-base/provider-core/server/ProviderContinuationRequests";
 import * as AdapterHarness from "@combraton-base/provider-testing/adapterHarness";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
@@ -23,7 +23,7 @@ import {
 } from "./agentsFakeMiniMax.ts";
 import { asMiniMax } from "./agentsMiniMax.ts";
 import { claude, key, layerRealClaude, openProject, ownMiniMax } from "./agentsMiniMaxTestkit.ts";
-import { describeAgentSlot, goOnInCopy, watchChat } from "./agentsTestkit.ts";
+import { describeAgentSlot, goOnInCopy, watchChats } from "./agentsTestkit.ts";
 import {
   doStep,
   layerStepRunnerOn,
@@ -76,10 +76,13 @@ const modelOf = (slug: string, isCustom: boolean): ServerProvider["models"][numb
   isCustom,
   capabilities: null,
 });
-const ready = readyProvider("minimax", "claudeAgent", [
-  modelOf("claude-opus-5-6", false),
-  modelOf("MiniMax-M4[1m]", true),
-]);
+const models = [modelOf("claude-opus-5-6", false), modelOf("MiniMax-M4[1m]", true)];
+const miniMaxProvider = asMiniMax(
+  readyProvider("minimax", "claudeAgent", models),
+  ownMiniMax().environment,
+);
+/** The person's own Claude: the same program, and in these tests with the same fake behind it. */
+const claudeProvider = readyProvider("claudeAgent", "claudeAgent", miniMaxProvider.models);
 
 /** Our MiniMax as the driver of Claude Code starts it, with this trouble. */
 const layerMiniMax = (requests: FakeRequest[], trouble?: FakeMode | "noNetwork") =>
@@ -96,25 +99,27 @@ const layerMiniMax = (requests: FakeRequest[], trouble?: FakeMode | "noNetwork")
       NodeFS.mkdirSync(own);
       NodeFS.writeFileSync(NodePath.join(own, "settings.json"), JSON.stringify(rules));
       yield* Effect.addFinalizer(() => Effect.sync(() => requests.push(...miniMax.requests)));
-      return layerStepRunnerOn(asMiniMax(ready, ownMiniMax().environment), (handBack) =>
+      const adapterOf = ({ instanceId }: ServerProvider) =>
+        createClaudeAdapter(
+          {
+            instanceId,
+            displayName: undefined,
+            accentColor: undefined,
+            environment: [],
+            enabled: true,
+            config,
+          },
+          {},
+        ).pipe(inChats);
+      const providers = [miniMaxProvider, claudeProvider];
+      return layerStepRunnerOn(providers, (handBack) =>
         Effect.gen(function* () {
-          const watched = watchChat(
-            yield* createClaudeAdapter(
-              {
-                instanceId: ProviderInstanceId.make("minimax"),
-                displayName: "MiniMax",
-                accentColor: undefined,
-                environment: [],
-                enabled: true,
-                config,
-              },
-              {},
-            ).pipe(inChats),
-          );
+          const { watch, chatId } = watchChats();
+          const adapters = yield* Effect.forEach(providers, adapterOf);
           // oxlint-disable-next-line combraton/no-manual-effect-runtime-in-tests -- the fake server answers outside of Effect.
           const run = Effect.runPromiseWith(yield* Effect.context());
-          miniMax.reply = model(starts, (value) => run(handBack(watched.chatId(), value)));
-          return watched.adapter;
+          miniMax.reply = model(starts, (value) => run(handBack(chatId(), value)));
+          return adapters.map(watch);
         }).pipe(
           Effect.provideService(HostProcess.Environment, variables),
           Effect.provideService(HostProcess.HomeDirectory, variables.HOME ?? ""),
@@ -164,13 +169,29 @@ describe.skipIf(claude === undefined)("on the real claude program", () => {
     const asked: FakeRequest[] = [];
     return goOnInCopy("minimax").pipe(
       Effect.provide(layerMiniMax(asked).pipe(Layer.provideMerge(NodeServices.layer))),
-      Effect.map(({ end, how }) => {
+      Effect.map(({ end, how, cameAsText }) => {
         expect(how).toBe("native_fork");
+        expect(cameAsText).toBe(false);
         expect(end).toMatchObject({ outcome: "done", verdict: "approved" });
         const inCopy = asked.find(({ body }) => body.includes(slotBriefs.approves))?.body;
         // The command of the first step is still a call there, not a story about it.
         expect(inCopy).toMatch(/"type":"tool_use","id":"toolu_\d+","name":"Bash"/);
         expect(inCopy).toContain("echo started >> started.txt");
+      }),
+    );
+  });
+
+  it.live("gets a chat of Claude as a text", () => {
+    const asked: FakeRequest[] = [];
+    return goOnInCopy("minimax", "claude").pipe(
+      Effect.provide(layerMiniMax(asked).pipe(Layer.provideMerge(NodeServices.layer))),
+      Effect.map(({ end, how, cameAsText }) => {
+        expect(how).toBe("portable_context");
+        expect(cameAsText).toBe(true);
+        expect(end).toMatchObject({ outcome: "done", verdict: "approved" });
+        const inCopy = asked.find(({ body }) => body.includes(slotBriefs.approves))?.body;
+        expect(inCopy).toContain(slotBriefs.writes);
+        expect(inCopy).not.toContain('"type":"tool_use"');
       }),
     );
   });

@@ -7,6 +7,19 @@ import * as NodePath from "node:path";
 export const hasCode = (error: unknown, ...codes: readonly string[]) =>
   error instanceof Error && "code" in error && codes.includes(`${error.code}`);
 
+/** Writes a file that is on the disk after this, completely or not at all, also in a power cut. */
+export const writeWhole = async (path: string, text: string) => {
+  const next = `${path}.new`;
+  const file = await NodeFSP.open(next, "w");
+  try {
+    await file.writeFile(text);
+    await file.sync();
+  } finally {
+    await file.close();
+  }
+  await NodeFSP.rename(next, path);
+};
+
 /** What is at a path, without following a link. `null` when nothing is there. */
 export const lookAt = (path: string) =>
   NodeFSP.lstat(path, { bigint: true }).catch((error: unknown) => {

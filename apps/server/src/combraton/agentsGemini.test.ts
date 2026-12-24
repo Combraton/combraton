@@ -19,7 +19,7 @@ import * as NodePath from "node:path";
 import antigravityInitialize from "../../../../packages/effect-acp/test/fixtures/antigravity-initialize.json" with { type: "json" };
 import { slotBriefs } from "../../../../combraton/runner/test/slot-suite.ts";
 import { makeAntigravityAdapter } from "../orchestration-v2/Adapters/AntigravityAdapter.ts";
-import { describeAgentSlot, goOnInCopy, watchChat } from "./agentsTestkit.ts";
+import { describeAgentSlot, goOnInCopy, watchChats } from "./agentsTestkit.ts";
 import { read, write } from "./folderTestkit.ts";
 import {
   doStep,
@@ -138,11 +138,14 @@ const program = (
 
 const layerGemini = (seen: Seen, signedOut = false) =>
   layerStepRunnerOn(
-    readyProvider("antigravity", "antigravity", [
-      { slug: model.modelId, name: model.name, isCustom: false, capabilities: null },
-    ]),
+    [
+      readyProvider("antigravity", "antigravity", [
+        { slug: model.modelId, name: model.name, isCustom: false, capabilities: null },
+      ]),
+    ],
     Effect.fnUntraced(function* (handBack) {
-      const watched = watchChat(
+      const { watch, chatId } = watchChats();
+      const adapter = watch(
         yield* makeAntigravityAdapter({
           instanceId: ProviderInstanceId.make("antigravity"),
           selfInvocation: yield* resolveSelfInvocation(),
@@ -151,14 +154,14 @@ const layerGemini = (seen: Seen, signedOut = false) =>
           makeRuntime: (input) =>
             Effect.gen(function* () {
               const fake = yield* makeFakeAcpRuntime(
-                program(input.cwd, seen, () => watched.chatId(), handBack, signedOut),
+                program(input.cwd, seen, chatId, handBack, signedOut),
               );
               yield* Effect.addFinalizer(() => fake.controller.close());
               return fake.attach(input);
             }),
         }),
       );
-      return watched.adapter;
+      return [adapter];
     }, Effect.orDie),
   ).pipe(Layer.provide(AdapterHarness.testLayer()));
 
@@ -190,8 +193,9 @@ describe("Gemini in trouble and in a copy", () => {
     const told = nobody();
     return goOnInCopy("gemini").pipe(
       Effect.provide(layerGemini(told).pipe(Layer.provideMerge(NodeServices.layer))),
-      Effect.map(({ end, how }) => {
+      Effect.map(({ end, how, cameAsText }) => {
         expect(how).toBe("portable_context");
+        expect(cameAsText).toBe(true);
         expect(end).toMatchObject({ outcome: "done", verdict: "approved" });
         // What was asked and what was answered in the first chat, both as text.
         expect(told.texts.at(-1)).toContain(slotBriefs.writes);

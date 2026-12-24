@@ -1,8 +1,14 @@
 // A small drawing and its events, for the tests of this package.
 import type { Workflow } from "@combraton/drawing";
-import type { NumberedRunEvent, RunEvent, StepEnd } from "@combraton/runner";
+import type {
+  CommandFiles,
+  NumberedRunEvent,
+  RunEvent,
+  SavePoint,
+  StepEnd,
+} from "@combraton/runner";
 
-import type { RunRecord } from "../src/records.ts";
+import { nothingSeen, type RunRecord } from "../src/records.ts";
 
 /** Codex builds, Claude reviews, the tests prove it, and the person decides. */
 export const workflow: Workflow = {
@@ -75,6 +81,7 @@ export const runRecord = (change: Partial<RunRecord> = {}): RunRecord => ({
   view: null,
   eventsSeen: 0,
   receipt: null,
+  seen: nothingSeen,
   ...change,
 });
 
@@ -97,11 +104,16 @@ export const started = (stepId: string, round = 1): RunEvent => ({
 });
 
 /** An agent's step ends, done unless the test says something else. */
-export const ended = (stepId: string, change: Partial<StepEnd> = {}, round = 1): RunEvent => ({
+export const ended = (
+  stepId: string,
+  change: Partial<StepEnd> = {},
+  round = 1,
+  savePoint: SavePoint | null = { chatId: `chat-${stepId}`, turn: `turn ${round}` },
+): RunEvent => ({
   type: "stepEnded",
   stepId,
   round,
-  savePoint: null,
+  savePoint,
   end: {
     outcome: "done",
     result: `${stepId} is ready`,
@@ -117,6 +129,14 @@ export const ended = (stepId: string, change: Partial<StepEnd> = {}, round = 1):
   },
 });
 
+/** What a command that changed nothing did to the files. */
+export const sameFiles = (state: string): CommandFiles => ({
+  before: state,
+  after: state,
+  changed: { paths: [], count: 0 },
+  added: { paths: [], count: 0 },
+});
+
 /** The command of the drawing ends. */
 export const checked = (exitCode: number | null, output = "", round = 1): RunEvent => ({
   type: "checkEnded",
@@ -125,6 +145,7 @@ export const checked = (exitCode: number | null, output = "", round = 1): RunEve
   command: "npm test",
   exitCode,
   output,
+  files: sameFiles("files 1"),
 });
 
 /** The build and the review are done, and the review approved. */

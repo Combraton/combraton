@@ -11,7 +11,7 @@ export const layerReadyAgents = Layer.effect(
   Effect.gen(function* () {
     const registry = yield* ProviderRegistry.ProviderRegistry;
     return ReadyAgents.of({
-      list: Effect.map(registry.getProviders, readyAgents),
+      list: Effect.provideService(readyAgents, ProviderRegistry.ProviderRegistry, registry),
     });
   }),
 );

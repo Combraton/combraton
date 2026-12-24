@@ -22,6 +22,12 @@ export const eventsOf = Effect.fn("eventsOf")(function* ({ runId, eventsSeen }: 
 export const agentOf = (step: Step): AgentId | null =>
   step.kind === "agent" || step.kind === "review" ? step.agent : null;
 
+/** What happened in a run, after how the steps ended that it took over from the first path. */
+export const withTaken = (
+  { plan }: Pick<RunRecord, "plan">,
+  events: readonly NumberedRunEvent[],
+): readonly NumberedRunEvent[] => [...(plan.taken?.events ?? []), ...events];
+
 /** One round of an agent's step that came to an end. */
 export interface EndedRound {
   readonly step: Step;

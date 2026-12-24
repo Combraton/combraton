@@ -58,6 +58,8 @@ does it and saves new events. So a move that was cut off can be made again.
   answered, and where to read more of it. The same goes for a copy of a turn that failed or was stopped.
 - A check ends with its command. What the command left running is stopped then. A check gets the environment of the
   app without what is only for the app.
+- The end of a check names the files before and after its command, before the next step can start. When nobody can look, the
+  names are missing and the run goes on.
 - Words of other agents and output of commands stand between marks in a brief. The marks hold a word that differs
   for each brief, so nobody can write a text that looks like a task of ours.
 - An agent that crashed gets one successor in a new chat, from the files before the step. A second crash pauses.

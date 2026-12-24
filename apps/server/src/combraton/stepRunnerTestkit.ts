@@ -22,6 +22,8 @@ import { makeScheduledTaskServiceLayer } from "../../testkit/ScheduledTaskHarnes
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as EffectWorker from "../orchestration-v2/EffectWorker.ts";
+import type * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
+import type * as Recovery from "../orchestration-v2/ProviderRuntimeRecoveryService.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ThreadWorkspace from "../project/ThreadWorkspaceService.ts";
@@ -30,6 +32,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { type MadeUpAgent, madeUpAdapter, type MadeUpEnd } from "./agentTestkit.ts";
+import { layerChats } from "./chats.ts";
 import { layerFolders, makeProject, makeRun } from "./folderTestkit.ts";
 import { layerStepRunner } from "./stepRunner.ts";
 
@@ -57,11 +60,11 @@ export const readyProvider = (
   skills: [],
 });
 
-const layerProviders = (provider: ServerProvider) =>
+const layerProviders = (providers: readonly ServerProvider[]) =>
   Layer.effect(
     ProviderRegistry.ProviderRegistry,
     Effect.map(ProviderRegistry.ProviderRegistry, (empty) =>
-      ProviderRegistry.ProviderRegistry.of({ ...empty, getProviders: Effect.succeed([provider]) }),
+      ProviderRegistry.ProviderRegistry.of({ ...empty, getProviders: Effect.succeed(providers) }),
     ),
   ).pipe(Layer.provide(ProviderRegistry.layerEmpty));
 
@@ -85,17 +88,20 @@ const layerProject = Layer.effectDiscard(
 );
 
 /** The step runner of the app with a made up agent in the place of Codex. */
-export const layerStepRunnerWith = (makeAgent: (handBack: HandBack) => MadeUpAgent) =>
-  layerStepRunnerOn(readyProvider("codex", "codex"), (handBack) =>
-    Effect.succeed(madeUpAdapter(makeAgent(handBack))),
+export const layerStepRunnerWith = (
+  makeAgent: (handBack: HandBack) => MadeUpAgent,
+  canCopy = true,
+) =>
+  layerStepRunnerOn([readyProvider("codex", "codex")], (handBack) =>
+    Effect.succeed([madeUpAdapter(makeAgent(handBack), canCopy)]),
   );
 
-/** The step runner of the app on one adapter. `makeAdapter` gets a way to hand results back. */
+/** The step runner of the app and its chats on these adapters. `makeAdapters` gets a way to hand results back. */
 export const layerStepRunnerOn = <R>(
-  provider: ServerProvider,
-  makeAdapter: (
+  providers: readonly ServerProvider[],
+  makeAdapters: (
     handBack: HandBack,
-  ) => Effect.Effect<ProviderAdapter.ProviderAdapter["Service"], never, R>,
+  ) => Effect.Effect<readonly ProviderAdapter.ProviderAdapter["Service"][], never, R>,
 ) =>
   Layer.unwrap(
     Effect.gen(function* () {
@@ -110,9 +116,11 @@ export const layerStepRunnerOn = <R>(
         yield* submitRunOutput({ commandId, threadId, json });
       }, Effect.orDie);
       const layerApp = makeScheduledTaskServiceLayer({
-        adapters: [yield* makeAdapter(handBack)],
+        adapters: yield* makeAdapters(handBack),
         settings: {
-          providerInstances: { [provider.instanceId]: { driver: provider.driver, enabled: true } },
+          providerInstances: Object.fromEntries(
+            providers.map(({ instanceId, driver }) => [instanceId, { driver, enabled: true }]),
+          ),
         },
       });
       const layerWork = Layer.effectDiscard(
@@ -121,12 +129,12 @@ export const layerStepRunnerOn = <R>(
           yield* EffectWorker.runDaemon.pipe(Effect.forkScoped);
         }),
       );
-      return layerStepRunner.pipe(
+      return Layer.merge(layerStepRunner, layerChats).pipe(
         Layer.provide(ThreadWorkspace.layer),
         Layer.provide(layerWork),
         Layer.provide([
           layerProject,
-          layerProviders(provider),
+          layerProviders(providers),
           layerCheckpoints,
           layerFolders,
           ServerSettings.layerTest(),
@@ -172,7 +180,12 @@ export const withTurns = <E>(
   ) => Effect.Effect<
     void,
     E,
-    StepRunner | ThreadManagement.ThreadManagementService | Scope.Scope | NodeServices.NodeServices
+    | StepRunner
+    | ThreadManagement.ThreadManagementService
+    | Orchestrator.OrchestratorV2
+    | Recovery.ProviderRuntimeRecoveryService
+    | Scope.Scope
+    | NodeServices.NodeServices
   >,
 ) => {
   const texts: string[] = [];

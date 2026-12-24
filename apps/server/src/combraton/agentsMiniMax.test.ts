@@ -1,4 +1,5 @@
 import {
+  canWorkNow,
   miniMaxInstance,
   ProviderDriverKind,
   ProviderInstanceId,
@@ -9,7 +10,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
-import { agentNow, nameOfInstance, readyAgents, signInFirst } from "./agents.ts";
+import { agentNow } from "./agents.ts";
 import { startFakeMiniMax } from "./agentsFakeMiniMax.ts";
 import { asMiniMax, checkMiniMax, miniMaxTroubles } from "./agentsMiniMax.ts";
 
@@ -139,7 +140,7 @@ describe("what the settings say about MiniMax", () => {
       fake.mode = "noQuota";
       const seen = yield* check(fake.address);
       expect(seen).toMatchObject({ status: "error", message: miniMaxTroubles.noQuota });
-      expect(readyAgents([seen])).toEqual([]);
+      expect(canWorkNow(seen)).toBe(false);
     }),
   );
 
@@ -147,7 +148,7 @@ describe("what the settings say about MiniMax", () => {
     Effect.gen(function* () {
       const seen = yield* check("http://127.0.0.1:9/anthropic");
       expect(seen).toMatchObject({ status: "error", message: miniMaxTroubles.noNetwork });
-      expect(readyAgents([seen])).toEqual([]);
+      expect(canWorkNow(seen)).toBe(false);
     }),
   );
 
@@ -190,46 +191,6 @@ describe("an agent of the person that has the name of MiniMax", () => {
         why: "agentFailed",
         message: "MiniMax is not set up in the settings.",
       });
-      expect(readyAgents([provider])).toEqual([]);
     }
-  });
-});
-
-describe("the agents that can work now", () => {
-  const as = (instanceId: string, change: Partial<ServerProvider> = {}) =>
-    claude({ instanceId: ProviderInstanceId.make(instanceId), ...change });
-
-  it("are found by their set-up agent, so a second Claude never takes a step of MiniMax", () => {
-    const providers = [as("claudeAgent"), as("claude_work"), as("codex"), as("antigravity")];
-    expect(readyAgents(providers)).toEqual(["claude", "codex", "gemini"]);
-    expect(agentNow("minimax", providers)).toEqual({
-      why: "agentFailed",
-      message: "MiniMax is not set up in the settings.",
-    });
-    expect(agentNow("gemini", providers)).toMatchObject({ instanceId: "antigravity" });
-  });
-
-  it("leave out one that is switched off, signed out, missing or broken", () => {
-    expect(
-      readyAgents([
-        as("claudeAgent", { enabled: false }),
-        as("codex", { auth: { status: "unauthenticated" } }),
-        as("minimax", { installed: false }),
-        as("antigravity", { status: "error" }),
-      ]),
-    ).toEqual([]);
-  });
-
-  it("count a warning beside a login that works, but not one without", () => {
-    const status = "warning";
-    expect(readyAgents([as("claudeAgent", { status })])).toEqual(["claude"]);
-    expect(readyAgents([as("codex", { status, auth: { status: "unknown" } })])).toEqual([]);
-  });
-
-  it("have one name, and MiniMax is asked for its key and not for a login", () => {
-    expect(nameOfInstance("antigravity")).toBe("Gemini");
-    expect(nameOfInstance("someone")).toBe("The agent");
-    expect(signInFirst("codex")).toBe("Codex is signed out. Sign in, then continue.");
-    expect(signInFirst("minimax")).toBe(miniMaxTroubles.wrongKey);
   });
 });

@@ -9,7 +9,13 @@ import {
   StepRunner,
   stoppedEnd,
 } from "@combraton/runner";
-import { CommandId, ProjectId, RunId, ThreadId } from "@combraton-base/contracts";
+import {
+  CommandId,
+  type OrchestrationV2Run,
+  ProjectId,
+  RunId,
+  ThreadId,
+} from "@combraton-base/contracts";
 import { withoutRoutineSpans } from "@combraton-base/shared/observability";
 import type * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -31,7 +37,7 @@ import { modelFor } from "./stepAgents.ts";
 import { cannot, chatOf, namesOf, turnsOf, waitForSavedFiles, waitForTurn } from "./stepChats.ts";
 import { changedIn, keepStart } from "./stepFiles.ts";
 import { answerRequest, requestsOf } from "./stepRequests.ts";
-import { answerSchema, endOfTurn, kindOf } from "./stepEnd.ts";
+import { answerSchema, endBeforeWork, endOfTurn, kindOf } from "./stepEnd.ts";
 
 const COPY = "copy/";
 const byTheApp = { createdBy: "system", creationSource: "server" } as const;
@@ -121,6 +127,28 @@ const askForResult = Effect.fnUntraced(function* (step: StepHandle, asked: Start
   return yield* waitForTurn(sent.run);
 });
 
+/** Stops a turn, also one that the app is about to go on with after a restart. */
+const stopTurn = Effect.fn("stepRunner.stopTurn")(function* (
+  turn: OrchestrationV2Run,
+  reason: string,
+  onAsked: () => void = () => undefined,
+) {
+  const threads = yield* ThreadManagement.ThreadManagementService;
+  const { projectId } = yield* chatOf(turn.threadId);
+  const about = { projectId, threadId: turn.threadId, runId: turn.id };
+  const bytes = yield* (yield* SecureRandom.SecureRandom).randomBytes(8);
+  const commandId = CommandId.make(`drawing-stop:${Hex.encode(bytes)}`);
+  const cannotStop = Effect.mapError(cannot("The agent could not be stopped."));
+  const asked = yield* threads
+    .interruptThread({ ...about, commandId, reason, followRestart: true })
+    .pipe(cannotStop);
+  if (asked.type !== "interrupt_requested") return;
+  onAsked();
+  yield* threads
+    .waitForThread({ ...about, timeoutMs: Duration.toMillis("30 seconds") })
+    .pipe(cannotStop);
+});
+
 const waitForStep = Effect.fn("stepRunner.waitForStep")(function* (
   step: StepHandle,
   stopped: Stopped,
@@ -128,6 +156,11 @@ const waitForStep = Effect.fn("stepRunner.waitForStep")(function* (
   // A copied chat did nothing itself yet.
   if (step.key.startsWith(COPY)) return emptyEnd;
   const first = yield* startedTurn(step);
+  const early = yield* endBeforeWork(first);
+  if (early !== null) {
+    yield* stopTurn(first, "The agent may not know its step");
+    return early;
+  }
   let last = yield* waitForTurn(first);
   let end = yield* endOfTurn(last);
   if (end.why === "noResult" && !stopped.has(step.key)) {
@@ -141,24 +174,9 @@ const waitForStep = Effect.fn("stepRunner.waitForStep")(function* (
 
 const stopStep = Effect.fn("stepRunner.stopStep")(function* (step: StepHandle, stopped: Stopped) {
   if (step.key.startsWith(COPY)) return;
-  const threads = yield* ThreadManagement.ThreadManagementService;
-  const { projectId } = yield* chatOf(step.chatId);
   const turn = (yield* turnOf(step.chatId, askAgain(step.key))) ?? (yield* startedTurn(step));
-  const about = { projectId, threadId: turn.threadId, runId: turn.id };
-  const bytes = yield* (yield* SecureRandom.SecureRandom).randomBytes(8);
-  const asked = yield* threads
-    .interruptThread({
-      ...about,
-      commandId: CommandId.make(`drawing-stop:${Hex.encode(bytes)}`),
-      reason: "The step was stopped",
-      followRestart: true,
-    })
-    .pipe(Effect.mapError(cannot("The agent could not be stopped.")));
-  if (asked.type !== "interrupt_requested") return;
-  stopped.add(step.key);
-  yield* threads
-    .waitForThread({ ...about, timeoutMs: Duration.toMillis("30 seconds") })
-    .pipe(Effect.mapError(cannot("The agent could not be stopped.")));
+  // Marked before its end is known, because `waitForStep` reads it then.
+  yield* stopTurn(turn, "The step was stopped", () => stopped.add(step.key));
 });
 
 const savePoint = Effect.fn("stepRunner.savePoint")(function* (chatId: string) {
@@ -172,6 +190,23 @@ const turnAt = Effect.fnUntraced(function* (point: SavePoint) {
   if (turn !== undefined) return RunId.make(turn);
   const message = "There is no conversation in this chat to copy.";
   return yield* new RunnerError({ why: "notNow", message });
+});
+
+/** A copy has the modes of its chat, and in a chat that only plans no step could change a file. */
+const letWork = Effect.fnUntraced(function* (threadId: ThreadId) {
+  const threads = yield* ThreadManagement.ThreadManagementService;
+  yield* threads.dispatch({
+    type: "thread.runtime-mode.set",
+    commandId: CommandId.make(`${threadId}:runtime`),
+    threadId,
+    runtimeMode: "auto",
+  });
+  yield* threads.dispatch({
+    type: "thread.interaction-mode.set",
+    commandId: CommandId.make(`${threadId}:interaction`),
+    threadId,
+    interactionMode: "default",
+  });
 });
 
 const branchFrom = Effect.fn("stepRunner.branchFrom")(function* (
@@ -197,6 +232,7 @@ const branchFrom = Effect.fn("stepRunner.branchFrom")(function* (
       })
       .pipe(Effect.mapError(cannotCopy));
   }
+  yield* letWork(copy).pipe(Effect.mapError(cannotCopy));
   // Nothing is sent before the copy works in its new folder: it would write into the old one. One
   // that could not move stays, because its name is used up. Asking again moves it.
   if ((yield* chatOf(copy)).worktreePath !== folder) {

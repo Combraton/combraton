@@ -4,12 +4,15 @@ import {
   ThreadId,
 } from "@combraton-base/contracts";
 import type { RunnerError } from "@combraton/runner";
-import { Chats } from "@combraton/server";
+import { type ChatNow, Chats } from "@combraton/server";
 import * as Effect from "effect/Effect";
+import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
+import { agentOfInstance } from "./agents.ts";
 import { cannot, chatOf, turnsOf } from "./stepChats.ts";
+import { saidIn } from "./stepEnd.ts";
 
 const open: ReadonlySet<string> = new Set(ORCHESTRATION_V2_HANDOFF_BLOCKING_RUN_STATUSES);
 
@@ -23,11 +26,36 @@ const yesWhenUnknown = (error: RunnerError) =>
 const isByTheApp = ({ createdBy, creationSource }: OrchestrationV2ConversationMessage) =>
   createdBy !== "user" && (creationSource === "server" || creationSource === "provider");
 
-/** Tells our server what goes on in the chats of the app. */
+const look = Effect.fn("combraton.chats.look")(function* (chatId: string) {
+  const chat = yield* chatOf(chatId);
+  const last = (yield* turnsOf(chatId)).findLast(({ status }) => status === "completed");
+  const now: ChatNow = {
+    agent: agentOfInstance(chat.providerInstanceId),
+    said: last === undefined ? "" : (yield* saidIn(last)).trim(),
+    isInProject: chat.worktreePath === null,
+    point: last === undefined ? { chatId } : { chatId, turn: last.id },
+  };
+  return now;
+});
+
+const cameAsText = Effect.fn("combraton.chats.cameAsText")(function* (chatId: string) {
+  const { contextTransfers } = yield* (yield* ThreadManagement.ThreadManagementService)
+    .getThreadRecords(ThreadId.make(chatId), ["contextTransfers"])
+    .pipe(Effect.mapError(cannot("The way this chat was copied could not be read.")));
+  // The chat may itself have been copied since, so only the way into it counts.
+  const copied = contextTransfers.find(
+    ({ type, targetThreadId }) => type === "fork" && targetThreadId === chatId,
+  );
+  const how = copied?.resolution?.strategy;
+  return how !== undefined && how !== "native_fork";
+});
+
+/** Tells our server what goes on in the chats of the app, and what is in them. */
 export const layerChats = Layer.effect(
   Chats,
   Effect.gen(function* () {
     const threads = yield* ThreadManagement.ThreadManagementService;
+    const here = Effect.provideService(ThreadManagement.ThreadManagementService, threads);
     return Chats.of({
       personWrote: Effect.fn("combraton.chats.personWrote")(
         function* (chatId) {
@@ -48,6 +76,8 @@ export const layerChats = Layer.effect(
         Effect.catch(yesWhenUnknown),
         Effect.provideService(ThreadManagement.ThreadManagementService, threads),
       ),
+      look: flow(look, here),
+      cameAsText: flow(cameAsText, here),
     });
   }),
 );

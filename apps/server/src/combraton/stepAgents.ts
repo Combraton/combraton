@@ -13,18 +13,13 @@ import * as Option from "effect/Option";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
-import { agentNow, nameOfInstance } from "./agents.ts";
+import { checkReady, nameOfInstance } from "./agents.ts";
 
 /** Whether this provider instance is known to have no login. */
 export const signedOut = Effect.fn("stepRunner.signedOut")(function* (instanceId: string) {
   const providers = yield* (yield* ProviderRegistry.ProviderRegistry).getProviders;
   const provider = providers.find((candidate) => candidate.instanceId === instanceId);
   return provider?.auth.status === "unauthenticated";
-});
-
-const checkReady = Effect.fnUntraced(function* (agent: AgentId) {
-  const now = agentNow(agent, yield* (yield* ProviderRegistry.ProviderRegistry).getProviders);
-  return "why" in now ? yield* new RunnerError(now) : now;
 });
 
 /** The person's usual model for an agent: the one of the project, or the usual one of the agent. */

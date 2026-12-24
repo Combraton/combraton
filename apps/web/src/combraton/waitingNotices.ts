@@ -2,19 +2,35 @@
 // small one for a person on another page. It speaks for the run, so the app's own messages for
 // chats say nothing about the chats of its steps that are at work.
 import { openWords } from "@combraton/web";
-import type { AtomRegistry } from "effect/reactivity";
+import { Atom, type AtomRegistry } from "effect/reactivity";
 
 import { toastManager } from "../components/ui/toast";
 import { getClientSettings } from "../hooks/useSettings";
 import type { AppRouter } from "../router";
+import { environmentPresentations } from "../state/presentation";
+import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
+import { environmentProjects } from "../state/projects";
 import {
   hasDesktopNotifications,
   hasNotificationSound,
   playNotificationSound,
 } from "../threadNotifications";
+import { useThreadPopoutStore } from "../threadPopoutStore";
 import { placedRowsAtom } from "./allWork";
 import { noticeBoard, reachOf, type Words } from "./noticeBoard";
 import type { PlacedRow } from "./sidebarRows";
+import { countReporter, workCounts } from "./waitingNoticesCounts";
+import { whereThePersonIs } from "./waitingNoticesWhere";
+
+// It changes also when a server comes or goes, which changes no row.
+const countsAtom = Atom.make((get) => {
+  const servers = [...get(environmentPresentations.presentationsAtom)];
+  const connected = servers.filter(([, { connection }]) => connection.phase === "connected");
+  return workCounts(get(placedRowsAtom), {
+    own: get(primaryEnvironmentIdAtom),
+    connected: new Set(connected.map(([environmentId]) => environmentId)),
+  });
+}).pipe(Atom.withLabel("combraton:work-counts"));
 
 function sound() {
   if (!hasNotificationSound(getClientSettings().notificationMode)) return;
@@ -71,14 +87,28 @@ export function startWaitingNotices(
   registry: AtomRegistry.AtomRegistry,
   router: AppRouter,
 ): () => void {
-  const look = noticeBoard((placed, words) => {
-    const reach = reachOf(words.about, placed, {
-      inFront: document.visibilityState === "visible" && document.hasFocus(),
-      page: router.state.matches.at(-1)?.params ?? {},
-    });
-    if (reach === null) return null;
-    sound();
-    return (reach === "system" ? showSystem : showInApp)(router, placed, words);
+  const look = noticeBoard(
+    (placed, words) => {
+      const page = router.state.matches.at(-1)?.params ?? {};
+      const { popouts } = useThreadPopoutStore.getState();
+      const reach = reachOf(words.about, placed, whereThePersonIs(document, page, popouts));
+      if (reach === null) return null;
+      sound();
+      return (reach === "system" ? showSystem : showInApp)(router, placed, words);
+    },
+    ({ environmentId, row }) =>
+      registry
+        .get(environmentProjects.projectsAtom)
+        .find((one) => one.environmentId === environmentId && one.id === row.projectId)?.title ??
+      null,
+  );
+  const stopRows = registry.subscribe(placedRowsAtom, (rows) => rows.forEach(look), {
+    immediate: true,
   });
-  return registry.subscribe(placedRowsAtom, (rows) => rows.forEach(look), { immediate: true });
+  const report = countReporter(window.combratonDesktop);
+  const stopCounts = registry.subscribe(countsAtom, report, { immediate: true });
+  return () => {
+    stopRows();
+    stopCounts();
+  };
 }
