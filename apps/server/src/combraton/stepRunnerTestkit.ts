@@ -30,6 +30,7 @@ import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { type MadeUpAgent, madeUpAdapter, type MadeUpEnd } from "./agentTestkit.ts";
 import { layerFolders, makeProject, makeRun } from "./folderTestkit.ts";
+import { layerChats } from "./stepChatNow.ts";
 import { layerStepRunner } from "./stepRunner.ts";
 
 /** Hands a result back, as the app's tool for agents does. */
@@ -77,8 +78,11 @@ const layerProject = Layer.effectDiscard(
   }),
 );
 
-/** The step runner of the app. `makeAgent` gets a way to hand results back. */
-export const layerStepRunnerWith = (makeAgent: (handBack: HandBack) => MadeUpAgent) =>
+/** The step runner of the app and its chats. `makeAgent` gets a way to hand results back. */
+export const layerStepRunnerWith = (
+  makeAgent: (handBack: HandBack) => MadeUpAgent,
+  canCopy = true,
+) =>
   Layer.unwrap(
     Effect.sync(() => {
       // The agent is needed to build the chats, and it hands its results back through them.
@@ -92,7 +96,7 @@ export const layerStepRunnerWith = (makeAgent: (handBack: HandBack) => MadeUpAge
         yield* submitRunOutput({ commandId, threadId, json });
       }, Effect.orDie);
       const layerApp = makeScheduledTaskServiceLayer({
-        adapters: [madeUpAdapter(makeAgent(handBack))],
+        adapters: [madeUpAdapter(makeAgent(handBack), canCopy)],
       });
       const layerWork = Layer.effectDiscard(
         Effect.gen(function* () {
@@ -100,7 +104,7 @@ export const layerStepRunnerWith = (makeAgent: (handBack: HandBack) => MadeUpAge
           yield* EffectWorker.runDaemon.pipe(Effect.forkScoped);
         }),
       );
-      return layerStepRunner.pipe(
+      return Layer.merge(layerStepRunner, layerChats).pipe(
         Layer.provide(ThreadWorkspace.layer),
         Layer.provide(layerWork),
         Layer.provide([

@@ -1,11 +1,12 @@
-import { RunFolders, StepRunner } from "@combraton/runner";
+import { StepRunner } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 
 import { describeSlot, slotBriefs } from "../../../../combraton/runner/test/slot-suite.ts";
+import * as VcsProcess from "../vcs/VcsProcess.ts";
 import type { MadeUpAgent } from "./agentTestkit.ts";
-import { layerFolders, read, write } from "./folderTestkit.ts";
+import { git, read, write } from "./folderTestkit.ts";
 import {
   doStep,
   type HandBack,
@@ -62,16 +63,17 @@ describeSlot({
   name: "the runner of the app",
   layer: layerStepRunnerWith(obedient),
   makeRepository: makeRunFolder,
-  restore: (how) =>
-    RunFolders.pipe(
-      Effect.flatMap((folders) => folders.restore(how)),
-      Effect.provide(layerFolders),
-      Effect.catchTags({
-        PlatformError: Effect.die,
-        MigrationError: Effect.die,
-        SqlError: Effect.die,
-      }),
-    ),
+  // `RunFolders` takes only its own points in the folder of a run. One of a chat names the turn after
+  // which a copy ends, and git itself shows what is in it.
+  restore: Effect.fnUntraced(
+    function* ({ folder, to }) {
+      yield* git(folder, "fetch", "--quiet", to.folder, to.ref);
+      yield* git(folder, "add", "--all");
+      yield* git(folder, "read-tree", "--reset", "-u", "FETCH_HEAD");
+    },
+    Effect.provide(VcsProcess.layer),
+    Effect.orDie,
+  ),
 });
 
 describe("the answer of an agent", () => {

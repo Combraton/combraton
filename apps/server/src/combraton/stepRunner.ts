@@ -169,6 +169,7 @@ const stopStep = Effect.fn("stepRunner.stopStep")(function* (step: StepHandle, s
     .pipe(Effect.mapError(cannot("The agent could not be stopped.")));
 });
 
+// The files of the app's own points only name the turn. A run starts from points of `RunFolders`.
 const savePoint = Effect.fn("stepRunner.savePoint")(function* (chatId: string) {
   const folder = (yield* chatOf(chatId)).worktreePath;
   if (folder === null) {
