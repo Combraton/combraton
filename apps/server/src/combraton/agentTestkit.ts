@@ -25,6 +25,7 @@ import {
   requestCard,
   requestEvents,
   saidEvent,
+  threadAtWork,
   threadOf,
   turnIdOf,
   turnStarted,
@@ -84,7 +85,7 @@ const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, 
   });
   return {
     start: Effect.fnUntraced(function* (input: Input) {
-      yield* send(turnStarted(input, yield* DateTime.now));
+      yield* send(threadAtWork(input), turnStarted(input, yield* DateTime.now));
       const fiber = yield* Effect.forkDetach(Effect.asVoid(work(input)));
       working.set(turnIdOf(input), { input, fiber });
     }),
@@ -102,7 +103,10 @@ const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, 
 };
 
 /** The app's adapter for the made up agent. It takes the place of Codex. */
-export const madeUpAdapter = (agent: MadeUpAgent): ProviderAdapter.ProviderAdapter["Service"] => ({
+export const madeUpAdapter = (
+  agent: MadeUpAgent,
+  canCopy = true,
+): ProviderAdapter.ProviderAdapter["Service"] => ({
   instanceId,
   driver,
   getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
@@ -132,7 +136,9 @@ export const madeUpAdapter = (agent: MadeUpAgent): ProviderAdapter.ProviderAdapt
       ensureThread: ({ threadId }) => Effect.succeed(threadOf(providerSessionId, threadId, now)),
       resumeThread: ({ providerThread }) => Effect.succeed(providerThread),
       forkThread: ({ targetThreadId }) =>
-        Effect.succeed(threadOf(providerSessionId, targetThreadId, now)),
+        canCopy
+          ? Effect.succeed(threadOf(providerSessionId, targetThreadId, now))
+          : unused("This chat cannot be copied.")(),
       startTurn: turns.start,
       steerTurn: () => Effect.void,
       interruptTurn: ({ providerTurnId }) => turns.interrupt(providerTurnId),

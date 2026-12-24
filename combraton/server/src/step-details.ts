@@ -42,14 +42,31 @@ const lastOf = <Type extends "stepStarted" | "checkEnded">(
         (round === null || event.round === round),
     );
 
-/** What one round of a step was given, and what came out of it. Without `round`, the latest one. */
-export const stepDetails = Effect.fn("stepDetails")(function* (input: {
+interface Input {
   readonly runId: string;
   readonly stepId: string;
   readonly round: number | null;
-}) {
-  const { runId, stepId } = input;
-  const run = yield* (yield* Store).run(runId);
+}
+
+/** The run in which a step was done. A second path took some over from the first one. */
+const whereDone = Effect.fnUntraced(function* ({ runId, stepId }: Input) {
+  const store = yield* Store;
+  const run = yield* store.run(runId);
+  const isTaken = run.plan.reused.some((step) => step.stepId === stepId);
+  if (!isTaken || run.branchedFrom === null) return run;
+  // A loop may have sent the work back to it here since.
+  const isDoneHere = (yield* eventsOf(run)).some(
+    ({ event }) => event.type === "stepStarted" && event.stepId === stepId,
+  );
+  return isDoneHere ? run : yield* store.run(run.branchedFrom.runId);
+});
+
+/** What one round of a step was given, and what came out of it. Without `round`, the latest one. */
+export const stepDetails = Effect.fn("stepDetails")(function* (asked: Input) {
+  const { runId, stepId } = asked;
+  const run = yield* whereDone(asked);
+  // Its card has no round here, and there the last one counts.
+  const input = run.runId === runId ? asked : { ...asked, round: null };
   if (!run.plan.workflow.steps.some(({ id }) => id === stepId)) return yield* notFound("step");
   const events = yield* eventsOf(run);
   const started = lastOf(events, "stepStarted", stepId, input.round);
@@ -75,7 +92,7 @@ export const stepDetails = Effect.fn("stepDetails")(function* (input: {
       ? { command: check.command, exitCode: check.exitCode, output: check.output }
       : null,
     changedFiles: yield* changesOf(run, ended ? changedBy(ended) : []),
-    notes: ended ? notesOf(runId, ended) : [],
+    notes: ended ? notesOf(run.runId, ended) : [],
     attempts: started ? 1 + restarts.length : 0,
   };
   return details;
