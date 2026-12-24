@@ -1,7 +1,7 @@
 import { HandIcon, SquareTerminalIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { forgetAnswer, pressAnswerKey } from "../needs-you/answer-key.ts";
+import { answering } from "../needs-you/answer-key.ts";
 import { AgentMark } from "../parts/agent-mark.tsx";
 import { StateWord, type Tone } from "../parts/state-word.tsx";
 import type { CardModel } from "./cards.ts";
@@ -93,9 +93,7 @@ export function Card({
     <div
       data-step={card.step.id}
       data-loud={card.loud ?? undefined}
-      data-answers="card"
-      onKeyDown={card.requests.length > 0 ? pressAnswerKey : undefined}
-      onBlur={forgetAnswer}
+      {...answering("card")}
       className={`relative min-w-44 max-w-lg flex-1 basis-0 rounded-xl border bg-card text-card-foreground shadow-xs ${edge} ${open ? "outline-2 outline-offset-2 outline-ring" : ""}`}
     >
       <button

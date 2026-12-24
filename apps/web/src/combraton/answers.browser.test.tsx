@@ -100,6 +100,24 @@ describe("the keys 1 to 9 on a card", () => {
   });
 });
 
+describe("a card with one request", () => {
+  it("does not lend its keys to another request that took the place of the first", async () => {
+    const live = liveExample("question");
+    await using screen = await live.show();
+    const card = screen.getByRole("button", { name: /^How long to try\./ });
+    await expect.element(card).toBeVisible();
+    (card.element() as HTMLElement).focus();
+    live.change((run) => ({
+      ...run,
+      requests: run.requests.map((one) => ({ ...one, requestId: "another" })),
+    }));
+    await aMoment();
+    await userEvent.keyboard("1");
+    await aMoment();
+    expect(live.sent).toEqual([]);
+  });
+});
+
 describe("a note that is being written", () => {
   it("is not lost to Escape or to a number key", async () => {
     const live = liveExample("question");

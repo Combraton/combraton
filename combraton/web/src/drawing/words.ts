@@ -15,6 +15,27 @@ export function filled(
   return fillText(text, Object.fromEntries(shown));
 }
 
+/**
+ * The drawing with the blanks filled in what is shown just as written: the names of the steps, the
+ * answers and the words of the arrows. Briefs, commands and questions are filled where they are shown.
+ */
+export function filledLabels(
+  workflow: Workflow,
+  values: Readonly<Record<string, string>>,
+): Workflow {
+  const fill = (text: string) => filled(text, workflow, values);
+  const steps = workflow.steps.map((step): Step => {
+    const name = fill(step.name);
+    if (step.kind === "agent" || step.kind === "review") {
+      return { ...step, name, gives: fill(step.gives) };
+    }
+    if (step.kind !== "question") return { ...step, name };
+    const answers = step.answers.map((answer) => ({ ...answer, say: fill(answer.say) }));
+    return { ...step, name, answers };
+  });
+  return { ...workflow, steps };
+}
+
 /** The first paragraph of a brief, which says what an agent is going to do, as one line. */
 export const firstParagraph = (text: string): string =>
   (text.trim().split(/\n\s*\n/)[0] ?? "").replaceAll(/\s*\n\s*/g, " ");

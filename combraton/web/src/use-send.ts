@@ -15,30 +15,24 @@ export interface Sending {
 interface State {
   readonly busy: boolean;
   readonly sent: boolean;
-  /** What the yes was about. */
-  readonly about: unknown;
   readonly problem: CallError | null;
 }
 
-const idle: State = { busy: false, sent: false, about: null, problem: null };
+const idle: State = { busy: false, sent: false, problem: null };
 
-/**
- * Sends what a button asks for, once, and keeps why it did not work. A yes counts only for `about`:
- * when that changes, the button can be pressed again.
- */
-export function useSend(about: unknown = null): Sending {
-  const [state, setState] = useState<State>(idle);
-  const sent = state.sent && state.about === about;
+/** Sends what a button asks for, once, and keeps why it did not work. */
+export function useSend(): Sending {
+  const [{ busy, sent, problem }, setState] = useState<State>(idle);
   const send = async (ask: () => Promise<unknown>) => {
     setState({ ...idle, busy: true });
     try {
       await ask();
-      setState({ ...idle, sent: true, about });
+      setState({ ...idle, sent: true });
       return true;
     } catch (error) {
       setState({ ...idle, problem: asCallError(error) });
       return false;
     }
   };
-  return { off: state.busy || sent, sent, problem: state.problem, send };
+  return { off: busy || sent, sent, problem, send };
 }

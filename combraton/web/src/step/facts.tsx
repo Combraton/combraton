@@ -2,6 +2,7 @@ import type { Step } from "@combraton/drawing";
 import type { StepView } from "@combraton/drawing/views";
 import { TriangleAlertIcon } from "lucide-react";
 
+import { saysOnlyTheState } from "../drawing/cards.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { StateWord, stepLook } from "../parts/state-word.tsx";
 
@@ -38,7 +39,7 @@ export function Facts({
         <StateWord {...stepLook(view)} />
         <span className="text-xs text-muted-foreground">{more}</span>
       </p>
-      {line === "" ? null : <p className="text-sm">{line}</p>}
+      {line === "" || saysOnlyTheState(view) ? null : <p className="text-sm">{line}</p>}
       {warning === null ? null : (
         <p className="flex gap-2 rounded-lg border border-warning/48 bg-warning/8 px-2 py-1.5 text-sm">
           <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />

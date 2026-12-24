@@ -1,4 +1,6 @@
 // What the person decides on is shown whole, and what they typed stays.
+import type { Step } from "@combraton/drawing";
+import type { WorkView } from "@combraton/drawing/views";
 import { CallsContext, HostContext, NameTipContext, useStart, WorkItem } from "@combraton/web";
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
@@ -6,6 +8,7 @@ import { rows } from "@combraton/web/examples/works.ts";
 import { StartPanel } from "@combraton/web/start-panel";
 import { useState } from "react";
 import { describe, expect, it } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 import { aMoment, liveExample } from "./liveExample";
@@ -82,6 +85,102 @@ describe("before an answer", () => {
     expect(card === null ? null : card.scrollWidth - card.clientWidth).toBeLessThanOrEqual(0);
   });
 });
+
+describe("the panel of a step", () => {
+  it("lets a long command be read to its end and allowed, by scrolling and by Tab", async () => {
+    const detail = Array.from({ length: 80 }, (_, at) => `echo line ${at}`).join("\n");
+    const live = liveExample("permission");
+    live.change((run) => ({
+      ...run,
+      requests: run.requests.map((one) => (one.kind === "permission" ? { ...one, detail } : one)),
+    }));
+    await using screen = await live.show({ stepId: "build" });
+    const panel = screen.getByRole("complementary");
+    const allow = panel.getByRole("button", { name: "Allow" });
+    await expect.element(allow).toBeInTheDocument();
+    const inside = (element: Element) => {
+      const box = element.getBoundingClientRect();
+      const around = document.querySelector("aside")?.getBoundingClientRect();
+      return around !== undefined && box.top >= around.top && box.bottom <= around.bottom;
+    };
+    const status = find("aside [data-answers]")();
+    if (status) status.scrollTop = status.scrollHeight;
+    expect(inside(allow.element())).toBe(true);
+    if (status) status.scrollTop = 0;
+    expect(inside(allow.element())).toBe(false);
+    (panel.getByRole("button", { name: "Stop" }).element() as HTMLElement).focus();
+    await userEvent.tab();
+    await expect.element(allow).toHaveFocus();
+    expect(inside(allow.element())).toBe(true);
+    // The chat below keeps a height at which it can be used.
+    const chat = panel.getByText("I will add a queue with one row per parcel and event.");
+    expect(inside(chat.element())).toBe(true);
+  });
+
+  it("does not say Working twice", async () => {
+    const live = liveExample("running");
+    live.change((run) => ({
+      ...run,
+      steps: run.steps.map((one) => (one.stepId === "read" ? { ...one, line: "Working" } : one)),
+    }));
+    await using screen = await live.show({ stepId: "read" });
+    const panel = screen.getByRole("complementary");
+    await expect.element(panel.getByRole("button", { name: "Stop" })).toBeVisible();
+    expect(panel.getByText("Working", { exact: true }).elements()).toHaveLength(1);
+  });
+});
+
+describe("a draft with blanks", () => {
+  it("fills them in names, answers and the words of arrows", async () => {
+    const live = liveExample("draft", (base) => ({
+      watchWork: (input, onUpdate, onProblem) =>
+        base.watchWork(
+          input,
+          (update) =>
+            onUpdate(
+              update.type === "whole" ? { ...update, work: withBlanks(update.work) } : update,
+            ),
+          onProblem,
+        ),
+    }));
+    await using screen = await live.show();
+    await expect
+      .element(screen.getByRole("button", { name: /^Run npm test\./ }))
+      .toBeInTheDocument();
+    await expect.element(screen.getByText("the npm test plan")).toBeVisible();
+    await expect
+      .element(screen.getByText("Keep [Which feature?] goes on. Stop ends the work."))
+      .toBeVisible();
+  });
+});
+
+const blanks = [
+  { id: "test-command", ask: "Which command proves it?", example: "npm test" },
+  { id: "feature", ask: "Which feature?", example: "a retry" },
+];
+
+// The example draft, with a blank in a step name, in an answer and in the words of an arrow.
+function withBlanks(work: WorkView): WorkView {
+  const { workflow } = work;
+  if (!workflow) return work;
+  const steps = workflow.steps.map((step): Step => {
+    if (step.id === "tests") return { ...step, name: "Run {{test-command}}" };
+    if (step.id === "plan" && step.kind === "agent") {
+      return { ...step, gives: "the {{ test-command }} plan" };
+    }
+    if (step.kind !== "question") return step;
+    const answers = [
+      { say: "Keep {{feature}}", then: "continue" as const },
+      { say: "Stop", then: "end" as const },
+    ];
+    return { ...step, answers };
+  });
+  return {
+    ...work,
+    values: { "test-command": "npm test" },
+    workflow: { ...workflow, blanks, steps },
+  };
+}
 
 describe("a name that is cut", () => {
   const row = rows.find((one) => one.workId === "second-round");
