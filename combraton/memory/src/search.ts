@@ -1,13 +1,13 @@
 import * as Effect from "effect/Effect";
 
-import type { Memory } from "./memory.ts";
+import type { Memory, OtherPath } from "./memory.ts";
 import { asList, type MemoryRow, type Store } from "./store.ts";
 import { mostWords, searchQuery, searchWords } from "./words.ts";
 
 // So many of each kind that fit the goal.
 const mostOfAKind = 15;
-// So many confirmed decisions come along that do not fit it.
-const mostOtherDecisions = 10;
+// So many decisions and rejected ideas come along that do not fit it.
+const mostOtherRules = 10;
 
 /** Pieces of a goal that could be paths, such as `src/login.ts` in "Mend src/login.ts." */
 export const possiblePaths = (goal: string): string[] =>
@@ -16,6 +16,11 @@ export const possiblePaths = (goal: string): string[] =>
     .map((piece) => piece.replace(/[.:!?]+$/u, ""))
     .filter((piece) => piece !== "");
 
+interface Where {
+  readonly projectId: string;
+  readonly otherPaths: readonly OtherPath[];
+}
+
 const makeFinding = (sql: Store["sql"]) => {
   // What the person confirmed comes first, then what names one of the files, then what fits best.
   const bestOf = (kind: Memory["kind"]) => sql`
@@ -23,11 +28,11 @@ const makeFinding = (sql: Store["sql"]) => {
     ORDER BY confirmed DESC, by_file DESC, score, saved_at DESC, line DESC LIMIT ${mostOfAKind}`;
   const newestOthers = sql`
     SELECT memory_id FROM found WHERE NOT fits
-    ORDER BY saved_at DESC, line DESC LIMIT ${mostOtherDecisions}`;
+    ORDER BY confirmed DESC, saved_at DESC, line DESC LIMIT ${mostOtherRules}`;
 
   // Decisions come first, then rejected ideas, then findings. Picking the best of each kind before
   // reading whole lines keeps this fast when thousands of memories fit.
-  return (projectId: string, words: readonly string[], files: readonly string[]) =>
+  return ({ projectId, otherPaths }: Where, words: readonly string[], files: readonly string[]) =>
     sql<MemoryRow & { all_found: number }>`
       WITH hits AS (
         SELECT memory_id, rank AS score, 0 AS by_file, 1 AS fits FROM memory_words
@@ -37,12 +42,17 @@ const makeFinding = (sql: Store["sql"]) => {
         WHERE path IN (SELECT value FROM json_each(${asList(files)}))
         UNION ALL
         SELECT memory_id, 0, 0, 0 FROM memories
-        WHERE project_id = ${projectId} AND kind = 'decision' AND confirmed = 1
+        WHERE project_id = ${projectId} AND kind IN ('decision', 'rejected')
       ), found AS MATERIALIZED (
         SELECT memory_id, kind, confirmed, saved_at, memories.rowid AS line, min(score) AS score,
           max(by_file) AS by_file, max(fits) AS fits
         FROM hits JOIN memories USING (memory_id)
         WHERE project_id = ${projectId} AND dropped_at IS NULL
+          AND (confirmed OR NOT EXISTS (
+            SELECT 1 FROM json_each(${JSON.stringify(otherPaths)}) AS path
+            WHERE run_id = path.value ->> '$.runId' AND NOT (
+              saved_at <= path.value ->> '$.taken.before'
+              AND step_id IN (SELECT value FROM json_each(path.value -> '$.taken.steps')))))
         GROUP BY memory_id
       )
       SELECT memories.*, (SELECT count(*) FROM found) AS all_found
@@ -57,16 +67,16 @@ const makeFinding = (sql: Store["sql"]) => {
 export const makeSearch = ({ sql, withFiles }: Pick<Store, "sql" | "withFiles">) => {
   const find = makeFinding(sql);
   /**
-   * What matters for a goal. A rule of the person matters also when the goal does not name it. So the
-   * newest confirmed decisions always come along, after those that fit.
+   * What matters for a goal. A decision or a rejected idea matters also when the goal does not name
+   * it, and before the person has confirmed it. So the newest always come along, after those that fit.
    */
   return Effect.fn("combraton.memory.search")(function* (
-    projectId: string,
+    where: Where,
     goal: string,
     files: readonly string[],
   ) {
     const words = searchWords(goal);
-    const rows = yield* find(projectId, words.slice(0, mostWords), files);
+    const rows = yield* find(where, words.slice(0, mostWords), files);
     return {
       memories: yield* withFiles(rows),
       /** How many could matter too, but are over the limits of a search. */

@@ -6,14 +6,16 @@ import { AgentId } from "../workflow.ts";
 export const NoteKind = Schema.Literals(["decision", "finding", "rejected"]);
 export type NoteKind = typeof NoteKind.Type;
 
-/** Who wrote a note: the person using the app, or one of the agents. */
-export const NoteAuthor = Schema.Literals(["person", ...AgentId.literals]);
+const NoteAgent = Schema.Literals([...AgentId.literals, "unknown"]);
+
+/** Who wrote a note: the person using the app, or an agent. "unknown" is one that no drawing can use. */
+export const NoteAuthor = Schema.Literals(["person", ...NoteAgent.literals]);
 export type NoteAuthor = typeof NoteAuthor.Type;
 
 /** One time a memory was used: put into a brief, looked up by an agent, or acted on. */
 export const MemoryUse = Schema.Struct({
   how: Schema.Literals(["given", "lookedUp", "actedOn"]),
-  by: AgentId,
+  by: NoteAgent,
   workId: Schema.NullOr(Schema.String),
   stepId: Schema.NullOr(Schema.String),
   chatId: Schema.NullOr(Schema.String),

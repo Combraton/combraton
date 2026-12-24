@@ -22,8 +22,9 @@ import * as Stream from "effect/Stream";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import { environmentPresentations } from "../state/presentation";
+import { environmentPresentations, environmentUnreachableAtom } from "../state/presentation";
 import { problemOfAsk, problemOfWatch } from "./callProblem";
+import { firstConnection } from "./firstConnection";
 
 function ask<Name extends AskName>(environmentId: EnvironmentId, name: Name): Ask<Name> {
   const command = createEnvironmentRpcCommand(connectionAtomRuntime, {
@@ -31,6 +32,11 @@ function ask<Name extends AskName>(environmentId: EnvironmentId, name: Name): As
     tag: `combraton.${name}`,
   });
   return async (input) => {
+    await firstConnection(
+      appAtomRegistry,
+      environmentPresentations.connectionPhaseAtom(environmentId),
+      environmentUnreachableAtom(environmentId),
+    );
     const result = await runAtomCommand(
       appAtomRegistry,
       command,
@@ -117,6 +123,8 @@ const makeCalls = (server: EnvironmentId): Calls => ({
   listMemory: ask(server, "listMemory"),
   saveMemory: ask(server, "saveMemory"),
   decideMemory: ask(server, "decideMemory"),
+  changeMemory: ask(server, "changeMemory"),
+  turnMemory: ask(server, "turnMemory"),
   connectTelegram: ask(server, "connectTelegram"),
   allowTelegramAccount: ask(server, "allowTelegramAccount"),
   disconnectTelegram: ask(server, "disconnectTelegram"),

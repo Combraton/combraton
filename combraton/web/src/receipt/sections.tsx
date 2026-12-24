@@ -1,5 +1,5 @@
 // The parts of a receipt, in the order a colleague who was not there needs them.
-import { asSentence, timeLine } from "@combraton/drawing";
+import { asSentence, droppedLine, timeLine } from "@combraton/drawing";
 import type { Receipt, RunView } from "@combraton/drawing/views";
 import { type ReactNode, useId } from "react";
 
@@ -157,6 +157,7 @@ export function Sections({
 }) {
   const [receipt, run] = [shownReceipt(told), shownRun(as)];
   const notes = receipt.decisions.filter(({ by }) => by !== "person");
+  const dropped = droppedLine(receipt);
   return (
     <div className="flex flex-col text-sm">
       <Asked receipt={receipt} run={run} />
@@ -165,7 +166,10 @@ export function Sections({
       <NotProved receipt={receipt} />
       <Decisions told={told} as={as} receipt={receipt} />
       <Section title="Notes from the agents">
-        <Notes notes={notes} decided={decided} onDecided={onDecided} />
+        {notes.length === 0 && dropped !== null ? null : (
+          <Notes notes={notes} decided={decided} onDecided={onDecided} />
+        )}
+        {dropped === null ? null : <p className="text-muted-foreground">{dropped}</p>}
       </Section>
       <Cost receipt={receipt} run={run} />
     </div>

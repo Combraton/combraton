@@ -2,13 +2,13 @@
 
 ## What it is
 
-Our screens: the page of a piece of work, the pages of a project, the rows in the sidebar and the panel above the message box. Memory and the comparison of two paths are still empty and say what comes there.
+Our screens: the page of a piece of work, the pages of a project, the rows in the sidebar and the panel above the message box.
 
 ## How to use it
 
 The app fills two things and puts a screen inside them. `apps/web/src/combraton/host.tsx` does both.
 
-- `Calls` (`src/calls.ts`): one function for each call of `@combraton/drawing/views`. A call with one answer gives a promise that fails with a `CallError`. A watching call takes `(input, onUpdate, onProblem)` and gives the function that stops it. A screen gets them with `useCalls()`.
+- `Calls` (`src/calls.ts`): one function for each call of `@combraton/drawing/views`. A call with one answer gives a promise that fails with a `CallError`. A watching call takes `(input, onUpdate, onProblem)` and gives the function that stops it. A screen gets them with `useCalls()`. `ConnectedContext` says whether the server can be reached, and a screen whose question failed asks again when it can.
 - `Host` (`src/host.ts`): opens a chat, a piece of work or a page of the project, copies text, and gives what only the app has: the page header, the picture of an agent, the chat of a step (all of it, its problems or its messages), what went wrong in a chat, the versions and a coloured patch. A screen gets it with `useHost()`.
 
 `useWork`, `useAllWork` and `useAnswer` fetch for a screen. What they give has a `problem` when there is no news, so show it with `ProblemNote`.
@@ -31,6 +31,7 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 - `src/edit/`: changing a drawing before its first run, by hand or in words. A click on a card then opens `step-editor.tsx` instead of `src/step/`. `drawing-store.ts` saves every edit at once and keeps undo and redo. When the drawing was changed somewhere else too, `bring-together.ts` joins the two field by field, and what both changed waits for the person. "Go back" after a change in words is offered only until the page is loaded anew.
 - `src/compare/`, `src/receipt/`: the other two pages of a piece of work.
 - `src/project/`: the frame of `src/memory/` and `src/templates/`.
+- `src/memory/`: the notes of a project. `memory-words.ts` holds what a note says about itself, and `save-note.tsx` is also the dialog behind "Save to memory" under an answer.
 - `src/templates/`: the templates page with the four ways to make one, and the drawing rules page.
 - `src/start/`: the panel above the message box, why a goal is not sent, and what stands over a drawing while an agent makes it. While a template is chosen the app hides the message box.
 - `src/sidebar/`: the rows in the sidebar with their archive button (the app does the archiving and offers Undo), and `notices.ts`, when a person who looks elsewhere is told.

@@ -117,6 +117,8 @@ const makeBrief = Effect.fnUntraced(function* (place: Place, round: number, key:
   const { input, history, step, filesBefore } = place;
   const memory = yield* (yield* StepMemory).textFor({
     runId: input.runId,
+    projectId: input.projectId,
+    folder: input.folder,
     stepId: step.id,
     round,
     goal: input.goal,

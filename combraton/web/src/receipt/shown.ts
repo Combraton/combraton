@@ -3,8 +3,8 @@
 import { linesOf, showCommand, showSentence } from "@combraton/drawing";
 import type { PathSummary, Receipt, RunView } from "@combraton/drawing/views";
 
-// Text of several lines keeps them.
-const lines = (text: string) => linesOf(text).map(showSentence).join("\n");
+/** A text of several lines as the screens show it. It keeps its lines. */
+export const shownLines = (text: string) => linesOf(text).map(showSentence).join("\n");
 
 /** A line of what was done as the screens show it. */
 export const shownLine = <Line extends { readonly name: string; readonly line: string }>(
@@ -14,7 +14,7 @@ export const shownLine = <Line extends { readonly name: string; readonly line: s
 /** A receipt as the screens show it. The text to copy is made from the receipt as it came. */
 export const shownReceipt = (receipt: Receipt): Receipt => ({
   ...receipt,
-  asked: lines(receipt.asked),
+  asked: shownLines(receipt.asked),
   done: receipt.done.map(shownLine),
   proved: receipt.proved.map(({ name, command, line }) => ({
     name: showSentence(name),
@@ -22,7 +22,7 @@ export const shownReceipt = (receipt: Receipt): Receipt => ({
     line: showSentence(line),
   })),
   notProved: receipt.notProved.map(showSentence),
-  decisions: receipt.decisions.map((note) => ({ ...note, text: lines(note.text) })),
+  decisions: receipt.decisions.map((note) => ({ ...note, text: shownLines(note.text) })),
 });
 
 /** A run as the screens show it: its sentence, the names and lines of its steps, and the note. */
@@ -36,7 +36,7 @@ export const shownRun = (run: RunView): RunView => ({
   steps: run.steps.map((step) => ({ ...step, line: showSentence(step.line) })),
   branchedFrom: run.branchedFrom && {
     ...run.branchedFrom,
-    note: lines(run.branchedFrom.note),
+    note: shownLines(run.branchedFrom.note),
   },
 });
 
@@ -44,6 +44,6 @@ export const shownRun = (run: RunView): RunView => ({
 export const shownSummary = (path: PathSummary): PathSummary => ({
   ...path,
   // A line for each agent that worked on the path.
-  approach: lines(path.approach),
+  approach: shownLines(path.approach),
   wentWrong: path.wentWrong.map(showSentence),
 });

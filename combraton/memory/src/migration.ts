@@ -81,9 +81,22 @@ const search = Effect.gen(function* () {
   yield* sql`CREATE INDEX memory_files_by_path ON memory_files (path)`;
 });
 
+const turnedOff = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`CREATE TABLE memory_turned_off (project_id TEXT PRIMARY KEY)`;
+});
+
+const replaced = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  // The note with the person's own words that took the place of this one.
+  yield* sql`ALTER TABLE memories ADD COLUMN replaced_by TEXT`;
+});
+
 /** The tables of memory, in the order they came. Never change one that was released: add one. */
 export const migrations = {
   "0001_memories": memories,
   "0002_who_used_them": whoUsedThem,
   "0003_search": search,
+  "0004_turned_off": turnedOff,
+  "0005_replaced": replaced,
 };

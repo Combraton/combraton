@@ -1,6 +1,5 @@
 // What a run has behind it, read from its events for the details of a step and for the receipt.
 import type { AgentId, Step } from "@combraton/drawing";
-import type { NoteView } from "@combraton/drawing/views";
 import { DrawingRuns, type NumberedRunEvent, type StepEnd } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
@@ -51,21 +50,3 @@ export const endedRounds = (
 /** The files that a round left changed. What a step changed that may only read was undone. */
 export const changedBy = ({ step, end }: EndedRound): readonly string[] =>
   step.kind === "agent" && step.files === "changes" ? end.changedFiles : [];
-
-/**
- * The notes of a round. What an agent wrote down as the person's words is still the agent's report,
- * and nobody has confirmed it. Until memory keeps them, each is named by its place in the run, so that it
- * has the same id every time it is read.
- */
-export const notesOf = (runId: string, { step, round, end }: EndedRound): readonly NoteView[] => {
-  const agent = agentOf(step);
-  if (agent === null) return [];
-  return end.notes.map(({ kind, text, files }, index) => ({
-    memoryId: `${runId}/${step.id}/${round}/${index + 1}`,
-    kind,
-    text,
-    by: agent,
-    confirmed: false,
-    files,
-  }));
-};

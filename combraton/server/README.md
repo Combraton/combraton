@@ -6,16 +6,17 @@ Everything between the page and the runner. It saves each piece of work, its dra
 hands orders to the runner, turns what happens there into what the page shows, and sends the page what changed.
 
 Built: works, their drawings by hand and by agents, templates, runs with their questions and pauses, a second path, the
-comparison of both, merging, the details of a step, the receipt, the setup of a project and its drawing rules. The other
-calls answer that they are not built yet: memory. The four calls for Telegram are answered in
+comparison of both, merging, the details of a step, the receipt, the setup of a project, its drawing rules and its
+memory. The four calls for Telegram are answered in
 `apps/server/src/combraton/telegram.ts`, which lies over this package.
 
 ## How to use it
 
 The app's server provides `CombratonServer` once, in `apps/server/src/combraton/layer.ts`, and hands every call of the
 page to it. The layer needs our database, `Projects` (where the files of a project are), `ReadyAgents` (which agents can
-work now), `Chats` (what only the app knows about its chats), and `RunFolders`, `DrawingRuns`, `StepRunner` and
-`StepMemory` of `@combraton/runner`.
+work now), `Chats` (what only the app knows about its chats), `ProjectMemory` of `@combraton/memory`, and `RunFolders`,
+`DrawingRuns`, `StepRunner` and `StepMemory` of `@combraton/runner`. `layerStepMemory` is what the runner and an agent
+that draws ask for what the project knows.
 
 To build a call, write one function in the file that owns the idea and name it in its line in `makeHandlers`. A function
 asks for the services it needs, and `makeHandlers` gives them to it.
@@ -46,6 +47,21 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
 - The receipt is made when a run ends. The comparison and the list before a merge look at the folder again, and when it has
   changed since, the receipt and the card are made again too. After a merge the receipt says what was taken, for good.
+- The notes on a receipt follow what the person says about them, also after a merge: the dropped ones are counted and not
+  shown, and one that memory does not have, or cannot give, stays as it came out of its step. "Keep" on such a note saves
+  it first.
+- **A note of a step is the agent's**, also when the agent says that it reports the person's words. Only a click of the
+  person confirms it. Reading the event of a step again saves nothing twice, and brings no dropped note back. Its text
+  is cleaned of hidden signs, put on one line and cut at 600 letters, and at most 20 notes of a step are kept.
+- The files of a note are looked at in the folder of its run until one path of the work is merged, and then in the person's
+  folder, also for the notes of the path that was not taken.
+- **Each path has its own notes.** The receipt of a second path has only what its own steps wrote. What came from the
+  steps that it took over is on the first receipt. A step is not given what the other path wrote down until the person
+  confirms it, because that is about other files. Only what the steps that were taken over wrote before the second path
+  began comes along. When both paths write the same sentence, memory keeps it once, as a note of
+  the path that wrote it first, so the steps of the other path are not given it.
+- **After a merge the path that was not taken advises nobody.** Its notes that the person has not confirmed are left out
+  for all later work, except those of the steps that the merged path took over. The memory page still shows all of them.
 - **An agent that draws works in a copy of the project.** It is told to only read, but no lock makes it: the copy protects
   the person's files. After each answer the copy is made as it was, so what the agent changed there does not count. What it
   asks to do is refused, and a question in words ends the drawing.
@@ -156,6 +172,8 @@ a folder without a run is found by nobody.
 - `src/following.ts`: gets a run's folder ready, starts the run and follows it.
 - `src/view.ts`: a drawing and its events in, what the page shows out. `progress.ts` and `happen.ts` go through the events,
   `taken-over.ts` puts in what came from the first path, `proof.ts` and `standing.ts` say what a command has proved, `not-proved.ts` has the list, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.
+- `src/memory.ts`: the calls of the memory page. `src/step-notes.ts`: the notes that steps write down, on their way into the
+  memory and onto a receipt. `src/step-memory.ts`: what a step is given.
 - `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates.
 - `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
 - `src/run-past.ts`: reads the events of a run again, for its details and its receipt.
