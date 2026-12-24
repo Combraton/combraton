@@ -156,7 +156,7 @@ export const makeOutside = Effect.gen(function* () {
 
 /** Runs a command in a folder, as a step of a run does. */
 export const runIn = (folder: string, command: string) =>
-  NodeChildProcess.execFileSync("/bin/sh", ["-c", command], { cwd: folder });
+  NodeChildProcess.execFileSync("sh", ["-c", command], { cwd: folder });
 
 /** One changed, one staged, one deleted, one untracked and one ignored file. */
 export const makeEdits = Effect.fn("makeEdits")(function* (folder: string) {

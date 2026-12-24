@@ -33,15 +33,15 @@ export async function run(args: ReadonlyArray<string>, env: NodeJS.ProcessEnv, s
   return { code: Number(code), output };
 }
 
-/** Waits until the server answers its page, which takes a moment after the start. */
+/** Waits until the server answers with its page. Before that, it may answer that it is starting. */
 async function waitForPage(url: string, running: NodeChildProcess.ChildProcess): Promise<void> {
   for (let attempt = 0; attempt < 300; attempt++) {
     NodeAssert.equal(running.exitCode, null, "The server ended while it started.");
-    const status = await fetch(url).then(
-      (response) => response.status,
-      () => 0,
+    const page = await fetch(url).then(
+      (response) => response.text(),
+      () => "",
     );
-    if (status === 200) return;
+    if (page.includes("<html")) return;
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   NodeAssert.fail(`The server did not answer at ${url}.`);

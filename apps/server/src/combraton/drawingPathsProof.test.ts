@@ -115,7 +115,8 @@ describe("a green check", () => {
     slow,
   );
 
-  const noBad = `${good} && ! test -f bad.txt`;
+  // With `sh`, because the shell of Windows has neither `!` nor `;`.
+  const noBad = `${good} && sh -c "! test -f bad.txt"`;
   const sawNot = '"The report" made 1 new file, and "The tests" ran before that: bad.txt.';
 
   it.live(
@@ -141,7 +142,7 @@ describe("a green check", () => {
     () =>
       Effect.gen(function* () {
         const { open } = yield* makePlace(agents);
-        const report = "test -f bad.txt && exit 0; echo x > bad.txt; exit 1";
+        const report = 'sh -c "test -f bad.txt && exit 0; echo x > bad.txt; exit 1"';
         const steps = [
           agentStep("build"),
           command("tests", noBad, "build"),
@@ -193,7 +194,7 @@ describe("a green check", () => {
     () =>
       Effect.gen(function* () {
         const { card, notProved } = yield* runAll(
-          { tests: good, format: "echo bad > a.txt; exit 1" },
+          { tests: good, format: "echo bad > a.txt && exit 1" },
           isPaused,
         );
         expect(notProved).toEqual([

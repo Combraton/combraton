@@ -24,6 +24,7 @@ import {
   type StepRunner,
 } from "@combraton/runner";
 import {
+  commandEnvironment,
   type FakeAgent,
   layerFakeStepRunner,
   layerRunEngineInMemory,
@@ -189,7 +190,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
     Layer.succeed(ReadyAgents, { list: Effect.succeed([]) }),
     layerChatsOf(chats, chatsAtWork),
     layerNoMemory,
-    Layer.succeed(CommandEnvironment, { current: Effect.succeed({ PATH: "/usr/bin:/bin" }) }),
+    Layer.succeed(CommandEnvironment, { current: Effect.succeed(commandEnvironment) }),
   );
   return { project, data, told, chats, chatsAtWork, open: openerOf(layerAppOn(data, outside)) };
 });

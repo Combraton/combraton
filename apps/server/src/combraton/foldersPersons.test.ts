@@ -112,7 +112,7 @@ it.live(
         write(folder, name, "by the person\nby the agent\n");
         const written = name.replaceAll("'", "'\\''");
         const command = `git diff 'refs/combraton/start:./${written}' './${written}'`;
-        const diff = NodeChildProcess.execFileSync("/bin/sh", ["-c", command], { cwd: folder });
+        const diff = NodeChildProcess.execFileSync("sh", ["-c", command], { cwd: folder });
         expect(linesOf(diff.toString()), name).toEqual(["+by the agent"]);
       }
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),

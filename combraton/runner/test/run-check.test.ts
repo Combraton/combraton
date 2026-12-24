@@ -6,7 +6,7 @@ import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 
 import { type CommandEnd, runCommand as run } from "../src/run-check.ts";
-import { environment } from "./run-kit.ts";
+import { commandEnvironment as environment } from "../src/testing/index.ts";
 
 const runCommand = (command: string, folder: string) => run(command, folder, environment);
 

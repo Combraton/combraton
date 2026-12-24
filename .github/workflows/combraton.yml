@@ -122,6 +122,29 @@ jobs:
       - run: node combraton/scripts/check-no-connect.ts
       - run: node combraton/scripts/check-npm.ts
 
+  # Nobody here has a Windows computer, so this job is all we know about it. No agent runs in it.
+  windows:
+    name: Our tests on Windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        # Git's own shell, which also puts the `sh`, `test` and `sleep` of the tests into PATH.
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+      # The tests compare bytes. Git for Windows would change the line ends of the files it writes.
+      - run: git config --global core.autocrlf false
+      - run: vp test run combraton apps/server/src/combraton
+      # The build step of `pnpm combraton`, and then a first and a second start.
+      - if: ${{ !cancelled() }}
+        run: node combraton/scripts/build-app.ts
+      - if: ${{ !cancelled() }}
+        run: node combraton/scripts/check-start.ts
+
   clicks:
     name: Click through the built app
     runs-on: ubuntu-latest
