@@ -4,7 +4,7 @@ import type { StepView } from "@combraton/drawing/views";
 
 import { isAfter, type Proof } from "./proof.ts";
 import { changedBy, type EndedRound } from "./run-past.ts";
-import { someNames } from "./words.ts";
+import { list, someNames } from "./words.ts";
 
 /** A run so far, with what it took over from a first path. */
 export interface Past {
@@ -63,18 +63,25 @@ const checkProblem = ({ proof }: Past, { step, view }: OneStep): string | null =
   }
 };
 
-/** A command says nothing about the files that it made. Another one that ran on them later does. */
-const newFilesProblem = ({ proof }: Past, { step }: OneStep) => {
-  const command = proof.passed.get(step.id);
-  const added = command?.files?.added;
-  if (!proof.counts.has(step.id) || !command || !added || added.count === 0) return [];
-  const others = [...proof.counts].map((id) => proof.passed.get(id));
-  if (others.some((other) => other !== undefined && other.start > command.end)) return [];
-  const [files, them] =
-    added.count === 1 ? ["1 new file", "it"] : [`${added.count} new files`, "them"];
-  return [
-    `"${step.name}" made ${files} itself, and no command ran on ${them}: ${someNames(added)}.`,
-  ];
+/** A command that is green says nothing about files that were made after it began. */
+const newFilesProblem = ({ steps, proof }: Past, { step }: OneStep) => {
+  const made = proof.made.get(step.id);
+  if (made === undefined) return [];
+  const greens = steps.filter((one) => proof.counts.has(one.step.id));
+  const early = greens.filter((one) => {
+    const command = proof.passed.get(one.step.id);
+    return command !== undefined && command.start < made.end;
+  });
+  const others = early.filter((one) => one.step.id !== step.id);
+  // Its own command never ran on them either. That matters only when no other one did.
+  if (others.length === 0 && (early.length === 0 || greens.length > 1)) return [];
+  const { count } = made.added;
+  const [files, them] = count === 1 ? ["1 new file", "it"] : [`${count} new files`, "them"];
+  const how =
+    others.length === 0
+      ? `made ${files} itself, and no command ran on ${them}`
+      : `made ${files}, and ${list(others.map((one) => `"${one.step.name}"`))} ran before that`;
+  return [`"${step.name}" ${how}: ${someNames(made.added)}.`];
 };
 
 const changeProblem = ({ rounds, proof }: Past, { step }: OneStep) => {

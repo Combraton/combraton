@@ -24,6 +24,7 @@ import { environmentUnreachableAtom } from "../state/presentation";
 import { useAgentOf } from "./agents";
 import { chatState } from "./chatState";
 import { CombratonScreens } from "./host";
+import { TellMeLine } from "./waitingNoticesAsk";
 
 // Instead of a page that would wait for ever.
 function NoServer() {
@@ -71,6 +72,7 @@ export function WorkRoutePage({
 }) {
   return (
     <Page environmentId={EnvironmentId.make(environmentId)}>
+      <TellMeLine environmentId={environmentId} workId={workId} />
       <WorkPage key={workId} workId={workId} place={place} />
     </Page>
   );

@@ -11,6 +11,8 @@ export type FakeMode =
   | "wrongKey"
   | "noQuota"
   | "noCredit"
+  | "tooLong"
+  | "tellsKey"
   | { readonly redirect: string };
 
 /** What the made up model says next. `null` never answers. */
@@ -44,6 +46,9 @@ const refusals = {
   wrongKey: [401, "authentication_error", "API key missing or invalid."],
   noQuota: [429, "rate_limit_error", "usage limit exceeded, weekly usage limit reached (2056)"],
   noCredit: [402, "billing_error", "insufficient balance (1008)"],
+  tooLong: [400, "invalid_request_error", "context window exceeds limit (2013)"],
+  // MiniMax does not do this. A proxy before it could.
+  tellsKey: [401, "authentication_error", "invalid api key: "],
 } as const;
 
 const models = {
@@ -115,7 +120,8 @@ const respond = async (
   if (path.startsWith("/backend/")) return json(200, quota(fake.mode === "noQuota"));
   if (fake.mode !== "works" && (fake.mode === "wrongKey" || !asksModels)) {
     const [status, type, message] = refusals[fake.mode];
-    return json(status, { type: "error", request_id: "fake", error: { type, message } });
+    const told = fake.mode === "tellsKey" ? message + request.key : message;
+    return json(status, { type: "error", request_id: "fake", error: { type, message: told } });
   }
   if (asksModels) return json(200, models);
   if (path.includes("count_tokens")) return json(200, { input_tokens: 10 });

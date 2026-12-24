@@ -92,9 +92,13 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   command, before the next step can start. `standing.ts` compares these names with the files of now. Until somebody looks at
   the folder, the last name and what the agents said they changed count.
 - **A name that is not known proves nothing.** That is so when nobody could look, and in runs from before the names.
+- **A card and its receipt say the same.** A run without a kept receipt gets its card anew at each start, because an older
+  version may have made it by other rules. A run that was merged keeps what it said.
 - A command that changed a file that was there is not green, because nobody ran it on its own result. One that only added files
   stays green, and so do those before it, or two commands that each write a report could never both be green. The list
-  names the new files that no command ran on.
+  names new files, also those of a command that failed, and says which green command ran before they were there.
+- Files that git ignores do not count, as `.env` or a folder with a build. No name says that one changed, and a merge does not
+  bring it either.
 - **One list of what is not proved**, made by `notProved` for the receipt, the comparison and the merge alike. It also names steps
   that were stopped, failed or never ran.
 - A check that a second path took over is `reused` and never `proved`: it did not run on these files.
@@ -115,8 +119,8 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   that goes on there works in a copy. The chat itself is never written into.
 - **Work that begins in a chat with a template, or that an agent draws, gets a card for the chat in front.** Every step of the
   template or of the agent runs. The card never runs: when the chat is gone or has no answer yet, the card says so, and the
-  next agents are told nothing. The person can rename it, move it or take it out, and then it stays out. A template that is
-  saved from such work has no such card. The card itself is in `src/chat-card.ts` of the package `drawing`.
+  next agents are told nothing. The person can rename it, move it or take it out, and then it stays out. A template has
+  no such card, also when somebody wrote one into a shared file. The card itself is in `src/chat-card.ts` of the package `drawing`.
 
 ## Merging
 
@@ -130,8 +134,10 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - A second click gives the answer of the first one.
 - **The run says that a merge begins before the first file goes over.** When the app is ended in between, nobody knows what
   became of it. Then the other path, a new path and "Continue" are refused, until the person presses Merge on this path once
-  more. The folder of the run remembers a merge that went through, so this click says so and leaves alone what the person
-  wrote into these files since.
+  more. The folder of the run remembers a merge that went through, so this click says so, writes nothing and leaves alone what
+  the person did with these files since.
+- **That mark goes only when the folder of the run says that nothing went over**: after an error, a clash or `notSeen`, and when
+  the list for this path is opened. Otherwise both paths could end up in the person's folder.
 
 ## Old folders
 

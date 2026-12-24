@@ -90,6 +90,8 @@ export class RunFolders extends Context.Service<
       /** The `state` of the changes that the person saw. */
       readonly seen: string;
     }) => Effect.Effect<FolderMerge, RunnerError>;
+    /** Whether files of this run may be in the person's folder. A merge that began can leave some there. */
+    readonly mayBeMerged: (folder: string) => Effect.Effect<boolean, RunnerError>;
     /** The ignored files a person may want in a run's folder, to ask about them once. */
     readonly ignoredFiles: (projectFolder: string) => Effect.Effect<readonly string[], RunnerError>;
     /** Removes a run's folder for good. Removing one that is gone already is fine. */

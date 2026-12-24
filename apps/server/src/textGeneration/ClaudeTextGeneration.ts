@@ -39,7 +39,7 @@ import {
 } from "../provider/Drivers/ClaudeHome.ts";
 import { readClaudeUserSettings } from "../provider/Drivers/ClaudeSkills.ts";
 import { readClaudeLaunchArgSettings } from "../orchestration-v2/Adapters/ClaudeAdapterSupport.ts";
-import { pinnedSettings } from "../combraton/agentsMiniMaxStart.ts";
+import { pinnedSettings, placeOfSettings } from "../combraton/agentsMiniMaxStart.ts";
 import { resolveAttachmentPath } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
 
@@ -303,7 +303,11 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
     const inFile = investigate || pinnedSettings(claudeSettings) !== undefined;
     const settingsArgument = inFile
       ? yield* fileSystem
-          .makeTempFileScoped({ prefix: "combraton-claude-settings-", suffix: ".json" })
+          .makeTempFileScoped({
+            prefix: "combraton-claude-settings-",
+            suffix: ".json",
+            ...placeOfSettings(claudeSettings),
+          })
           .pipe(
             Effect.tap((filePath) => fileSystem.writeFileString(filePath, settingsJson)),
             Effect.mapError((cause) =>
