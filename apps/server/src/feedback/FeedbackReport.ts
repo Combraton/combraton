@@ -224,8 +224,8 @@ const COMBRATON_PREFIX = /^(?:mcp[-_]{1,2})?combraton(?:[-_]direct)?(?:_{1,2}|[.
 const resolveCombratonToolName = (name: string, toolNames: ReadonlyArray<string>) => {
   const tool = resolveCombratonMcpToolId(name) ?? name.replace(COMBRATON_PREFIX, "");
   if (toolNames.includes(tool)) return tool;
-  // OpenCode 2 prefixes tools with `own-<thread>_`, underscores and all: the longest name wins.
-  if (!/^own-/iu.test(name)) return undefined;
+  // OpenCode 2 prefixes tools with `cmbr-<thread>_`, underscores and all: the longest name wins.
+  if (!/^cmbr-/iu.test(name)) return undefined;
   return toolNames
     .filter((candidate) => name.endsWith(`_${candidate}`))
     .toSorted((a, b) => b.length - a.length)[0];

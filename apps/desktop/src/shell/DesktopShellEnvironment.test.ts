@@ -192,9 +192,9 @@ describe("DesktopShellEnvironment", () => {
         const stateDir = yield* fs.makeTempDirectoryScoped();
         const cachePath = `${stateDir}/shell-environment-cache.json`;
         const inheritedPath =
-          "/tmp/.mount_Combraton-Codold123/usr/bin:/launcher/bin:/opt/combraton.AppDir/usr/bin";
-        const cachedPath = "/cached/bin:/tmp/.mount_Combraton-Codcache1/usr/bin";
-        const discoveredPath = "/fresh/bin:/tmp/.mount_Combraton-Codprobe1/usr/bin";
+          "/tmp/.mount_Combraold123/usr/bin:/launcher/bin:/opt/combraton.AppDir/usr/bin";
+        const cachedPath = "/cached/bin:/tmp/.mount_Combracache1/usr/bin";
+        const discoveredPath = "/fresh/bin:/tmp/.mount_Combraprobe1/usr/bin";
         const retainedPath =
           "/tmp/tools:/tmp/.mount_Other123/usr/bin:/opt/combraton.AppDir-backup/bin";
         const cleanInherited = scrub
