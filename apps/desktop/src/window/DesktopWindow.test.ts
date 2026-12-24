@@ -39,6 +39,7 @@ import * as DesktopState from "../app/DesktopState.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
+import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
 import * as ElectronMenu from "../electron/ElectronMenu.ts";
 import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
@@ -120,6 +121,7 @@ function makeFakeBrowserWindow() {
     getBackgroundColor: vi.fn(() => "#000000"),
     getBounds: vi.fn(() => ({ x: 0, y: 0, width: 1100, height: 780 })),
     getNormalBounds: vi.fn(() => ({ x: 0, y: 0, width: 1100, height: 780 })),
+    hide: vi.fn(),
     isDestroyed: vi.fn(() => false),
     isFullScreen: vi.fn(() => false),
     isMaximized: vi.fn(() => false),
@@ -149,6 +151,8 @@ function makeFakeBrowserWindow() {
     window: window as unknown as Electron.BrowserWindow,
     getBounds: window.getBounds,
     getNormalBounds: window.getNormalBounds,
+    hide: window.hide,
+    once: window.once,
     isDestroyed: window.isDestroyed,
     isFullScreen: window.isFullScreen,
     isMaximized: window.isMaximized,
@@ -260,6 +264,7 @@ function layerTest(input: {
   }>;
   readonly primaryPasteEnabled?: boolean;
   readonly previewPasskeyBridgeEnabled?: boolean;
+  readonly onMessageBox?: (options: Electron.MessageBoxOptions) => Effect.Effect<void>;
 }) {
   let desktopSettings = input.desktopSettings ?? DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS;
   const layerDesktopAppSettings = Layer.succeed(DesktopAppSettings.DesktopAppSettings, {
@@ -366,6 +371,12 @@ function layerTest(input: {
         } satisfies ElectronShell.ElectronShell["Service"]),
         layerElectronTheme,
         layerElectronWindow,
+        Layer.mock(ElectronDialog.ElectronDialog)({
+          showMessageBox: (options) =>
+            (input.onMessageBox?.(options) ?? Effect.void).pipe(
+              Effect.as({ response: 0, checkboxChecked: false }),
+            ),
+        }),
         Layer.succeed(DesktopPrimaryPaste.DesktopPrimaryPaste, {
           enabled: input.primaryPasteEnabled ?? true,
         }),
@@ -651,6 +662,94 @@ describe("DesktopWindow", () => {
     }),
   );
 
+  /** Asks the window to close, as its button does, and says whether that was held back. */
+  const close = (fake: ReturnType<typeof makeFakeBrowserWindow>) => {
+    let held = false;
+    fake.windowListeners.get("close")!({ preventDefault: () => (held = true) });
+    return held;
+  };
+
+  it.effect("on a Mac hides the closed window, and says once that runs go on", () =>
+    Effect.gen(function* () {
+      const fake = makeFakeBrowserWindow();
+      const createCount = yield* Ref.make(0);
+      const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+      const said: Electron.MessageBoxOptions[] = [];
+      const layer = layerTest({
+        window: fake.window,
+        createCount,
+        mainWindow,
+        onMessageBox: (options) => Effect.sync(() => void said.push(options)),
+      });
+
+      yield* Effect.gen(function* () {
+        const windows = yield* DesktopWindow.DesktopWindow;
+        const state = yield* DesktopState.DesktopState;
+        yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
+
+        assert.isTrue(close(fake));
+        assert.equal(fake.hide.mock.calls.length, 1);
+        yield* Effect.yieldNow;
+        assert.deepEqual(said, []);
+
+        yield* Ref.set(state.workCounts, { atWork: 2, waiting: 0 });
+        assert.isTrue(close(fake));
+        assert.isTrue(close(fake));
+        yield* Effect.yieldNow;
+        assert.deepEqual(
+          said.map(({ message, detail }) => [message, detail]),
+          [
+            [
+              "2 runs are at work. They go on while the window is closed.",
+              "Click Combraton in the Dock to come back.",
+            ],
+          ],
+        );
+      }).pipe(Effect.provide(layer));
+    }),
+  );
+
+  it.effect("leaves full screen before it hides the closed window", () =>
+    Effect.gen(function* () {
+      const fake = makeFakeBrowserWindow();
+      fake.isFullScreen.mockReturnValue(true);
+      const createCount = yield* Ref.make(0);
+      const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+      yield* Effect.gen(function* () {
+        const windows = yield* DesktopWindow.DesktopWindow;
+        yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
+
+        assert.isTrue(close(fake));
+        assert.deepEqual(fake.setFullScreen.mock.calls, [[false]]);
+        assert.equal(fake.hide.mock.calls.length, 0);
+        fake.windowListeners.get("leave-full-screen")!();
+        assert.equal(fake.hide.mock.calls.length, 1);
+      }).pipe(Effect.provide(layerTest({ window: fake.window, createCount, mainWindow })));
+    }),
+  );
+
+  it.effect.each([
+    { platform: "linux" as const, quitting: false },
+    { platform: "darwin" as const, quitting: true },
+  ])("closes the window on $platform while quitting is $quitting", ({ platform, quitting }) =>
+    Effect.gen(function* () {
+      const fake = makeFakeBrowserWindow();
+      const createCount = yield* Ref.make(0);
+      const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+      yield* Effect.gen(function* () {
+        const windows = yield* DesktopWindow.DesktopWindow;
+        const state = yield* DesktopState.DesktopState;
+        yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
+        yield* Ref.set(state.quitting, quitting);
+
+        assert.isFalse(close(fake));
+        assert.equal(fake.hide.mock.calls.length, 0);
+      }).pipe(
+        Effect.provide(layerTest({ window: fake.window, createCount, mainWindow, platform })),
+      );
+    }),
+  );
+
   it.effect("does not open main or splash windows once quitting has started", () =>
     Effect.gen(function* () {
       const fake = makeFakeBrowserWindow();
@@ -706,7 +805,7 @@ describe("DesktopWindow", () => {
         if (!close) {
           return yield* Effect.die("window close listener was not registered");
         }
-        close();
+        close({ preventDefault: () => undefined });
         yield* Effect.promise(() => Promise.resolve());
 
         assert.deepEqual(mainWindowBoundsUpdates, [{ x: 220, y: 140, width: 1380, height: 920 }]);

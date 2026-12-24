@@ -27,6 +27,8 @@ import * as DesktopState from "../app/DesktopState.ts";
 import * as ElectronMenu from "../electron/ElectronMenu.ts";
 import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import { getDesktopOrigin, getDesktopUrl } from "../electron/ElectronProtocol.ts";
+import * as ElectronDialog from "../electron/ElectronDialog.ts";
+import { closedWithRunsAtWork } from "../app/runsAtWork.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
@@ -345,6 +347,13 @@ function concealPendingQuitWindow(
   window.setOpacity(0);
 }
 
+// A full screen window leaves its space first, which would else stay behind, black.
+function hideWindow(window: Electron.BrowserWindow): void {
+  if (!window.isFullScreen()) return window.hide();
+  window.once("leave-full-screen", () => window.hide());
+  window.setFullScreen(false);
+}
+
 function getWindowTitleBarOptions(
   shouldUseDarkColors: boolean,
   platform: NodeJS.Platform,
@@ -422,6 +431,18 @@ export const make = Effect.gen(function* () {
   const electronApp = yield* ElectronApp.ElectronApp;
   const rendererHistory = yield* DesktopRendererHistory.DesktopRendererHistory;
   const backendReadyRef = yield* Ref.make(false);
+  const electronDialog = yield* ElectronDialog.ElectronDialog;
+  const saidRunsGoOn = yield* Ref.make(false);
+  // Once for each start of the app, at the first close with work under way.
+  const sayRunsGoOn = Effect.gen(function* () {
+    const { atWork } = yield* Ref.get(desktopState.workCounts);
+    if (atWork === 0 || (yield* Ref.getAndSet(saidRunsGoOn, true))) return;
+    yield* electronDialog.showMessageBox({
+      type: "info",
+      message: closedWithRunsAtWork(atWork),
+      detail: "Click Combraton in the Dock to come back.",
+    });
+  }).pipe(Effect.ignore({ log: true }));
   let backendHasStarted = false;
   let mainClosedDuringStartup = false;
   const splashWindowRef = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
@@ -1030,8 +1051,13 @@ export const make = Effect.gen(function* () {
     window.on("move", scheduleBoundsPersist);
     window.on("maximize", scheduleBoundsPersist);
     window.on("unmaximize", scheduleBoundsPersist);
-    window.on("close", () => {
+    window.on("close", (event) => {
       runFork(flushBoundsPersist);
+      // On a Mac a closed window is only hidden: its page lives on and tells of questions.
+      if (environment.platform !== "darwin" || Ref.getUnsafe(desktopState.quitting)) return;
+      event.preventDefault();
+      hideWindow(window);
+      runFork(sayRunsGoOn);
     });
 
     if (environment.platform === "darwin") {
