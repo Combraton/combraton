@@ -1,0 +1,177 @@
+// What the app knows about MiniMax beyond an ordinary Claude: whether the key works, whether there
+// is quota left, and which models it has.
+import {
+  instanceOfAgent,
+  isMiniMaxInstance,
+  type OrchestrationV2ProviderFailure,
+  type ResolvedProviderInstanceEnvironment,
+  type ServerProvider,
+  type ServerProviderAuth,
+} from "@combraton-base/contracts";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+
+/** What a person reads when MiniMax cannot work: what is wrong, and what to do next. */
+export const miniMaxTroubles = {
+  wrongKey:
+    "MiniMax did not accept the key. Enter it again in Settings, Providers, MiniMax, then continue.",
+  noQuota:
+    "Your MiniMax quota is used up. Wait until it is reset or add credits at MiniMax, then continue.",
+  noNetwork: "MiniMax cannot be reached. Check your internet connection, then try again.",
+  busy: "MiniMax is busy. Try again in a few minutes.",
+  theirFault: "MiniMax has a problem at the moment. Try again in a few minutes.",
+} as const;
+
+/** One of the reasons why MiniMax cannot work. */
+export type MiniMaxTrouble = keyof typeof miniMaxTroubles;
+
+// MiniMax's own numbers: platform.minimax.io/docs/api-reference/errorcode, 24 December 2026.
+const numbers: Readonly<Partial<Record<MiniMaxTrouble, readonly string[]>>> = {
+  wrongKey: ["1004", "1016", "2049"],
+  noQuota: ["1008", "2053", "2056", "2067"],
+  busy: ["1002", "1039", "1041", "1045", "2045", "2046", "2047", "2062", "2064"],
+};
+
+// How Claude Code words what an address answered to it.
+const signs: readonly (readonly [MiniMaxTrouble, RegExp])[] = [
+  ["noQuota", /API Error: 402|insufficient (balance|credit)|usage limit/i],
+  ["wrongKey", /API Error: 40[13]|authenticat|invalid api key/i],
+  ["busy", /\(429\)|API Error: (429|529)|rate limit|overloaded/i],
+  ["noNetwork", /connection (refused|error|closed)|ECONN|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|timed out/i],
+  ["theirFault", /API Error: 5\d\d/i],
+];
+
+/** Nothing for a text that is not surely MiniMax's, such as one about a command or an MCP server. */
+const miniMaxTroubleOf = (errorText: string): MiniMaxTrouble | undefined => {
+  const found = /\((\d{4})\)|"status_code": ?(\d{4})/.exec(errorText);
+  const number = found?.[1] ?? found?.[2] ?? "";
+  const known = signs.find(([trouble]) => numbers[trouble]?.includes(number));
+  if (known) return known[0];
+  if (!/^(API Error|Failed to authenticate)/.test(errorText.trim())) return undefined;
+  return signs.find(([, sign]) => sign.test(errorText))?.[0];
+};
+
+const readModels = Schema.decodeUnknownOption(
+  Schema.fromJsonString(
+    Schema.Struct({ data: Schema.Array(Schema.Struct({ id: Schema.String })) }),
+  ),
+);
+/** 2 means used up. The week counts for every model, the 5 hours only for some. */
+const Quota = Schema.Struct({
+  model_remains: Schema.Array(Schema.Struct({ current_weekly_status: Schema.Number })),
+});
+
+// Both requests are free: no model works for them. No redirect is followed, so that the key
+// goes to MiniMax only.
+const ask = Effect.fnUntraced(
+  function* (address: string, path: string, key: string) {
+    const client = yield* HttpClient.HttpClient;
+    const request = HttpClientRequest.get(new URL(path, address).href);
+    return yield* client.execute(HttpClientRequest.bearerToken(request, key));
+  },
+  Effect.provideService(FetchHttpClient.RequestInit, { redirect: "manual" }),
+);
+
+const waitAtMost = Effect.timeout("10 seconds");
+
+// platform.minimax.io/docs/api-reference/models/openai/list-models, 24 December 2026.
+const checkKey = Effect.fnUntraced(function* (address: string, key: string) {
+  const response = yield* ask(address, "/v1/models", key);
+  if (response.status === 401 || response.status === 403) return "wrongKey" as const;
+  if (response.status === 429) return "busy" as const;
+  if (response.status !== 200) return "theirFault" as const;
+  const text = yield* response.text;
+  if (Option.isSome(readModels(text))) return undefined;
+  return miniMaxTroubleOf(text) ?? ("theirFault" as const);
+}, waitAtMost);
+
+const checkQuota = Effect.fnUntraced(
+  function* (address: string, key: string) {
+    const response = yield* ask(address, "/backend/account/token_plan/remains_percent", key);
+    const { model_remains: quotas } = yield* HttpClientResponse.schemaBodyJson(Quota)(response);
+    const usedUp = quotas.length > 0 && quotas.every((quota) => quota.current_weekly_status === 2);
+    return usedUp ? ("noQuota" as const) : undefined;
+  },
+  waitAtMost,
+  // A key that is paid by use has no quota to ask for.
+  Effect.orElseSucceed(() => undefined),
+);
+
+const findTrouble = Effect.fnUntraced(function* (address: string, key: string) {
+  if (key === "") return "wrongKey" as const;
+  return (yield* checkKey(address, key)) ?? (yield* checkQuota(address, key));
+});
+
+const loginAfter = (trouble: MiniMaxTrouble | undefined): ServerProviderAuth["status"] => {
+  if (trouble === "wrongKey") return "unauthenticated";
+  return trouble === undefined || trouble === "noQuota" ? "authenticated" : "unknown";
+};
+
+const valueIn = (environment: ResolvedProviderInstanceEnvironment, name: string) =>
+  environment.find((variable) => variable.name === name)?.value.trim() ?? "";
+
+/**
+ * MiniMax with only its own models, the first as the usual one, and no sign-in with a Claude
+ * account. Every other agent stays as it is.
+ */
+export const asMiniMax = (
+  provider: ServerProvider,
+  environment: ResolvedProviderInstanceEnvironment,
+): ServerProvider => {
+  if (!isMiniMaxInstance(provider.instanceId, { driver: provider.driver, environment })) {
+    return provider;
+  }
+  const { usageLimits: _limitsOfClaude, modelsIncomplete: _incomplete, ...rest } = provider;
+  const endpoint = new URL(valueIn(environment, "ANTHROPIC_BASE_URL")).origin;
+  return {
+    ...rest,
+    // By the endpoint everybody else knows that this is MiniMax.
+    auth: { status: provider.auth.status, type: "apiKey", label: "MiniMax key", endpoint },
+    setup: { canInstall: provider.setup?.canInstall ?? false, canAuthenticate: false },
+    models: provider.models
+      .filter(({ isCustom }) => isCustom)
+      .map((model, index) => (index === 0 ? { ...model, isDefault: true } : model)),
+  };
+};
+
+/** `asMiniMax`, and whether its key works and has quota left. It asks nothing for other agents. */
+export const checkMiniMax = Effect.fn("combraton.checkMiniMax")(function* (
+  provider: ServerProvider,
+  environment: ResolvedProviderInstanceEnvironment,
+) {
+  const found = asMiniMax(provider, environment);
+  // Without a Claude Code that runs, the app already says what to do.
+  const runs = provider.enabled && provider.installed && provider.status !== "error";
+  if (found === provider || !runs) return found;
+  const trouble = yield* findTrouble(
+    valueIn(environment, "ANTHROPIC_BASE_URL"),
+    valueIn(environment, "ANTHROPIC_AUTH_TOKEN"),
+  ).pipe(Effect.orElseSucceed(() => "noNetwork" as const));
+  return {
+    ...found,
+    status: trouble ? "error" : "ready",
+    auth: { ...found.auth, status: loginAfter(trouble) },
+    ...(trouble && { message: miniMaxTroubles[trouble] }),
+  } satisfies ServerProvider;
+});
+
+const endings = {
+  wrongKey: "signedOut",
+  noQuota: "limitReached",
+  busy: "limitReached",
+  noNetwork: "agentFailed",
+  theirFault: "agentFailed",
+} as const satisfies Record<MiniMaxTrouble, string>;
+
+/** How a step ends that MiniMax could not do. Nothing when the reason is none of MiniMax's own. */
+export function endOfMiniMax(
+  instanceId: string,
+  failure: Pick<OrchestrationV2ProviderFailure, "class" | "message">,
+) {
+  if (instanceId !== instanceOfAgent.minimax) return undefined;
+  const said = miniMaxTroubleOf(failure.message);
+  const trouble = said ?? (failure.class === "usage_limit" ? "busy" : undefined);
+  return trouble && { why: endings[trouble], message: miniMaxTroubles[trouble] };
+}

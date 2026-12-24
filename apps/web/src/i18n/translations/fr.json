@@ -17860,6 +17860,15 @@
   "0be6b2546df12f66": "Arrêter",
   "7dbd7e8943e8931f": "Ouverture du microphone…",
   "efa31f38b611e912": "Impossible de lire cet enregistrement. Essayez de réenregistrer.",
+  "0ca7eceff9209e7f": "Clé MiniMax",
+  "ca803608b454d8c6": "Collez votre clé MiniMax",
+  "727bc3e934cdd026": "La clé n’a pas pu être enregistrée. Réessayez.",
+  "02ca74ceac84173a": "Utilisez votre abonnement MiniMax. La clé se trouve sous « Plan Details » sur platform.minimax.io.",
+  "56eb11c689d0f1a2": "Ajouter MiniMax",
+  "ac5f81cd3dd97295": "Un autre de vos agents a l’ID d’instance « minimax » : ajoutez-le de nouveau sous un autre ID et supprimez l’ancien, puis vous pourrez ajouter MiniMax ici.",
+  "8adb29d8e3fb0340": "Votre connexion Claude n’est jamais utilisée pour MiniMax.",
+  "6db3c0cca55fcf3b": "N’utilisez MiniMax que dans des projets auxquels vous faites confiance : un programme du projet pourrait lire la clé.",
+  "6305649ea34ab00a": "MiniMax",
   "0091393e5bd84d4b": [
     "Nous déconseillons de gérer plusieurs comptes ",
     {

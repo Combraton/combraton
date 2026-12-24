@@ -17857,6 +17857,15 @@
   "0be6b2546df12f66": "Stoppen",
   "7dbd7e8943e8931f": "Mikrofon wird geöffnet…",
   "efa31f38b611e912": "Diese Aufnahme konnte nicht abgespielt werden. Versuch erneut aufzunehmen.",
+  "0ca7eceff9209e7f": "MiniMax-Schlüssel",
+  "ca803608b454d8c6": "MiniMax-Schlüssel einfügen",
+  "727bc3e934cdd026": "Der Schlüssel konnte nicht gespeichert werden. Versuche es erneut.",
+  "02ca74ceac84173a": "Nutze dein MiniMax-Abo. Den Schlüssel findest du unter „Plan Details“ auf platform.minimax.io.",
+  "56eb11c689d0f1a2": "MiniMax hinzufügen",
+  "ac5f81cd3dd97295": "Ein anderer Ihrer Agenten hat die Instanz-ID „minimax“: Fügen Sie ihn unter einer anderen ID neu hinzu und löschen Sie den alten, dann können Sie MiniMax hier hinzufügen.",
+  "8adb29d8e3fb0340": "Deine Claude-Anmeldung wird nie für MiniMax verwendet.",
+  "6db3c0cca55fcf3b": "Verwenden Sie MiniMax nur in Projekten, denen Sie vertrauen: Ein Programm im Projekt könnte den Schlüssel lesen.",
+  "6305649ea34ab00a": "MiniMax",
   "0091393e5bd84d4b": [
     "Wir raten davon ab, mehrere ",
     {

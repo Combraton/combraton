@@ -17803,6 +17803,15 @@
   "0be6b2546df12f66": "Parar",
   "7dbd7e8943e8931f": "Abrindo microfone…",
   "efa31f38b611e912": "Não foi possível reproduzir esta gravação. Tente gravar novamente.",
+  "0ca7eceff9209e7f": "Chave da MiniMax",
+  "ca803608b454d8c6": "Cole sua chave da MiniMax",
+  "727bc3e934cdd026": "Não foi possível salvar a chave. Tente novamente.",
+  "02ca74ceac84173a": "Use sua assinatura da MiniMax. A chave está em “Plan Details”, em platform.minimax.io.",
+  "56eb11c689d0f1a2": "Adicionar MiniMax",
+  "ac5f81cd3dd97295": "Outro dos seus agentes tem o ID da instância “minimax”: adicione-o de novo com outro ID e exclua o antigo; depois você poderá adicionar o MiniMax aqui.",
+  "8adb29d8e3fb0340": "Seu login do Claude nunca é usado para a MiniMax.",
+  "6db3c0cca55fcf3b": "Use o MiniMax apenas em projetos em que você confia: um programa do projeto poderia ler a chave.",
+  "6305649ea34ab00a": "MiniMax",
   "0091393e5bd84d4b": [
     "Não recomendamos gerenciar várias contas ",
     {
