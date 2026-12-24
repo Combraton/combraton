@@ -1,9 +1,13 @@
 // Which work the sidebar shows, and in what words.
-import type { WorkRow } from "@combraton/drawing/views";
+import type { WorkRow, WorkState } from "@combraton/drawing/views";
 
 /** The work to list: archived work is left out, and what changed last comes first. */
 export const shownRows = (rows: readonly WorkRow[]): readonly WorkRow[] =>
   rows.filter((row) => !row.archived).toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+/** Work can be archived while no run of it goes on and no agent draws it. */
+export const canArchive = (state: WorkState): boolean =>
+  state === "draft" || state === "couldNotDraw" || state === "done" || state === "ended";
 
 /** How many questions and permissions wait, and the work that has waited longest. */
 export interface Waiting {

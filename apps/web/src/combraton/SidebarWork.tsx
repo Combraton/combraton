@@ -1,4 +1,5 @@
 // Our rows in the sidebar: what waits for the person, and each piece of work with its chats.
+import { useGT } from "gt-react";
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@combraton-base/client-runtime/state/shell";
 import { type ScopedProjectRef, ThreadId } from "@combraton-base/contracts";
@@ -6,10 +7,14 @@ import { EarlierWork, NameTipContext, WaitingItem, waitingForYou, WorkItem } fro
 import { useNavigate, useParams } from "@tanstack/react-router";
 
 import { useSidebar } from "../components/ui/sidebar";
+import { useClientSettings } from "../hooks/useSettings";
+import { readLocalApi } from "../localApi";
 import { useProjects } from "../state/entities";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { useUiStateStore } from "../uiStateStore";
 import { useHeldChats, usePlacedRows } from "./allWork";
+import { archive } from "./archiveWork";
+import { callsFor } from "./calls";
 import { useOpenWork } from "./host";
 import { nameTip } from "./NameTip";
 import { type PlacedRow, placedWork, withoutWorkChats } from "./sidebarRows";
@@ -30,13 +35,27 @@ export function useThreadsWithoutWork(
   return searching ? threads : withoutWorkChats(threads, held);
 }
 
+// Asks first when the person wants to be asked before a chat is archived.
+function useArchive({ environmentId, row }: PlacedRow): () => Promise<void> {
+  const asks = useClientSettings((settings) => settings.confirmThreadArchive);
+  const gt = useGT();
+  return async () => {
+    const question = gt`Archive "${{ title: row.title }}"?`;
+    if (asks && !(await readLocalApi()?.dialogs.confirm(question))) return;
+    const { archiveWork } = callsFor(environmentId);
+    await archive({ key: `${environmentId}:${row.workId}`, workId: row.workId, archiveWork });
+  };
+}
+
 function PlacedWorkItem({
-  placed: { environmentId, row },
+  placed,
   named,
 }: {
   readonly placed: PlacedRow;
   readonly named: boolean;
 }) {
+  const { environmentId, row } = placed;
+  const onArchive = useArchive(placed);
   const openWork = useOpenWork(environmentId);
   const navigate = useNavigate();
   const { isMobile, setOpenMobile } = useSidebar();
@@ -50,6 +69,7 @@ function PlacedWorkItem({
   };
   return (
     <WorkItem
+      onArchive={() => void onArchive()}
       row={row}
       projectName={named ? (project?.title ?? null) : null}
       open={here && params.workId === row.workId}

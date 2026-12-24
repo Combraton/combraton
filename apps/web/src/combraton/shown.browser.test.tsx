@@ -214,6 +214,7 @@ describe("a name that is cut", () => {
             openChatId={null}
             onOpenWork={() => undefined}
             onOpenChat={() => undefined}
+            onArchive={() => undefined}
           />
         </ul>
       </NameTipContext>,

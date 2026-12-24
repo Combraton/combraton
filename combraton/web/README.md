@@ -22,7 +22,7 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 
 ## Where things are
 
-- `src/work/`: the page of a piece of work. `work-screen.tsx` puts the places together, `side-panel.tsx` is the panel on the right.
+- `src/work/`: the page of a piece of work. `work-screen.tsx` puts the places together, `side-panel.tsx` is the panel on the right, `archived-note.tsx` says that a work is archived.
 - `src/drawing/`: the drawing. `cards.ts` decides what a card says and which one stands out, `words.ts` makes the sentences, `canvas.tsx` sets the cards in the rows of `rowsOf` and `arrows.tsx` draws over the measured cards. No canvas library.
 - `src/step/`, `src/needs-you/`, `src/errors/`, `src/setup/`: what a click on a card opens, what waits for the person, why a run is paused and the question before the first run.
   - `step/debug-report.ts` writes the text to copy when something went wrong. It goes out of the app, so it holds no keys and no home folder: a new kind of secret gets a line there and a test.
@@ -33,7 +33,7 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 - `src/project/`: the frame of `src/memory/` and `src/templates/`.
 - `src/templates/`: the templates page with the four ways to make one, and the drawing rules page.
 - `src/start/`: the panel above the message box, why a goal is not sent, and what stands over a drawing while an agent makes it. While a template is chosen the app hides the message box.
-- `src/sidebar/`: the rows in the sidebar, and `notices.ts`, when a person who looks elsewhere is told.
+- `src/sidebar/`: the rows in the sidebar with their archive button (the app does the archiving and offers Undo), and `notices.ts`, when a person who looks elsewhere is told.
 - `src/parts/`: button, badge, state word, dialog and the other small parts.
 - `examples/`: recorded work in every state, with a fake server and a fake app. Each part of the product has a file: `start.ts`, `follow.ts`, `compare.ts` and `memory.ts`. `start.ts` takes its states from `start-states.ts`, `edit.ts`, `template-states.ts` and `rules-states.ts`. In `edit.ts` the server keeps what it is sent, so editing can be tried.
 

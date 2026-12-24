@@ -1,0 +1,59 @@
+// Archiving a piece of work and bringing it back, as the app does it with a chat.
+import * as ThreadUndo from "@combraton-base/client-runtime/state/thread-undo";
+import { asCallError, type Calls } from "@combraton/web";
+import { msg } from "gt-react";
+import { AsyncResult } from "effect/reactivity";
+
+import { stackedThreadToast, toastManager } from "../components/ui/toast";
+import { showThreadUndoNotice } from "../hooks/showThreadUndoNotice";
+
+/** A piece of work on one server, and the call of that server. */
+export interface ArchiveTarget {
+  /** Names it among the work of all servers. */
+  readonly key: string;
+  readonly workId: string;
+  readonly archiveWork: Calls["archiveWork"];
+}
+
+const whyNot = (error: unknown) => {
+  const { message, nextAction } = asCallError(error);
+  return `${message} ${nextAction}`;
+};
+
+const report = (title: string, error: unknown) =>
+  toastManager.add(stackedThreadToast({ type: "error", title, description: whyNot(error) }));
+
+/** Brings it back. A still open "Undo" for it goes. */
+export async function unarchive({ key, workId, archiveWork }: ArchiveTarget): Promise<void> {
+  ThreadUndo.invalidate("archive", key);
+  try {
+    await archiveWork({ workId, archived: false });
+  } catch (error) {
+    report("Failed to unarchive work", error);
+  }
+}
+
+/** Archives it and offers "Undo" for a moment. A refusal of the server is shown. */
+export async function archive({ key, workId, archiveWork }: ArchiveTarget): Promise<void> {
+  const claim = ThreadUndo.begin("archive", key);
+  try {
+    await archiveWork({ workId, archived: true });
+  } catch (error) {
+    claim.finish();
+    report("Failed to archive work", error);
+    return;
+  }
+  showThreadUndoNotice({
+    action: "Archived",
+    claim,
+    failureTitle: msg("Failed to undo archive"),
+    undo: async () => {
+      try {
+        await archiveWork({ workId, archived: false });
+        return AsyncResult.success(undefined);
+      } catch (error) {
+        return { _tag: "Refused", message: whyNot(error) };
+      }
+    },
+  });
+}

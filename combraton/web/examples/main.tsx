@@ -53,6 +53,7 @@ function Sidebar({ shown }: { readonly shown: Shown }) {
         ) : null}
         {rows.map((row) => (
           <WorkItem
+            onArchive={() => undefined}
             key={row.workId}
             row={row}
             projectName={row.workId}

@@ -11,6 +11,7 @@ import { ReceiptPage } from "../receipt/receipt-page.tsx";
 import { SetupQuestion } from "../setup/setup-question.tsx";
 import { AllSteps } from "../step/all-steps.tsx";
 import { StepPanel } from "../step/step-panel.tsx";
+import { ArchivedNote } from "./archived-note.tsx";
 import { plainDrawing, shownRun } from "./reading.ts";
 import { useStartRun } from "./use-start-run.ts";
 import { WorkHeader } from "./work-header.tsx";
@@ -28,6 +29,7 @@ export function WorkScreen(
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
       <WorkHeader {...props} />
+      <ArchivedNote workId={work.workId} />
       {problem === null ? null : (
         <div className="p-3">
           <ProblemNote problem={problem}>
