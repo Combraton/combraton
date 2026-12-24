@@ -1,6 +1,7 @@
 // Archiving a piece of work and bringing it back, as the app does it with a chat.
 import * as ThreadUndo from "@combraton-base/client-runtime/state/thread-undo";
-import { asCallError, type Calls } from "@combraton/web";
+import type { WorkState } from "@combraton/drawing/views";
+import { asCallError, type Calls, canArchive } from "@combraton/web";
 import { getMessages, msg } from "gt-react";
 import { AsyncResult } from "effect/reactivity";
 
@@ -60,4 +61,18 @@ export async function archive({ key, workId, archiveWork }: ArchiveTarget): Prom
       }
     },
   });
+}
+
+/** Asks, then archives only if it still may be: the row can change while the question is open. */
+export async function archiveAfterAsking({
+  ask,
+  stateNow,
+  ...target
+}: ArchiveTarget & {
+  readonly ask: () => Promise<boolean>;
+  readonly stateNow: () => WorkState | undefined;
+}): Promise<void> {
+  if (!(await ask())) return;
+  const state = stateNow();
+  if (state !== undefined && canArchive(state)) await archive(target);
 }

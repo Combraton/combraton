@@ -7,10 +7,11 @@ import { rows } from "@combraton/web/examples/works.ts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../test/render";
+import settings from "../components/settings/ArchivedThreadsPanel.tsx?raw";
 import { toastManager } from "../components/ui/toast";
 import { undoLatestThreadAction, useThreadUndoNotice } from "../hooks/showThreadUndoNotice";
 import { ArchivedWorkList } from "./ArchivedWork";
-import { archive } from "./archiveWork";
+import { archive, archiveAfterAsking } from "./archiveWork";
 import { liveExample } from "./liveExample";
 
 const nothing = () => undefined;
@@ -157,5 +158,32 @@ describe("the archived work in the settings", () => {
   it("is not there while nothing is archived", async () => {
     await using screen = await render(<ArchivedWorkList work={[]} onUnarchive={nothing} />);
     await expect.element(screen.getByText("Archived work")).not.toBeInTheDocument();
+  });
+});
+
+describe("the question before it is archived", () => {
+  // The row can change while the question stands open. An agent that draws it would be stopped.
+  it.each([
+    { then: "done", yes: true, archived: 1 },
+    { then: "drawing", yes: true, archived: 0 },
+    { then: "running", yes: true, archived: 0 },
+    { then: undefined, yes: true, archived: 0 },
+    { then: "done", yes: false, archived: 0 },
+  ] as const)("looks again: $then after $yes", async ({ then, yes, archived }) => {
+    const { sent, archiveWork } = answers();
+    await archiveAfterAsking({
+      key: "here:w",
+      workId: "w",
+      archiveWork,
+      ask: async () => yes,
+      stateNow: () => then,
+    });
+    expect(sent).toHaveLength(archived);
+  });
+});
+
+describe("the settings page with nothing but archived work", () => {
+  it("does not say that nothing is archived", () => {
+    expect(settings).toContain("empty && hasArchivedWork ? null");
   });
 });

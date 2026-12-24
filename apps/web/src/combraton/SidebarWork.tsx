@@ -9,11 +9,12 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import { useSidebar } from "../components/ui/sidebar";
 import { useClientSettings } from "../hooks/useSettings";
 import { readLocalApi } from "../localApi";
+import { appAtomRegistry } from "../rpc/atomRegistry";
 import { useProjects } from "../state/entities";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { useUiStateStore } from "../uiStateStore";
-import { useHeldChats, usePlacedRows } from "./allWork";
-import { archive } from "./archiveWork";
+import { placedRowsAtom, useHeldChats, usePlacedRows } from "./allWork";
+import { archiveAfterAsking } from "./archiveWork";
 import { callsFor } from "./calls";
 import { useOpenWork } from "./host";
 import { nameTip } from "./NameTip";
@@ -39,12 +40,20 @@ export function useThreadsWithoutWork(
 function useArchive({ environmentId, row }: PlacedRow): () => Promise<void> {
   const asks = useClientSettings((settings) => settings.confirmThreadArchive);
   const gt = useGT();
-  return async () => {
-    const question = gt`Archive "${{ title: row.title }}"?`;
-    if (asks && !(await readLocalApi()?.dialogs.confirm(question))) return;
-    const { archiveWork } = callsFor(environmentId);
-    await archive({ key: `${environmentId}:${row.workId}`, workId: row.workId, archiveWork });
-  };
+  return () =>
+    archiveAfterAsking({
+      key: `${environmentId}:${row.workId}`,
+      workId: row.workId,
+      archiveWork: callsFor(environmentId).archiveWork,
+      ask: async () =>
+        !asks ||
+        Boolean(await readLocalApi()?.dialogs.confirm(gt`Archive "${{ title: row.title }}"?`)),
+      stateNow: () =>
+        appAtomRegistry
+          .get(placedRowsAtom)
+          .find((one) => one.environmentId === environmentId && one.row.workId === row.workId)?.row
+          .state,
+    });
 }
 
 function PlacedWorkItem({

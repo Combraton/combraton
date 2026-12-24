@@ -56,6 +56,9 @@ export function ArchivedWorkList({
   );
 }
 
+/** Whether any work is archived, so that the page does not say that nothing is. */
+export const useHasArchivedWork = (): boolean => usePlacedRows().some(({ row }) => row.archived);
+
 /** The archived work of every server the app knows, newest change first. */
 export function ArchivedWork() {
   const projects = useProjects();

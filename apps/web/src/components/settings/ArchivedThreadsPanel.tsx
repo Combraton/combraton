@@ -41,7 +41,7 @@ import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type ReactNode, useRef, useState } from "react";
 import { observeIntersection } from "~/lib/observeIntersection";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { ArchivedWork } from "../../combraton/ArchivedWork";
+import { ArchivedWork, useHasArchivedWork } from "../../combraton/ArchivedWork";
 import { textDirection } from "~/textDirection";
 
 const ARCHIVE_ACTIONS = [
@@ -386,11 +386,12 @@ export function ArchivedThreadsPanel() {
     );
   };
 
+  const hasArchivedWork = useHasArchivedWork();
   const empty = archivedGroups.length === 0 && !isLoadingArchive && !archiveError;
   return (
     <SettingsPageContainer className={empty ? "min-h-full" : ""}>
       <ArchivedWork />
-      {empty ? (
+      {empty && hasArchivedWork ? null : empty ? (
         <SettingsSection
           id={searchableSetting("archive").id}
           title={searchableSetting("archive").title}
