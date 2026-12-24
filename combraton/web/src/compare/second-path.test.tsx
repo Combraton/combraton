@@ -6,7 +6,7 @@ import { works } from "../../examples/works.ts";
 import { fakeHost } from "../../examples/fake-host.tsx";
 import { callsOf } from "../../examples/fake-server.ts";
 import { CallsContext } from "../calls.ts";
-import { HostContext } from "../host.ts";
+import { HostContext, ProjectContext } from "../host.ts";
 import { StepPanel } from "../step/step-panel.tsx";
 import { NoteForm } from "./redo-form.tsx";
 import { SecondPath } from "./second-path.tsx";
@@ -28,13 +28,15 @@ const redoForm = (stepId: string, name = "done") => {
   return renderToStaticMarkup(
     <HostContext value={fakeHost(() => undefined)}>
       <CallsContext value={callsOf(name)}>
-        <NoteForm
-          run={run}
-          step={step}
-          kind="redo"
-          onStarted={() => undefined}
-          onCancel={() => undefined}
-        />
+        <ProjectContext value="fernpost">
+          <NoteForm
+            run={run}
+            step={step}
+            kind="redo"
+            onStarted={() => undefined}
+            onCancel={() => undefined}
+          />
+        </ProjectContext>
       </CallsContext>
     </HostContext>,
   );
@@ -92,7 +94,7 @@ describe("starting a second path", () => {
       const html = redoForm(stepId);
       expect(html).toContain("Who does it this time?");
       expect(html).toContain("The same as before");
-      expect(html).toContain("Opus 5.6");
+      expect(html).toContain("Claude, its usual model (Claude Opus 5.6)");
     }
     expect(redoForm("tests")).not.toContain("Who does it this time?");
     expect(redoForm("window")).not.toContain("Who does it this time?");
