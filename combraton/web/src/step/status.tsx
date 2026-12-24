@@ -1,0 +1,106 @@
+import type { Step } from "@combraton/drawing";
+import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
+
+import { type ChatProblem, useHost, type WorkPlace } from "../host.ts";
+import { answering } from "../needs-you/answer-key.ts";
+import { RequestButtons } from "../needs-you/request.tsx";
+import { stepLook } from "../parts/state-word.tsx";
+import { stepName, takenFrom } from "../work/reading.ts";
+import { CopyReport } from "./copy-report.tsx";
+import { Facts } from "./facts.tsx";
+import { problemSentence } from "./problem-sentence.ts";
+import { StopStep } from "./stop-step.tsx";
+import { WentWrong } from "./went-wrong.tsx";
+
+interface StatusProps {
+  readonly work: WorkView;
+  readonly run: RunView;
+  readonly view: StepView;
+  readonly step: Step | undefined;
+  /** The agent's name, or `null` for a command and a question. */
+  readonly who: string | null;
+  readonly problems: readonly ChatProblem[];
+  /** A normal chat shown as a drawing has no run, so nothing of a run can be done with it. */
+  readonly plain: boolean;
+  /** Shows the lines of the chat that went wrong. */
+  readonly onProblems: () => void;
+  readonly onPlace: (place: Partial<WorkPlace>) => void;
+}
+
+// What a chat says went wrong matters when its step failed. A review that did not approve has
+// failed for the reason it gave, not because of something in its chat.
+function failureOf(view: StepView, problems: readonly ChatProblem[]): ChatProblem | null {
+  if (view.state !== "failed" || view.line.startsWith("Not approved")) return null;
+  return problems.at(-1) ?? null;
+}
+
+// Stop while there is something to stop, and the report as soon as there is something to report.
+function Actions({ work, run, view, step, who, problems }: StatusProps) {
+  const { versions } = useHost();
+  const { runId } = run;
+  const { stepId, state } = view;
+  const agent = step && "agent" in step ? step.agent : null;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {state === "working" || state === "needsYou" ? (
+        <StopStep key={`${runId} ${stepId} ${view.startedAt}`} runId={runId} stepId={stepId} />
+      ) : null}
+      {state === "waiting" ? null : (
+        <CopyReport
+          runId={runId}
+          stepId={stepId}
+          facts={{
+            goal: work.goal,
+            step: stepName(run.workflow, stepId),
+            who: who ?? (step?.kind === "question" ? "a question to you" : "a command"),
+            round: view.round,
+            state: stepLook(view, takenFrom(work, run, view)).word,
+            line: view.line,
+            warning: view.warning,
+            problems,
+            versions: versions(agent),
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The state of a step and what the person can do about it now: answer it, stop it, or report it. */
+export function Status(props: StatusProps) {
+  const { work, run, view, who, problems, plain, onProblems, onPlace } = props;
+  const { runId } = run;
+  const requests = run.requests.filter((request) => request.stepId === view.stepId);
+  const from = takenFrom(work, run, view);
+  const failure = failureOf(view, problems);
+  const sentence = failure ? problemSentence(failure) : null;
+  // Said once, and in the place that leads to the line.
+  const line = sentence === view.line ? "" : view.line;
+  return (
+    // A long command makes it scroll: what is allowed here can be read to its end first.
+    <div
+      tabIndex={-1}
+      {...answering("card")}
+      className="flex min-h-0 flex-col gap-3 overflow-auto px-3 py-2 outline-none"
+    >
+      <Facts view={{ ...view, line }} who={who} state={stepLook(view, from)} takenFrom={from} />
+      {plain ? null : <Actions {...props} />}
+      {failure && sentence !== null ? (
+        <WentWrong
+          sentence={sentence}
+          output={failure.output}
+          go={{ words: "Go to it", to: onProblems }}
+        />
+      ) : null}
+      {requests.map((request) => (
+        <RequestButtons
+          key={request.requestId}
+          runId={runId}
+          request={request}
+          titled
+          onOpenChat={(id) => onPlace({ runId, stepId: id })}
+        />
+      ))}
+    </div>
+  );
+}

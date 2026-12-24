@@ -71,10 +71,16 @@ function DrawingWithPanel(props: WorkScreenProps) {
       </main>
       {place.page === "needsYou" ? (
         <NeedsYou work={work} onPlace={onPlace} onClose={close} />
-      ) : place.stepId === null ? null : draft ? (
+      ) : place.stepId === null ? null : draft && place.stepId !== work.startedFromChat?.stepId ? (
         <StepEditor work={work} stepId={place.stepId} onPlace={onPlace} onClose={close} />
       ) : (
-        <StepPanel work={work} run={run} stepId={place.stepId} onPlace={onPlace} onClose={close} />
+        <StepPanel
+          // Another step opens on its own chat, not on what was looked at in the last one.
+          key={place.stepId}
+          {...{ work, run, plainChat, onPlace }}
+          stepId={place.stepId}
+          onClose={close}
+        />
       )}
       {start.setupNeeded ? (
         <SetupQuestion

@@ -9,6 +9,8 @@ export {
   type WatchName,
 } from "./calls.ts";
 export {
+  type ChatProblem,
+  type ChatShow,
   type Host,
   HostContext,
   type ProjectPage,

@@ -1,5 +1,5 @@
 import { type EnvironmentId, ProviderDriverKind } from "@combraton-base/contracts";
-import type { AgentId } from "@combraton/drawing";
+import { agentNames, type AgentId } from "@combraton/drawing";
 import type { ReadyAgent } from "@combraton/web";
 
 import {
@@ -7,6 +7,7 @@ import {
   isProviderInstancePickerReady,
   type ProviderInstanceEntry,
 } from "../providerInstances";
+import { APP_VERSION } from "../branding";
 import { useEnvironmentProviders } from "../state/environments";
 
 /** The agent of a workflow file and the kind of agent the app runs for it. */
@@ -39,4 +40,15 @@ export function useAgentOf(environmentId: EnvironmentId, instanceId: string): Ag
   const entries = entriesOf(useEnvironmentProviders().get(environmentId));
   const kind = entries.find((entry) => entry.instanceId === instanceId)?.driverKind;
   return agentIds.find((agent) => driverOfAgent[agent] === kind) ?? null;
+}
+
+/** The versions of the app and of an agent on a server, as one line for a report. */
+export function useVersions(environmentId: EnvironmentId): (agent: AgentId | null) => string {
+  const entries = entriesOf(useEnvironmentProviders().get(environmentId));
+  return (agent) => {
+    const app = `Combraton ${APP_VERSION}`;
+    if (agent === null) return app;
+    const entry = entries.find((one) => one.driverKind === driverOfAgent[agent]);
+    return `${app}, ${agentNames[agent]} ${entry?.snapshot.version ?? "of an unknown version"}`;
+  };
 }

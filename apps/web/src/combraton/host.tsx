@@ -2,7 +2,14 @@
 import { scopeProjectRef, scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { type EnvironmentId, ProjectId, ThreadId } from "@combraton-base/contracts";
 import type { AgentId } from "@combraton/drawing";
-import { CallsContext, type Host, HostContext, NameTipContext, plainDrawing } from "@combraton/web";
+import {
+  CallsContext,
+  type ChatShow,
+  type Host,
+  HostContext,
+  NameTipContext,
+  plainDrawing,
+} from "@combraton/web";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { createContext, lazy, type ReactNode, Suspense, use } from "react";
 
@@ -12,26 +19,27 @@ import { isElectron } from "../env";
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
 import { readProject } from "../state/entities";
 import { buildThreadRouteParams } from "../threadRoutes";
-import { driverOfAgent, useReadyAgents } from "./agents";
+import { driverOfAgent, useReadyAgents, useVersions } from "./agents";
 import { callsFor } from "./calls";
 import { nameTip } from "./NameTip";
+import { ChatProblems, StepChat } from "./StepChat";
 
-// The chat and the diff bring a lot of code, and most of our screens show neither.
-const ChatPane = lazy(() => import("../components/workflows/WorkflowThreadPane"));
+// The diff brings a lot of code, and most of our screens show none.
 const PatchView = lazy(() => import("./Patch"));
 
 const ServerContext = createContext<EnvironmentId | null>(null);
 
-function StepChat({ chatId }: { readonly chatId: string }) {
+function ServerStepChat(props: { readonly chatId: string; readonly show: ChatShow }) {
   const environmentId = use(ServerContext);
-  if (environmentId === null) return null;
-  return (
-    <Suspense fallback={null}>
-      <ChatPane
-        viaEnvironmentId={environmentId}
-        threadRef={scopeThreadRef(environmentId, ThreadId.make(chatId))}
-      />
-    </Suspense>
+  return environmentId === null ? null : <StepChat environmentId={environmentId} {...props} />;
+}
+
+function ServerChatProblems(props: Omit<Parameters<typeof ChatProblems>[0], "environmentId">) {
+  const environmentId = use(ServerContext);
+  return environmentId === null ? (
+    props.children([])
+  ) : (
+    <ChatProblems environmentId={environmentId} {...props} />
   );
 }
 
@@ -77,6 +85,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
   const router = useRouter();
   const agents = useReadyAgents(environmentId);
   const openWork = useOpenWork(environmentId);
+  const versions = useVersions(environmentId);
   return {
     agents,
     projectName: (projectId) =>
@@ -99,7 +108,9 @@ function useAppHost(environmentId: EnvironmentId): Host {
     },
     PageHeader,
     AgentPicture,
-    StepChat,
+    StepChat: ServerStepChat,
+    ChatProblems: ServerChatProblems,
+    versions,
     Patch,
   };
 }

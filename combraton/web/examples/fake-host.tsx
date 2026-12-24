@@ -1,6 +1,7 @@
 import type { AgentId } from "@combraton/drawing";
 
 import type { Host } from "../src/index.ts";
+import { FakeChat, problemsOfChat } from "./fake-chat.tsx";
 import { addressOf } from "./place.ts";
 import { projectId } from "./story.ts";
 
@@ -10,18 +11,6 @@ const letters: Readonly<Record<AgentId, string>> = {
   minimax: "M",
   gemini: "G",
 };
-
-function FakeChat({ chatId }: { readonly chatId: string }) {
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 p-4 text-sm">
-      <p className="self-end rounded-lg bg-secondary px-3 py-2">Build it to the approved plan.</p>
-      <p>I will add a queue with one row per parcel and event.</p>
-      <p className="mt-auto rounded-lg border px-3 py-2 text-muted-foreground">
-        The app shows its own chat here ({chatId}).
-      </p>
-    </div>
-  );
-}
 
 /** Stands in for the app. `go` changes the address of the examples page. */
 export function fakeHost(go: (address: string) => void): Host {
@@ -53,6 +42,8 @@ export function fakeHost(go: (address: string) => void): Host {
       </span>
     ),
     StepChat: FakeChat,
+    ChatProblems: ({ chatId, children }) => children(problemsOfChat[chatId ?? ""] ?? []),
+    versions: (agent) => (agent === null ? "Combraton 0.0.0" : `Combraton 0.0.0, ${agent} 1.0.0`),
     Patch: ({ patch }) => (
       <pre className="overflow-auto rounded-lg border p-3 font-mono text-xs">{patch}</pre>
     ),

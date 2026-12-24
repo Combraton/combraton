@@ -45,9 +45,9 @@ export function PartsPage() {
       </div>
       <div className="flex flex-wrap items-center gap-4">
         {states.map((state) => (
-          <StateWord key={state} {...stepLook({ state, proved: false })} />
+          <StateWord key={state} {...stepLook({ state, proved: false, reused: false })} />
         ))}
-        <StateWord {...stepLook({ state: "done", proved: true })} />
+        <StateWord {...stepLook({ state: "done", proved: true, reused: false })} />
       </div>
       <div className="flex items-center gap-3">
         <Badge>4</Badge>

@@ -7,9 +7,10 @@ import type { RunView } from "@combraton/drawing/views";
 const cards = (name: string, change = (run: RunView) => run): readonly CardModel[] => {
   const work = works.get(name);
   if (!work?.workflow) throw new Error(`There is no example "${name}" with a drawing.`);
-  const { workflow, values, problems, runs } = work;
+  const { workflow, values, problems, runs, startedFromChat } = work;
   const run = runs.at(-1);
-  return cardsOf({ workflow, run: run ? change(run) : null, values, problems, plainChat: null });
+  const shown = run ? change(run) : null;
+  return cardsOf({ workflow, run: shown, values, problems, plainChat: null, startedFromChat });
 };
 
 const card = (name: string, stepId: string, change = (run: RunView) => run): CardModel => {
@@ -112,5 +113,26 @@ describe("what a card says", () => {
     expect(changesSentence(cards("running"), cards("question"))).toContain(
       "How long to try: Needs you.",
     );
+  });
+});
+
+describe("what a card says about a step that is not as it looks", () => {
+  const change = (more: object) => (run: RunView) => ({
+    ...run,
+    steps: run.steps.map((one) => (one.stepId === "tests" ? { ...one, ...more } : one)),
+  });
+
+  it("never shows a result that was taken over as a green pass", () => {
+    expect(card("done", "tests", change({ reused: true })).state).toEqual({
+      word: "From the first path",
+      tone: "quiet",
+    });
+  });
+
+  it("shows and says the warning of a step", () => {
+    const warning = "It may only read. What it changed was undone: a.ts and b.ts.";
+    const warned = card("done", "tests", change({ warning }));
+    expect(warned.warning).toBe(warning);
+    expect(spokenLabel(warned, [])).toContain(warning.replace(/\.$/, ""));
   });
 });

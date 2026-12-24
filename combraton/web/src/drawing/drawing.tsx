@@ -72,7 +72,8 @@ export function Drawing({
   const workflow = shownWorkflow(work, run);
   if (!workflow) return <NoDrawing work={work} />;
   const { values, problems } = work;
-  const cards = cardsOf({ workflow, run, values, problems, plainChat });
+  const { startedFromChat } = work;
+  const cards = cardsOf({ workflow, run, values, problems, plainChat, startedFromChat });
   const open = (stepId: string) => onPlace({ runId: place.runId, stepId });
   return (
     <div className="@container w-full px-4 py-3">

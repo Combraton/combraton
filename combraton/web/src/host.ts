@@ -16,6 +16,23 @@ export interface WorkPlace {
   readonly stepId: string | null;
 }
 
+/** What of a step's chat is shown: all of it, only what went wrong, or only what was said. */
+export type ChatShow = "everything" | "problems" | "messages";
+
+/** Something in a chat that went wrong. */
+export interface ChatProblem {
+  /** A command that failed, a file change that did not happen, something said, or work cut off. */
+  readonly kind: "command" | "change" | "told" | "unfinished";
+  /** The command, the file, what was said, or what was cut off. */
+  readonly subject: string;
+  /** How a failed command ended, when the agent says so. */
+  readonly exitCode: number | null;
+  /** What the failed command printed, or `null` when no command was it. */
+  readonly output: string | null;
+  /** When a usage limit ends, if the agent said so. */
+  readonly resetsAt: string | null;
+}
+
 /** The pages that belong to a project and not to one piece of work. */
 export type ProjectPage = "memory" | "templates" | "rules";
 
@@ -36,8 +53,18 @@ export interface Host {
   readonly PageHeader: ComponentType<{ readonly children: ReactNode }>;
   /** The small picture of an agent. `AgentMark` in `parts` adds the name for screen readers. */
   readonly AgentPicture: ComponentType<{ readonly agent: AgentId }>;
-  /** The chat of a step with its message box, the same one as anywhere in the app. */
-  readonly StepChat: ComponentType<{ readonly chatId: string }>;
+  /**
+   * The chat of a step. With "everything" it is the app's own chat with its message box. The other
+   * two show a part of it, to read only.
+   */
+  readonly StepChat: ComponentType<{ readonly chatId: string; readonly show: ChatShow }>;
+  /** Hands what went wrong in a chat, oldest first, to `children`. Empty without a chat. */
+  readonly ChatProblems: ComponentType<{
+    readonly chatId: string | null;
+    readonly children: (problems: readonly ChatProblem[]) => ReactNode;
+  }>;
+  /** The versions of the app and of an agent, for a report about something that went wrong. */
+  readonly versions: (agent: AgentId | null) => string;
   /** The difference of one or more files, with colours for its language. */
   readonly Patch: ComponentType<{ readonly patch: string }>;
 }

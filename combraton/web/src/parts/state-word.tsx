@@ -27,9 +27,19 @@ const looks: Readonly<Record<StepState | WorkState, StateLook>> = {
 /** The word and colour of a piece of work. It is never green: only a single step can be proved. */
 export const workLook = (state: WorkState): StateLook => looks[state];
 
-/** The word and colour of a step. */
-export const stepLook = ({ state, proved }: Pick<StepView, "state" | "proved">): StateLook =>
-  state === "done" && proved ? { word: "Passed", tone: "proved" } : looks[state];
+/**
+ * The word and colour of a step. A result that was taken over says so, `from` naming where from,
+ * and is never green: nothing passed here.
+ */
+export const stepLook = (
+  { state, proved, reused }: Pick<StepView, "state" | "proved" | "reused">,
+  from: string | null = null,
+): StateLook => {
+  if (state === "done" && reused) {
+    return { word: from === null ? "Taken over" : `From ${from}`, tone: "quiet" };
+  }
+  return state === "done" && proved ? { word: "Passed", tone: "proved" } : looks[state];
+};
 
 const dots: Readonly<Record<Tone, string>> = {
   quiet: "bg-muted-foreground/50",
