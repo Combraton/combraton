@@ -53,15 +53,20 @@ const again = "Let it draw again.";
 const couldNot = (message: string, nextAction: string = again) =>
   new CallError({ reason: "agentFailed", message, nextAction });
 
+// Their reason holds what MiniMax itself answered, or how a person gets Gemini going again.
+const givesOwnReason = (agent: AgentId) => agent === "minimax" || agent === "gemini";
+
 /** Why an agent gave no drawing, with the one thing that helps. */
 function troubleOf(agent: AgentId, why: Trouble | null, reason: string | null): CallError {
   const name = agentNames[agent];
+  const own = givesOwnReason(agent) ? reason : null;
   switch (why) {
     case "signedOut":
+      if (own !== null) return couldNot(own, "Let it draw again after that.");
       return couldNot(`${name} is signed out.`, "Sign in to it, then let it draw again.");
     case "limitReached":
       return couldNot(
-        `${name} has reached its usage limit.`,
+        own ?? `${name} has reached its usage limit.`,
         "Let another agent draw, or draw again when the limit is reset.",
       );
     case "crashed":

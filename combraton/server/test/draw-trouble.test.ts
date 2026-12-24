@@ -38,6 +38,40 @@ describe("a drawing that breaks off", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.live.each([
+    ["minimax", "signedOut", 'MiniMax says: "invalid key"', "Let it draw again after that."],
+    [
+      "minimax",
+      "limitReached",
+      'MiniMax says: "resets at 18:00"',
+      "Let another agent draw, or draw again when the limit is reset.",
+    ],
+    ["gemini", "signedOut", "Gemini is signed out. Sign in.", "Let it draw again after that."],
+    [
+      "gemini",
+      "limitReached",
+      "Gemini has reached its limit.",
+      "Let another agent draw, or draw again when the limit is reset.",
+    ],
+  ] as const)("gives the reason of %s as in a step: %s", ([agent, why, reason, next]) =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      const { waitForStep } = place.steps;
+      Object.assign(place.steps, {
+        waitForStep: (step: Parameters<typeof waitForStep>[0]) =>
+          waitForStep(step).pipe(Effect.map((end) => ({ ...end, outcome: "failed", why, reason }))),
+      });
+      place.agents.answer = answers(place, says(good));
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const { workId } = yield* ask(server, { kind: "agent", agent, model: null });
+          const work = yield* watchUntil(server, workId, isDrawn);
+          expect(work.problems[0]?.text).toBe(`${reason} ${next}`);
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
   it.live("says it when the agent cannot start at all", () =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;
