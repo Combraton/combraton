@@ -56,9 +56,10 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **The person's own words need no click.** An agent can hand in a quote with a note. `src/persons-words.ts` compares it,
   letter by letter apart from spaces and a first capital, with the goal that the person typed and with what they wrote in
   the run. It keeps the whole sentences, so that no "never" can be cut off, or nothing. A new line ends no sentence, and
-  after a colon or a line without an end all the rest belongs together: a rule in a list keeps its "Never do this:". A
-  question does not count, and neither does an answer to one, because its words can be a choice that an agent wrote.
-  Other work is told the words as the person's only when the run is done or merged. Before, the note is a hint.
+  after a colon, a question or a line without an end all the rest belongs together: a rule in a list keeps its "Never do
+  this:", but a plain sentence as a heading ("Never do these things. ...") is not seen. A question does not count, and
+  neither does an answer to one, because its words can be a choice that an agent wrote. Other work is told the words as
+  the person's only when the run is merged, or done and not put away. Else the note is a hint.
 - **A note of the person** keeps its lines and is cleaned of hidden signs too: its text can come from a chat.
 - The files of a note are looked at in the folder of its run until that run or its other path is merged, and then in the
   person's folder.

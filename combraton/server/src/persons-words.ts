@@ -15,11 +15,12 @@ const oneSpace = (text: string) => text.replace(/\s+/gu, " ").trim();
 
 // Where a sentence may end: before a capital, or a letter of a script without capitals. A small
 // letter, a number, "A)" or a sign such as "-" goes on with what stands before it.
-const endSign = /(?:(?<![.!?])[.!?]+(?=\s|$)|[。।]+)\s*(?!\p{L}[.)])(?=[\p{Lu}\p{Lt}\p{Lo}]|$)/gu;
+const endSign =
+  /(?:(?<![.!?])[.!?]+(?=\s|$)|(?<![。।])[。।]+)\s*(?!\p{L}[.)])(?=[\p{Lu}\p{Lt}\p{Lo}]|$)/gu;
 // "Dr.", "e.g." and "2." end nothing, and neither do three dots.
 const goesOn = /(?:^|[\s(])(?:\S{0,3}|\S*\.\S*|prof|capt|corp|dept|sept|messrs|approx)\.\s*$/iu;
-// After a colon, three dots or a line without an end, all the rest may belong to it: "Never do this:".
-const opensAll = /(?::|\.\.|…)\s|[^.!?。।\s][^\S\n]*\n\s*(?!\p{Ll}|\s)/u;
+// After a colon, a question, three dots or a line without an end, all the rest may belong to it.
+const opensAll = /[：?？؟]|(?::|\.\.|…)\s|[^.!?。।\s][^\S\n]*\n\s*(?!\p{Ll}|\s)/u;
 const question = /[?？؟]/u;
 
 /** A text with single spaces, and where each of its sentences begins and ends in it. */

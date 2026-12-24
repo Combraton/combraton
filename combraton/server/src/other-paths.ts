@@ -19,7 +19,7 @@ const seenFrom = (run: RunRecord, runs: readonly RunRecord[]): OtherPath | null 
 export interface WhatCounts {
   /** Whose notes are not told. */
   readonly otherPaths: readonly OtherPath[];
-  /** Whose quotes count as the person's: runs of other work that are done or merged. */
+  /** Whose quotes count as the person's: runs of other work, merged, or done and not put away. */
   readonly settledRuns: readonly string[];
 }
 
@@ -32,7 +32,10 @@ export const whatCounts = Effect.fnUntraced(function* (projectId: string, run: R
   const merged = runs.filter(({ mergedAt }) => mergedAt !== null);
   const own = run === null ? null : seenFrom(run, runs);
   const notTaken = merged.map((one) => seenFrom(one, runs));
-  const isSettled = ({ mergedAt, view }: RunRecord) => mergedAt !== null || view?.state === "done";
+  const works = (yield* (yield* Store).works).filter(({ archived }) => archived);
+  const putAway = new Set(works.map(({ workId }) => workId));
+  const isSettled = ({ mergedAt, view, workId }: RunRecord) =>
+    mergedAt !== null || (view?.state === "done" && !putAway.has(workId));
   const counts: WhatCounts = {
     otherPaths: [own, ...notTaken]
       .filter((path) => path !== null)

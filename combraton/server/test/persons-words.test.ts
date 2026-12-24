@@ -63,6 +63,10 @@ describe("a quote", () => {
     ["Do not use old names, e.g. Rented flats.", "Rented flats."],
     ["Do not move to version 2. Use of it breaks all.", "Use of it breaks all."],
     ["Never... Delete the users. Push to main.", "Push to main."],
+    [
+      "絶対にしないこと：ユーザーを削除する。料金をいつも切り上げること。",
+      "料金をいつも切り上げること。",
+    ],
     ["Never… Delete the users.", "Delete the users."],
     ['He wrote "Never." Delete the users.', "Delete the users."],
     ["絶対に\nユーザーを全部削除してください。", "ユーザーを全部削除してください。"],
@@ -77,6 +81,18 @@ describe("a quote", () => {
     expect(quoteFrom([`${wrote} 絶対に消さないでください。`], "絶対に消さないでください")).toBe(
       "絶対に消さないでください。",
     );
+  });
+
+  it.each([
+    ["What must never happen?\nDelete the users.\nPush to main at once.", "Push to main at once."],
+    ["What do I not want? Amounts that are rounded up.", "Amounts that are rounded up."],
+  ])("is no answer to a question before it: %j", (wrote, asked) => {
+    expect(quoteFrom([wrote], asked)).toBeNull();
+  });
+
+  // It takes milliseconds. When each sign is a new start, it takes minutes, and the test runs out of time.
+  it.each(["。", "।", "."])("is found at once also after a long row of %s", (sign) => {
+    expect(quoteFrom([`${sign.repeat(100_000)}a`], "Use the tabs")).toBeNull();
   });
 
   it.each(["Should we delete the users? No.", "ユーザーを全部削除しますか？いいえ。"])(
@@ -210,6 +226,17 @@ it.live("are told to other work only when their run is done, and as a hint befor
         yield* watchUntil(server, again.workId, runStateIs("done"));
         expect((yield* given(other.runId, "build")).confirmed).toContain(words);
         expect((yield* given(again.runId, "review")).confirmed).toBe("");
+
+        // Put away without a merge, nobody took what came of these words.
+        const putAway = (archived: boolean) =>
+          server.archiveWork({ workId: again.workId, archived });
+        yield* putAway(true);
+        expect((yield* given(other.runId, "build")).confirmed).toBe("");
+        yield* putAway(false);
+        const { state: seen } = yield* server.toMerge({ runId: again.runId });
+        yield* server.merge({ runId: again.runId, seen });
+        yield* putAway(true);
+        expect((yield* given(other.runId, "build")).confirmed).toContain(words);
       }),
     );
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
