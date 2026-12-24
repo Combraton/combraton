@@ -110,6 +110,8 @@ export const calls = {
     }),
   ),
   askForChange: operate({ workId: text, words: text }, nothing),
+  /** Stops the agent that draws. A drawing that was there before stays. */
+  stopDrawing: operate({ workId: text }, nothing),
   archiveWork: operate({ workId: text, archived: Schema.Boolean }, nothing),
 
   startRun: operate({ workId: text }, Schema.Struct({ runId: text })),
@@ -132,7 +134,14 @@ export const calls = {
   saveProjectSetup: operate({ projectId: text, setup: ProjectSetup }, nothing),
   saveDrawingRules: operate({ projectId: text, text }, nothing),
 
-  listTemplates: read({ projectId: text }, Schema.Struct({ templates: Schema.Array(Template) })),
+  /** `broken` are shared files that cannot be used, each with what is wrong in it. */
+  listTemplates: read(
+    { projectId: text },
+    Schema.Struct({
+      templates: Schema.Array(Template),
+      broken: Schema.Array(Schema.Struct({ file: text, text })),
+    }),
+  ),
   saveTemplate: operate(
     { projectId: text, workflow: Workflow, share: Schema.Boolean, replaces: textOrNull },
     Schema.Struct({ template: Schema.NullOr(Template), problems: Schema.Array(Problem) }),

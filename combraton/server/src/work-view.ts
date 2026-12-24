@@ -57,6 +57,7 @@ export function workView(work: WorkRecord, runs: readonly RunRecord[]): WorkView
     values: work.values,
     problems,
     canRun: work.drawingState === "draft" && problems.every(({ level }) => level === "look"),
+    drawnBy: null,
     sentBack: work.sentBack,
     lastChange: work.lastChange,
     runs: views,

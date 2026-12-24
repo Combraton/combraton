@@ -66,6 +66,7 @@ export const makeHandlers = Effect.gen(function* () {
     createWork: flow(createWork, toItsEnd),
     changeWorkflow: flow(changeWorkflow, toItsEnd),
     askForChange: flow(askForChange, toItsEnd),
+    stopDrawing: notYet,
     archiveWork: flow(archiveWork, toItsEnd),
 
     startRun: flow(startRun, toItsEnd),

@@ -47,6 +47,7 @@ const examples: Examples = {
     answer: { problems: [problem], canRun: false, change: { sentence: "Claude now reviews." } },
   },
   askForChange: { input: { workId: "work-1", words: "Add a review" }, answer: {} },
+  stopDrawing: { input: { workId: "work-1" }, answer: {} },
   archiveWork: { input: { workId: "work-1", archived: true }, answer: {} },
   startRun: { input: { workId: "work-1" }, answer: run },
   answer: {
@@ -70,7 +71,10 @@ const examples: Examples = {
     answer: {},
   },
   saveDrawingRules: { input: { ...inProject, text: "" }, answer: {} },
-  listTemplates: { input: inProject, answer: { templates: [template] } },
+  listTemplates: {
+    input: inProject,
+    answer: { templates: [template], broken: [{ file: "bug.json", text: "It is no JSON." }] },
+  },
   saveTemplate: {
     input: { ...inProject, workflow, share: true, replaces: null },
     answer: { template, problems: [] },
