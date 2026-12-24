@@ -49,6 +49,7 @@ it.live("a second path from step 2 still counts from the start of the first", ()
     const write = Effect.fnUntraced(function* (inFolder: string, name: string) {
       const step = yield* runner.startStep({
         key: `${inFolder}/${name}`,
+        projectId: "project",
         kind: "agent",
         folder: inFolder,
         title: name,
@@ -88,7 +89,7 @@ it.live("keeps what the person changed after the chat that became step one", () 
       yield* put(projectFolder, "old.txt", "by the person");
       const { folder } = yield* folders.create(input);
 
-      yield* runner.branchFrom(point, folder);
+      yield* runner.branchFrom(point, folder, "run-2/a/1");
       expect((yield* readFolder(folder)).get("old.txt")).toBe("by the person");
       expect(yield* folders.mergeInto({ folder, projectFolder })).toEqual({
         merged: true,

@@ -70,6 +70,7 @@ describeSlot({
 
 const lookAround = (folder: string): StartStep => ({
   key: "run/look/1",
+  projectId: "project",
   kind: "agent",
   folder,
   title: "Look",
@@ -143,7 +144,7 @@ it.live("saves a chat that was no step, and knows no other", () =>
       const runner = yield* StepRunner;
       const point = yield* runner.savePoint({ chatId: "a normal chat" });
       expect(point.files.folder).toBe(folder);
-      const copy = yield* runner.branchFrom(point, folder);
+      const copy = yield* runner.branchFrom(point, folder, "run-2/a/1");
       expect(yield* runner.waitForStep(copy)).toMatchObject({ outcome: "done" });
       const error = yield* Effect.flip(runner.savePoint({ chatId: "unknown" }));
       expect(error).toMatchObject({ why: "notFound", output: null });

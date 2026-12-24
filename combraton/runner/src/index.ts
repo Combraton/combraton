@@ -3,6 +3,7 @@ export { layerDrawingRuns, RunEngine } from "./drawing-runs.ts";
 export * from "./errors.ts";
 export * from "./folders.ts";
 export { migrations } from "./migration.ts";
+export { CommandEnvironment } from "./run-check.ts";
 export * from "./run-drawing.ts";
 export * from "./run-events.ts";
 export { layerRunLog, RunLog } from "./run-log.ts";

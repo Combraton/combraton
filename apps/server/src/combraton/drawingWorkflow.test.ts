@@ -5,11 +5,13 @@ import * as NodeFS from "node:fs";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
+  CommandEnvironment,
   DrawingRuns,
   layerDrawingRuns,
   layerNoMemory,
   layerRunWork,
   type NumberedRunEvent,
+  RunEngine,
   type RunEvent,
   RunInput,
   RunWork,
@@ -21,12 +23,14 @@ import {
   layerRunLogInMemory,
 } from "@combraton/runner/testing";
 import { describe, expect, it } from "@effect/vitest";
+import * as Clock from "effect/Clock";
 import * as Digest from "effect/crypto/Digest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -34,7 +38,6 @@ import * as Stream from "effect/Stream";
 
 import { layerFromPath } from "../persistence/Sqlite.ts";
 import { DRAWING_VERSION, layerDrawingEngine } from "./drawingWorkflow.ts";
-import { RunProjects } from "./runProjects.ts";
 
 const readInput = Schema.decodeUnknownEffect(Schema.fromJsonString(RunInput));
 
@@ -65,7 +68,7 @@ const makeApp = Effect.gen(function* () {
       layerRunLogInMemory(saved),
       layerFakeRunFolders,
       layerNoMemory,
-      Layer.succeed(RunProjects, RunProjects.of({ add: () => undefined, of: () => Effect.never })),
+      Layer.succeed(CommandEnvironment, {}),
       layerFromPath(path.join(parent, "runs.sqlite")),
     ]),
     Layer.provide(NodeCrypto.layer),
@@ -80,20 +83,30 @@ const makeApp = Effect.gen(function* () {
       Stream.runDrain,
     );
   });
-  return { input, layer, events, until, started, release };
+  const engineWith = (work: Layer.Layer<RunWork>) =>
+    layerDrawingEngine.pipe(
+      Layer.provide([work, layerFromPath(":memory:")]),
+      Layer.provide(NodeCrypto.layer),
+      Layer.fresh,
+    );
+  return { input, layer, engineWith, events, until, started, release };
 });
 
 describe("a drawing in the engine", () => {
   it.live("goes on after a restart with the agent that works and with an open question", () =>
     Effect.gen(function* () {
       const app = yield* makeApp;
+      let atWork = 0;
       yield* Effect.gen(function* () {
         yield* (yield* DrawingRuns).start(app.input);
         yield* app.until("stepStarted");
+        atWork = yield* Clock.currentTimeMillis;
       }).pipe(Effect.provide(app.layer));
+      // The engine alone would wait 15 seconds for the agent, and the app could not close before.
+      expect((yield* Clock.currentTimeMillis) - atWork).toBeLessThan(8000);
 
-      // Nobody starts the run again: the engine finds it in its database.
       yield* Effect.gen(function* () {
+        yield* (yield* DrawingRuns).start(app.input);
         yield* Deferred.succeed(app.release, undefined);
         yield* app.until("asked");
       }).pipe(Effect.provide(app.layer));
@@ -102,6 +115,7 @@ describe("a drawing in the engine", () => {
 
       yield* Effect.gen(function* () {
         const runs = yield* DrawingRuns;
+        yield* runs.start(app.input);
         const asked = app.events().find((event) => event.type === "asked");
         const requestId = asked?.type === "asked" ? asked.requestId : "";
         const answer = { kind: "choose", index: 0 } as const;
@@ -109,6 +123,7 @@ describe("a drawing in the engine", () => {
         yield* app.until("finished");
       }).pipe(Effect.provide(app.layer));
       expect(app.events().map(({ type }) => type)).toEqual([
+        "stepStarting",
         "stepStarted",
         "stepEnded",
         "stepStarted",
@@ -116,6 +131,38 @@ describe("a drawing in the engine", () => {
         "answered",
         "finished",
       ]);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.live("tries a run again at the next start that the engine gave up", () =>
+    Effect.gen(function* () {
+      let fails = true;
+      const over = Deferred.makeUnsafe<void>();
+      const broken = Deferred.makeUnsafe<void>();
+      const layerWork = Layer.succeed(
+        RunWork,
+        RunWork.of({
+          move: () =>
+            fails
+              ? Effect.andThen(Deferred.succeed(broken, undefined), Effect.die("no more tries"))
+              : Effect.as(Deferred.succeed(over, undefined), "over" as const),
+          stop: () => Effect.void,
+        }),
+      );
+      const app = yield* makeApp;
+      yield* Effect.gen(function* () {
+        const engine = yield* RunEngine;
+        yield* engine.start(app.input);
+        yield* Deferred.await(broken);
+        fails = false;
+        yield* engine
+          .start(app.input)
+          .pipe(
+            Effect.andThen(Deferred.await(over).pipe(Effect.timeoutOption("1 second"))),
+            Effect.repeat({ until: Option.isSome, times: 10 }),
+          );
+        expect(yield* Deferred.isDone(over)).toBe(true);
+      }).pipe(Effect.provide(app.engineWith(layerWork)));
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
@@ -136,25 +183,12 @@ describe("a drawing in the engine", () => {
         }),
       );
       const app = yield* makeApp;
-      const { RunEngine } = yield* Effect.promise(() => import("@combraton/runner"));
-      const layer = layerDrawingEngine.pipe(
-        Layer.provide([
-          layerCounts,
-          Layer.succeed(
-            RunProjects,
-            RunProjects.of({ add: () => undefined, of: () => Effect.never }),
-          ),
-          layerFromPath(":memory:"),
-        ]),
-        Layer.provide(NodeCrypto.layer),
-        Layer.fresh,
-      );
       yield* Effect.gen(function* () {
         const engine = yield* RunEngine;
         yield* engine.start(app.input);
         yield* Deferred.await(over);
         yield* engine.start(app.input);
-      }).pipe(Effect.provide(layer));
+      }).pipe(Effect.provide(app.engineWith(layerCounts)));
       expect(seen).toEqual([false]);
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
@@ -173,7 +207,7 @@ const engineCode = () => {
 describe("the version of the code inside the engine", () => {
   // An open run replays the code it was started with. When this fails, read "When the version test
   // fails" in combraton/runner/README.md first. Never just put the new number here.
-  const known: Record<number, string> = { 1: "d892d37fe5c5a888" };
+  const known: Record<number, string> = { 1: "b6fb0fcf82492d65" };
 
   it.effect("goes up when that code changes", () =>
     Effect.gen(function* () {

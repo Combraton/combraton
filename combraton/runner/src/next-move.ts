@@ -30,6 +30,9 @@ interface Place {
 export const onlyReads = (step: Step) =>
   (step.kind === "agent" || step.kind === "review") && step.files === "reads";
 
+/** Whether a redo of this step starts from the files before it. All others only look at files. */
+export const mayChangeFiles = (step: Step) => step.kind === "agent" && step.files === "changes";
+
 const historyOf = ({ history }: Place, { id }: Step): StepHistory => {
   const step = history.steps.get(id);
   if (step === undefined) throw new Error(`The history has no step ${id}.`);
@@ -94,8 +97,9 @@ const troubleAt = (place: Place, step: Step): Move | null => {
     return pause(step, "checkFailed", `The check "${step.name}" failed.`);
   }
   if ((place.history.loopsUsed.get(loopKey(loop)) ?? 0) < loop.max) return null;
-  const rounds = `${loop.max + 1} rounds`;
-  return pause(step, "loopLimit", `"${step.name}" is still not content after ${rounds}.`);
+  const often = loop.max === 1 ? "once" : `${loop.max} times`;
+  const what = step.kind === "check" ? "still fails" : "still wants changes";
+  return pause(step, "loopLimit", `"${step.name}" ${what} after going back ${often}.`);
 };
 
 const sendsBack = (place: Place, step: Step) => {

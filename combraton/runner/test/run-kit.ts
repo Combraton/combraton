@@ -9,12 +9,14 @@ import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
 import {
+  CommandEnvironment,
   DrawingRuns,
   layerDrawingRuns,
   layerNoMemory,
   layerRunWork,
   type NumberedRunEvent,
   type RunEvent,
+  RunFolders,
   type RunInput,
   type StartStep,
   StepRunner,
@@ -27,13 +29,18 @@ import {
   layerRunLogInMemory,
 } from "../src/testing/index.ts";
 import { readFolder, writeFolder } from "../src/testing/folder-files.ts";
-import { runOf } from "./drawings.ts";
+import { numbered, runOf } from "./drawings.ts";
 
 /** Writes one file. */
 export const put = (folder: string, name: string, text: string) =>
   writeFolder(folder, new Map([[name, text]]));
 
 type Runner = Context.Service.Shape<typeof StepRunner>;
+type Folders = Context.Service.Shape<typeof RunFolders>;
+
+/** All that the commands of the tests need. */
+export const environment = { PATH: "/usr/bin:/bin" };
+const layerCommands = Layer.succeed(CommandEnvironment, environment);
 
 /** What the agents were told, and a made up agent for each step by its name. */
 const cast = (agents: Record<string, FakeAgent>) => {
@@ -70,6 +77,7 @@ export const makeRun = Effect.fnUntraced(function* (
       ),
       layerFakeRunFolders,
       layerNoMemory,
+      layerCommands,
     ]),
   );
   const input: RunInput = runOf(steps, loops, { folder });
@@ -86,9 +94,55 @@ export const makeRun = Effect.fnUntraced(function* (
   return { input, folder, layer, told, events, until, files: readFolder(folder) };
 });
 
-/** The kinds of the events, each with its step. */
+/** Single moves without an engine, on events that the test saves. For a restart in a bad moment. */
+export const makeMoves = Effect.fnUntraced(function* (
+  steps: readonly Step[],
+  agents: Record<string, FakeAgent> = {},
+  change: (runner: Runner) => Runner = (runner) => runner,
+  changeFolders: (folders: Folders, save: (event: RunEvent) => void) => Folders = (folders) =>
+    folders,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const folder = yield* fs.makeTempDirectoryScoped({ prefix: "a run é " });
+  yield* put(folder, "birds.txt", "robin\n");
+  const input = runOf(steps, [], { folder });
+  const saved = new Map<string, readonly NumberedRunEvent[]>();
+  const events = () => (saved.get(input.runId) ?? []).map(({ event }) => event);
+  const write = (all: readonly RunEvent[]) => void saved.set(input.runId, numbered(all));
+  const save = (...more: readonly RunEvent[]) => write([...events(), ...more]);
+  const layer = layerRunWork.pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(
+        Layer.effect(StepRunner, Effect.map(StepRunner, change)).pipe(
+          Layer.provide(layerFakeStepRunner(cast(agents).obey)),
+        ),
+        Layer.effect(
+          RunFolders,
+          Effect.map(RunFolders, (folders) => changeFolders(folders, save)),
+        ).pipe(Layer.provide(layerFakeRunFolders)),
+        layerRunLogInMemory(saved),
+        layerNoMemory,
+        layerCommands,
+      ),
+    ),
+  );
+  return {
+    input,
+    folder,
+    layer,
+    events,
+    files: readFolder(folder),
+    save,
+    /** Forgets the events after this one, as when the app stopped before they were saved. */
+    onlyFirst: (count: number) => write(events().slice(0, count)),
+  };
+});
+
+/** The kinds of the events, each with its step. Without "stepStarting", which only a restart needs. */
 export const types = (events: readonly RunEvent[]) =>
-  events.map((event) => ("stepId" in event ? `${event.type} ${event.stepId}` : event.type));
+  events
+    .filter(({ type }) => type !== "stepStarting")
+    .map((event) => ("stepId" in event ? `${event.type} ${event.stepId}` : event.type));
 /** A test in real time, because folders and commands are real. */
 export const live = (name: string, test: () => Effect.Effect<void, unknown, never>) =>
   it.live(name, test);

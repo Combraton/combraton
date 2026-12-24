@@ -167,6 +167,18 @@ it("shows what a second path took over as done and not as proved", () => {
   ]);
 });
 
+it("shows nothing of what only the runner needs", () => {
+  const starting = {
+    type: "stepStarting",
+    stepId: "build",
+    round: 1,
+    again: false,
+    filesBefore: { folder: "/runs/1", ref: "abc" },
+    chatId: null,
+  } as const;
+  expect(viewOf([starting])).toEqual(viewOf([]));
+});
+
 it("names everybody who works at the same time", () => {
   const readers = workflow.steps.map((step) =>
     step.id === "review" ? { ...step, after: [] } : step,

@@ -167,7 +167,7 @@ export const askToDraw = Effect.fn("askToDraw")(function* <R>(
   task: DrawingTask,
   news: DrawingNews<R>,
 ) {
-  const { drawingId, projectFolder, agent, model, title } = task;
+  const { drawingId, projectId, projectFolder, agent, model, title } = task;
   const { folder } = yield* (yield* RunFolders)
     .create({
       runId: drawingId,
@@ -181,6 +181,7 @@ export const askToDraw = Effect.fn("askToDraw")(function* <R>(
     const handle = yield* (yield* StepRunner)
       .startStep({
         key: answerKey(drawingId, sentBack),
+        projectId,
         kind: "agent",
         folder,
         title,
