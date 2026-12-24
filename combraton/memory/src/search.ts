@@ -18,7 +18,7 @@ export const possiblePaths = (goal: string): string[] =>
 
 interface Where {
   readonly projectId: string;
-  readonly otherPath: OtherPath | null;
+  readonly otherPaths: readonly OtherPath[];
 }
 
 const makeFinding = (sql: Store["sql"]) => {
@@ -32,7 +32,7 @@ const makeFinding = (sql: Store["sql"]) => {
 
   // Decisions come first, then rejected ideas, then findings. Picking the best of each kind before
   // reading whole lines keeps this fast when thousands of memories fit.
-  return ({ projectId, otherPath }: Where, words: readonly string[], files: readonly string[]) =>
+  return ({ projectId, otherPaths }: Where, words: readonly string[], files: readonly string[]) =>
     sql<MemoryRow & { all_found: number }>`
       WITH hits AS (
         SELECT memory_id, rank AS score, 0 AS by_file, 1 AS fits FROM memory_words
@@ -48,8 +48,11 @@ const makeFinding = (sql: Store["sql"]) => {
           max(by_file) AS by_file, max(fits) AS fits
         FROM hits JOIN memories USING (memory_id)
         WHERE project_id = ${projectId} AND dropped_at IS NULL
-          AND (confirmed OR run_id IS NULL OR run_id IS NOT ${otherPath?.runId ?? null}
-            OR step_id IN (SELECT value FROM json_each(${asList(otherPath?.except ?? [])})))
+          AND (confirmed OR NOT EXISTS (
+            SELECT 1 FROM json_each(${JSON.stringify(otherPaths)}) AS path
+            WHERE run_id = path.value ->> '$.runId' AND NOT (
+              saved_at <= path.value ->> '$.taken.before'
+              AND step_id IN (SELECT value FROM json_each(path.value -> '$.taken.steps')))))
         GROUP BY memory_id
       )
       SELECT memories.*, (SELECT count(*) FROM found) AS all_found

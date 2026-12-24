@@ -33,14 +33,14 @@ export const makeAsk = (
   const search = makeSearch(store);
 
   const answer = Effect.fn("combraton.memory.answer")(function* (
-    question: Pick<Parameters<Service["ask"]>[0], "project" | "goal" | "files" | "otherPath">,
+    question: Pick<Parameters<Service["ask"]>[0], "project" | "goal" | "files" | "otherPaths">,
   ) {
-    const { project, goal, files: asked, otherPath = null } = question;
+    const { project, goal, files: asked, otherPaths = [] } = question;
     const kept = yield* files.keptPaths(project.folder, asked);
     const outside = asked.filter((_, index) => kept[index] === undefined);
     const inGoal = yield* files.keptPaths(project.folder, possiblePaths(goal));
     const paths = [...kept, ...inGoal].filter((path) => path !== undefined);
-    const where = { projectId: project.id, otherPath };
+    const where = { projectId: project.id, otherPaths };
     const { memories, leftOut, wordsLeftOut } = yield* search(where, goal, paths);
     const tooManyWords = `Only the first ${mostWords} different words of the goal were searched.`;
     return makePack({

@@ -1,13 +1,11 @@
 // The notes of agents when a work has two paths, when a path is merged, and when it began in a chat.
-import type { NoteView } from "@combraton/drawing/views";
-import { type AgentNote, type RunEvent, StepMemory } from "@combraton/runner";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
-import type { Handlers } from "../src/index.ts";
-import { ended, paused, started, workflow } from "./examples.ts";
+import { paused, workflow } from "./examples.ts";
+import { decide, finished, folderOf, makeGiven, memoryOf, textsOf, wrote } from "./path-notes.ts";
 import {
   goal,
   makeTestPlace,
@@ -16,33 +14,8 @@ import {
   runStateIs,
   setup,
   startWork,
-  type TestPlace,
   watchUntil,
 } from "./testkit.ts";
-
-const wrote = (stepId: string, ...texts: readonly string[]): readonly RunEvent[] => {
-  const about = { kind: "decision", by: "agent", files: [] } as const;
-  const notes = texts.map((text): AgentNote => ({ ...about, text }));
-  const verdict = stepId === "review" ? "approved" : null;
-  return [started(stepId), ended(stepId, { notes, verdict })];
-};
-const finished: RunEvent = { type: "finished" };
-const textsOf = (notes: readonly Pick<NoteView, "text">[]) =>
-  notes.map(({ text }) => text).toSorted();
-const memoryOf = (server: Handlers) =>
-  Effect.map(server.listMemory({ projectId }), ({ memories }) => memories);
-const decide = Effect.fnUntraced(function* (server: Handlers, text: string, keep: boolean) {
-  const memoryIds = (yield* memoryOf(server))
-    .filter((note) => note.text === text)
-    .map(({ memoryId }) => memoryId);
-  yield* server.decideMemory({ memoryIds, keep });
-});
-const folderOf = ({ runner }: TestPlace, runId: string) =>
-  Effect.map(runner.orders, (orders) => {
-    const start = orders.find((one) => one.order === "start" && one.input.runId === runId);
-    if (start?.order !== "start") throw new Error("This run never began.");
-    return start.input.folder;
-  });
 
 it.live.each([
   ["is over", "done", finished],
@@ -88,17 +61,6 @@ it.live.each([
       );
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
-
-/** What a step of this run is given now. Each call is a new round, because a round stays as it was. */
-const makeGiven = (place: TestPlace) => {
-  let round = 10;
-  return Effect.fnUntraced(function* (runId: string, stepId: string) {
-    round += 1;
-    const step = { runId, stepId, round, projectId, goal, brief: "Build it.", agent: "codex" };
-    const folder = yield* folderOf(place, runId);
-    return yield* (yield* StepMemory).textFor({ ...step, folder, agent: "codex" });
-  });
-};
 
 it.live("each path has its own notes, and is given those of the other one when they count", () =>
   Effect.gen(function* () {
