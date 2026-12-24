@@ -33,8 +33,11 @@ step does it without asking again. Show that sentence before the run starts.
 `fixProblem` gives a mended drawing, or `null` when only the person can decide. Show its button only when it has one.
 
 **An agent that draws:** `authorPrompt` is its whole text, `correctionPrompt` sends its drawing back with the problems.
-Give `authorPrompt` only the agents that are ready. `templatePrompt` asks for a template, and
-`instructionsForYourAgent` is the text that a person copies into any other agent.
+Give `authorPrompt` only the agents that are ready. `changePrompt` asks for another drawing after a change in words.
+`templatePrompt` asks for a template, and `instructionsForYourAgent` is the text that a person copies into any other agent.
+
+**A template from a drawing that ran:** `proposeBlanks` finds what is fixed in it and could be a blank, such as a version,
+a file or a command. The person picks, and `withBlanks` puts the picked ones in.
 
 **A receipt:** `receiptText` is the whole receipt as plain text, to copy. What is not proved comes from the server.
 
@@ -66,7 +69,7 @@ Give `authorPrompt` only the agents that are ready. `templatePrompt` asks for a 
   `src/shell-text.ts` cuts a command into words, `src/risky-programs.ts` knows single programs such as git and curl.
 - `src/fix.ts`: mends one problem. `src/mend.ts` holds the small edits.
 - `src/order.ts`: what comes before what. `src/rows.ts`: which steps stand side by side.
-- `src/blanks.ts`: finds and fills blanks.
+- `src/blanks.ts`: finds and fills blanks. `src/propose-blanks.ts` finds what could become one.
 - `src/change.ts`: the sentence about an edit, from `change-steps.ts`, `change-loops.ts` and `change-order.ts`.
 - `src/author-prompt.ts`: what agents are told that draw. Its rules are the sentences in `src/rules/`, so they cannot
   differ from the checker's. The example in it is checked by a test.

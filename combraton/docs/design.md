@@ -56,7 +56,7 @@ they need, and the joining code provides it.
 
 | Folder                       | What it holds                                                  | Today                                     |
 | ---------------------------- | -------------------------------------------------------------- | ----------------------------------------- |
-| `combraton/drawing/`         | What a drawing is, its rules, templates, the text of a receipt | Exists, with one template                 |
+| `combraton/drawing/`         | What a drawing is, its rules, templates, the text of a receipt | Exists                                    |
 | `combraton/runner/`          | The runner's calls, and the version that uses T3               | Exists                                    |
 | `combraton/memory/`          | CBR v1: save, ask, check, show                                 | Exists, not joined yet                    |
 | `combraton/server/`          | Joins the three to T3's server                                 | Works, runs and receipts                  |

@@ -20,6 +20,24 @@ describe("the templates of the app", () => {
   it("have names of their own", () => {
     const ids = builtInTemplates.map(({ templateId }) => templateId);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toContain("build-then-review");
+    expect(ids).toEqual([
+      "build-then-review",
+      "build-a-feature",
+      "fix-a-bug",
+      "research-a-decision",
+    ]);
+  });
+
+  it("show a bug with the same command that proves its end", () => {
+    const steps = builtInTemplates.find(({ templateId }) => templateId === "fix-a-bug")?.workflow
+      .steps;
+    const commands = steps?.flatMap((step) => (step.kind === "check" ? [step.command] : []));
+    expect(commands).toEqual(["! ({{test_command}})", "{{test_command}}"]);
+  });
+
+  it("change no file to research a decision", () => {
+    const research = builtInTemplates.find((one) => one.templateId === "research-a-decision");
+    const files = research?.workflow.steps.flatMap((step) => ("files" in step ? [step.files] : []));
+    expect(files).toEqual(["reads", "reads", "reads"]);
   });
 });

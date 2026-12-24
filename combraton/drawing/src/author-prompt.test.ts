@@ -2,12 +2,14 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   authorPrompt,
+  changePrompt,
   correctionPrompt,
   type DrawingOrder,
   instructionsForYourAgent,
   templatePrompt,
 } from "./author-prompt.ts";
 import { checkWorkflow } from "./check.ts";
+import { fixture } from "../test/fixtures.ts";
 import { readWorkflowText } from "./read-text.ts";
 import { rules } from "./rules.ts";
 
@@ -76,12 +78,31 @@ describe("the text for an agent that draws", () => {
     expect(authorPrompt(order)).not.toMatch(/About the project|What is known from/);
   });
 
+  it("allows only commands that are there", () => {
+    expect(authorPrompt(order)).toContain(
+      "Every command must work in this project as it is written.",
+    );
+  });
+
   it("asks a template for blanks and for when to use it", () => {
     for (const prompt of [templatePrompt("Upgrade a package"), instructionsForYourAgent()]) {
       expect(prompt).toContain("Write a blank for everything that differs");
       expect(prompt).toContain('"useWhen" says in one sentence when a person should pick it');
     }
     expect(templatePrompt("Upgrade a package")).toMatch(/Upgrade a package$/);
+  });
+});
+
+describe("changePrompt", () => {
+  it("has the drawing as it is, what the person wants, and what must stay", () => {
+    const workflow = fixture("haiku-feature");
+    const text = changePrompt(order, workflow, "Let Claude review it too.");
+    expect(text.startsWith(authorPrompt(order))).toBe(true);
+    const now = /The drawing as it is now\n([^]+?)\n\nWhat the person wants to be different\n(.+)/;
+    const [, drawing = "", words] = now.exec(text) ?? [];
+    expect(JSON.parse(drawing)).toEqual(workflow);
+    expect(words).toBe("Let Claude review it too.");
+    expect(text).toContain("Keep everything else word for word");
   });
 });
 

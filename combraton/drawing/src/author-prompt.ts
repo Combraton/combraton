@@ -4,7 +4,7 @@
 import type { Problem } from "./check.ts";
 import { rules } from "./rules.ts";
 import { agentNames } from "./words.ts";
-import { type AgentId, WORKFLOW_FORMAT } from "./workflow.ts";
+import { type AgentId, WORKFLOW_FORMAT, type Workflow } from "./workflow.ts";
 
 const FIRST_READING_RULE = 14;
 
@@ -79,15 +79,18 @@ export interface DrawingOrder {
   readonly projectFacts: string;
 }
 
+const realCommands = `Every command must work in this project as it is written. Take it from what you are told about the project or from the project's own files, and never guess a script or a program. When nothing there can prove the work, let an earlier step write the test, and say in its brief which command will run it.`;
+
 /** The whole text for an agent that draws a workflow for a goal. */
 export function authorPrompt(order: DrawingOrder): string {
   return `You draw workflows for Combraton. A workflow is a list of steps that coding agents, commands and the person carry out.
-You only draw. Do not do the work itself, and do not change any file.
+You only draw. Do not do the work itself, and do not change any file. Nobody can answer you now, so decide yourself what is not clear, or let the drawing ask the person.
 
 ${onlyJson}
 
 ${standard(order.agents.length > 0 ? order.agents : agentsOfTemplates)}
-Use a blank only for what the person must tell you. What you know from below, write into the step.${part(
+Use a blank only for what the person must tell you. What you know from below, write into the step.
+${realCommands}${part(
     "The person's rules for every drawing in this project. Follow them, unless they break a rule above.",
     order.drawingRules,
   )}${part("About the project", order.projectFacts)}${part(
@@ -95,6 +98,15 @@ Use a blank only for what the person must tell you. What you know from below, wr
     order.memoryText,
   )}${part("The goal", order.goal)}`;
 }
+
+/** The whole text for an agent that changes a drawing, as the person asked for in `words`. */
+export const changePrompt = (order: DrawingOrder, workflow: Workflow, words: string): string =>
+  `${authorPrompt(order)}${part("The drawing as it is now", JSON.stringify(workflow, null, 1))}${part(
+    "What the person wants to be different",
+    words,
+  )}
+
+Answer with the whole new drawing. Change what the person asks for and what must change with it. Keep everything else word for word, also ids, briefs and commands: the person may have written them by hand.`;
 
 /** Sends a drawing back to the agent that made it, with what the checker found. */
 export function correctionPrompt(problems: readonly Problem[]): string {
