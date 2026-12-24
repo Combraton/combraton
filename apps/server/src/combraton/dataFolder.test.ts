@@ -145,7 +145,7 @@ it.layer(NodeServices.layer)("data folder", (it) => {
     Effect.gen(function* () {
       const path = yield* Path.Path;
       const home = yield* makeHome;
-      const chosen = path.join(home, ".combraton-old");
+      const chosen = path.join(home, ".t3-old");
       const folder = yield* resolveBaseDir(chosen).pipe(
         Effect.provideService(HostProcess.HomeDirectory, home),
       );
