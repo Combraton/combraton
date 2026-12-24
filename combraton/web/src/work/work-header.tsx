@@ -28,6 +28,7 @@ export function WorkHeader({ work, place, onPlace, plainChat }: WorkScreenProps)
           onChange={() => {
             if (chatId !== null) openChat(chatId);
           }}
+          onAgain={() => onPlace({ runId: place.runId })}
         />
       </div>
       <WorkLinks {...{ work, place, onPlace, plainChat }} />
