@@ -201,12 +201,19 @@ It also refuses unknown fields in a file someone brings, so nothing hidden can c
     something outside the folder. One answer of that question ends the work, and a loop asks it again.
 
 The last one has the number 18, because it came after the reading rules: a drawing hides nothing. No text in it
-has control, direction or other signs that nobody can see. An emoji may have the second sign it needs, and so
-may a word in a script that joins its letters. Other spaces and line ends, such as the French no-break space,
-are fine in a brief but not in a command, because a shell reads them in another way. After the first sign of a
-line, a command has at most 8 spaces in a row, and at most 8 empty lines in a row.
+has control, direction or other signs that nobody can see. What a language needs is fine in a brief: the second
+sign of an emoji, a sign that joins letters, a flag, or another form of a Mongolian or Japanese letter. So is one
+invisible mark alone, because such marks come along with copied text. Two in a row are not, because a row of them
+can carry a hidden text. Other spaces and line ends, such as the French no-break space, are fine there too.
+
+In a command a shell reads all of these in another way, so only emoji and joined letters are fine there. After the
+first sign of a line, a command has at most 8 spaces in a row, and at most 8 empty lines in a row. At its very end
+it may have more, because nothing comes after them. "Fix" deletes what nobody can see. The marks in a person's
+answers are taken out when the answers are saved, because an answer can become a part of a command.
+
 The name of the drawing, the name of a step and an answer stand on one line, because they are quoted inside
-sentences and receipts.
+sentences and receipts. An agent that draws is sent back to write them so. For a person, and for a template
+file, it is only a hint: the drawing still runs, and "Fix" turns the line break into one space.
 
 ### The 4 reading rules
 

@@ -29,6 +29,9 @@ again when an answer changes. A command that publishes, deploys, sends or delete
 rule 13. A task for an agent that seems to ask for this because of an answer is a "look": the person wrote it, and the
 step does it without asking again. Show that sentence before the run starts.
 
+**The person's answers:** save what `cleanAnswers` gives, which is without the invisible marks that come along with
+copied text. `problemsWithValues` names the question when an answer still has a sign that nobody can see.
+
 **An edit by hand:** `describeChange` says in one sentence what is different now, or `null` when the same will happen.
 `fixProblem` gives a mended drawing, or `null` when only the person can decide. Show its button only when it has one.
 
@@ -73,6 +76,8 @@ alone. `showCommand` is for a command and keeps its lines.
 - `src/risky-command.ts` and `src/risky-order.ts`: what publishes, deploys or deletes, in a command and in a brief.
   `src/shell-text.ts` cuts a command into words, `src/risky-programs.ts` knows single programs such as git and curl.
 - `src/fix.ts`: mends one problem. `src/mend.ts` holds the small edits.
+- `src/unseen.ts`: the one list of signs that nobody can see, for commands and for ordinary writing. `replaceUnseen`
+  writes them out or deletes them.
 - `src/order.ts`: what comes before what. `src/rows.ts`: which steps stand side by side.
 - `src/blanks.ts`: finds and fills blanks. `src/propose-blanks.ts` finds what could become one.
 - `src/change.ts`: the sentence about an edit, from `change-steps.ts`, `change-loops.ts` and `change-order.ts`.

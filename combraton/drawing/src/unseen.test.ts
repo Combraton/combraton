@@ -28,8 +28,10 @@ describe("replacing the signs that nobody can see", () => {
     expect(writtenOut(text)).toBe(text);
   });
 
-  it("leaves every kind of space when they are fine", () => {
-    expect(writtenOut("a\u00a0b\r\nc\u2028d\u200b", true)).toBe("a\u00a0b\r\nc\u2028d<200B>");
+  it("leaves what is fine in ordinary writing: every kind of space, and one mark alone", () => {
+    const text = "a\u00a0b\r\nc\u2028d\u200b e";
+    expect(writtenOut(text, true)).toBe(text);
+    expect(writtenOut("a\u200b\u200bb", true)).toBe("a<200B><200B>b");
   });
 
   it("deletes them when there is nothing instead", () => {

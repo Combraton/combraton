@@ -1,14 +1,10 @@
 // Everything on the receipt and the comparison that an agent, a program or a file has worded.
 // It goes through here before it is shown, so that no sign in it hides or turns letters.
-import { showCommand, showSentence } from "@combraton/drawing";
+import { linesOf, showCommand, showSentence } from "@combraton/drawing";
 import type { PathSummary, Receipt, RunView } from "@combraton/drawing/views";
 
 // Text of several lines keeps them.
-const lines = (text: string) =>
-  text
-    .split(/\r\n|[\n\r\u0085\u2028\u2029]/u)
-    .map(showSentence)
-    .join("\n");
+const lines = (text: string) => linesOf(text).map(showSentence).join("\n");
 
 /** A receipt as the screens show it. The text to copy is made from the receipt as it came. */
 export const shownReceipt = (receipt: Receipt): Receipt => ({
@@ -45,6 +41,7 @@ export const shownRun = (run: RunView): RunView => ({
 /** A path in short, as the comparison shows it. */
 export const shownSummary = (path: PathSummary): PathSummary => ({
   ...path,
-  approach: showSentence(path.approach),
+  // A line for each agent that worked on the path.
+  approach: lines(path.approach),
   wentWrong: path.wentWrong.map(showSentence),
 });
