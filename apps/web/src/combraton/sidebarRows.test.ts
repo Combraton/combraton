@@ -18,6 +18,7 @@ const placed = (environmentId: EnvironmentId, change: Partial<WorkRow>): PlacedR
     steps: 5,
     requests: 0,
     requestIds: [],
+    pausedRunIds: [],
     now: "",
     updatedAt: "2026-12-24T10:00:00.000Z",
     archived: false,
@@ -46,7 +47,8 @@ describe("the rows of the sidebar", () => {
     // An earlier round's chat has no folded row, and the person's own chat has one.
     const mine = { environmentId: laptop, id: "chat-of-mine" };
     const earlier = { environmentId: laptop, id: "chat-of-round-1" };
-    const folded = { stepId: "build", name: "Build it", chatId: mine.id, endedAt: null };
+    const step = { stepId: "build", name: "Build it", state: "working" as const, endedAt: null };
+    const folded = { ...step, chatId: mine.id };
     const row = { chats: [folded], heldChatIds: [earlier.id] };
     const held = heldChats([placed(laptop, row)], null);
     expect(withoutWorkChats([mine, earlier], held)).toEqual([mine]);

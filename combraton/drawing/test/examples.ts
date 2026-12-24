@@ -169,10 +169,13 @@ const row: WorkRow = {
   steps: 4,
   requests: 0,
   requestIds: [],
+  pausedRunIds: [],
   now: "Claude reviews the change.",
   updatedAt: at,
   archived: false,
-  chats: [{ stepId: "fix", name: "Mend the bug", chatId: "chat-1", endedAt: null }],
+  chats: [
+    { stepId: "fix", name: "Mend the bug", chatId: "chat-1", state: "working", endedAt: null },
+  ],
   heldChatIds: ["chat-1"],
 };
 

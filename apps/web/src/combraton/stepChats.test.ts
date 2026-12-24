@@ -6,13 +6,16 @@ import type { PlacedRow } from "./sidebarRows";
 import { isStepChat } from "./stepChats";
 
 const here = EnvironmentId.make("server-1");
-const atWork = { endedAt: null };
-const ended = { endedAt: "2026-12-24T10:00:00.000Z" };
+const atWork = { state: "working", endedAt: null };
+const ended = { state: "done", endedAt: "2026-12-24T10:00:00.000Z" };
+const waiting = { state: "waiting", endedAt: null };
 const chats = [
   { ...atWork, stepId: "build", name: "Build", chatId: "chat-of-step" },
   { ...atWork, stepId: "look", name: "Look", chatId: "chat-it-began-in" },
   { ...atWork, stepId: null, name: "Drawing", chatId: "chat-that-drew" },
   { ...ended, stepId: "plan", name: "Plan", chatId: "chat-of-ended-step" },
+  { ...waiting, stepId: "docs", name: "Docs", chatId: "chat-of-step-that-waits-again" },
+  { ...atWork, state: "needsYou", stepId: "ask", name: "Ask", chatId: "chat-that-asks" },
 ];
 const placed = [{ environmentId: here, row: { chats } }] as unknown as readonly PlacedRow[];
 const of = (
@@ -28,6 +31,11 @@ describe("a chat the app's own notices leave out", () => {
   it("is one that a workflow started for a step that is at work or needs the person", () => {
     expect(of("chat-of-step", "system")).toBe(true);
     expect(of("chat-of-step", "system", { askedAt: "2026-12-24T11:00:00.000Z" })).toBe(true);
+  });
+
+  it("is not the chat of a step that waits again, since the work went back", () => {
+    expect(of("chat-of-step-that-waits-again", "system")).toBe(false);
+    expect(of("chat-that-asks", "system")).toBe(true);
   });
 
   it("is not the chat of an ended step once the person writes there again", () => {

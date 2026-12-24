@@ -90,7 +90,7 @@ const nowOf = (work: WorkRecord, { state, runs }: WorkView): string => {
 };
 
 /** The chat of the agent that drew. It belongs to no step. */
-const chatOfDrawing = ({ byAgent }: WorkRecord): WorkRow["chats"] =>
+const chatOfDrawing = ({ byAgent, drawingState }: WorkRecord): WorkRow["chats"] =>
   byAgent === null || byAgent.chatId === null
     ? []
     : [
@@ -98,6 +98,7 @@ const chatOfDrawing = ({ byAgent }: WorkRecord): WorkRow["chats"] =>
           stepId: null,
           name: "The drawing",
           chatId: byAgent.chatId,
+          state: drawingState === "drawing" ? "working" : "done",
           endedAt: null,
         },
       ];
@@ -111,15 +112,20 @@ function chatsOf(view: WorkView): WorkRow["chats"] {
       // A second path names the chats it took over once more, and one row for each is enough.
       const isRepeated = reused && one.path === "second";
       if (chatId === null || name === undefined || isRepeated) return [];
-      const isAtWork = state === "working" || state === "needsYou";
-      return [{ stepId, name, chatId, endedAt: isAtWork ? null : endedAt }];
+      return [{ stepId, name, chatId, state, endedAt }];
     }),
   );
   const card = view.workflow?.steps.find(({ id }) => id === from?.stepId);
   if (!from || !card || ofRuns.some((one) => one.chatId === from.chatId)) return ofRuns;
   const began = { stepId: card.id, name: card.name, chatId: from.chatId };
-  return [{ ...began, endedAt: null }, ...ofRuns];
+  return [{ ...began, state: "waiting", endedAt: null }, ...ofRuns];
 }
+
+// A person's own stop is no news to them.
+const pausedRunIds = ({ runs }: WorkView) =>
+  runs
+    .filter(({ state, pause }) => state === "paused" && pause?.why !== "youStopped")
+    .map(({ runId }) => runId);
 
 /** The same piece of work as a row of the sidebar. `kept` are all chats ever started for it. */
 export function workRow(work: WorkRecord, view: WorkView, kept: readonly string[] = []): WorkRow {
@@ -139,6 +145,7 @@ export function workRow(work: WorkRecord, view: WorkView, kept: readonly string[
     steps: steps.length,
     requests: requests.length,
     requestIds: requests.map((one) => one.requestId),
+    pausedRunIds: pausedRunIds(view),
     now: nowOf(work, view),
     updatedAt: lastTouched(work, view.runs),
     archived: work.archived,

@@ -8,5 +8,5 @@ export * from "./read-text.ts";
 export * from "./receipt-text.ts";
 export { rowsOf } from "./rows.ts";
 export * from "./templates.ts";
-export { agentNames, goingOn, redoSentence, saysYouStopped, youStopped } from "./words.ts";
+export { agentNames, goingOn, redoSentence, youStopped } from "./words.ts";
 export * from "./workflow.ts";
