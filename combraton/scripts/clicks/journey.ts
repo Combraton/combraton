@@ -113,18 +113,9 @@ async function openApp(
   });
 }
 
-/**
- * One journey of a person through the built app. `play` says what the made up agents do in it.
- * `offBecause` switches it off, for a part of the app that is not there yet.
- */
-export function journey(
-  name: string,
-  play: Play,
-  walk: (journey: Journey) => Promise<void>,
-  offBecause?: string,
-): void {
+/** One journey of a person through the built app. `play` says what the made up agents do in it. */
+export function journey(name: string, play: Play, walk: (journey: Journey) => Promise<void>): void {
   test(name, async ({ page, atTheEnd }, testInfo) => {
-    test.skip(offBecause !== undefined, offBecause);
     const home = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "combraton-clicks-"));
     atTheEnd(() => NodeFSP.rm(home, { recursive: true, force: true }));
     const folder = NodePath.join(home, "birds");

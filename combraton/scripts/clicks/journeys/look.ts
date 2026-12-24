@@ -65,9 +65,15 @@ journey(
     const threads = page.getByRole("navigation", { name: "Threads" });
     const row = threads.getByRole("button", { name: /^Add the owl/ });
     await row.hover();
-    await threads.getByRole("button", { name: /^Archive.*Add the owl/ }).click();
+    await press(threads, "Archive Add the owl");
     await expect(row).toBeHidden();
     await see(page, "This work is archived.");
+
+    await press(page, "Settings");
+    await page.getByRole("button", { name: "Archive", exact: true }).click();
+    await press(page, "Unarchive Add the owl");
+    await see(page, "No archived threads");
+    await page.goBack();
+    await expect(row).toBeVisible();
   },
-  "The page has no button for the archive yet.",
 );

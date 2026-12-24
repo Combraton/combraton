@@ -10,7 +10,7 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   // A journey that fails now and then has found a fault. Trying it again would hide it.
   retries: 0,
-  // When the app is broken as a whole, three pictures say as much as twelve.
+  // When the app is broken as a whole, three pictures say enough.
   maxFailures: 3,
   workers: 4,
   timeout: 180_000,

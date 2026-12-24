@@ -7,6 +7,14 @@ import * as NodePath from "node:path";
 
 import { type McpServer, callTool } from "./mcp.ts";
 
+/** Something an agent writes down for later agents, in the shape of the app's own tool. */
+interface Note {
+  readonly kind: "decision" | "finding" | "rejected";
+  readonly by: "person" | "agent";
+  readonly text: string;
+  readonly files: readonly string[];
+}
+
 /** One thing that a made up agent does. */
 export type Move =
   | { readonly do: "write"; readonly file: string; readonly text: string }
@@ -20,6 +28,7 @@ export type Move =
       readonly result: string;
       readonly verdict?: "approved" | "sendBack";
       readonly mustChange?: string;
+      readonly notes?: readonly Note[];
     };
 
 /**
@@ -87,9 +96,9 @@ function runCommand(command: string, folder: string) {
 }
 
 async function handIn(move: Extract<Move, { do: "handIn" }>, voice: Voice, server: McpServer) {
-  const { result, verdict, mustChange = "" } = move;
+  const { result, verdict, mustChange = "", notes = [] } = move;
   const review = verdict === undefined ? {} : { verdict, mustChange };
-  const input = { json: JSON.stringify({ result, notes: [], ...review }) };
+  const input = { json: JSON.stringify({ result, notes, ...review }) };
   const name = "combraton_submit_output";
   const answered = voice.tool(name, input);
   answered(await callTool(server, name, input));
