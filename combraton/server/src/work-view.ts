@@ -14,7 +14,7 @@ const stateOf = (work: WorkRecord, runs: readonly RunView[]): WorkState => {
 };
 
 /** The newest run of the path "first", and the "second" that came from it if there is one. */
-const shownRuns = (runs: readonly RunRecord[]): readonly RunRecord[] => {
+export const shownRuns = (runs: readonly RunRecord[]): readonly RunRecord[] => {
   const first = runs.findLast(({ path }) => path === "first");
   const second = runs.findLast(({ branchedFrom }) => branchedFrom?.runId === first?.runId);
   return [first, second].filter((run) => run !== undefined);

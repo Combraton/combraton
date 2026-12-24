@@ -3,8 +3,11 @@ import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Stream from "effect/Stream";
 
+import { branchFrom } from "./branch.ts";
+import { compare } from "./compare.ts";
 import { notBuiltYet } from "./errors.ts";
 import { Live } from "./live.ts";
+import { merge, toMerge } from "./merge.ts";
 import { getProject, saveProjectSetup } from "./project-setup.ts";
 import { receipt } from "./receipt.ts";
 import { answer, continueRun, endRun, startRun, stopStep } from "./runs.ts";
@@ -26,16 +29,20 @@ type Needs = Effect.Services<
   ReturnType<
     | typeof answer
     | typeof archiveWork
+    | typeof branchFrom
     | typeof changeWorkflow
+    | typeof compare
     | typeof continueRun
     | typeof createWork
     | typeof endRun
     | typeof getProject
+    | typeof merge
     | typeof receipt
     | typeof saveProjectSetup
     | typeof startRun
     | typeof stepDetails
     | typeof stopStep
+    | typeof toMerge
   >
 >;
 
@@ -68,10 +75,10 @@ export const makeHandlers = Effect.gen(function* () {
     endRun: flow(endRun, toItsEnd),
     stepDetails: flow(stepDetails, here),
 
-    branchFrom: notYet,
-    compare: notYet,
-    toMerge: notYet,
-    merge: notYet,
+    branchFrom: flow(branchFrom, toItsEnd),
+    compare: flow(compare, here),
+    toMerge: flow(toMerge, here),
+    merge: flow(merge, toItsEnd),
     receipt: flow(receipt, here),
 
     getProject: flow(getProject, here),

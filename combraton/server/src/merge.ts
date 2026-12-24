@@ -1,0 +1,157 @@
+// Brings the changes of one path into the person's own folder, and only what they saw before.
+import type { MergeResult, ToMerge } from "@combraton/drawing/views";
+import { agentsLeftAtWork, type NumberedRunEvent, RunFolders, StepRunner } from "@combraton/runner";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+
+import { Chats } from "./chats.ts";
+import { fromRunner, notNow } from "./errors.ts";
+import { Following } from "./following.ts";
+import { Live } from "./live.ts";
+import type { Look } from "./look.ts";
+import { otherPathOf } from "./new-run.ts";
+import { projectFolderOf } from "./project-setup.ts";
+import { lookAndKeep, namesIn, receiptOf } from "./receipt.ts";
+import type { RunRecord } from "./records.ts";
+import { eventsOf } from "./run-past.ts";
+import { Store } from "./store.ts";
+import { runView } from "./view.ts";
+
+const refuseOpen = Effect.fnUntraced(function* ({ view }: RunRecord) {
+  if (view?.state === "needsYou") {
+    return yield* notNow("This path waits for your answer.", "Answer it, or end the run first.");
+  }
+  if (view?.state === "paused") {
+    return yield* notNow("This path is paused.", "Let it go on, or end the run first.");
+  }
+  return yield* notNow("This path is still at work.", "Wait for its end, or end the run first.");
+});
+
+const chatsOf = (events: readonly NumberedRunEvent[]) => [
+  ...new Set(
+    events.flatMap(({ event }) =>
+      (event.type === "stepStarted" || event.type === "agentRestarted") && event.chatId !== null
+        ? [event.chatId]
+        : [],
+    ),
+  ),
+];
+
+/**
+ * An agent can still write into the folder of a run that is over: one that got its stop too late,
+ * as after a restart, or one that the person asked for more in its chat.
+ */
+const refuseAtWork = Effect.fnUntraced(function* (run: RunRecord) {
+  const events = yield* eventsOf(run);
+  const runner = yield* StepRunner;
+  const chats = yield* Chats;
+  for (const agent of agentsLeftAtWork(run.runId, events)) {
+    yield* runner.stopStep(agent).pipe(
+      Effect.catchIf(
+        ({ why }) => why === "notFound",
+        () => Effect.void,
+      ),
+      Effect.catch(fromRunner),
+    );
+  }
+  for (const chatId of chatsOf(events)) {
+    const isWorking = yield* chats.look(chatId).pipe(
+      Effect.map((chat) => chat.isWorking),
+      // Nobody works in a chat that was deleted.
+      Effect.catchIf(
+        ({ why }) => why === "notFound",
+        () => Effect.succeed(false),
+      ),
+      Effect.catch(fromRunner),
+    );
+    if (!isWorking) continue;
+    return yield* notNow(
+      "An agent is still at work in the folder of this path.",
+      "Wait until it is done, or stop it in its chat.",
+    );
+  }
+});
+
+/** A path that can go into the person's folder, looked at now. */
+const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
+  const other = otherPathOf(run, yield* (yield* Store).runsOf(run.workId));
+  if (run.mergedAt !== null) {
+    return yield* notNow("This path is in your folder already.", "Look at your files there.");
+  }
+  if (other !== undefined && other.mergedAt !== null) {
+    return yield* notNow(
+      `The ${other.path} path is in your folder already, so this one cannot go there too.`,
+      "Start a new run to go on from your files as they are now.",
+    );
+  }
+  if (run.endedAt === null) return yield* refuseOpen(run);
+  if (run.folder === null) {
+    return yield* notNow(
+      "This path never got a folder, so it changed nothing.",
+      "Start a new run.",
+    );
+  }
+  yield* refuseAtWork(run);
+  const look = yield* lookAndKeep(run, run.folder);
+  return { folder: run.folder, look };
+});
+
+const toMergeOf = (look: Look): ToMerge => {
+  const { files, state } = look.changes;
+  const { notProved } = receiptOf(look.run, look.events, namesIn(look));
+  return { state: JSON.stringify([state, notProved]), files, notProved };
+};
+
+/** What a merge would bring into the person's folder now. They see this before they say yes. */
+export const toMerge = Effect.fn("toMerge")(function* ({ runId }: { readonly runId: string }) {
+  const { look } = yield* mergeable(yield* (yield* Store).run(runId));
+  return toMergeOf(look);
+});
+
+/** Remembers the merge in the run, its card and its receipt, which says from now on what was taken. */
+const keepMerge = Effect.fnUntraced(function* (
+  { run, events, changes }: Look,
+  merged: NonNullable<RunRecord["seen"]["merged"]>,
+) {
+  const mergedAt = DateTime.formatIso(yield* DateTime.now);
+  yield* (yield* Store).changeRun(run.runId, (saved) => {
+    const seen = { ...saved.seen, now: changes.state, merged };
+    const changed = { ...saved, seen, mergedAt };
+    const receipt = receiptOf(changed, events, namesIn({ run, events, changes }));
+    return { ...changed, receipt, view: runView(changed, events) };
+  });
+  yield* (yield* Live).refresh(run.workId);
+});
+
+/**
+ * Merges a path when it is still what the person saw. Files that both changed are never touched, and
+ * then nothing is. A second click gives the answer of the first one.
+ */
+export const merge = Effect.fn("merge")(function* (input: {
+  readonly runId: string;
+  readonly seen: string;
+}) {
+  const store = yield* Store;
+  const { workId } = yield* store.run(input.runId);
+  const one = Effect.gen(function* () {
+    const run = yield* store.run(input.runId);
+    const { merged } = run.seen;
+    if (run.mergedAt !== null && merged !== null) return { result: "merged", ...merged } as const;
+    const { folder, look } = yield* mergeable(run);
+    if (toMergeOf(look).state !== input.seen) return { result: "notSeen" } as const;
+    const projectFolder = yield* projectFolderOf(run.plan.projectId);
+    const done = yield* (yield* RunFolders)
+      .mergeInto({ folder, projectFolder, seen: look.changes.state })
+      .pipe(Effect.catch(fromRunner));
+    if (!done.merged) {
+      return done.why === "clash"
+        ? ({ result: "clash", files: done.clash } as const)
+        : ({ result: "notSeen" } as const);
+    }
+    const { files, kept } = done;
+    yield* keepMerge(look, { files, kept });
+    return { result: "merged", files, kept } as const;
+  });
+  const result: MergeResult = yield* (yield* Following).oneByOne(workId)(one);
+  return result;
+});
