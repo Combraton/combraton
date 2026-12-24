@@ -11,11 +11,13 @@ import * as Effect from "effect/Effect";
 
 import * as ServerConfig from "../config.ts";
 import {
+  git,
   layerFolders,
   layerFoldersIn,
   makeProject,
   makeRun,
   mergeSeen,
+  read,
   readFiles,
   write,
 } from "./folderTestkit.ts";
@@ -115,6 +117,43 @@ it.live(
       yield* start;
       expect(NodeFS.existsSync(NodePath.dirname(folder))).toBe(false);
       expect(NodeFS.readdirSync(home).filter((name) => name.startsWith(".combraton-"))).toEqual([]);
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+/** Another folder of the same repository, as a person has one for a second branch. */
+const makeOtherFolder = Effect.fn("makeOtherFolder")(function* (home: string) {
+  const other = NodePath.join(NodePath.dirname(home), "other");
+  yield* git(home, "worktree", "add", "--quiet", "-b", "other", other);
+  return other;
+});
+
+it.live(
+  "is not found in another folder of the same project, which gets the files too",
+  () =>
+    Effect.gen(function* () {
+      const { home, folder, start } = yield* mergeAndEnd();
+      yield* start;
+      const other = yield* makeOtherFolder(home);
+      const merged = { merged: true, files: ["changed.txt", "new/one.txt"], kept: null };
+      expect(yield* mergeSeen({ folder, projectFolder: other })).toEqual(merged);
+      expect(read(other, "new/one.txt")).toBe("by the agent\n");
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
+  "is still found in a record from before, which did not name the folder",
+  () =>
+    Effect.gen(function* () {
+      const { home, folder, start } = yield* mergeAndEnd();
+      yield* start;
+      const { state: tree } = yield* (yield* RunFolders).changes(folder);
+      write(NodePath.dirname(folder), "merged.json", JSON.stringify({ tree, kept: null }));
+      write(home, "changed.txt", "by the person\n");
+      const before = readFiles(home);
+      expect(yield* mergeSeen({ folder, projectFolder: home })).toMatchObject({ merged: true });
+      expect(readFiles(home)).toEqual(before);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );
