@@ -59,6 +59,9 @@ does it and saves new events. So a move that was cut off can be made again.
 - A brief names the files that the person had not committed when the run began, at most ten, and says that they are no part of
   this work. The folder knows them: its first commit stands on the person's last one.
 - A step that goes on in a chat that was deleted starts a new one.
+- A second path goes on in a copy of a chat. Claude, Codex and MiniMax copy the chat itself, with every command in it.
+  Antigravity cannot copy one, so Gemini gets the earlier chat as a text in its first message: what was asked, done and
+  answered, and where to read more of it. The same goes for a copy of a turn that failed or was stopped.
 - A check ends with its command. What the command left running is stopped then. A check gets the environment of the
   app without what is only for the app.
 - The end of a check names the files before and after its command, before the next step can start. When nobody can look, the
@@ -66,7 +69,10 @@ does it and saves new events. So a move that was cut off can be made again.
 - Words of other agents and output of commands stand between marks in a brief. The marks hold a word that differs
   for each brief, so nobody can write a text that looks like a task of ours.
 - An agent that crashed gets one successor in a new chat, from the files before the step. A second crash pauses.
-- An agent without a login or over its limit pauses the run at once. That is not a crash.
+- An agent without a login or over its limit pauses the run at once. That is not a crash. MiniMax asks again for about
+  40 seconds before that, because it can also be busy for a moment.
+- MiniMax gets all tools of the app from the start, because its pages name no way to look for them later. The price is
+  about 95,000 characters more in each of its requests.
 - The person can end a run from the first second, also before its first event. They wait at most 3 seconds for the
   agents to stop. An agent that is slower is stopped in the background. When the app closes before that agent got its
   stop, nobody stops it after the restart: it ends its turn in the folder of the run, and nothing of it is saved.

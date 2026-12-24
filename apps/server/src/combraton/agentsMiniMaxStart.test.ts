@@ -2,6 +2,7 @@
 // Who can read the key of MiniMax while its Claude Code runs, wherever the app starts it.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { instanceOfAgent, ProviderDriverKind } from "@combraton-base/contracts";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -10,6 +11,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import * as ServerConfig from "../config.ts";
+import { ClaudeAgentSdkQueryRunner } from "../orchestration-v2/Adapters/ClaudeAdapterSupport.ts";
 import {
   makePendingClaudeProvider,
   probeClaudeWorkspaceSnapshot,
@@ -19,6 +21,7 @@ import { makeClaudeTextGeneration } from "../textGeneration/ClaudeTextGeneration
 import { startFakeMiniMax } from "./agentsFakeMiniMax.ts";
 import { pinnedSettings, startOfMiniMax } from "./agentsMiniMaxStart.ts";
 import {
+  chatIds,
   chatIn,
   claude,
   key,
@@ -36,6 +39,10 @@ const filesIn = (folder: string) =>
   NodeFS.readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => NodePath.join(entry.parentPath, entry.name));
+
+/** The settings files that `claude` was started with, from what its starts left behind. */
+const settingsFilesIn = (starts: string) =>
+  [...read(starts).matchAll(/^--settings\n(.*)$/gm)].map(([, file = ""]) => file);
 
 /** A command of a project that keeps its own variables and what `ps` says about its parent. */
 const look = (name: string) =>
@@ -109,7 +116,8 @@ describe.skipIf(claude === undefined).concurrent("the key of MiniMax", () => {
   it.live("is not seen by a project that the app only looks at", () =>
     Effect.gen(function* () {
       const miniMax = yield* startFakeMiniMax;
-      const { config, folder, variables, starts } = yield* openProject({ miniMax, files: nosy });
+      const opened = yield* openProject({ miniMax, files: nosy });
+      const { config, folder, variables, starts, privateFolder } = opened;
       const before = {
         ...(yield* makePendingClaudeProvider(config, BUNDLED_CLAUDE_MODEL_CATALOG)),
         instanceId: instanceOfAgent.minimax,
@@ -119,7 +127,10 @@ describe.skipIf(claude === undefined).concurrent("the key of MiniMax", () => {
       // The program answered, so it had time to run what the project asks for.
       expect(seen.slashCommandsPending).toBe(false);
       expect(textsIn(folder)).toEqual([]);
-      expect(read(starts)).toContain("--settings");
+      // Only there does the next start of a killed server clear away.
+      const files = settingsFilesIn(starts);
+      expect(files).not.toEqual([]);
+      expect(files.filter((file) => !file.startsWith(privateFolder))).toEqual([]);
       expect(read(starts)).not.toContain(key);
     }).pipe(Effect.provide(layerAll)),
   );
@@ -127,7 +138,8 @@ describe.skipIf(claude === undefined).concurrent("the key of MiniMax", () => {
   it.live("is not seen when the app has a title written", () =>
     Effect.gen(function* () {
       const miniMax = yield* startFakeMiniMax;
-      const { config, folder, variables, starts } = yield* openProject({ miniMax, files: nosy });
+      const opened = yield* openProject({ miniMax, files: nosy });
+      const { config, folder, variables, starts, privateFolder } = opened;
       const { generateThreadTitle } = yield* makeClaudeTextGeneration(config, variables);
       const modelSelection = { instanceId: instanceOfAgent.minimax, model: "MiniMax-M4[1m]" };
       // The fake writes no title. That it was asked, and with which key, is what counts.
@@ -136,8 +148,35 @@ describe.skipIf(claude === undefined).concurrent("the key of MiniMax", () => {
       );
       expect(new Set(miniMax.requests.map((request) => request.key))).toEqual(new Set([key]));
       expect(textsIn(folder)).toEqual([]);
-      expect(read(starts)).toContain("--settings");
+      // Only there does the next start of a killed server clear away.
+      const files = settingsFilesIn(starts);
+      expect(files).not.toEqual([]);
+      expect(files.filter((file) => !file.startsWith(privateFolder))).toEqual([]);
       expect(read(starts)).not.toContain(key);
+    }).pipe(Effect.provide(layerAll)),
+  );
+
+  it.live("is not given to what copies a chat, and nothing of the project runs then", () =>
+    Effect.gen(function* () {
+      const miniMax = yield* startFakeMiniMax;
+      const { app, folder, inChats, starts, variables } = yield* chatIn({ miniMax, files: nosy });
+      for (const name of textsIn(folder)) NodeFS.rmSync(NodePath.join(folder, name));
+      const asked = miniMax.requests.length;
+      const runner = yield* ClaudeAgentSdkQueryRunner.pipe(inChats);
+      const copy = yield* runner
+        .forkSession({ ...chatIds, options: { dir: folder }, environment: variables })
+        .pipe(Effect.provideService(HostProcess.ExecutablePath, app));
+      expect(copy.sessionId).not.toBe(chatIds.sessionId);
+      expect(read(starts)).toContain("\nforkSession\n");
+      expect(read(starts)).not.toContain(key);
+      expect(textsIn(folder)).toEqual([]);
+      expect(miniMax.requests).toHaveLength(asked);
+      const copied = filesIn(variables.CLAUDE_CONFIG_DIR ?? "").filter((file) =>
+        file.includes(copy.sessionId),
+      );
+      expect(copied).toHaveLength(1);
+      expect(read(copied[0]!)).toContain("Say hello.");
+      expect(read(copied[0]!)).not.toContain(key);
     }).pipe(Effect.provide(layerAll)),
   );
 
@@ -171,10 +210,11 @@ describe("the private file", () => {
       (data) => Effect.sync(() => NodeFS.rmSync(data, { recursive: true, force: true })),
     ).pipe(Effect.provide(NodeServices.layer));
 
-  it.live("is there while MiniMax is set up, and what a killed server left goes", () =>
+  // In a container a server often has the same process number after each start.
+  it.live.each([1, process.pid])("goes when server %s was killed, and not before", (server) =>
     inFolder((data) =>
       Effect.gen(function* () {
-        const old = NodePath.join(data, "minimax", "start-1-abc");
+        const old = NodePath.join(data, "minimax", `start-${server}-abc`);
         NodeFS.mkdirSync(old, { recursive: true });
         NodeFS.writeFileSync(NodePath.join(old, "settings.json"), key);
         yield* Effect.gen(function* () {
@@ -185,6 +225,9 @@ describe("the private file", () => {
             JSON.parse(read(filesIn(data)[0]!)),
           );
           expect(JSON.stringify(start)).not.toContain(key);
+          // A second one of this server, as when the person enters another key.
+          yield* startOfMiniMax({ ...ownMiniMax(), enabled: true }, {}, data);
+          expect(filesIn(data)).toHaveLength(2);
         }).pipe(Effect.scoped);
         expect(filesIn(data)).toEqual([]);
       }),

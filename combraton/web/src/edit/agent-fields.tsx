@@ -27,7 +27,7 @@ function AgentSelect({ step, change }: { readonly step: Worked; readonly change:
         className={fieldLook}
       >
         {ready.includes(step.agent) ? null : (
-          <option value={step.agent}>{agentNames[step.agent]} (not signed in)</option>
+          <option value={step.agent}>{agentNames[step.agent]} (not ready)</option>
         )}
         {ready.map((agent) => (
           <option key={agent} value={agent}>
