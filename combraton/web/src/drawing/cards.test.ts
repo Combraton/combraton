@@ -108,6 +108,12 @@ describe("what a card says", () => {
     );
   });
 
+  it("reads no full stop after a name that ends its sentence itself", () => {
+    const one = card("running", "read");
+    const asked = { ...one, step: { ...one.step, name: "Is it read?" } };
+    expect(spokenLabel(asked, [])).toBe("Is it read? Claude. Working. Reading send.ts");
+  });
+
   it("announces only the cards whose state changed", () => {
     expect(changesSentence(cards("running"), cards("running"))).toBeNull();
     expect(changesSentence(cards("running"), cards("question"))).toContain(

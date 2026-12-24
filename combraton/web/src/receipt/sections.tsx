@@ -1,5 +1,5 @@
 // The parts of a receipt, in the order a colleague who was not there needs them.
-import { timeLine } from "@combraton/drawing";
+import { asSentence, timeLine } from "@combraton/drawing";
 import type { Receipt, RunView } from "@combraton/drawing/views";
 import { type ReactNode, useId } from "react";
 
@@ -45,7 +45,7 @@ function Done({ receipt, run }: { readonly receipt: Receipt; readonly run: RunVi
       <ul className="flex flex-col gap-1">
         {lines.map(({ name, line, takenOver }) => (
           <li key={name}>
-            <span className="font-medium">{name}.</span> {line}
+            <span className="font-medium">{asSentence(name)}</span> {line}
             {takenOver ? (
               <span className="text-muted-foreground"> Taken over from the first path.</span>
             ) : null}
@@ -110,7 +110,7 @@ function Decisions({ receipt, run }: { readonly receipt: Receipt; readonly run: 
       <ul className="flex flex-col gap-1">
         {answers.map(({ name, line }) => (
           <li key={name}>
-            <span className="font-medium">{name}.</span> {line}
+            <span className="font-medium">{asSentence(name)}</span> {line}
           </li>
         ))}
         {own.map(({ memoryId, text }) => (

@@ -1,4 +1,5 @@
 // What people do in the chat with the bot: a tap on a button, a reply in words, a first hello.
+import { asSentence } from "@combraton/drawing";
 import type { CallError } from "@combraton/drawing/views";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
@@ -129,7 +130,7 @@ const answer = Effect.fnUntraced(
     yield* line.store.decided(message, choice.did);
     yield* lookAgain(line, [message.workId]);
     if (waiting.canRepeat) yield* Effect.forkChild(followLater(line, message.workId));
-    return clip(`You ${choice.did}.`, 200);
+    return clip(asSentence(`You ${choice.did}`), 200);
   },
   (work) =>
     work.pipe(

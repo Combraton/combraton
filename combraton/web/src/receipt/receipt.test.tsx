@@ -65,6 +65,11 @@ describe("the receipt", () => {
     expect(html).toContain("npm&lt;U+202E&gt; test");
   });
 
+  it("puts no second stop after a name that ends a sentence itself", () => {
+    const html = sections({ ...firstReceipt, done: [{ name: "Which window?", line: "6 hours." }] });
+    expect(html).toContain("Which window?</span>");
+  });
+
   it("leaves a sentence in French as it was written", () => {
     const french = "Terminé\u00a0: tout passe\u202f!";
     const html = sections({
