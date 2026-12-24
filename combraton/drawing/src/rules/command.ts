@@ -1,8 +1,9 @@
 // The rule that nothing is hidden. A person reads a drawing before it runs, so it must show all it does.
+import { replaceStep } from "../mend.ts";
+import { placeAt, unseenIn, withoutUnseen } from "../unseen.ts";
 import { called } from "../words.ts";
 import type { Step, Workflow } from "../workflow.ts";
 import { at, type Finding, type Rule } from "./rule.ts";
-import { placeAt, unseenIn } from "./unseen.ts";
 
 const MOST_SPACES = 8;
 // What stands before the first sign of a line only moves it to the right, as in Python.
@@ -11,7 +12,9 @@ const spaces = new RegExp(`[ \\t]{${MOST_SPACES + 1},}`, "g");
 // Eight empty lines are nine line breaks in a row.
 const emptyLines = /\n(?:[ \t]*\n){9}/;
 
-const wideGapIn = (command: string): string | null => {
+const wideGapIn = (whole: string): string | null => {
+  // After the last sign there is nothing that could be missed.
+  const command = whole.trimEnd();
   for (const { 0: gap, index } of command.matchAll(spaces)) {
     const startsLine = index === 0 || command[index - 1] === "\n";
     if (startsLine && gap.length <= MOST_AT_THE_START) continue;
@@ -22,69 +25,107 @@ const wideGapIn = (command: string): string | null => {
   return `more than 8 empty lines in a row in its command ${placeAt(command, index)}`;
 };
 
-const sentence = (whose: string, what: string, text: string, anySpace = true): string | null => {
-  const unseen = unseenIn(text, { anySpace });
-  if (unseen === null) return null;
-  return `${whose} has a sign in ${what} that nobody can see: ${unseen.where}. ${unseen.instead}`;
+/** One text of a step or of the drawing, and how to put another one in its place. */
+interface Place<Whole> {
+  readonly what: string;
+  readonly text: string;
+  readonly put: (text: string) => Whole;
+  readonly isCommand?: boolean;
+}
+
+const signIn = <Whole>(whose: string, { what, text, put, isCommand }: Place<Whole>) => {
+  const kind = { anySpace: isCommand !== true };
+  const unseen = unseenIn(text, kind);
+  if (unseen === null) return [];
+  const told = `${whose} has a sign in ${what} that nobody can see: ${unseen.where}. ${unseen.instead}`;
+  return [{ text: told, mended: () => put(withoutUnseen(text, kind)) }];
 };
 
-const inCommand = (name: string, command: string): string | null => {
-  const unseen = sentence(name, "its command", command, false);
-  if (unseen !== null) return unseen;
-  const gap = wideGapIn(command);
-  if (gap === null) return null;
-  return `${name} has ${gap}, and what comes after them is easy to miss. Leave at most 8.`;
-};
-
-const inStep = (step: Step, name: string): readonly (string | null)[] => {
-  const inName = sentence(name, "its name", step.name);
+const placesIn = (step: Step): readonly Place<Step>[] => {
+  const name = {
+    what: "its name",
+    text: step.name,
+    put: (text: string) => ({ ...step, name: text }),
+  };
   switch (step.kind) {
-    case "check":
-      return [inName, inCommand(name, step.command)];
+    case "check": {
+      const put = (command: string) => ({ ...step, command });
+      return [name, { what: "its command", text: step.command, put, isCommand: true }];
+    }
     case "question": {
-      const answers = step.answers.map(({ say }) => sentence(name, "an answer", say));
-      return [inName, sentence(name, "its question", step.question), ...answers];
+      const put = (question: string) => ({ ...step, question });
+      const answers = step.answers.map((answer) => ({
+        what: "an answer",
+        text: answer.say,
+        put: (say: string) => ({
+          ...step,
+          answers: step.answers.map((other) => (other === answer ? { ...answer, say } : other)),
+        }),
+      }));
+      return [name, { what: "its question", text: step.question, put }, ...answers];
     }
     case "agent":
     case "review":
       return [
-        inName,
-        sentence(name, "its brief", step.brief),
-        sentence(name, "what it hands on", step.gives),
+        name,
+        { what: "its brief", text: step.brief, put: (brief) => ({ ...step, brief }) },
+        { what: "what it hands on", text: step.gives, put: (gives) => ({ ...step, gives }) },
       ];
   }
 };
 
-const inDrawing = ({ name, summary, useWhen, blanks }: Workflow): readonly (string | null)[] => {
-  const say = (what: string, text: string) => sentence("The drawing", what, text);
+const placesOfDrawing = (drawing: Workflow): readonly Place<Workflow>[] => {
+  const { name, summary, useWhen, blanks } = drawing;
+  const ofBlanks = blanks.flatMap((blank): readonly Place<Workflow>[] => {
+    const put = (changed: typeof blank) => ({
+      ...drawing,
+      blanks: blanks.map((other) => (other === blank ? changed : other)),
+    });
+    const { id, ask, example } = blank;
+    return [
+      { what: `the question for "${id}"`, text: ask, put: (text) => put({ ...blank, ask: text }) },
+      {
+        what: `the example for "${id}"`,
+        text: example,
+        put: (text) => put({ ...blank, example: text }),
+      },
+    ];
+  });
   return [
-    say("its name", name),
-    say("its summary", summary),
-    say("the text about when to use it", useWhen),
-    ...blanks.flatMap(({ id, ask, example }) => [
-      say(`the question for "${id}"`, ask),
-      say(`the example for "${id}"`, example),
-    ]),
+    { what: "its name", text: name, put: (text) => ({ ...drawing, name: text }) },
+    { what: "its summary", text: summary, put: (text) => ({ ...drawing, summary: text }) },
+    {
+      what: "the text about when to use it",
+      text: useWhen,
+      put: (text) => ({ ...drawing, useWhen: text }),
+    },
+    ...ofBlanks,
   ];
 };
 
-const isText = (text: string | null) => text !== null;
+const inStep = (workflow: Workflow, step: Step): readonly Finding[] => {
+  const name = called(step, workflow.steps);
+  const signs = placesIn(step).flatMap((place) => signIn(name, place));
+  const found = signs.map(({ text, mended }) =>
+    at(step, text, () => replaceStep(workflow, step, mended())),
+  );
+  // A sign that nobody can see comes first. The gap is told when that is gone.
+  if (step.kind !== "check" || unseenIn(step.command, { anySpace: false }) !== null) return found;
+  const gap = wideGapIn(step.command);
+  if (gap === null) return found;
+  const told = `${name} has ${gap}, and what comes after them is easy to miss. Leave at most 8.`;
+  return [...found, at(step, told)];
+};
 
 /** 18. A drawing hides nothing. It came last, so it stands after the reading rules. */
 export const nothingHidden: Rule = {
   number: 18,
   sentence:
     "A drawing hides nothing. No text has signs that nobody can see. In a command there are at most 8 spaces in a row after the first sign of a line, and at most 8 empty lines in a row.",
-  check: (workflow) => {
-    const { steps } = workflow;
-    const aboutAll = inDrawing(workflow).filter(isText);
-    return [
-      ...aboutAll.map((text): Finding => ({ stepId: null, text })),
-      ...steps.flatMap((step) =>
-        inStep(step, called(step, steps))
-          .filter(isText)
-          .map((text) => at(step, text)),
-      ),
-    ];
-  },
+  check: (workflow) => [
+    ...placesOfDrawing(workflow)
+      .flatMap((place) => signIn("The drawing", place))
+      .map(({ text, mended }): Finding => ({ stepId: null, text, mends: [mended] })),
+    ...workflow.steps.flatMap((step) => inStep(workflow, step)),
+  ],
 };

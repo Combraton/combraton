@@ -76,8 +76,10 @@ export interface TestAgents {
   ready: readonly AgentId[];
   /** Everything that agents were asked, the first one first. */
   readonly asked: StartStep[];
-  /** The chats in which a person wrote and the agent works on it. */
+  /** The chats in which an agent works on something else than the drawing. */
   readonly chatsAtWork: Set<string>;
+  /** The chats in which a person wrote. */
+  readonly chatsWithPerson: Set<string>;
 }
 
 /** What a test works with. */
@@ -107,6 +109,12 @@ const noteAsked = (steps: TestPlace["steps"], { asked }: TestAgents) => {
     },
   });
 };
+
+const layerChats = ({ chatsAtWork, chatsWithPerson }: TestAgents) =>
+  Layer.succeed(Chats, {
+    isAtWork: (chatId) => Effect.sync(() => chatsAtWork.has(chatId)),
+    personWrote: (chatId) => Effect.sync(() => chatsWithPerson.has(chatId)),
+  });
 
 const MOST_AT_ONCE = 1000;
 
@@ -138,6 +146,7 @@ export const makeTestPlace = Effect.gen(function* () {
     ready: ["claude", "codex"],
     asked: [],
     chatsAtWork: new Set(),
+    chatsWithPerson: new Set(),
   };
   const outside = yield* Layer.build(
     Layer.mergeAll(
@@ -146,7 +155,7 @@ export const makeTestPlace = Effect.gen(function* () {
       layerProjects(project),
       layerNoMemory,
       Layer.succeed(ReadyAgents, { list: Effect.sync(() => agents.ready) }),
-      Layer.succeed(Chats, { isAtWork: (id) => Effect.sync(() => agents.chatsAtWork.has(id)) }),
+      layerChats(agents),
       layerFakeStepRunner((step, chat) => agents.answer(step, chat)),
     ),
   );

@@ -7,7 +7,10 @@ import * as Layer from "effect/Layer";
 /** What our server needs to let agents draw, for tests in which none is ready. */
 export const layerNoAgents = Layer.mergeAll(
   Layer.succeed(ReadyAgents, { list: Effect.succeed([]) }),
-  Layer.succeed(Chats, { isAtWork: Effect.fn("Chats.isAtWork")(() => Effect.succeed(false)) }),
+  Layer.succeed(Chats, {
+    isAtWork: Effect.fn("Chats.isAtWork")(() => Effect.succeed(false)),
+    personWrote: Effect.fn("Chats.personWrote")(() => Effect.succeed(false)),
+  }),
   layerFakeStepRunner(() => Effect.succeed({})),
   layerNoMemory,
 );
