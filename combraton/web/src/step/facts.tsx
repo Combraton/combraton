@@ -6,7 +6,7 @@ import { agentNames } from "../parts/agent-mark.tsx";
 import { StateWord, stepLook } from "../parts/state-word.tsx";
 
 /** "12s", "3m", "3m 5s" or "1h 4m". */
-export function duration(milliseconds: number): string {
+function duration(milliseconds: number): string {
   const seconds = Math.round(milliseconds / 1000);
   if (seconds < 60) return `${seconds}s`;
   const minutes = Math.floor(seconds / 60);
