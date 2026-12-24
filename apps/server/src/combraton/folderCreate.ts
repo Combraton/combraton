@@ -124,17 +124,25 @@ export const prepareFolder = Effect.fn("combraton.folders.prepareFolder")(functi
   const result = yield* runner
     .run({
       command: isWindows ? "cmd.exe" : "/bin/sh",
-      args: [command],
+      // Nobody can answer a question. The server does not write an empty answer itself, because
+      // that fails when the command is over by then. Only Windows has no way to say it here.
+      args: [isWindows ? command : `exec </dev/null\n${command}`],
+      ...(isWindows ? { stdin: "" } : {}),
       shell: true,
       cwd: folder,
       env: unsetInheritedRepositoryEnv(server, yield* HostProcess.Platform),
-      stdin: "",
       timeout: "1 hour",
       timeoutBehavior: "timedOutResult",
       maxOutputBytes: 32 * 1024 * 1024,
       outputMode: "truncate",
     })
-    .pipe(Effect.mapError((cause) => failed("The command could not be started.", cause)));
+    .pipe(
+      Effect.mapError((cause) =>
+        cause._tag === "ProcessSpawnError"
+          ? failed("The command that prepares the folder could not be started.", cause)
+          : failed("The command that prepares the folder was cut off.", cause),
+      ),
+    );
   // The end of a long output says what went wrong.
   const output = `${result.stdout}${result.stderr}`.slice(-100_000);
   if (result.code === 0) return output;
