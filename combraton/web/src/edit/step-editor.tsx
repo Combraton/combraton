@@ -3,12 +3,13 @@ import type { WorkView } from "@combraton/drawing/views";
 
 import { filledLabels } from "../drawing/words.ts";
 import type { WorkPlace } from "../host.ts";
+import { keepKeyboard } from "../parts/keep-keyboard.ts";
 import { StepPanel } from "../step/step-panel.tsx";
 import { stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
 import { BlankAnswers } from "./blank-answers.tsx";
 import { problemsBeforeRun } from "./checks.ts";
-import type { Drawing, DrawingStore } from "./drawing-store.ts";
+import type { Drawing, DrawingStore, Edits } from "./drawing-store.ts";
 import { History } from "./history.tsx";
 import { Notices } from "./notices.tsx";
 import { FixButton } from "./problem-list.tsx";
@@ -43,6 +44,21 @@ function StepProblems({
   ));
 }
 
+// What the last change did, the way back, and whether it was saved.
+function Saved({ edits }: { readonly edits: Edits & { readonly store: DrawingStore } }) {
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <p role="status" className="min-w-0 flex-1 text-sm font-medium">
+          {edits.said}
+        </p>
+        <History edits={edits} />
+      </div>
+      <Notices edits={edits} />
+    </>
+  );
+}
+
 const titleOf = (workflow: Workflow, drawing: Drawing, stepId: string) =>
   stepName(filledLabels(workflow, drawing.values), stepId) || "A step without a name";
 
@@ -68,14 +84,12 @@ export function StepEditor({
   const step = drawing.workflow.steps.find((one) => one.id === stepId);
   return (
     <SidePanel title={titleOf(drawing.workflow, drawing, stepId)} onClose={onClose}>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <p role="status" className="min-w-0 flex-1 text-sm font-medium">
-            {edits.said}
-          </p>
-          <History edits={edits} />
-        </div>
-        <Notices edits={edits} />
+      <div
+        ref={keepKeyboard}
+        tabIndex={-1}
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-3 outline-none"
+      >
+        <Saved edits={edits} />
         {step ? (
           <>
             <StepProblems drawing={drawing} stepId={stepId} store={store} />

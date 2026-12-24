@@ -67,6 +67,12 @@ function newStep(
   return { ...base, kind, name: named("Ask you"), question, answers };
 }
 
+// A review of a step that changes files sends the work back to it, as a person expects of a review.
+const loopOfReview = (previous: Step, added: Step): Workflow["loops"] =>
+  added.kind === "review" && previous.kind === "agent" && previous.files === "changes"
+    ? [{ from: added.id, backTo: previous.id, max: 2 }]
+    : [];
+
 /**
  * Puts a new step right after `afterId`: what waited for that one now waits for the new one.
  * `agents` are those that are ready. Gives the id of the new step.
@@ -85,7 +91,8 @@ export function addStepAfter(
     const moved = { ...step, after };
     return step.id === afterId ? [moved, added] : [moved];
   });
-  return { workflow: { ...workflow, steps }, stepId: added.id };
+  const loops = [...workflow.loops, ...loopOfReview(previous, added)];
+  return { workflow: { ...workflow, steps, loops }, stepId: added.id };
 }
 
 // A blank that no step uses any more would keep the drawing from running.

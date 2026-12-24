@@ -5,7 +5,7 @@ import type { WorkPlace } from "../host.ts";
 import { BlankAnswers } from "./blank-answers.tsx";
 import { ChangeInWords } from "./change-in-words.tsx";
 import { problemsBeforeRun } from "./checks.ts";
-import type { DrawingStore, Edits } from "./drawing-store.ts";
+import { DrawingWords } from "./drawing-words.tsx";
 import { History } from "./history.tsx";
 import { Notices } from "./notices.tsx";
 import { ProblemList } from "./problem-list.tsx";
@@ -25,28 +25,25 @@ function useFirstProblemFocused() {
   return bar;
 }
 
-// What the last change did, with the way back. The panel of a step says this itself while it is open.
-function LastChange({ edits }: { readonly edits: Edits & { readonly store: DrawingStore } }) {
+// What the last change did, or how to make one, on one quiet line.
+function Said({ said }: { readonly said: string | null }) {
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-2">
-        <p role="status" className="min-w-0 flex-1 basis-60 text-sm">
-          {edits.said ? (
-            <span className="font-medium">{edits.said}</span>
-          ) : (
-            <span className="text-muted-foreground">
-              Click a step in the drawing to change it, or to add a step after it.
-            </span>
-          )}
-        </p>
-        <History edits={edits} />
-      </div>
-      <Notices edits={edits} />
-    </>
+    <p role="status" className="min-w-0 flex-1 basis-60 text-xs">
+      {said ? (
+        <span className="font-medium">{said}</span>
+      ) : (
+        <span className="text-muted-foreground">
+          Click a step in the drawing to change it, or to add a step after it.
+        </span>
+      )}
+    </p>
   );
 }
 
-/** The changes a person can make to the drawing as a whole, and what is wrong with it. */
+/**
+ * The changes a person can make to the drawing as a whole, and what is wrong with it. It stays low,
+ * so that a small drawing fits the screen. An open step panel has its own undo and notices.
+ */
 export function DraftBar({
   work,
   openId,
@@ -62,14 +59,20 @@ export function DraftBar({
   if (!drawing) return null;
   const problems = problemsBeforeRun(drawing);
   const broken = problems.filter(({ level }) => level === "mustFix").length;
+  const alone = openId === null;
   return (
-    <section
-      ref={bar}
-      aria-label="Change the drawing"
-      className="flex flex-col gap-2.5 rounded-xl border bg-card p-3 text-card-foreground"
-    >
-      <ChangeInWords work={work} drawing={drawing} store={store} busy={edits.saving} />
-      {openId === null ? <LastChange edits={edits} /> : null}
+    <section ref={bar} aria-label="Change the drawing" className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-start gap-2">
+        <div className="min-w-0 flex-1 basis-80">
+          <ChangeInWords work={work} drawing={drawing} store={store} busy={edits.saving} />
+        </div>
+        {alone ? <History edits={edits} /> : null}
+      </div>
+      {alone ? <Notices edits={edits} /> : null}
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <Said said={alone ? edits.said : null} />
+        <DrawingWords drawing={drawing} store={store} />
+      </div>
       {broken > 0 ? (
         <p className="text-sm font-semibold text-destructive-foreground">
           {broken === 1 ? "1 thing" : `${broken} things`} to fix before it can run.

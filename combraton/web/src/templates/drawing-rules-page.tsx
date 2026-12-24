@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
+import { keepKeyboard } from "../parts/keep-keyboard.ts";
 import { fieldLook } from "../parts/field.tsx";
 import { useAnswer } from "../use-answer.ts";
 import { useSend } from "../use-send.ts";
@@ -157,7 +158,11 @@ function Failed({
 export function DrawingRulesPage({ projectId }: { readonly projectId: string }) {
   const [changes, setChanges] = useState(0);
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
+    <div
+      ref={keepKeyboard}
+      tabIndex={-1}
+      className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 outline-none"
+    >
       <p className="text-sm text-muted-foreground">
         What you write here goes to every agent that draws a workflow in this project.
       </p>

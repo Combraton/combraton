@@ -1,6 +1,7 @@
 import type { WorkView } from "@combraton/drawing/views";
 
 import type { WorkPlace } from "../host.ts";
+import { keepKeyboard } from "../parts/keep-keyboard.ts";
 import { DrawingNow } from "../start/drawing-now.tsx";
 import { DraftBar } from "./draft-bar.tsx";
 import { DrawAgain } from "./draw-again.tsx";
@@ -24,5 +25,15 @@ export function EditBar({
     ) : work.workflow ? (
       <DraftBar key={work.workId} work={work} openId={place.stepId} onPlace={onPlace} />
     ) : null;
-  return bar && <div className="mx-auto w-full max-w-3xl px-4 pt-3">{bar}</div>;
+  return (
+    bar && (
+      <div
+        ref={keepKeyboard}
+        tabIndex={-1}
+        className="mx-auto max-h-[45vh] w-full max-w-3xl shrink-0 overflow-auto px-4 pt-3 outline-none"
+      >
+        {bar}
+      </div>
+    )
+  );
 }

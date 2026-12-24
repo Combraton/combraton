@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
+import { keepKeyboard } from "../parts/keep-keyboard.ts";
 import { useAnswer } from "../use-answer.ts";
 import { TemplateMaker } from "./template-maker.tsx";
 import { TemplateRow } from "./template-row.tsx";
@@ -95,7 +96,11 @@ export function TemplatesPage({ projectId }: { readonly projectId: string }) {
     reload();
   };
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4">
+    <div
+      ref={keepKeyboard}
+      tabIndex={-1}
+      className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 outline-none"
+    >
       <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0 flex-1 basis-64 text-sm text-muted-foreground">
           A template is a drawing you can use again. It asks you for what is different each time.

@@ -26,6 +26,7 @@ describe("adding a step", () => {
     expect(chain(workflow).slice(0, 3)).toEqual(["build<", "review_2<build", "review<review_2"]);
     const added = workflow.steps[1];
     expect(added?.kind === "review" && added.agent).toBe("codex");
+    expect(workflow.loops).toContainEqual({ from: "review_2", backTo: "build", max: 2 });
     // Nothing is left to mend: a review can be added with one press.
     expect(mustFix(workflow)).toEqual([]);
   });
