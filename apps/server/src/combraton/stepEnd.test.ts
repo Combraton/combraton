@@ -1,0 +1,77 @@
+// What the person reads when an agent ends in trouble.
+import { ProviderDriverKind, ProviderSessionId } from "@combraton-base/contracts";
+import { makeProviderFailure } from "@combraton-base/provider-core/server/failure";
+import { ProviderAdapterEventStreamError } from "@combraton-base/provider-core/server/ProviderAdapter";
+import { describe, expect, it } from "@effect/vitest";
+import { CodexAppServerProcessExitedError } from "effect-codex-app-server/errors";
+import { AcpProcessExitedError, AcpRequestError } from "effect-acp/errors";
+import * as Effect from "effect/Effect";
+
+import { doStep, step, withTurns } from "./stepRunnerTestkit.ts";
+
+const streamClosed = new ProviderAdapterEventStreamError({
+  driver: ProviderDriverKind.make("codex"),
+  providerSessionId: ProviderSessionId.make("session"),
+});
+const signIn = new AcpRequestError({ code: -32000, errorMessage: "auth" });
+const noAccess = new AcpProcessExitedError({ code: 1, stderr: "EPERM: operation not permitted" });
+
+describe("trouble", () => {
+  // The words are what each agent really says.
+  it.live.each([
+    ["usage_limit", "You've hit your session limit · resets 3pm", "limitReached"],
+    ["provider_error", "Not logged in · Please run /login", "signedOut"],
+    ["transport_error", "Claude Code process exited with code 137", "crashed"],
+    ["provider_error", "The model is overloaded", "agentFailed"],
+  ] as const)("%s, %s: %s", ([kind, message, why]) =>
+    withTurns(
+      () => [() => Effect.succeed({ failure: { class: kind, message } })],
+      Effect.fnUntraced(function* (folder) {
+        const { end } = yield* doStep(step(folder));
+        expect(end).toMatchObject({ outcome: "failed", why });
+        expect(end.reason).toMatch(/\w+/);
+      }),
+    ),
+  );
+
+  // The sentences come from the app's own code, so that an update of it that changes them fails here.
+  it.live.each([
+    ["crashed", /^Codex broke off/, streamClosed],
+    ["crashed", /^Codex broke off/, new CodexAppServerProcessExitedError({ code: 137 })],
+    ["crashed", /^Codex broke off/, new AcpProcessExitedError({ code: 1 })],
+    ["signedOut", /^Codex is signed out/, signIn],
+    ["agentFailed", /"Files and Folders"/, noAccess],
+    ["agentFailed", /^Codex ended with an error/, new Error("no words for the person")],
+  ] as const)("%s, %s: a failure in the app's own words is told in ours", ([why, reason, cause]) =>
+    withTurns(
+      () => [() => Effect.succeed({ failure: makeProviderFailure({ cause }) })],
+      Effect.fnUntraced(function* (folder) {
+        const { end } = yield* doStep(step(folder));
+        expect(end).toMatchObject({ outcome: "failed", why });
+        expect(end.reason).toMatch(reason);
+        expect(end.reason).not.toMatch(/provider|\bturn\b|server logs/i);
+      }),
+    ),
+  );
+
+  it.live("says what to do when a chat became too long, in our words", () =>
+    withTurns(
+      () => [() => Effect.succeed({ failure: makeProviderFailure({ message: "413 Too Large" }) })],
+      Effect.fnUntraced(function* (folder) {
+        const { end } = yield* doStep(step(folder));
+        const reason = "The chat with Codex has become too long. Redo the step to start a new one.";
+        expect(end).toMatchObject({ why: "agentFailed", reason });
+      }),
+    ),
+  );
+
+  it.live("says so when an agent is not set up", () =>
+    withTurns(
+      () => [],
+      Effect.fnUntraced(function* (folder) {
+        const error = yield* Effect.flip(doStep(step(folder, { agent: "claude" })));
+        expect(error).toMatchObject({ message: "Claude is not set up in the settings." });
+      }),
+    ),
+  );
+});

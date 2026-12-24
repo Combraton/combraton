@@ -26,6 +26,8 @@ const end: StepEnd = {
 const files = { folder: "/runs/run-1", ref: "point-1" };
 const savePoint = { chatId: "chat-1", files };
 const events: readonly RunEvent[] = [
+  { type: "stepStarting", ...inStep, again: false, filesBefore: files, chatId: "chat-1" },
+  { type: "stepStarting", ...inStep, again: true, filesBefore: files, chatId: null },
   {
     type: "stepStarted",
     ...inStep,

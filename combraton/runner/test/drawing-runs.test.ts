@@ -43,7 +43,8 @@ describe("a whole run", () => {
         // The second round goes on in the same chat, and the brief is saved word for word.
         const starts = run.events().filter((event) => event.type === "stepStarted");
         expect(starts[3]).toMatchObject({ chatId: starts[0]?.chatId, brief: run.told[2]?.brief });
-        expect(run.events()[3]).toMatchObject({ exitCode: 0, output: "é\n" });
+        const checked = run.events().find((event) => event.type === "checkEnded");
+        expect(checked).toMatchObject({ exitCode: 0, output: "é\n" });
       }),
     ),
   );
@@ -105,9 +106,13 @@ describe("a whole run", () => {
           "stepEnded build",
           "paused build",
         ]);
-        expect(run.events()[3]).toMatchObject({ why: "crashed" });
-        const [first, second] = run.events();
-        expect(second).not.toMatchObject({ chatId: first?.type === "stepStarted" && first.chatId });
+        expect(run.events().at(-1)).toMatchObject({ why: "crashed" });
+        const [first, second] = run
+          .events()
+          .flatMap((event) =>
+            event.type === "stepStarted" || event.type === "agentRestarted" ? [event.chatId] : [],
+          );
+        expect(second).not.toBe(first);
       }),
     ),
   );
