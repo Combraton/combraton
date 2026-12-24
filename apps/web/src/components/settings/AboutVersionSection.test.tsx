@@ -8,11 +8,18 @@ import {
 import type { DesktopUpdateState } from "@combraton-base/contracts";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+
+// The page brings most of the app's code, and its first load can take longer than one test may. So
+// it is loaded here once, and each test loads it again for its own window, which is quick.
+import "./SettingsPanels";
+
+beforeEach(() => {
+  vi.resetModules();
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.resetModules();
 });
 
 const state = (enabled: boolean): DesktopUpdateState => ({

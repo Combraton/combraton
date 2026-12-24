@@ -1,6 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import { noteNotFound } from "./errors.ts";
 import { MemoryError, type Pack, ProjectMemory } from "./memory.ts";
 
 const notBuiltYet = () =>
@@ -15,12 +16,14 @@ export const layerNotBuiltYet = Layer.succeed(ProjectMemory, {
   list: notBuiltYet,
   confirm: notBuiltYet,
   drop: notBuiltYet,
+  change: notBuiltYet,
   recordUse: notBuiltYet,
 });
 
 const emptyPack: Pack = { items: [], notSearched: [], text: "" };
 const findsNothing = () => Effect.succeed([]);
 const givesNothing = () => Effect.succeed(emptyPack);
+const hasNoNote = () => Effect.fail(noteNotFound());
 const doesNothing = () => Effect.void;
 
 /** A memory that keeps nothing and finds nothing, for tests of code that needs one. */
@@ -32,5 +35,6 @@ export const layerEmpty = Layer.succeed(ProjectMemory, {
   list: findsNothing,
   confirm: doesNothing,
   drop: doesNothing,
+  change: hasNoNote,
   recordUse: doesNothing,
 });
