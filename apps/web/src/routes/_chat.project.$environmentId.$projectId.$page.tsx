@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { ProjectRoutePage } from "../combraton/pages";
 
-const pages = ["memory", "templates", "rules"] as const;
+const pages = ["memory", "templates", "rules", "setup"] as const;
 
 function ProjectRoute() {
   const { environmentId, projectId, page } = Route.useParams();

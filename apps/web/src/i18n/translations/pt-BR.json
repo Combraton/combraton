@@ -15851,6 +15851,7 @@
   "b5b841f1f227da08": "Manter o contexto do editor de mensagens visível nas threads ativas",
   "23b9335e655cc1be": "Desarquivar",
   "2e8abb07bdf07485": ["Arquivar o trabalho \"", ["title"], "\"?"],
+  "63ffa655454ce17d": "O token está no terminal em que o Combraton foi iniciado, no fim do endereço de pareamento, depois de \"token=\". Abrir esse endereço inteiro também faz seu login.",
   "d84932c52f684a04": "Falha ao desarquivar o trabalho",
   "a6a9c2bc63e84492": "Falha ao arquivar o trabalho",
   "da15b6249d6f5e8c": ["Desarquivar ", ["title"]],

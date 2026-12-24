@@ -174,8 +174,10 @@ export const describeTemplate = Effect.fn("describeTemplate")(function* (input: 
   readonly projectId: string;
   readonly words: string;
   readonly agent: AgentId;
+  /** `null` is the person's usual one. */
+  readonly model: string | null;
 }) {
-  const { projectId, agent } = input;
+  const { projectId, agent, model } = input;
   const runner = yield* StepRunner;
   const words = yield* wordsForAgent(input.words);
   if (words === "") {
@@ -188,7 +190,7 @@ export const describeTemplate = Effect.fn("describeTemplate")(function* (input: 
   let atWork: StepHandle | null = null;
   const drawIn = (copy: DrawingCopy) =>
     askToDraw(
-      { drawingId, projectId, copy, agent, model: null, title, prompt },
+      { drawingId, projectId, copy, agent, model, title, prompt },
       {
         started: (handle) =>
           Effect.sync(() => {

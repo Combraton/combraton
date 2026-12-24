@@ -15892,6 +15892,7 @@
   "b5b841f1f227da08": "Garder le contexte de la zone de saisie visible dans les fils actifs",
   "23b9335e655cc1be": "Désarchiver",
   "2e8abb07bdf07485": ["Archiver le travail « ", ["title"], " » ?"],
+  "63ffa655454ce17d": "Le jeton se trouve dans le terminal où Combraton a été démarré, à la fin de l’adresse d’appairage, après « token= ». Ouvrir cette adresse en entier vous connecte aussi.",
   "d84932c52f684a04": "Échec du désarchivage du travail",
   "a6a9c2bc63e84492": "Échec de l’archivage du travail",
   "da15b6249d6f5e8c": ["Désarchiver ", ["title"]],

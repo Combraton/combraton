@@ -61,11 +61,30 @@ export function loopLanes({ steps, loops }: Workflow): ReadonlyMap<string, numbe
   );
 }
 
-/** The path of a loop: out to the right of all cards, and back into the step it returns to. */
+// The cards of the same row to the right of a card. A line out of its side would run behind them.
+const cardsBeside = (box: Box, all: readonly Box[]): readonly Box[] =>
+  all.filter(
+    ({ left, top, bottom }) => left >= box.right && top < centre(box) && bottom > centre(box),
+  );
+
+/**
+ * The path of a loop: out to the right of all cards, and back into the step it returns to. With a
+ * card beside it, it leaves its own card at the bottom, or comes in at the top.
+ */
 export function loopPath(from: Box, to: Box, all: readonly Box[], lane: number): string {
   const side = Math.max(...all.map(({ right }) => right)) + 16 + lane * 12;
-  const start = centre(from);
+  const besideFrom = cardsBeside(from, all);
+  const besideTo = cardsBeside(to, all);
+  const below = Math.max(...[from, ...besideFrom].map(({ bottom }) => bottom)) + 8;
+  const above = Math.min(...[to, ...besideTo].map(({ top }) => top)) - 8;
   // Where another loop ends on this card, this one leaves a little lower.
-  const end = centre(to);
-  return `M ${from.right} ${start + 6} H ${side} V ${end - 6} H ${to.right + 2}`;
+  const out =
+    besideFrom.length === 0
+      ? `M ${from.right} ${centre(from) + 6} H ${side}`
+      : `M ${from.right - 24} ${from.bottom} V ${below} H ${side}`;
+  const back =
+    besideTo.length === 0
+      ? `V ${centre(to) - 6} H ${to.right + 2}`
+      : `V ${above} H ${to.right - 24} V ${to.top - 1}`;
+  return `${out} ${back}`;
 }

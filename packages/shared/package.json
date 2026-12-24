@@ -262,6 +262,10 @@
       "types": "./src/projectSettings.ts",
       "import": "./src/projectSettings.ts"
     },
+    "./usualModel": {
+      "types": "./src/usualModel.ts",
+      "import": "./src/usualModel.ts"
+    },
     "./combratonProjectFile": {
       "types": "./src/combratonProjectFile.ts",
       "import": "./src/combratonProjectFile.ts"

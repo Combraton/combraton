@@ -11,14 +11,19 @@ import { type PlainChat, plainChatWork } from "./plain-chat.ts";
 import { plainDrawing } from "./reading.ts";
 import { WorkScreen } from "./work-screen.tsx";
 
-const html = (work: WorkView | undefined, stepId: string | null, plainChat?: PlainChat) => {
+const html = (
+  work: WorkView | undefined,
+  stepId: string | null,
+  plainChat?: PlainChat,
+  page = plainDrawing.page,
+) => {
   if (!work) throw new Error("There is no such example.");
   return renderToStaticMarkup(
     <HostContext value={fakeHost(() => undefined)}>
       <CallsContext value={callsOf(work.workId)}>
         <WorkScreen
           work={work}
-          place={{ ...plainDrawing, stepId }}
+          place={{ ...plainDrawing, page, stepId }}
           onPlace={() => undefined}
           problem={null}
           plainChat={plainChat ?? null}
@@ -42,6 +47,16 @@ describe("the page of a piece of work", () => {
     expect(links("running")).toEqual([]);
     expect(links("done")).toEqual(["Receipt"]);
     expect(links("two-paths")).toEqual(["Compare", "Receipt"]);
+  });
+
+  it("leads to what needs the person only while something waits, and always back from there", () => {
+    const top = (name: string, page = plainDrawing.page) => {
+      const [, links = ""] = html(works.get(name), null, undefined, page).split("<nav");
+      return links.split("</nav>")[0]?.includes("Needs you");
+    };
+    expect(top("question")).toBe(true);
+    expect(top("done")).toBe(false);
+    expect(top("done", "needsYou")).toBe(true);
   });
 
   it("says why Run is off while an agent draws", () => {
