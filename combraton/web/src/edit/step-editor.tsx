@@ -1,14 +1,16 @@
 import type { WorkView } from "@combraton/drawing/views";
 
 import type { WorkPlace } from "../host.ts";
-import { EmptyPlace } from "../parts/index.ts";
-import { SidePanel } from "../work/side-panel.tsx";
-import { stepName } from "../work/reading.ts";
+import { StepPanel } from "../step/step-panel.tsx";
 
-/** What a click on a card opens before the first run: the step, to change it. */
+/**
+ * What a click on a card opens before the first run. Changing a step is not built yet, so it shows
+ * the step as it is written.
+ */
 export function StepEditor({
   work,
   stepId,
+  onPlace,
   onClose,
 }: {
   readonly work: WorkView;
@@ -17,9 +19,5 @@ export function StepEditor({
   readonly onPlace: (place: Partial<WorkPlace>) => void;
   readonly onClose: () => void;
 }) {
-  return (
-    <SidePanel title={stepName(work.workflow, stepId)} onClose={onClose}>
-      <EmptyPlace>The tools to change this step come here.</EmptyPlace>
-    </SidePanel>
-  );
+  return <StepPanel work={work} run={null} stepId={stepId} onPlace={onPlace} onClose={onClose} />;
 }

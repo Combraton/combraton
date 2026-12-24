@@ -30,9 +30,9 @@ const html = (work: WorkView | undefined, stepId: string | null, plainChat?: Pla
 
 describe("the page of a piece of work", () => {
   it("edits a chosen step before the first run, and shows its details after", () => {
-    expect(html(works.get("draft"), "build")).toContain("change this step");
-    expect(html(works.get("done"), "build")).not.toContain("change this step");
-    expect(html(works.get("done"), "build")).toContain("details of the step");
+    expect(html(works.get("draft"), "build")).toContain("What it is asked to do");
+    expect(html(works.get("draft"), "build")).not.toContain("What to see of this step");
+    expect(html(works.get("done"), "build")).toContain("What to see of this step");
   });
 
   it("leads to the comparison only with two paths, and to the receipt only after the end", () => {
@@ -55,6 +55,6 @@ describe("the page of a piece of work", () => {
     };
     const page = html(plainChatWork(chat), "chat", chat);
     expect(page).not.toContain("Receipt");
-    expect(page).not.toContain("change this step");
+    expect(page).not.toContain("Run is off");
   });
 });

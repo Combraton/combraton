@@ -1,12 +1,14 @@
 // Following a run: the drawing, a step, what needs you, what went wrong, and the setup question.
+import type { Workflow } from "@combraton/drawing";
 import type { ProjectView, StepDetails } from "@combraton/drawing/views";
 
 import { type Answers, fails, type Lane, nothing, oneByOne } from "./lane.ts";
-import { oneStep } from "./pickup.ts";
+import { oneStep, pickupWorkflow } from "./pickup.ts";
 import { loops, notes, patch, projectId, runAt, step, work } from "./story.ts";
+import { couldNotPrepare, failed, stopped } from "./stuck.ts";
 
 /** Both agents of the start read side by side. */
-const running = runAt("Claude Code and Codex read at the same time.", [
+const running = runAt("Claude and Codex read at the same time.", [
   step("read", "working", { line: "Reading send.ts" }),
   step("errors", "working", { line: "Counting the failures by reason" }),
 ]);
@@ -55,7 +57,7 @@ const asksPermission = runAt(
 
 /** An agent asks something in words. The person answers it in the chat of that step. */
 const agentAsks = runAt(
-  "Claude Code asks you something.",
+  "Claude asks you something.",
   [step("plan", "needsYou", { line: "Asks about old messages" })],
   {
     state: "needsYou",
@@ -82,51 +84,58 @@ const secondRound = runAt(
   { loops: loops(2) },
 );
 
-/** The person pressed Stop on the build. */
-const stopped = runAt(
-  "You stopped Build the retry queue.",
-  [step("build", "stopped", { line: "Stopped after 4 minutes." })],
-  {
-    state: "paused",
-    pause: {
-      stepId: "build",
-      why: "youStopped",
-      text: "You stopped this step. Its files are kept.",
-      output: null,
-      actions: ["continue", "redo", "end"],
+/** The most steps that must fit on one screen. */
+const eightSteps: Workflow = {
+  ...pickupWorkflow,
+  steps: [
+    ...pickupWorkflow.steps,
+    {
+      kind: "question",
+      id: "keep",
+      name: "Keep the change",
+      after: ["tests"],
+      question: "Should this go into your project?",
+      answers: [
+        { say: "Yes", then: "continue" },
+        { say: "No", then: "end" },
+      ],
     },
-  },
-);
+  ],
+};
 
-/** The command that prepares the folder failed, so no step has started. */
-const couldNotPrepare = runAt(
-  "The folder could not be prepared.",
-  [step("read", "waiting"), step("errors", "waiting")],
-  {
-    state: "paused",
-    pause: {
-      stepId: null,
-      why: "prepareFailed",
-      text: "npm install failed, so no step has started.",
-      output: [
-        "npm error code ERESOLVE",
-        "npm error ERESOLVE could not resolve",
-        "npm error While resolving: fernpost@2.4.0",
-        "npm error Found: react@19.2.0",
-      ].join("\n"),
-      actions: ["continue", "end"],
-    },
-  },
-);
+/** A drawing that cannot run: nothing checks what the build changes. */
+const unchecked: Workflow = {
+  ...pickupWorkflow,
+  steps: pickupWorkflow.steps.filter(({ id }) => id !== "review" && id !== "tests"),
+  loops: [],
+};
 
 const { steps: _none, ...ranOnce } = runAt("Finished.", []);
 
 const works = [
   work("running", { runs: [running] }),
+  work("failed", { runs: [failed] }),
+  work("eight-steps", { workflow: eightSteps }),
+  work("cannot-run", {
+    workflow: unchecked,
+    canRun: false,
+    problems: [
+      {
+        rule: 9,
+        level: "mustFix",
+        stepId: "build",
+        text: "“Build the retry queue” changes files and nothing checks it afterwards.",
+      },
+    ],
+  }),
   work("question", { runs: [asksQuestion] }),
   work("permission", { runs: [asksPermission] }),
   work("agent-question", { runs: [agentAsks] }),
-  work("second-round", { runs: [secondRound] }),
+  // Work from a template is named after its goal, which can be this long.
+  work("second-round", {
+    title: "Retry the pickup messages that failed, and never send anybody the same one twice",
+    runs: [secondRound],
+  }),
   work("stopped", { runs: [stopped] }),
   work("prepare-failed", { runs: [couldNotPrepare] }),
   work("one-step", {
@@ -159,6 +168,11 @@ const works = [
   work("changing", { runs: [running] }),
 ];
 
+const testsResult = (runId: string) =>
+  runId.startsWith("failed")
+    ? { command: "npm test -- notify", exitCode: 1, output: "Tests  1 failed, 37 passed (38)\n" }
+    : { command: "npm test -- notify", exitCode: 0, output: "Tests  38 passed (38)\n" };
+
 /** What one step was given in one of its rounds, and what came out of it. */
 const stepDetails = (runId: string, stepId: string, round: number): StepDetails => ({
   runId,
@@ -182,10 +196,7 @@ const stepDetails = (runId: string, stepId: string, round: number): StepDetails 
   memoryText:
     "What this project already knows:\n1. All pickup messages go through src/notify/send.ts.\n2. Use Postgres only.",
   notSearched: ["Chats that were deleted"],
-  command:
-    stepId === "tests"
-      ? { command: "npm test -- notify", exitCode: 0, output: "Tests  38 passed (38)\n" }
-      : null,
+  command: stepId === "tests" ? testsResult(runId) : null,
   changedFiles: [{ path: "src/notify/send.ts", how: "changed", patch }],
   notes,
   attempts: 1,

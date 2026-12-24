@@ -3,6 +3,7 @@ import { ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Badge, DrawingIcon, StateWord, workLook } from "../parts/index.ts";
+import { WholeName } from "../parts/whole-name.tsx";
 import { progressWords } from "./rows.ts";
 
 const rowLook =
@@ -64,23 +65,25 @@ function WorkButton({
 }: Pick<WorkItemProps, "row" | "projectName" | "open" | "onOpenWork">) {
   const words = [projectName, progressWords(row)].filter((word) => word !== null).join(" · ");
   return (
-    <button
-      type="button"
-      data-sidebar-row={rowKey(row.workId)}
-      aria-current={open ? "page" : undefined}
-      onClick={onOpenWork}
-      className={`${rowLook} flex-col gap-0.5 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)`}
-    >
-      <span className="flex w-full min-w-0 items-center gap-1.5 pr-7">
-        <DrawingIcon className="size-4 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{row.title}</span>
-      </span>
-      <span className="flex w-full min-w-0 items-center gap-2 text-xs text-secondary-label">
-        <span className="min-w-0 flex-1 truncate">{words}</span>
-        <StateWord {...workLook(row.state)} />
-        {row.requests > 0 ? <Badge look="needsYou">{row.requests}</Badge> : null}
-      </span>
-    </button>
+    <WholeName name={row.title}>
+      <button
+        type="button"
+        data-sidebar-row={rowKey(row.workId)}
+        aria-current={open ? "page" : undefined}
+        onClick={onOpenWork}
+        className={`${rowLook} flex-col gap-0.5 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)`}
+      >
+        <span className="flex w-full min-w-0 items-center gap-1.5 pr-7">
+          <DrawingIcon className="size-4 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">{row.title}</span>
+        </span>
+        <span className="flex w-full min-w-0 items-center gap-2 text-xs text-secondary-label">
+          <span className="min-w-0 flex-1 truncate">{words}</span>
+          <StateWord {...workLook(row.state)} />
+          {row.requests > 0 ? <Badge look="needsYou">{row.requests}</Badge> : null}
+        </span>
+      </button>
+    </WholeName>
   );
 }
 
