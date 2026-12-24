@@ -1,3 +1,4 @@
+import { cleanAnswers } from "@combraton/drawing";
 import { describe, expect, it } from "@effect/vitest";
 
 import type { Drawing } from "./bring-together.ts";
@@ -73,12 +74,11 @@ describe("an answer that is lost", () => {
   });
 });
 
-// The server takes invisible signs out of the answers, so it can keep another one than was sent.
+// The server takes marks that nobody can see out of the answers, so it can keep another one than
+// was sent.
 const cleaned = (drawing: Drawing): Drawing => ({
   ...drawing,
-  values: Object.fromEntries(
-    Object.entries(drawing.values).map(([id, text]) => [id, text.replaceAll("\u200b", "")]),
-  ),
+  values: cleanAnswers(drawing.values),
 });
 const answer = (drawing: Drawing | null) => drawing?.values["what_to_build"];
 

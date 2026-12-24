@@ -1,4 +1,4 @@
-import { checkWorkflow, describeChange, type Workflow } from "@combraton/drawing";
+import { checkWorkflow, cleanAnswers, describeChange, type Workflow } from "@combraton/drawing";
 import type { CallInput, Origin } from "@combraton/drawing/views";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -35,7 +35,8 @@ const startOf = Effect.fnUntraced(function* (input: CallInput<"createWork">) {
     const workflow = yield* readable(from.workflow);
     return { origin, workflow, values: {}, byAgent: null } satisfies Start;
   }
-  const { templateId, values } = from;
+  const { templateId } = from;
+  const values = cleanAnswers(from.values);
   const { workflow } = yield* templateOf(projectId, templateId);
   const origin: Origin = { kind: "template", templateId, name: workflow.name };
   return { origin, workflow, values, byAgent: null } satisfies Start;
@@ -81,8 +82,10 @@ export const createWork = Effect.fn("createWork")(function* (input: CallInput<"c
 /** The work after an edit, unless the edit was made on a drawing that is not there any more. */
 const edited = Effect.fnUntraced(function* (
   work: WorkRecord,
-  { basedOn, values }: CallInput<"changeWorkflow">,
-  changed: Pick<WorkRecord, "updatedAt" | "lastChange"> & { readonly workflow: Workflow },
+  basedOn: number,
+  changed: Pick<WorkRecord, "updatedAt" | "lastChange" | "values"> & {
+    readonly workflow: Workflow;
+  },
 ) {
   if (work.drawingState === "drawing") return yield* isBeingDrawn();
   if (work.version !== basedOn) {
@@ -91,7 +94,7 @@ const edited = Effect.fnUntraced(function* (
       "Look at it again, then make your change once more.",
     );
   }
-  const { workflow, updatedAt, lastChange } = changed;
+  const { workflow, values, updatedAt, lastChange } = changed;
   const hasCard = workflow.steps.some(({ id }) => id === work.startedFromStep);
   const next: WorkRecord = {
     ...work,
@@ -111,7 +114,8 @@ const edited = Effect.fnUntraced(function* (
 export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
   input: CallInput<"changeWorkflow">,
 ) {
-  const { workId, values } = input;
+  const { workId, basedOn } = input;
+  const values = cleanAnswers(input.values);
   const store = yield* Store;
   const workflow = yield* readable(input.workflow);
   const { problems, canRun } = checkWorkflow(workflow, "person");
@@ -123,7 +127,7 @@ export const changeWorkflow = Effect.fn("changeWorkflow")(function* (
   const sentence = isRunning && isOther ? [said, later].filter(Boolean).join(" ") : said;
   const updatedAt = DateTime.formatIso(yield* DateTime.now);
   const { version } = yield* store.changeWork(workId, (work) =>
-    edited(work, input, { workflow, updatedAt, lastChange: sentence }),
+    edited(work, basedOn, { workflow, values, updatedAt, lastChange: sentence }),
   );
   yield* (yield* Live).refresh(workId);
   return { problems, canRun, change: sentence === null ? null : { sentence }, version };
