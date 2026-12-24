@@ -46,7 +46,7 @@ export interface Look {
 export interface FilesToWrite<R> {
   /** The folder of the run's data, for the note that a later start of the server finds. */
   readonly home: string;
-  /** The repository that has the new files. */
+  /** The repository whose settings decide how the new files look on the disk. */
   readonly from: Place;
   readonly tree: string;
   readonly env?: NodeJS.ProcessEnv;
