@@ -36,9 +36,10 @@ We have no releases, so Combraton installs nothing on another computer.
 
 ## 24 December 2026: T3's name is gone from the code too, and T3's releases get our name before a merge
 
-The first way, a build plugin that changed the name while the app was bundled, hid T3's name on screen but not in the code, and a development server still showed it. Now `combraton/upstream/` gives a release our name with fixed rules: paths, packages, variables, texts and translations. We merge that, so the name itself never clashes. On a trial with T3's preview of 0.1.18, 49 files clashed, and 64 when the release came without our name. The sentences and test data that we corrected by hand afterwards make it 67; 22 of these are translations.
+The first way, a build plugin that changed the name while the app was bundled, hid T3's name on screen but not in the code, and a development server still showed it. Now `combraton/upstream/` gives a release our name with fixed rules: paths, packages, variables, texts and translations. We merge that, so the name itself never clashes. On a trial with T3's preview of 0.1.18, 49 files clashed. A release without our name gave 1,189. The sentences, test data and guide pages that we corrected by hand afterwards make it 70 instead of 49; 22 of these are translations.
 
 - T3's own addresses become `*.combraton.invalid`, which can never exist, so nothing of ours can call them by accident.
+- Our tools for OpenCode have the short names `cmbr-…` and `cmbu-…`. OpenCode allows 64 letters, and a common word would refuse a person's own server.
 - A name of T3 stays only where the rules say why, for example in the licence, in the names of speech libraries that T3 built, and where we keep out of `~/.t3`.
 - `pnpm combraton:check` finds T3's name with the same rules, so a release or a change of ours cannot bring it back.
 - Policies of an administrator are read from Combraton's own places. What T3 Code is forbidden is not forbidden here any more.
