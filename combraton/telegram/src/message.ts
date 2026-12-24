@@ -3,6 +3,7 @@
 // character in it can ever be taken as formatting.
 import * as NodeCrypto from "node:crypto";
 
+import { cleanLine, replaceUnseen } from "@combraton/drawing";
 import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
 
@@ -63,22 +64,26 @@ export const withEnding = ({ text, entities }: Shown, ending: string): Shown => 
   entities,
 });
 
-// What a phone does not show, what changes the order of the letters around it, and every blank that
-// looks like a space and is none.
-const hidden =
-  /(?![ \t\n])[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/u;
-const allHidden = new RegExp(hidden.source, "gu");
-const hiddenAfter = new RegExp(`(\\\\*)(${hidden.source}|u\\{)`, "gu");
+// Stands for a moment before the number of a hidden character. It is hidden too, so a command that
+// holds it itself has it replaced like any other.
+const before = "\u2800";
+const writtenOut = new RegExp(`(\\\\*)(?:${before}([0-9a-f]+);|u\\{)`, "gu");
 
 /**
- * A command with every hidden character written out as `\u{...}`. Where the command itself holds such
- * words, its backslashes are doubled, so that no two commands look the same.
+ * A command with every hidden character written out as `\u{...}`, apart from those that an emoji or a
+ * joined letter needs. Where the command itself holds such words, its backslashes are doubled, so
+ * that no two commands look the same.
  */
 export const showHidden = (command: string): string =>
-  command.replace(hiddenAfter, (_all, slashes: string, one: string) => {
-    const shown = one === "u{" ? one : `\\u{${(one.codePointAt(0) ?? 0).toString(16)}}`;
-    return `${slashes}${slashes}${shown}`;
-  });
+  replaceUnseen(
+    command,
+    { anySpace: false },
+    (sign) => `${before}${(sign.codePointAt(0) ?? 0).toString(16)};`,
+  ).replace(
+    writtenOut,
+    (_all, slashes: string, number?: string) =>
+      `${slashes}${slashes}${number === undefined ? "u{" : `\\u{${number}}`}`,
+  );
 
 // The parts of Unicode that are kept for scripts written from right to left. Without any sign for it,
 // a phone shows two such names in a row in the other order.
@@ -89,8 +94,7 @@ const fromRightToLeft =
 export const canTurnAround = (text: string): boolean => fromRightToLeft.test(text);
 
 /** A name on one line without hidden characters, because anybody can choose the name of their account. */
-export const plainName = (name: string): string =>
-  clip(name.replace(/\s+/g, " ").replace(allHidden, ""), 80);
+export const plainName = (name: string): string => clip(cleanLine(name), 80);
 
 /** A short name for what a message shows. A button holds it, so that a tap says what was read. */
 export const hashOf = (shown: Shown): string =>

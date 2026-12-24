@@ -62,6 +62,13 @@ describe("a command that a phone could show as another one", () => {
     );
   });
 
+  it("has a sentence written out that nobody can see, and what a language needs left alone", () => {
+    expect(showHidden("ls\u{E0144}\u{E0165}")).toBe("ls\\u{e0144}\\u{e0165}");
+    const seen = "npm run पक्\u200Dषी 👩\u200D💻 ⚠️";
+    expect(showHidden(seen)).toBe(seen);
+    expect(showHidden("a\u{1D159}b")).toBe("a\\u{1d159}b");
+  });
+
   it("is not the same as one that holds the words for a hidden sign", () => {
     expect(showHidden("\\u{202e}")).toBe("\\\\u{202e}");
     const texts = ["\u202E", "\\u{202e}", "\\\u202E", "\\\\u{202e}"].map(showHidden);
@@ -206,6 +213,8 @@ describe("text", () => {
 
   it("does not let a name pretend to be another one", () => {
     expect(plainName("Ada\u202E\u200B \n Test")).toBe("Ada Test");
+    expect(plainName("Ada\u{E0144}\u{1D159}")).toBe("Ada");
+    expect(plainName("क्\u200Dष 👩\u200D💻")).toBe("क्\u200Dष 👩\u200D💻");
     expect(showHidden("npm run 🙂 é 日本")).toBe("npm run 🙂 é 日本");
   });
 });
