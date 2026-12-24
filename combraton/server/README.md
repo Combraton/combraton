@@ -54,9 +54,9 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   person confirms it. Reading the event of a step again saves nothing twice, and brings no dropped note back. Its text
   is cleaned of hidden signs, put on one line and cut at 600 letters, and at most 20 notes of a step are kept.
 - **The person's own words need no click.** An agent can hand in a quote with a note. `src/persons-words.ts` compares it,
-  letter by letter apart from spaces, with the goal that the person typed and with what they wrote in the run. It keeps the
-  whole sentences, so that no "never" can be cut off, or nothing. An answer to a question does not count, because its
-  words can be a choice that an agent wrote.
+  letter by letter apart from spaces and a first capital, with the goal that the person typed and with what they wrote in
+  the run. It keeps the whole sentences, so that no "never" can be cut off, or nothing. An answer to a question does not
+  count, because its words can be a choice that an agent wrote.
 - The files of a note are looked at in the folder of its run until that run or its other path is merged, and then in the
   person's folder.
 - **Each path has its own notes.** The receipt of a second path has only what its own steps wrote. What came from the

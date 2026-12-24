@@ -25,9 +25,13 @@ describe("a quote", () => {
   it("stands there letter by letter, whatever the spaces and the signs around it", () => {
     expect(quoteFrom([text], " never say rented,\n say lent. ")).toBe(whole);
     expect(quoteFrom(["Fine.", text], `“${whole}”`)).toBe(whole);
-    expect(quoteFrom([text], "Never say rented, say lent.")).toBeNull();
+    expect(quoteFrom([text], "Never say Rented, say lent.")).toBeNull();
     expect(quoteFrom([text], "never say rented. say lent.")).toBeNull();
     expect(quoteFrom([], whole)).toBeNull();
+  });
+
+  it("may begin with a capital that the agent put there, and is kept as the person wrote it", () => {
+    expect(quoteFrom([text], "Say rented, say lent.")).toBe(whole);
   });
 
   it("is always whole sentences, so that no word can be cut off", () => {

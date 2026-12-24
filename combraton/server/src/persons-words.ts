@@ -33,8 +33,10 @@ export function quoteFrom(texts: readonly string[], words: string): string | nul
   // An agent often puts signs of its own around what it quotes.
   const asked = oneSpace(words).replace(/^["“”„]+|["“”„]+$/gu, "");
   if (lettersIn(asked) < fewestLetters) return null;
+  // One that leaves out "By the way" makes the next word begin with a capital.
+  const small = asked.charAt(0).toLowerCase() + asked.slice(1);
   for (const { whole, places } of texts.map(inSentences)) {
-    const at = whole.indexOf(asked);
+    const at = Math.max(whole.indexOf(asked), whole.indexOf(small));
     if (at === -1) continue;
     const from = places.findLast((one) => one.from <= at)?.from ?? 0;
     const to = places.find((one) => one.to >= at + asked.length)?.to;
