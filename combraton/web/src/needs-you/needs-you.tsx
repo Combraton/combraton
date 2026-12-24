@@ -15,7 +15,12 @@ import { Follow, useWaiting, type Waiting } from "./waiting.tsx";
 // the keyboard. One that comes later never takes it.
 function useKeyboardOnOpen(list: RefObject<HTMLDivElement | null>, nothingWaits: boolean) {
   const placed = useRef(false);
-  useEffect(() => list.current?.focus(), [list]);
+  useEffect(() => {
+    // A second run of this effect, as React does while the app is developed, must not take the
+    // keyboard back from the request that has it.
+    const box = list.current;
+    if (box !== null && !box.contains(document.activeElement)) box.focus();
+  }, [list]);
   useEffect(() => {
     const box = list.current;
     if (placed.current || box === null) return;

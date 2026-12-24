@@ -12,7 +12,7 @@ import {
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { WorkPage } from "@combraton/web/work-page";
-import { useState } from "react";
+import { StrictMode, useState } from "react";
 import { page } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
@@ -86,7 +86,12 @@ export function liveExample(name: string, calls: (base: Calls) => Partial<Calls>
   };
   const show = async (at: Partial<WorkPlace> = {}) => {
     await page.viewport(1440, 900);
-    return render(<Screen name={name} calls={made} at={at} />);
+    // Strict as the app is, so that what runs twice there runs twice here.
+    return render(
+      <StrictMode>
+        <Screen name={name} calls={made} at={at} />
+      </StrictMode>,
+    );
   };
   return { sent, change, show };
 }

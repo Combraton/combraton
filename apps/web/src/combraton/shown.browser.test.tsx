@@ -140,10 +140,12 @@ describe("what was typed or changed", () => {
       },
     }));
     await using screen = await live.show({ stepId: "read" });
-    await expect.poll(() => asked.length).toBe(1);
+    await expect.poll(() => asked.length).toBeGreaterThan(0);
+    await aMoment();
+    const before = asked.length;
     const changes = screen.getByRole("complementary").getByRole("button", { name: "Changes" });
     await changes.click();
     await expect.element(changes).toHaveAttribute("aria-pressed", "true");
-    await expect.poll(() => asked.length).toBe(2);
+    await expect.poll(() => asked.length).toBeGreaterThan(before);
   });
 });
