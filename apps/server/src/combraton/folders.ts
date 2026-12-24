@@ -233,7 +233,8 @@ const save = Effect.fnUntraced(function* (folder: string) {
 
 const changes = Effect.fnUntraced(function* (folder: string) {
   const run = yield* runOf(folder);
-  return yield* changesBetween(run, run.start, yield* treeOfNow(run), yield* countedIn(run));
+  const state = yield* treeOfNow(run);
+  return { state, files: yield* changesBetween(run, run.start, state, yield* countedIn(run)) };
 });
 
 const make = Effect.gen(function* () {
@@ -260,7 +261,7 @@ const make = Effect.gen(function* () {
     ),
     changes: Effect.fn("RunFolders.changes")(changes, run),
     mergeInto: Effect.fn("RunFolders.mergeInto")(
-      ({ folder, projectFolder }) => oneMerge.withPermits(1)(mergeRun(folder, projectFolder)),
+      (merge) => oneMerge.withPermits(1)(mergeRun(merge)),
       run,
     ),
     ignoredFiles: Effect.fn("RunFolders.ignoredFiles")(ignoredFiles, run),

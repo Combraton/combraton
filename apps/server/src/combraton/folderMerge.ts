@@ -1,5 +1,5 @@
 // Brings what a run changed into the person's folder. A mistake here costs a person their work.
-import type { FolderMerge } from "@combraton/runner";
+import type { FolderMerge, RunFolders } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as Path from "effect/Path";
 
@@ -80,11 +80,14 @@ const compare = Effect.fnUntraced(function* (merge: Merge) {
   };
 });
 
-/** Puts the difference between the start of a run and its files now into the person's folder. */
-export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* (
-  folder: string,
-  projectFolder: string,
-) {
+type WhatToMerge = Parameters<RunFolders["Service"]["mergeInto"]>[0];
+
+/** Puts the difference between the start of a run and the files that the person saw into their folder. */
+export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* ({
+  folder,
+  projectFolder,
+  seen,
+}: WhatToMerge) {
   const path = yield* Path.Path;
   const run = yield* runOf(folder);
   const project = yield* placeOf(projectFolder);
@@ -92,8 +95,10 @@ export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* (
     return yield* failed("This run belongs to another project, so it cannot be merged here.");
   }
   yield* settleBefore(run, project);
+  // From here on only this tree counts. Git writes the new files from it, whatever the run does now.
   const tree = yield* treeOfNow(run);
   yield* refuseInner(run, tree);
+  if (tree !== seen) return { merged: false, why: "notSeen" } satisfies FolderMerge;
   const files = (yield* differenceOf(run, run.start, tree)).filter(yield* countedIn(run));
   const merge = { run, project, files };
   const first = yield* compare(merge);
@@ -104,7 +109,8 @@ export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* (
   const written = first.clash.length > 0 ? null : yield* writeFiles(what);
   const clash = written?.inTheWay ?? first.clash;
   const names = (paths: readonly string[]) => paths.map((name) => seenFrom(project, name));
-  if (clash.length > 0) return { merged: false, clash: names(clash) } satisfies FolderMerge;
+  if (clash.length > 0)
+    return { merged: false, why: "clash", clash: names(clash) } satisfies FolderMerge;
   const changed = names(files.map((file) => file.path));
   return { merged: true, files: changed, kept: written?.kept ?? null } satisfies FolderMerge;
 });

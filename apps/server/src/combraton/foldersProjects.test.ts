@@ -15,6 +15,7 @@ import {
   readFiles,
   readProject,
   write,
+  mergeSeen,
 } from "./folderTestkit.ts";
 
 const slow = { timeout: 60_000 };
@@ -36,8 +37,8 @@ it.live(
       write(run.folder, "deep ü/inner.txt", "by the agent\n");
       write(run.folder, "../kept.txt", "by the agent\n");
       const files = ["../kept.txt", "deep ü/inner.txt"];
-      expect((yield* folders.changes(run.folder)).map(({ path }) => path)).toEqual(files);
-      expect(yield* folders.mergeInto({ folder: run.folder, projectFolder })).toEqual({
+      expect((yield* folders.changes(run.folder)).files.map(({ path }) => path)).toEqual(files);
+      expect(yield* mergeSeen({ folder: run.folder, projectFolder })).toEqual({
         merged: true,
         files,
         kept: null,
@@ -62,10 +63,10 @@ it.live(
       yield* git(home, "commit", "--quiet", "-m", "Windows");
       const { folder } = yield* makeRun(home);
       expect(read(folder, "windows.txt")).toBe("one\r\ntwo\r\n");
-      expect(yield* folders.changes(folder)).toEqual([]);
+      expect((yield* folders.changes(folder)).files).toEqual([]);
       write(folder, "windows.txt", "one\r\n2\r\n");
       const merge = { folder, projectFolder: home };
-      expect(yield* folders.mergeInto(merge)).toEqual({
+      expect(yield* mergeSeen(merge)).toEqual({
         merged: true,
         files: ["windows.txt"],
         kept: null,
@@ -111,7 +112,7 @@ it.live(
       const to = yield* folders.save(folder);
       yield* folders.restore({ folder, to });
       yield* folders.changes(folder);
-      yield* folders.mergeInto({ folder, projectFolder: home });
+      yield* mergeSeen({ folder, projectFolder: home });
       yield* folders.save(home);
       yield* folders.remove(folder);
       expect(read(parent, "ran")).toBe(null);
@@ -138,7 +139,7 @@ it.live(
       yield* git(home, "update-ref", "-d", "refs/remotes/origin/main");
       yield* git(home, "reflog", "expire", "--expire=now", "--all");
       yield* git(home, "gc", "--quiet", "--prune=now");
-      expect((yield* folders.changes(folder)).map(({ path }) => path)).toEqual(["kept.txt"]);
+      expect((yield* folders.changes(folder)).files.map(({ path }) => path)).toEqual(["kept.txt"]);
       expect(yield* git(folder, "log", "--format=%s", "HEAD")).toBe("First\n");
       expect(yield* git(folder, "show", "refs/combraton/start:staged.txt")).toBe(
         "only ever staged\n",

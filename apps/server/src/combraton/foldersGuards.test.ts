@@ -20,6 +20,7 @@ import {
   readFiles,
   readProject,
   write,
+  mergeSeen,
 } from "./folderTestkit.ts";
 
 const slow = { timeout: 60_000 };
@@ -35,7 +36,7 @@ it.live(
       const { folder } = yield* makeRun(home);
       write(folder, "kept.txt", "by the agent\n");
       const before = yield* readProject(other);
-      const wrong = folders.mergeInto({ folder, projectFolder: other });
+      const wrong = mergeSeen({ folder, projectFolder: other });
       expect((yield* Effect.flip(wrong)).message).toContain("another project");
       expect(yield* readProject(other)).toEqual(before);
 
@@ -48,7 +49,7 @@ it.live(
       // A second worktree belongs to the same project.
       const worktree = NodePath.join(parent, "worktree");
       yield* git(home, "worktree", "add", "--quiet", "-b", "side", worktree);
-      const merge = yield* folders.mergeInto({ folder, projectFolder: worktree });
+      const merge = yield* mergeSeen({ folder, projectFolder: worktree });
       expect(merge).toEqual({ merged: true, files: ["kept.txt"], kept: null });
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
@@ -110,7 +111,6 @@ it.live(
   "starts no run from the middle of a merge",
   () =>
     Effect.gen(function* () {
-      const folders = yield* RunFolders;
       const { folder: home } = yield* makeProject();
       const { folder } = yield* makeRun(home);
       for (const name of ["changed.txt", "kept.txt", "staged.txt"]) write(folder, name, "agent\n");
@@ -128,7 +128,7 @@ it.live(
         Effect.promise(() => begun),
         makeRun(home, { runId: "run-2" }),
       );
-      const merge = folders.mergeInto({ folder, projectFolder: home });
+      const merge = mergeSeen({ folder, projectFolder: home });
       const [, made] = yield* Effect.all([merge, second], { concurrency: 2 });
       expect(readFiles(made.folder)).toEqual(readFiles(folder));
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
@@ -139,7 +139,6 @@ it.live(
   "adds no file to the person's repository when it uses a split index",
   () =>
     Effect.gen(function* () {
-      const folders = yield* RunFolders;
       const { folder: home } = yield* makeProject();
       yield* git(home, "config", "core.splitIndex", "true");
       yield* git(home, "config", "splitIndex.maxPercentChange", "0");
@@ -148,7 +147,7 @@ it.live(
       const before = list();
       const { folder } = yield* makeRun(home);
       write(folder, "kept.txt", "by the agent\n");
-      yield* folders.mergeInto({ folder, projectFolder: home });
+      yield* mergeSeen({ folder, projectFolder: home });
       expect(list()).toEqual(before);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,

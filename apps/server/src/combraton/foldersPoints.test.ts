@@ -21,6 +21,7 @@ import {
   readFiles,
   readProject,
   write,
+  mergeSeen,
 } from "./folderTestkit.ts";
 
 const slow = { timeout: 60_000 };
@@ -54,7 +55,7 @@ it.live(
 
       const second = yield* makeRun(home, { runId: "run-2", from: to });
       expect(readFiles(second.folder)).toEqual(atPoint);
-      const changes = yield* folders.changes(second.folder);
+      const { files: changes } = yield* folders.changes(second.folder);
       expect(changes.map(({ path }) => path)).toEqual(["one.txt"]);
       expect(yield* folders.restore({ folder, to })).toEqual(["one.txt", "two.txt"]);
       expect(readFiles(folder)).toEqual(atPoint);
@@ -74,11 +75,11 @@ it.live(
       const before = yield* readProject(home);
       const { folder } = yield* makeRun(home, { from });
       expect(read(folder, "chat.txt")).toBe("by the chat\n");
-      expect(yield* folders.changes(folder)).toEqual([]);
+      expect((yield* folders.changes(folder)).files).toEqual([]);
       write(folder, "chat.txt", "by the run\n");
       write(folder, "new.txt", "by the run\n");
-      const merge = yield* folders.mergeInto({ folder, projectFolder: home });
-      expect(merge).toEqual({ merged: false, clash: ["chat.txt"] });
+      const merge = yield* mergeSeen({ folder, projectFolder: home });
+      expect(merge).toEqual({ merged: false, why: "clash", clash: ["chat.txt"] });
       expect(yield* readProject(home)).toEqual(before);
     }).pipe(Effect.scoped, Effect.provide(layerWithChats)),
   slow,
@@ -154,7 +155,7 @@ it.live(
       const names = ["$(x).txt", "'q\".txt", "*.txt", "-n", ":(top)a", "[a].txt", "two\nlines"];
       for (const name of names) write(folder, name, "strange\n");
       const to = yield* folders.save(folder);
-      const merge = yield* folders.mergeInto({ folder, projectFolder: home });
+      const merge = yield* mergeSeen({ folder, projectFolder: home });
       expect(merge).toEqual({ merged: true, files: names, kept: null });
       for (const name of names) expect(read(home, name)).toBe("strange\n");
       for (const name of names) NodeFS.rmSync(NodePath.join(folder, name));
@@ -169,7 +170,6 @@ it.live(
   "stops when the person saves a file while the merge gets ready",
   () =>
     Effect.gen(function* () {
-      const folders = yield* RunFolders;
       const { folder: home } = yield* makeProject();
       // A filter of the project runs while the new files are made. This one plays the person.
       write(home, ".gitattributes", "kept.txt filter=person\n");
@@ -179,8 +179,8 @@ it.live(
       write(folder, "kept.txt", "by the agent\n");
       const types = `echo "typed just now" > "${home}/kept.txt"; cat`;
       yield* git(folder, "config", "filter.person.smudge", types);
-      const merge = yield* folders.mergeInto({ folder, projectFolder: home });
-      expect(merge).toEqual({ merged: false, clash: ["kept.txt"] });
+      const merge = yield* mergeSeen({ folder, projectFolder: home });
+      expect(merge).toEqual({ merged: false, why: "clash", clash: ["kept.txt"] });
       expect(read(home, "kept.txt")).toBe("typed just now\n");
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
