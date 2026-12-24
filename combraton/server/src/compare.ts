@@ -1,5 +1,5 @@
 // Both paths of a piece of work beside each other: only facts, and never which one is better.
-import { agentNames, oneLine } from "@combraton/drawing";
+import { agentNames, oneLine, stepsAfter } from "@combraton/drawing";
 import type { Comparison, FileChange, PathSummary } from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
 
@@ -7,7 +7,6 @@ import { notNow } from "./errors.ts";
 import type { Look } from "./look.ts";
 import { mergeRisksOf } from "./merge-risks.ts";
 import { lookAndKeep, namesIn, receiptOf } from "./receipt.ts";
-import { stepsAfter } from "./progress.ts";
 import type { RunRecord } from "./records.ts";
 import { endedRounds } from "./run-past.ts";
 import { Store } from "./store.ts";

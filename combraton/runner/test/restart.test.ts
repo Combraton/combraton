@@ -1,10 +1,12 @@
 // Moves that are made again, because the app stopped just before their event was saved.
-import { describe, expect } from "@effect/vitest";
+import type * as NodeServices from "@effect/platform-node/NodeServices";
+import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import type { PlatformError } from "effect/PlatformError";
 
 import { RunFolders, RunnerError, RunWork, StepRunner } from "../src/index.ts";
 import type { FakeAgent } from "../src/testing/index.ts";
-import { agent, reader } from "./drawings.ts";
+import { agent, check, question, reader } from "./drawings.ts";
 import { live, makeMoves, provided, put, types } from "./run-kit.ts";
 
 const step = { kind: "agent", title: "a", agent: "claude", brief: "b", projectId: "p" } as const;
@@ -114,6 +116,100 @@ describe("a restart between the start of an agent and its event", () => {
           expect(seen.slice(3)).toEqual([inCopy]);
           expect(types(moves.events())).toEqual(["stepStarted a", "stepEnded a"]);
         }).pipe(Effect.provide(moves.layer));
+      }),
+    ),
+  );
+});
+
+describe("a command that was at work when the app stopped", () => {
+  const inStep = { stepId: "a", round: 1 };
+  const cutOff = "The app was stopped while this command ran. It may have done its work.";
+  /** A run whose command had started, and in which only the start was saved. */
+  const cutOffRun = (
+    command: string,
+    test: (
+      run: Effect.Success<ReturnType<typeof makeMoves>>,
+      move: ReturnType<RunWork["Service"]["move"]>,
+    ) => Effect.Effect<void, RunnerError | PlatformError, NodeServices.NodeServices>,
+    asked = false,
+  ) =>
+    provided(
+      Effect.gen(function* () {
+        const steps = asked
+          ? [question("go"), check("a", ["go"], command)]
+          : [check("a", [], command)];
+        const run = yield* makeMoves(steps);
+        yield* put(run.folder, "deploy.sh", "echo x >> ran.txt\n");
+        yield* Effect.gen(function* () {
+          const filesBefore = yield* (yield* RunFolders).save(run.folder);
+          const answer = { kind: "choose", index: 0 } as const;
+          if (asked) run.save({ type: "answered", requestId: "1", stepId: "go", answer });
+          run.save({ type: "stepStarted", ...inStep, chatId: null, brief: null, filesBefore });
+          yield* test(run, (yield* RunWork).move(run.input));
+        }).pipe(Effect.provide(run.layer));
+      }),
+    );
+
+  live("does not run again by itself when it cannot be taken back", () =>
+    cutOffRun(
+      "sh deploy.sh",
+      Effect.fnUntraced(function* (run, move) {
+        yield* move;
+        expect(types(run.events())).toEqual(["stepStarted a", "checkEnded a", "paused a"]);
+        expect(run.events().slice(1)).toMatchObject([
+          { ...inStep, exitCode: null, output: cutOff },
+          { stepId: "a", why: "restarted", text: cutOff },
+        ]);
+        expect(yield* move).toBe("wait");
+        expect([...(yield* run.files).keys()]).not.toContain("ran.txt");
+
+        // Only the person can start it once more.
+        run.save({ type: "continued", stepId: "a", redo: true, note: "" });
+        yield* move;
+        expect((yield* run.files).get("ran.txt")).toBe("x\n");
+        expect(run.events().at(-1)).toMatchObject({ type: "checkEnded", round: 2, exitCode: 0 });
+      }),
+    ),
+  );
+
+  live("does not run again by itself right after a question, whatever its name is", () =>
+    cutOffRun(
+      "sh ship.sh",
+      Effect.fnUntraced(function* (run, move) {
+        yield* move;
+        expect(run.events().at(-1)).toMatchObject({ type: "paused", why: "restarted" });
+      }),
+      true,
+    ),
+  );
+
+  it.live.each([
+    ["to go on", false],
+    ["a redo", true],
+  ] as const)("asks also at %s after its end could not be saved", ([, redo]) =>
+    cutOffRun(
+      "sh deploy.sh",
+      Effect.fnUntraced(function* (run, move) {
+        run.save(
+          { type: "paused", stepId: "a", why: "agentFailed", text: "The disk is full." },
+          { type: "continued", stepId: "a", redo, note: "" },
+        );
+        yield* move;
+        expect([...(yield* run.files).keys()]).not.toContain("ran.txt");
+        expect(run.events().at(-1)).toMatchObject({ why: "restarted", text: cutOff });
+      }),
+    ),
+  );
+
+  live("runs again when it only checks, and the events say so", () =>
+    cutOffRun(
+      "echo x >> ran.txt",
+      Effect.fnUntraced(function* (run, move) {
+        yield* move;
+        expect((yield* run.files).get("ran.txt")).toBe("x\n");
+        const [first, again, end] = run.events();
+        expect(again).toEqual(first);
+        expect(end).toMatchObject({ type: "checkEnded", ...inStep, exitCode: 0 });
       }),
     ),
   );

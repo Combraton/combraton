@@ -7,7 +7,7 @@ import type * as Stream from "effect/Stream";
 
 import type { RunnerError } from "./errors.ts";
 import type { NumberedRunEvent } from "./run-events.ts";
-import { PersonSaid, SavePoint } from "./slot.ts";
+import { ChatPoint, PersonSaid } from "./slot.ts";
 
 /** A step that a second path takes over from the first. It does not run, but hands on its result. */
 export const ReusedStep = Schema.Struct({
@@ -49,7 +49,7 @@ export const RunInput = Schema.Struct({
   /** What the person said when this path began. These steps are told it as an answer to them. */
   note: Schema.NullOr(Schema.Struct({ stepIds: Schema.Array(Schema.String), text: Schema.String })),
   /** The steps whose agents go on in a copy of an earlier chat. */
-  continueChats: Schema.Array(Schema.Struct({ stepId: Schema.String, from: SavePoint })),
+  continueChats: Schema.Array(Schema.Struct({ stepId: Schema.String, from: ChatPoint })),
 });
 export type RunInput = typeof RunInput.Type;
 

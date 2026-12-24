@@ -89,7 +89,7 @@ export interface OtherPath {
 
 /** Why memory could not do what it was asked. `message` is one plain sentence for the person. */
 export class MemoryError extends Schema.TaggedError<MemoryError>()("MemoryError", {
-  reason: Schema.Literals(["notBuiltYet", "notFound", "failed"]),
+  reason: Schema.Literals(["notFound", "failed"]),
   message: Schema.String,
   /** What went wrong underneath, for the log and never for the screen. */
   cause: Schema.optionalKey(Schema.Defect()),

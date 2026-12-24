@@ -1,5 +1,5 @@
 // What each event of a run changes.
-import { asSentence, isChatCard, type Loop } from "@combraton/drawing";
+import { asSentence, isChatCard, type Loop, stepsAfter, stoppedHalfway } from "@combraton/drawing";
 import type { OpenRequest } from "@combraton/drawing/views";
 import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
 
@@ -11,7 +11,6 @@ import {
   goBack,
   type Progress,
   stepOf,
-  stepsAfter,
 } from "./progress.ts";
 import { fileNames } from "./words.ts";
 
@@ -54,6 +53,11 @@ function stepStarted(progress: Progress, event: EventOf<"stepStarted">, at: stri
     warning: isSame ? before.warning : null,
     reused: false,
   });
+  const isCheck = stepOf(progress, stepId)?.kind === "check";
+  if (isCheck && (isSame || progress.cutOff.has(stepId))) {
+    const again = "The app was stopped while this command ran, and it was started again.";
+    warn(progress, stepId, again);
+  }
 }
 
 const addCost = (before: number | null, more: number | null) =>
@@ -133,13 +137,12 @@ function answered(progress: Progress, event: EventOf<"answered">, at: string) {
   change(progress, stepId, { state: "done", line, endedAt: at });
 }
 
-function sentBack(progress: Progress, { from, to }: EventOf<"sentBack">) {
+function sentBack(progress: Progress, { from, to, personSays }: EventOf<"sentBack">) {
   goBack(progress, to, from);
-  const byPerson = stepOf(progress, from)?.kind === "question" || progress.mending === from;
+  const byPerson = personSays !== undefined;
   const isIt = (loop: Loop) => loop.from === from && loop.backTo === to;
   const loop = byPerson ? null : (progress.workflow.loops.find(isIt) ?? null);
   progress.sentBack = { from, to, loop };
-  progress.mending = null;
   if (byPerson) countFromStart(progress);
   if (loop) progress.timesBack.set(loop, (progress.timesBack.get(loop) ?? 0) + 1);
 }
@@ -152,7 +155,11 @@ function paused(progress: Progress, { stepId, why, text }: EventOf<"paused">, at
   const state = stepId === null ? undefined : progress.steps.get(stepId)?.state;
   if (stepId === null || state === "done") return;
   closeRequests(progress, (request) => request.stepId === stepId);
-  if (why === "youStopped" || why === "restarted") {
+  if (why === "restarted" && stepOf(progress, stepId)?.kind === "check") {
+    progress.cutOff.add(stepId);
+    change(progress, stepId, { state: "stopped", line: "Stopped.", endedAt: at });
+    warn(progress, stepId, text);
+  } else if (stoppedHalfway(why)) {
     const line = why === "youStopped" ? "You stopped it." : text;
     change(progress, stepId, { state: "stopped", line, endedAt: at });
   } else if (state !== "failed") {
@@ -172,8 +179,8 @@ function continued(progress: Progress, { stepId, redo, note }: EventOf<"continue
   if (redo) countFromStart(progress);
   if (stepId === null) return;
   // A check or a review that is to be mended with a note stays as it is: the step before it works.
-  if (redo && note !== "" && progress.complaints.has(stepId)) progress.mending = stepId;
-  else if (redo) goBack(progress, stepId, null);
+  if (redo && note !== "" && progress.complaints.has(stepId)) return;
+  if (redo) goBack(progress, stepId, null);
   else if (progress.complaints.has(stepId)) letThrough(progress, stepId);
   else if (progress.steps.get(stepId)?.state === "stopped") {
     change(progress, stepId, { state: "working", line: "", endedAt: null });

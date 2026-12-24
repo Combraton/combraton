@@ -9,7 +9,7 @@ import * as Stream from "effect/Stream";
 
 import { RunnerError } from "../errors.ts";
 import {
-  type SavePoint,
+  type ChatPoint,
   type StartStep,
   type StepEnd,
   type StepHandle,
@@ -143,7 +143,7 @@ const savePoint = Effect.fnUntraced(function* (records: Records, chatId: string)
 
 const branchFrom = Effect.fnUntraced(function* (
   records: Records,
-  { chatId, turn }: SavePoint,
+  { chatId, turn }: ChatPoint,
   folder: string,
   key: string,
 ) {
