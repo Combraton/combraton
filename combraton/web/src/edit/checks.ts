@@ -1,6 +1,10 @@
 import { checkWorkflow, type Problem, problemsWithValues } from "@combraton/drawing";
 
-import type { Drawing } from "./drawing-store.ts";
+import type { Drawing, Edits } from "./drawing-store.ts";
+import { whyNotSent } from "./saving-words.ts";
+
+/** What tells two problems apart. */
+export const problemKey = ({ rule, stepId, text }: Problem) => `${rule} ${stepId} ${text}`;
 
 /**
  * Everything that is wrong with a drawing before a run, with the person's answers in its blanks. A
@@ -12,5 +16,22 @@ export function problemsBeforeRun({ workflow, values }: Drawing): readonly Probl
     ...problemsWithValues(workflow, values),
   ];
   // The check with the answers finds much of what the check without them found.
-  return [...new Map(all.map((one) => [`${one.rule} ${one.stepId} ${one.text}`, one])).values()];
+  return [...new Map(all.map((one) => [problemKey(one), one])).values()];
+}
+
+const answerMissing = ({ workflow, values }: Drawing) =>
+  problemsWithValues(workflow, values).length > 0;
+
+/** Why no agent can be asked to change this drawing now, or `null`. */
+export function whyNotAsk(edits: Edits, drawing: Drawing): string | null {
+  return whyNotSent(edits) ?? (answerMissing(drawing) ? "Fill in your answers first." : null);
+}
+
+/** Why the drawing that the server has cannot run as the page shows it, or `null`. */
+export function whyNotRun(edits: Edits, drawing: Drawing): string | null {
+  const unsent = whyNotSent(edits);
+  if (unsent) return unsent;
+  const [first, ...more] = problemsBeforeRun(drawing).filter(({ level }) => level === "mustFix");
+  if (!first) return null;
+  return more.length > 0 ? `${first.text} And ${more.length} more to mend.` : first.text;
 }

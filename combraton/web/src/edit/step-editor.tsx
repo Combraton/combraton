@@ -8,11 +8,12 @@ import { StepPanel } from "../step/step-panel.tsx";
 import { stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
 import { BlankAnswers } from "./blank-answers.tsx";
-import { problemsBeforeRun } from "./checks.ts";
+import { problemKey, problemsBeforeRun } from "./checks.ts";
 import type { Drawing, DrawingStore, Edits } from "./drawing-store.ts";
 import { History } from "./history.tsx";
 import { Notices } from "./notices.tsx";
 import { FixButton } from "./problem-list.tsx";
+import { SaveLine } from "./save-line.tsx";
 import { StepFields } from "./step-fields.tsx";
 import { StepOrder } from "./step-order.tsx";
 import { useDrawingEdits } from "./use-drawing-edits.ts";
@@ -32,7 +33,7 @@ function StepProblems({
     .toSorted((one, other) => other.level.localeCompare(one.level));
   return here.map((problem) => (
     <div
-      key={`${problem.rule} ${problem.text}`}
+      key={problemKey(problem)}
       className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm ${problem.level === "mustFix" ? "border-error/40 bg-error-surface" : "text-muted-foreground"}`}
     >
       <p className="min-w-0 flex-1 wrap-anywhere">
@@ -49,9 +50,7 @@ function Saved({ edits }: { readonly edits: Edits & { readonly store: DrawingSto
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <p role="status" className="min-w-0 flex-1 text-sm font-medium">
-          {edits.said}
-        </p>
+        <SaveLine edits={edits} className="min-w-0 flex-1 text-sm" />
         <History edits={edits} />
       </div>
       <Notices edits={edits} />

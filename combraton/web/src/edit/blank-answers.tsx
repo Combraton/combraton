@@ -1,17 +1,16 @@
-import { fillText, type Workflow } from "@combraton/drawing";
+import type { Workflow } from "@combraton/drawing";
 
 import { CommandList } from "../parts/command-list.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
 import type { Drawing, DrawingStore } from "./drawing-store.ts";
+import { usesBlank } from "./step-edits.ts";
 
-const usesBlank = (workflow: Workflow) =>
+const commandHasBlank = (workflow: Workflow) =>
   workflow.steps.some((step) => step.kind === "check" && step.command.includes("{{"));
 
-/** The blanks that one step uses, in any of its texts. */
-const blanksOf = (workflow: Workflow, stepId: string) => {
-  const written = JSON.stringify(workflow.steps.find(({ id }) => id === stepId) ?? "");
-  // A blank is used where filling it in changes the text.
-  return workflow.blanks.filter(({ id }) => fillText(written, { [id]: "used" }) !== written);
+const blanksOf = ({ blanks, steps }: Workflow, stepId: string) => {
+  const step = steps.find(({ id }) => id === stepId);
+  return step ? blanks.filter(({ id }) => usesBlank(step, id)) : [];
 };
 
 /**
@@ -33,7 +32,6 @@ export function BlankAnswers({
   const answer = (id: string, text: string) =>
     store.change((now) => ({ ...now, values: { ...now.values, [id]: text } }), {
       key: `answer ${id}`,
-      typed: text,
     });
   return (
     <fieldset className="flex flex-col gap-2 border-t pt-2.5">
@@ -49,7 +47,7 @@ export function BlankAnswers({
           />
         </Field>
       ))}
-      {stepId === undefined && usesBlank(workflow) ? (
+      {stepId === undefined && commandHasBlank(workflow) ? (
         <CommandList workflow={workflow} values={values} />
       ) : null}
     </fieldset>

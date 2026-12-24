@@ -3,6 +3,7 @@ import { TriangleAlertIcon } from "lucide-react";
 
 import { filled } from "../drawing/words.ts";
 import { Button } from "../parts/button.tsx";
+import { problemKey } from "./checks.ts";
 import type { Drawing, DrawingStore } from "./drawing-store.ts";
 
 /** "Fix it", only where the checker knows one safe way to mend the problem. */
@@ -56,12 +57,10 @@ function MustFix({
   );
 }
 
-const keyOf = ({ rule, stepId, text }: Problem) => `${rule} ${stepId} ${text}`;
-
 // Quiet hints. Many of them are folded away, so that they never hide what must be done.
 function Looks({ problems }: { readonly problems: readonly Problem[] }) {
   const lines = problems.map((problem) => (
-    <p key={keyOf(problem)} className="text-xs text-muted-foreground wrap-anywhere">
+    <p key={problemKey(problem)} className="text-xs text-muted-foreground wrap-anywhere">
       Worth a look: {problem.text}
     </p>
   ));
@@ -96,7 +95,7 @@ export function ProblemList({
         <ul aria-label="To fix before it can run" className="flex flex-col gap-1.5">
           {must.map((problem) => (
             <MustFix
-              key={keyOf(problem)}
+              key={problemKey(problem)}
               drawing={drawing}
               problem={problem}
               store={store}

@@ -67,8 +67,7 @@ function ModelSelect({ step, change }: { readonly step: Worked; readonly change:
 
 function WhoDoesIt({ step, store }: { readonly step: Worked; readonly store: DrawingStore }) {
   const type = useTextOfStep(store, step.id);
-  const change: Change = (field, next) =>
-    type(field, "", (now) => (isWorked(now) ? next(now) : now));
+  const change: Change = (field, next) => type(field, (now) => (isWorked(now) ? next(now) : now));
   return (
     <div className="flex flex-wrap gap-3 [&>label]:flex-1 [&>label]:basis-36">
       <AgentSelect step={step} change={change} />
@@ -87,7 +86,7 @@ export function AgentFields({
 }) {
   const type = useTextOfStep(store, step.id);
   const text = (field: "brief" | "gives", value: string) =>
-    type(field, value, (now) => (isWorked(now) ? { ...now, [field]: value } : now));
+    type(field, (now) => (isWorked(now) ? { ...now, [field]: value } : now));
   return (
     <>
       <WhoDoesIt step={step} store={store} />
@@ -112,7 +111,7 @@ export function AgentFields({
             value={step.files}
             onChange={(event) => {
               const files = event.target.value === "reads" ? "reads" : "changes";
-              type(`files ${files}`, "", (now) => (now.kind === "agent" ? { ...now, files } : now));
+              type(`files ${files}`, (now) => (now.kind === "agent" ? { ...now, files } : now));
             }}
             className={fieldLook}
           >

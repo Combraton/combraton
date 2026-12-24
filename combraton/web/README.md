@@ -25,7 +25,7 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 - `src/work/`: the page of a piece of work. `work-screen.tsx` puts the places together, `side-panel.tsx` is the panel on the right.
 - `src/drawing/`: the drawing. `cards.ts` decides what a card says and which one stands out, `words.ts` makes the sentences, `canvas.tsx` sets the cards in the rows of `rowsOf` and `arrows.tsx` draws over the measured cards. No canvas library.
 - `src/step/`, `src/needs-you/`, `src/errors/`, `src/setup/`: what a click on a card opens, what waits for the person, why a run is paused and the question before the first run.
-- `src/edit/`: changing a drawing before its first run, by hand or in words. A click on a card then opens `step-editor.tsx` instead of `src/step/`. `drawing-store.ts` saves every edit at once, keeps undo and redo, and never overwrites a drawing that was changed somewhere else.
+- `src/edit/`: changing a drawing before its first run, by hand or in words. A click on a card then opens `step-editor.tsx` instead of `src/step/`. `drawing-store.ts` saves every edit at once and keeps undo and redo. When the drawing was changed somewhere else too, `bring-together.ts` joins the two field by field, and what both changed waits for the person. "Go back" after a change in words is offered only until the page is loaded anew.
 - `src/compare/`, `src/receipt/`: the other two pages of a piece of work.
 - `src/project/`: the frame of `src/memory/` and `src/templates/`.
 - `src/templates/`: the templates page with the four ways to make one, and the drawing rules page.

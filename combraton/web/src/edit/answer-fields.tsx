@@ -6,11 +6,7 @@ import { Field, fieldLook } from "../parts/field.tsx";
 import type { DrawingStore } from "./drawing-store.ts";
 import { useTextOfStep } from "./use-text-of-step.ts";
 
-type Answers = (
-  field: string,
-  typed: string,
-  next: (now: readonly Answer[]) => readonly Answer[],
-) => void;
+type Answers = (field: string, next: (now: readonly Answer[]) => readonly Answer[]) => void;
 
 // One button under the question: what it says, and whether the work goes on after it.
 function AnswerRow({
@@ -22,8 +18,8 @@ function AnswerRow({
   readonly index: number;
   readonly answers: Answers;
 }) {
-  const change = (field: string, typed: string, to: Partial<Answer>) =>
-    answers(`${field} ${index}`, typed, (now) =>
+  const change = (field: string, to: Partial<Answer>) =>
+    answers(`${field} ${index}`, (now) =>
       now.map((other, at) => (at === index ? { ...other, ...to } : other)),
     );
   return (
@@ -31,7 +27,7 @@ function AnswerRow({
       <input
         aria-label={`Answer ${index + 1}`}
         value={answer.say}
-        onChange={(event) => change("say", event.target.value, { say: event.target.value })}
+        onChange={(event) => change("say", { say: event.target.value })}
         className={fieldLook}
       />
       <select
@@ -39,7 +35,7 @@ function AnswerRow({
         value={answer.then}
         onChange={(event) => {
           const then = event.target.value === "end" ? "end" : "continue";
-          change(`then ${then}`, "", { then });
+          change(`then ${then}`, { then });
         }}
         className={`${fieldLook} w-auto`}
       >
@@ -50,7 +46,7 @@ function AnswerRow({
         look="quiet"
         size="icon"
         aria-label={`Remove answer ${index + 1}`}
-        onClick={() => answers(`remove ${index}`, "", (now) => now.filter((_, at) => at !== index))}
+        onClick={() => answers(`remove ${index}`, (now) => now.filter((_, at) => at !== index))}
       >
         <XIcon aria-hidden />
       </Button>
@@ -67,12 +63,10 @@ export function AnswerFields({
   readonly store: DrawingStore;
 }) {
   const type = useTextOfStep(store, step.id);
-  const answers: Answers = (field, typed, next) =>
-    type(field, typed, (now) =>
-      now.kind === "question" ? { ...now, answers: next(now.answers) } : now,
-    );
+  const answers: Answers = (field, next) =>
+    type(field, (now) => (now.kind === "question" ? { ...now, answers: next(now.answers) } : now));
   const add = () =>
-    answers(`add ${step.answers.length}`, "", (now) => [...now, { say: "", then: "continue" }]);
+    answers(`add ${step.answers.length}`, (now) => [...now, { say: "", then: "continue" }]);
   return (
     <>
       <Field label="What you are asked">
@@ -81,9 +75,7 @@ export function AnswerFields({
           value={step.question}
           onChange={(event) => {
             const question = event.target.value;
-            type("question", question, (now) =>
-              now.kind === "question" ? { ...now, question } : now,
-            );
+            type("question", (now) => (now.kind === "question" ? { ...now, question } : now));
           }}
           className={`${fieldLook} field-sizing-content max-h-48`}
         />

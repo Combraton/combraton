@@ -9,10 +9,9 @@ export function DrawingWords({
   readonly drawing: Drawing;
   readonly store: DrawingStore;
 }) {
-  const type = (field: "name" | "summary", typed: string) =>
-    store.change((now) => ({ ...now, workflow: { ...now.workflow, [field]: typed } }), {
+  const type = (field: "name" | "summary", text: string) =>
+    store.change((now) => ({ ...now, workflow: { ...now.workflow, [field]: text } }), {
       key: `drawing ${field}`,
-      typed,
     });
   return (
     <details className="text-xs open:basis-full">

@@ -8,6 +8,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 import { filled } from "../drawing/words.ts";
+import { problemKey } from "../edit/checks.ts";
 import { Button } from "../parts/index.ts";
 import { CommandList } from "../parts/command-list.tsx";
 import { SaveForm } from "./save-form.tsx";
@@ -36,7 +37,7 @@ function MustFix({
         {problems.map((problem) => {
           const mended = workflow && fixProblem(workflow, problem);
           return (
-            <li key={`${problem.rule} ${problem.stepId} ${problem.text}`} className="flex gap-2">
+            <li key={problemKey(problem)} className="flex gap-2">
               <span className="min-w-0 flex-1 text-sm wrap-anywhere">{problem.text}</span>
               {mended ? (
                 <Button size="small" onClick={() => onFix(mended)}>

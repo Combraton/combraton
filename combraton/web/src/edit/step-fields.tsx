@@ -27,7 +27,7 @@ function CommandField({
           spellCheck={false}
           onChange={(event) => {
             const command = event.target.value;
-            type("command", command, (now) => (now.kind === "check" ? { ...now, command } : now));
+            type("command", (now) => (now.kind === "check" ? { ...now, command } : now));
           }}
           className={`${fieldLook} field-sizing-content font-mono text-xs`}
         />
@@ -63,7 +63,7 @@ export function StepFields({
           value={step.name}
           onChange={(event) => {
             const name = event.target.value;
-            type("name", name, (now) => ({ ...now, name }));
+            type("name", (now) => ({ ...now, name }));
           }}
           className={fieldLook}
         />

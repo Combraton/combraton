@@ -2,6 +2,7 @@
 import {
   type AgentId,
   checkWorkflow,
+  fillText,
   fixProblem,
   type Step,
   type Workflow,
@@ -20,8 +21,8 @@ export const changeStep = (
   steps: workflow.steps.map((step) => (step.id === stepId ? change(step) : step)),
 });
 
-// The first of "Name", "Name 2", "Name 3" that no step has yet.
-function free(wish: string, taken: (wish: string) => boolean, joint: string): string {
+/** The first of "Name", "Name 2", "Name 3" that no step has yet. */
+export function firstFree(wish: string, taken: (wish: string) => boolean, joint: string): string {
   let next = wish;
   for (let number = 2; taken(next); number += 1) next = `${wish}${joint}${number}`;
   return next;
@@ -33,9 +34,13 @@ function newStep(
   kind: StepKind,
   agents: readonly AgentId[],
 ): Step {
-  const id = free(kind, (wish) => steps.some((step) => step.id === wish), "_");
+  const id = firstFree(kind, (wish) => steps.some((step) => step.id === wish), "_");
   const named = (name: string) =>
-    free(name, (wish) => steps.some((step) => step.name.toLowerCase() === wish.toLowerCase()), " ");
+    firstFree(
+      name,
+      (wish) => steps.some((step) => step.name.toLowerCase() === wish.toLowerCase()),
+      " ",
+    );
   const base = { id, after: [previous.id] };
   const worker = "agent" in previous ? previous.agent : undefined;
   const [first = "claude"] = agents;
@@ -55,7 +60,9 @@ function newStep(
     // Another agent than the one that did the work, when there is one.
     const agent = agents.find((one) => one !== worker) ?? first;
     const brief = `Look at what "${previous.name}" changed. Say what is wrong, what is missing and what you did not check.`;
-    const name = named("Review the change");
+    // The second one is not "Review the change 2".
+    const usual = named("Review the change");
+    const name = usual === "Review the change" ? usual : named("Second review");
     return { ...base, kind, name, agent, files: "reads", brief, gives: "reviewed change" };
   }
   if (kind === "check") return { ...base, kind, name: named("Run a command"), command: "" };
@@ -101,19 +108,40 @@ function withoutUnusedBlanks(workflow: Workflow): Workflow {
   return unused.reduce((now, problem) => fixProblem(now, problem) ?? now, workflow);
 }
 
+/** Whether a step names a blank in any of its texts. */
+export function usesBlank(step: Step, blankId: string): boolean {
+  const written = JSON.stringify(step);
+  // A blank is used where filling it in changes the text.
+  return fillText(written, { [blankId]: "used" }) !== written;
+}
+
+/** What a step waits for, once the steps in `gone` are out: for those, what they waited for. */
+export function through(
+  after: readonly string[],
+  gone: ReadonlyMap<string, readonly string[]>,
+): string[] {
+  const found = new Set<string>();
+  const seen = new Set<string>();
+  const follow = (id: string) => {
+    const earlier = gone.get(id);
+    if (!earlier) return void found.add(id);
+    if (seen.has(id)) return;
+    seen.add(id);
+    earlier.forEach(follow);
+  };
+  after.forEach(follow);
+  return [...found];
+}
+
 /** Takes a step out. What waited for it now waits for what it waited for, and its loops go. */
 export function removeStep(workflow: Workflow, stepId: string): Workflow {
   const gone = workflow.steps.find((step) => step.id === stepId);
   if (!gone) return workflow;
+  const out = new Map([[stepId, gone.after]]);
   const steps = workflow.steps
     .filter((step) => step !== gone)
     .map((step) =>
-      step.after.includes(stepId)
-        ? {
-            ...step,
-            after: [...new Set(step.after.flatMap((id) => (id === stepId ? gone.after : id)))],
-          }
-        : step,
+      step.after.includes(stepId) ? { ...step, after: through(step.after, out) } : step,
     );
   const loops = workflow.loops.filter(({ from, backTo }) => from !== stepId && backTo !== stepId);
   return withoutUnusedBlanks({ ...workflow, steps, loops });

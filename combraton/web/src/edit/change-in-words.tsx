@@ -7,8 +7,8 @@ import { Button } from "../parts/button.tsx";
 import { fieldLook } from "../parts/field.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useSend } from "../use-send.ts";
-import { type Asked, askedBefore, forgetAsked, rememberAsked } from "./asked.ts";
-import type { Drawing, DrawingStore } from "./drawing-store.ts";
+import { bringTogether } from "./bring-together.ts";
+import type { Asked, Drawing, DrawingStore } from "./drawing-store.ts";
 
 // What the agent did, and the way back.
 function Answer({
@@ -23,8 +23,13 @@ function Answer({
   readonly onDone: () => void;
 }) {
   const changed = !Equal.equals(work.workflow, asked.shown);
+  // The drawing as it came. Going back takes out what the agent did, and nothing that came later.
+  const [answer] = useState(() => ({ workflow: work.workflow, values: work.values }));
   const goBack = () => {
-    store.change(() => asked.before);
+    const { workflow, values } = answer;
+    if (workflow) {
+      store.change((now) => bringTogether({ workflow, values }, now, asked.before).drawing);
+    }
     onDone();
   };
   return (
@@ -45,12 +50,12 @@ function Answer({
 // The one field, and what stands in the way of sending it.
 function Ask({
   workId,
-  busy,
+  held,
   onAsk,
   onFailed,
 }: {
   readonly workId: string;
-  readonly busy: boolean;
+  readonly held: string | null;
   readonly onAsk: () => void;
   readonly onFailed: () => void;
 }) {
@@ -58,7 +63,7 @@ function Ask({
   const sending = useSend();
   const [words, setWords] = useState("");
   const ask = async () => {
-    if (words.trim() === "") return;
+    if (held !== null || words.trim() === "") return;
     onAsk();
     const sent = await sending.send(() => askForChange({ workId, words: words.trim() }));
     if (sent) setWords("");
@@ -80,10 +85,11 @@ function Ask({
           onChange={(event) => setWords(event.target.value)}
           className={fieldLook}
         />
-        <Button type="submit" disabled={busy || words.trim() === "" || sending.off}>
+        <Button type="submit" disabled={held !== null || words.trim() === "" || sending.off}>
           Change it
         </Button>
       </div>
+      {held !== null && words.trim() !== "" ? <p className="text-xs">{held}</p> : null}
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
     </form>
   );
@@ -94,22 +100,22 @@ export function ChangeInWords({
   work,
   drawing,
   store,
-  busy,
+  held,
 }: {
   readonly work: WorkView;
   readonly drawing: Drawing;
   readonly store: DrawingStore;
-  /** An edit is being saved. The agent must get the drawing with it. */
-  readonly busy: boolean;
+  /** Why the agent cannot be asked now: it must get the drawing that the page shows. */
+  readonly held: string | null;
 }) {
-  const [asked, setAsked] = useState(() => askedBefore(store));
+  const [asked, setAsked] = useState(store.asked);
   const answered =
     asked &&
     ((work.drawnBy?.startedAt ?? null) !== asked.drawnAt ||
       work.lastChange !== asked.lastChange ||
       !Equal.equals(work.workflow, asked.shown));
   const done = () => {
-    forgetAsked(store);
+    store.forget();
     setAsked(null);
   };
   const remember = () => {
@@ -117,9 +123,9 @@ export function ChangeInWords({
     if (!workflow) return;
     const drawnAt = work.drawnBy?.startedAt ?? null;
     const before = { before: drawing, shown: workflow, lastChange, drawnAt };
-    rememberAsked(store, before);
+    store.ask(before);
     setAsked(before);
   };
   if (asked && answered) return <Answer work={work} store={store} asked={asked} onDone={done} />;
-  return <Ask workId={work.workId} busy={busy} onAsk={remember} onFailed={done} />;
+  return <Ask workId={work.workId} held={held} onAsk={remember} onFailed={done} />;
 }

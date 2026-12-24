@@ -1,88 +1,92 @@
-import { builtInTemplates, type Workflow } from "@combraton/drawing";
-import { CallError } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
-import { type Drawing, DrawingStore, type Edit } from "./drawing-store.ts";
+import { DrawingStore } from "./drawing-store.ts";
+import { answered, first, named, server, state, summed, tick } from "./drawing-store-testkit.ts";
+import { addStepAfter } from "./step-edits.ts";
 
-const [template] = builtInTemplates;
-if (!template) throw new Error("There is no built-in template.");
-const first: Drawing = { workflow: template.workflow, values: {} };
-
-const named =
-  (name: string): Edit =>
-  (drawing) => ({
-    ...drawing,
-    workflow: { ...drawing.workflow, name },
-  });
-const answered =
-  (text: string): Edit =>
-  (drawing) => ({ ...drawing, values: { what: text } });
-
-// A server that keeps what it is sent, and refuses an edit of a drawing that is not there any more.
-function server() {
-  let now = first;
-  const sent: string[] = [];
-  let trouble: CallError | null = null;
-  const save = async (basedOn: Workflow, next: Drawing) => {
-    if (trouble) throw trouble;
-    if (basedOn !== now.workflow) {
-      throw new CallError({ reason: "notNow", message: "Changed elsewhere.", nextAction: "Look." });
-    }
-    now = next;
-    sent.push(next.workflow.name);
-  };
-  return {
-    save,
-    sent,
-    now: () => now,
-    otherWindow: (edit: Edit) => (now = edit(now)),
-    fail: (error: CallError | null) => (trouble = error),
-  };
-}
-
-const tick = () =>
-  Promise.resolve()
-    .then(() => Promise.resolve())
-    .then(() => Promise.resolve());
-
-async function started() {
-  const there = server();
-  const store = new DrawingStore(there.save);
-  store.see(first);
-  return { there, store };
-}
-
-describe("saving edits", () => {
-  it("saves each change at once, one after the other", async () => {
-    const { there, store } = await started();
-    store.change(named("A"));
-    store.change(named("AB"));
-    store.change(named("ABC"));
+describe("what is said about saving", () => {
+  it("says Saving while a call is out, and Saved only after the server said so", async () => {
+    const there = server();
+    const store = there.open();
+    expect(state(store)).toBeNull();
+    there.hold();
+    store.change(named("Mine"));
+    expect(store.read().said).toBe("The same will happen as before.");
+    expect(state(store)).toBe("Saving…");
+    there.go();
     await tick();
-    await tick();
-    // The letters typed while the first call was out go together in the next one.
-    expect(there.sent).toEqual(["A", "ABC"]);
-    expect(store.read().saving).toBe(false);
-    store.see(there.now());
-    expect(store.read().local).toBeNull();
+    expect(state(store)).toBe("Saved.");
   });
 
-  it("says after each change what is different", async () => {
-    const { store } = await started();
-    store.change(named("Another name"));
-    expect(store.read().said).toBe("Saved. The same will happen as before.");
+  it("says Saving for as long as the server does not answer", async () => {
+    const there = server();
+    const store = there.open();
+    there.mode("never");
+    store.change(named("Mine"));
+    await tick();
+    expect(state(store)).toBe("Saving…");
+  });
+
+  it("says Not saved yet, with the reason, when the connection is down", async () => {
+    const there = server();
+    const store = there.open();
+    there.mode("down");
+    store.change(named("Mine"));
+    await tick();
+    expect(state(store)).toBe("Not saved yet.");
+    expect(store.read().failed?.message).toBe("The connection was lost.");
+  });
+
+  it("goes out again by itself when the server is heard of again", async () => {
+    const there = server();
+    const store = there.open();
+    there.mode("down");
+    store.change(named("Mine"));
+    await tick();
+    there.mode("ok");
+    there.push();
+    await tick();
+    expect(there.now().workflow.name).toBe("Mine");
+    expect(state(store)).toBe("Saved.");
+  });
+});
+
+describe("a save whose answer was lost", () => {
+  it("counts as saved, and nothing is made twice", async () => {
+    const there = server();
+    const store = there.open();
+    there.mode("savedButNoAnswer");
     store.change((drawing) => ({
       ...drawing,
-      workflow: { ...drawing.workflow, steps: drawing.workflow.steps.slice(0, 3), loops: [] },
+      workflow: addStepAfter(drawing.workflow, "build", "review", ["claude", "codex"]).workflow,
     }));
-    expect(store.read().said).toBe("You are no longer asked at the end, and 1 more change.");
+    await tick();
+    expect(state(store)).toBe("Saved.");
+    expect(store.read().failed).toBeNull();
+    expect(there.now().workflow.steps).toHaveLength(first.workflow.steps.length + 1);
   });
 
+  it("is no clash with what is typed after it", async () => {
+    const there = server();
+    const store = there.open();
+    there.hold();
+    there.mode("savedButNoAnswer");
+    store.change(named("A"), { key: "name" });
+    store.change(named("AB"), { key: "name" });
+    there.go();
+    await tick();
+    expect(store.read().both).toEqual([]);
+    expect(there.now().workflow.name).toBe("AB");
+  });
+});
+
+describe("Undo", () => {
   it("undoes the letters of one field together, and does them again", async () => {
-    const { there, store } = await started();
+    const there = server();
+    const store = there.open();
     store.change(named("N"), { key: "name" });
     store.change(named("New"), { key: "name" });
-    store.change(answered("x"));
+    store.change(answered("what", "x"));
     await tick();
     store.undo();
     await tick();
@@ -94,56 +98,68 @@ describe("saving edits", () => {
     store.redo();
     await tick();
     expect(there.now().workflow.name).toBe("New");
-    expect(store.read().said).toBe("Done again. Saved. The same will happen as before.");
-  });
-});
-
-describe("two windows", () => {
-  it("shows what the other one saved, and says so", async () => {
-    const { there, store } = await started();
-    there.otherWindow(named("Theirs"));
-    store.see(there.now());
-    expect(store.read().elsewhere).toBe(true);
-    expect(store.read().past).toEqual([]);
+    expect(store.read().said).toBe("Done again. The same will happen as before.");
   });
 
-  it("overwrites nothing, and keeps what was typed to make the change once more", async () => {
-    const { there, store } = await started();
-    there.otherWindow(named("Theirs"));
-    store.change(answered("my words"), { key: "what", typed: "my words" });
+  it("never takes away what somebody else did", async () => {
+    const there = server();
+    const store = there.open();
+    store.change(named("Mine"));
     await tick();
-    expect(there.now().values).toEqual({});
-    expect(store.read().refused?.typed).toBe("my words");
-    expect(store.read().local).toBeNull();
-    store.see(there.now());
-    store.again();
+    there.hold();
+    store.undo();
+    there.quietly(summed("Their summary"));
+    there.push();
+    there.go();
     await tick();
-    expect(there.now()).toEqual({
-      workflow: { ...first.workflow, name: "Theirs" },
-      values: { what: "my words" },
+    await tick();
+    expect(there.now().workflow).toMatchObject({
+      name: first.workflow.name,
+      summary: "Their summary",
     });
   });
 
-  it("does not count an agent's new drawing that was asked for as a surprise", async () => {
-    const { there, store } = await started();
-    store.expectsAnother = true;
-    there.otherWindow(named("Drawn anew"));
-    store.see(there.now());
-    expect(store.read().elsewhere).toBe(false);
+  it("leaves a field that was changed elsewhere since, and says so", async () => {
+    const there = server();
+    const store = there.open();
+    store.change(named("Mine"));
+    await tick();
+    there.other(named("Theirs"));
+    store.undo();
+    await tick();
+    expect(there.now().workflow.name).toBe("Theirs");
+    expect(store.read().said).toBe("Nothing to undo there. It was changed somewhere else since.");
   });
 });
 
-describe("a change that could not be saved", () => {
-  it("stays on screen until it can be", async () => {
-    const { there, store } = await started();
-    there.fail(new CallError({ reason: "failed", message: "Lost.", nextAction: "Try again." }));
-    store.change(named("Kept"));
-    await tick();
-    expect(store.read().failed?.message).toBe("Lost.");
+describe("news of the drawing", () => {
+  it("shows what another window saved, and says so", () => {
+    const there = server();
+    const store = there.open();
+    there.other(named("Theirs"));
+    expect(store.read().mine?.workflow.name).toBe("Theirs");
+    expect(store.read().news).toBe("elsewhere");
+  });
+
+  it("does not count an agent's new drawing that was asked for as a surprise", () => {
+    const there = server();
+    const store = there.open();
+    store.ask({ before: first, shown: first.workflow, lastChange: null, drawnAt: null });
+    there.other(named("Drawn anew"));
+    expect(store.read().news).toBeNull();
+  });
+
+  it("takes an old drawing that another window went back to, on the way back to the page", async () => {
+    let now = first;
+    const store = new DrawingStore(async (_, next) => void (now = next));
+    const leave = store.subscribe(() => {});
     store.see(first);
-    expect(store.read().local?.workflow.name).toBe("Kept");
-    there.fail(null);
-    await store.flush();
-    expect(there.sent).toEqual(["Kept"]);
+    store.change(named("Mine"));
+    await tick();
+    leave();
+    now = first;
+    store.subscribe(() => {});
+    store.see(now);
+    expect(store.read().mine?.workflow.name).toBe(first.workflow.name);
   });
 });

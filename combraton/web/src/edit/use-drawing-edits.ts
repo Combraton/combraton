@@ -17,7 +17,8 @@ function storeOf(
   const store =
     known.get(workId) ??
     new DrawingStore(
-      (basedOn, { workflow, values }) => changeWorkflow({ workId, basedOn, workflow, values }),
+      (basedOn, { workflow, values }) =>
+        changeWorkflow({ workId, basedOn: basedOn.workflow, workflow, values }),
       lastChange,
     );
   known.set(workId, store);
@@ -33,6 +34,6 @@ export function useDrawingEdits(work: WorkView) {
   useEffect(() => {
     if (workflow) store.see({ workflow, values });
   }, [store, workflow, values]);
-  const drawing: Drawing | null = edits.local ?? (workflow ? { workflow, values } : null);
+  const drawing: Drawing | null = edits.mine ?? (workflow ? { workflow, values } : null);
   return { ...edits, drawing, store };
 }
