@@ -17,7 +17,6 @@ const workspaceFiles = [
   "apps/desktop/package.json",
   "apps/web/package.json",
   "apps/docs/package.json",
-  "infra/relay/package.json",
   "oxlint-plugin-combraton/package.json",
   "packages/audio-cpp/package.json",
   "packages/client-runtime/package.json",

@@ -1,10 +1,10 @@
 import type { WorkRow } from "@combraton/drawing/views";
-import { ChevronRightIcon } from "lucide-react";
+import { ArchiveIcon, ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Badge, DrawingIcon, StateWord, workLook } from "../parts/index.ts";
 import { WholeName } from "../parts/whole-name.tsx";
-import { progressWords } from "./rows.ts";
+import { canArchive, progressWords } from "./rows.ts";
 
 const rowLook =
   "flex w-full cursor-pointer rounded-md text-left text-sidebar-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:bg-sidebar-row-active";
@@ -21,6 +21,8 @@ interface WorkItemProps {
   readonly openChatId: string | null;
   readonly onOpenWork: () => void;
   readonly onOpenChat: (chatId: string) => void;
+  /** The app archives it, offers to undo that, and says why when the server refuses. */
+  readonly onArchive: () => void;
 }
 
 /** One piece of work in the sidebar. Its agents' chats are folded under it. */
@@ -31,13 +33,14 @@ export function WorkItem({
   openChatId,
   onOpenWork,
   onOpenChat,
+  onArchive,
 }: WorkItemProps) {
   const [unfolded, setUnfolded] = useState<boolean | null>(null);
   const chatOpen = row.chats.some((chat) => chat.chatId === openChatId);
   const showChats = unfolded ?? chatOpen;
   return (
     <li className="list-none py-0.5" data-work-row={row.workId}>
-      <div className="relative">
+      <div className="group/work relative">
         <WorkButton row={row} projectName={projectName} open={open} onOpenWork={onOpenWork} />
         {row.chats.length === 0 ? null : (
           <button
@@ -51,9 +54,25 @@ export function WorkItem({
             <ChevronRightIcon aria-hidden className={`size-4 ${showChats ? "rotate-90" : ""}`} />
           </button>
         )}
+        {canArchive(row.state) ? <ArchiveButton row={row} onArchive={onArchive} /> : null}
       </div>
       {showChats ? <WorkChats row={row} openChatId={openChatId} onOpenChat={onOpenChat} /> : null}
     </li>
+  );
+}
+
+// As on a chat, it comes with the pointer and with the keyboard. It stands left of the fold.
+function ArchiveButton({ row, onArchive }: Pick<WorkItemProps, "row" | "onArchive">) {
+  return (
+    <button
+      type="button"
+      aria-label={`Archive ${row.title}`}
+      data-sidebar-action-for={rowKey(row.workId)}
+      onClick={onArchive}
+      className={`pointer-events-none absolute top-1.5 flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-0 outline-none group-has-focus-visible/work:pointer-events-auto group-has-focus-visible/work:opacity-100 group-any-hover/work:pointer-events-auto group-any-hover/work:opacity-100 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${row.chats.length === 0 ? "right-1.5" : "right-8"}`}
+    >
+      <ArchiveIcon aria-hidden className="size-3.5" />
+    </button>
   );
 }
 
@@ -73,7 +92,9 @@ function WorkButton({
         onClick={onOpenWork}
         className={`${rowLook} flex-col gap-0.5 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)`}
       >
-        <span className="flex w-full min-w-0 items-center gap-1.5 pr-7">
+        <span
+          className={`flex w-full min-w-0 items-center gap-1.5 pr-7 ${canArchive(row.state) && row.chats.length > 0 ? "group-has-focus-visible/work:pr-14 group-any-hover/work:pr-14" : ""}`}
+        >
           <DrawingIcon className="size-4 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{row.title}</span>
         </span>

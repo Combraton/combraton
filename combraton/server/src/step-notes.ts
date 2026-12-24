@@ -1,0 +1,176 @@
+// The notes that steps write down, and what a step was given: between the runs and the memory.
+import { cleanLine, type Step } from "@combraton/drawing";
+import type { GivenMemory, NoteView } from "@combraton/drawing/views";
+import {
+  idOf,
+  type Memory,
+  type MemoryError,
+  type Project,
+  ProjectMemory,
+} from "@combraton/memory";
+import type { NumberedRunEvent, StepEnd } from "@combraton/runner";
+import * as Effect from "effect/Effect";
+
+import type { RunRecord } from "./records.ts";
+import { agentOf, eventsOf } from "./run-past.ts";
+import { Store } from "./store.ts";
+
+// A step that writes down more than this has not chosen what matters.
+const mostNotes = 20;
+// As much as an agent is given of one note, and as much as it can note in a chat.
+const mostLetters = 600;
+
+/** What an agent wrote down, as it is saved and shown: one short line in which nothing hides. */
+export const noteText = (text: string): string => {
+  const letters = [...cleanLine(text)];
+  if (letters.length <= mostLetters) return letters.join("");
+  return `${letters.slice(0, mostLetters - 1).join("")}…`;
+};
+
+/** The files of a run are in its own folder until the person takes them. */
+const projectOfRun = ({ plan, folder }: RunRecord): Project => ({
+  id: plan.projectId,
+  folder: folder ?? plan.projectFolder,
+});
+
+type Planned = Pick<RunRecord, "plan">;
+
+/** The note with the text and the id that memory has for it. An older receipt has other ones. */
+const asSaved = <Note extends Pick<NoteView, "kind" | "text">>({ plan }: Planned, note: Note) => {
+  const text = noteText(note.text);
+  return { ...note, text, memoryId: idOf(plan.projectId, { kind: note.kind, text }) };
+};
+
+/**
+ * The notes of a step as they came out of it. What an agent wrote down as the person's words is still
+ * the agent's report, and nobody has confirmed it.
+ */
+export const notesOf = (
+  run: Planned,
+  step: Step,
+  { notes }: Pick<StepEnd, "notes">,
+): readonly NoteView[] => {
+  const agent = agentOf(step);
+  if (agent === null) return [];
+  return notes
+    .map(({ kind, text, files }) =>
+      asSaved(run, { kind, text, by: agent, confirmed: false, files }),
+    )
+    .filter(({ text }) => text !== "")
+    .slice(0, mostNotes);
+};
+
+/** The step and the chat that a round ended in. */
+const whereEnded = (run: RunRecord, before: readonly NumberedRunEvent[], stepId: string) => {
+  const chats = before.flatMap(({ event }) =>
+    (event.type === "stepStarted" || event.type === "agentRestarted") && event.stepId === stepId
+      ? [event.chatId]
+      : [],
+  );
+  return {
+    step: run.plan.workflow.steps.find(({ id }) => id === stepId),
+    chatId: chats.at(-1) ?? null,
+  };
+};
+
+/** Every note in these events of a run, with where it comes from. */
+const notesIn = (run: RunRecord, events: readonly NumberedRunEvent[]) =>
+  events.flatMap(({ event }, place) => {
+    if (event.type !== "stepEnded") return [];
+    const { step, chatId } = whereEnded(run, events.slice(0, place), event.stepId);
+    if (!step) return [];
+    const source = { workId: run.workId, runId: run.runId, stepId: step.id, chatId };
+    return notesOf(run, step, event.end).map((note) => ({ ...note, source }));
+  });
+
+/**
+ * Saves the notes that a run has written down until now. What memory has already stays as it is, so
+ * this can come again: at each end of a step, and once more for the receipt, for notes that could not
+ * be saved before. A run goes on also without them.
+ */
+export const keepNotes = Effect.fn("keepNotes")(
+  function* (runId: string, events: readonly NumberedRunEvent[]) {
+    const run = yield* (yield* Store).run(runId);
+    const notes = notesIn(run, events);
+    if (notes.length === 0) return;
+    yield* (yield* ProjectMemory).save({ project: projectOfRun(run), notes });
+  },
+  Effect.catch((error) => Effect.logWarning("The notes of a run are not saved", { error })),
+);
+
+/** Saves those of these notes that a run wrote down, because the person now decides on them. */
+export const saveMissing = Effect.fn("saveMissing")(function* (ids: readonly string[]) {
+  const missing = new Set(ids);
+  if (missing.size === 0) return;
+  const memory = yield* ProjectMemory;
+  for (const run of yield* (yield* Store).runs) {
+    // A run without a receipt goes on, and only its events know its notes.
+    const mayHave = run.receipt?.decisions.some((note) => missing.has(asSaved(run, note).memoryId));
+    if (mayHave === false) continue;
+    const all = notesIn(run, yield* eventsOf(run));
+    const notes = all.filter(({ memoryId }) => missing.has(memoryId));
+    if (notes.length === 0) continue;
+    yield* memory.save({ project: projectOfRun(run), notes, personAsked: true });
+    for (const { memoryId } of notes) missing.delete(memoryId);
+  }
+});
+
+// Where the person's own words count, they stand there as the person's.
+const asDecided = (note: NoteView, memory: Memory): NoteView => {
+  const { text, confirmed } = memory;
+  const now = { ...note, memoryId: memory.id, text, confirmed };
+  if (memory.by !== "person") return now;
+  return { ...now, by: memory.by, files: memory.files.map(({ path }) => path) };
+};
+
+/**
+ * The notes as they count now, each once, without those that the person dropped, and how many these
+ * are. A note that memory does not have, or cannot give now, stays as it came out of its step.
+ */
+export const notesNow = Effect.fn("notesNow")(function* (run: Planned, came: readonly NoteView[]) {
+  const once = new Map(came.map((note) => asSaved(run, note)).map((one) => [one.memoryId, one]));
+  if (once.size === 0) return { notes: [], dropped: 0 };
+  const found = yield* (yield* ProjectMemory)
+    .find({ ids: [...once.keys()] })
+    .pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("What the person said about notes cannot be read", { error }).pipe(
+          Effect.as<ReadonlyMap<string, Memory | null>>(new Map()),
+        ),
+      ),
+    );
+  const notes = [...once].flatMap(([id, note]) => {
+    const memory = found.get(id);
+    if (memory === null) return [];
+    return [memory ? asDecided(note, memory) : note];
+  });
+  // The person's words can take the place of two notes.
+  const shown = [...new Map(notes.map((note) => [note.memoryId, note])).values()];
+  return { notes: shown, dropped: once.size - notes.length };
+});
+
+// A step that ran before there was a memory, or that is no agent's, has nothing kept for it.
+const wasGivenNothing = (error: MemoryError) =>
+  (error.reason === "notFound"
+    ? Effect.void
+    : Effect.logWarning("What a step was given cannot be read", { error })
+  ).pipe(Effect.as({ memoryGiven: [], memoryText: "", notSearched: [] }));
+
+/** Word for word what a step was given from memory in one round. */
+export const givenTo = Effect.fn("givenTo")(function* (
+  run: RunRecord,
+  step: { readonly stepId: string; readonly round: number },
+) {
+  const { items, notSearched, text } = yield* (yield* ProjectMemory).show({
+    project: projectOfRun(run),
+    runId: run.runId,
+    ...step,
+  });
+  const memoryGiven = items.map(({ memory, maybeOutdated }): GivenMemory => ({
+    memoryId: memory.id,
+    text: memory.text,
+    confirmed: memory.confirmed,
+    maybeOutdated,
+  }));
+  return { memoryGiven, memoryText: text, notSearched };
+}, Effect.catch(wasGivenNothing));

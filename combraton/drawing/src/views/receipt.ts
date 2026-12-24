@@ -24,6 +24,8 @@ export const Receipt = Schema.Struct({
   ),
   notProved: Schema.Array(Schema.String),
   decisions: Schema.Array(NoteView),
+  /** So many notes are not in `decisions` because the person dropped them. Missing when none are. */
+  notesDropped: Schema.optionalKey(Schema.Int),
   files: Schema.Array(Schema.String),
   /** US dollars, without the agents in `costMissingFor`. `null` when no agent reports it. */
   cost: Schema.NullOr(Schema.Finite),

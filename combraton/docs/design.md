@@ -141,9 +141,10 @@ small tools, `memory_ask` and `memory_note`, let an agent look something up or n
 confirmed stands like the person's own words. What only agents said stands between marks, as information with its
 author, so that no agent can give another one an order.
 
-Agents hand in short notes at the end of a step. The person keeps or drops them on the receipt. Another
-agent may use a note at once, marked "not confirmed" until the person confirms it. In a chat of a project, any
-answer has "Save to memory". Each project has a memory page.
+Agents hand in short notes at the end of a step. The person keeps or drops them on the receipt. Another agent
+may use a note at once, marked "not confirmed" until the person confirms it. In a chat of a project, any
+answer has "Save to memory". Each project has a memory page. A path is not given the notes of the other path.
+After a merge, the notes of the path that was not taken are given to no agent until the person confirms them.
 
 ## The drawing
 
@@ -167,10 +168,11 @@ it works? What is happening now, or what went wrong?
 
 ### One piece of work, two views
 
-A chat is a drawing with one step. The header has `Chat | Drawing`. In the sidebar a workflow is one row,
-with its agents' chats folded under it. Choosing Workflow inside a chat makes that chat step one of the
-drawing: a card of its own that is done already, in front of every step of the template or of the agent
-that draws. A step's panel looks like the chat, not like a terminal.
+A chat is a drawing with one step. The header has `Chat | Drawing`. In the sidebar a workflow is one row, with
+its agents' chats folded under it. Choosing Workflow inside a chat makes that chat step one of the drawing: a
+card of its own that is done already, in front of every step of the template or of the agent that draws. A
+step's panel looks like the chat, not like a terminal. With Workflow chosen, the message box shows none of the
+controls of a normal chat. The person can choose the model of the agent that draws.
 
 ### An agent draws it, a checker checks it
 
@@ -243,6 +245,9 @@ is not locked into the folder of its run: a command can change files elsewhere.
 At any question the person can also send the work back with a note to the step before it. This is not a loop
 in the drawing, because the person is the limit.
 
+What the person says during a run, in a note, an answer or the chat of a step, is told to every agent that
+works after it. It counts more than the goal.
+
 ### A step, opened
 
 A click on a step opens a panel with the step's chat, its changed files and what the agent was given. The
@@ -272,8 +277,8 @@ asking me".
 ## Folders
 
 - A plain chat works in your own folder. "New worktree" gives it a separate one.
-- A workflow run gets its own folder. It starts from your files as they are now, including changes not
-  committed, so added steps see what the chat did.
+- A workflow run gets its own folder. It starts from the files in your project's folder as they are now,
+  including changes not committed, so added steps see what a chat did there.
 - Steps that change files run one after another. Steps marked "only reads" may run side by side. T3 cannot
   enforce that, so the app compares the files before and after. If such a step changed something, the change
   is undone and the step says so.

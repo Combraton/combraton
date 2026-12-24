@@ -1,13 +1,14 @@
 // "One agent | Workflow" at the message box. With Workflow, Send draws a workflow for the goal.
 import type { EnvironmentId } from "@combraton-base/contracts";
 import { KindChoice, StartedNote, type StartKind, useStart } from "@combraton/web";
-import { lazy, type ReactNode, Suspense } from "react";
+import { type ComponentProps, lazy, type ReactNode, Suspense } from "react";
 import { create } from "zustand";
 
 import { useReadyAgents } from "./agents";
 import { callsFor } from "./calls";
 import { CombratonScreens, useOpenWork } from "./host";
 import { leftAsItIs, type MessageBox, sendGoal } from "./sendGoal";
+import { workflowBoxClass } from "./workflowBox";
 
 const StartPanel = lazy(() =>
   import("@combraton/web/start-panel").then((module) => ({ default: module.StartPanel })),
@@ -19,6 +20,10 @@ export interface WorkflowStart {
   readonly panel: ReactNode;
   /** A template is chosen: its questions take the place of a goal, so the box is out of sight. */
   readonly hidesBox: boolean;
+  /** Why Send is off: the agent chosen to draw is not ready. */
+  readonly sendOff: string | null;
+  /** For the box around the message box: with Workflow it hides the controls of a normal chat. */
+  readonly boxClass: string;
   /** `null` while one agent is chosen: the chat then sends as always. */
   readonly send: ((event?: { preventDefault: () => void }) => Promise<void>) | null;
 }
@@ -54,6 +59,25 @@ const startedNote = (
   return <StartedNote onOpen={open} onClose={close} />;
 };
 
+// The panel above the message box, with the note of a work that has started.
+function Panel({
+  environmentId,
+  note,
+  ...panel
+}: ComponentProps<typeof StartPanel> & {
+  readonly environmentId: EnvironmentId;
+  readonly note: ReactNode;
+}) {
+  return (
+    <Suspense fallback={null}>
+      {note}
+      <CombratonScreens environmentId={environmentId}>
+        <StartPanel {...panel} />
+      </CombratonScreens>
+    </Suspense>
+  );
+}
+
 /**
  * Keeps the choice of each message box by its `boxKey`: the chat page stays the same component when
  * the person goes to another chat. `projectId` is `null` while no project is chosen.
@@ -65,6 +89,7 @@ export function useWorkflowStart({
   projectId,
   chatId,
   offered,
+  ownWorkspace,
 }: {
   readonly boxKey: string;
   readonly box: MessageBox;
@@ -73,6 +98,8 @@ export function useWorkflowStart({
   readonly chatId: string | null;
   /** `false` while Send means something else, such as an answer to the agent. */
   readonly offered: boolean;
+  /** The chat works in a worktree and not in the project's folder. */
+  readonly ownWorkspace: boolean;
 }): WorkflowStart {
   const [{ kind, startedWorkId }, change] = useBox(boxKey);
   const agents = useReadyAgents(environmentId);
@@ -80,10 +107,11 @@ export function useWorkflowStart({
   const { createWork } = callsFor(environmentId);
   const start = useStart({ boxKey, createWork, agents, projectId, chatId });
   const note = startedNote(startedWorkId, () => change({ startedWorkId: null }), openWork);
-  if (!offered || projectId === null)
-    return { choice: null, panel: note, send: null, hidesBox: false };
+  const boxClass = workflowBoxClass(false);
+  const asAlways = { panel: note, send: null, sendOff: null, hidesBox: false, boxClass };
+  if (!offered || projectId === null) return { choice: null, ...asAlways };
   const choice = <KindChoice kind={kind} onChange={(next) => change({ kind: next })} />;
-  if (kind === "agent") return { choice, panel: note, send: null, hidesBox: false };
+  if (kind === "agent") return { choice, ...asAlways };
   const hidesBox = start.from?.kind === "template";
   const send = (event?: { preventDefault: () => void }) => {
     event?.preventDefault();
@@ -93,17 +121,12 @@ export function useWorkflowStart({
     });
   };
   const panel = (
-    <Suspense fallback={null}>
-      {note}
-      <CombratonScreens environmentId={environmentId}>
-        <StartPanel
-          projectId={projectId}
-          start={start}
-          onDraw={() => void send()}
-          goalSoFar={box.readText}
-        />
-      </CombratonScreens>
-    </Suspense>
+    <Panel
+      {...{ environmentId, projectId, note, start }}
+      onDraw={() => void send()}
+      goalSoFar={box.readText}
+    />
   );
-  return { choice, panel, hidesBox, send };
+  const inSight = workflowBoxClass(true, ownWorkspace);
+  return { choice, panel, hidesBox, send, sendOff: start.sendOff, boxClass: inSight };
 }

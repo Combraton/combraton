@@ -80,8 +80,10 @@ export function textToCopy(
     line: takenOver ? `${line} (taken over from the first path)` : line,
   }));
   const decisions = [...answerNotes(receipt, run), ...decidedNotes(receipt.decisions, decided)];
+  const droppedHere = receipt.decisions.filter(({ memoryId }) => decided.get(memoryId) === false);
+  const notesDropped = (receipt.notesDropped ?? 0) + droppedHere.length;
   const text = receiptText(
-    { ...receipt, done, decisions },
+    { ...receipt, done, decisions, notesDropped },
     { onlyOwnSteps: run.path === "second" },
   );
   const merged = receipt.mergedAt ? ["It was merged into the project folder, not committed."] : [];

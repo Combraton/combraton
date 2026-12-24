@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for looking. Combraton is early, and much of it is not built yet.
+Thank you for looking. Combraton is early: there is no release yet.
 
 ## Before you start
 

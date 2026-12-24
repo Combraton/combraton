@@ -4,6 +4,7 @@ export {
   type AskName,
   type Calls,
   CallsContext,
+  ConnectedContext,
   useCalls,
   type Watch,
   type WatchName,
@@ -18,9 +19,11 @@ export {
   useHost,
   type WorkPlace,
 } from "./host.ts";
+export { saveToMemory } from "./memory/memory-words.ts";
+export { ProblemNote } from "./parts/problem-note.tsx";
 export { ViewSwitch } from "./parts/view-switch.tsx";
 export { type NameTip, NameTipContext } from "./parts/whole-name.tsx";
-export { asCallError, connectionLost, outcomeUnknown } from "./problems.ts";
+export { asCallError, connectionLost, noServer, outcomeUnknown } from "./problems.ts";
 export { EarlierWork } from "./sidebar/earlier-work.tsx";
 export {
   type About,
@@ -30,7 +33,7 @@ export {
   seenOf,
   stillHolds,
 } from "./sidebar/notices.ts";
-export { shownRows, splitRows, waitingForYou, workOfChat } from "./sidebar/rows.ts";
+export { canArchive, shownRows, splitRows, waitingForYou, workOfChat } from "./sidebar/rows.ts";
 export { WaitingItem } from "./sidebar/waiting-item.tsx";
 export { WorkItem } from "./sidebar/work-item.tsx";
 export { KindChoice, type StartKind } from "./start/kind-choice.tsx";

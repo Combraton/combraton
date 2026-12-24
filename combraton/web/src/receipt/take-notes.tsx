@@ -26,7 +26,7 @@ export function ClashNote({
         {files.length === 1 ? "This file changed" : "These files changed"} in your folder since this
         work started, and this path changes {files.length === 1 ? "it" : "them"} too:
       </p>
-      <Middle long={files.length > 3}>
+      <Middle>
         <FileNames files={files} />
       </Middle>
       <p>

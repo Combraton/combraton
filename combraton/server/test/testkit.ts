@@ -4,11 +4,15 @@ import type { AgentId } from "@combraton/drawing";
 import type { WorkRow, WorkUpdate, WorkView } from "@combraton/drawing/views";
 import { applyWorkListUpdate, applyWorkUpdate } from "@combraton/drawing/views";
 import {
+  layer as layerMemory,
+  migrations as memoryMigrations,
+  ProjectMemory,
+} from "@combraton/memory";
+import {
   DrawingRuns,
-  layerNoMemory,
   type RunEvent,
   RunFolders,
-  RunnerError,
+  StepMemory,
   type StartStep,
   StepRunner,
 } from "@combraton/runner";
@@ -34,14 +38,15 @@ import * as Stream from "effect/Stream";
 import type { Handlers } from "../src/index.ts";
 import {
   type ChatNow,
-  Chats,
   CombratonServer,
   layer,
+  layerStepMemory,
   migrations,
   Projects,
   ReadyAgents,
 } from "../src/index.ts";
 import { sameFiles, workflow } from "./examples.ts";
+import { layerChats } from "./fake-chats.ts";
 
 /** The project of all tests. */
 export const projectId = "project-1";
@@ -56,8 +61,17 @@ export const layerDatabase = (filename: string, known: Partial<typeof migrations
         loader: Migrator.fromRecord(known),
         table: "combraton_server_migrations",
       });
+      yield* Migrator.make({})({
+        loader: Migrator.fromRecord(memoryMigrations),
+        table: "combraton_memory_migrations",
+      });
     }),
   ).pipe(Layer.provideMerge(NodeSqliteClient.layer({ filename, writerWorker: true })));
+
+const layerWithMemory = layer.pipe(
+  Layer.provideMerge(layerStepMemory),
+  Layer.provideMerge(layerMemory),
+);
 
 const layerProjects = (folder: string) =>
   Layer.succeed(Projects, {
@@ -108,7 +122,7 @@ export interface TestPlace {
   /** Opens the server, does the work and closes it, as one start and stop of the app. */
   readonly whileOpen: <A, E, R>(
     work: (server: Handlers) => Effect.Effect<A, E, R>,
-  ) => Effect.Effect<A, E, R>;
+  ) => Effect.Effect<A, E, Exclude<R, ProjectMemory | StepMemory>>;
 }
 
 const makeAgents = (): TestAgents => ({
@@ -129,24 +143,6 @@ const noteAsked = (steps: TestPlace["steps"], { asked }: TestAgents) => {
     },
   });
 };
-
-const layerChats = (
-  { chatsAtWork, chatsWithPerson }: TestAgents,
-  chats: TestPlace["chats"],
-  asText: TestPlace["asText"],
-) =>
-  Layer.succeed(Chats, {
-    isAtWork: (chatId) => Effect.sync(() => chatsAtWork.has(chatId)),
-    personWrote: (chatId) => Effect.sync(() => chatsWithPerson.has(chatId)),
-    look: (chatId) => {
-      const gone = new RunnerError({ why: "notFound", message: "This chat was deleted." });
-      return Effect.suspend(() => {
-        const chat = chats.get(chatId);
-        return chat ? Effect.succeed(chat) : Effect.fail(gone);
-      });
-    },
-    cameAsText: (chatId) => Effect.sync(() => asText.has(chatId)),
-  });
 
 const MOST_AT_ONCE = 1000;
 
@@ -181,7 +177,6 @@ export const makeTestPlace = Effect.gen(function* () {
       layerFakeDrawingRuns,
       layerFakeRunFolders,
       layerProjects(project),
-      layerNoMemory,
       Layer.succeed(ReadyAgents, { list: Effect.sync(() => agents.ready) }),
       layerChats(agents, chats, asText),
       layerFakeStepRunner((step, chat) => agents.answer(step, chat)),
@@ -205,14 +200,16 @@ export const makeTestPlace = Effect.gen(function* () {
       Effect.scoped(
         Effect.gen(function* () {
           const server = yield* Layer.build(
-            layer.pipe(
+            layerWithMemory.pipe(
               Layer.provide(Layer.fresh(layerDatabase(database))),
               Layer.provide(Layer.succeedContext(outside)),
               Layer.provide(Layer.succeedContext(services)),
               Layer.orDie,
             ),
           );
-          return yield* work(Context.get(server, CombratonServer));
+          return yield* work(Context.get(server, CombratonServer)).pipe(
+            Effect.provideContext(Context.pick(ProjectMemory, StepMemory)(server)),
+          );
         }),
       ),
   };

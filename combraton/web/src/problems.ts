@@ -21,6 +21,14 @@ export const outcomeUnknown = () =>
     nextAction: "Look in the list on the left before you try again.",
   });
 
+/** For the address of a server that this browser does not know, or that the person turned off. */
+export const noServer = () =>
+  new CallError({
+    reason: "notFound",
+    message: "This browser is not connected to the server of this page.",
+    nextAction: "Check the address, or connect the server in the settings.",
+  });
+
 /** What a screen shows while the server cannot be reached. */
 export const connectionLost = () =>
   new CallError({

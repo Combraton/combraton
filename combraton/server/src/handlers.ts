@@ -8,6 +8,7 @@ import { branchFrom } from "./branch.ts";
 import { compare } from "./compare.ts";
 import { notBuiltYet } from "./errors.ts";
 import { Live } from "./live.ts";
+import { changeMemory, decideMemory, listMemory, saveMemory, turnMemory } from "./memory.ts";
 import { merge, toMerge } from "./merge.ts";
 import { getProject, saveProjectSetup } from "./project-setup.ts";
 import { receipt } from "./receipt.ts";
@@ -33,18 +34,22 @@ type Needs = Effect.Services<
     | typeof archiveWork
     | typeof askForChange
     | typeof branchFrom
+    | typeof changeMemory
     | typeof changeWorkflow
     | typeof compare
     | typeof continueRun
     | typeof createWork
+    | typeof decideMemory
     | typeof describeTemplate
     | typeof endRun
     | typeof getProject
+    | typeof listMemory
     | typeof listTemplates
     | typeof merge
     | typeof receipt
     | typeof removeTemplate
     | typeof saveDrawingRules
+    | typeof saveMemory
     | typeof saveProjectSetup
     | typeof saveTemplate
     | typeof startRun
@@ -52,6 +57,7 @@ type Needs = Effect.Services<
     | typeof stopDrawing
     | typeof stopStep
     | typeof toMerge
+    | typeof turnMemory
   >
 >;
 
@@ -106,9 +112,11 @@ export const makeHandlers = Effect.gen(function* () {
     // It saves nothing, so it ends when the page goes away.
     describeTemplate: flow(describeTemplate, here),
 
-    listMemory: notYet,
-    saveMemory: notYet,
-    decideMemory: notYet,
+    listMemory: flow(listMemory, here),
+    saveMemory: flow(saveMemory, toItsEnd),
+    decideMemory: flow(decideMemory, toItsEnd),
+    changeMemory: flow(changeMemory, toItsEnd),
+    turnMemory: flow(turnMemory, toItsEnd),
 
     ...telegram,
   };

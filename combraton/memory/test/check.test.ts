@@ -90,6 +90,36 @@ it.live("looks in the folder that the call names", () =>
   }).pipe(Effect.scoped, inMemory),
 );
 
+it.live("looks for the files of a run in the folder of that run", () =>
+  Effect.gen(function* () {
+    const project = { id: "project-1", folder: yield* makeFolder };
+    const inRun = { ...project, folder: yield* makeFolder };
+    put(project, "a.ts", "old");
+    put(inRun, "a.ts", "new, by the step");
+    const memory = yield* ProjectMemory;
+    const byStep = (text: string, runId: string) =>
+      note(text, { by: "codex", files: ["a.ts"], source: { runId } });
+    yield* memory.save({
+      project: inRun,
+      notes: [byStep("Open", "run-1"), byStep("Gone", "run-2")],
+    });
+    yield* memory.save({ project, notes: [note("Mine", { files: ["a.ts"] })] });
+    const outdated = (runFolders?: ReadonlyMap<string, string>) =>
+      Effect.map(memory.list({ project, ...(runFolders ? { runFolders } : {}) }), (all) =>
+        all.map((one) => [one.memory.text, one.maybeOutdated]),
+      );
+    const only = new Map([["run-1", inRun.folder]]);
+    expect(yield* outdated(only)).toEqual([
+      ["Mine", false],
+      ["Gone", true],
+      ["Open", false],
+    ]);
+    put(inRun, "a.ts", "a later step changed it", 30);
+    expect((yield* outdated(only)).at(-1)).toEqual(["Open", true]);
+    expect((yield* outdated()).at(-1)).toEqual(["Open", true]);
+  }).pipe(Effect.scoped, inMemory),
+);
+
 it.live("reads nothing outside when a file has become a link that leads out", () =>
   Effect.gen(function* () {
     const { project, changed } = yield* twoNotes;

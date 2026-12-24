@@ -9,27 +9,25 @@ and the places where it stops for you. The [README](../../README.md#start-it) sa
   supported. Git LFS and Windows are not tested.
 - We tried real agents with Claude Code and Codex. MiniMax, Gemini and Telegram were tested only against made
   up services so far.
-- An agent works in a separate folder for each run, but it is not locked in there. A command can change files
-  elsewhere.
+- An agent works in a separate folder for each run but is not locked in: a command can change other files.
 - The steps of a drawing do not ask before each command. They use the
   [Auto mode](../../docs/user/permission-modes.md), which does not always ask before a risky action. Use it in
   projects you trust.
 
 ## From a goal to a drawing
 
-Open a chat in your project. Under the text box, choose **Workflow**. Then take one of two ways.
+Open a chat in your project. Under the text box, choose **Workflow**: the controls of a normal chat go out of
+sight. A run starts from the files in your project's folder. Then take one of two ways.
 
-- **An agent draws it.** Choose the agent under **Drawn by**, write your goal and press Send. A workflow
-  takes only text for now. Drawing takes a minute or two, and you can leave the page. If it fails, press
-  **Let it draw again**.
+- **An agent draws it.** Choose the agent under **Drawn by**, and its **Model** if you like. Write your goal
+  and press Send. A workflow takes only text for now. Drawing takes a minute or two, and you can leave the
+  page. If it fails, press **Let it draw again**.
 - **A template.** Choose "Build, then review", "Build a feature", "Fix a bug" or "Research a decision". Fill
   in its fields and press **Show the drawing**.
 
 Nothing runs until you press **Run**. If the chat already had messages, it is the first card of the drawing.
 
 ## Change the drawing
-
-Before a run you can change it in two ways.
 
 - Write under **What should be different?** and press **Change it**. An agent draws it again. Then keep the
   new drawing or press **Go back**.
@@ -51,9 +49,8 @@ a question to you.
 | The card says               | What it means                                                    | Colour |
 | --------------------------- | ---------------------------------------------------------------- | ------ |
 | nothing                     | The step has not started                                         | Grey   |
-| Stops for you               | A question. The work will wait there                             | Yellow |
+| Stops for you, Needs you    | A question will wait for you there, or waits for you now         | Yellow |
 | Working                     | An agent or a command is at work                                 | Blue   |
-| Needs you                   | It waits for your answer                                         | Yellow |
 | Needs a fix, Failed         | The drawing has a mistake, or the step did not succeed           | Red    |
 | Stopped, Finished, Answered | It was stopped, it is done, or you answered                      | Grey   |
 | Taken over, From ...        | The result comes from your chat or the first path, not run again | Grey   |
@@ -72,21 +69,22 @@ question has numbered answers: press the button or its number. **Send it back wi
 to an earlier step. When an agent asks for a permission, press **Allow** or **Refuse**. When it asks in words,
 press **Answer in the chat**.
 
+What you say during a run, in a note, an answer or the chat of a step, is told to every agent that works after
+it. It counts more than your goal.
+
 ## When a step waits or fails
 
-If your drawing has an arrow back, a failed check or review sends the work back by itself, up to its limit.
-After that the run pauses and says why.
+With an arrow back, a failed check or review sends the work back by itself, up to its limit. Then it pauses.
 
-| What happened                               | What you can press                                              |
-| ------------------------------------------- | --------------------------------------------------------------- |
-| You pressed **Stop**, or the app restarted  | **Continue**, **Redo with a note** or **End the run**           |
-| An agent did not finish its step            | **Continue**, **Redo with a note** or **End the run**           |
-| A check did not pass                        | **Redo with a note** or **Go on without this proof**            |
-| A review still wants changes                | **Redo with a note** or **Go on without this approval**         |
-| A check's command could not run             | Make it work on your computer, then **Run the check again**     |
-| The command that gets the copy ready failed | **Change the command** or **Try again**                         |
-| An agent is signed out                      | **Sign in** (MiniMax: **Open the settings**), then **Continue** |
-| A usage limit is reached                    | **Continue** after the time it names                            |
+| What happened                                   | What you can press                                              |
+| ----------------------------------------------- | --------------------------------------------------------------- |
+| **Stop**, a restart, or an agent did not finish | **Continue**, **Redo with a note** or **End the run**           |
+| A check did not pass                            | **Redo with a note** or **Go on without this proof**            |
+| A review still wants changes                    | **Redo with a note** or **Go on without this approval**         |
+| A check's command could not run                 | Make it work on your computer, then **Run the check again**     |
+| The command that gets the copy ready failed     | **Change the command** or **Try again**                         |
+| An agent is signed out                          | **Sign in** (MiniMax: **Open the settings**), then **Continue** |
+| A usage limit is reached                        | **Continue** after the time it names                            |
 
 **Redo with a note** on a step that changes files first puts the files back to how they were before the step,
 also what you changed there since. **End the run** keeps finished steps and their files.
@@ -127,6 +125,8 @@ notes that fit their work, whichever agent wrote them.
   **Confirm**, **Change** or **Drop** one, and search.
 - A note you have not confirmed is only a hint for the agents. A confirmed one counts like your own words.
 - **May be out of date** means a file that the note is about changed or went away.
+- A path does not get the notes of the other one. After a merge, notes of the path you did not take stay
+  unused until you confirm them.
 - **Turn off for agents** stops it: agents then get no notes and write none.
 
 ## Templates
