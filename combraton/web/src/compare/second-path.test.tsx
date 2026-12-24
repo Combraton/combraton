@@ -7,6 +7,7 @@ import { fakeHost } from "../../examples/fake-host.tsx";
 import { callsOf } from "../../examples/fake-server.ts";
 import { CallsContext } from "../calls.ts";
 import { HostContext } from "../host.ts";
+import { StepPanel } from "../step/step-panel.tsx";
 import { NoteForm } from "./redo-form.tsx";
 import { SecondPath } from "./second-path.tsx";
 
@@ -45,6 +46,26 @@ describe("starting a second path", () => {
     expect(panel("done", "plan")).toContain("Redo this step");
     expect(panel("done", "tests")).not.toContain("Branch from here");
     expect(panel("done", "tests")).toContain("Redo this step");
+  });
+
+  it("stands in the panel of a step that has ended", () => {
+    const work = works.get("done");
+    if (!work) throw new Error("There is no finished example.");
+    const open = renderToStaticMarkup(
+      <HostContext value={fakeHost(() => undefined)}>
+        <CallsContext value={callsOf("done")}>
+          <StepPanel
+            work={work}
+            run={work.runs[0] ?? null}
+            stepId="plan"
+            onPlace={() => undefined}
+            onClose={() => undefined}
+          />
+        </CallsContext>
+      </HostContext>,
+    );
+    expect(open).toContain("Branch from here");
+    expect(open).toContain("Redo this step");
   });
 
   it("offers nothing for a step that has not ended", () => {
