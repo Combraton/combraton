@@ -613,3 +613,9 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     },
   },
 } satisfies DesktopBridge);
+
+// What Combraton's own pages tell the app, beside what the upstream bridge offers.
+contextBridge.exposeInMainWorld("combratonDesktop", {
+  setWorkCounts: (counts: { readonly atWork: number; readonly waiting: number }) =>
+    ipcRenderer.invoke(IpcChannels.SET_WORK_COUNTS_CHANNEL, counts),
+});
