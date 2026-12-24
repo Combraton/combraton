@@ -24,7 +24,7 @@ const end: StepEnd = {
   cost: 0.42,
 };
 const files = { folder: "/runs/run-1", ref: "point-1" };
-const savePoint = { chatId: "chat-1", files };
+const savePoint = { chatId: "chat-1", turn: "turn-2" };
 const events: readonly RunEvent[] = [
   { type: "stepStarting", ...inStep, again: false, filesBefore: files, chatId: "chat-1" },
   { type: "stepStarting", ...inStep, again: true, filesBefore: files, chatId: null },

@@ -6,16 +6,20 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
 
+import { type Difference, indexDifference, readRaw } from "./folderDifference.ts";
+import { hasRealFolders, lookAt } from "./folderDisk.ts";
 import {
   askGit,
   commitOf,
   failed,
   git,
   gitNames,
+  ignoredOf,
   objectsIn,
   type Place,
   placeOf,
 } from "./folderGit.ts";
+import { startOf } from "./folderRepository.ts";
 
 /** The names of our own points begin like this. They hold the whole repository. */
 export const ownPoints = "refs/combraton/points/";
@@ -43,6 +47,18 @@ export const copiedInto = Effect.fn("combraton.folders.copiedInto")(
   Effect.mapError((cause) => failed("The list of copied files could not be read.", cause)),
 );
 
+/**
+ * Which differences of a run count: all but those of copied files. Its start or an older point may
+ * still have such a file from a time when git did not ignore it. Then it looks as if it was removed.
+ */
+export const countedIn = (run: Place) =>
+  Effect.map(
+    copiedInto(run),
+    (copied) =>
+      ({ path }: Difference) =>
+        !copied.some((name) => path === name || path.startsWith(`${name}/`)),
+  );
+
 /** Keeps those names, and lets git ignore the files in the run's folder whatever `.gitignore` says. */
 export const keepCopied = Effect.fn("combraton.folders.keepCopied")(
   function* (place: Place, names: readonly string[]) {
@@ -59,11 +75,14 @@ export const keepCopied = Effect.fn("combraton.folders.keepCopied")(
   Effect.mapError((cause) => failed("The list of copied files could not be written.", cause)),
 );
 
+/** Where to run git, and with which index of ours. */
+interface IndexCall {
+  readonly cwd: string;
+  readonly env: NodeJS.ProcessEnv;
+}
+
 /** Takes files out of an index of ours, and whole folders too. The files themselves stay. */
-const takeOut = Effect.fnUntraced(function* (
-  call: { readonly cwd: string; readonly env: NodeJS.ProcessEnv },
-  names: readonly string[],
-) {
+const takeOut = Effect.fnUntraced(function* (call: IndexCall, names: readonly string[]) {
   if (names.length === 0) return;
   const list = ["--pathspec-from-file=-", "--pathspec-file-nul"];
   yield* git({
@@ -73,6 +92,12 @@ const takeOut = Effect.fnUntraced(function* (
     stdin: names.map((name) => `${name}\0`).join(""),
   });
 });
+
+const changeEntries = (call: IndexCall, options: readonly string[], names: readonly string[]) => {
+  if (names.length === 0) return Effect.void;
+  const args = ["update-index", "-z", ...options, "--stdin"];
+  return Effect.asVoid(git({ ...call, args, stdin: names.map((name) => `${name}\0`).join("") }));
+};
 
 /** A new index of our own that is gone when the scope closes, as a setting for git. */
 export const scratchIndex = Effect.gen(function* () {
@@ -97,11 +122,11 @@ const copyIndex = Effect.fnUntraced(function* (place: Place, copy: string) {
   return true;
 });
 
-/** Takes back marks by which the person told git not to look at a file. We need the real files. */
-const lookAtAllFiles = Effect.fnUntraced(function* (call: {
-  readonly cwd: string;
-  readonly env: NodeJS.ProcessEnv;
-}) {
+/**
+ * Takes back marks by which the person told git not to look at a file. We need the real files.
+ * It says whether the checkout is sparse: then some files are not on the disk on purpose.
+ */
+const lookAtAllFiles = Effect.fnUntraced(function* (call: IndexCall) {
   const marked = (yield* gitNames({ ...call, args: ["ls-files", "-v", "-z"] })).filter(
     (line) => !line.startsWith("H "),
   );
@@ -114,16 +139,62 @@ const lookAtAllFiles = Effect.fnUntraced(function* (call: {
   yield* unmark("--no-assume-unchanged", (mark) => mark !== mark.toUpperCase());
   const sparse = yield* askGit({ ...call, args: ["config", "--type=bool", "core.sparseCheckout"] });
   // With a sparse checkout, the mark means that the file is not on the disk on purpose.
-  if (sparse.stdout.trim() === "true") return;
+  if (sparse.stdout.trim() === "true") return true;
   yield* unmark("--no-skip-worktree", (mark) => mark.toUpperCase() === "S");
+  return false;
 });
 
 const cannotRead = (stderr: string) => {
   const nested = /'(.+?)\/?' does not have a commit checked out/.exec(stderr)?.[1];
   return nested === undefined
     ? "Git could not read all files of this folder."
-    : `The folder ${nested} is a git repository of its own without a commit. Give it one or remove its .git folder.`;
+    : `The folder ${nested} is a git repository of its own without a commit. Remove ${nested}/.git and try again.`;
 };
+
+/** Those names for which something is true on the disk. */
+const lookAtEach = (names: readonly string[], isSo: (name: string) => Promise<boolean>) =>
+  Effect.filter(names, (name) =>
+    Effect.tryPromise({
+      try: () => isSo(name),
+      catch: (cause) => failed("The files of this folder could not be read.", cause),
+    }),
+  );
+
+/** The repositories inside. The index has only their names, and none of their files. */
+const innerIn = Effect.fnUntraced(function* (call: IndexCall) {
+  const entries = yield* gitNames({ ...call, args: ["ls-files", "--stage", "-z"] });
+  return entries
+    .filter((line) => line.startsWith("160000 "))
+    .map((line) => line.slice(line.indexOf("\t") + 1));
+});
+
+/** Once the `.git` of a repository inside is gone, its files count like all others. */
+const forgetGoneRepositories = Effect.fnUntraced(function* (call: IndexCall) {
+  const inner = yield* innerIn(call);
+  const isThere = (name: string) => lookAt(`${call.cwd}/${name}/.git`);
+  const gone = yield* lookAtEach(inner, async (name) => (await isThere(name)) === null);
+  yield* changeEntries(call, ["--force-remove"], gone);
+});
+
+/**
+ * Files that a run started with, that are still there, and that git ignores only since then. They
+ * are not removed, and a merge that takes them for removed would delete them.
+ */
+const ignoredSince = Effect.fnUntraced(function* (place: Place, call: IndexCall, start: string) {
+  const difference = readRaw(yield* indexDifference(place, start, call.env));
+  // Git cannot say anything about a file in a repository inside, and nothing goes on with one.
+  const inner = yield* innerIn(call);
+  const missing = difference
+    .filter(({ to }) => to === null)
+    .map(({ path }) => path)
+    .filter((path) => !inner.some((name) => path.startsWith(`${name}/`)));
+  const there = yield* lookAtEach(missing, async (name) => {
+    if (!(await hasRealFolders(call.cwd, name))) return false;
+    const found = await lookAt(`${call.cwd}/${name}`);
+    return found !== null && !found.isDirectory();
+  });
+  return yield* ignoredOf(call.cwd, there, call.env);
+});
 
 /** How to read the files of a folder. */
 interface HowToRead {
@@ -135,7 +206,7 @@ interface HowToRead {
 
 /**
  * Gives the files as they are now as a tree: all but the ignored ones, and never one that a run got
- * as a copy. Neither the folder nor its index changes.
+ * as a copy. A file that a run started with stays in. Neither the folder nor its index changes.
  */
 export const treeOfNow = Effect.fn("combraton.folders.treeOfNow")(function* (
   place: Place,
@@ -149,8 +220,11 @@ export const treeOfNow = Effect.fn("combraton.folders.treeOfNow")(function* (
   if (!copied && (yield* commitOf(place.top, "HEAD")) !== null) {
     yield* git({ ...call, args: ["read-tree", "HEAD"] });
   }
-  yield* lookAtAllFiles(call);
-  const args = ["add", "--all"];
+  const isSparse = yield* lookAtAllFiles(call);
+  const start = yield* startOf(place);
+  if (start !== null) yield* forgetGoneRepositories(call);
+  // Without `--sparse`, git refuses files in the part that is left out.
+  const args = ["add", "--all", ...(isSparse ? ["--sparse"] : [])];
   // A program that is still running may delete a file while git reads the folder.
   yield* askGit({ ...call, args }).pipe(
     Effect.filterOrFail(
@@ -159,33 +233,10 @@ export const treeOfNow = Effect.fn("combraton.folders.treeOfNow")(function* (
     ),
     Effect.retry({ times: 2, schedule: Schedule.spaced("200 millis") }),
   );
-  if (also.length > 0) {
-    const stdin = also.map((name) => `${name}\0`).join("");
-    yield* git({ ...call, args: ["update-index", "-z", "--add", "--remove", "--stdin"], stdin });
-  }
+  const since = start === null ? [] : yield* ignoredSince(place, call, start);
+  yield* changeEntries(call, ["--add", "--remove"], [...also, ...since]);
   yield* takeOut(call, yield* copiedInto(place));
   return (yield* git({ ...call, args: ["write-tree"] })).trim();
-}, Effect.scoped);
-
-/** Gives a commit without some files: the same one when it has none of them, or a new one. */
-export const withoutFiles = Effect.fn("combraton.folders.withoutFiles")(function* (
-  place: Place,
-  commit: string,
-  names: readonly string[],
-  env: NodeJS.ProcessEnv,
-) {
-  if (names.length === 0) return commit;
-  const call = { cwd: place.top, env: { ...env, ...(yield* scratchIndex) } };
-  yield* git({ ...call, args: ["read-tree", commit] });
-  yield* takeOut(call, names);
-  const tree = (yield* git({ ...call, args: ["write-tree"] })).trim();
-  const [before, parent = null] = (yield* git({
-    ...call,
-    args: ["show", "--no-patch", "--format=%T%n%P", commit],
-  }))
-    .split(/\s+/)
-    .filter((part) => part !== "");
-  return tree === before ? commit : yield* commitTree({ cwd: place.top, tree, parent, env });
 }, Effect.scoped);
 
 /** Makes a commit of a tree. No branch, no history and no hook sees it. */
@@ -221,8 +272,15 @@ export const openPoint = Effect.fn("combraton.folders.openPoint")(function* (
   // A second path has its own copy of the points it needs, also when the first folder is gone.
   const source = yield* placeOf(point.folder).pipe(Effect.orElseSucceed(() => reader));
   const commit = yield* commitOf(source.top, point.ref);
-  if (commit !== null) {
-    return { source, commit, env: yield* objectsIn(reader.objects, [source.objects]) };
+  if (commit === null) {
+    return yield* new RunnerError({ why: "notFound", message: "This saved point is gone." });
   }
-  return yield* new RunnerError({ why: "notFound", message: "This saved point is gone." });
+  // The app leaves ignored files out of its points, also one that the run started with. It would
+  // look as if the run had removed it.
+  if (!point.ref.startsWith(ownPoints) && (yield* startOf(source)) !== null) {
+    return yield* failed(
+      "This point was made by a chat and not by the run, so files may be missing in it. Choose a point of the run.",
+    );
+  }
+  return { source, commit, env: yield* objectsIn(reader.objects, [source.objects]) };
 });

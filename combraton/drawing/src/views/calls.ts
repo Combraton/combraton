@@ -96,10 +96,10 @@ export const calls = {
     {
       workId: text,
       /**
-       * The drawing that the page showed when the edit began, `null` when there was none. If the
-       * saved one is another by now, the call is refused, so that no edit undoes one it never saw.
+       * The `version` of the drawing that the edit was made on. If the saved one has another by now,
+       * the call is refused, so that no edit undoes one it never saw.
        */
-      basedOn: Schema.NullOr(Workflow),
+      basedOn: Schema.Int,
       workflow: Workflow,
       values: Schema.Record(text, text),
     },
@@ -107,6 +107,8 @@ export const calls = {
       problems: Schema.Array(Problem),
       canRun: Schema.Boolean,
       change: Schema.NullOr(Change),
+      /** The number that this save got. It is the same as before when nothing is different. */
+      version: Schema.Int,
     }),
   ),
   askForChange: operate({ workId: text, words: text }, nothing),
@@ -114,7 +116,11 @@ export const calls = {
   stopDrawing: operate({ workId: text }, nothing),
   archiveWork: operate({ workId: text, archived: Schema.Boolean }, nothing),
 
-  startRun: operate({ workId: text }, Schema.Struct({ runId: text })),
+  /**
+   * `seen` is the `version` of the drawing that the person looked at. If the saved one has another by
+   * now, nothing starts.
+   */
+  startRun: operate({ workId: text, seen: Schema.Int }, Schema.Struct({ runId: text })),
   answer: operate({ runId: text, requestId: text, answer: RequestAnswer }, nothing),
   stopStep: operate({ runId: text, stepId: text }, nothing),
   continueRun: operate({ runId: text, redo: Schema.Boolean, note: text }, nothing),

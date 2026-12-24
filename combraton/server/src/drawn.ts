@@ -1,0 +1,76 @@
+// What a work becomes when something is new about the agent that draws, without saving it.
+import {
+  type AgentId,
+  agentNames,
+  type CheckResult,
+  describeChange,
+  type Workflow,
+} from "@combraton/drawing";
+import type { CallError } from "@combraton/drawing/views";
+import * as Equal from "effect/Equal";
+
+import { cardOfChat, titleOf } from "./goal.ts";
+import type { ByAgent, DrawingCopy, WorkRecord } from "./records.ts";
+
+const saidAboutChange = (agent: AgentId, before: Workflow, after: Workflow): string => {
+  if (Equal.equals(before, after)) return `${agentNames[agent]} left the drawing as it was.`;
+  return describeChange(before, after) ?? "Only names and descriptions are different now.";
+};
+
+/** The work with something new about the agent that draws. */
+const withAgent = (work: WorkRecord, news: Partial<ByAgent>): WorkRecord => ({
+  ...work,
+  byAgent: work.byAgent && { ...work.byAgent, ...news },
+});
+
+/** The work whose agent has got its copy of the project. */
+export const withCopy = (work: WorkRecord, copy: DrawingCopy): WorkRecord =>
+  withAgent(work, { copies: [...(work.byAgent?.copies ?? []), copy] });
+
+/** The work whose agent has begun in this chat. */
+export const withChat = (work: WorkRecord, chatId: string): WorkRecord => {
+  const { drawingId, copies } = work.byAgent ?? { drawingId: null, copies: [] };
+  return withAgent(work, {
+    chatId,
+    copies: copies.map((copy) => (copy.drawingId === drawingId ? { ...copy, chatId } : copy)),
+  });
+};
+
+/** The work with a trouble. A drawing that was there before stays, and can still run. */
+export const withTrouble = (
+  work: WorkRecord,
+  { message, nextAction }: Pick<CallError, "message" | "nextAction">,
+): WorkRecord => ({
+  ...withAgent(work, { trouble: { message, nextAction } }),
+  drawingState: work.workflow === null ? "couldNotDraw" : "draft",
+  lastChange:
+    work.workflow === null ? work.lastChange : `The drawing is as it was. ${message} ${nextAction}`,
+});
+
+/** The work with what the agent gave. A change that cannot run never replaces a drawing. */
+export function withDrawing(
+  work: WorkRecord,
+  agent: AgentId,
+  given: CheckResult,
+  isRunning: boolean,
+) {
+  const { workflow, problems, canRun } = given;
+  const name = agentNames[agent];
+  if (workflow === null || (work.workflow !== null && !canRun)) {
+    const wrong = problems.find(({ level }) => level === "mustFix")?.text ?? "";
+    const message = `${name} tried 3 times, but its drawing does not work. ${wrong}`.trim();
+    return withTrouble(work, { message, nextAction: "Say it in other words." });
+  }
+  const before = work.workflow;
+  const said = before === null ? null : saidAboutChange(agent, before, workflow);
+  const later = isRunning ? " The run that goes on now keeps its drawing." : "";
+  const next: WorkRecord = {
+    ...work,
+    workflow,
+    drawingState: "draft",
+    title: titleOf({ ...work, workflow }),
+    startedFromStep: work.startedFromChat === null ? null : cardOfChat(workflow),
+    lastChange: said === null ? null : `${said}${later}`,
+  };
+  return next;
+}

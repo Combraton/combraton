@@ -1,6 +1,6 @@
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
+import type * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import type * as Path from "effect/Path";
 import type * as PlatformError from "effect/PlatformError";
@@ -8,7 +8,6 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import { RunnerError } from "../errors.ts";
-import type { FilePoint } from "../folders.ts";
 import {
   type SavePoint,
   type StartStep,
@@ -17,7 +16,6 @@ import {
   StepRunner,
 } from "../slot.ts";
 import { type FakeChat, makeFakeRequests } from "./fake-chat.ts";
-import { savePointOf } from "./file-points.ts";
 import { changedNames, readKeptFiles } from "./folder-files.ts";
 
 /** What a made up agent answers. Without `result`, the step fails, as with a real agent. */
@@ -39,11 +37,7 @@ interface Work {
   readonly folder: string;
   readonly requests: Effect.Success<ReturnType<typeof makeFakeRequests>>;
   readonly stop: Deferred.Deferred<void>;
-  /** With the files as they were then. */
-  readonly ended: Deferred.Deferred<
-    { readonly end: StepEnd; readonly files: FilePoint },
-    RunnerError
-  >;
+  readonly ended: Deferred.Deferred<StepEnd, RunnerError>;
 }
 
 const blank: StepEnd = {
@@ -133,39 +127,31 @@ const makeRecords = (chats: Readonly<Record<string, string>>) => {
 
 type Records = ReturnType<typeof makeRecords>;
 
-// The files are saved before the step counts as ended, so a later step cannot get into them.
-const finish = (parent: string, work: Work, end: StepEnd) =>
-  savePointOf(parent, work.folder).pipe(
-    Effect.map((files) => ({ end, files })),
-    Effect.tap(() => work.requests.end),
-    Deferred.into(work.ended),
-  );
+const finish = (work: Work, end: StepEnd) =>
+  Effect.andThen(work.requests.end, Deferred.succeed(work.ended, end));
 
-const savePoint = Effect.fnUntraced(function* (parent: string, records: Records, chatId: string) {
+const savePoint = Effect.fnUntraced(function* (records: Records, chatId: string) {
   const work = yield* records.byChat(chatId);
-  if (typeof work === "string") return { chatId, files: yield* savePointOf(parent, work) };
-  if (!(yield* Deferred.isDone(work.ended))) {
-    const message = "The agent is still working in this chat.";
-    return yield* new RunnerError({ why: "notNow", message });
-  }
-  return { chatId, files: (yield* Deferred.await(work.ended)).files };
+  if (typeof work === "string") return { chatId };
+  if (yield* Deferred.isDone(work.ended)) return { chatId, turn: work.handle.key };
+  const message = "The agent is still working in this chat.";
+  return yield* new RunnerError({ why: "notNow", message });
 });
 
 const branchFrom = Effect.fnUntraced(function* (
-  parent: string,
   records: Records,
-  { chatId }: SavePoint,
+  { chatId, turn }: SavePoint,
   folder: string,
   key: string,
 ) {
   const name = `copy/${key}`;
   const known = records.started(name);
   if (known !== undefined) return known;
-  const work = yield* records.byChat(chatId);
+  const work = yield* turn === undefined ? records.byChat(chatId) : records.byKey(turn);
   const copy = yield* records.add(name, folder);
   // The chat may be at work again since the point was saved.
   const hasEnd = typeof work !== "string" && (yield* Deferred.isDone(work.ended));
-  yield* finish(parent, copy, hasEnd ? (yield* Deferred.await(work.ended)).end : blank);
+  yield* finish(copy, hasEnd ? yield* Deferred.await(work.ended) : blank);
   return copy.handle;
 });
 
@@ -174,9 +160,7 @@ const make = Effect.fnUntraced(function* (
   chats: Readonly<Record<string, string>>,
 ) {
   const scope = yield* Effect.scope;
-  const fs = yield* FileSystem.FileSystem;
   const here = Effect.provideContext(yield* Effect.context<FileSystem.FileSystem | Path.Path>());
-  const parent = yield* fs.makeTempDirectoryScoped({ prefix: "saved points é " });
   const oneByOne = Semaphore.makeUnsafe(1).withPermits(1);
   const records = makeRecords(chats);
   const { byKey } = records;
@@ -190,14 +174,14 @@ const make = Effect.fnUntraced(function* (
       yield* runAgent(agent, step, work.requests.chat).pipe(
         Effect.catchCause(() => Effect.succeed(crashed)),
         Effect.raceFirst(Deferred.await(work.stop).pipe(Effect.as(stopped))),
-        Effect.flatMap((end) => finish(parent, work, end)),
+        Effect.flatMap((end) => finish(work, end)),
         here,
         Effect.forkIn(scope),
       );
       return work.handle;
     }, oneByOne),
     waitForStep: Effect.fnUntraced(function* ({ key }) {
-      return (yield* Deferred.await((yield* byKey(key)).ended)).end;
+      return yield* Deferred.await((yield* byKey(key)).ended);
     }),
     requests: ({ key }) =>
       Stream.unwrap(byKey(key).pipe(Effect.map((work) => work.requests.requests))),
@@ -209,9 +193,8 @@ const make = Effect.fnUntraced(function* (
       yield* Deferred.succeed(work.stop, undefined);
       yield* Deferred.await(work.ended);
     }),
-    savePoint: ({ chatId }) => savePoint(parent, records, chatId).pipe(here),
-    branchFrom: (point, folder, key) =>
-      branchFrom(parent, records, point, folder, key).pipe(here, oneByOne),
+    savePoint: ({ chatId }) => savePoint(records, chatId),
+    branchFrom: (point, folder, key) => branchFrom(records, point, folder, key).pipe(oneByOne),
   });
 });
 

@@ -40,16 +40,21 @@ const examples: Examples = {
   changeWorkflow: {
     input: {
       workId: "work-1",
-      basedOn: workflow,
+      basedOn: 3,
       workflow,
       values: { test_command: "npm test" },
     },
-    answer: { problems: [problem], canRun: false, change: { sentence: "Claude now reviews." } },
+    answer: {
+      problems: [problem],
+      canRun: false,
+      change: { sentence: "Claude now reviews." },
+      version: 4,
+    },
   },
   askForChange: { input: { workId: "work-1", words: "Add a review" }, answer: {} },
   stopDrawing: { input: { workId: "work-1" }, answer: {} },
   archiveWork: { input: { workId: "work-1", archived: true }, answer: {} },
-  startRun: { input: { workId: "work-1" }, answer: run },
+  startRun: { input: { workId: "work-1", seen: 3 }, answer: run },
   answer: {
     input: { ...run, requestId: "request-1", answer: { kind: "sendBack", note: "Shorter." } },
     answer: {},

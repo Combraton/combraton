@@ -1,0 +1,227 @@
+// Agents that draw: a new drawing for a goal, or another one after the person asked for a change.
+import { CallError } from "@combraton/drawing/views";
+import type { RunFolders, StepMemory, StepRunner } from "@combraton/runner";
+import * as Context from "effect/Context";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as FiberMap from "effect/FiberMap";
+import type * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import type * as Path from "effect/Path";
+import type * as SqlClient from "effect/sql/SqlClient";
+
+import { askToDraw, drawingCutOff } from "./ask-to-draw.ts";
+import type { Chats } from "./chats.ts";
+import { makeCopy } from "./drawing-copy.ts";
+import { endDrawing, olderCopies, removeCopies } from "./drawing-end.ts";
+import { promptFor } from "./drawing-prompt.ts";
+import { withChat, withCopy, withDrawing, withTrouble } from "./drawn.ts";
+import { wrongInput } from "./errors.ts";
+import { oneByOne } from "./following.ts";
+import { Live } from "./live.ts";
+import { projectFolderOf } from "./project-setup.ts";
+import type { Projects } from "./projects.ts";
+import type { ReadyAgents } from "./ready-agents.ts";
+import type { ByAgent, WorkRecord } from "./records.ts";
+import { Store } from "./store.ts";
+
+const LONGEST_WORDS = 20_000;
+const number = new Intl.NumberFormat("en-US");
+
+type Needs =
+  | Chats
+  | FileSystem.FileSystem
+  | Live
+  | Path.Path
+  | Projects
+  | ReadyAgents
+  | RunFolders
+  | SqlClient.SqlClient
+  | StepMemory
+  | StepRunner
+  | Store;
+
+/** The agents that draw right now. They go on when the page is left. */
+export class Drawings extends Context.Service<
+  Drawings,
+  {
+    /** Lets the agent draw that the saved work names. */
+    readonly begin: (workId: string) => Effect.Effect<void, CallError>;
+    /** Stops the agent of a work. When none draws there, nothing happens. */
+    readonly stop: (workId: string) => Effect.Effect<void, CallError>;
+    /** The same, and then removes the copies of the project. Nobody waits for that. */
+    readonly putAway: (workId: string) => Effect.Effect<void, CallError>;
+  }
+>()("@combraton/server/draw/Drawings") {}
+
+/** Who draws, as it is saved with a work before anything happens. */
+export const newByAgent = Effect.fnUntraced(function* (
+  who: Pick<ByAgent, "agent" | "model">,
+  words: string,
+  /** Those of the drawings before this one. They go when this one begins. */
+  copies: ByAgent["copies"] = [],
+) {
+  const byAgent: ByAgent = {
+    agent: who.agent,
+    model: who.model,
+    drawingId: yield* (yield* SecureRandom.SecureRandom).uuidV4(),
+    words,
+    chatId: null,
+    startedAt: DateTime.formatIso(yield* DateTime.now),
+    copies,
+    trouble: null,
+  };
+  return byAgent;
+});
+
+/** What a person typed for an agent. It must fit into what an agent can read at once. */
+export const wordsForAgent = Effect.fnUntraced(function* (text: string) {
+  const words = text.trim();
+  if (words.length <= LONGEST_WORDS) return words;
+  return yield* wrongInput(
+    `This text has ${number.format(words.length)} characters. At most ${number.format(LONGEST_WORDS)} fit.`,
+    "Put the details into a file of the project, and name that file here.",
+  );
+});
+
+/** Changes a work as long as this drawing is still the one that is wanted, and tells the pages. */
+const change = Effect.fnUntraced(function* (
+  workId: string,
+  drawingId: string,
+  how: (work: WorkRecord) => WorkRecord,
+) {
+  const updatedAt = DateTime.formatIso(yield* DateTime.now);
+  yield* (yield* Store).changeWork(workId, (work) =>
+    Effect.succeed(
+      work.drawingState === "drawing" && work.byAgent?.drawingId === drawingId
+        ? { ...how(work), updatedAt }
+        : work,
+    ),
+  );
+  yield* (yield* Live).refresh(workId);
+});
+
+/** Does something for a work in the background, after what was asked for before it. */
+type Later = (todo: Effect.Effect<void, CallError, Needs>) => Effect.Effect<void>;
+
+/** Lets the agent draw, and saves what it gave. */
+const askAndSave = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAgent, later: Later) {
+  const { workId, projectId } = work;
+  const { drawingId, agent, model } = byAgent;
+  const changeThis = (how: (work: WorkRecord) => WorkRecord) => change(workId, drawingId, how);
+  const prompt = yield* promptFor(work, byAgent);
+  yield* later(removeCopies(workId, olderCopies(byAgent)));
+  // A copy that was made is always known, so that it can be removed.
+  const copy = yield* Effect.uninterruptibleMask((interruptible) =>
+    projectFolderOf(projectId).pipe(
+      Effect.flatMap((project) => interruptible(makeCopy(drawingId, project))),
+      Effect.tap((made) => changeThis((now) => withCopy(now, made))),
+    ),
+  );
+  const title = `Drawing: ${work.title}`;
+  const given = yield* askToDraw(
+    { drawingId, projectId, copy, agent, model, title, prompt },
+    {
+      started: ({ chatId }) => changeThis((now) => withChat(now, chatId)),
+      sentBack: (times) => changeThis((now) => ({ ...now, sentBack: times })),
+    },
+  );
+  const runs = yield* (yield* Store).runsOf(workId);
+  const isRunning = runs.some(({ endedAt }) => endedAt === null);
+  yield* changeThis((now) => withDrawing(now, agent, given, isRunning));
+});
+
+const draw = Effect.fn("Drawings.draw")(function* (
+  work: WorkRecord,
+  byAgent: ByAgent,
+  later: Later,
+) {
+  const { workId } = work;
+  const { drawingId } = byAgent;
+  const givenUp = Effect.fnUntraced(function* (trouble: Pick<CallError, "message" | "nextAction">) {
+    const now = yield* (yield* Store).work(workId);
+    yield* change(workId, drawingId, (latest) => withTrouble(latest, trouble));
+    if (now.byAgent?.drawingId === drawingId) yield* later(endDrawing(now));
+    // A stop in between would find nobody who draws, and leave the agent at work.
+  }, Effect.uninterruptible);
+  yield* askAndSave(work, byAgent, later).pipe(
+    Effect.catch(givenUp),
+    Effect.catchDefect((cause) =>
+      Effect.logError("A drawing broke off", { workId, cause }).pipe(
+        Effect.andThen(
+          givenUp({
+            message: "Combraton lost sight of this drawing.",
+            nextAction: "Let it draw again.",
+          }),
+        ),
+      ),
+    ),
+    Effect.catch((error) => Effect.logError("A drawing could not be saved", { workId, error })),
+  );
+});
+
+/** For each work a `Later`: a copy can go only when the agent in it has ended. */
+const makeLater = Effect.map(Effect.context<Needs>(), (services) => {
+  const inTurn = oneByOne();
+  return (workId: string): Later =>
+    (todo) =>
+      todo.pipe(
+        Effect.catch((error) => Effect.logError("A drawing left something", { workId, error })),
+        Effect.provideContext(services),
+        inTurn(workId),
+        Effect.forkDetach({ startImmediately: true }),
+        Effect.asVoid,
+      );
+});
+
+const make = Effect.gen(function* () {
+  const here = Effect.provideContext(yield* Effect.context<Needs>());
+  const store = yield* Store;
+  const fibers = yield* FiberMap.make<string>();
+  const laterFor = yield* makeLater;
+  const locks = oneByOne();
+  // A stop must not come between a look at the work and the start of its drawing.
+  const inTurn = <A, E, R>(todo: Effect.Effect<A, E, R>, workId: string) => locks(workId)(todo);
+
+  // Nobody has to wait until the agent has really stopped.
+  const cutOff = Effect.fnUntraced(function* (workId: string, why: "restarted" | "youStopped") {
+    const work = yield* store.work(workId);
+    if (work.drawingState !== "drawing" || work.byAgent === null) return;
+    const { drawingId, agent } = work.byAgent;
+    // First this, or an old app that still ends could save another reason.
+    yield* change(workId, drawingId, (now) => withTrouble(now, drawingCutOff(agent, why)));
+    yield* laterFor(workId)(endDrawing(work));
+  }, here);
+
+  for (const { workId, byAgent, archived } of yield* store.works) {
+    yield* cutOff(workId, "restarted");
+    if (byAgent === null) continue;
+    // Those that could not go before the app was stopped.
+    yield* laterFor(workId)(removeCopies(workId, archived ? byAgent.copies : olderCopies(byAgent)));
+  }
+  return Drawings.of({
+    begin: Effect.fn("Drawings.begin")(function* (workId) {
+      const work = yield* store.work(workId);
+      // It can have been stopped before it began.
+      if (work.byAgent === null || work.drawingState !== "drawing") return;
+      // The call that starts it cannot be interrupted, but the drawing can.
+      const drawing = Effect.interruptible(here(draw(work, work.byAgent, laterFor(workId))));
+      yield* FiberMap.run(fibers, workId, drawing);
+    }, inTurn),
+    stop: Effect.fn("Drawings.stop")(function* (workId) {
+      yield* FiberMap.remove(fibers, workId);
+      yield* cutOff(workId, "youStopped");
+    }, inTurn),
+    putAway: Effect.fn("Drawings.putAway")(function* (workId) {
+      yield* FiberMap.remove(fibers, workId);
+      // Read now: by the time the agent has stopped, a new drawing can have a copy of its own.
+      const copies = (yield* store.work(workId)).byAgent?.copies ?? [];
+      yield* cutOff(workId, "youStopped");
+      yield* laterFor(workId)(removeCopies(workId, copies));
+    }, inTurn),
+  });
+});
+
+/** Drawings that were cut off by a stop of the app say so, and wait for the person. */
+export const layerDrawings = Layer.effect(Drawings, make);

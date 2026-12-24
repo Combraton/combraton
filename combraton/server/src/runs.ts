@@ -1,21 +1,22 @@
 import { checkWorkflow, fillBlanks, problemsWithValues, type Workflow } from "@combraton/drawing";
 import {
   CallError,
+  type CallInput,
   type OpenRequest,
   type RequestAnswer,
   type RunView,
 } from "@combraton/drawing/views";
-import { DrawingRuns, RunFolders } from "@combraton/runner";
+import { DrawingRuns } from "@combraton/runner";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 
-import { fromRunner, notFound, notNow, wrongInput } from "./errors.ts";
+import { fromRunner, isBeingDrawn, notFound, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
 import { goalOf } from "./goal.ts";
 import { Live } from "./live.ts";
-import { projectFolderOf, savedSetup } from "./project-setup.ts";
+import { folderToRunIn, savedSetup } from "./project-setup.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
@@ -39,22 +40,7 @@ const workflowToRun = Effect.fnUntraced(function* ({ workflow, values }: WorkRec
 
 /** Whether a run can start in this project at all, and whether the person was asked how. */
 const checkProject = Effect.fnUntraced(function* (projectId: string) {
-  const folder = yield* projectFolderOf(projectId);
-  const state = yield* (yield* RunFolders).inspect(folder).pipe(Effect.catch(fromRunner));
-  if (state === "notGit") {
-    return yield* new CallError({
-      reason: "notGit",
-      message: "This project is not a git repository, so a run cannot get a folder of its own.",
-      nextAction: 'Run "git init" in the project and commit your files, then press Run.',
-    });
-  }
-  if (state === "noCommit") {
-    return yield* new CallError({
-      reason: "noCommit",
-      message: "This project has no commit yet, so a run has nothing to start from.",
-      nextAction: "Commit your files once, then press Run.",
-    });
-  }
+  const folder = yield* folderToRunIn(projectId, "press Run");
   if ((yield* savedSetup(projectId)) === null) {
     return yield* new CallError({
       reason: "setupNeeded",
@@ -99,14 +85,25 @@ const newRun = Effect.fnUntraced(function* (
   return { ...run, view: runView(run, []) };
 });
 
-/** Starts a run of the drawing as it is now. A second click gives the run of the first one. */
-export const startRun = Effect.fn("startRun")(function* ({ workId }: { readonly workId: string }) {
+/**
+ * Starts a run of the drawing that the person looked at, unless it is another one by now. A second
+ * click gives the run of the first one.
+ */
+export const startRun = Effect.fn("startRun")(function* (input: CallInput<"startRun">) {
+  const { workId, seen } = input;
   const store = yield* Store;
   const following = yield* Following;
   const start = Effect.gen(function* () {
     const work = yield* store.work(workId);
     if (work.archived) {
       return yield* notNow("This work is in the archive.", "Take it out of the archive first.");
+    }
+    if (work.drawingState === "drawing") return yield* isBeingDrawn();
+    if (work.version !== seen) {
+      return yield* notNow(
+        "This drawing has changed since you looked at it.",
+        "Look at it again, then press Run.",
+      );
     }
     const workflow = yield* workflowToRun(work);
     const open = (yield* store.runsOf(workId)).find(({ endedAt }) => endedAt === null);

@@ -21,14 +21,7 @@ import {
   objectsIn,
   type Place,
 } from "./folderGit.ts";
-import {
-  commitTree,
-  copiedInto,
-  keepCopied,
-  openPoint,
-  treeOfNow,
-  withoutFiles,
-} from "./folderPoints.ts";
+import { commitTree, copiedInto, keepCopied, openPoint, treeOfNow } from "./folderPoints.ts";
 import {
   copyCommits,
   keepStart,
@@ -68,8 +61,7 @@ const beginAt = Effect.fnUntraced(function* (run: Place, project: Place, point: 
   // A point of a normal chat belongs to no run, so the new run starts there.
   if (first !== null) {
     const copied = yield* copiedInto(first);
-    const files = yield* withoutFiles(run, commit, copied, env);
-    return { files, start: first.start, staged: yield* stagedAtStart(first), env, copied };
+    return { files: commit, start: first.start, staged: yield* stagedAtStart(first), env, copied };
   }
   const staged = yield* readStaged(run, project, commit);
   return { files: commit, start: commit, staged, env, copied: [] } satisfies Beginning;
