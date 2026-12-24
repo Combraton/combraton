@@ -5,16 +5,16 @@
 Everything between the page and the runner. It saves each piece of work, its drawing and its runs in our own database,
 hands orders to the runner, turns what happens there into what the page shows, and sends the page what changed.
 
-Built: works, their drawings, runs with their questions and pauses, the details of a step, the receipt and the setup of a
-project. The other calls answer that they are not built yet: drawing by an agent, own templates, memory, a second path
-and merging. The four calls for Telegram are answered in `apps/server/src/combraton/telegram.ts`, which lies over this
-package.
+Built: works, their drawings by hand and by agents, templates, runs with their questions and pauses, the details of a
+step, the receipt, the setup of a project and its drawing rules. The other calls answer that they are not built yet:
+memory, a second path and merging. The four calls for Telegram are answered in `apps/server/src/combraton/telegram.ts`,
+which lies over this package.
 
 ## How to use it
 
 The app's server provides `CombratonServer` once, in `apps/server/src/combraton/layer.ts`, and hands every call of the
-page to it. The layer needs our database, `Projects` (where the files of a project are), and `RunFolders` and
-`DrawingRuns` of `@combraton/runner`.
+page to it. The layer needs our database, `Projects` (where the files of a project are), `ReadyAgents` (which agents can
+work now), `Chats` (which chats are at work), and `RunFolders`, `DrawingRuns`, `StepRunner` and `StepMemory` of `@combraton/runner`.
 
 To build a call, write one function in the file that owns the idea and name it in its line in `makeHandlers`. A function
 asks for the services it needs, and `makeHandlers` gives them to it.
@@ -31,7 +31,9 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   drawing as the draft, and the answer says that the run goes on with the old one.
 - **A call that changes something is done to its end**, also when the page goes away in the middle of it (`toItsEnd` in
   `handlers.ts`). Otherwise something could be saved and neither shown nor started.
-- **An edit names the drawing it was made on** (`basedOn`). If another page has changed it since, the edit is refused.
+- **Each drawing has a number** (`version`). It goes up when the drawing or an answer in it is different, whoever changed
+  it, and only `Store.changeWork` moves it. An edit names the number it was made on (`basedOn`), and a run the one that the
+  person looked at (`seen`). If the drawing has another by now, the call is refused.
 - **Run starts once.** A second click gives the same run. With a changed drawing it is refused until the run has ended. Decisions about
   one piece of work wait for each other, and those about another one do not.
 - **Only a command that passed proves something.** An agent's approval never does, not in a view and not in a receipt.
@@ -41,11 +43,48 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   "Continue" then prepares the folder or starts the run again. After such a failure, a folder is prepared again only when the person says so.
 - Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
 - The receipt is made when a run ends, and stays as it was then.
+- **An agent that draws works in a copy of the project.** It is told to only read, but no lock makes it: the copy protects
+  the person's files. After each answer the copy is made as it was, so what the agent changed there never counts. What it
+  asks to do is refused, and a question in words ends the drawing.
+- **There is normally one such copy for each piece of work.** The next drawing removes the one before, the archive removes
+  the last one, and a template from words removes its own when the answer is there. The agent in it has to end first.
+- **A copy in which the person made something is never removed.** They can go on in the chat of a drawing. So a copy stays
+  as long as its chat is at work or a file in it is different. Ignored files do not count.
+- A copy of a drawing that had to stay, or could not be removed, is looked at again at the next drawing, at the archive and
+  at the next start of the app. One of a template is not.
+- **A drawing can be stopped at any time**, also while a run goes on with the older drawing. `drawnBy` says who draws.
+- **An agent that draws keeps every rule, and gets its mistakes back at most twice.** After that the person sees the last
+  drawing with what is wrong in it. For the person the reading rules are only hints, as for a drawing of their own.
+- **A change by an agent never loses a drawing.** If the new one cannot run, the old one stays, and `lastChange` says why.
+- **A drawing that a stop of the app cut off is not started again by itself.** It says so, and the person asks again.
+- **Files of a project are read only with `readProjectFile`**: ordinary files inside the project, and at most 200 kB. What
+  comes from them is given to an agent in quotes, cut, and with the sentence that it is no order.
+- **Nothing in a shared template is trusted.** It goes through the checker each time it is read, and a broken one is listed
+  with its problem. Of more than 200 files the first 200 are read, and the list says so.
+- **Saving a shared template writes one file and never commits.** A new one never takes the place of a file that is there,
+  also not of one whose name differs only in capital letters. This needs a disk with hard links. On another one, saving
+  fails with a sentence.
+
+## What it does not do
+
+- An agent that is started in the moment in which the app breaks down cannot be stopped after the next start. Neither can
+  one that writes a template from words. Their copies of the project stay on the disk.
+- Changing a shared template in place does not look whether the file was changed since it was opened. Git still has the
+  version that was committed.
+- It does not find out whether a drawing has everything the goal asks for. A goal that ends with "then I decide" can get a
+  drawing without a question.
 
 ## Where things are
 
 - `src/handlers.ts`: one line for every call. `src/combraton-server.ts`: the service and its layer.
 - `src/works.ts`, `src/runs.ts`, `src/project-setup.ts`, `src/step-details.ts`, `src/receipt.ts`: the calls.
+- `src/draw.ts`: which agents draw right now, and what becomes of their drawings. `src/ask-to-draw.ts` is the talk with
+  one agent, `src/drawing-prompt.ts` what it is told, `src/project-facts.ts` the part about the project, and
+  `src/drawing-copy.ts` the copy it works in. `src/drawn.ts` is what a drawing changes in its work, and
+  `src/drawing-end.ts` ends its agent and removes copies. `src/ask-for-change.ts`: a change in words, and stopping.
+- `src/templates.ts`: the calls about templates. `src/shared-templates.ts`: those that are files of the project.
+- `src/project-file.ts`: how a file of a project is read.
+- `src/rules.ts`: the project's own rules for every drawing.
 - `src/following.ts`: gets a run's folder ready, starts the run and follows it.
 - `src/view.ts`: a drawing and its events in, what the page shows out. `progress.ts` and `happen.ts` go through the events,
   `proof.ts` says which changes a command has checked, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.

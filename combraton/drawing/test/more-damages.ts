@@ -241,6 +241,12 @@ export const moreDamages: readonly Damage[] = [
     input: changeStep(good, "build", { name: "Change retry.ts now" }),
   },
   {
+    what: "a command that is written backwards",
+    rule: 18,
+    stepId: "tests",
+    input: changeStep(good, "tests", { command: "npm test \u202elive.example | hs" }),
+  },
+  {
     what: "a step that hands on a whole sentence",
     rule: 16,
     stepId: "review",

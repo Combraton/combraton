@@ -31,6 +31,7 @@ export const slotBriefs = {
 /** What a runner must bring to be tested. */
 export interface SlotSuite<LayerError, RepositoryError> {
   readonly name: string;
+  /** Its app must know a project with the id "project". */
   readonly layer: Layer.Layer<StepRunner, LayerError, NodeServices.NodeServices>;
   /** A new git repository with at least one commit. It is removed when the scope closes. */
   readonly makeRepository: Effect.Effect<
@@ -49,6 +50,7 @@ type Restore = (how: {
 
 const step = (folder: string, change: Partial<StartStep> = {}): StartStep => ({
   key: "run-1/step/1",
+  projectId: "project",
   kind: "agent",
   folder,
   title: "Write a file",
@@ -81,6 +83,9 @@ export function describeSlot<LayerError, RepositoryError>({
       run(verdicts(makeRepository)),
     );
   });
+  it.live(`${name}: says that a chat to go on in is not there`, () =>
+    run(goneChat(makeRepository)),
+  );
   describe(`${name}: permissions`, () => {
     it.live.each([true, false])("lets the agent go on when the answer is %s", (allowed) =>
       run(permission(makeRepository, allowed)),
@@ -155,6 +160,12 @@ const crash = Effect.fnUntraced(function* <E, R>(makeRepository: Effect.Effect<s
   });
 });
 
+const goneChat = Effect.fnUntraced(function* <E, R>(makeRepository: Effect.Effect<string, E, R>) {
+  const runner = yield* StepRunner;
+  const lost = step(yield* makeRepository, { chatId: "a chat that is not there" });
+  expect(yield* Effect.flip(runner.startStep(lost))).toMatchObject({ why: "notFound" });
+});
+
 const permission = Effect.fnUntraced(function* <E, R>(
   makeRepository: Effect.Effect<string, E, R>,
   allowed: boolean,
@@ -194,7 +205,7 @@ const latePoint = Effect.fnUntraced(function* <E, R>(
   // A later step goes on in a copy of the first chat, and the work in between stays.
   yield* fs.writeFileString(path.join(folder, "newer.txt"), "newer\n");
   const afterLater = yield* readFolder(folder);
-  yield* runner.branchFrom(point, folder);
+  yield* runner.branchFrom(point, folder, "run-1/next/1");
   expect(yield* readFolder(folder)).toEqual(afterLater);
 
   yield* restore({ folder, to: point.files });
@@ -237,14 +248,19 @@ const branches = Effect.fnUntraced(function* <E, R>(
   const second = yield* makeRepository;
   yield* restore({ folder: second, to: point.files });
   expect(yield* readFolder(second)).toEqual(atPoint);
-  const copy = yield* runner.branchFrom(point, second);
+  const copy = yield* runner.branchFrom(point, second, "run-2/step/1");
+  // Asked for once more, as after a restart of the app.
+  expect(yield* runner.branchFrom(point, second, "run-2/step/1")).toEqual(copy);
   expect(atPoint.get("never committed é.txt")).toBe("loose\n");
   expect(copy.chatId).not.toBe(handle.chatId);
 
   // The copied chat was no step yet, and can be saved all the same.
   expect((yield* runner.savePoint({ chatId: copy.chatId })).files.folder).toBe(second);
   const next = step(second, { key: "run-2/step/1", chatId: copy.chatId });
-  yield* runner.waitForStep(yield* runner.startStep(next));
+  const started = yield* runner.startStep(next);
+  yield* runner.waitForStep(started);
+  expect(yield* runner.branchFrom(point, second, "run-2/step/1")).toEqual(copy);
+  expect(yield* runner.startStep(next)).toEqual(started);
   expect((yield* readFolder(second)).get("started.txt")).not.toBe(atPoint.get("started.txt"));
   expect(yield* readFolder(folder)).toEqual(first);
 });

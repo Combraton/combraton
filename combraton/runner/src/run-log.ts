@@ -54,7 +54,11 @@ const readAfter = Effect.fnUntraced(
 const append = Effect.fnUntraced(
   function* (runId: string, events: readonly RunEvent[]) {
     const sql = yield* SqlClient.SqlClient;
-    const last = (yield* readAfter(runId, 0)).at(-1);
+    const newest = yield* sql`
+    SELECT number, at, event FROM run_events
+    WHERE run_id = ${runId} ORDER BY number DESC LIMIT 1
+  `;
+    const last = (yield* readRows(newest))[0];
     if (last !== undefined && isLast(last)) return false;
     if (events.length === 0) return true;
     const at = DateTime.formatIso(yield* DateTime.now);

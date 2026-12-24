@@ -56,7 +56,7 @@ they need, and the joining code provides it.
 
 | Folder                       | What it holds                                                  | Today                                     |
 | ---------------------------- | -------------------------------------------------------------- | ----------------------------------------- |
-| `combraton/drawing/`         | What a drawing is, its rules, templates, the text of a receipt | Exists, with one template                 |
+| `combraton/drawing/`         | What a drawing is, its rules, templates, the text of a receipt | Exists                                    |
 | `combraton/runner/`          | The runner's calls, and the version that uses T3               | Exists                                    |
 | `combraton/memory/`          | CBR v1: save, ask, check, show                                 | Exists, not joined yet                    |
 | `combraton/server/`          | Joins the three to T3's server                                 | Works, runs and receipts                  |
@@ -95,7 +95,7 @@ The runner is a fixed set of calls, so that the part behind it can be replaced.
 | `requests`      | What the agent asks for while it works: a permission, or a question in its chat                       |
 | `answerRequest` | Allow or refuse a permission                                                                          |
 | `savePoint`     | The conversation of a chat and the files it left, also when later steps changed them                  |
-| `branchFrom`    | Copy the conversation of a chat, to go on in another folder. It never touches the files               |
+| `branchFrom`    | Copy the conversation of a chat once per key, to go on in another folder. No file changes             |
 
 V1 does this with T3's threads. PIO replaces it one agent type at a time, only when it does something T3
 cannot, and the same tests pass for both.
@@ -182,7 +182,7 @@ produce it, and the same checker runs on all of them.
 The checker proves that the drawing is well formed. It cannot prove that the plan is good. The person can.
 It also refuses unknown fields in a file someone brings, so nothing hidden can come with it.
 
-### The 13 rules
+### The 14 rules
 
 1. Every step is complete.
 2. Names are unique.
@@ -199,6 +199,12 @@ It also refuses unknown fields in a file someone brings, so nothing hidden can c
 13. A command that publishes, deploys, deletes or sends something to another computer comes straight after a
     question to the person, and so does an agent step that is told to publish, deploy, push or delete
     something outside the folder. One answer of that question ends the work, and a loop asks it again.
+
+The last one has the number 18, because it came after the reading rules: a drawing hides nothing. No text in it
+has control, direction or other signs that nobody can see. An emoji may have the second sign it needs, and so
+may a word in a script that joins its letters. Other spaces and line ends, such as the French no-break space,
+are fine in a brief but not in a command, because a shell reads them in another way. After the first sign of a
+line, a command has at most 8 spaces in a row, and at most 8 empty lines in a row.
 
 ### The 4 reading rules
 

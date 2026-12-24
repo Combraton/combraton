@@ -40,9 +40,9 @@ describe("our calls on the app's socket", () => {
               _tag: "Fail",
               error: {
                 _tag: "CallError",
-                reason: "notBuiltYet",
-                message: "This part of Combraton is not built yet.",
-                nextAction: "Use a normal chat for now.",
+                reason: "notFound",
+                message: "This project is no longer here.",
+                nextAction: "Pick another one on the left.",
               },
             },
           ],
@@ -55,7 +55,7 @@ describe("our calls on the app's socket", () => {
     Effect.gen(function* () {
       const answer = yield* send(
         [AuthOrchestrationReadScope],
-        '{"_tag":"Request","id":"1","tag":"combraton.startRun","payload":{"workId":"work-1"},"headers":[]}',
+        '{"_tag":"Request","id":"1","tag":"combraton.startRun","payload":{"workId":"work-1","seen":1},"headers":[]}',
       );
       expect(answer).toMatchObject({
         exit: {
