@@ -91,10 +91,7 @@ const makeReceipt = Effect.fnUntraced(function* (run: RunRecord) {
  * Keeps what was found in the folder of a run that is over, so that its card, its receipt and the
  * comparison say the same. What a merge took stays as it was then.
  */
-export const keep = Effect.fn("keep")(function* (
-  found: Pick<Look, "run" | "events">,
-  receipt: Receipt,
-) {
+const keep = Effect.fn("keep")(function* (found: Pick<Look, "run" | "events">, receipt: Receipt) {
   const { runId, workId, seen } = found.run;
   yield* (yield* Store).changeRun(runId, (run) => {
     if (run.mergedAt !== null) return run;
