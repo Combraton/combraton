@@ -1,5 +1,6 @@
 // Telegram with our real server, the app's real place for secrets, and a made up Telegram.
 import type { WorkView } from "@combraton/drawing/views";
+import { layer as layerMemory } from "@combraton/memory";
 import type { RunEvent } from "@combraton/runner";
 import {
   FakeDrawingRuns,
@@ -106,6 +107,7 @@ it.live("a question of a run goes to Telegram, and the tap there reaches the run
         Layer.provide(layerServer),
         Layer.provide(layerFakeRunFolders),
         Layer.provideMerge(layerFakeDrawingRuns),
+        Layer.provide(layerMemory),
         Layer.provide(layerFromPath(database)),
         Layer.provide(Layer.succeed(Projects, { folderOf: () => Effect.succeed(folder) })),
         Layer.provide(telegram.layer),

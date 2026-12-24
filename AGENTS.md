@@ -5,7 +5,7 @@ It runs on your computer and opens in the browser. Today it is a normal agent ch
 with its own data folder and no contact with the T3 team.
 The plan is to show the same work as an easy drawing. **It is half built:** a drawing from a template runs with real
 agents and is shown on screen. What is missing answers "not built yet": agents that draw, changing a drawing, a second
-path, merging, memory and Telegram.
+path and merging.
 [design.md](combraton/docs/design.md) says what it will be.
 The drawing is for a person to see and understand the work. That decides every choice about it.
 
@@ -15,7 +15,7 @@ The drawing is for a person to see and understand the work. That decides every c
 | ---------------------------- | ------------------------------------------------------------------------------------- |
 | `combraton/drawing/`         | What a drawing and its steps are, the checker, and every call between page and server |
 | `combraton/runner/`          | Runs the steps of a drawing, and says after each event what comes next                |
-| `combraton/memory/`          | What agents and the person keep. Not joined yet                                       |
+| `combraton/memory/`          | What agents and the person keep, shared by every agent of a project                   |
 | `combraton/server/`          | Answers the calls of the page: works, runs, receipts                                  |
 | `combraton/web/`             | The drawing on screen                                                                 |
 | `combraton/telegram/`        | Questions and news in the person's own Telegram bot                                   |

@@ -2,6 +2,12 @@
 
 The glue between the server and our own packages. Each file says at its top what it does.
 
+## The two memory tools
+
+`memoryTools.ts` gives every agent in a chat `memory_ask` and `memory_note`. The project comes from the chat that calls and
+the author from its agent, never from what the agent says. So an agent cannot reach another project, confirm for the
+person or drop a note. When memory fails, the agent gets one sentence and goes on.
+
 ## The key of MiniMax
 
 MiniMax is a Claude Code of its own that asks MiniMax's address. A project can hold settings for

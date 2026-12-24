@@ -12,6 +12,7 @@ import {
   ORCHESTRATION_PROTOCOL_VERSION,
   RpcScopeAuthorization,
 } from "@combraton-base/contracts";
+import { layer as layerMemory } from "@combraton/memory";
 import { layerFakeDrawingRuns, layerFakeRunFolders } from "@combraton/runner/testing";
 import { applyWorkUpdate, WorkUpdate, type WorkView } from "@combraton/drawing/views";
 import { layer as layerCombratonServer } from "@combraton/server";
@@ -79,6 +80,7 @@ const layerProjects = RuntimeLayer.layerProjectService.pipe(
 const layerOurs = layerCombratonServer.pipe(
   Layer.provide(layerFakeRunFolders),
   Layer.provideMerge(layerFakeDrawingRuns),
+  Layer.provide(layerMemory),
   Layer.provide(layerFromPath(":memory:")),
   Layer.provide(layerProjectFolders),
   Layer.provide(NodeServices.layer),
