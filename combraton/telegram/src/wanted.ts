@@ -145,13 +145,15 @@ function askQuestion(work: WorkView, run: RunView, request: Question, event: str
   });
 }
 
+const commandTooLong = "The command is too long for a message.";
+
 // Why a command cannot be allowed from a phone, or nothing when it can.
 function whyNotHere(command: string, whole: Shown): string | null {
   if (command === "") return "It did not say for which command.";
   if (canTurnAround(command)) {
     return "The command has letters that are written from right to left. A phone can show its parts in another order.";
   }
-  return whole.text.length > longestText ? "The command is too long for a message." : null;
+  return whole.text.length > longestText ? commandTooLong : null;
 }
 
 /**
@@ -163,6 +165,14 @@ function askPermission(work: WorkView, run: RunView, request: Permission, event:
   const { requestId } = request;
   const title = heading(work, run);
   const who = `\n"${nameOf(run, request.stepId)}" asks for your permission.`;
+  const inTheApp = (why: string) =>
+    waitingFor({
+      runId,
+      event,
+      shown: write([title, `${who} ${why}\n\nAnswer this one in the app.`]),
+    });
+  // Looked at first, because writing out a very long run of backslashes would take minutes.
+  if (request.title.length + request.detail.length > longestText) return inTheApp(commandTooLong);
   const command = showHidden(request.detail).trim();
   const whole = write([
     title,
@@ -170,10 +180,7 @@ function askPermission(work: WorkView, run: RunView, request: Permission, event:
     { as: "pre", words: command },
   ]);
   const why = whyNotHere(command, whole);
-  if (why !== null) {
-    const shown = write([title, `${who} ${why}\n\nAnswer this one in the app.`]);
-    return waitingFor({ runId, event, shown });
-  }
+  if (why !== null) return inTheApp(why);
   const button = (kind: "allow" | "refuse", label: string, did: string): Button => ({
     label,
     data: kind,

@@ -40,6 +40,11 @@ describe("a permission", () => {
     expect(labels(permission(almost))).toEqual(["Allow", "Refuse"]);
   });
 
+  it("does not hold up the server with a very long run of backslashes", () => {
+    // Written out one by one, so many would take minutes, far over the time that a test has.
+    expect(only(permission("\\".repeat(300_000))).buttons).toEqual([]);
+  });
+
   it("has no buttons when it does not say for what", () => {
     expect(only(permission(" \n"))).toMatchObject({ buttons: [] });
   });
