@@ -6,9 +6,11 @@ import { layerDatabase } from "./database.ts";
 import { layerDrawingRunsOfApp } from "./drawingRuns.ts";
 import { layerRunFolders } from "./folders.ts";
 import { layerProjectFolders } from "./projectFolders.ts";
+import { layerTelegram } from "./telegram.ts";
 
 /** Everything of ours that runs in the app's server, put together once for all connections. */
-export const layerCombraton = layer.pipe(
+export const layerCombraton = layerTelegram.pipe(
+  Layer.provide(layer),
   Layer.provide(layerNotBuiltYet),
   Layer.provide(layerDrawingRunsOfApp),
   Layer.provide(layerRunFolders),
