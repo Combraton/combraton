@@ -14,12 +14,18 @@ export const withoutFlags = (words: Words, ...valued: Words): Words =>
 /** The last part of a path. */
 export const baseName = (path: string): string => path.split("/").at(-1) ?? "";
 
+/** Stands in a word where a command starts between double quotes: `"$(git push)"`, or with backticks. */
+export const COMMAND_IN_QUOTES = "$\uE001(";
+/** Stands where such a command ends, when it was written with backticks. */
+export const END_OF_BACKTICKS = "\uE002";
+
 /** Cuts a shell text into its commands, and each command into words. Quotes are followed, comments left out. */
 export function splitCommands(text: string): readonly Words[] {
   const commands: string[][] = [];
   let command: string[] = [];
   let word: string | null = null;
   let quote = "";
+  let inBackticks = false;
   const endWord = () => {
     if (word !== null) command.push(word);
     word = null;
@@ -36,9 +42,16 @@ export function splitCommands(text: string): readonly Words[] {
       if (text.charAt(index) !== "\n") word = (word ?? "") + text.charAt(index);
     } else if (quote !== "") {
       if (sign === quote) quote = "";
-      else word = (word ?? "") + sign;
+      else if (quote === '"' && sign === "`") {
+        inBackticks = !inBackticks;
+        word = (word ?? "") + (inBackticks ? COMMAND_IN_QUOTES : END_OF_BACKTICKS);
+      } else if (quote === '"' && text.startsWith("$(", index)) {
+        word = (word ?? "") + COMMAND_IN_QUOTES;
+        index += 1;
+      } else word = (word ?? "") + sign;
     } else if (sign === '"' || sign === "'") {
       quote = sign;
+      inBackticks = false;
       word ??= "";
     } else if (sign === "&" && (word?.endsWith(">") || text.charAt(index + 1) === ">")) {
       word = (word ?? "") + sign;
