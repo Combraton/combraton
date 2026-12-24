@@ -146,7 +146,7 @@ export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* ({
   const home = path.dirname(run.top);
   const names = (paths: readonly string[]) => paths.map((name) => seenFrom(project, name));
   const changed = names(files.map((file) => file.path));
-  const before = yield* readMerged(home, tree);
+  const before = yield* readMerged(home, tree, project.top);
   // It went through, and nobody heard of it. What the person did with these files since is theirs.
   if (before !== null) {
     return { merged: true, files: changed, kept: before.kept } satisfies FolderMerge;

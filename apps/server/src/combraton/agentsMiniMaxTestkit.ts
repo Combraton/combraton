@@ -34,9 +34,10 @@ export const key = "made-up-minimax-key-77ab";
 
 const programs = process.env.PATH ?? "";
 
-/** Where the real `claude` is, when this computer has it. */
+/** Where the real `claude` is, when this computer has it. The one of cmux looks for the next one. */
 export const claude = programs
   .split(NodePath.delimiter)
+  .filter((folder) => !folder.split(NodePath.sep).includes("cmux-cli-shims"))
   .map((folder) => NodePath.join(folder, "claude"))
   .find((file) => NodeFS.existsSync(file));
 
@@ -62,6 +63,8 @@ export interface Project {
   readonly ofTheServer?: Variables;
   /** Takes the place of MiniMax's address. */
   readonly address?: string;
+  /** What a program does, in the shell, that is started in place of the real `claude`. */
+  readonly standIn?: string;
 }
 
 const textOf = (content: unknown) => JSON.stringify(content);
@@ -74,7 +77,7 @@ const askingAt = (address: string, found: OnlyToMiniMax | undefined): OnlyToMini
       .replace('"CLAUDE_CODE_MAX_RETRIES":"6"', '"CLAUDE_CODE_MAX_RETRIES":"0"'),
   );
 
-const makeFolders = (files: Project["files"]) =>
+const makeFolders = ({ files, standIn = `exec "${claude}" "$@"` }: Project) =>
   Effect.acquireRelease(
     Effect.sync(() => {
       const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "minimax way é "));
@@ -93,13 +96,10 @@ const makeFolders = (files: Project["files"]) =>
       // Every start of `claude`, and of the app for a small job, leaves its command line and its
       // variables behind.
       const starts = NodePath.join(root, "starts.txt");
-      const noted = (name: string, real = "") =>
-        program(
-          name,
-          `{ echo "pid $$"; printf '%s\\n' "$@"; env; } >> "${starts}"\nexec "${real}" "$@"`,
-        );
-      noted("claude", claude);
-      noted("app", process.execPath);
+      const noted = (name: string, then: string) =>
+        program(name, `{ echo "pid $$"; printf '%s\\n' "$@"; env; } >> "${starts}"\n${then}`);
+      noted("claude", standIn);
+      noted("app", `exec "${process.execPath}" "$@"`);
       return { root, home, folder, bin, starts, app: NodePath.join(bin, "app") };
     }),
     ({ root }) =>
@@ -108,8 +108,8 @@ const makeFolders = (files: Project["files"]) =>
 
 /** Our MiniMax as the driver sets it up, for a project that is opened with it. */
 export const openProject = Effect.fnUntraced(function* (project: Project) {
-  const { miniMax, files, ofTheServer = {}, address = miniMax.address } = project;
-  const { root, home, folder, bin, starts, app } = yield* makeFolders(files);
+  const { miniMax, ofTheServer = {}, address = miniMax.address } = project;
+  const { root, home, folder, bin, starts, app } = yield* makeFolders(project);
   const own = ownMiniMax();
   const found = askingAt(address, onlyToMiniMax(own, ofTheServer));
   const config = { ...own.config, homePath: "", binaryPath: NodePath.join(bin, "claude") };

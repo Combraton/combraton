@@ -108,7 +108,7 @@ describe("a new piece of work", () => {
     }).pipe(Effect.scoped),
   );
 
-  it.live("can be put away and taken back, but not while it runs", () =>
+  it.live("can be archived and unarchived, but not while it runs", () =>
     Effect.gen(function* () {
       const { whileOpen } = yield* makeTestPlace;
       yield* whileOpen(
@@ -117,11 +117,12 @@ describe("a new piece of work", () => {
           yield* server.archiveWork({ workId, archived: true });
           expect(yield* rowsNow(server)).toMatchObject([{ workId, archived: true }]);
           yield* server.saveProjectSetup({ projectId, setup: nothingToPrepare });
-          expect((yield* Effect.flip(server.startRun({ workId, seen: 1 }))).reason).toBe("notNow");
+          const start = server.startRun({ workId, seen: 1 });
+          expect((yield* Effect.flip(start)).nextAction).toBe("Unarchive it first.");
           yield* server.archiveWork({ workId, archived: false });
-          yield* server.startRun({ workId, seen: 1 });
+          yield* start;
           const refused = yield* Effect.flip(server.archiveWork({ workId, archived: true }));
-          expect(refused.reason).toBe("notNow");
+          expect(refused.nextAction).toBe("End the run first, then archive it.");
         }),
       );
     }).pipe(Effect.scoped),
