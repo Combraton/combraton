@@ -12,7 +12,8 @@ it.live("gives the words of the person as theirs, and not the sentence of the ag
   Effect.gen(function* () {
     const { ask } = yield* remember(
       note("Say lent", open),
-      note("Delete the word rented", { ...open, kind: "rejected" }),
+      note("Delete the word lent", open),
+      note("Tom", { ...open, kind: "rejected", quote: "Tom wanted that the first ones pay more." }),
       note("Prices have a comma", { by: "claude" }),
     );
     const { items, confirmed, others, text, notSearched } = yield* ask("Write a letter");
@@ -25,12 +26,15 @@ it.live("gives the words of the person as theirs, and not the sentence of the ag
     // Two notes about the same words tell them once.
     expect(lines).toEqual([
       expect.stringMatching(
-        /^- \[[0-9a-f]{16}\] On \d{4}-\d\d-\d\d: "We never say rented, we say lent\."$/,
+        /\] Decision by the person on \d{4}-\d\d-\d\d: "We never say rented, we say lent\."$/,
       ),
+      // Without the first word this would read like a wish of the person.
+      expect.stringMatching(/\] Rejected idea by the person on [-\d]+: "Tom wanted that the first/),
     ]);
     expect(items).toMatchObject([
-      { memory: { text: "Say lent", confirmed: false, quote } },
+      { memory: { text: "Delete the word lent", confirmed: false, quote } },
       { memory: { text: "Prices have a comma" } },
+      { memory: { text: "Tom" } },
     ]);
     expect(others).toContain('"Prices have a comma"');
     expect(text).not.toContain("Say lent");
@@ -39,16 +43,15 @@ it.live("gives the words of the person as theirs, and not the sentence of the ag
   }).pipe(Effect.scoped, inMemory),
 );
 
-it.live("a confirmed note stands above it, and a file that changed is named", () =>
+it.live("a confirmed note stands above it, and a file that changed says nothing about it", () =>
   Effect.gen(function* () {
     const { project, memory, ask } = yield* remember(note("Always round down"));
     put(project, "a.ts", "1");
     yield* memory.save({ project, notes: [note("Say lent", { ...open, files: ["a.ts"] })] });
     put(project, "a.ts", "22");
-    const { confirmed, others } = yield* ask("letter");
-    expect(confirmed).toMatch(
-      /"Always round down"\n\nWhat the person wrote[\s\S]*Changed or gone: "a\.ts"/,
-    );
+    const { items, confirmed, others } = yield* ask("letter");
+    expect(items[1]).toMatchObject({ memory: { quote }, maybeOutdated: true });
+    expect(confirmed).toMatch(/round down"\n\nWhat the person wrote[\s\S]*lent\."$/);
     expect(others).toBe("");
   }).pipe(Effect.scoped, inMemory),
 );

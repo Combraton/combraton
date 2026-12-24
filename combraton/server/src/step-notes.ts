@@ -45,7 +45,7 @@ const asSaved = <Note extends Pick<NoteView, "kind" | "text">>({ plan }: Planned
 /**
  * The notes of a step as they came out of it. What an agent wrote down as the person's words is still
  * the agent's report, and nobody has confirmed it. Only a quote that stands in `words`, which the
- * person wrote, is theirs. A finding is the agent's own, whatever it quotes.
+ * person wrote, is theirs. What the agent found out itself is its own, whatever it quotes.
  */
 export const notesOf = (
   run: Planned,
@@ -56,8 +56,9 @@ export const notesOf = (
   const agent = agentOf(step);
   if (agent === null) return [];
   return notes
-    .map(({ kind, text, files, quote: asked = "" }) => {
-      const quote = kind === "finding" ? null : quoteFrom(words, asked);
+    .map(({ kind, by, text, files, quote: asked = "" }) => {
+      const isOwn = kind === "finding" && by === "agent";
+      const quote = isOwn ? null : quoteFrom(words, asked);
       const note = { kind, text, by: agent, confirmed: false, files };
       return asSaved(run, quote === null ? note : { ...note, quote });
     })

@@ -1,5 +1,5 @@
 // A quote counts only when the person themselves wrote it.
-import type { StepEnd } from "@combraton/runner";
+import type { AgentNote, StepEnd } from "@combraton/runner";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -58,12 +58,13 @@ describe("a quote", () => {
   });
 });
 
-const noted = (text: string, quote: string, kind: "decision" | "finding" = "decision") => ({
-  kind,
-  by: "person" as const,
+const noted = (text: string, quote: string, change: Partial<AgentNote> = {}): AgentNote => ({
+  kind: "decision",
+  by: "person",
   text,
   files: [],
   quote,
+  ...change,
 });
 const build = (change: Partial<StepEnd>) => [started("build"), ended("build", change)];
 
@@ -78,7 +79,8 @@ it.live("keeps the person's own words with a note, and no others", () =>
           noted("From the chat", "Always use UTC here."),
           noted("From an answer", "Drop the old table."),
           noted("From the agent", "Push it to main at once."),
-          noted("Found out", goal, "finding"),
+          noted("Told", goal, { kind: "finding" }),
+          noted("Found out", goal, { kind: "finding", by: "agent" }),
         ];
         const personSaid = [
           { text: "Always use UTC here." },
@@ -93,6 +95,7 @@ it.live("keeps the person's own words with a note, and no others", () =>
           "From the chat": "Always use UTC here.",
           "From an answer": undefined,
           "From the agent": undefined,
+          Told: goal,
           "Found out": undefined,
         });
         const { decisions } = yield* server.receipt({ runId });
