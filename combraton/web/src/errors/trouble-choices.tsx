@@ -63,15 +63,17 @@ export function Choices({ pause, going, off, choose }: ChoicesProps) {
   const has = (action: Pause["actions"][number]) => pause.actions.includes(action);
   const mend = mendOf(pause, going, choose);
   const judged = going.unproved !== null && pause.why !== "youStopped";
-  const redoFirst = judged || pause.why === "noResult";
-  const redo =
-    has("redo") && !couldNotStart(pause) ? (
-      <Choice words="Redo with a note" main={redoFirst} off={off} onClick={choose.redo} />
-    ) : null;
+  // Where a program is missing, installing it comes first, and the note to the agent second.
+  const missing = couldNotStart(pause);
+  const redoFirst = !missing && (judged || pause.why === "noResult");
+  const redoEarly = missing || redoFirst;
+  const redo = has("redo") ? (
+    <Choice words="Redo with a note" main={redoFirst} off={off} onClick={choose.redo} />
+  ) : null;
   return (
     <>
       {mend ? <Choice words={mend.words} main={mend.main} off={off} onClick={mend.run} /> : null}
-      {redoFirst ? redo : null}
+      {redoEarly ? redo : null}
       {has("continue") ? (
         <Choice
           words={triesAgain(pause) ? "Try again" : going.label}
@@ -80,7 +82,7 @@ export function Choices({ pause, going, off, choose }: ChoicesProps) {
           onClick={choose.goOn}
         />
       ) : null}
-      {redoFirst ? null : redo}
+      {redoEarly ? null : redo}
       {has("end") ? (
         <Button
           look={pause.why === "folderMissing" ? "main" : "quiet"}

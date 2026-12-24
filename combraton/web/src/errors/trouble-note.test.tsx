@@ -103,8 +103,8 @@ const examples: ReadonlyArray<readonly [string, Trouble, string, readonly string
   [
     "check-not-run",
     "checkFailed",
-    "The command did not start, so nothing was checked.",
-    ["*Run the check again", "Go on without this proof", "End the run"],
+    "A program that the command needs was not found, so nothing is proved.",
+    ["*Run the check again", "Redo with a note", "Go on without this proof", "End the run"],
   ],
   [
     "failed",
@@ -137,6 +137,20 @@ describe("why a run stands still", () => {
     }
     expect([ran("checkFailed", 1), ran("loopLimit", null)]).toEqual([false, false]);
     expect(ran("agentFailed", 127)).toBe(false);
+  });
+
+  it("says of a program what the code says, and of nothing more that it never ran", () => {
+    const said = (exitCode: number | null, output: string) => {
+      const pause = { ...paused("check-not-run").pause, exitCode, output };
+      return nextSentence(pause, { agent: null, unproved: "check", resetsAt: null, now: 0 });
+    };
+    expect(said(127, "first part ran")).toBe(
+      "A program that the command needs was not found, so nothing is proved. Install it and run the check again, or send it back with a note.",
+    );
+    expect(said(126, "")).toBe(
+      "A program that the command needs could not be run, so nothing is proved. Install it and run the check again, or send it back with a note.",
+    );
+    expect(said(null, "The command could not run. No shell.")).toContain("did not start");
   });
 
   // What stands below the server's sentence and on the buttons, for a problem of our own.

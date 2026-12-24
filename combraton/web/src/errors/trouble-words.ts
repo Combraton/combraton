@@ -18,10 +18,24 @@ export interface TroubleFacts {
 // A shell ends a command so that it may not run (126) or does not find (127, on Windows 9009).
 const notRun: readonly (number | null)[] = [126, 127, 9009];
 
-/** Whether a check's command never started, so that nothing was checked. */
-export const couldNotStart = ({ why, output, exitCode }: Pause): boolean =>
-  (why === "checkFailed" || why === "loopLimit") &&
-  (notRun.includes(exitCode) || (output?.startsWith("The command could not run.") ?? false));
+const neverRan = ({ output }: Pause): boolean =>
+  output?.startsWith("The command could not run.") ?? false;
+
+/**
+ * Whether a check proved nothing because its command, or a program that it calls, did not run.
+ * Parts of it may have run before.
+ */
+export const couldNotStart = (pause: Pause): boolean =>
+  (pause.why === "checkFailed" || pause.why === "loopLimit") &&
+  (notRun.includes(pause.exitCode) || neverRan(pause));
+
+function notRunSentence(pause: Pause): string {
+  if (neverRan(pause)) {
+    return "The command did not start, so nothing was checked. Make it work on this computer, then run the check again.";
+  }
+  const what = pause.exitCode === 126 ? "could not be run" : "was not found";
+  return `A program that the command needs ${what}, so nothing is proved. Install it and run the check again, or send it back with a note.`;
+}
 
 /** Whether going on means that the same thing is tried once more. */
 export const triesAgain = ({ why, stepId }: Pause): boolean =>
@@ -58,9 +72,7 @@ const isOurs = ({ why, stepId, output }: Pause): boolean =>
 
 /** The one thing to do next, under the server's sentence. `null` for a check that failed. */
 export function nextSentence(pause: Pause, facts: TroubleFacts): string | null {
-  if (couldNotStart(pause)) {
-    return "The command did not start, so nothing was checked. Make it work on this computer, then run the check again.";
-  }
+  if (couldNotStart(pause)) return notRunSentence(pause);
   if (isOurs(pause)) return "Try again, or end the run.";
   if (pause.why === "youStopped" && facts.unproved === "check") {
     return "The check did not finish, so nothing is proved. Run it again, or go on without this proof.";
