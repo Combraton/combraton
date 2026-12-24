@@ -1,5 +1,5 @@
 // Where a run is, while its events are read one after the other.
-import type { Loop, Step, Workflow } from "@combraton/drawing";
+import { type Loop, type Step, stepsAfter, type Workflow } from "@combraton/drawing";
 import type { OpenRequest, Pause, RunState, StepView } from "@combraton/drawing/views";
 
 /** A run after some of its events. Only `happen` changes it. */
@@ -69,20 +69,6 @@ export const change = (progress: Progress, stepId: string, changed: Partial<Step
   const step = progress.steps.get(stepId);
   if (step) progress.steps.set(stepId, { ...step, ...changed });
 };
-
-/** Everything that comes after a step, however far away. */
-export function stepsAfter(workflow: Workflow, stepId: string): ReadonlySet<string> {
-  const after = new Set<string>();
-  const add = (id: string) => {
-    for (const step of workflow.steps) {
-      if (!step.after.includes(id) || after.has(step.id)) continue;
-      after.add(step.id);
-      add(step.id);
-    }
-  };
-  add(stepId);
-  return after;
-}
 
 /** The step is done anew, so what it said about the work before counts no more. */
 export function forgetVerdict(

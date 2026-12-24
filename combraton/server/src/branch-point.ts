@@ -1,9 +1,9 @@
 // Where in the first path a second one begins: with which files, and which steps it takes over.
-import type { Step, Workflow } from "@combraton/drawing";
+import { type Step, stepsAfter, stepsBefore } from "@combraton/drawing";
 import type { BranchKind } from "@combraton/drawing/views";
 import type { FilePoint, NumberedRunEvent } from "@combraton/runner";
 
-import { type Progress, stepOf, stepsAfter } from "./progress.ts";
+import { type Progress, stepOf } from "./progress.ts";
 
 /** The place in the first path where the second one leaves it. */
 export interface BranchPoint {
@@ -35,9 +35,6 @@ const endOf = (events: readonly NumberedRunEvent[], stepId: string) =>
       event.stepId === stepId,
   )?.number ?? 0;
 
-const stepsBefore = (workflow: Workflow, stepId: string) =>
-  workflow.steps.map(({ id }) => id).filter((id) => stepsAfter(workflow, id).has(stepId));
-
 /** Whether the run could go on past a step: it is done, or the person went on without it. */
 export const isPassed = ({ steps, letThrough }: Progress, stepId: string) =>
   steps.get(stepId)?.state === "done" || letThrough.has(stepId);
@@ -53,7 +50,8 @@ export function branchPoint(
 ): BranchPoint {
   const { workflow } = progress;
   const starts = startsIn(events);
-  const begins = Math.max(0, ...stepsBefore(workflow, stepId).map((id) => endOf(events, id)));
+  const before = [...(stepsBefore(workflow).get(stepId) ?? [])];
+  const begins = Math.max(0, ...before.map((id) => endOf(events, id)));
   const lastStart = (id: string) => starts.findLast((start) => start.stepId === id);
   const itself = starts.find((start) => start.stepId === stepId && start.number > begins);
   const place = kind === "branch" ? endOf(events, stepId) + 1 : (itself?.number ?? Infinity);

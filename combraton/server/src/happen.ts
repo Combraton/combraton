@@ -1,5 +1,5 @@
 // What each event of a run changes.
-import { asSentence, isChatCard, type Loop } from "@combraton/drawing";
+import { asSentence, isChatCard, type Loop, stepsAfter } from "@combraton/drawing";
 import type { OpenRequest } from "@combraton/drawing/views";
 import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
 
@@ -11,7 +11,6 @@ import {
   goBack,
   type Progress,
   stepOf,
-  stepsAfter,
 } from "./progress.ts";
 import { fileNames } from "./words.ts";
 

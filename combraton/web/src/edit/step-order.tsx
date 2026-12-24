@@ -1,4 +1,4 @@
-import type { Step } from "@combraton/drawing";
+import { type Step, stepsAfter } from "@combraton/drawing";
 
 import { filled } from "../drawing/words.ts";
 import { useHost } from "../host.ts";
@@ -8,7 +8,6 @@ import { LoopFields } from "./loop-fields.tsx";
 import {
   addStepAfter,
   changeStep,
-  laterSteps,
   moveEarlier,
   moveLater,
   removeStep,
@@ -30,7 +29,7 @@ interface OrderProps {
 
 function ComesAfter({ step, drawing, store }: OrderProps) {
   const { workflow, values } = drawing;
-  const later = laterSteps(workflow, step.id);
+  const later = stepsAfter(workflow, step.id);
   const others = workflow.steps.filter(({ id }) => id !== step.id && !later.has(id));
   const toggle = (id: string) =>
     store.change((now) => ({

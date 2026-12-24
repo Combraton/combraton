@@ -1,5 +1,11 @@
 // "Branch from here" and "Redo this step": a second path that leaves the first one at a step.
-import { type AgentStep, checkWorkflow, type Step, type Workflow } from "@combraton/drawing";
+import {
+  type AgentStep,
+  checkWorkflow,
+  type Step,
+  stepsAfter,
+  type Workflow,
+} from "@combraton/drawing";
 import type { CallInput, StepView } from "@combraton/drawing/views";
 import { type NumberedRunEvent, RunFolders, type RunInput, saidIn } from "@combraton/runner";
 import * as Effect from "effect/Effect";
@@ -12,7 +18,7 @@ import { cannotRun, fromRunner, mayBeMerged, notFound, notNow, wrongInput } from
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
 import { newRun, otherPathOf } from "./new-run.ts";
-import { type Progress, stepOf, stepsAfter } from "./progress.ts";
+import { type Progress, stepOf } from "./progress.ts";
 import type { RunPlan, RunRecord } from "./records.ts";
 import { endedRounds, eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
