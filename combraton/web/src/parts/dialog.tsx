@@ -21,13 +21,31 @@ function useHeldEscape(holds: boolean) {
   }, [holds]);
 }
 
-// The keyboard starts on the title, so that a long dialog opens at its top and is read from there.
-function useTitleFocus(focusTitle: number | undefined) {
-  const title = useRef<HTMLHeadingElement>(null);
+// A title that asks for the keyboard gets it at the start and whenever `focus` changes, so that a long
+// dialog opens at its top. Only such a title can take it: else it would get it before an `autoFocus`.
+function Title({
+  id,
+  focus,
+  children,
+}: {
+  readonly id: string;
+  readonly focus: number | undefined;
+  readonly children: string;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (focusTitle !== undefined) title.current?.focus();
-  }, [focusTitle]);
-  return title;
+    if (focus !== undefined) heading.current?.focus();
+  }, [focus]);
+  return (
+    <h2
+      ref={heading}
+      id={id}
+      tabIndex={focus === undefined ? undefined : -1}
+      className="text-lg font-semibold outline-none"
+    >
+      {children}
+    </h2>
+  );
 }
 
 // Text marked inside and let go beside the dialog is not a click beside it.
@@ -72,7 +90,6 @@ export function Dialog({
     return () => dialog?.close();
   }, []);
   useHeldEscape(holds);
-  const heading = useTitleFocus(focusTitle);
   const close = () => {
     if (!holds) onClose();
   };
@@ -89,9 +106,9 @@ export function Dialog({
       className="m-auto w-full max-w-lg rounded-2xl border bg-popover p-0 text-popover-foreground shadow-lg backdrop:bg-black/40"
     >
       <div className={content}>
-        <h2 ref={heading} id={titleId} tabIndex={-1} className="text-lg font-semibold outline-none">
+        <Title id={titleId} focus={focusTitle}>
           {title}
-        </h2>
+        </Title>
         {children}
       </div>
     </dialog>
