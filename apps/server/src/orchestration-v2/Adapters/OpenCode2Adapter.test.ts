@@ -117,6 +117,10 @@ const mcpRules = [
   rule("cmbu-*", "*", "deny"),
 ];
 const combratonRules = [rule("*", "*", "allow"), ...mcpRules];
+it.each(["user-service_search", "own-notes_search"])("allows a person's own server: %s", (tool) => {
+  const matching = combratonRules.filter(({ action }) => tool.startsWith(action.replace("*", "")));
+  assert.equal(matching.at(-1)?.effect, "allow");
+});
 const buildPaths = [
   rule("external_directory", "/home/.local/share/opencode/tool-output/*", "allow"),
 ];

@@ -32,6 +32,11 @@ describe("resolveCombratonMcpToolPresentation", () => {
   });
 });
 
+it("takes a server with a common name for the person's own", () => {
+  expect(resolveCombratonMcpToolPresentation("cmbr-0123456789abcdef_html_render")).not.toBeNull();
+  expect(resolveCombratonMcpToolPresentation("own-notes_html_render")).toBeNull();
+});
+
 describe("resolveCombratonMcpSummaryAction", () => {
   it("summarizes an action tool by the action each call ran", () => {
     expect(

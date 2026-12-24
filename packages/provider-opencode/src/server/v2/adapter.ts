@@ -373,7 +373,7 @@ export const combratonMcpServerName = Effect.fn("combratonMcpServerName")(functi
 /**
  * The user's servers are registered per directory like Combraton's own, so each
  * thread registers its own copies under `cmbu-<thread digest>-<name>` (at most
- * 61 characters, under OpenCode's 64) and its rules allow only those.
+ * 62 characters, under OpenCode's 64) and its rules allow only those.
  */
 const userMcpServerPrefix = Effect.fn("userMcpServerPrefix")(function* (threadId: string) {
   const crypto = yield* Digest.Digest;
