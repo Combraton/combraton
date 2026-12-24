@@ -16821,6 +16821,7 @@
   "56eb11c689d0f1a2": "MiniMax 추가",
   "ac5f81cd3dd97295": "다른 에이전트가 인스턴스 ID “minimax”를 사용하고 있습니다. 그 에이전트를 다른 ID로 다시 추가하고 이전 것을 삭제하면 여기에서 MiniMax를 추가할 수 있습니다.",
   "8adb29d8e3fb0340": "Claude 로그인은 MiniMax에 절대 사용되지 않습니다.",
+  "6db3c0cca55fcf3b": "신뢰하는 프로젝트에서만 MiniMax를 사용하세요. 프로젝트의 프로그램이 키를 읽을 수 있습니다.",
   "6305649ea34ab00a": "MiniMax",
   "0091393e5bd84d4b": [
     "Combraton에서 여러 ",

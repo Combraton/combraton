@@ -19254,6 +19254,7 @@
   "56eb11c689d0f1a2": "Dodaj MiniMax",
   "ac5f81cd3dd97295": "Inny z Twoich agentów ma identyfikator instancji „minimax”: dodaj go ponownie pod innym identyfikatorem i usuń stary, a potem możesz tu dodać MiniMax.",
   "8adb29d8e3fb0340": "Twoje logowanie do Claude nigdy nie jest używane dla MiniMax.",
+  "6db3c0cca55fcf3b": "Używaj MiniMax tylko w projektach, którym ufasz: program w projekcie mógłby odczytać klucz.",
   "6305649ea34ab00a": "MiniMax",
   "0091393e5bd84d4b": [
     "Nie zalecamy zarządzania wieloma kontami ",

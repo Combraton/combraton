@@ -18,7 +18,7 @@ import { ChildProcessSpawner } from "effect/process";
 import { makeUnavailableUsageLimits } from "@combraton-base/provider-core/server/usageLimits";
 
 import { asMiniMax, checkMiniMax } from "../../combraton/agentsMiniMax.ts";
-import { keepTheMode, onlyToMiniMax } from "../../combraton/agentsMiniMaxWay.ts";
+import { startOfMiniMax } from "../../combraton/agentsMiniMaxStart.ts";
 import { makeClaudeTextGeneration } from "../../textGeneration/ClaudeTextGeneration.ts";
 import * as ProviderLatestVersions from "@combraton-base/provider-core/server/ProviderLatestVersions";
 import * as ProviderHost from "@combraton-base/provider-core/server/ProviderHost";
@@ -135,7 +135,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
       .pipe(Effect.map(resolveClaudeModelCatalog));
     const serverEnvironment = yield* HostProcess.Environment;
     const own = { instanceId, environment: ownEnvironment, config: ownConfig };
-    const miniMax = onlyToMiniMax(own, serverEnvironment);
+    const miniMax = yield* startOfMiniMax({ ...own, enabled }, serverEnvironment, stateDir);
     const { environment, config } = miniMax ?? own;
     const processEnv = yield* mergeClaudeProcessEnvironment(
       { ...config, enabled },
@@ -228,7 +228,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
             modelCatalog,
             routeModelCatalog: modelRoutes.route,
           },
-        ).pipe(miniMax === undefined ? identity : keepTheMode),
+        ).pipe(miniMax?.inChats ?? identity),
     });
     const textGeneration = yield* makeClaudeTextGeneration(
       effectiveConfig,
@@ -337,7 +337,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
               : Effect.void,
           ),
           Effect.map(stampIdentity),
-          Effect.flatMap((provider) => checkMiniMax(provider, environment)),
+          Effect.flatMap((provider) => checkMiniMax(provider, ownEnvironment)),
         ),
       ),
       // Disabled, failed version checks and interruption never reach the probe.
@@ -423,7 +423,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
         modelCatalog.pipe(
           Effect.flatMap((catalog) => makePendingClaudeProvider(settings.provider, catalog)),
           Effect.map(stampIdentity),
-          Effect.map((provider) => asMiniMax(provider, environment)),
+          Effect.map((provider) => asMiniMax(provider, ownEnvironment)),
         ),
       checkProvider,
       checkUsageLimits,

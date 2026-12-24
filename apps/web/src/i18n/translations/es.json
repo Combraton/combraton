@@ -17776,6 +17776,7 @@
   "56eb11c689d0f1a2": "Añadir MiniMax",
   "ac5f81cd3dd97295": "Otro de tus agentes tiene el ID de instancia «minimax»: añádelo de nuevo con otro ID y elimina el anterior; después podrás añadir MiniMax aquí.",
   "8adb29d8e3fb0340": "Tu inicio de sesión de Claude nunca se usa para MiniMax.",
+  "6db3c0cca55fcf3b": "Usa MiniMax solo en proyectos en los que confíes: un programa del proyecto podría leer la clave.",
   "6305649ea34ab00a": "MiniMax",
   "0091393e5bd84d4b": [
     "No recomendamos gestionar varias cuentas de ",

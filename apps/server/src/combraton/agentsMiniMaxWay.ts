@@ -8,9 +8,6 @@ import {
   ProviderDriverKind,
   type ResolvedProviderInstanceEnvironment,
 } from "@combraton-base/contracts";
-import * as Effect from "effect/Effect";
-
-import { ClaudeAgentSdkQueryRunner } from "../orchestration-v2/Adapters/ClaudeAdapterSupport.ts";
 
 /** Who gets the requests, and with which login. Always empty: MiniMax is asked with its own key. */
 const whoIsAsked = [
@@ -95,64 +92,57 @@ type Variables = Readonly<Record<string, string | undefined>>;
 const valueOf = (name: string, { [name]: value, ...others }: Variables) =>
   value ?? others[name.toLowerCase()] ?? others[name.toUpperCase()] ?? "";
 
-const wayToMiniMax = (address: string, ofTheServer: Variables): Record<string, string> => ({
-  ANTHROPIC_BASE_URL: address,
-  ...Object.fromEntries(whoIsAsked.map((name) => [name, ""])),
-  ...Object.fromEntries(howItIsReached.map((name) => [name, valueOf(name, ofTheServer)])),
-  ...Object.fromEntries(
-    onlyWithAValue.flatMap((name) => {
-      const value = ofTheServer[name];
-      return value === undefined ? [] : [[name, value]];
-    }),
-  ),
-  // Claude Code takes its logins out of what it starts: commands, hooks and MCP servers.
-  CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1",
-});
+/** Settings of Claude Code that no project can change. The key is among the variables. */
+export interface PinnedSettings {
+  readonly env: Readonly<Record<string, string>>;
+  readonly apiKeyHelper: string;
+}
 
 /** What the driver of Claude Code gets to know about one set-up agent. */
-interface SetUpClaude {
+export interface SetUpClaude {
   readonly instanceId: string;
   readonly environment: ResolvedProviderInstanceEnvironment;
   readonly config: ClaudeSettings;
 }
 
-/**
- * The variables and settings that our MiniMax starts with, or nothing for every other agent.
- * They take the place of a `--settings` that a person wrote into the launch arguments.
- */
-export function onlyToMiniMax(
-  { instanceId, environment, config }: SetUpClaude,
-  ofTheServer: Variables,
-): Pick<SetUpClaude, "environment" | "config"> | undefined {
-  const driver = ProviderDriverKind.make("claudeAgent");
-  if (!isMiniMaxInstance(instanceId, { driver, environment })) return undefined;
-  const address = environment.find(({ name }) => name === "ANTHROPIC_BASE_URL")?.value ?? "";
-  const env = wayToMiniMax(address, ofTheServer);
-  // `apiKeyHelper` is a command whose output is sent as a second key.
-  const settings = JSON.stringify({ env, apiKeyHelper: "" }).replaceAll("'", String.raw`\u0027`);
-  return {
-    environment: [
-      ...environment.filter(({ name }) => env[name] === undefined),
-      ...Object.entries(env).map(([name, value]) => ({ name, value, sensitive: false })),
-    ],
-    config: { ...config, launchArgs: `${config.launchArgs} --settings '${settings}'`.trim() },
-  };
+/** What our MiniMax starts with: its variables without the key, and all that no project changes. */
+export interface OnlyToMiniMax {
+  readonly environment: ResolvedProviderInstanceEnvironment;
+  readonly settings: PinnedSettings;
 }
 
-/**
- * With `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` Claude Code starts in its mode "default", which asks the
- * person about nearly every command. So each chat gets the mode the app chose once more.
- */
-export const keepTheMode = Effect.updateService(ClaudeAgentSdkQueryRunner, (runner) =>
-  ClaudeAgentSdkQueryRunner.of({
-    ...runner,
-    open: Effect.fnUntraced(function* (input) {
-      const chat = yield* runner.open(input);
-      // A program that does not run says so in the chat. Any other one goes on asking.
-      yield* chat
-        .setPermissionMode(input.options.permissionMode)
-        .pipe(Effect.timeout("30 seconds"), Effect.ignore);
-      return chat;
-    }),
-  }),
-);
+/** The variables and settings that our MiniMax starts with, or nothing for every other agent. */
+export function onlyToMiniMax(
+  { instanceId, environment }: SetUpClaude,
+  ofTheServer: Variables,
+): OnlyToMiniMax | undefined {
+  const driver = ProviderDriverKind.make("claudeAgent");
+  if (!isMiniMaxInstance(instanceId, { driver, environment })) return undefined;
+  const own = (name: string) => environment.find((one) => one.name === name)?.value ?? "";
+  const env: Record<string, string> = {
+    ANTHROPIC_BASE_URL: own("ANTHROPIC_BASE_URL"),
+    ...Object.fromEntries(whoIsAsked.map((name) => [name, ""])),
+    ...Object.fromEntries(howItIsReached.map((name) => [name, valueOf(name, ofTheServer)])),
+    ...Object.fromEntries(
+      onlyWithAValue.flatMap((name) => {
+        const value = ofTheServer[name];
+        return value === undefined ? [] : [[name, value]];
+      }),
+    ),
+    // Claude Code takes its logins out of what it starts: commands, hooks and MCP servers.
+    CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1",
+  };
+  // Other programs can read the variables of a process, so there the key is empty.
+  const variables = { ...env, ANTHROPIC_AUTH_TOKEN: "" };
+  return {
+    environment: [
+      ...environment.filter(({ name }) => !(name in variables)),
+      ...Object.entries(variables).map(([name, value]) => ({ name, value, sensitive: false })),
+    ],
+    // `apiKeyHelper` is a command whose output is sent as a second key.
+    settings: {
+      env: { ...env, ANTHROPIC_AUTH_TOKEN: own("ANTHROPIC_AUTH_TOKEN") },
+      apiKeyHelper: "",
+    },
+  };
+}

@@ -17566,6 +17566,7 @@
   "56eb11c689d0f1a2": "Add MiniMax",
   "ac5f81cd3dd97295": "Another of your agents has the instance ID “minimax”: add it again under another ID and delete the old one, then you can add MiniMax here.",
   "8adb29d8e3fb0340": "Your Claude login is never used for MiniMax.",
+  "6db3c0cca55fcf3b": "Use MiniMax only in projects you trust: a program in the project could read the key.",
   "6305649ea34ab00a": "MiniMax",
   "0091393e5bd84d4b": [
     "We do not recommend managing multiple ",

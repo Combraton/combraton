@@ -72,6 +72,9 @@ function MiniMaxKeyField({
           {button}
         </Button>
       </div>
+      <p className="text-xs text-muted-foreground">
+        <T>Use MiniMax only in projects you trust: a program in the project could read the key.</T>
+      </p>
       {problem === null ? null : (
         <p role="alert" className="text-xs text-destructive">
           {problem}

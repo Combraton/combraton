@@ -17867,6 +17867,7 @@
   "56eb11c689d0f1a2": "Ajouter MiniMax",
   "ac5f81cd3dd97295": "Un autre de vos agents a l’ID d’instance « minimax » : ajoutez-le de nouveau sous un autre ID et supprimez l’ancien, puis vous pourrez ajouter MiniMax ici.",
   "8adb29d8e3fb0340": "Votre connexion Claude n’est jamais utilisée pour MiniMax.",
+  "6db3c0cca55fcf3b": "N’utilisez MiniMax que dans des projets auxquels vous faites confiance : un programme du projet pourrait lire la clé.",
   "6305649ea34ab00a": "MiniMax",
   "0091393e5bd84d4b": [
     "Nous déconseillons de gérer plusieurs comptes ",
