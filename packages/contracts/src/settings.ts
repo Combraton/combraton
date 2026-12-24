@@ -1,3 +1,4 @@
+import type { AgentId } from "@combraton/drawing";
 import { ReadAloudPreference } from "./readAloud.ts";
 import { EasDeviceHostConfigs, SimlockDeviceHostConfigs, SshDeviceHostConfigs } from "./device.ts";
 import {
@@ -2576,3 +2577,58 @@ export function requiredScopesForProjectMutation(
     ]),
   ];
 }
+
+/** The set-up agent that does the steps of each agent of a drawing. Nothing else decides this. */
+export const instanceOfAgent: Readonly<Record<AgentId, ProviderInstanceId>> = {
+  claude: ProviderInstanceId.make("claudeAgent"),
+  codex: ProviderInstanceId.make("codex"),
+  minimax: ProviderInstanceId.make("minimax"),
+  gemini: ProviderInstanceId.make("antigravity"),
+};
+
+const miniMaxModel = "MiniMax-M4[1m]";
+// An empty value also keeps out what the server itself was started with.
+const miniMaxAddress = {
+  ANTHROPIC_BASE_URL: "https://api.minimax.io/anthropic",
+  ANTHROPIC_API_KEY: "",
+  CLAUDE_CODE_OAUTH_TOKEN: "",
+  CLAUDE_CODE_USE_BEDROCK: "",
+  CLAUDE_CODE_USE_VERTEX: "",
+  CLAUDE_CODE_USE_FOUNDRY: "",
+};
+
+/**
+ * MiniMax as a Claude Code of its own, with its own folder and no way to the person's Claude login.
+ * Names and values: platform.minimax.io/docs/m-plan/claude-code, read on 24 December 2026.
+ */
+export const miniMaxInstance = (key: string, configFolder: string): ProviderInstanceConfig => ({
+  driver: ProviderDriverKind.make("claudeAgent"),
+  displayName: "MiniMax",
+  enabled: true,
+  usageAccess: "denied",
+  environment: [
+    { name: "ANTHROPIC_AUTH_TOKEN", value: key, sensitive: true },
+    ...Object.entries({
+      ...miniMaxAddress,
+      ANTHROPIC_MODEL: miniMaxModel,
+      ANTHROPIC_DEFAULT_OPUS_MODEL: miniMaxModel,
+      ANTHROPIC_DEFAULT_SONNET_MODEL: miniMaxModel,
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: miniMaxModel,
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
+      // MiniMax does not judge commands for the auto mode, so Claude Code has to ask for it itself.
+      // Claude Code ignores this from 16 February 2027: code.claude.com/docs/en/auto-mode-classifier-billing
+      CLAUDE_CODE_AUTO_MODE_SERVER: "0",
+    }).map(([name, value]) => ({ name, value, sensitive: false })),
+  ],
+  config: {
+    homePath: configFolder,
+    autoCompactWindow: "524288",
+    customModels: [
+      { slug: miniMaxModel, name: "MiniMax M4" },
+      { slug: "MiniMax-M3.1-Flash[1m]", name: "MiniMax M3.1 Flash" },
+      { slug: "DeepSeek-Flash", name: "DeepSeek Flash" },
+    ],
+    // Without this a project's own Claude settings could send the key to another address.
+    launchArgs: `--settings '${JSON.stringify({ env: miniMaxAddress })}'`,
+  },
+});
