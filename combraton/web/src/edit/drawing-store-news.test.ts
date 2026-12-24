@@ -12,6 +12,7 @@ import {
   summed,
   tick,
 } from "./drawing-store-testkit.ts";
+import { removeStep, setLoop } from "./step-edits.ts";
 
 describe("an answer that is lost", () => {
   it("knows every text of mine that arrived, also when I have typed on", async () => {
@@ -125,5 +126,21 @@ describe("the text I am typing", () => {
     there.other(named("Theirs"));
     await tick();
     expect(store.read().both).toEqual([]);
+  });
+});
+
+describe("a loop of mine to a step that they take out", () => {
+  it("is named in one line, which the next change takes away", async () => {
+    const there = server();
+    const store = there.open();
+    there.hold();
+    store.change((now) => ({ ...now, workflow: setLoop(now.workflow, "proof", "review", 1) }));
+    there.other((now) => ({ ...now, workflow: removeStep(now.workflow, "review") }));
+    expect(store.read().loopGone).toContain('back to "Review the change" is gone');
+    store.change(named("Mine"));
+    expect(store.read().loopGone).toBeNull();
+    there.go();
+    await tick();
+    expect(there.now().workflow.name).toBe("Mine");
   });
 });
