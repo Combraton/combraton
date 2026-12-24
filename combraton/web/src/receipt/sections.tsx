@@ -4,7 +4,7 @@ import type { Receipt, RunView } from "@combraton/drawing/views";
 import { type ReactNode, useId } from "react";
 
 import { StateWord } from "../parts/state-word.tsx";
-import { answersGiven, doneLines } from "./account.ts";
+import { answersGiven, doneLines, takenWords } from "./account.ts";
 import { FileNames } from "./file-changes.tsx";
 import { shownLine, shownReceipt, shownRun } from "./shown.ts";
 import { type Decided, Notes } from "./notes.tsx";
@@ -49,12 +49,12 @@ function Done({ told, as, receipt }: Told & { readonly receipt: Receipt }) {
     <Section title="Done">
       {lines.length === 0 ? <p>Nothing was finished.</p> : null}
       <ul className="flex flex-col gap-1">
-        {lines.map(({ name, line, takenOver }) => (
+        {lines.map(({ name, line, takenFrom }) => (
           <li key={name}>
             <span className="font-medium">{asSentence(name)}</span> {line}
-            {takenOver ? (
-              <span className="text-muted-foreground"> Taken over from the first path.</span>
-            ) : null}
+            {takenFrom === null ? null : (
+              <span className="text-muted-foreground"> {takenWords[takenFrom].shown}</span>
+            )}
           </li>
         ))}
       </ul>
