@@ -134,14 +134,16 @@ describe("what the settings say about MiniMax", () => {
     }),
   );
 
-  it.live("says it when the quota is used up", () =>
-    Effect.gen(function* () {
-      const fake = yield* startFakeMiniMax;
-      fake.mode = "noQuota";
-      const seen = yield* check(fake.address);
-      expect(seen).toMatchObject({ status: "error", message: miniMaxTroubles.noQuota });
-      expect(canWorkNow(seen)).toBe(false);
-    }),
+  it.live.each(["noQuota", "noHours"] as const)(
+    "says it when the quota of the week or of the 5 hours is used up: %s",
+    (mode) =>
+      Effect.gen(function* () {
+        const fake = yield* startFakeMiniMax;
+        fake.mode = mode;
+        const seen = yield* check(fake.address);
+        expect(seen).toMatchObject({ status: "error", message: miniMaxTroubles.noQuota });
+        expect(canWorkNow(seen)).toBe(false);
+      }),
   );
 
   it.live("says it when nothing answers", () =>
