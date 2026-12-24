@@ -1,7 +1,7 @@
 // Which rows the sidebar shows, when work and chats of several servers stand in one list.
 import type { EnvironmentId } from "@combraton-base/contracts";
 import type { WorkRow } from "@combraton/drawing/views";
-import { shownRows } from "@combraton/web";
+import { splitRows } from "@combraton/web";
 
 /** A piece of work and the server it is on. */
 export interface PlacedRow {
@@ -9,20 +9,27 @@ export interface PlacedRow {
   readonly row: WorkRow;
 }
 
-/** The work of some projects, named as `server:project`. `null` means every project. */
+/**
+ * The work of some projects, named as `server:project`, split into what is shown at once and the
+ * earlier work. `null` means every project.
+ */
 export function placedWork(
   placed: readonly PlacedRow[],
   projectKeys: ReadonlySet<string> | null,
-): readonly PlacedRow[] {
+  openWorkId: string | null,
+) {
   const inView = placed.filter(
     ({ environmentId, row }) =>
       projectKeys === null || projectKeys.has(`${environmentId}:${row.projectId}`),
   );
   const servers = new Map(inView.map(({ environmentId, row }) => [row, environmentId]));
-  return shownRows([...servers.keys()]).flatMap((row) => {
-    const environmentId = servers.get(row);
-    return environmentId === undefined ? [] : [{ environmentId, row }];
-  });
+  const { recent, earlier } = splitRows([...servers.keys()], openWorkId);
+  const place = (rows: readonly WorkRow[]): readonly PlacedRow[] =>
+    rows.flatMap((row) => {
+      const environmentId = servers.get(row);
+      return environmentId === undefined ? [] : [{ environmentId, row }];
+    });
+  return { recent: place(recent), earlier: place(earlier) };
 }
 
 /**
