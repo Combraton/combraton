@@ -1,7 +1,7 @@
 // Archiving a piece of work and bringing it back, as the app does it with a chat.
 import * as ThreadUndo from "@combraton-base/client-runtime/state/thread-undo";
 import { asCallError, type Calls } from "@combraton/web";
-import { msg } from "gt-react";
+import { getMessages, msg } from "gt-react";
 import { AsyncResult } from "effect/reactivity";
 
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
@@ -20,8 +20,12 @@ const whyNot = (error: unknown) => {
   return `${message} ${nextAction}`;
 };
 
-const report = (title: string, error: unknown) =>
-  toastManager.add(stackedThreadToast({ type: "error", title, description: whyNot(error) }));
+async function report(title: string, error: unknown) {
+  const m = await getMessages();
+  toastManager.add(
+    stackedThreadToast({ type: "error", title: m(title), description: whyNot(error) }),
+  );
+}
 
 /** Brings it back. A still open "Undo" for it goes. */
 export async function unarchive({ key, workId, archiveWork }: ArchiveTarget): Promise<void> {
@@ -29,7 +33,7 @@ export async function unarchive({ key, workId, archiveWork }: ArchiveTarget): Pr
   try {
     await archiveWork({ workId, archived: false });
   } catch (error) {
-    report("Failed to unarchive work", error);
+    await report(msg("Failed to unarchive work"), error);
   }
 }
 
@@ -40,7 +44,7 @@ export async function archive({ key, workId, archiveWork }: ArchiveTarget): Prom
     await archiveWork({ workId, archived: true });
   } catch (error) {
     claim.finish();
-    report("Failed to archive work", error);
+    await report(msg("Failed to archive work"), error);
     return;
   }
   showThreadUndoNotice({
