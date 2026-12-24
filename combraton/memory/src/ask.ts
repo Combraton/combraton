@@ -1,0 +1,79 @@
+import * as Effect from "effect/Effect";
+
+import type { ProjectFiles } from "./files.ts";
+import { now, notFound, saying } from "./errors.ts";
+import type { FreshnessOf } from "./freshness.ts";
+import type { Project, ProjectMemory } from "./memory.ts";
+import { makePack, outsideText, packThatWasKept, packToKeep } from "./pack.ts";
+import { makeSearch, possiblePaths } from "./search.ts";
+import type { Store } from "./store.ts";
+import { mostWords } from "./words.ts";
+
+type Service = ProjectMemory["Service"];
+
+type Round = Parameters<Service["show"]>[0];
+
+const readGiven = Effect.fn("combraton.memory.readGiven")(function* (
+  sql: Store["sql"],
+  project: Project,
+  { runId, stepId, round }: Omit<Round, "project">,
+) {
+  const [row] = yield* sql<{ pack_json: string }>`
+    SELECT pack_json FROM memory_given WHERE project_id = ${project.id}
+      AND run_id = ${runId} AND step_id = ${stepId} AND round = ${round}`;
+  return row && (yield* packThatWasKept(row.pack_json));
+});
+
+/** Makes `ask`: what matters for a goal, as text for a brief, and kept when it is for a step. */
+export const makeAsk = (
+  store: Store,
+  files: ProjectFiles,
+  freshnessOf: FreshnessOf,
+): Service["ask"] => {
+  const search = makeSearch(store);
+
+  const answer = Effect.fn("combraton.memory.answer")(function* (
+    project: Project,
+    goal: string,
+    asked: readonly string[],
+  ) {
+    const kept = yield* files.keptPaths(project.folder, asked);
+    const outside = asked.filter((_, index) => kept[index] === undefined);
+    const inGoal = yield* files.keptPaths(project.folder, possiblePaths(goal));
+    const paths = [...kept, ...inGoal].filter((path) => path !== undefined);
+    const { memories, leftOut, wordsLeftOut } = yield* search(project.id, goal, paths);
+    const tooManyWords = `Only the first ${mostWords} different words of the goal were searched.`;
+    return makePack({
+      found: yield* freshnessOf(project.folder, memories),
+      leftOut,
+      notSearched: [
+        ...(wordsLeftOut > 0 ? [tooManyWords] : []),
+        ...(outside.length > 0 ? [outsideText(outside)] : []),
+      ],
+    });
+  });
+
+  return Effect.fn("combraton.memory.ask")(function* ({ project, goal, files: asked, givenTo }) {
+    if (givenTo === null) return yield* answer(project, goal, asked);
+    // The same round again means that the step was started again: it gets the same brief.
+    const before = yield* readGiven(store.sql, project, givenTo);
+    if (before) return before;
+    const { runId, stepId, round } = givenTo;
+    const pack = yield* answer(project, goal, asked);
+    const kept = yield* packToKeep(pack);
+    const at = yield* now;
+    yield* store.sql`
+      INSERT INTO memory_given (run_id, step_id, round, project_id, pack_json, at)
+      VALUES (${runId}, ${stepId}, ${round}, ${project.id}, ${kept}, ${at})
+      ON CONFLICT DO NOTHING`;
+    // Another one may have asked for this round in the meantime. What is kept is what counts.
+    return (yield* readGiven(store.sql, project, givenTo)) ?? pack;
+  }, saying("The memory could not be searched."));
+};
+
+/** Makes `show`: word for word what `ask` gave to a step in one round. */
+export const makeShow = ({ sql }: Store): Service["show"] =>
+  Effect.fn("combraton.memory.show")(function* ({ project, ...round }) {
+    const given = yield* readGiven(sql, project, round);
+    return given ?? (yield* notFound("This step was given nothing from memory."));
+  }, saying("What this step was given could not be read."));
