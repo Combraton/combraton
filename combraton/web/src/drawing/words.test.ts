@@ -1,0 +1,51 @@
+import { describe, expect, it } from "@effect/vitest";
+
+import { pickupWorkflow } from "../../examples/pickup.ts";
+import { answersSentence, filled, firstSentence, loopWords } from "./words.ts";
+
+const step = (id: string) => pickupWorkflow.steps.find((one) => one.id === id);
+
+describe("the words of a loop", () => {
+  const loop = { from: "review", backTo: "build", max: 2 };
+
+  it("say before the run why it goes back and how often at most", () => {
+    expect(loopWords(step("review"), loop)).toEqual({
+      why: "Goes back if the review finds problems.",
+      round: "At most 3 rounds",
+      gone: false,
+    });
+  });
+
+  it("say during the run which round it is", () => {
+    const now = { from: "tests", backTo: "build", round: 2, rounds: 3 };
+    expect(loopWords(step("tests"), { ...loop, from: "tests" }, now)).toEqual({
+      why: "Goes back if the check fails.",
+      round: "Round 2 of 3",
+      gone: true,
+    });
+  });
+});
+
+describe("the words of a card", () => {
+  it("fill the blanks, and ask for what is still empty", () => {
+    const blanks = [{ id: "what", ask: "What should be built?", example: "a switch" }];
+    expect(filled("Build {{what}}.", { blanks }, { what: "a switch" })).toBe("Build a switch.");
+    expect(filled("Build {{what}}.", { blanks }, {})).toBe("Build [What should be built?].");
+  });
+
+  it("take the first sentence of a brief, not stopping inside a file name", () => {
+    expect(firstSentence("Change send.ts only. Then stop.")).toBe("Change send.ts only.");
+    expect(firstSentence("Look around")).toBe("Look around");
+  });
+
+  it("say which answers go on and which end the work", () => {
+    expect(
+      answersSentence([
+        { say: "Small", then: "continue" },
+        { say: "Large", then: "continue" },
+        { say: "Neither", then: "end" },
+        { say: "Stop", then: "end" },
+      ]),
+    ).toBe("Small or Large goes on. Neither or Stop ends the work.");
+  });
+});

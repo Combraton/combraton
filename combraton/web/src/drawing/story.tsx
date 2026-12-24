@@ -25,11 +25,13 @@ function RunButton({
       <p id="why-not-run" className="min-w-0 flex-1 text-sm">
         {why === null ? "Not started. Nothing runs until you press Run." : `Run is off. ${why}`}
       </p>
+      {/* While starting it stays switched on, so that it keeps the keyboard for afterwards. */}
       <Button
         look="main"
         aria-describedby="why-not-run"
-        disabled={why !== null || starting}
-        onClick={onRun}
+        aria-disabled={starting}
+        disabled={why !== null}
+        onClick={starting ? undefined : onRun}
       >
         <PlayIcon aria-hidden />
         {starting ? "Starting…" : "Run"}

@@ -1,6 +1,7 @@
 import { HandIcon, SquareTerminalIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { pressAnswerKey } from "../needs-you/answer-key.ts";
 import { AgentMark } from "../parts/agent-mark.tsx";
 import { StateWord, type Tone } from "../parts/state-word.tsx";
 import type { CardModel } from "./cards.ts";
@@ -28,8 +29,9 @@ function Words({ card }: { readonly card: CardModel }) {
   const line = card.ahead && !card.loud ? "text-muted-foreground" : "text-foreground";
   return (
     <div className="min-w-0 flex-1">
-      <div className="flex items-start gap-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+      {/* In a narrow card the state goes under the name, so that the name keeps its width. */}
+      <div className="flex flex-wrap items-start gap-x-2">
+        <div className="flex min-w-0 flex-1 basis-36 flex-wrap items-baseline gap-x-2">
           <span className="text-sm leading-5 font-semibold">{card.step.name}</span>
           <span className="text-xs leading-4 text-muted-foreground">{card.who}</span>
         </div>
@@ -82,7 +84,8 @@ export function Card({
     <div
       data-step={card.step.id}
       data-loud={card.loud ?? undefined}
-      className={`relative min-w-52 max-w-lg flex-1 basis-0 rounded-xl border bg-card text-card-foreground shadow-xs ${edge} ${open ? "outline-2 outline-offset-2 outline-ring" : ""}`}
+      onKeyDown={card.requests.length > 0 ? pressAnswerKey : undefined}
+      className={`relative min-w-44 max-w-lg flex-1 basis-0 rounded-xl border bg-card text-card-foreground shadow-xs ${edge} ${open ? "outline-2 outline-offset-2 outline-ring" : ""}`}
     >
       <button
         type="button"

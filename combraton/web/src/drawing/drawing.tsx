@@ -1,7 +1,6 @@
 import { rowsOf, type Workflow } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 
-import { pressAnswerKey } from "../needs-you/answer-key.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
 import { EmptyPlace } from "../parts/empty-place.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
@@ -29,9 +28,12 @@ const answersOf =
     !run || requests.length === 0
       ? null
       : requests.map((request) => (
-          <div key={request.requestId} onKeyDown={pressAnswerKey}>
-            <RequestButtons runId={run.runId} request={request} onOpenChat={onOpenChat} />
-          </div>
+          <RequestButtons
+            key={request.requestId}
+            runId={run.runId}
+            request={request}
+            onOpenChat={onOpenChat}
+          />
         ));
 
 // While there is nothing to draw yet, one plain sentence says why.

@@ -80,7 +80,7 @@ function Actions({ run, pause }: { readonly run: RunView; readonly pause: Pause 
     void sending.send(() => continueRun({ runId, redo, note }));
   const has = (action: Pause["actions"][number]) => pause.actions.includes(action);
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={`flex flex-wrap items-center gap-2 ${asked === "note" ? "w-full" : ""}`}>
       {asked === "note" ? (
         <RedoNote
           sending={sending}

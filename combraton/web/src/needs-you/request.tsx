@@ -10,7 +10,11 @@ type Question = Extract<OpenRequest, { readonly kind: "question" }>;
 
 function Numbered({ number }: { readonly number: number }) {
   return (
-    <kbd className="rounded-sm border bg-muted px-1 font-sans text-2xs text-muted-foreground">
+    // Heard as the key of the button, not as a word in front of the answer.
+    <kbd
+      aria-hidden
+      className="rounded-sm border bg-muted px-1 font-sans text-2xs text-muted-foreground"
+    >
       {number}
     </kbd>
   );
@@ -77,6 +81,7 @@ function QuestionButtons({
           key={say}
           size="small"
           data-answer={index + 1}
+          aria-keyshortcuts={String(index + 1)}
           disabled={sending.off}
           onClick={() => answer({ kind: "choose", index })}
         >
@@ -114,6 +119,7 @@ function PermissionButtons({
             key={kind}
             size="small"
             data-answer={index + 1}
+            aria-keyshortcuts={String(index + 1)}
             disabled={sending.off}
             onClick={() => answer({ kind })}
           >
@@ -148,7 +154,12 @@ export function RequestButtons({
         <PermissionButtons detail={request.detail} sending={sending} answer={answer} />
       ) : (
         <div>
-          <Button size="small" data-answer="1" onClick={() => onOpenChat(request.stepId)}>
+          <Button
+            size="small"
+            data-answer="1"
+            aria-keyshortcuts="1"
+            onClick={() => onOpenChat(request.stepId)}
+          >
             <Numbered number={1} />
             Answer in the chat
           </Button>

@@ -60,7 +60,10 @@ export function Canvas({ workflow, run, cards, openId, onOpen, answers }: Canvas
       <Arrows workflow={workflow} boxes={boxes} />
       {rows.map((ids) => (
         <div key={ids.join(" ")} className={`grid items-center gap-y-2 ${loops ? sideColumn : ""}`}>
-          <div className="flex flex-wrap items-stretch justify-center gap-4">{ids.map(card)}</div>
+          {/* Cards that had to stack keep room between them for the words of an arrow. */}
+          <div className="flex flex-wrap items-stretch justify-center gap-x-4 gap-y-7">
+            {ids.map(card)}
+          </div>
           {loops ? <LoopNotes workflow={workflow} run={run} ids={ids} /> : null}
         </div>
       ))}

@@ -61,8 +61,7 @@ function SetupForm({
   const [command, setCommand] = useState(project.suggestion.prepareCommand ?? "");
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const save = async () => {
-    const prepareCommand = command.trim() === "" ? null : command.trim();
-    const setup = { prepareCommand, copyFiles: [...chosen] };
+    const setup = { prepareCommand: command.trim() || null, copyFiles: [...chosen] };
     const saved = await sending.send(() =>
       saveProjectSetup({ projectId: project.projectId, setup }),
     );
@@ -79,6 +78,8 @@ function SetupForm({
       <label className="flex flex-col gap-1 text-sm font-medium">
         Command that makes a new copy ready
         <input
+          // The form arrives after the dialog opened, so it asks for the keyboard itself.
+          autoFocus
           value={command}
           onChange={(event) => setCommand(event.target.value)}
           placeholder="Leave empty if none is needed"

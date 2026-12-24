@@ -1,23 +1,31 @@
+import type { Step } from "@combraton/drawing";
 import type { StepView } from "@combraton/drawing/views";
 import { TriangleAlertIcon } from "lucide-react";
 
+import { agentNames } from "../parts/agent-mark.tsx";
 import { StateWord, stepLook } from "../parts/state-word.tsx";
 
-/** "12s", "3m 5s" or "1h 4m". */
+/** "12s", "3m", "3m 5s" or "1h 4m". */
 export function duration(milliseconds: number): string {
   const seconds = Math.round(milliseconds / 1000);
   if (seconds < 60) return `${seconds}s`;
   const minutes = Math.floor(seconds / 60);
-  return minutes < 60
-    ? `${minutes}m ${seconds % 60}s`
-    : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  if (minutes >= 60) return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  return seconds % 60 === 0 ? `${minutes}m` : `${minutes}m ${seconds % 60}s`;
 }
 
-/** The state of a step, with how long it took, what it cost, its result and its warning. */
-export function Facts({ view }: { readonly view: StepView }) {
+/** The state of a step, with who did it, how long it took, what it cost, its result and warning. */
+export function Facts({
+  view,
+  step,
+}: {
+  readonly view: StepView;
+  readonly step: Step | undefined;
+}) {
   const { startedAt, endedAt, cost, round, line, warning } = view;
   const took = startedAt && endedAt ? duration(Date.parse(endedAt) - Date.parse(startedAt)) : null;
   const more = [
+    step && "agent" in step ? agentNames[step.agent] : null,
     round > 1 ? `round ${round}` : null,
     took,
     cost === null ? null : `$${cost.toFixed(2)}`,
