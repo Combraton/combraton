@@ -1,31 +1,90 @@
-// The rule about how a command looks. A person reads it before it runs, so it must show all it does.
+// The rule that nothing is hidden. A person reads a drawing before it runs, so it must show all it does.
 import { called } from "../words.ts";
-import { at, type Rule } from "./rule.ts";
+import type { Step, Workflow } from "../workflow.ts";
+import { at, type Finding, type Rule } from "./rule.ts";
+import { placeAt, unseenIn } from "./unseen.ts";
 
-// Signs that control, turn or join others, spaces of another width, and fillers that look empty.
-const unseen = /(?![\n\t ])[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]/u;
+const MOST_SPACES = 8;
+// What stands before the first sign of a line only moves it to the right, as in Python.
+const MOST_AT_THE_START = 80;
+const spaces = new RegExp(`[ \\t]{${MOST_SPACES + 1},}`, "g");
 // Eight empty lines are nine line breaks in a row.
-const wideGap = /[ \t]{9}|\n(?:[ \t]*\n){9}/;
+const emptyLines = /\n(?:[ \t]*\n){9}/;
 
-/** 18. A command shows everything that it does. It came last, so it stands after the reading rules. */
-export const commandInSight: Rule = {
+const wideGapIn = (command: string): string | null => {
+  for (const { 0: gap, index } of command.matchAll(spaces)) {
+    const startsLine = index === 0 || command[index - 1] === "\n";
+    if (startsLine && gap.length <= MOST_AT_THE_START) continue;
+    return `${gap.length} spaces in a row in its command ${placeAt(command, index)}`;
+  }
+  const index = command.search(emptyLines);
+  if (index === -1) return null;
+  return `more than 8 empty lines in a row in its command ${placeAt(command, index)}`;
+};
+
+const sentence = (whose: string, what: string, text: string, anySpace = true): string | null => {
+  const unseen = unseenIn(text, { anySpace });
+  if (unseen === null) return null;
+  return `${whose} has a sign in ${what} that nobody can see: ${unseen.where}. ${unseen.instead}`;
+};
+
+const inCommand = (name: string, command: string): string | null => {
+  const unseen = sentence(name, "its command", command, false);
+  if (unseen !== null) return unseen;
+  const gap = wideGapIn(command);
+  if (gap === null) return null;
+  return `${name} has ${gap}, and what comes after them is easy to miss. Leave at most 8.`;
+};
+
+const inStep = (step: Step, name: string): readonly (string | null)[] => {
+  const inName = sentence(name, "its name", step.name);
+  switch (step.kind) {
+    case "check":
+      return [inName, inCommand(name, step.command)];
+    case "question": {
+      const answers = step.answers.map(({ say }) => sentence(name, "an answer", say));
+      return [inName, sentence(name, "its question", step.question), ...answers];
+    }
+    case "agent":
+    case "review":
+      return [
+        inName,
+        sentence(name, "its brief", step.brief),
+        sentence(name, "what it hands on", step.gives),
+      ];
+  }
+};
+
+const inDrawing = ({ name, summary, useWhen, blanks }: Workflow): readonly (string | null)[] => {
+  const say = (what: string, text: string) => sentence("The drawing", what, text);
+  return [
+    say("its name", name),
+    say("its summary", summary),
+    say("the text about when to use it", useWhen),
+    ...blanks.flatMap(({ id, ask, example }) => [
+      say(`the question for "${id}"`, ask),
+      say(`the example for "${id}"`, example),
+    ]),
+  ];
+};
+
+const isText = (text: string | null) => text !== null;
+
+/** 18. A drawing hides nothing. It came last, so it stands after the reading rules. */
+export const nothingHidden: Rule = {
   number: 18,
   sentence:
-    "A command shows everything that it does. It has no signs that nobody can see, and at most 8 spaces or empty lines in a row.",
-  check: ({ steps }) =>
-    steps.flatMap((step) => {
-      if (step.kind !== "check") return [];
-      const name = called(step, steps);
-      if (unseen.test(step.command)) {
-        const text = `${name} has a sign in its command that nobody can see. Write the command again by hand.`;
-        return [at(step, text)];
-      }
-      if (!wideGap.test(step.command)) return [];
-      return [
-        at(
-          step,
-          `${name} has a wide gap in its command, and what comes after it is easy to miss. Leave at most 8 spaces or empty lines in a row.`,
-        ),
-      ];
-    }),
+    "A drawing hides nothing. No text has signs that nobody can see. In a command there are at most 8 spaces in a row after the first sign of a line, and at most 8 empty lines in a row.",
+  check: (workflow) => {
+    const { steps } = workflow;
+    const aboutAll = inDrawing(workflow).filter(isText);
+    return [
+      ...aboutAll.map((text): Finding => ({ stepId: null, text })),
+      ...steps.flatMap((step) =>
+        inStep(step, called(step, steps))
+          .filter(isText)
+          .map((text) => at(step, text)),
+      ),
+    ];
+  },
 };

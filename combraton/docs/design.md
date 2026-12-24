@@ -200,8 +200,11 @@ It also refuses unknown fields in a file someone brings, so nothing hidden can c
     question to the person, and so does an agent step that is told to publish, deploy, push or delete
     something outside the folder. One answer of that question ends the work, and a loop asks it again.
 
-The last one has the number 18, because it came after the reading rules: a command shows everything that it
-does. It has no control, direction or other invisible signs, and at most 8 spaces or empty lines in a row.
+The last one has the number 18, because it came after the reading rules: a drawing hides nothing. No text in it
+has control, direction or other signs that nobody can see. An emoji may have the second sign it needs, and so
+may a word in a script that joins its letters. Other spaces and line ends, such as the French no-break space,
+are fine in a brief but not in a command, because a shell reads them in another way. After the first sign of a
+line, a command has at most 8 spaces in a row, and at most 8 empty lines in a row.
 
 ### The 4 reading rules
 

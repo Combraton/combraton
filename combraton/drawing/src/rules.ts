@@ -1,4 +1,4 @@
-import { commandInSight } from "./rules/command.ts";
+import { nothingHidden } from "./rules/command.ts";
 import type { Rule } from "./rules/rule.ts";
 import {
   arrows,
@@ -32,5 +32,5 @@ export const rules: readonly Rule[] = [
   plainNames,
   saysWhatItGives,
   narrowRows,
-  commandInSight,
+  nothingHidden,
 ];
