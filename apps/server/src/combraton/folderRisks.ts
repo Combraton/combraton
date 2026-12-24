@@ -6,6 +6,7 @@ import { type Difference, differenceOf, patchesOf, seenFrom } from "./folderDiff
 import { commitOf, objectsIn, type Place, placeOf } from "./folderGit.ts";
 import { countedIn, treeOfNow } from "./folderPoints.ts";
 import { type RunRepository, runOf } from "./folderRepository.ts";
+import { changedSubmodules } from "./folderSubmodules.ts";
 
 /** How many more times each line of a file is there after a patch. Below 0, some are gone. */
 const countLines = (patch: string) => {
@@ -73,7 +74,9 @@ const hasMovedOn = Effect.fnUntraced(function* (
 ) {
   const ofRun = new Set(changed.map(({ path }) => path));
   const files = yield* differenceOf(run, run.start, now);
-  return files.some((file) => counts(file) && !ofRun.has(file.path));
+  // The files of a submodule do not count, but another commit there is another state of the project.
+  const isRepository = ({ from, to }: Difference) => (to ?? from)?.mode === "160000";
+  return files.some((file) => isRepository(file) || (counts(file) && !ofRun.has(file.path)));
 });
 
 /** The person's files as they are now. New objects go into the run's repository, never into theirs. */
@@ -95,13 +98,16 @@ export const mergeRisks = Effect.fn("combraton.folders.mergeRisks")(function* (m
   const trees = [treeOfNow(run), personsTree(run, merge.projectFolder)] as const;
   const [tree, now] = yield* Effect.all(trees, both);
   const changed = yield* differenceOf(run, run.start, tree);
+  const inside = (yield* changedSubmodules(run)).map((path) => seenFrom(run, path));
+  const submodules = inside.length === 0 ? {} : { submodulesChanged: inside };
   if (!changed.some(counts)) {
-    return { linesLost: [], filesLost: [], hasMovedOn: false } satisfies MergeRisks;
+    const nothing = { linesLost: [], filesLost: [], hasMovedOn: false };
+    return { ...nothing, ...submodules } satisfies MergeRisks;
   }
   const looks = [
     findLost(run, tree, changed, counts),
     hasMovedOn(run, now, changed, counts),
   ] as const;
   const [lost, movedOn] = yield* Effect.all(looks, both);
-  return { ...lost, hasMovedOn: movedOn } satisfies MergeRisks;
+  return { ...lost, ...submodules, hasMovedOn: movedOn } satisfies MergeRisks;
 });

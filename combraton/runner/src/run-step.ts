@@ -125,11 +125,16 @@ const makeBrief = Effect.fnUntraced(function* (place: Place, round: number, key:
     brief: step.brief,
     agent: step.agent,
   });
-  const { personsFiles } = yield* RunFolders;
+  const { personsFiles, submodules } = yield* RunFolders;
   // To name them only helps the agent, so the step runs without it too.
   const files = yield* personsFiles(input.folder).pipe(
     Effect.catch((error) =>
       Effect.logWarning("The open work of the person is not known", error).pipe(Effect.as([])),
+    ),
+  );
+  const copies = yield* (submodules?.(input.folder) ?? Effect.succeed([])).pipe(
+    Effect.catch((error) =>
+      Effect.logWarning("The submodules of a run are not known", error).pipe(Effect.as([])),
     ),
   );
   // The earlier agents ended before these files were saved, so they cannot know the word. After a
@@ -137,7 +142,8 @@ const makeBrief = Effect.fnUntraced(function* (place: Place, round: number, key:
   const seed = `${key} ${filesBefore.ref}`;
   const number = yield* Random.nextIntBetween(36 ** 7, 36 ** 8).pipe(Random.withSeed(seed));
   const mark = `words-${number.toString(36)}`;
-  return writeBrief({ input, step, history, memory, mark, personsFiles: files });
+  const about = { input, step, history, memory, mark };
+  return writeBrief({ ...about, personsFiles: files, submodules: copies });
 });
 
 const begin = Effect.fn("runStep.begin")(function* (place: Place) {

@@ -20,10 +20,10 @@ import {
   copyCommits,
   keepStart,
   makeRepository,
-  refuseNested,
   runOf,
   stagedAtStart,
 } from "./folderRepository.ts";
+import { copySubmodules, findSubmodules } from "./folderSubmodules.ts";
 
 /** The files a new folder gets, where its run starts, and what was staged then. */
 interface Beginning {
@@ -135,8 +135,8 @@ export const makeRunFolder = Effect.fn("combraton.folders.makeRunFolder")(
         ? yield* beginNow(run, project, head)
         : yield* beginAt(run, project, input.from);
     yield* copyCommits(run, [files, start], head, env);
-    yield* refuseNested(run, files);
     const commit = (yield* commitOf(run.top, `${files}^1`)) ?? head;
+    const submodules = yield* findSubmodules(run, start, commit);
     yield* putFiles(run, project, files, commit);
     yield* keepStart(run, start, staged);
     const [links, committed] = [yield* linksIn(run, files), yield* linksIn(run, commit)];
@@ -148,13 +148,17 @@ export const makeRunFolder = Effect.fn("combraton.folders.makeRunFolder")(
     yield* refuseCommittedLinks(place, links, committed);
     const folder = path.resolve(top, project.prefix);
     yield* fs.makeDirectory(folder, { recursive: true });
+    const inside = yield* copySubmodules(project, run, submodules);
+    // What to do about a committed link is right for every link in a submodule.
+    const insideCommitted = new Map([...committed, ...inside.map((link) => [link, ""] as const)]);
     const ignored = yield* copyIgnored(project, run, input.copyFiles);
     // A link that led nowhere can lead somewhere after files were added.
-    const refuseLinks = refuseLinksOut(place, names, committed).pipe(
+    const refuseLinks = refuseLinksOut(place, [...names, ...inside], insideCommitted).pipe(
       Effect.andThen(refuseLinksOut(place, ignored.links, committed, true)),
     );
     yield* refuseLinks;
-    yield* keepCopied(run, [...new Set([...copied, ...ignored.copied])]);
+    const paths = submodules.map((submodule) => submodule.path);
+    yield* keepCopied(run, [...new Set([...copied, ...ignored.copied, ...paths])]);
     return { folder, refuseLinks };
   },
   Effect.catchTags({

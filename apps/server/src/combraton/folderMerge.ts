@@ -87,6 +87,15 @@ const findHidden = Effect.fnUntraced(function* (
   );
 }, Effect.scoped);
 
+/** Whether a path is in a repository inside the project, as in a submodule. That one is not ours. */
+const isInRepository = async (top: string, path: string) => {
+  const names = path.split("/");
+  for (let depth = 1; depth < names.length; depth += 1) {
+    if ((await lookAt(`${top}/${names.slice(0, depth).join("/")}/.git`)) !== null) return true;
+  }
+  return false;
+};
+
 /** Says which files the person changed too, and which already are what the run made of them. */
 const compare = Effect.fnUntraced(function* (merge: Merge) {
   const { run, project, files } = merge;
@@ -95,8 +104,19 @@ const compare = Effect.fnUntraced(function* (merge: Merge) {
   const objects = yield* objectsIn(run.objects, [project.objects]);
   const staged = byPath(yield* indexDifference(project, run.start, objects));
   const stagedBefore = byPath(yield* stagedAtStart(run));
+  // A file that is not new was a file of this project before, whatever is around it.
+  const added = files.filter(({ from }) => from === null).map(({ path }) => path);
+  const inOther = new Set(
+    yield* Effect.filter(added, (path) =>
+      Effect.tryPromise({
+        try: () => isInRepository(project.top, path),
+        catch: (cause) => failed("The files of this folder could not be read.", cause),
+      }),
+    ),
+  );
   const isClash = ({ path, to }: Difference) => {
     const here = changed.get(path);
+    if (inOther.has(path)) return true;
     if (onDisk.get(path)?.kind === "blocked") return true;
     if (here !== undefined && !isSame(here.to, to)) return true;
     const now = staged.get(path);

@@ -33,6 +33,16 @@ it("names at most five files, and those that are gone first", () => {
   ]);
 });
 
+it("names the submodules whose changes stay behind", () => {
+  expect(sentencesOf({ ...noRisks, submodulesChanged: ["libs/other"] })).toEqual([
+    "This work changed something in the submodule libs/other. That does not come into your folder, so what worked here may not work there.",
+  ]);
+  const submodulesChanged = ["a", "b", "c", "d", "e", "f", "g"];
+  expect(sentencesOf({ ...noRisks, submodulesChanged })).toEqual([
+    "This work changed something in these submodules: a, b, c, d, e and 2 more. That does not come into your folder, so what worked here may not work there.",
+  ]);
+});
+
 /** Lets the folders say this about each merge from now on. */
 const answerWith = (place: TestPlace, answer: ReturnType<TestPlace["folders"]["mergeRisks"]>) =>
   Object.assign(place.folders, { mergeRisks: () => answer });

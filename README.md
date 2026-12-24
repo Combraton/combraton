@@ -54,8 +54,8 @@ This is one at work in the app. Codex has made the plan, and Claude makes the ch
 
 Most of the chat comes from [T3 Code](https://github.com/pingdotgg/t3code), which Combraton is built on.
 
-**Not there yet:** a release, an installer or an app to download. Projects with git submodules are not
-supported. Git LFS and Windows are not tested. There will be no phone app.
+**Not there yet:** a release, an installer or an app to download. Git LFS and Windows are not
+tested. There will be no phone app.
 
 ## What comes next
 

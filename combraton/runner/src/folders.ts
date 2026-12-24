@@ -67,6 +67,8 @@ export interface MergeRisks {
   readonly filesLost: readonly string[];
   /** Whether files that the run did not change are others now than at its start. */
   readonly hasMovedOn: boolean;
+  /** Git submodules in which the run changed something. Nothing of that is in a merge. */
+  readonly submodulesChanged?: readonly string[];
 }
 
 /** The separate folders that runs work in, so that the person's own folder stays untouched. */
@@ -90,6 +92,8 @@ export class RunFolders extends Context.Service<
     readonly changes: (folder: string) => Effect.Effect<FolderChanges, RunnerError>;
     /** What the person had changed or added and not committed when the run began, by name only. */
     readonly personsFiles: (folder: string) => Effect.Effect<readonly string[], RunnerError>;
+    /** The git submodules whose files are only copies here. Missing means that there are none. */
+    readonly submodules?: (folder: string) => Effect.Effect<readonly string[], RunnerError>;
     /** What is different from a point of this run, by name only. */
     readonly since: (what: {
       readonly folder: string;

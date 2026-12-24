@@ -207,18 +207,6 @@ const findInner = Effect.fnUntraced(function* (place: Place, tree: string) {
   return inner === undefined ? null : inner.slice(inner.indexOf("\t") + 1);
 });
 
-/** Refuses to begin a run in a project with another repository inside. */
-export const refuseNested = Effect.fn("combraton.folders.refuseNested")(function* (
-  place: Place,
-  tree: string,
-) {
-  const name = yield* findInner(place, tree);
-  if (name === null) return;
-  return yield* failed(
-    `This project has another git repository inside it (${name}). A workflow cannot run in such a project yet.`,
-  );
-});
-
 /** Refuses to go on when a run made a repository inside its folder, because a point would lack it. */
 export const refuseInner = Effect.fn("combraton.folders.refuseInner")(function* (
   place: Place,
