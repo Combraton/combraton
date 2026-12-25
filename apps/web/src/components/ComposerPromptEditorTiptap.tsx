@@ -2255,7 +2255,8 @@ function ComposerPromptEditorTiptapInner(
   // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- writes the controlled value and cursor into the Tiptap document before paint
   useLayoutEffect(() => {
     latestValueRef.current = value;
-    if (!editor) return;
+    // Nothing is written down for a destroyed editor, so that the one that follows counts as new.
+    if (!editor || editor.isDestroyed) return;
     // Switching threads swaps the draft in this same editor, which is far cheaper than rebuilding
     // it. Caching each draft's EditorState keeps undo isolated per thread while preserving it
     // when returning to a thread.
@@ -2488,26 +2489,34 @@ function ComposerPromptEditorTiptapInner(
 
   // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- keeps the mounted editor's visible text anchored while its DOM width changes
   useLayoutEffect(() => {
-    if (editor) return preserveReadingPosition(editor.view.dom);
+    if (editor && !editor.isDestroyed) return preserveReadingPosition(editor.view.dom);
   }, [editor]);
 
   // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- restores ProseMirror focus and caret scroll when the keyed editor remounts, capturing focus on teardown
   useLayoutEffect(() => {
-    if (!editor) return;
-    if (restoreFocusRef.current) {
+    if (!editor || editor.isDestroyed) return;
+    const takesFocus = restoreFocusRef.current;
+    if (takesFocus) {
       restoreFocusRef.current = false;
       editor.view.focus();
       scrollTiptapCaretIntoView(editor);
     }
     return () => {
-      // Capture focus before the keyed editor's DOM is removed.
+      // Capture focus before the keyed editor's DOM is removed. One that was destroyed before
+      // anybody used it hands on the focus that it took.
       if (!editor.isDestroyed) restoreFocusRef.current = editor.view.hasFocus();
+      else if (takesFocus) restoreFocusRef.current = true;
       finishCompositionWait.current?.();
     };
   }, [editor, restoreFocusRef]);
 
   const focusAt = (nextCursor: number, exactExpandedCursor?: number) => {
     if (!editor) return;
+    if (editor.isDestroyed) {
+      // The editor that follows takes the focus.
+      restoreFocusRef.current = true;
+      return;
+    }
     // view.focus() writes selection immediately; bare DOM focus waits 20ms and can misplace fast dictation.
     editor.view.focus();
     if (snapshotRef.current.value !== latestValueRef.current) return;
