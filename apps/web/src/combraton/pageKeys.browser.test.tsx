@@ -102,6 +102,23 @@ describe("the keys of a drawing", () => {
     await expect.element(screen.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
   });
 
+  it("draw an arrow from the open step when no card has the keyboard", async () => {
+    await using screen = await open("draft");
+    const card = (id: string) => document.querySelector<HTMLElement>(`[data-step="${id}"] button`)!;
+    card("read").click();
+    await expect.element(screen.getByRole("complementary")).toBeVisible();
+    (document.activeElement as HTMLElement).blur();
+    await userEvent.keyboard("c");
+    await expect
+      .element(screen.getByText(/^Choose the step after “?Read how sending works/))
+      .toBeVisible();
+    // The panel stays, and a click on a card ends the arrow there.
+    await expect.element(screen.getByRole("complementary")).toBeVisible();
+    card("tests").click();
+    await expect.element(screen.getByText(/^Choose the step after/)).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
+  });
+
   it("go to the chat of the drawing and back", async () => {
     await using screen = await open("draft");
     await userEvent.keyboard("v");
