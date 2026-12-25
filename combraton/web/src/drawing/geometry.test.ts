@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { arrowOf, type Box, loopLineOf } from "./geometry.ts";
+import { arrowOf, type Box, innermost, loopLineOf } from "./geometry.ts";
 
 const box = (left: number, top: number): Box => ({
   left,
@@ -46,7 +46,7 @@ describe("the line of a loop", () => {
   const loop = { from: "review", backTo: "build", max: 2 };
   const [build, review] = [box(0, 0), box(0, 100)];
   const lineOf = (more: Readonly<Record<string, Box>>, lane = 0) =>
-    loopLineOf(loop, new Map(Object.entries({ build, review, ...more })), lane);
+    loopLineOf(loop, new Map(Object.entries({ build, review, ...more })), { out: lane, below: 0 });
 
   it("swings out to the right and comes back with a head", () => {
     const line = lineOf({});
@@ -66,6 +66,6 @@ describe("the line of a loop", () => {
   });
 
   it("is not there when one of its steps is not", () => {
-    expect(loopLineOf(loop, new Map([["build", build]]), 0)).toBeNull();
+    expect(loopLineOf(loop, new Map([["build", build]]), innermost)).toBeNull();
   });
 });

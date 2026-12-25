@@ -7,6 +7,7 @@ import {
   arrowOf,
   type Box,
   edgesOf,
+  innermost,
   loopLanes,
   type LoopLine,
   loopLineOf,
@@ -112,7 +113,7 @@ function loopsAmong(part: Part, places: ReadonlyMap<string, Box>): readonly Loop
     // A loop back to a shared step goes around the outside, away from the other path.
     const side = part.own.has(loop.from) && !isOwn ? outside : undefined;
     const around = isOwn ? pick(places, part.own) : places;
-    return loopLineOf(loop, around, lanes.get(loop) ?? 0, side) ?? [];
+    return loopLineOf(loop, around, lanes.get(loop) ?? innermost, side) ?? [];
   });
 }
 

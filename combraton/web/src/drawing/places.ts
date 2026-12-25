@@ -7,6 +7,7 @@ import {
   type Edge,
   edgesOf,
   type Line,
+  innermost,
   loopLanes,
   type LoopLine,
   loopLineOf,
@@ -128,7 +129,7 @@ function loopLines(
 ): readonly LoopLine[] {
   const lanes = loopLanes(workflow);
   const lines = workflow.loops.flatMap(
-    (loop) => loopLineOf(loop, places, lanes.get(loop) ?? 0) ?? [],
+    (loop) => loopLineOf(loop, places, lanes.get(loop) ?? innermost) ?? [],
   );
   return placeLoopWords(lines, text);
 }

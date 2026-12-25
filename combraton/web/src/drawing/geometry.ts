@@ -63,7 +63,8 @@ const air = 6;
 const isUnder = ({ x, y }: Point, { left, right, top, bottom }: Box, near = air) =>
   x > left - near && x < right + near && y > top - near && y < bottom + near;
 
-const parts = Array.from({ length: 19 }, (_, index) => (index + 1) / 20);
+// So close to each other that no corner of a card fits between two of them.
+const parts = Array.from({ length: 79 }, (_, index) => (index + 1) / 80);
 
 /** The arrow between two cards. It goes around the cards that stand in its way. */
 export function arrowOf(from: Box, to: Box, all: readonly Box[]): Line {
@@ -130,6 +131,8 @@ const farther = 26;
 // How far below its row a line runs that cannot leave a card at the side, and how round it turns.
 const below = 13;
 const round = 10;
+// How far apart two lines run below the same row.
+const apart = 5;
 
 // Around the outside, where the curve would run behind a card. A card with another one beside it is
 // left and reached from below, in the room between two rows.
@@ -137,14 +140,16 @@ function loopAround(
   from: Box,
   to: Box,
   all: readonly Box[],
-  { sign, x }: { readonly sign: number; readonly x: number },
+  { sign, x, lane }: { readonly sign: number; readonly x: number; readonly lane: Lane },
 ): Pick<LoopLine, "path" | "head"> {
   const side = sign > 0 ? "right" : "left";
   const at = (box: Box) => {
     const edge = box[side];
-    if (!isBeside(box, side, all)) return { edge, inner: null, y: centre(box) };
+    const lower = box === from ? lane.below : 0;
+    if (!isBeside(box, side, all)) return { edge, inner: null, y: centre(box) + lower * 9 };
     const row = all.filter((other) => share(box, other)).map(({ bottom }) => bottom);
-    return { edge, inner: edge - sign * 24, y: Math.max(...row) + below };
+    const y = Math.max(...row) + below + Math.min(lane.out, 2) * apart;
+    return { edge, inner: edge - sign * (24 + lower * 2 * apart), y };
   };
   const [out, back] = [at(from), at(to)];
   const start =
@@ -167,14 +172,29 @@ function loopAround(
   };
 }
 
-/**
- * The line of a loop: out at the side where no card stands, and back into the step it returns to.
- * `lane` is 0 for the innermost of the loops that go back to the same step.
- */
+// How far out a curve must be pulled so that no point of it goes farther than wanted.
+function pullFor(start: number, end: number, wanted: number, sign: number): number {
+  const pulls = parts.map((part) => {
+    const [first, last] = [(1 - part) ** 3, part ** 3];
+    return sign * ((wanted - first * start - last * end) / (1 - first - last));
+  });
+  return sign * Math.min(...pulls);
+}
+
+/** Where a loop runs among others: how many lie inside it, and how many leave its card above it. */
+export interface Lane {
+  readonly out: number;
+  readonly below: number;
+}
+
+/** The lane of a loop with no other one beside it. */
+export const innermost: Lane = { out: 0, below: 0 };
+
+/** The line of a loop: out at the side where no card stands, and back into the step it returns to. */
 export function loopLineOf(
   loop: Loop,
   places: ReadonlyMap<string, Box>,
-  lane: number,
+  lane: Lane,
   /** Where it has to swing out. Without it, where no card stands. */
   wanted?: "left" | "right",
 ): LoopLine | null {
@@ -186,18 +206,23 @@ export function loopLineOf(
   const sign = side === "right" ? 1 : -1;
   const edge = (box: Box) => (side === "right" ? box.right : box.left);
   const beside = all.filter((box) => box.top < from.bottom && box.bottom > to.top);
-  const start = { x: edge(from), y: centre(from) };
+  const start = { x: edge(from), y: centre(from) + lane.below * 9 };
   const end = { x: edge(to) + 8 * sign, y: centre(to) };
   const outermost = Math.max(...beside.map((box) => (edge(box) - start.x) * sign));
-  const reach = outermost + swing + lane * farther;
-  // A curve reaches three quarters of the way to the points that pull it.
-  const far = start.x + (sign * reach) / 0.75;
+  const reach = outermost + swing + lane.out * farther;
+  const far = pullFor(start.x, edge(to), start.x + sign * reach, sign);
   const point = (out: number, up: number) => `${edge(to) + out * sign} ${end.y + up}`;
   const words = { x: start.x + sign * (reach + 14), y: (start.y + end.y) / 2 };
   const curve: Curve = [start, { x: far, y: start.y }, { x: far, y: end.y }, end];
-  const others = all.filter((box) => box !== from && box !== to);
-  if (others.some((box) => parts.some((part) => isUnder(pointOn(curve, part), box, 0)))) {
-    return { loop, side, words, ...loopAround(from, to, all, { sign, x: start.x + sign * reach }) };
+  // Its own cards too, which it may only touch: it can come back over the one that it leaves.
+  const nearTo = (box: Box) => (box === from || box === to ? 0 : air);
+  if (all.some((box) => parts.some((part) => isUnder(pointOn(curve, part), box, nearTo(box))))) {
+    return {
+      loop,
+      side,
+      words,
+      ...loopAround(from, to, all, { sign, x: start.x + sign * reach, lane }),
+    };
   }
   return {
     loop,
@@ -208,14 +233,25 @@ export function loopLineOf(
   };
 }
 
-/** Loops that go back to the same step lie side by side. The shortest is innermost. */
-export function loopLanes({ steps, loops }: Workflow): ReadonlyMap<Loop, number> {
+/**
+ * Loops that pass by the same steps, and those that meet at one end, lie side by side. The shortest
+ * is innermost.
+ */
+export function loopLanes({ steps, loops }: Workflow): ReadonlyMap<Loop, Lane> {
   const place = (id: string) => steps.findIndex((step) => step.id === id);
   const long = (loop: Loop) => place(loop.from) - place(loop.backTo);
-  return new Map(
-    loops.map((loop) => {
-      const same = loops.filter(({ backTo }) => backTo === loop.backTo);
-      return [loop, same.toSorted((one, other) => long(one) - long(other)).indexOf(loop)];
-    }),
-  );
+  const lanes = new Map<Loop, Lane>();
+  for (const loop of loops.toSorted((one, other) => long(one) - long(other))) {
+    const beside = [...lanes].filter(
+      ([{ from, backTo }]) =>
+        from === loop.from ||
+        backTo === loop.backTo ||
+        (place(from) > place(loop.backTo) && place(loop.from) > place(backTo)),
+    );
+    const taken = beside.map(([, { out }]) => out);
+    const free = [...taken.keys(), taken.length].find((out) => !taken.includes(out)) ?? 0;
+    const below = beside.filter(([{ from }]) => from === loop.from).length;
+    lanes.set(loop, { out: free, below });
+  }
+  return lanes;
 }
