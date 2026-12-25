@@ -1,3 +1,4 @@
+import * as NodeSqliteClient from "@combraton-base/shared/nodeSqliteClient";
 import { type MergeRisks, RunFolders, RunnerError } from "@combraton/runner";
 import { layerFakeRunFolders } from "@combraton/runner/testing";
 import { expect, it } from "@effect/vitest";
@@ -10,6 +11,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 
 import { Projects } from "../src/index.ts";
 import { mergeRisksOf, sentencesOf } from "../src/merge-risks.ts";
+import { layerStore } from "../src/store.ts";
 import { runRecord } from "./examples.ts";
 import { finish, lastStart } from "./second-path.ts";
 import { makeTestPlace, type TestPlace } from "./testkit.ts";
@@ -99,6 +101,7 @@ it.live("opens the merge window also when nobody can tell, and says so", () =>
 const layerOutside = Layer.mergeAll(
   layerFakeRunFolders,
   Layer.succeed(Projects, { folderOf: () => Effect.succeed("/project") }),
+  layerStore.pipe(Layer.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
 ).pipe(Layer.provide(NodeServices.layer));
 
 it.effect("waits five seconds for it, and no longer", () =>
