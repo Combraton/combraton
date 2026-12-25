@@ -10,7 +10,8 @@ import { Bar, barLine, barTitle } from "./bar.tsx";
 
 /**
  * The bar under the drawing of a normal chat: what comes next can be added here once its agent is at
- * rest. A chat that has a drawing already leads to that one.
+ * rest. A chat with a draft, or with work that goes on, leads to that. The last one that is over stays
+ * in reach.
  */
 export function ChatBar({
   chat,
@@ -28,15 +29,17 @@ export function ChatBar({
   readonly problem: CallError | null;
 }) {
   const { openWork } = useHost();
-  const { draftWorkId } = chat;
+  const { begun, lastWorkId } = chat;
   const why = whyNotGrow(chat);
   const line =
-    draftWorkId === null
+    begun === null
       ? (why ?? "Add a review, a check or another agent")
-      : "You have begun a drawing with this chat.";
+      : begun.isDraft
+        ? "You have begun a drawing with this chat."
+        : "The drawing that began with this chat is not finished yet.";
   return (
     <Bar
-      tools={draftWorkId === null && why === null ? tools : null}
+      tools={begun === null && why === null ? tools : null}
       above={
         <>
           {said}
@@ -50,11 +53,13 @@ export function ChatBar({
         </>
       }
     >
-      {draftWorkId === null ? null : (
-        <Button look="main" size="big" onClick={() => openWork(draftWorkId)}>
+      {begun !== null ? (
+        <Button look="main" size="big" onClick={() => openWork(begun.workId)}>
           Open the drawing
         </Button>
-      )}
+      ) : lastWorkId !== null ? (
+        <Button onClick={() => openWork(lastWorkId)}>Last drawing</Button>
+      ) : null}
     </Bar>
   );
 }

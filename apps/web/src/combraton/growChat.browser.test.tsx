@@ -28,17 +28,21 @@ const chat: PlainChat = {
   title: "Show when each message was last tried",
   agent: "codex",
   state: "done",
-  startedAt: "2026-12-24T10:00:00.000Z",
+  createdAt: "2026-12-24T10:00:00.000Z",
+  turn: { startedAt: "2026-12-24T10:00:00.000Z", endedAt: "2026-12-24T10:00:38.000Z" },
+  files: 2,
   answered: true,
   inProject: true,
   ownFolder: false,
-  draftWorkId: null,
+  begun: null,
+  lastWorkId: null,
+  ranAt: null,
 };
 
 type Made = CallInput<"createWork">;
 
 function Screen({ calls, host, chat }: { calls: Calls; host: Host; chat: PlainChat }) {
-  const [place, setPlace] = useState<WorkPlace>({ ...plainDrawing, stepId: "chat" });
+  const [place, setPlace] = useState<WorkPlace>(plainDrawing);
   const [made, setMade] = useState<string | null>(null);
   const openWork: Host["openWork"] = (workId, next) => {
     host.openWork(workId, next);
@@ -102,6 +106,39 @@ const drawnIn = ([made]: readonly Made[]) => {
 };
 
 describe("the drawing of a normal chat at rest", () => {
+  it("has the time and the files of the last answer on its card, and no panel yet", async () => {
+    await using screen = await show();
+    await expect.element(screen.getByText("38s", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("2 files", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Finished, not checked").first()).toBeVisible();
+    await expect.element(screen.getByRole("complementary")).not.toBeInTheDocument();
+  });
+
+  it("leaves the files out when nobody counted them, and when there are none", async () => {
+    for (const files of [null, 0]) {
+      await using screen = await show({ files });
+      await expect.element(screen.getByText("38s", { exact: true })).toBeVisible();
+      await expect.element(screen.getByText(/ files?$/)).not.toBeInTheDocument();
+    }
+  });
+
+  it("has a line between the tools and the words only while they share a row", async () => {
+    await using screen = await show();
+    const words = screen.getByText("One step, finished").element().parentElement!;
+    const tools = screen.add("Add an agent").element().parentElement!;
+    const box = words.parentElement!;
+    const line = () => words.getBoundingClientRect().left - 14;
+    expect(line()).toBeGreaterThan(tools.getBoundingClientRect().right - 15);
+    expect(getComputedStyle(words, "::before").borderInlineStartWidth).toBe("1px");
+    box.style.width = "330px";
+    await expect
+      .poll(() => words.getBoundingClientRect().top)
+      .toBeGreaterThan(tools.getBoundingClientRect().bottom);
+    // Outside of the box that cuts off what is not in it.
+    expect(line()).toBeLessThan(box.getBoundingClientRect().left);
+    expect(getComputedStyle(box).overflowY).not.toBe("visible");
+  });
+
   it("says what can come next, and makes a piece of work with a review loop", async () => {
     await using screen = await show();
     await expect.element(screen.getByText("One step, finished")).toBeVisible();
@@ -199,8 +236,24 @@ describe("a chat that cannot grow", () => {
     expect(screen.made).toEqual([]);
   });
 
+  it("keeps the last drawing in reach beside the tools", async () => {
+    await using screen = await show({ lastWorkId: "over" });
+    await expect.element(screen.add("Add an agent")).toBeVisible();
+    await screen.add("Last drawing").click();
+    expect(screen.opened).toEqual([["over", null]]);
+  });
+
+  it("leads to the drawing that goes on", async () => {
+    await using screen = await show({ begun: { workId: "going", isDraft: false } });
+    const says = "The drawing that began with this chat is not finished yet.";
+    await expect.element(screen.getByText(says)).toBeVisible();
+    await expect.element(screen.add("Add an agent")).not.toBeInTheDocument();
+    await screen.add("Open the drawing").click();
+    expect(screen.opened).toEqual([["going", null]]);
+  });
+
   it("leads to the drawing that was begun with it", async () => {
-    await using screen = await show({ draftWorkId: "begun" });
+    await using screen = await show({ begun: { workId: "begun", isDraft: true } });
     await expect.element(screen.add("Add an agent")).not.toBeInTheDocument();
     await screen.add("Open the drawing").click();
     expect(screen.opened).toEqual([["begun", null]]);

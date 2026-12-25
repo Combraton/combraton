@@ -11,11 +11,15 @@ const chat: PlainChat = {
   title: "Show when each message was last tried",
   agent: "codex",
   state: "done",
-  startedAt: "2026-12-24T10:00:00.000Z",
+  createdAt: "2026-12-24T10:00:00.000Z",
+  turn: { startedAt: "2026-12-24T10:00:00.000Z", endedAt: "2026-12-24T10:00:38.000Z" },
+  files: 2,
   answered: true,
   inProject: true,
   ownFolder: false,
-  draftWorkId: null,
+  begun: null,
+  lastWorkId: null,
+  ranAt: null,
 };
 
 const mustFix = (workflow: Workflow) =>
@@ -45,7 +49,7 @@ describe("the drawing that a chat grows into", () => {
 
   it("takes no title for a question of a template", () => {
     const { workflow, stepId } = anotherWay({ ...chat, title: "Fill {{name}} in" }, "No.", []);
-    expect(workflow.name).toBe("Fill { {name} } in");
+    expect(workflow.name).toBe("Another way: Fill { {name} } in");
     expect(workflow.steps[0]?.name).toBe("Fill { {name} } in");
     expect(stepId).not.toBe(chatStepId);
     expect(mustFix(workflow)).toEqual([]);
@@ -60,7 +64,10 @@ describe("another way from a chat", () => {
     expect(step).toMatchObject({ kind: "agent", agent: "codex", after: [chatStepId] });
     expect(step && "brief" in step ? step.brief : "").toBe(`Leave the { {old} } column out.
 
-An earlier way is in the files already. Replace it where the note above asks for something else.`);
+An earlier way is in the files already: the changes that the chat before this step made and nobody committed. You may replace them wherever the note above asks for something else.`);
+    // The chat and its review have the chat's name in every list.
+    expect(workflow.name).toBe(`Another way: ${chat.title}`);
+    expect(workflow.steps[0]?.name).toBe(chat.title);
     // Every change in a drawing is followed by a check or a review, else it cannot run.
     expect(workflow.steps[2]).toMatchObject({ kind: "review", agent: "claude", after: [stepId] });
     expect(workflow.loops).toEqual([{ from: "review", backTo: stepId, max: 2 }]);

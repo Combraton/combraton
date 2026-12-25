@@ -25,24 +25,19 @@ export function waitingForYou(rows: readonly WorkRow[]): Waiting | null {
   return { first, count: waiting.reduce((count, row) => count + row.requests, 0) };
 }
 
-/** The work and step a chat belongs to and how that step is, or `null` for a normal chat. */
+/**
+ * The work and step a chat belongs to and how that step is, or `null` for a normal chat. Work that
+ * began with the chat comes last, and not from the archive.
+ */
 export function workOfChat(rows: readonly WorkRow[], chatId: string) {
-  for (const { workId, chats } of rows) {
+  const isOwn = ({ startedFromChat }: WorkRow) => startedFromChat === chatId;
+  const others = rows.filter((row) => !isOwn(row));
+  for (const { workId, chats } of [...others, ...shownRows(rows.filter(isOwn))]) {
     const chat = chats.find((one) => one.chatId === chatId);
     if (chat) return { workId, stepId: chat.stepId, state: chat.state };
   }
   return null;
 }
-
-/**
- * The drawing that was made from a chat and has not run yet, or `null`. The first step that the
- * person adds to a chat makes one, and the next goes into the same.
- */
-export const draftOfChat = (rows: readonly WorkRow[], chatId: string): string | null =>
-  shownRows(rows).find(
-    ({ state, chats }) =>
-      state === "draft" && chats.some((one) => one.chatId === chatId && one.stepId !== null),
-  )?.workId ?? null;
 
 /** The second line of a row: how far it is. A drawing that never ran has no steps done to count. */
 export function progressWords({ state, steps, stepsDone }: WorkRow): string | null {

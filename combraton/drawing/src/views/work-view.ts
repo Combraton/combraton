@@ -45,6 +45,8 @@ export const WorkRow = Schema.Struct({
   now: Schema.String,
   updatedAt: Schema.String,
   archived: Schema.Boolean,
+  /** The person's own chat that the work began in. It is among `chats` when a card stands for it. */
+  startedFromChat: Schema.NullOr(Schema.String),
   /** `stepId` is `null` for the chat of the agent that drew. */
   chats: Schema.Array(
     Schema.Struct({

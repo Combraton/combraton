@@ -183,6 +183,7 @@ export function workRow(
     now: nowOf(work, view),
     updatedAt: lastTouched(work, view.runs),
     archived: work.archived,
+    startedFromChat: work.startedFromChat,
     chats,
     heldChatIds: [...held],
     closedChatIds: closed.filter((chatId) => chatId !== work.startedFromChat),

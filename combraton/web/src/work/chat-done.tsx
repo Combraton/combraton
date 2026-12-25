@@ -8,7 +8,7 @@ import { ProblemNote } from "../parts/problem-note.tsx";
 import { counted } from "../receipt/words.ts";
 import { AnotherWay } from "./another-way.tsx";
 import { anotherWay, canGrow, drawingOfChat } from "./grow-chat.ts";
-import { chatStepId, type PlainChat } from "./plain-chat.ts";
+import { chatStepId, mayBeChecked, type PlainChat } from "./plain-chat.ts";
 import { useGrow } from "./use-grow.ts";
 
 const nothingProved = { proved: [], notProved: [] };
@@ -17,7 +17,7 @@ const nothingProved = { proved: [], notProved: [] };
 function titleOf(files: number | null): string {
   if (files === null) return "the agent has answered.";
   return files === 0
-    ? "the agent has answered. No file changed."
+    ? "the agent has answered. The last answer changed no file."
     : `the change is made in ${counted(files, "file")}.`;
 }
 
@@ -60,22 +60,15 @@ function NextSteps({ chat }: { readonly chat: PlainChat }) {
  * The card under the last answer of a normal chat whose agent is at rest. It says only what the app
  * knows, and what can come next. It is no message, and no agent reads it.
  */
-export function ChatDone({
-  chat,
-  files,
-}: {
-  readonly chat: PlainChat;
-  /** How many files the last answer changed, or `null` when nobody counted. */
-  readonly files: number | null;
-}) {
+export function ChatDone({ chat }: { readonly chat: PlainChat }) {
   const { openWork } = useHost();
-  const { draftWorkId } = chat;
+  const { begun, files } = chat;
   return (
     <EndCard label="Done" title={titleOf(files)}>
-      <Proof {...nothingProved} />
-      {draftWorkId !== null ? (
+      {mayBeChecked(chat) ? null : <Proof {...nothingProved} />}
+      {begun !== null ? (
         <div className={`flex pt-1 ${breakButtons}`}>
-          <Button size="small" onClick={() => openWork(draftWorkId)}>
+          <Button size="small" onClick={() => openWork(begun.workId)}>
             Open the drawing
           </Button>
         </div>

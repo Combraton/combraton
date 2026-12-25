@@ -44,6 +44,10 @@ A normal chat can grow into a drawing too, once its agent has answered:
   now, with what the chat changed.
 - In the **Drawing** of the chat, **Agent**, **Review loop** and **Check** add the first step.
 
+The goal of that drawing is what you wrote in the chat, also what you write there before the first run. Keys,
+passwords, mail addresses and what follows a `?` in an address are taken out of it. Read it under **Read the
+goal** before you press **Run**. When that work is over, the chat can grow again, and **Last drawing** leads back.
+
 The chat itself stays as it is. A chat with a folder of its own (a worktree) cannot grow: bring its changes into
 the project first. A chat with an agent that no drawing knows cannot either.
 

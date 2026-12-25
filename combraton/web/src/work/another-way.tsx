@@ -6,7 +6,7 @@ import { Field, fieldLook } from "../parts/field.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 
 const whatHappens =
-  "It starts from your files as they are now, with what this chat changed. An agent works in a copy of them, and a review follows. This chat stays as it is, and nothing runs until you press Run.";
+  "It starts from your files as they are now, with what this chat changed. An agent works in a copy of them, and a review follows. If you merge it, it takes the place of what this chat made. This chat stays as it is, and nothing runs until you press Run.";
 
 /** Asks what should be different, before a drawing is made in which an agent does it that way. */
 export function AnotherWay({

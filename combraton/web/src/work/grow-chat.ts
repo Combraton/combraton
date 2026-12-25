@@ -35,8 +35,9 @@ export function drawingOfChat({ title, agent }: Pick<PlainChat, "title" | "agent
   };
 }
 
+// Another line tells the agent to leave changes alone that were there before it. These it may touch.
 const earlierWay =
-  "An earlier way is in the files already. Replace it where the note above asks for something else.";
+  "An earlier way is in the files already: the changes that the chat before this step made and nobody committed. You may replace them wherever the note above asks for something else.";
 
 // Only a review can be refused, and only where no agent changes files. Here the chosen one does.
 function add(workflow: Workflow, kind: Added, after: string, agents: readonly AgentId[]): WithStep {
@@ -51,18 +52,20 @@ function add(workflow: Workflow, kind: Added, after: string, agents: readonly Ag
  */
 export function anotherWay(chat: PlainChat, note: string, agents: readonly AgentId[]): WithStep {
   const { workflow, stepId } = add(drawingOfChat(chat), "agent", chatStepId, agents);
+  // A name of its own, so that it is told from the chat and its review in a list.
+  const name = `Another way: ${workflow.name}`;
   const brief = `${noBlanks(note.trim())}\n\n${earlierWay}`;
   const told = changeStep(workflow, stepId, (step) =>
     step.kind === "agent"
       ? { ...step, name: "Try another way", brief, gives: "the other way" }
       : step,
   );
-  return { workflow: add(told, "review", stepId, agents).workflow, stepId };
+  return { workflow: { ...add(told, "review", stepId, agents).workflow, name }, stepId };
 }
 
 /** Whether the first step can be added to a chat now. With a drawing already, that one grows. */
 export const canGrow = (chat: PlainChat): boolean =>
-  chat.draftWorkId === null && whyNotGrow(chat) === null;
+  chat.begun === null && whyNotGrow(chat) === null;
 
 /** Why no step can be added to a chat now, as a sentence for the person, or `null` when one can. */
 export function whyNotGrow(chat: PlainChat): string | null {

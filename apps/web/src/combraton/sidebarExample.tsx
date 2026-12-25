@@ -103,6 +103,7 @@ export const work = (
     now: "",
     updatedAt: agoAt(minutes),
     archived: false,
+    startedFromChat: null,
     chats: [],
     heldChatIds: [],
     ...change,

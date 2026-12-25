@@ -32,6 +32,7 @@ const placed = (
     updatedAt: "2026-12-24T10:00:00.000Z",
     archived,
     chats: [],
+    startedFromChat: null,
     heldChatIds: [],
   },
 });

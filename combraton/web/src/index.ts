@@ -42,9 +42,9 @@ export {
   seenOf,
   stillHolds,
 } from "./sidebar/notices.ts";
+export { chatInWork } from "./sidebar/chat-in-work.ts";
 export {
   canArchive,
-  draftOfChat,
   isOver,
   type ListedRow,
   newestFirst,

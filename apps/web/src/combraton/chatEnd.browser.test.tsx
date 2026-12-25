@@ -101,6 +101,7 @@ const itsRow = (change: Partial<WorkRow>): Partial<WorkRow> => ({
   workId: "work",
   state: "draft",
   archived: false,
+  startedFromChat: threadId,
   updatedAt: at,
   heldChatIds: [],
   chats: [{ stepId: "chat", name: "The chat", chatId: threadId, state: "done", endedAt: null }],
@@ -111,7 +112,11 @@ describe("the card under a normal chat", () => {
   it.each([
     ["two files", [turn("ready", ["a.ts", "b.ts"])], "Done: the change is made in 2 files."],
     ["one file", [turn("ready", ["a.ts"])], "Done: the change is made in 1 file."],
-    ["no file", [turn("ready", [])], "Done: the agent has answered. No file changed."],
+    [
+      "no file",
+      [turn("ready", [])],
+      "Done: the agent has answered. The last answer changed no file.",
+    ],
     ["nobody knows what", [turn("missing", [])], "Done: the agent has answered."],
   ])("says that the last answer changed %s", async (_what, turns, says) => {
     await using screen = await show({ turns });
@@ -150,13 +155,34 @@ describe("the card under a normal chat", () => {
     await make.click();
     await expect
       .poll(() => JSON.stringify(createWork.mock.calls))
-      .toContain("Use one column.\\n\\nAn earlier way is in the files already.");
+      .toContain("Use one column.\\n\\nAn earlier way is in the files already:");
   });
 
   it("leads to the drawing that was begun with the chat", async () => {
     await using screen = await show({ rows: [itsRow({})] });
     await expect.element(screen.getByRole("button", { name: "Open the drawing" })).toBeVisible();
     await expect.element(screen.getByText("Add a review")).not.toBeInTheDocument();
+  });
+
+  const later = "2026-12-25T10:20:00.000Z";
+  const earlier = "2026-12-25T09:00:00.000Z";
+  const nothing = "Nothing was proved, because no check ran.";
+  it.each<[string, Partial<WorkRow>, string, boolean]>([
+    ["draft was archived", { archived: true }, "Add a review", true],
+    ["work goes on", { state: "running", updatedAt: later }, "Open the drawing", false],
+    ["work is over", { state: "done", updatedAt: later }, "Add a review", false],
+    [
+      "work was over before its last answer",
+      { state: "done", updatedAt: earlier },
+      "Add a review",
+      true,
+    ],
+  ])("can grow again, or leads on, when its %s", async (_what, row, button, saysNothing) => {
+    await using screen = await show({ rows: [itsRow(row)] });
+    await expect.element(screen.getByRole("button", { name: button })).toBeVisible();
+    // Once work of this chat ran, a check may have looked at what the chat made.
+    if (saysNothing) await expect.element(screen.getByText(nothing)).toBeVisible();
+    else await expect.element(screen.getByText(nothing)).not.toBeInTheDocument();
   });
 
   it("offers nothing that cannot be done in a chat with a folder of its own", async () => {
@@ -170,10 +196,14 @@ describe("the card under a normal chat", () => {
   it.each<[string, Shown]>([
     ["its agent works", { shell: running }],
     ["its agent was stopped", { shell: ended("interrupted") }],
-    ["it is the chat of a step", { rows: [itsRow({ state: "running" })] }],
+    ["it is the chat of a step", { rows: [itsRow({ state: "running", startedFromChat: null })] }],
     [
       "it is the chat of a step in an earlier path",
-      { rows: [itsRow({ state: "done", chats: [], heldChatIds: [threadId] })] },
+      {
+        rows: [
+          itsRow({ state: "done", startedFromChat: null, chats: [], heldChatIds: [threadId] }),
+        ],
+      },
     ],
     [
       "it belongs to another agent",

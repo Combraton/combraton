@@ -75,11 +75,15 @@ describe("the page of a piece of work", () => {
       title: "Fix the footer",
       agent: "unknown",
       state: "done",
-      startedAt: "2026-12-24T10:00:00.000Z",
+      createdAt: "2026-12-24T10:00:00.000Z",
+      turn: { startedAt: "2026-12-24T10:00:00.000Z", endedAt: "2026-12-24T10:00:38.000Z" },
+      files: 2,
       answered: true,
       inProject: true,
       ownFolder: false,
-      draftWorkId: null,
+      begun: null,
+      lastWorkId: null,
+      ranAt: null,
     };
     const page = html(plainChatWork(chat), "chat", chat);
     expect(page).not.toContain("Receipt");

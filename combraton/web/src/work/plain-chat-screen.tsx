@@ -6,7 +6,7 @@ import { WorkScreen } from "./work-screen.tsx";
 
 export type { PlainChat };
 
-/** The drawing of a normal chat: one card, and the chat itself in the side panel. */
+/** The drawing of a normal chat: one card, which opens the chat itself in the side panel. */
 export function PlainChatScreen({
   chat,
   place,

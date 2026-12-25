@@ -13,6 +13,7 @@ import { PlainChatScreen } from "@combraton/web/plain-chat";
 import { ProjectScreen } from "@combraton/web/project-screen";
 import { WorkPage } from "@combraton/web/work-page";
 import { useAtomValue } from "@effect/atom-react";
+import { Navigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 
 import { SidebarInset } from "../components/ui/sidebar";
@@ -23,6 +24,7 @@ import { environmentUnreachableAtom } from "../state/presentation";
 import { CombratonScreens } from "./host";
 import { usePlainChat } from "./plainChat";
 import { TellMeLine } from "./waitingNoticesAsk";
+import { searchOf } from "./workAddress";
 
 // Instead of a page that would wait for ever.
 function NoServer() {
@@ -93,7 +95,7 @@ export function ProjectRoutePage({
   );
 }
 
-/** The drawing of a normal chat: one card, opened on the chat itself. */
+/** The drawing of a normal chat: one card. The address of a step's chat leads to that step. */
 export function ChatRoutePage({
   environmentId: server,
   chatId,
@@ -103,7 +105,18 @@ export function ChatRoutePage({
 }) {
   const environmentId = EnvironmentId.make(server);
   const now = usePlainChat(scopeThreadRef(environmentId, ThreadId.make(chatId)));
-  const [place, setPlace] = useState<WorkPlace>({ ...plainDrawing, stepId: "chat" });
+  const [place, setPlace] = useState<WorkPlace>(plainDrawing);
+  if (now !== null && now.step !== null) {
+    const { workId, stepId } = now.step;
+    return (
+      <Navigate
+        replace
+        to="/work/$environmentId/$workId"
+        params={{ environmentId, workId }}
+        search={searchOf({ ...plainDrawing, stepId })}
+      />
+    );
+  }
   return (
     <Page environmentId={environmentId}>
       {now === null ? null : (

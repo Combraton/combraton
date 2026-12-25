@@ -39,6 +39,7 @@ export const rows: readonly WorkRow[] = all.map((one) => {
     now: run?.now ?? "",
     updatedAt: "2026-12-24T10:40:00.000Z",
     archived: false,
+    startedFromChat: one.startedFromChat?.chatId ?? null,
     chats: (run?.steps ?? []).flatMap(({ stepId, chatId, state, endedAt }) =>
       chatId === null
         ? []
