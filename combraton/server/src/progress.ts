@@ -17,6 +17,8 @@ export interface Progress {
   endingAnswer: string | null;
   /** What the last command of each check printed. */
   readonly outputs: Map<string, string>;
+  /** The last words of each agent, and of a review that wants changes what must change. */
+  readonly lastWords: Map<string, string>;
   /** How that command ended. */
   readonly exitCodes: Map<string, number | null>;
   /** The checks that failed and the reviews that did not approve, as long as they stand. */
@@ -55,6 +57,7 @@ export const newProgress = (workflow: Workflow): Progress => ({
   sentBack: null,
   endingAnswer: null,
   outputs: new Map(),
+  lastWords: new Map(),
   exitCodes: new Map(),
   complaints: new Set(),
   letThrough: new Set(),

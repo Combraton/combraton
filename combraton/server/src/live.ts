@@ -5,6 +5,7 @@ import type {
   WorkUpdate,
   WorkView,
 } from "@combraton/drawing/views";
+import type { DrawingRuns } from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -13,7 +14,9 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import { notFound } from "./errors.ts";
+import { unmarkWholeFolders } from "./old-folders.ts";
 import type { RunRecord } from "./records.ts";
+import { chatsIn, eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
 import { type Rows, rowUpdates, workUpdates } from "./updates.ts";
 import { workRow, workView } from "./work-view.ts";
@@ -45,18 +48,33 @@ interface Shown {
   readonly rows: Rows;
 }
 
+/** The chats of a work, and those that cannot go on because the folder they worked in is removed. */
+const chatsOf = Effect.fnUntraced(function* (workId: string, runs: readonly RunRecord[]) {
+  const removed = runs.filter(({ folderRemoved }) => folderRemoved !== null);
+  // Also of runs that no page shows any more: an old link still leads to their chats.
+  const closed = yield* Effect.forEach(removed, (run) =>
+    eventsOf(run).pipe(
+      Effect.map(chatsIn),
+      Effect.catch((error) =>
+        Effect.logWarning("The chats of an old run could not be read", { error }).pipe(
+          Effect.as([]),
+        ),
+      ),
+    ),
+  );
+  return { kept: yield* (yield* Store).chatsOf(workId), closed: closed.flat() };
+});
+
 const readAll = Effect.gen(function* () {
   const store = yield* Store;
   const all = yield* store.runs;
   const works = new Map<string, WorkView>();
   const rows: [string, WorkRow][] = [];
   for (const work of yield* store.works) {
-    const view = workView(
-      work,
-      all.filter(({ workId }) => workId === work.workId),
-    );
+    const runs = all.filter(({ workId }) => workId === work.workId);
+    const view = workView(work, runs);
     works.set(work.workId, view);
-    rows.push([work.workId, workRow(work, view, yield* store.chatsOf(work.workId))]);
+    rows.push([work.workId, workRow(work, view, yield* chatsOf(work.workId, runs))]);
   }
   const shown: Shown = { works, rows: new Map(rows) };
   return shown;
@@ -101,7 +119,10 @@ const makeMerges = () => {
 
 const make = Effect.gen(function* () {
   const store = yield* Store;
+  const here = Effect.provideContext(yield* Effect.context<DrawingRuns | Store>());
   const one = yield* Semaphore.make(1);
+  // Before anybody looks, so that a folder that is still whole can be used.
+  yield* unmarkWholeFolders().pipe(Effect.ignore({ log: true }));
   let shown = yield* readAll;
   const news = yield* PubSub.sliding<void>(1);
   const merges = makeMerges();
@@ -110,18 +131,22 @@ const make = Effect.gen(function* () {
     return shown.works.get(workId) ?? (yield* notFound("work"));
   });
   // One at a time: otherwise an older reading could take the place of a newer one.
-  const refresh = Effect.fn("Live.refresh")(function* (workId: string) {
-    const record = yield* store.work(workId);
-    const runs = (yield* store.runsOf(workId)).map(merges.hide);
-    const view = workView(record, runs);
-    const row = [workId, workRow(record, view, yield* store.chatsOf(workId))] as const;
-    const isNew = !shown.rows.has(workId);
-    shown = {
-      works: new Map(shown.works).set(workId, view),
-      rows: new Map(isNew ? [row, ...shown.rows] : [...shown.rows, row]),
-    };
-    yield* PubSub.publish(news, undefined);
-  }, one.withPermit);
+  const refresh = Effect.fn("Live.refresh")(
+    function* (workId: string) {
+      const record = yield* store.work(workId);
+      const runs = (yield* store.runsOf(workId)).map(merges.hide);
+      const view = workView(record, runs);
+      const row = [workId, workRow(record, view, yield* chatsOf(workId, runs))] as const;
+      const isNew = !shown.rows.has(workId);
+      shown = {
+        works: new Map(shown.works).set(workId, view),
+        rows: new Map(isNew ? [row, ...shown.rows] : [...shown.rows, row]),
+      };
+      yield* PubSub.publish(news, undefined);
+    },
+    one.withPermit,
+    here,
+  );
 
   return Live.of({
     work,

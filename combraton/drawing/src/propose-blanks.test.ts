@@ -91,6 +91,25 @@ describe("proposing blanks", () => {
     expect(withBlanks(before, one).steps.slice(2)).toEqual(before.steps.slice(2));
   });
 
+  it("adds no blank for a file that stands only inside a quoted text that was picked too", () => {
+    const quoted = 'Write "see src/birds.mjs for more" into the guide.';
+    const before = { ...workflow, steps: [writer("list", { brief: quoted })] };
+    const [file, words] = proposeBlanks(before);
+    expect([file?.text, words?.text]).toEqual(["src/birds.mjs", "see src/birds.mjs for more"]);
+    const both = withBlanks(before, [file!, words!]);
+    expect(both.steps[0]).toMatchObject({
+      brief: `Write "{{${words!.blank.id}}}" into the guide.`,
+    });
+    expect(both.blanks).toEqual([words!.blank]);
+    expect(withBlanks(before, [file!]).blanks).toEqual([file!.blank]);
+    // Where the file stands alone too, both are needed.
+    const alone = {
+      ...workflow,
+      steps: [writer("list", { brief: `${quoted} Read src/birds.mjs.` })],
+    };
+    expect(withBlanks(alone, proposeBlanks(alone)).blanks).toHaveLength(2);
+  });
+
   it("leaves the blanks that are there alone, and gives new ones other ids", () => {
     const before: Workflow = {
       ...workflow,

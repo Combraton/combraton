@@ -6,6 +6,8 @@ import { type ComponentType, createContext, type ReactNode, use } from "react";
 export interface ReadyAgent {
   readonly agent: AgentId;
   readonly models: readonly { readonly model: string; readonly name: string }[];
+  /** There may be more models than these. */
+  readonly modelsIncomplete?: true;
 }
 
 /** What a work's page shows. `runId` picks a path and `stepId` the step in the side panel. */
@@ -64,6 +66,8 @@ export interface Host {
     readonly show: ChatShow;
     /** Grows each time the person asks for its end again, whatever they had scrolled to. */
     readonly asked?: number;
+    /** All of it without the message box, because its agent has no folder to work in any more. */
+    readonly readOnly?: boolean;
   }>;
   /**
    * Hands what went wrong in a chat, oldest first, to `children`. Empty without a chat. `whole` is

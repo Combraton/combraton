@@ -180,6 +180,10 @@ const pairs: readonly Two[] = [
   { name: "two-paths" },
   { name: "second-taken", runs: [firstRun, secondRun({}, { mergedAt: minute(50) })] },
   {
+    name: "folders-removed",
+    runs: [{ ...firstRun, folderRemoved: true }, secondRun({}, { folderRemoved: true })],
+  },
+  {
     name: "one-failed",
     runs: [firstRun, failedSecond],
     receipts: [firstReceipt, failedReceipt],
@@ -263,6 +267,7 @@ const singles = [
     },
     endedEarly,
   ),
+  single("folder-removed", {}, { ...done, folderRemoved: true }),
   single("receipt-merged", { mergedAt: minute(40) }, { ...done, mergedAt: minute(40) }),
 ];
 

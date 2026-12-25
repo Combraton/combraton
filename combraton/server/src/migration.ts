@@ -118,6 +118,18 @@ const whatWasSeen = Effect.gen(function* () {
   yield* sql`UPDATE runs SET receipt_json = NULL WHERE merged_at IS NULL`;
 });
 
+const oldFolders = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`ALTER TABLE runs ADD COLUMN folder_removed TEXT`;
+  // In a table of its own, because it can be long and only a look at both paths or a step reads it.
+  yield* sql`
+    CREATE TABLE kept_changes (
+      run_id TEXT PRIMARY KEY REFERENCES runs (run_id) ON DELETE CASCADE,
+      changes_json TEXT NOT NULL
+    )
+  `;
+});
+
 /** The tables of the server, in the order they came. Never change one that was released: add one. */
 export const migrations = {
   "0001_work_and_runs": workAndRuns,
@@ -127,4 +139,5 @@ export const migrations = {
   "0005_versions_of_drawings": versionsOfDrawings,
   "0006_chats_of_work": chatsOfWork,
   "0007_what_was_seen": whatWasSeen,
+  "0008_old_folders": oldFolders,
 };

@@ -110,6 +110,12 @@ describe("what goes over the socket", () => {
     expect([paused("agentFailed"), paused("youStopped")]).toEqual([["run-1"], []]);
   });
 
+  it("never closes the chat in which the work began, as it is the person's own", () => {
+    const chats = { kept: [], closed: ["chat-1", "chat-2"] };
+    const began = { ...work, startedFromChat: "chat-1", startedFromStep: "build" };
+    expect(workRow(began, after(reviewed), chats).closedChatIds).toEqual(["chat-2"]);
+  });
+
   it("is one row for the sidebar, with the number of open requests", () => {
     const rowOf = (view: WorkView) => new Map([[view.workId, workRow(work, view)]]);
     const asks: RunEvent = { type: "asked", requestId: "request-1", stepId: "decide" };

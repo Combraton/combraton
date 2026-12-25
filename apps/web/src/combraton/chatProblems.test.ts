@@ -124,5 +124,6 @@ describe("what went wrong in a chat", () => {
     expect(shownItems(said, "messages").map(({ sourceItemId }) => sourceItemId)).toEqual([
       "answer",
     ]);
+    expect(shownItems(said, "everything")).toHaveLength(said.length);
   });
 });

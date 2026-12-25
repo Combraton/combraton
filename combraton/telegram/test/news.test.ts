@@ -135,7 +135,7 @@ it.effect("sends the short receipt when the run is done, once", () =>
     yield* pass(1);
     expect(telegram.calls("sendMessage").map(({ body }) => body.text)).toEqual([
       `Mend the login
-The work is finished.
+The work is finished. Not in your folder yet.
 
 Done
 - Build it: Sundays are counted from 0 now.

@@ -31,6 +31,7 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 - `src/edit/`: changing a drawing before its first run, by hand or in words. A click on a card then opens `step-editor.tsx` instead of `src/step/`. `drawing-store.ts` saves every edit at once and keeps undo and redo. When the drawing was changed somewhere else too, `bring-together.ts` joins the two field by field, and what both changed waits for the person. "Go back" after a change in words is offered only until the page is loaded anew.
 - `src/compare/`, `src/receipt/`: the other two pages of a piece of work.
 - `src/project/`: the frame of the pages of a project, from `src/memory/`, `src/templates/` and `src/setup/`.
+- `src/folders/`: the part of the storage settings for the folders of old runs. `words.ts` says what would be gone, and which work is ticked at first: only work that is merged.
 - `src/memory/`: the notes of a project. `memory-words.ts` holds what a note says about itself, and `save-note.tsx` is also the dialog behind "Save to memory" under an answer.
 - `src/templates/`: the templates page with the four ways to make one, and the drawing rules page.
 - `src/start/`: the panel above the message box, why a goal is not sent, and what stands over a drawing while an agent makes it. While a template is chosen the app hides the message box.

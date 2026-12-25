@@ -13,7 +13,7 @@ export interface Start {
   readonly setFrom: (from: StartFrom) => void;
   /** What "An agent draws it" goes back to: the agent and model chosen last. */
   readonly byAgent: StartFrom | null;
-  /** Why Send is off: the chosen agent is not ready. `null` while nothing is wrong with it. */
+  /** Why Send is off: the chosen agent or model is not there any more. `null` while nothing is wrong with it. */
   readonly sendOff: string | null;
   /** What was last typed into the blanks of a template, so that a look elsewhere loses nothing. */
   readonly typedFor: (templateId: string) => Readonly<Record<string, string>>;

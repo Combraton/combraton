@@ -14,7 +14,7 @@ memory. The four calls for Telegram are answered in
 
 The app's server provides `CombratonServer` once, in `apps/server/src/combraton/layer.ts`, and hands it every call
 of the page but the four for Telegram. The layer needs our database, `Projects` (where the files of a project are), `ReadyAgents` (which agents can
-work now), `Chats` (what only the app knows about its chats), `ProjectMemory` of `@combraton/memory`, and `RunFolders`,
+work now, and with which models), `Chats` (what only the app knows about its chats), `ProjectMemory` of `@combraton/memory`, and `RunFolders`,
 `DrawingRuns`, `StepRunner` and `StepMemory` of `@combraton/runner`. `layerStepMemory` is what the runner and an agent
 that draws ask for what the project knows.
 
@@ -155,11 +155,19 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 
 ## Old folders
 
-**In V1 nothing removes the folder of a run**, not a merge, not the end of a run and not the archive: a path can be opened,
-compared and gone on from as long as its folder is there. They are `combraton-runs/<runId>/` in the app's folder for worktrees, and
-the column `folder` of the table `runs` names each one. Only a run with `ended_at` may ever be removed, when the
-other path of its work has ended too. Its folder goes first, because a run without a folder is refused in a sentence, and
-a folder without a run is found by nobody.
+**Nothing removes the folder of a run by itself**, not a merge, not the end of a run and not the archive. Only the person
+does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the app's folder for worktrees, and the column
+`folder` of the table `runs` names each one.
+
+- The list has work whose runs have all ended, and never one in the middle of a merge. For each folder it says what
+  removing it would do: `holds` is `merged` only when its files are still those that were merged, and `unknown` when its
+  repository can hold work that no file shows, such as a stash or a branch that an agent left again.
+- The click brings back the name of the files that the list showed. When they are others by now, an agent works there, or
+  another run started from inside the folder, nothing is removed.
+- What the run changed is kept first, in the table `kept_changes`, and `folder_removed` is set to `begun`. So the comparison, the
+  receipt and the steps say the same as before, and after a crash nobody merges or goes on from half a folder. A folder
+  that could not even be moved away is whole, and the mark is taken back, after a crash at the next start.
+- `folderNow` and `changesOf` know about this. Ask them, not the column `folder`.
 
 ## What it does not do
 
@@ -175,7 +183,8 @@ a folder without a run is found by nobody.
 - `src/handlers.ts`: one line for every call. `src/combraton-server.ts`: the service and its layer.
 - `src/works.ts`, `src/runs.ts`, `src/project-setup.ts`, `src/step-details.ts`, `src/receipt.ts`, `src/branch.ts`, `src/compare.ts`,
   `src/merge.ts`: the calls. `went-wrong.ts` has the sentences of the comparison, `from-first-path.ts` what a second path is told of the steps it keeps.
-- `src/look.ts`: a run and its files as they are at this moment. `src/chats.ts`: what the app has to tell about a chat.
+- `src/old-folders.ts`: the list of folders that old runs left, with `src/folder-size.ts`. `src/remove-folder.ts`: removes one.
+- `src/look.ts`: a run and its files as they are at this moment, or as they were kept. `src/chats.ts`: what the app has to tell about a chat.
 - `src/draw.ts`: which agents draw right now, and what becomes of their drawings. `src/ask-to-draw.ts` is the talk with
   one agent, `src/drawing-prompt.ts` what it is told, `src/project-facts.ts` the part about the project, and
   `src/drawing-copy.ts` the copy it works in. `src/drawn.ts` is what a drawing changes in its work, and
@@ -189,6 +198,8 @@ a folder without a run is found by nobody.
 - `src/memory.ts`: the calls of the memory page. `src/step-notes.ts`: the notes that steps write down, on their way into the
   memory and onto a receipt. `src/step-memory.ts`: what a step is given. `src/other-paths.ts`: whose notes are
   left out of that, and from which runs the person's words count. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
+- `src/project-contents.ts`: whether a project holds work, notes, drawing rules or an answer to "Before a run". An agent may delete only one
+  without any.
 - `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates.
 - `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
 - `src/run-past.ts`: reads the events of a run again, for its details and its receipt.

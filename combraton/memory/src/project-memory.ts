@@ -20,7 +20,7 @@ const needAll = (ids: readonly string[], found: readonly { readonly id: string }
 const makeReading = (
   store: Store,
   freshnessOf: FreshnessOf,
-): Pick<Service, "check" | "list" | "find"> => ({
+): Pick<Service, "check" | "list" | "hasNotes" | "find"> => ({
   check: Effect.fn("combraton.memory.check")(function* ({ project, ids }) {
     const memories = yield* store.withIds(project.id, ids);
     yield* needAll(ids, memories);
@@ -32,6 +32,10 @@ const makeReading = (
     const all = yield* freshnessOf(project.folder, yield* store.all(project.id), runFolders);
     return all.map((entry) => ({ ...entry, uses: uses(entry.memory.id) }));
   }, saying("The memory could not be read.")),
+  hasNotes: Effect.fn("combraton.memory.hasNotes")(
+    ({ projectId }) => store.hasNotes(projectId),
+    saying("The memory could not be read."),
+  ),
   find: Effect.fn("combraton.memory.find")(
     ({ ids }) => store.find(ids),
     saying("The memory could not be read."),
