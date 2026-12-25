@@ -17,6 +17,10 @@ const SAVING = Schedule.max([Schedule.spaced("100 millis"), Schedule.recurs(600)
 export const cannot = (message: string) => (cause: unknown) =>
   new RunnerError({ why: "failed", message, cause });
 
+const OURS = "drawing:";
+/** Whether Combraton itself began this chat, for a step or for an agent that draws. */
+export const isOurChat = (chatId: string): boolean => chatId.startsWith(OURS);
+
 /**
  * The names of what a key starts. They come from the key alone, so asking for the same work again
  * after a crash finds what was started already.
@@ -27,7 +31,7 @@ export const namesOf = Effect.fn("stepRunner.namesOf")(function* (key: string) {
     .digest(Digest.sha256, new TextEncoder().encode(key))
     .pipe(Effect.mapError(cannot("The step could not be given a name.")));
   const hash = Hex.encode(bytes);
-  const name = `drawing:${hash}`;
+  const name = `${OURS}${hash}`;
   return {
     hash,
     chatId: ThreadId.make(name),

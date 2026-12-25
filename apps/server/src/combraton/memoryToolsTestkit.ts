@@ -31,6 +31,9 @@ import { layerMemoryTools, MemoryToolkit } from "./memoryTools.ts";
 /** The name of a chat says its project and the agent that works in it. */
 export const inChat = (project: string, instanceId: string) =>
   ThreadId.make(`${project}/${instanceId}`);
+/** A chat that Combraton itself began, for a drawing or a step. */
+export const ownChat = (project: string, instanceId: string) =>
+  ThreadId.make(`drawing:${inChat(project, instanceId)}`);
 const agentIn = (chat: ThreadId) => ProviderInstanceId.make(chat.split("/")[1] ?? "");
 /** The chat that calls when a test names no other one. */
 export const codex = inChat("project-1", "codex");
@@ -54,20 +57,31 @@ const shellOf = (id: ThreadId): OrchestrationV2ThreadShell | null =>
     ? null
     : {
         ...liveThreadShell(id),
-        projectId: ProjectId.make(id.split("/")[0] ?? ""),
+        projectId: ProjectId.make(id.replace("drawing:", "").split("/")[0] ?? ""),
         providerInstanceId: agentIn(id),
       };
 
-/** Every chat is in the project of its name. */
-const layerThreads = Layer.effect(
-  ThreadManagement.ThreadManagementService,
-  Effect.map(ThreadManagement.ThreadManagementService, (real) =>
-    ThreadManagement.ThreadManagementService.of({
-      ...real,
-      getThreadShell: flow(shellOf, Effect.succeed),
-    }),
-  ),
-);
+/** Combraton asks first in each chat. Only what a test needs to know is in a message. */
+const messagesIn = (id: ThreadId, withPerson: ReadonlySet<string>) => [
+  { createdBy: "system", creationSource: "server" },
+  ...(withPerson.has(id) ? [{ createdBy: "user", creationSource: "web" }] : []),
+];
+
+/** Every chat is in the project of its name. In these the person wrote something. */
+const layerThreads = (withPerson: ReadonlySet<string>) =>
+  Layer.effect(
+    ThreadManagement.ThreadManagementService,
+    Effect.map(ThreadManagement.ThreadManagementService, (real) =>
+      ThreadManagement.ThreadManagementService.of({
+        ...real,
+        getThreadShell: flow(shellOf, Effect.succeed),
+        getThreadRecords: flow(
+          (id: ThreadId) => ({ messages: messagesIn(id, withPerson) }) as never,
+          Effect.succeed,
+        ),
+      }),
+    ),
+  );
 
 /** Every project has the same folder. */
 const layerProjects = (folder: string) => {
@@ -112,10 +126,13 @@ const layerProviders = Layer.effect(
 );
 
 /** The app around the tools. */
-const layerApp = (folder: string) =>
-  Layer.mergeAll(layerThreads, layerProjects(folder), layerFolders, layerProviders).pipe(
-    Layer.provideMerge(McpToolkitSupport.makeMcpTestBaseLayer({ name: "memory-tools" })),
-  );
+const layerApp = (folder: string, withPerson: ReadonlySet<string>) =>
+  Layer.mergeAll(
+    layerThreads(withPerson),
+    layerProjects(folder),
+    layerFolders,
+    layerProviders,
+  ).pipe(Layer.provideMerge(McpToolkitSupport.makeMcpTestBaseLayer({ name: "memory-tools" })));
 
 const nowhere: ChatPlace = {
   step: null,
@@ -129,12 +146,15 @@ interface Around {
   readonly change?: (memory: ProjectMemory["Service"]) => ProjectMemory["Service"];
   /** Where chats are, for those that are in the step of a run. */
   readonly places?: ReadonlyMap<string, ChatPlace>;
+  /** The chats in which the person wrote something. */
+  readonly withPerson?: ReadonlySet<string>;
 }
 
 /** The tools, and the memory they work on. */
 export const makeTools = Effect.fnUntraced(function* ({
   change = (memory) => memory,
   places = new Map(),
+  withPerson = new Set(),
 }: Around = {}) {
   const fs = yield* FileSystem.FileSystem;
   const folder = yield* fs.makeTempDirectoryScoped({ prefix: "a project é " });
@@ -148,7 +168,7 @@ export const makeTools = Effect.fnUntraced(function* ({
     McpToolAccess.HandlersLayer.layer(layerMemoryTools).pipe(
       Layer.provideMerge(layerKept),
       Layer.provideMerge(Layer.succeed(ChatSteps, { placeOf: flow(find, Effect.succeed) })),
-      Layer.provideMerge(layerApp(folder)),
+      Layer.provideMerge(layerApp(folder, withPerson)),
     ),
   );
   const toolkit = yield* MemoryToolkit.pipe(Effect.provideContext(context));

@@ -27,6 +27,15 @@ const yesWhenUnknown = (error: RunnerError) =>
 const isByTheApp = ({ createdBy, creationSource }: OrchestrationV2ConversationMessage) =>
   createdBy !== "user" && (creationSource === "server" || creationSource === "provider");
 
+/** Whether anybody but the app itself wrote in this chat. Yes when nobody can tell. */
+export const personWroteIn = Effect.fn("combraton.chats.personWrote")(function* (chatId: string) {
+  yield* chatOf(chatId);
+  const { messages } = yield* (yield* ThreadManagement.ThreadManagementService)
+    .getThreadRecords(ThreadId.make(chatId), ["messages"], { messageRoles: ["user"] })
+    .pipe(Effect.mapError(cannot("The messages of a chat could not be read.")));
+  return messages.some((message) => !isByTheApp(message));
+}, Effect.catch(yesWhenUnknown));
+
 const look = Effect.fn("combraton.chats.look")(function* (chatId: string) {
   const chat = yield* chatOf(chatId);
   const last = (yield* turnsOf(chatId)).findLast(({ status }) => status === "completed");
@@ -58,17 +67,7 @@ export const layerChats = Layer.effect(
     const threads = yield* ThreadManagement.ThreadManagementService;
     const here = Effect.provideService(ThreadManagement.ThreadManagementService, threads);
     return Chats.of({
-      personWrote: Effect.fn("combraton.chats.personWrote")(
-        function* (chatId) {
-          yield* chatOf(chatId);
-          const { messages } = yield* threads
-            .getThreadRecords(ThreadId.make(chatId), ["messages"], { messageRoles: ["user"] })
-            .pipe(Effect.mapError(cannot("The messages of a chat could not be read.")));
-          return messages.some((message) => !isByTheApp(message));
-        },
-        Effect.catch(yesWhenUnknown),
-        Effect.provideService(ThreadManagement.ThreadManagementService, threads),
-      ),
+      personWrote: flow(personWroteIn, here),
       isAtWork: Effect.fn("combraton.chats.isAtWork")(
         function* (chatId) {
           yield* chatOf(chatId);

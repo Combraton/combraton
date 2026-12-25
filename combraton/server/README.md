@@ -47,6 +47,9 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
 - The receipt is made when a run ends. The comparison and the list before a merge look at the folder again, and when it has
   changed since, the receipt and the card are made again too. After a merge the receipt says what was taken, for good.
+- **An agent that draws looks notes up, but saves none**, also when it changes or repairs a drawing. Its note would belong to
+  no run, so it could never have the person's words, and the steps would not write it again. When the person writes in that
+  chat, notes are kept there as in any other one.
 - The notes on a receipt follow what the person says about them, also after a merge: the dropped ones are counted and not
   shown, and one that memory does not have, or cannot give, stays as it came out of its step. "Keep" on such a note saves
   it first.
