@@ -13,12 +13,19 @@ export function PageGround({ children }: { readonly children: ReactNode }) {
 }
 
 /** The column in the middle of the ground. The keyboard stays in it when a pressed button goes away. */
-export function PageColumn({ children }: { readonly children: ReactNode }) {
+export function PageColumn({
+  narrow = false,
+  children,
+}: {
+  /** For a page that is read like a sheet of paper. */
+  readonly narrow?: boolean;
+  readonly children: ReactNode;
+}) {
   return (
     <div
       ref={keepKeyboard}
       tabIndex={-1}
-      className="mx-auto flex w-full max-w-245 flex-col gap-4.5 px-4 pt-6.5 pb-15 outline-none @2xl/page:px-6"
+      className={`mx-auto flex w-full flex-col gap-4.5 px-4 pt-6.5 pb-15 outline-none @2xl/page:px-6 ${narrow ? "max-w-190" : "max-w-245"}`}
     >
       {children}
     </div>
@@ -42,6 +49,15 @@ export function PageTop({
         {sentence ? <p className="mt-1 text-sm text-muted-foreground">{sentence}</p> : null}
       </div>
       {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
+    </div>
+  );
+}
+
+/** The buttons at the end of a page. They stay in sight at the lower edge while the page scrolls. */
+export function PageButtons({ children }: { readonly children: ReactNode }) {
+  return (
+    <div className="sticky bottom-0 z-10 flex flex-wrap items-start gap-2 border-t bg-ground py-3">
+      {children}
     </div>
   );
 }

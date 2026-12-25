@@ -30,13 +30,8 @@ export function TakePath({
   const wait = waitWords(run);
   return (
     <div className="flex flex-col items-start gap-1">
-      <Button
-        look={look}
-        disabled={wait !== null}
-        aria-label={paths > 1 ? `Take this path: ${thePath[run.path]}` : undefined}
-        onClick={() => setAsking(true)}
-      >
-        {paths > 1 ? "Take this path" : "Merge into your folder"}
+      <Button look={look} disabled={wait !== null} onClick={() => setAsking(true)}>
+        {paths > 1 ? `Take ${thePath[run.path]}` : "Merge into your folder"}
       </Button>
       {wait === null ? null : <p className="text-xs text-muted-foreground">{wait}</p>}
       {asking ? (
