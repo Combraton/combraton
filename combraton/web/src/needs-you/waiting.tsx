@@ -1,5 +1,5 @@
 // What waits for the person, from this work and all other work, in an order that stays.
-import type { CallError, OpenRequest, RunView, WorkView } from "@combraton/drawing/views";
+import type { OpenRequest, RunView, WorkView } from "@combraton/drawing/views";
 import { useCallback, useEffect, useState } from "react";
 
 import { useWork } from "../use-work.ts";
@@ -22,19 +22,17 @@ const waitingIn = (work: WorkView): readonly Waiting[] =>
     })),
   );
 
-interface Followed {
-  /** `null` until the server has sent it. */
-  readonly work: WorkView | null;
-  readonly problem: CallError | null;
-  readonly again: () => void;
-}
+type Followed = ReturnType<typeof useWork>;
 
 type Keep = (workId: string, followed: Followed | null) => void;
 
 /** Follows one piece of work for as long as the list is open, and tells `onWork` how it is. */
 export function Follow({ workId, onWork }: { readonly workId: string; readonly onWork: Keep }) {
-  const { state: work, problem, again } = useWork(workId);
-  useEffect(() => onWork(workId, { work, problem, again }), [work, problem, again, workId, onWork]);
+  const { state, problem, isAskedAgain, again } = useWork(workId);
+  useEffect(
+    () => onWork(workId, { state, problem, isAskedAgain, again }),
+    [state, problem, isAskedAgain, again, workId, onWork],
+  );
   useEffect(() => () => onWork(workId, null), [workId, onWork]);
   return null;
 }
@@ -75,10 +73,13 @@ export function useWaiting(own: WorkView | null, others: readonly string[], runI
     [],
   );
   const here = others.flatMap((workId) => followed.get(workId) ?? []);
-  const works = [own, ...here.map(({ work }) => work)].filter((work) => work !== null);
+  const works = [own, ...here.map(({ state }) => state)].filter((work) => work !== null);
   return {
     waiting: useFirstSeen(works.flatMap(waitingIn), runId),
-    isWhole: others.every((workId) => followed.get(workId)?.work),
+    isWhole: others.every((workId) => {
+      const one = followed.get(workId);
+      return one !== undefined && one.state !== null && !one.isAskedAgain;
+    }),
     broken: here.filter(({ problem }) => problem !== null),
     onWork,
   };

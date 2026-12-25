@@ -46,6 +46,7 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
   all work of all servers, for the sidebar, the chat header and the messages.
 - The chats of a workflow stand under their work. `allWork.ts` and `stepChats.ts` let T3 Code leave
   them out of its recent chats and its messages.
+- `englishWords.ts` gives the app our wording of its own sentences: a "chat" and not a "thread".
 - `agents.ts` says which agents of this server can work. `CombratonMark.tsx` is our mark.
 
 ## Tests
