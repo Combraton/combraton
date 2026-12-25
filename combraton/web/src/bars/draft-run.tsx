@@ -1,6 +1,7 @@
 import type { Workflow } from "@combraton/drawing";
 import type { WorkView } from "@combraton/drawing/views";
 import { PlayIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { waitSentence } from "../drawing/words.ts";
 import { whyNotRun } from "../edit/checks.ts";
@@ -12,7 +13,6 @@ import { Button } from "../parts/button.tsx";
 import { Bar, barLine, barTitle } from "./bar.tsx";
 import { CommandsToRead } from "./commands-to-read.tsx";
 import { countsOf } from "./run-words.ts";
-import { StepRemoved } from "./step-removed.tsx";
 
 // Why Run is off, or `null`. What runs is what the server has, so it has to be what the page shows,
 // with nothing missing.
@@ -65,6 +65,8 @@ export function DraftRun({
   isStepOpen,
   starting,
   onRun,
+  tools,
+  said,
 }: {
   readonly work: WorkView;
   readonly workflow: Workflow;
@@ -72,14 +74,18 @@ export function DraftRun({
   readonly isStepOpen: boolean;
   readonly starting: boolean;
   readonly onRun: () => void;
+  /** The buttons that add a step. */
+  readonly tools: ReactNode;
+  /** What was just done to the drawing, with the way back. */
+  readonly said: ReactNode;
 }) {
   const edits = useDrawingEdits(work);
   const off = useWhyOff(work);
   const canChange = work.state === "draft";
   return (
     <Bar
-      tools={canChange && !isStepOpen ? <History edits={edits} /> : null}
-      above={canChange ? <StepRemoved edits={edits} /> : null}
+      tools={canChange ? [tools, isStepOpen ? null : <History key="back" edits={edits} />] : null}
+      above={canChange ? said : null}
       first={<CommandsToRead />}
       words={<Words work={work} workflow={workflow} off={off} />}
     >

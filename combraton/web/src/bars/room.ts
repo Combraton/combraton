@@ -9,6 +9,6 @@ export const topRoom =
 export const stripRoom =
   "max-h-[max(6rem,(100dvh-5.5rem)*0.4-5rem,min((100dvh-5.5rem)*0.45-5rem,100dvh-26.5rem))]";
 
-/** The bar: 40%, and 34% where the place is low. */
+/** The bar: 40%, and 34% where the place is low. Never less than Run and one line of words need. */
 export const barRoom =
-  "max-h-[max(6rem,(100dvh-5.5rem)*0.34,min((100dvh-5.5rem)*0.4,100dvh-21.5rem))]";
+  "max-h-[max(6.5rem,(100dvh-5.5rem)*0.34,min((100dvh-5.5rem)*0.4,100dvh-21.5rem))]";

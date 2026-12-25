@@ -27,6 +27,42 @@ describe("an arrow", () => {
   });
 });
 
+describe("an arrow between cards that a person has moved", () => {
+  const from = box(0, 0);
+
+  it("goes from side to side at the same height, with a head that shows which way", () => {
+    const right = arrowOf(from, box(200, 0), []);
+    expect(right.path).toBe("M 100 25 C 150 25, 150 25, 199 25");
+    expect(right.head).toBe("M 192 20 L 199 25 L 192 30");
+    const left = arrowOf(from, box(-200, 0), []);
+    expect(left.path).toBe("M 0 25 C -50 25, -50 25, -99 25");
+    expect(left.head).toBe("M -92 20 L -99 25 L -92 30");
+  });
+
+  it("goes down and into the side of a card that is half beside and half below", () => {
+    const line = arrowOf(from, box(95, 45), []);
+    expect(line.path).toBe("M 50 50 C 50 70, 50 70, 94 70");
+    expect(line.head).toBe("M 87 65 L 94 70 L 87 75");
+  });
+
+  it("swings out on the left when the card that waits stands right above", () => {
+    const line = arrowOf(from, box(0, -200), []);
+    expect(line.path).toBe("M 0 25 C -56 25, -56 -175, -1 -175");
+    expect(line.head).toBe("M -8 -180 L -1 -175 L -8 -170");
+  });
+
+  it("needs no head when it runs down", () => {
+    expect(arrowOf(from, box(0, 58), []).head).toBeUndefined();
+  });
+
+  it("is a whole line, whatever stands in its way", () => {
+    for (const top of [-20, 20, 60, 130, 170, 260]) {
+      const line = arrowOf(from, box(0, 200), [box(0, top)]);
+      expect(line.path).not.toMatch(/NaN|Infinity/);
+    }
+  });
+});
+
 describe("an arrow beside a high card", () => {
   // Three steps start together, and the middle one is high, because it asks something.
   const [left, high, right] = [box(0, 0), { ...box(126, 0), bottom: 110 }, box(252, 0)];
@@ -63,6 +99,13 @@ describe("the line of a loop", () => {
 
   it("lies outside the loop that is shorter", () => {
     expect(lineOf({}, 1)?.words.x).toBeGreaterThan(lineOf({}, 0)?.words.x ?? 0);
+  });
+
+  it("is a whole line when a person put the review above or beside the work", () => {
+    for (const review of [box(0, -300), box(-400, 0), box(400, 20)]) {
+      const line = loopLineOf(loop, new Map([["build", build] as const, ["review", review]]), 0);
+      expect(`${line?.path} ${line?.words.x}`).not.toMatch(/NaN|Infinity/);
+    }
   });
 
   it("is not there when one of its steps is not", () => {

@@ -23,7 +23,10 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 ## Where things are
 
 - `src/work/`: the page of a piece of work. `work-screen.tsx` puts the places together, `side-panel.tsx` is the panel on the right, `archived-note.tsx` says that a work is archived.
-- `src/drawing/`: the drawing. `cards.ts` decides what a card says and which one stands out, `words.ts` makes the sentences, `canvas.tsx` sets the cards in the rows of `rowsOf` and `arrows.tsx` draws over the measured cards. No canvas library.
+- `src/drawing/`: the drawing. `cards.ts` decides what a card says and which one stands out, `words.ts` makes the sentences, `places.ts` lays the measured cards out in the rows of `rowsOf`, and `canvas.tsx` puts them on a ground that scrolls. No canvas library.
+  - A draft is also changed right there: `tools.tsx` adds steps, `port.tsx` and `arrow-hands.tsx` draw and remove arrows, and `use-hands.ts` joins the pointer and the keys (`edit-keys.ts`). Every change goes through `edit/use-canvas-edits.ts` to `DrawingStore`, which writes nothing once the drawing is no draft.
+  - Every drag, also that of the ground, is one press in `use-press.ts`. It has one way to end, whatever ended it.
+  - Where a person moved a card is kept in this browser (`moved-storage.ts`), never in the drawing. `moved.ts` counts it from the card's place in the rows, so the rows can change under it. In a run `kept-apart.ts` moves such a card where it would hide another.
 - `src/bars/`: the strip over the drawing and the bar under it. `rule-list.ts` says each rule of the checker in plain words and counts them, `run-words.ts` makes the counts, the time and the cost, and `strip.tsx` and `bar.tsx` are the two frames, `room.ts` says how high they may get, and `commands-to-read.tsx` knows which commands that Run starts were in clear sight: `read-commands.ts` counts them, and `clear-sight.ts` measures. Which bar stands there is decided in `src/drawing/story.tsx`.
 - `src/step/`, `src/needs-you/`, `src/errors/`, `src/setup/`: what a click on a card opens, what waits for the person, why a run is paused, and the question before the first run with the page of the project where its answer is changed.
   - `step/debug-report.ts` writes the text to copy when something went wrong. It goes out of the app, so it holds no keys and no home folder: a new kind of secret gets a line there and a test.
@@ -36,7 +39,7 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 - `src/memory/`: the notes of a project. `memory-words.ts` holds what a note says about itself, `you-said.tsx` shows the first lines of what the person wrote, and `save-note.tsx` is also the dialog behind "Save to memory" under an answer.
 - `src/templates/`: the templates page, the dialog behind "New template" with the ways to make one, and the drawing rules page.
 - `src/start/`: the upper part of the message box's frame with the ways to a drawing, the title over it, the page "Open a project", why a goal is not sent, and what stands over a drawing while an agent makes it. While a template is chosen the app hides the message box.
-- `src/sidebar/`: the rows in the sidebar with their archive button (the app does the archiving and offers Undo), and `notices.ts`, when a person who looks elsewhere is told.
+- `src/sidebar/`: how a row of the sidebar looks, for a chat and for a workflow (the app does the archiving and offers Undo), which rows are folded under "Earlier", and `notices.ts`, when a person who looks elsewhere is told.
 - `src/parts/`: button, badge, state word, dialog and the other small parts. `page.tsx` is the ground, the column and the title of every page that is not a drawing.
 - `examples/`: recorded work in every state, with a fake server and a fake app. Each part of the product has a file: `start.ts`, `follow.ts`, `compare.ts` and `memory.ts`. `start.ts` takes its states from `start-states.ts`, `edit.ts`, `template-states.ts`, `rules-states.ts` and `setup-states.ts`. In `edit.ts` the server keeps what it is sent, so editing can be tried.
 

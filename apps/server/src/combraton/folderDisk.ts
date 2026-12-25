@@ -8,14 +8,14 @@ import * as NodeTimersPromises from "node:timers/promises";
 export const hasCode = (error: unknown, ...codes: readonly string[]) =>
   error instanceof Error && "code" in error && codes.includes(`${error.code}`);
 
-/** Tries again for a second on Windows, which refuses it while another program has the file open. */
+/** Tries again for five seconds on Windows, which refuses it while another program has the file open. */
 const whenFree = async (change: () => Promise<void>) => {
   for (let wait = 10; ; wait *= 2) {
     try {
       return await change();
     } catch (error) {
       const isInUse = NodePath.sep === "\\" && hasCode(error, "EPERM", "EACCES", "EBUSY");
-      if (!isInUse || wait > 640) throw error;
+      if (!isInUse || wait > 2560) throw error;
       await NodeTimersPromises.setTimeout(wait);
     }
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { fitted, freeGround, readable, wholeFitted, zoomed } from "./view.ts";
+import { aroundOf, fitted, freeGround, readable, wholeFitted, zoomed } from "./view.ts";
 
 const drawing = { width: 600, height: 1200 };
 
@@ -41,6 +41,14 @@ describe("Fit", () => {
     const view = wholeFitted(drawing, { width: 1200, height: 600 });
     expect(view).toEqual({ scale: 0.5, x: 300, y: 600 });
   });
+
+  it("shows every card, however far apart they were put", () => {
+    const view = wholeFitted({ width: 5000, height: 1200 }, { width: 1000, height: 600 });
+    expect(view).toEqual({ scale: 0.2, x: 2500, y: 600 });
+    // From there the buttons go on in small steps.
+    expect(zoomed(view, 1.2, view).scale).toBeCloseTo(0.24);
+    expect(zoomed(view, 1 / 1.2, view).scale).toBe(0.2);
+  });
 });
 
 describe("zoom", () => {
@@ -64,5 +72,39 @@ describe("the free ground", () => {
   it("is what the strip and the bar leave", () => {
     const free = freeGround({ width: 1000, height: 800 }, { top: 60, bottom: 100 });
     expect(free).toEqual({ width: 968, height: 620 });
+  });
+});
+
+describe("the ground around a drawing", () => {
+  const screen = { width: 1000, height: 800 };
+  const middle = { x: 500, y: 400 };
+
+  it("is a good part of the screen on each side", () => {
+    const view = { scale: 1, x: 300, y: 600 };
+    expect(aroundOf(view, drawing, screen, middle)).toEqual({
+      left: 600,
+      right: 600,
+      top: 480,
+      bottom: 480,
+    });
+  });
+
+  it("is always enough to show what the person looks at, wherever that is", () => {
+    for (const view of [
+      { scale: 1, x: -400, y: -900 },
+      { scale: 0.3, x: 3000, y: 5000 },
+      { scale: 1.6, x: 300, y: 600 },
+    ]) {
+      const { left, right, top, bottom } = aroundOf(view, drawing, screen, middle);
+      const scroll = { x: left + view.x * view.scale - 500, y: top + view.y * view.scale - 400 };
+      const size = {
+        x: left + right + drawing.width * view.scale,
+        y: top + bottom + drawing.height * view.scale,
+      };
+      expect(scroll.x).toBeGreaterThanOrEqual(0);
+      expect(scroll.y).toBeGreaterThanOrEqual(0);
+      expect(scroll.x + screen.width).toBeLessThanOrEqual(size.x);
+      expect(scroll.y + screen.height).toBeLessThanOrEqual(size.y);
+    }
   });
 });

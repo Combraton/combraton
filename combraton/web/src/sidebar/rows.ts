@@ -1,6 +1,8 @@
 // Which work the sidebar shows, and in what words.
 import type { WorkRow, WorkState } from "@combraton/drawing/views";
 
+import { type StateLook, workLook } from "../parts/state-word.tsx";
+
 /** The work to list: archived work is left out, and what changed last comes first. */
 export const shownRows = (rows: readonly WorkRow[]): readonly WorkRow[] =>
   rows.filter((row) => !row.archived).toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -39,22 +41,46 @@ export function progressWords({ state, steps, stepsDone }: WorkRow): string | nu
   return `${stepsDone} of ${steps} ${steps === 1 ? "step" : "steps"}`;
 }
 
-/** How many finished pieces of work stay in view. Older ones are folded away. */
+/** Whether a piece of work stands still until the person does something. */
+export const waitsForPerson = ({ archived, requests, pausedRunIds }: WorkRow): boolean =>
+  !archived && (requests > 0 || pausedRunIds.length > 0);
+
+/** The state of a row in a word. More than one open question is counted. */
+export const rowLook = ({ state, requests }: WorkRow): StateLook => {
+  if (requests < 2) return workLook(state);
+  const look = workLook("needsYou");
+  return { ...look, word: `${look.word} (${requests})` };
+};
+
+/** Whether nothing more happens in a piece of work unless the person asks for more. */
+export const isOver = ({ state }: WorkRow): boolean => state === "done" || state === "ended";
+
+/** How many finished rows of a list stay in view. Older ones are folded away. */
 const finishedInView = 5;
 
+/** What a list needs to know of a row, to put it in its place. */
+export interface ListedRow {
+  readonly at: string;
+  readonly finished: boolean;
+  /** Whether it is on screen now. */
+  readonly open: boolean;
+}
+
+/** The rows with the newest on top. */
+export const newestFirst = <Row extends ListedRow>(rows: readonly Row[]): readonly Row[] =>
+  rows.toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));
+
 /**
- * The work to show at once, and the earlier work behind one button, so that the chats below stay in
- * reach. Work that is not finished, and the one on screen, is never folded away.
+ * The rows to show at once, and the earlier ones behind one button, so that what is below stays in
+ * reach. A row that is not finished, and the one on screen, is never folded away.
  */
-export function splitRows(rows: readonly WorkRow[], openWorkId: string | null) {
+export function splitRows<Row extends ListedRow>(rows: readonly Row[]) {
   let finished = 0;
-  const recent: WorkRow[] = [];
-  const earlier: WorkRow[] = [];
-  for (const row of shownRows(rows)) {
-    const over = row.state === "done" || row.state === "ended";
-    if (over) finished += 1;
-    const fold = over && finished > finishedInView && row.workId !== openWorkId;
-    (fold ? earlier : recent).push(row);
+  const recent: Row[] = [];
+  const earlier: Row[] = [];
+  for (const row of newestFirst(rows)) {
+    if (row.finished) finished += 1;
+    (row.finished && finished > finishedInView && !row.open ? earlier : recent).push(row);
   }
   return { recent, earlier };
 }

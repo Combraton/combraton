@@ -2,8 +2,8 @@ import type { Workflow } from "@combraton/drawing";
 import { describe, expect, it } from "@effect/vitest";
 
 import { works } from "../../examples/works.ts";
-import type { Box } from "./geometry.ts";
-import { cardWidth, columnsOf, layoutOf } from "./places.ts";
+import { type Box, cardWidth } from "./geometry.ts";
+import { columnsOf, layoutOf } from "./places.ts";
 
 const drawingOf = (name: string): Workflow => {
   const workflow = works.get(name)?.workflow;
@@ -64,6 +64,18 @@ describe("the columns", () => {
   });
 });
 
+describe("the rows for the arrow keys", () => {
+  it("are those of the drawing until a card is moved, and then what is seen", () => {
+    const workflow = drawingOf("draft");
+    const { rows } = columnsOf(workflow);
+    expect(layoutOf(workflow, new Map()).rows).toEqual(rows);
+    const places = new Map([["plan", { x: 500, y: -120 }]]);
+    const layout = layoutOf(workflow, new Map(), 1, places);
+    expect(layout.rows[0]).toEqual(["read", "errors", "plan"]);
+    expect(layout.order).toEqual(rows.flat());
+  });
+});
+
 describe("a card that is higher than usual", () => {
   it("moves what is below it down, and nothing above it", () => {
     const usual = layoutOf(drawingOf("draft"), new Map()).cards;
@@ -106,6 +118,28 @@ describe("the words of many loops", () => {
     for (const [index, y] of right.entries()) {
       expect(y - (right[index - 1] ?? Number.NEGATIVE_INFINITY)).toBeGreaterThanOrEqual(74);
       expect(y).toBeLessThan(height);
+    }
+  });
+});
+
+describe("the line of a loop", () => {
+  it("does not pass behind the words of a loop, also when a card was put aside", () => {
+    const workflow = drawingOf("edit");
+    const [target] = workflow.loops.map(({ backTo }) => backTo);
+    for (const x of [0, 150, 310, 700]) {
+      const { loops } = layoutOf(workflow, new Map(), 1, new Map([[target ?? "", { x, y: 0 }]]));
+      expect(loops.length).toBeGreaterThan(0);
+      const right = loops.filter(({ side }) => side === "right");
+      const words = Math.min(...right.map((line) => line.words.x));
+      for (const { path } of right) {
+        const numbers = [...path.matchAll(/-?\d+/g)].map(Number);
+        const [a = 0, , b = 0, , c = 0, , d = 0] = numbers;
+        const reached = Array.from({ length: 101 }, (_, at) => {
+          const [to, from] = [at / 100, 1 - at / 100];
+          return a * from ** 3 + 3 * b * from ** 2 * to + 3 * c * from * to ** 2 + d * to ** 3;
+        });
+        expect(Math.max(...reached)).toBeLessThan(words);
+      }
     }
   });
 });

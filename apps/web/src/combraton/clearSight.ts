@@ -1,10 +1,16 @@
 // What a person can really see of a page: nothing cuts it off, covers it, or fades over it.
 
-/** The first and the last line of a text, as they are on the screen now. */
-export function ends(text: Element): readonly [DOMRect, DOMRect] {
+/** The lines of a text, as they are broken on the screen now. */
+export function linesOf(text: Element): readonly DOMRect[] {
   const all = document.createRange();
   all.selectNodeContents(text);
-  const lines = [...all.getClientRects()].filter(({ height }) => height > 0);
+  // A line break has a box too, without any width.
+  return [...all.getClientRects()].filter(({ width, height }) => width > 0 && height > 0);
+}
+
+/** The first and the last of them. */
+export function ends(text: Element): readonly [DOMRect, DOMRect] {
+  const lines = linesOf(text);
   return [lines[0]!, lines.at(-1)!];
 }
 

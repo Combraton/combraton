@@ -6,22 +6,22 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 
 ## What starts where
 
-| The person                          | T3 Code's file                                 | Ours                                    |
-| ----------------------------------- | ---------------------------------------------- | --------------------------------------- |
-| chooses controls at the message box | `components/chat/ChatComposer.tsx`             | `workflowBox.ts`                        |
-| picks "One agent" or "Workflow"     | `components/ChatView.tsx`                      | `WorkflowStart.tsx`, `sendGoal.ts`      |
-| draws a workflow with Send          | `components/chat/ComposerPrimaryActions.tsx`   | `WorkflowFrame.tsx`                     |
-| has no project yet                  | `components/NoProjectsHero.tsx`                | `OpenProject.tsx`                       |
-| switches between chat and drawing   | `components/chat/ChatHeader.tsx`               | `ChatDrawingSwitch.tsx`                 |
-| opens a drawing, work or project    | `routes/_chat.*.tsx`                           | `pages.tsx`                             |
-| sees work in the sidebar            | `components/Sidebar.tsx`                       | `SidebarWork.tsx`, `sidebarRows.ts`     |
-| saves an answer to the memory       | `components/chat/TimelineAssistantRows.tsx`    | `AnswerActions.tsx`                     |
-| looks at archived work              | `components/settings/ArchivedThreadsPanel.tsx` | `ArchivedWork.tsx`, `archiveWork.ts`    |
-| looks for "Before a run"            | `components/settings/ProjectSettingsPanel.tsx` | `BeforeARunSettings.tsx`                |
-| sets up Telegram                    | `routes/_chat.settings.telegram.tsx`           | `TelegramSettingsPage.tsx`              |
-| is away when work needs them        | `appInit.tsx`                                  | `waitingNotices*.ts*`, `noticeBoard.ts` |
-| reads the About page                | `components/settings/SettingsPanels.tsx`       | `AboutCredit.tsx`                       |
-| opens Settings, Maintenance         | `components/settings/SettingsPanels.tsx`       | `OldFoldersSections.tsx`                |
+| The person                          | T3 Code's file                                 | Ours                                                    |
+| ----------------------------------- | ---------------------------------------------- | ------------------------------------------------------- |
+| chooses controls at the message box | `components/chat/ChatComposer.tsx`             | `workflowBox.ts`                                        |
+| picks "One agent" or "Workflow"     | `components/ChatView.tsx`                      | `WorkflowStart.tsx`, `sendGoal.ts`                      |
+| draws a workflow with Send          | `components/chat/ComposerPrimaryActions.tsx`   | `WorkflowFrame.tsx`                                     |
+| has no project yet                  | `components/NoProjectsHero.tsx`                | `OpenProject.tsx`                                       |
+| switches between chat and drawing   | `components/chat/ChatHeader.tsx`               | `ChatDrawingSwitch.tsx`                                 |
+| opens a drawing, work or project    | `routes/_chat.*.tsx`                           | `pages.tsx`                                             |
+| sees work in the sidebar            | `components/Sidebar.tsx`                       | `SidebarWork.tsx`, `projectRows.ts`, `sideRowParts.tsx` |
+| saves an answer to the memory       | `components/chat/TimelineAssistantRows.tsx`    | `AnswerActions.tsx`                                     |
+| looks at archived work              | `components/settings/ArchivedThreadsPanel.tsx` | `ArchivedWork.tsx`, `archiveWork.ts`                    |
+| looks for "Before a run"            | `components/settings/ProjectSettingsPanel.tsx` | `BeforeARunSettings.tsx`                                |
+| sets up Telegram                    | `routes/_chat.settings.telegram.tsx`           | `TelegramSettingsPage.tsx`                              |
+| is away when work needs them        | `appInit.tsx`                                  | `waitingNotices*.ts*`, `noticeBoard.ts`                 |
+| reads the About page                | `components/settings/SettingsPanels.tsx`       | `AboutCredit.tsx`                                       |
+| opens Settings, Maintenance         | `components/settings/SettingsPanels.tsx`       | `OldFoldersSections.tsx`                                |
 
 ## Behind the screens
 

@@ -2,42 +2,47 @@
 // strip, nor the bar, nor the open panel, nor the zoom buttons cover it.
 import type { Box } from "../drawing/geometry.ts";
 import { readable } from "../drawing/view.ts";
-import type { Ends } from "./read-commands.ts";
+import type { Line, Spot } from "./read-commands.ts";
 
-type Side = readonly [from: number, to: number];
+type Span = readonly [from: number, to: number];
 
-// Whether a part is in sight along one side. Of what is wider than the place, the end that matters.
-function isWithin([from, to]: Side, [low, high]: Side, end: keyof Ends): boolean {
+// Whether a part is in sight along one side. Of what is wider than the place, the side that matters.
+function isWithin([from, to]: Span, [low, high]: Span, side: Spot["side"]): boolean {
   if (high <= low) return false;
   if (to - from <= high - low + 1) return from >= low - 1 && to <= high + 1;
-  return end === "first" ? from >= low - 1 && from < high : to <= high + 1 && to > low;
+  return side === "start" ? from >= low - 1 && from < high : to <= high + 1 && to > low;
 }
 
-/** How far to move so that a part stands inside. What does not fit shows the end that matters. */
-export function shiftInto([from, to]: Side, [low, high]: Side, end: keyof Ends): number {
-  if (to - from > high - low) return end === "first" ? from - low : to - high;
+/** How far to move so that a part stands inside. What does not fit shows the side that matters. */
+export function shiftInto([from, to]: Span, [low, high]: Span, side: Spot["side"]): number {
+  if (to - from > high - low) return side === "start" ? from - low : to - high;
   return from < low ? from - low : Math.max(0, to - high);
 }
 
-/** Which ends of a text are inside `free`. `lines` are its lines from the first to the last. */
-export function endsWithin(lines: readonly Box[], free: Box): Ends {
-  const [first, last] = [lines[0], lines.at(-1)];
-  if (!first || !last) return { first: false, last: false };
-  // As wide as its widest line, because the lines between the two are to be read too.
+/** Which of the lines of a text are inside `free`. */
+export function linesWithin(lines: readonly Box[], free: Box): readonly Line[] {
+  // Each counts as wide as the widest one: what is cut off at the side is not read.
   const wide = [
     Math.min(...lines.map(({ left }) => left)),
     Math.max(...lines.map(({ right }) => right)),
   ] as const;
-  const isIn = (line: Box, end: keyof Ends) =>
-    isWithin([line.top, line.bottom], [free.top, free.bottom], end) &&
-    isWithin(wide, [free.left, free.right], end);
-  return { first: isIn(first, "first"), last: isIn(last, "last") };
+  return lines.map(({ left, right, top, bottom }) => {
+    const isIn = (side: Spot["side"]) =>
+      isWithin([top, bottom], [free.top, free.bottom], "start") &&
+      isWithin(wide, [free.left, free.right], side);
+    return {
+      share: (right - left) / (wide[1] - wide[0]),
+      start: isIn("start"),
+      end: isIn("end"),
+    };
+  });
 }
 
 function linesOf(text: Element): readonly Box[] {
   const all = document.createRange();
   all.selectNodeContents(text);
-  return [...all.getClientRects()].filter(({ height }) => height > 0);
+  // A line break has a box too, without any width.
+  return [...all.getClientRects()].filter(({ width, height }) => width > 0 && height > 0);
 }
 
 const overlap = (one: Box, other: Box): Box => ({
@@ -95,29 +100,37 @@ export function isReadable(text: HTMLElement): boolean {
   return !card || card.getBoundingClientRect().width / card.offsetWidth > readable - 0.01;
 }
 
-/** Which ends of a text are in clear sight on `page` now. */
-export const sightOf = (text: HTMLElement, page: Element): Ends =>
-  isReadable(text)
-    ? endsWithin(linesOf(text), freeAround(text, page))
-    : { first: false, last: false };
+/** Which lines of a text are in clear sight on `page` now. */
+export function sightOf(text: HTMLElement, page: Element): readonly Line[] {
+  const lines = linesWithin(linesOf(text), freeAround(text, page));
+  return isReadable(text) ? lines : lines.map((one) => ({ ...one, start: false, end: false }));
+}
 
-/** Scrolls so that a text, or that end of it, is in clear sight, with what it belongs to if it fits. */
-export function bringIntoSight(text: HTMLElement, page: Element, end: keyof Ends) {
+/**
+ * Scrolls so that a text is in clear sight from `spot` on, as much of it as fits. At its beginning
+ * what it belongs to comes too, such as the name of the step.
+ */
+export function bringIntoSight(text: HTMLElement, page: Element, { line, side }: Spot) {
   const behavior = "instant";
-  const around = text.closest("li, [data-step]");
-  if (end === "first") {
-    around?.scrollIntoView({ block: "nearest", behavior });
+  const scroller = text.closest(".overflow-auto");
+  if (line === 0) {
+    text.closest("li, [data-step]")?.scrollIntoView({ block: "nearest", behavior });
     text.scrollIntoView({ block: "nearest", behavior });
   }
-  // What is taller than its place.
-  if (!sightOf(text, page)[end]) {
-    text.scrollIntoView({ block: end === "first" ? "start" : "end", behavior });
+  const [first, next] = [linesOf(text)[0], linesOf(text)[line]];
+  if (!first || !next) return;
+  if (!sightOf(text, page)[line]?.[side]) {
+    text.scrollIntoView({ block: "start", behavior });
+    scroller?.scrollBy({ top: next.top - first.top, behavior });
   }
   if (!text.closest("[data-step]")) return;
   // The browser does not know what lies over the drawing: the panel, and the zoom buttons.
   const free = freeAround(text, page);
-  const box = text.getBoundingClientRect();
-  const left = shiftInto([box.left, box.right], [free.left + 12, free.right - 12], end);
-  const top = shiftInto([box.top, box.bottom], [free.top + 4, free.bottom - 4], end);
-  text.closest(".overflow-auto")?.scrollBy({ left, top, behavior });
+  const { left, right, bottom } = text.getBoundingClientRect();
+  const from = linesOf(text)[line]?.top ?? bottom;
+  scroller?.scrollBy({
+    left: shiftInto([left, right], [free.left + 12, free.right - 12], side),
+    top: shiftInto([from, bottom], [free.top + 4, free.bottom - 4], "start"),
+    behavior,
+  });
 }
