@@ -251,6 +251,7 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
   `src/persons-words.ts`: what the person wrote for a run, before it and since, and whether an agent points at it. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
 - `src/project-contents.ts`: whether a project holds work, notes, drawing rules or an answer to "Before a run". An agent may delete only one
   without any.
+- `src/project-work.ts`: what the page of a project shows of all its work: small drawings, results and which notes went on.
 - `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates.
 - `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
 - `src/run-past.ts`: reads the events of a run again, for its details and its receipt.

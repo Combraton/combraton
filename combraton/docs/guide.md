@@ -251,6 +251,17 @@ are never signed here, and the question says so if your settings ask for it.
 These two buttons work only for you: no agent can press them, and neither can a message in Telegram. They do
 not stop an agent in a normal chat from using git or its own tools as you allow it there.
 
+## Your projects
+
+Press the name of the project at the top of a drawing or a chat to see its page. **Earlier** has the work that
+ended, with how it stands: merged or not, and whether a command passed. **Now** has what waits for you, works, is
+paused or is a draft. A line between two cards says that a note of the earlier work was given to the later one. **New workflow** opens a message
+box with **Workflow** chosen. On a drawing at its smallest, one more press of **-** leads there too.
+
+**All projects**, at the bottom of the sidebar, is a table of every project on every connected computer. What needs you
+stands on top. **Open a folder** adds a project. The small button beside **All projects** chooses which projects the
+sidebar shows. On our pages the key **P** opens the project, and **G** all projects.
+
 ## Memory
 
 A note is a short text about a project: a **Decision**, a **Finding**, or what was **Rejected**. Agents in

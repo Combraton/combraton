@@ -102,3 +102,15 @@ The design has both buttons on the receipt. They write into the person's reposit
 - **We open it with upstream's code and the login that is there already**, and ask for no login of our own. The `pre-push` hooks of the person run. The new branch gets a remote in `.git/config`, as with `git push -u`.
 - **When the project names another place for its pull requests** (`GH_REPO` or `gh repo set-default`), we refuse. Upstream would send the branch to one place and open the request in the other.
 - **"Branch from a step" has no choice of an agent**, though the design draws one. The person can choose another agent only for a step that is redone, and that is in the panel of the step.
+
+## 26 December 2026: the page of a project, and the page of all projects
+
+The design draws both. Some of what it shows, the app does not know.
+
+- **No sentence about a project.** Nobody wrote one, and a guessed one would be wrong somewhere. Its folder stands there.
+- **"Gave it a finding" comes from the packs that steps were really given**, and only for work that is not over. A note has no short topic as in the design, so its own first words stand there.
+- **Green means that a command passed.** Work that ended without one has a ring. It says "tests passed" only where the name or the command of every check speaks of tests, else "check passed".
+- **The line of a result is what the last agent said that changed files**, or the last that read when none could change any. Without one, only the day stands there.
+- **One call for a project, no watching.** The rows that the page has anyway say when to ask again. A merge now counts as a change of the row, so the card says it at once.
+- **The name of the project above a chat leads to its page.** It opened a new chat before. That is still one press away in the sidebar, on the key O and in the command window. A chat without a project keeps it as it was.
+- **The way out of a drawing is one press of "-" too many.** Only the key or the button, pressed anew. With the wheel, a pinch or a key held down, people would leave by mistake.
