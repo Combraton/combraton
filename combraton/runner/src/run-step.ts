@@ -5,7 +5,7 @@ import * as Option from "effect/Option";
 import * as Random from "effect/Random";
 
 import { stoppedEnd } from "./answer.ts";
-import { keyOf, type OneByOne } from "./at-work.ts";
+import { keyOf, type Shared } from "./at-work.ts";
 import { writeBrief } from "./brief.ts";
 import { RunnerError } from "./errors.ts";
 import { type FilePoint, RunFolders } from "./folders.ts";
@@ -38,7 +38,7 @@ interface Place {
   readonly filesBefore: FilePoint;
   /** Done when the person stopped the step. */
   readonly stopped: Deferred.Deferred<void>;
-  readonly oneByOne: OneByOne;
+  readonly shared: Shared;
 }
 
 interface Start {

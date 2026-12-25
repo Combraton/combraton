@@ -17,7 +17,28 @@ export const asksPermission = runAt(
         chatId: "chat-build",
         title: "Codex wants to run a command.",
         detail: "npm run db:migrate",
+        folder: ".",
         canAllowForRun: true,
+      },
+    ],
+  },
+);
+
+/** The same, but it wants more than its command. So it can be allowed only once. */
+export const asksForMore = runAt(
+  "Codex asks to run a command.",
+  [step("build", "needsYou", { line: "Wants to change the database" })],
+  {
+    state: "needsYou",
+    requests: [
+      {
+        kind: "permission",
+        requestId: "request-3",
+        stepId: "build",
+        chatId: "chat-build",
+        title: "Codex wants to run a command.",
+        detail: "npm run db:migrate\ncwd /Users/you/.combraton/runs/pickup",
+        mayAlso: ["change /Users/you/.npm", "use the network"],
       },
     ],
   },
@@ -33,14 +54,27 @@ export const allowedForRun = runAt(
         requestId: "request-2",
         stepId: "build",
         command: "npm run db:migrate",
-        folder: "/Users/you/.combraton/runs/pickup",
+        folder: ".",
+      },
+      {
+        requestId: "request-4",
+        stepId: "build",
+        command: "npm run db:migrate",
+        folder: "packages/notify",
       },
     ],
     allowedByItself: [
       {
         stepId: "build",
         command: "npm run db:migrate",
+        folder: ".",
         at: ["2026-12-24T10:41:00.000Z", "2026-12-24T10:52:00.000Z"],
+      },
+      {
+        stepId: "build",
+        command: "npm run db:migrate",
+        folder: "packages/notify",
+        at: ["2026-12-24T10:53:00.000Z"],
       },
     ],
   },
@@ -53,7 +87,22 @@ export const receiptOfAllowed: Receipt = {
   done: [{ name: "Agree on a plan", line: "One queue in Postgres" }],
   proved: [],
   notProved: ["No command checked this work."],
-  allowedByItself: [{ name: "Build the retry queue", command: "npm run db:migrate", times: 2 }],
+  allowedByItself: [
+    {
+      stepId: "build",
+      name: "Build the retry queue",
+      command: "npm run db:migrate",
+      folder: ".",
+      times: 2,
+    },
+    {
+      stepId: "build",
+      name: "Build the retry queue",
+      command: "npm run db:migrate",
+      folder: "packages/notify",
+      times: 1,
+    },
+  ],
   decisions: [],
   files: ["src/notify/send.ts"],
   cost: null,

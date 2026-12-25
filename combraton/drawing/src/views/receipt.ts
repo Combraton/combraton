@@ -27,10 +27,18 @@ export const Receipt = Schema.Struct({
   notProved: Schema.Array(Schema.String),
   /**
    * The commands that the app allowed by itself, because the person had allowed them for the run, and
-   * how often in this step. Missing when there are none.
+   * how often in this step. `folder` is a `ShortFolder`. Missing when there are none.
    */
   allowedByItself: Schema.optionalKey(
-    Schema.Array(Schema.Struct({ name: Schema.String, command: Schema.String, times: Schema.Int })),
+    Schema.Array(
+      Schema.Struct({
+        stepId: Schema.String,
+        name: Schema.String,
+        command: Schema.String,
+        folder: Schema.String,
+        times: Schema.Int,
+      }),
+    ),
   ),
   decisions: Schema.Array(NoteView),
   /** So many notes are not in `decisions` because the person dropped them. Missing when none are. */

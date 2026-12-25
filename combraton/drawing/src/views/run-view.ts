@@ -43,6 +43,9 @@ export const plainWorkingLines = {
   review: ["Reading the work", "Reading the work again"],
 } as const;
 
+/** A folder from the folder of the run on. "." is that folder, and one outside of it has its whole path. */
+export const ShortFolder = Schema.String;
+
 /** Something that waits for the person: a question of the drawing, or an agent that asks. */
 export const OpenRequest = Schema.Union([
   Schema.Struct({
@@ -59,7 +62,12 @@ export const OpenRequest = Schema.Union([
     stepId: Schema.String,
     chatId: Schema.String,
     title: Schema.String,
+    /** What it wants to run, open or use. */
     detail: Schema.String,
+    /** Where the command of `detail` runs. Missing when only the words of `detail` may say it. */
+    folder: Schema.optionalKey(ShortFolder),
+    /** What it wants beyond `detail`, each as "read /etc". The person must see it before a yes. */
+    mayAlso: Schema.optionalKey(Schema.Array(Schema.String)),
     /** Only when `detail` is known to be all of it. Then the person can allow it for the run too. */
     canAllowForRun: Schema.optionalKey(Schema.Boolean),
   }),
@@ -148,7 +156,7 @@ export const AllowedForRun = Schema.Struct({
   requestId: Schema.String,
   stepId: Schema.String,
   command: Schema.String,
-  folder: Schema.String,
+  folder: ShortFolder,
 });
 export type AllowedForRun = typeof AllowedForRun.Type;
 
@@ -156,6 +164,7 @@ export type AllowedForRun = typeof AllowedForRun.Type;
 export const AllowedByItself = Schema.Struct({
   stepId: Schema.String,
   command: Schema.String,
+  folder: ShortFolder,
   at: Schema.Array(Schema.String),
 });
 export type AllowedByItself = typeof AllowedByItself.Type;

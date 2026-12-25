@@ -14,6 +14,8 @@ export interface Progress {
     readonly requestId: string;
     readonly stepId: string;
     readonly command: string;
+    /** Its whole path, as in the event. */
+    readonly folder: string;
     readonly at: string;
   }[];
   pause: Omit<Pause, "actions"> | null;

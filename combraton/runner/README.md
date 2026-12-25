@@ -108,12 +108,17 @@ does it and saves new events. So a move that was cut off can be made again.
   move is made again with the same key, so the same agent goes on, and no file is put back under it.
 - A mistake in our own code pauses the run with a sentence for the person. It never ends it without a word.
 - **A command can be allowed for the whole run.** The same command in the same folder, sign by sign, is then not asked again
-  in any step and round. The app says yes, and saves "allowedByItself" before it does. `src/permissions.ts` reads what is
+  in any step and round. One that comes with a reason when the other had none is not the same, but the words of a reason are not compared. The app says yes, and saves "allowedByItself" before it does. `src/permissions.ts` reads what is
   allowed from the events of this run alone, so it holds after a restart, and neither another run nor a new path has it. The
   person can take it back. It says nothing about the files: the same command does something else when a script that it
   starts was changed meanwhile.
 - Only a command that is known as a whole can be allowed like that (`wholeCommand` of a request). Codex sends the command and its
   folder. Claude and MiniMax do not say in which folder a command runs, and Gemini can cut it, so there the person is asked each time.
+- The app says no yes by itself for a step that the person has stopped. An answer that has not reached the agent after 10 seconds
+  counts as lost: the person is told, or asked when it was a yes of the app. Each run has two rows for this. `answers`
+  is for the answers of the person, one after the other until each has arrived. `decisions` is held only for a moment, so "Stop", "Take
+  back" and "End the run" never wait for an agent that hangs.
+- A yes counts as given when the runner has taken it. When it is lost after that, nobody tells us, so the record keeps it.
 - A question of the drawing can end the run or send the work back with a note. That does not count for the loop.
 
 ## When the version test fails
@@ -153,7 +158,7 @@ above, can change at any time: it is read anew with each move.
 - `src/run-work.ts`: makes one move. `src/run-step.ts` does the part with an agent, `src/run-check.ts` a command, with `src/one-line.ts`
   for Windows.
 - `src/run-files.ts`: the files before and after a step. `src/wait-for-agent.ts`: an agent from its start to its end.
-- `src/at-work.ts`: who is at work now, and how the person stops it.
+- `src/at-work.ts`: who is at work now, how the person stops it, and what all runs share. `src/one-by-one.ts` is a row for each run.
 - `src/history.ts`: reads where a run is from its events. `src/next-move.ts` decides what comes next.
 - `src/brief.ts`: what an agent is told. `src/answer.ts`: what it hands back.
 - `src/run-log.ts`: saves and follows the events.

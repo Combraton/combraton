@@ -21,6 +21,7 @@ import {
   layerFakeRunFolders,
   layerFakeStepRunner,
   layerRunLogInMemory,
+  makeShared,
 } from "@combraton/runner/testing";
 import { describe, expect, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
@@ -180,7 +181,7 @@ describe("a drawing in the engine", () => {
               ? Effect.andThen(Deferred.succeed(broken, undefined), Effect.die("no more tries"))
               : Effect.as(Deferred.succeed(over, undefined), "over" as const),
           stop: () => Effect.void,
-          oneByOne: (work) => work,
+          shared: yield* makeShared,
         }),
       );
       const app = yield* makeApp;
@@ -214,7 +215,7 @@ describe("a drawing in the engine", () => {
             return "over" as const;
           }),
           stop: () => Effect.void,
-          oneByOne: (work) => work,
+          shared: yield* makeShared,
         }),
       );
       const app = yield* makeApp;

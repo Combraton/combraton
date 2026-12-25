@@ -1,12 +1,11 @@
 import { Trouble } from "@combraton/drawing/views";
-import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
 import { emptyEnd } from "./answer.ts";
-import type { OneByOne } from "./at-work.ts";
+import type { Shared } from "./at-work.ts";
 import type { RunnerError } from "./errors.ts";
 import { readHistory } from "./history.ts";
 import { allowByItself } from "./permissions.ts";
@@ -29,11 +28,10 @@ const closed = (requestId: string, { kind }: { readonly kind: string }): RunEven
 interface Place {
   readonly input: RunInput;
   readonly step: { readonly id: string };
-  readonly stopped: Deferred.Deferred<void>;
-  readonly oneByOne: OneByOne;
+  readonly shared: Shared;
 }
 
-const saveRequest = ({ input, step, stopped, oneByOne }: Place, handle: StepHandle) => {
+const saveRequest = ({ input, step, shared }: Place, handle: StepHandle) => {
   const save = Effect.fnUntraced(function* (request: AgentRequest) {
     const { requestId } = request;
     const { runId } = input;
@@ -50,16 +48,14 @@ const saveRequest = ({ input, step, stopped, oneByOne }: Place, handle: StepHand
     }
     const { kind: _kind, ...what } = request;
     const asked = { type: "permissionAsked", ...what, ...about } as const;
-    // For a step that the person has stopped, nobody says yes in their place.
-    const mayAllow = !(yield* Deferred.isDone(stopped));
-    if (mayAllow && (yield* allowByItself(runId, handle, asked))) return;
+    if (yield* allowByItself(shared, runId, handle, asked)) return;
     yield* log.append(runId, [asked]);
   });
-  // Only these can be answered by the app, so nothing else has to wait for its turn.
+  // Only these can be answered by the app, so nothing else has to wait for an answer before it.
   const canBeAllowed = (request: AgentRequest) =>
     request.kind === "permission" && request.wholeCommand !== undefined;
   return (request: AgentRequest) =>
-    canBeAllowed(request) ? oneByOne(save(request)) : save(request);
+    canBeAllowed(request) ? shared.answers(input.runId)(save(request)) : save(request);
 };
 
 /** What an error while waiting makes of the step. Its agent must not work on beside a next one. */

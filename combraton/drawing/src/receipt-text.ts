@@ -1,3 +1,4 @@
+import { byItself, howOften, inFolder } from "./permission-words.ts";
 import { oneLine } from "./signs.ts";
 import type { NoteView, Receipt } from "./views/receipt.ts";
 import { agentNames, listed } from "./words.ts";
@@ -62,12 +63,6 @@ export function droppedLine({ notesDropped = 0 }: Pick<Receipt, "notesDropped">)
 /** Stands under "Not proved" when a command passed, so that the list is never read as all there is. */
 export const commandLimit = "A command proves only what it looks at.";
 
-/** Stands before a command that the app allowed in the place of the person. */
-export const byItself = "Allowed by itself, because you allowed this command for this run:";
-
-/** Behind a command that was allowed more than once: " (3 times)". */
-export const howOften = (times: number): string => (times > 1 ? ` (${times} times)` : "");
-
 /**
  * A receipt as plain text, to copy into a message or a pull request. `onlyOwnSteps` is for a second
  * path, whose time and cost do not count what it took over from the first.
@@ -85,8 +80,8 @@ export function receiptText(
     ({ name, command, line }) => `${oneLine(name)}: ${oneLine(line)} (${oneLine(command)})`,
   );
   const allowed = (receipt.allowedByItself ?? []).map(
-    ({ name, command, times }) =>
-      `${oneLine(name)}: ${byItself} ${oneLine(command)}${howOften(times)}`,
+    ({ name, command, folder, times }) =>
+      `${oneLine(name)}: ${byItself} ${oneLine(command)} ${inFolder(folder)}${howOften(times)}`,
   );
   const own = receipt.decisions.filter(({ by }) => by === "person");
   const fromAgents = receipt.decisions.filter(({ by }) => by !== "person");

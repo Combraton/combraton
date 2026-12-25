@@ -12,7 +12,7 @@ import * as Stream from "effect/Stream";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { cannot } from "./stepChats.ts";
-import { wholeCommandOf } from "./wholeCommands.ts";
+import { mayAlsoOf, wholeCommandOf } from "./wholeCommands.ts";
 
 const titles: Partial<Record<OrchestrationV2RuntimeRequest["kind"], string>> = {
   command: "May I run this command?",
@@ -40,12 +40,14 @@ const requestOf = (
   // The reason is only what the agent says. It must never stand where the command stands.
   const why = reason.replaceAll(/\s+/g, " ").trim();
   const wholeCommand = kind === "command" ? wholeCommandOf(id, prompt) : undefined;
+  const mayAlso = kind === "command" ? mayAlsoOf(id) : [];
   return {
     kind: "permission",
     requestId: id,
     title: why === "" ? title : `${title} It says why: "${why}"`,
     detail: prompt,
     ...(wholeCommand === undefined ? {} : { wholeCommand }),
+    ...(mayAlso.length === 0 ? {} : { mayAlso }),
   };
 };
 
@@ -110,7 +112,11 @@ export const requestsOf = (chatId: string, answered: ReadonlySet<string>) =>
     }),
   );
 
-/** Gives the person's answer to the agent that waits for it. */
+/**
+ * Gives the person's answer to the agent that waits for it. It ends when the app has taken the answer.
+ * Whether the agent's program got it a moment later is not told to us: then only the chat says "Answer
+ * delivery not confirmed", and the record of the run keeps a yes that may never have arrived.
+ */
 export const answerRequest = Effect.fn("stepRunner.answerRequest")(function* (
   to: { readonly step: StepHandle; readonly requestId: string; readonly allowed: boolean },
   answered: Set<string>,
@@ -137,7 +143,8 @@ export const answerRequest = Effect.fn("stepRunner.answerRequest")(function* (
       decision: to.allowed ? "accept" : "decline",
     })
     .pipe(
-      Effect.tapError(() => Effect.sync(() => answered.delete(to.requestId))),
+      // Also when it takes so long that nobody waits for it any more.
+      Effect.onError(() => Effect.sync(() => answered.delete(to.requestId))),
       Effect.mapError(cannot("The answer did not reach the agent.")),
     );
 });

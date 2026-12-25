@@ -93,7 +93,12 @@ export const ChatPoint = Schema.Struct({
 export type ChatPoint = typeof ChatPoint.Type;
 
 /** The whole of a command that an agent wants to run, word for word, and the folder it runs in. */
-export const WholeCommand = Schema.Struct({ command: Schema.String, folder: Schema.String });
+export const WholeCommand = Schema.Struct({
+  command: Schema.String,
+  folder: Schema.String,
+  /** Whether the agent said why. Then it mostly wants to leave the place where it may work freely. */
+  hasReason: Schema.Boolean,
+});
 export type WholeCommand = typeof WholeCommand.Type;
 
 /** Something an agent waits for while it works. */
@@ -109,6 +114,8 @@ export type AgentRequest =
        * person can allow this once, but not for the whole run.
        */
       readonly wholeCommand?: WholeCommand;
+      /** What it wants beyond `detail`, each as "read /etc". */
+      readonly mayAlso?: readonly string[];
     }
   /** A question in words. The person answers it in the agent's chat, not through the runner. */
   | { readonly kind: "question"; readonly requestId: string; readonly title: string }

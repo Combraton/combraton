@@ -1,6 +1,6 @@
 // Agents that draw: a new drawing for a goal, or another one after the person asked for a change.
 import { CallError } from "@combraton/drawing/views";
-import type { RunFolders, StepMemory, StepRunner } from "@combraton/runner";
+import { oneByOne, type RunFolders, type StepMemory, type StepRunner } from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -18,7 +18,6 @@ import { endDrawing, olderCopies, removeCopies } from "./drawing-end.ts";
 import { promptFor } from "./drawing-prompt.ts";
 import { withChat, withChatCard, withCopy, withDrawing, withTrouble } from "./drawn.ts";
 import { wrongInput } from "./errors.ts";
-import { oneByOne } from "./following.ts";
 import { chatBefore } from "./from-chat.ts";
 import { Live } from "./live.ts";
 import { projectFolderOf } from "./project-setup.ts";

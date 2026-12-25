@@ -3,6 +3,7 @@ import type { RunEvent } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
+import { shortFolder } from "../src/permissions-view.ts";
 import { receiptOf } from "../src/receipt.ts";
 import { runView } from "../src/view.ts";
 import {
@@ -22,13 +23,20 @@ const allowed = {
   requestId: "request-1",
   stepId: "build",
   command: "npm install",
-  folder: "/runs/run-1",
+  folder: ".",
 };
 const [asked, yes] = [asksForCommand("request-1"), allowsForRun("request-1")];
+const whole = { command: "npm install", folder: "/runs/run-1", hasReason: false };
+const inWeb = {
+  ...allowedAgain("request-9"),
+  wholeCommand: { ...whole, folder: "/runs/run-1/web" },
+};
 
 describe("the page", () => {
   it("offers it only for a command that is known as a whole", () => {
-    expect(viewOf(asked).requests).toMatchObject([{ canAllowForRun: true }]);
+    expect(viewOf(asked).requests).toMatchObject([
+      { detail: "npm install", folder: ".", canAllowForRun: true },
+    ]);
     expect(viewOf(asked).requests[0]).not.toHaveProperty("wholeCommand");
     expect(viewOf(permission).requests[0]).not.toHaveProperty("canAllowForRun");
   });
@@ -51,10 +59,38 @@ describe("the page", () => {
       {
         stepId: "build",
         command: "npm install",
+        folder: ".",
         at: ["2026-12-24T10:04:00.000Z", "2026-12-24T10:05:00.000Z"],
       },
     ]);
     expect(view.steps[0]).toMatchObject({ state: "working" });
+  });
+
+  it("has a line for each folder that the same command was allowed in", () => {
+    const view = viewOf(asked, yes, allowedAgain("request-2"), inWeb);
+    expect(view.allowedByItself).toMatchObject([{ folder: "." }, { folder: "web" }]);
+  });
+
+  it("has one line for a command that was allowed with a reason and without one", () => {
+    const again = { ...asksForCommand("request-2"), wholeCommand: { ...whole, hasReason: true } };
+    const view = viewOf(asked, yes, again, allowsForRun("request-2"));
+    expect(view.allowedForRun).toEqual([allowed]);
+  });
+
+  it("hands on what a request wants beyond its command", () => {
+    const mayAlso = ["use the network"];
+    expect(viewOf({ ...permission, mayAlso }).requests).toMatchObject([{ mayAlso }]);
+  });
+
+  it.each([
+    ["/runs/run-1", "."],
+    ["/runs/run-1/apps/web", "apps/web"],
+    ["/runs/run-10", "/runs/run-10"],
+    ["/runs/run-1/", "/runs/run-1/"],
+    ["/runs", "/runs"],
+  ])("names the folder %s as %s", (folder, short) => {
+    expect(shortFolder("/runs/run-1", folder)).toBe(short);
+    expect(shortFolder(null, folder)).toBe(folder);
   });
 
   it("closes a request that waited beside it", () => {
@@ -71,12 +107,19 @@ describe("the page", () => {
 
 describe("the receipt", () => {
   it("names each command that the app allowed by itself, and how often", () => {
-    const events = [started("build"), asked, yes, allowedAgain("request-2")];
+    const events = [started("build"), asked, yes, allowedAgain("request-2"), inWeb];
+    const yesIn = (folder: string) => ({
+      stepId: "build",
+      name: "Mend the login",
+      command: "npm install",
+      folder,
+    });
     const review = [started("review"), allowedAgain("request-3", "review")];
     const receipt = (...all: readonly RunEvent[]) => receiptOf(runRecord(), numbered(all), []);
     expect(receipt(...events, allowedAgain("request-4"), ...review).allowedByItself).toEqual([
-      { name: "Mend the login", command: "npm install", times: 2 },
-      { name: "Review the change", command: "npm install", times: 1 },
+      { ...yesIn("."), times: 2 },
+      { ...yesIn("web"), times: 1 },
+      { ...yesIn("."), stepId: "review", name: "Review the change", times: 1 },
     ]);
     expect(receipt(started("build"), asked, yes)).not.toHaveProperty("allowedByItself");
   });

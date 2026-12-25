@@ -14,12 +14,12 @@ import type * as FileSystem from "effect/FileSystem";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as Semaphore from "effect/Semaphore";
 
 import {
   agentAtWork,
   agentsLeftAtWork,
   keyOf,
+  makeShared,
   placeOf,
   type Shared,
   stoppable,
@@ -59,8 +59,8 @@ export class RunWork extends Context.Service<
       readonly runId: string;
       readonly stepId: string;
     }) => Effect.Effect<void, RunnerError>;
-    /** No answer of the person is given or taken back while the app may say yes by itself. */
-    readonly oneByOne: Shared["oneByOne"];
+    /** For the answers of the person, which stand in the same rows as those of the app itself. */
+    readonly shared: Shared;
   }
 >()("@combraton/runner/run-work/RunWork") {}
 
@@ -81,7 +81,7 @@ type AgentEnd = Effect.Success<ReturnType<typeof workOn>>;
 const doWork = Effect.fn("RunWork.work")(function* (
   { input, history }: Place,
   stepIds: readonly string[],
-  { stops, oneByOne }: Shared,
+  shared: Shared,
 ) {
   const { runId } = input;
   const steps = input.workflow.steps.filter(isAgentStep).filter(({ id }) => stepIds.includes(id));
@@ -102,8 +102,8 @@ const doWork = Effect.fn("RunWork.work")(function* (
     return reads && working === 0 ? undoChanges(input, before, ended) : Effect.void;
   });
   const work = Effect.fnUntraced(function* (step: AgentStep | ReviewStep) {
-    const agentEnd = yield* stoppable(stops, placeOf(runId, step.id), (stopped) =>
-      workOn({ input, history, step, filesBefore: before, stopped, oneByOne }),
+    const agentEnd = yield* stoppable(shared.stops, placeOf(runId, step.id), (stopped) =>
+      workOn({ input, history, step, filesBefore: before, stopped, shared }),
     );
     const { chatId, ...how } = agentEnd;
     ended.push(agentEnd);
@@ -282,12 +282,11 @@ export const layerRunWork = Layer.effect(
   RunWork,
   Effect.gen(function* () {
     const here = Effect.provideContext(yield* Effect.context<Needs>());
-    const stops: Stops = new Map();
-    const oneByOne = Semaphore.makeUnsafe(1).withPermits(1);
+    const shared = yield* makeShared;
     return RunWork.of({
-      oneByOne,
-      move: flow(move({ stops, oneByOne }), here),
-      stop: flow(stop(stops), here),
+      shared,
+      move: flow(move(shared), here),
+      stop: flow(stop(shared.stops), here),
     });
   }),
 );

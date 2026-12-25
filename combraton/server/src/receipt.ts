@@ -34,9 +34,9 @@ const costOf = (rounds: readonly EndedRound[]) => {
 };
 
 const allowedIn = ({ workflow, allowedByItself = [] }: RunView): Partial<Receipt> => {
-  const allowed = allowedByItself.flatMap(({ stepId, command, at }) => {
+  const allowed = allowedByItself.flatMap(({ stepId, command, folder, at }) => {
     const step = workflow.steps.find(({ id }) => id === stepId);
-    return step ? [{ name: step.name, command, times: at.length }] : [];
+    return step ? [{ stepId, name: step.name, command, folder, times: at.length }] : [];
   });
   return allowed.length === 0 ? {} : { allowedByItself: allowed };
 };

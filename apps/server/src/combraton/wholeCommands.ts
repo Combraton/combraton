@@ -1,10 +1,12 @@
-// The commands that Codex asks about, as it sent them. A chat keeps only a text for the person, and the
-// command and its folder cannot be told apart in it for sure.
+// The commands that Codex asks about, as it sent them. A chat keeps only a text for the person: the
+// command and its folder cannot be told apart in it for sure, and more rights are not in it at all.
 import { replaceUnseen } from "@combraton/drawing";
 import type { WholeCommand } from "@combraton/runner";
 import type { RuntimeRequestId } from "@combraton-base/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+
+import { moreRights } from "./moreRights.ts";
 
 const isNothing = Schema.optionalKey(Schema.Null);
 const changesNothing = Schema.optionalKey(Schema.Unknown);
@@ -26,39 +28,52 @@ const OnlyACommand = Schema.Struct({
   turnId: changesNothing,
   itemId: changesNothing,
   startedAtMs: changesNothing,
-  reason: changesNothing,
+  reason: Schema.optionalKey(Schema.NullOr(Schema.String)),
   commandActions: changesNothing,
   proposedExecpolicyAmendment: changesNothing,
   availableDecisions: changesNothing,
 });
+const fields = Object.keys(OnlyACommand.fields);
 const readOnlyACommand = Schema.decodeUnknownOption(OnlyACommand, { onExcessProperty: "error" });
 
 // They live only as long as the app. After a restart the person is asked, which is always safe.
-const known = new Map<string, WholeCommand>();
+interface Asked {
+  readonly whole: WholeCommand | undefined;
+  readonly mayAlso: readonly string[];
+}
+const known = new Map<string, Asked>();
 const MOST = 500;
 
 const hidesNothing = (text: string) =>
   text.trim() !== "" && replaceUnseen(text, { anySpace: false }, () => "") === text;
 
+function wholeOf(sent: unknown): WholeCommand | undefined {
+  const asked = Option.getOrUndefined(readOnlyACommand(sent));
+  if (asked === undefined) return undefined;
+  const { command, cwd, reason } = asked;
+  if (!hidesNothing(command) || !hidesNothing(cwd)) return undefined;
+  return { command, folder: cwd, hasReason: Boolean(reason?.trim()) };
+}
+
 /**
- * Keeps a command that is known as a whole. `sent` is the request as Codex sent it, before anything
- * was left out of it, so that a wish for more than this command never goes unseen.
+ * Keeps what a request is about. `sent` is the request as Codex sent it, before anything was left out
+ * of it, so that a wish for more than this command never goes unseen.
  */
-export function keepWholeCommand(requestId: RuntimeRequestId, sent: unknown): void {
+export function keepCommand(requestId: RuntimeRequestId, sent: unknown): void {
   // An id that is used again must not keep the command of the request before it.
   known.delete(requestId);
-  const asked = Option.getOrNull(readOnlyACommand(sent));
-  if (asked === null) return;
-  const { command, cwd } = asked;
-  if (!hidesNothing(command) || !hidesNothing(cwd)) return;
-  known.set(requestId, { command, folder: cwd });
+  known.set(requestId, { whole: wholeOf(sent), mayAlso: moreRights(sent, fields) });
   const oldest = known.keys().next().value;
   if (known.size > MOST && oldest !== undefined) known.delete(oldest);
 }
 
 /** The command of a request, if the text that the person sees shows exactly this and no more. */
 export function wholeCommandOf(requestId: string, shown: string): WholeCommand | undefined {
-  const whole = known.get(requestId);
+  const whole = known.get(requestId)?.whole;
   if (whole === undefined) return undefined;
   return shown === `${whole.command}\ncwd ${whole.folder}` ? whole : undefined;
 }
+
+/** What a request wants beyond its command, in words for the person. Mostly nothing. */
+export const mayAlsoOf = (requestId: string): readonly string[] =>
+  known.get(requestId)?.mayAlso ?? [];

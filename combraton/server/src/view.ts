@@ -1,15 +1,9 @@
 import type { Workflow } from "@combraton/drawing";
-import type {
-  AllowedByItself,
-  LoopView,
-  Pause,
-  RunState,
-  RunView,
-  StepView,
-} from "@combraton/drawing/views";
-import { allowedForRun, type NumberedRunEvent } from "@combraton/runner";
+import type { LoopView, Pause, RunState, RunView, StepView } from "@combraton/drawing/views";
+import type { NumberedRunEvent } from "@combraton/runner";
 
 import { happen } from "./happen.ts";
+import { permissionsOf, requestsOf } from "./permissions-view.ts";
 import { newProgress, type Progress } from "./progress.ts";
 import { isAfter, type Proof, proofOf } from "./proof.ts";
 import type { RunRecord } from "./records.ts";
@@ -120,33 +114,6 @@ const loopsOf = ({ timesBack }: Progress): readonly LoopView[] =>
     rounds: max + 1,
   }));
 
-/** What the person allowed for the run, and what the app allowed because of it. */
-function permissionsOf(
-  { state, allowedByItself }: Progress,
-  events: readonly NumberedRunEvent[],
-): Pick<RunView, "allowedForRun" | "allowedByItself"> {
-  const now = state === "running" ? allowedForRun(events) : [];
-  const byItself: AllowedByItself[] = [];
-  for (const { stepId, command, at } of allowedByItself) {
-    const index = byItself.findIndex((one) => one.stepId === stepId && one.command === command);
-    const before = byItself[index];
-    if (before === undefined) byItself.push({ stepId, command, at: [at] });
-    else byItself[index] = { ...before, at: [...before.at, at] };
-  }
-  return {
-    ...(now.length === 0
-      ? {}
-      : {
-          allowedForRun: now.map(({ requestId, stepId, wholeCommand }) => ({
-            requestId,
-            stepId,
-            ...wholeCommand,
-          })),
-        }),
-    ...(byItself.length === 0 ? {} : { allowedByItself: byItself }),
-  };
-}
-
 const stateOf = ({ state, pause, requests }: Progress): RunState => {
   if (state !== "running") return state;
   if (pause) return "paused";
@@ -192,8 +159,8 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
       : nowSentence(progress, proof),
     steps: stepsOf(progress),
     loops: loopsOf(progress),
-    requests: progress.requests,
-    ...permissionsOf(progress, events),
+    requests: requestsOf(progress, run.folder),
+    ...permissionsOf(progress, events, run.folder),
     pause: progress.pause && { ...progress.pause, actions: actionsFor(progress.pause) },
     startedAt: run.startedAt,
     endedAt: progress.endedAt,

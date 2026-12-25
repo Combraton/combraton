@@ -157,9 +157,11 @@ export const reviewed: readonly RunEvent[] = [
   ended("review", { verdict: "approved", result: "All good" }),
 ];
 
-const wholeCommand = { command: "npm install", folder: "/runs/run-1" };
+type EventOf<Type extends RunEvent["type"]> = Extract<RunEvent, { readonly type: Type }>;
+
+const wholeCommand = { command: "npm install", folder: "/runs/run-1", hasReason: false };
 /** Codex asks for a command that is known as a whole, in the request with this id. */
-export const asksForCommand = (requestId: string): RunEvent => ({
+export const asksForCommand = (requestId: string): EventOf<"permissionAsked"> => ({
   type: "permissionAsked",
   requestId,
   stepId: "build",
@@ -176,7 +178,7 @@ export const allowsForRun = (requestId: string): RunEvent => ({
   forRun: true,
 });
 /** The app allows it by itself in a later request. */
-export const allowedAgain = (requestId: string, stepId = "build"): RunEvent => ({
+export const allowedAgain = (requestId: string, stepId = "build"): EventOf<"allowedByItself"> => ({
   type: "allowedByItself",
   requestId,
   stepId,
@@ -184,7 +186,7 @@ export const allowedAgain = (requestId: string, stepId = "build"): RunEvent => (
   because: "request-1",
 });
 /** Codex asks whether it may run a command. */
-export const permission: RunEvent = {
+export const permission: EventOf<"permissionAsked"> = {
   type: "permissionAsked",
   requestId: "request-1",
   stepId: "build",

@@ -170,11 +170,13 @@ describe("a permission", () => {
     ),
   );
 
+  const wholeCommand = { command: "ls", folder: "/a", hasReason: false };
+  const more = { additionalPermissions: { network: { enabled: true } } };
   it.live.each([
-    ["the text shows all of it", "ls\ncwd /a", {}, true],
-    ["none of it was cut", "ls\ncwd", {}, false],
-    ["it asks for no more", "ls\ncwd /a", { additionalPermissions: { network: {} } }, false],
-  ] as const)("is known as a whole only when %s", ([, what, more, isWhole]) =>
+    ["the text shows all of it", "ls\ncwd /a", {}, { wholeCommand }],
+    ["none of it was cut", "ls\ncwd", {}, {}],
+    ["it asks for no more", "ls\ncwd /a", more, { mayAlso: ["use the network"] }],
+  ] as const)("is known as a whole only when %s", ([, what, more, known]) =>
     withTurns(
       () => [
         ({ mayI }) => Effect.as(mayI(what, "Look", { command: "ls", cwd: "/a", ...more }), said),
@@ -183,9 +185,9 @@ describe("a permission", () => {
         const runner = yield* StepRunner;
         const handle = yield* runner.startStep(step(folder));
         const [request] = yield* runner.requests(handle).pipe(Stream.take(1), Stream.runCollect);
-        const wholeCommand = { command: "ls", folder: "/a" };
-        expect(request).toMatchObject({ detail: what, ...(isWhole ? { wholeCommand } : {}) });
-        if (!isWhole) expect(request).not.toHaveProperty("wholeCommand");
+        const title = 'May I run this command? It says why: "Look"';
+        const about = { kind: "permission", requestId: expect.any(String), title, detail: what };
+        expect(request).toEqual({ ...about, ...known });
         yield* runner.stopStep(handle);
       }),
     ),

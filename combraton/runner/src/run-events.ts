@@ -85,6 +85,8 @@ export const RunEvent = Schema.Union([
     detail: Schema.String,
     /** Missing when the runner did not know all of it. Then it can be allowed only once. */
     wholeCommand: Schema.optionalKey(WholeCommand),
+    /** What it wants beyond `detail`. Missing when that is all. */
+    mayAlso: Schema.optionalKey(Schema.Array(Schema.String)),
   }),
   Schema.Struct({
     type: Schema.Literal("permissionAnswered"),

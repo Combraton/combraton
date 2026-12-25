@@ -14,7 +14,11 @@ import type { FakeAgent, FakeRequest } from "../src/testing/index.ts";
 import { agent, numbered } from "./drawings.ts";
 import { live, makeRun, provided } from "./run-kit.ts";
 
-const migrate: WholeCommand = { command: "npm run db:migrate", folder: "/runs/run-1" };
+const migrate: WholeCommand = {
+  command: "npm run db:migrate",
+  folder: "/runs/run-1",
+  hasReason: false,
+};
 
 const wants = (wholeCommand: WholeCommand | null): FakeRequest => ({
   kind: "permission",
@@ -71,8 +75,9 @@ const others: readonly (readonly [string, WholeCommand])[] = [
   ["the same folder in other signs", { ...migrate, folder: "/runs/run-1/" }],
   [
     "the parts put together at another place",
-    { command: "npm run", folder: "db:migrate/runs/run-1" },
+    { command: "npm run", folder: "db:migrate/runs/run-1", hasReason: false },
   ],
+  ["the same with a reason", { ...migrate, hasReason: true }],
 ];
 
 describe("the same command", () => {
@@ -224,6 +229,17 @@ describe("what the events of a run allow", () => {
     const twice = [ask("1"), ask("2"), yes("1"), yes("2")];
     expect(allowed(...twice)).toEqual(["1"]);
     expect(allowed(...twice, { type: "permissionTakenBack", requestId: "1" })).toEqual([]);
+  });
+
+  it("names one with a reason beside the same without, and taking back one takes back both", () => {
+    const both = [ask("1"), ask("2", { ...migrate, hasReason: true }), yes("1"), yes("2")];
+    expect(allowed(...both)).toEqual(["1", "2"]);
+    for (const requestId of ["1", "2"]) {
+      expect(allowed(...both, { type: "permissionTakenBack", requestId })).toEqual([]);
+    }
+    const other = ask("3", { ...migrate, folder: "/runs/run-1/a" });
+    const back: RunEvent = { type: "permissionTakenBack", requestId: "1" };
+    expect(allowed(...both, other, yes("3"), back)).toEqual(["3"]);
   });
 
   it("is nothing after the end of the run, and nothing in a run without that answer", () => {

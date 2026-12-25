@@ -47,7 +47,11 @@ describe("a permission", () => {
   });
 
   it("can be for the whole run only where the app says so", () => {
-    const { buttons } = only(permission("npm test\ncwd /a", true));
+    const { shown, buttons } = only(permission("npm test", true));
+    expect(shown.text).toMatch(
+      /\n\nnpm test\nIn the folder of the run\.\n\nFor this run means: any agent of this run may run exactly this command in this folder, until the run ends\.$/,
+    );
+    expect(only(permission("npm test")).shown.text).not.toContain("For this run");
     expect(buttons.map(({ label }) => label)).toEqual([
       "Allow once",
       "Don't allow",
@@ -62,6 +66,21 @@ describe("a permission", () => {
     });
     const long = `echo ${"a".repeat(3800)}`;
     expect(labels(permission(long, true))).toEqual([]);
+  });
+
+  it("names the folder, and has no buttons when a phone could show it as another one", () => {
+    const inside = (folder: string) => only({ ...permission("npm test", true), folder });
+    expect(inside("apps/web").shown.text).toContain("npm test\nIn apps/web.\n");
+    expect(inside("/a\u05D0/b\u05D1").buttons).toEqual([]);
+    expect(inside("a".repeat(4000)).buttons).toEqual([]);
+  });
+
+  it("sends the person to the app when it wants more than its command", () => {
+    const { shown, buttons } = only({ ...permission("npm test"), mayAlso: ["use the network"] });
+    expect(buttons).toEqual([]);
+    expect(shown.text).toMatch(
+      /It wants to do more than run its command\.\n\nAnswer this one in the app\.$/,
+    );
   });
 
   it("has no buttons when it does not say for what", () => {

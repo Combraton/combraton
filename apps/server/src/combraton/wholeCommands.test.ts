@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { RuntimeRequestId } from "@combraton-base/contracts";
 
-import { keepWholeCommand, wholeCommandOf } from "./wholeCommands.ts";
+import { keepCommand, mayAlsoOf, wholeCommandOf } from "./wholeCommands.ts";
 
 const command = "/bin/zsh -lc 'npm run db:migrate'";
 const cwd = "/a project é/runs/run-1";
@@ -25,17 +25,41 @@ const real = {
 let count = 0;
 const keep = (asked: unknown) => {
   const requestId = RuntimeRequestId.make(`request-${(count += 1)}`);
-  keepWholeCommand(requestId, asked);
+  keepCommand(requestId, asked);
   return requestId;
 };
 
 describe("a command that Codex asks about", () => {
   it("is known as a whole, with its folder", () => {
-    expect(wholeCommandOf(keep(real), shown)).toEqual({ command, folder: cwd });
+    expect(wholeCommandOf(keep(real), shown)).toEqual({ command, folder: cwd, hasReason: true });
     const none = { additionalPermissions: null, approvalId: null, networkApprovalContext: null };
     expect(wholeCommandOf(keep({ ...real, ...none }), shown)).toBeDefined();
     const older = keep({ command, cwd });
-    expect(wholeCommandOf(older, shown)).toEqual({ command, folder: cwd });
+    expect(wholeCommandOf(older, shown)).toEqual({ command, folder: cwd, hasReason: false });
+  });
+
+  it("is known in the shape that a real Codex sent, whatever reason it gave", () => {
+    const touch = `/bin/zsh -lc "touch '${cwd}/one.txt'"`;
+    const asked = (reason: string | null) =>
+      keep({
+        ...real,
+        reason,
+        command: touch,
+        commandActions: [{ type: "unknown", command: `touch '${cwd}/one.txt'` }],
+        proposedExecpolicyAmendment: ["touch", `${cwd}/one.txt`],
+        availableDecisions: [
+          "accept",
+          { acceptWithExecpolicyAmendment: { execpolicy_amendment: ["touch"] } },
+          "cancel",
+        ],
+      });
+    const found = (id: string) => wholeCommandOf(id, `${touch}\ncwd ${cwd}`);
+    const whole = { command: touch, folder: cwd, hasReason: true };
+    expect(found(asked("The first exact command?"))).toEqual(whole);
+    expect(found(asked("The second exact command?"))).toEqual(whole);
+    for (const none of [null, "", " \n"]) {
+      expect(found(asked(none))).toEqual({ ...whole, hasReason: false });
+    }
   });
 
   it.each([
@@ -65,6 +89,7 @@ describe("a command that Codex asks about", () => {
     ],
     ["it has a field that nobody here knows", { sandbox: "none" }],
     ["there is no command", { command: null }],
+    ["the reason is no text", { reason: { text: "Look" } }],
     ["the command is blank", { command: " \n" }],
     ["there is no folder", { cwd: null }],
     ["the folder is blank", { cwd: "" }],
@@ -89,8 +114,16 @@ describe("a command that Codex asks about", () => {
     const one = keep({ ...real, command: "ls\ncwd /a", cwd: "/b" });
     const other = keep({ ...real, command: "ls", cwd: "/a\ncwd /b" });
     const text = "ls\ncwd /a\ncwd /b";
-    expect(wholeCommandOf(one, text)).toEqual({ command: "ls\ncwd /a", folder: "/b" });
-    expect(wholeCommandOf(other, text)).toEqual({ command: "ls", folder: "/a\ncwd /b" });
+    expect(wholeCommandOf(one, text)).toEqual({
+      command: "ls\ncwd /a",
+      folder: "/b",
+      hasReason: true,
+    });
+    expect(wholeCommandOf(other, text)).toEqual({
+      command: "ls",
+      folder: "/a\ncwd /b",
+      hasReason: true,
+    });
   });
 
   it("is not known for a request of before a restart, or of another agent", () => {
@@ -99,8 +132,11 @@ describe("a command that Codex asks about", () => {
 
   it("does not stay when the same request comes again and asks for more", () => {
     const requestId = keep(real);
-    keepWholeCommand(requestId, { ...real, additionalPermissions: { network: {} } });
+    keepCommand(requestId, { ...real, additionalPermissions: { network: {} } });
     expect(wholeCommandOf(requestId, shown)).toBeUndefined();
+    expect(mayAlsoOf(requestId)).toHaveLength(1);
+    keepCommand(requestId, real);
+    expect(mayAlsoOf(requestId)).toEqual([]);
   });
 
   it("is forgotten when many came after it", () => {

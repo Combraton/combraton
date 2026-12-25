@@ -8,12 +8,12 @@ import type * as Scope from "effect/Scope";
 
 import { agentAtWork, stepsAtWork } from "./at-work.ts";
 import { RunnerError } from "./errors.ts";
-import { allowByItself, allowedForRun } from "./permissions.ts";
+import { allowByItself, allowedForRun, handOver } from "./permissions.ts";
 import type { NumberedRunEvent, RunEvent } from "./run-events.ts";
 import { RunLog } from "./run-log.ts";
 import { RunWork } from "./run-work.ts";
 import { DrawingRuns, type RunInput } from "./runs.ts";
-import { StepRunner } from "./slot.ts";
+import type { StepRunner } from "./slot.ts";
 
 /** Keeps runs going over a restart of the app. It calls `runDrawing` for each of them. */
 export class RunEngine extends Context.Service<
@@ -64,6 +64,7 @@ type PermissionAsked = Extract<Asked, { type: "permissionAsked" }>;
 
 /** Other agents of the run can wait for a yes to the same command at this moment. */
 const allowOpenOnes = Effect.fnUntraced(function* (runId: string) {
+  const { shared } = yield* RunWork;
   const events = yield* (yield* RunLog).read(runId);
   const newest = new Map(
     events.flatMap(({ event }) => ("requestId" in event ? [[event.requestId, event]] : [])),
@@ -71,7 +72,7 @@ const allowOpenOnes = Effect.fnUntraced(function* (runId: string) {
   for (const asked of newest.values()) {
     if (asked.type !== "permissionAsked") continue;
     const step = agentAtWork(runId, asked.stepId, events);
-    if (step !== null) yield* allowByItself(runId, step, asked);
+    if (step !== null) yield* allowByItself(shared, runId, step, asked);
   }
 });
 
@@ -89,11 +90,18 @@ const answerPermission = Effect.fnUntraced(function* (
   const step = agentAtWork(runId, stepId, events);
   if (step === null) return yield* refuse("notNow", "The agent does not wait for this any more.");
   const allowed = given !== "refuse";
-  yield* (yield* StepRunner).answerRequest({ step, requestId, allowed });
+  yield* handOver({ step, requestId, allowed });
   const answered = { type: "permissionAnswered", requestId, allowed } as const;
   yield* (yield* RunLog).append(runId, [forRun ? { ...answered, forRun } : answered]);
   if (forRun) yield* allowOpenOnes(runId);
-});
+  // An agent must not get an answer that is not saved, also when the person closes the page.
+}, Effect.uninterruptible);
+
+// Two clicks at the same moment must not both count.
+const inRow =
+  (row: "answers" | "decisions") =>
+  <A, E, R>(work: Effect.Effect<A, E, R>, { runId }: { readonly runId: string }) =>
+    Effect.flatMap(RunWork, ({ shared }) => shared[row](runId)(work));
 
 const answer = Effect.fn("DrawingRuns.answer")(function* (to: {
   readonly runId: string;
@@ -113,7 +121,7 @@ const answer = Effect.fn("DrawingRuns.answer")(function* (to: {
   const { stepId } = asked;
   yield* (yield* RunLog).append(runId, [{ type: "answered", requestId, stepId, answer: given }]);
   yield* (yield* RunEngine).wake(runId);
-});
+}, inRow("answers"));
 
 const takeBackPermission = Effect.fn("DrawingRuns.takeBackPermission")(function* (to: {
   readonly runId: string;
@@ -125,7 +133,7 @@ const takeBackPermission = Effect.fn("DrawingRuns.takeBackPermission")(function*
     return yield* refuse("notNow", "This is not allowed for the run any more.");
   }
   yield* (yield* RunLog).append(runId, [{ type: "permissionTakenBack", requestId }]);
-});
+}, inRow("decisions"));
 
 const continueRun = Effect.fn("DrawingRuns.continueRun")(function* (how: {
   readonly runId: string;
@@ -139,7 +147,7 @@ const continueRun = Effect.fn("DrawingRuns.continueRun")(function* (how: {
   const { stepId } = last.event;
   yield* (yield* RunLog).append(runId, [{ type: "continued", stepId, redo, note }]);
   yield* (yield* RunEngine).wake(runId);
-});
+}, inRow("decisions"));
 
 const stopAtWork = Effect.fnUntraced(function* (runId: string) {
   const work = yield* RunWork;
@@ -192,16 +200,14 @@ export const layerDrawingRuns = Layer.effect(
   Effect.gen(function* () {
     type Needs = RunLog | RunWork | RunEngine | StepRunner;
     const here = Effect.provideContext(yield* Effect.context<Needs>());
-    // Two clicks at the same moment must not both count.
-    const { oneByOne } = yield* RunWork;
     const background = yield* Effect.scope;
     const { follow } = yield* RunLog;
     return DrawingRuns.of({
       start: flow(start, here),
-      answer: flow(answer, here, oneByOne),
-      takeBackPermission: flow(takeBackPermission, here, oneByOne),
+      answer: flow(answer, here),
+      takeBackPermission: flow(takeBackPermission, here),
       stopStep: flow(stopStep, here),
-      continueRun: flow(continueRun, here, oneByOne),
+      continueRun: flow(continueRun, here),
       // Not in the row with the others: nothing that hangs may keep a run from ending.
       endRun: flow((runId: string) => endRun(runId, background), here),
       events: follow,

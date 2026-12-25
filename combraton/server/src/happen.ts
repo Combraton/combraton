@@ -11,6 +11,7 @@ import type { OpenRequest, Pause } from "@combraton/drawing/views";
 import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
 
 import { checkLine } from "./check-line.ts";
+import { permissionOf } from "./permissions-view.ts";
 import {
   change,
   countFromStart,
@@ -44,18 +45,17 @@ function stopAsking(progress: Progress, requestId: string) {
 }
 
 function askPermission(progress: Progress, event: EventOf<"permissionAsked">, at: string) {
-  const { type: _type, wholeCommand, ...request } = event;
   // A yes by the app itself did not arrive when its request is asked after it.
   progress.allowedByItself = progress.allowedByItself.filter(
-    ({ requestId }) => requestId !== request.requestId,
+    ({ requestId }) => requestId !== event.requestId,
   );
-  const canAllowForRun = wholeCommand === undefined ? {} : { canAllowForRun: true };
-  ask(progress, { kind: "permission", ...request, ...canAllowForRun }, at);
+  ask(progress, permissionOf(event), at);
 }
 
 function allowedByItself(progress: Progress, event: EventOf<"allowedByItself">, at: string) {
-  const { requestId, stepId, wholeCommand } = event;
-  const yes = { requestId, stepId, command: wholeCommand.command, at };
+  const { requestId, stepId } = event;
+  const { command, folder } = event.wholeCommand;
+  const yes = { requestId, stepId, command, folder, at };
   progress.allowedByItself = [...progress.allowedByItself, yes];
   stopAsking(progress, requestId);
 }

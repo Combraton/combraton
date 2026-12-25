@@ -5,7 +5,7 @@ import type { CallError, ProjectView, StepDetails, WorkUpdate } from "@combraton
 import { connectionLost } from "../src/index.ts";
 import { type Answers, fails, type Lane, nothing, oneByOne } from "./lane.ts";
 import { dictated } from "./memory.ts";
-import { allowedForRun, asksPermission, receiptOfAllowed } from "./permissions.ts";
+import { allowedForRun, asksForMore, asksPermission, receiptOfAllowed } from "./permissions.ts";
 import { oneStep, pickupWorkflow } from "./pickup.ts";
 import { loops, notes, patch, projectId, runAt, step, work } from "./story.ts";
 import { couldNotPrepare, failed, otherTroubles, stopped } from "./stuck.ts";
@@ -118,6 +118,7 @@ const works = [
   }),
   work("question", { runs: [asksQuestion] }),
   work("permission", { runs: [asksPermission] }),
+  work("permission-for-more", { runs: [asksForMore] }),
   work("allowed-for-run", { runs: [allowedForRun] }),
   work("agent-question", { runs: [agentAsks] }),
   // Work from a template is named after its goal, which can be this long.

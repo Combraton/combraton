@@ -32,7 +32,7 @@ import {
   turnIdOf,
   turnStarted,
 } from "./agentTestkitEvents.ts";
-import { keepWholeCommand } from "./wholeCommands.ts";
+import { keepCommand } from "./wholeCommands.ts";
 
 /** How a turn of the made up agent ends: with words, or broken off. */
 export type MadeUpEnd =
@@ -89,7 +89,7 @@ const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, 
       const now = yield* DateTime.now;
       const answer = Deferred.makeUnsafe<boolean>();
       waiting.set(requestId, answer);
-      if (sent !== undefined) keepWholeCommand(requestId, sent);
+      if (sent !== undefined) keepCommand(requestId, sent);
       // In the order of Claude: the words come a moment after the request.
       yield* send(...requestEvents(input, session, requestId, now));
       yield* Effect.sleep("300 millis");

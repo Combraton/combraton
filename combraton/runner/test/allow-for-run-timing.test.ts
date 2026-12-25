@@ -17,7 +17,11 @@ import type { FakeAgent, FakeRequest } from "../src/testing/index.ts";
 import { agent, reader } from "./drawings.ts";
 import { live, makeMoves, makeRun, provided } from "./run-kit.ts";
 
-const wholeCommand: WholeCommand = { command: "npm run db:migrate", folder: "/runs/run-1" };
+const wholeCommand: WholeCommand = {
+  command: "npm run db:migrate",
+  folder: "/runs/run-1",
+  hasReason: false,
+};
 const title = "May I run this command?";
 const wants: FakeRequest = {
   kind: "permission",
@@ -104,34 +108,39 @@ describe("a command that is allowed for the run", () => {
     ),
   );
 
-  live("is asked when the yes does not reach the agent, and can be answered then", () =>
-    provided(
-      Effect.gen(function* () {
-        let answers = 0;
-        const twice: FakeAgent = (step, chat) => Effect.andThen(asks(step, chat), asks(step, chat));
-        const lost = new RunnerError({ why: "failed", message: "Lost." });
-        const run = yield* makeRun([agent("a")], { a: twice }, [], (runner) => ({
-          ...runner,
-          answerRequest: (to) =>
-            (answers += 1) === 2 ? Effect.fail(lost) : runner.answerRequest(to),
-        }));
-        yield* Effect.gen(function* () {
-          const runs = yield* DrawingRuns;
-          yield* runs.start(run.input);
-          const first = idOf(yield* run.until("permissionAsked"));
-          yield* runs.answer({ runId: "run-1", requestId: first, answer: forRun });
-          const second = idOf(yield* run.until("permissionAsked", 2));
-          yield* runs.answer({ runId: "run-1", requestId: second, answer: { kind: "refuse" } });
-          yield* run.until("finished");
-          expect(kinds(run.events()).slice(2)).toEqual([
-            "allowedByItself",
-            "permissionAsked",
-            "permissionAnswered",
-          ]);
-        }).pipe(Effect.provide(run.layer));
-      }),
-    ),
-  );
+  const lost = Effect.fail(new RunnerError({ why: "failed", message: "Lost." }));
+  const broken = Effect.die("a mistake in our code");
+  for (const [how, answer] of [
+    ["does not reach the agent", lost],
+    ["breaks off", broken],
+  ] as const)
+    live(`is asked when the yes ${how}, and can be answered then`, () =>
+      provided(
+        Effect.gen(function* () {
+          let answers = 0;
+          const twice: FakeAgent = (step, chat) =>
+            Effect.andThen(asks(step, chat), asks(step, chat));
+          const run = yield* makeRun([agent("a")], { a: twice }, [], (runner) => ({
+            ...runner,
+            answerRequest: (to) => ((answers += 1) === 2 ? answer : runner.answerRequest(to)),
+          }));
+          yield* Effect.gen(function* () {
+            const runs = yield* DrawingRuns;
+            yield* runs.start(run.input);
+            const first = idOf(yield* run.until("permissionAsked"));
+            yield* runs.answer({ runId: "run-1", requestId: first, answer: forRun });
+            const second = idOf(yield* run.until("permissionAsked", 2));
+            yield* runs.answer({ runId: "run-1", requestId: second, answer: { kind: "refuse" } });
+            yield* run.until("finished");
+            expect(kinds(run.events()).slice(2)).toEqual([
+              "allowedByItself",
+              "permissionAsked",
+              "permissionAnswered",
+            ]);
+          }).pipe(Effect.provide(run.layer));
+        }),
+      ),
+    );
 
   live("is not allowed by itself in a step that the person has stopped", () =>
     provided(

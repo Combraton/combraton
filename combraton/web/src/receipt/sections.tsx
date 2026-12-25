@@ -5,6 +5,7 @@ import {
   commandLimit,
   droppedLine,
   howOften,
+  inFolder,
   timeLine,
 } from "@combraton/drawing";
 import type { Receipt, RunView } from "@combraton/drawing/views";
@@ -166,10 +167,11 @@ function Permissions({ allowedByItself = [] }: Pick<Receipt, "allowedByItself">)
   return (
     <Section title="Permissions">
       <ul className={points}>
-        {allowedByItself.map(({ name, command, times }) => (
-          <li key={`${name} ${command}`}>
+        {allowedByItself.map(({ stepId, name, command, folder, times }) => (
+          <li key={`${stepId}\n${folder}\n${command}`} className="wrap-anywhere">
             <span className="font-medium">{asSentence(name)}</span> {byItself}{" "}
-            <code className="font-mono text-xs wrap-anywhere whitespace-pre-wrap">{command}</code>
+            <code className="font-mono text-xs whitespace-pre-wrap">{command}</code>{" "}
+            {inFolder(folder)}
             {howOften(times)}
           </li>
         ))}

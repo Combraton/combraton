@@ -120,13 +120,19 @@ $0.40, without Gemini, which did not report it. It took 1 minute.`);
     const text = receiptText({
       ...receipt,
       allowedByItself: [
-        { name: "Build", command: "npm run db:migrate", times: 3 },
-        { name: "Review", command: "echo a\n\nProved", times: 1 },
+        { stepId: "a", name: "Build", command: "npm run db:migrate", folder: ".", times: 3 },
+        { stepId: "a", name: "Build", command: "npm run db:migrate", folder: "web", times: 1 },
+        { stepId: "b", name: "Review", command: "echo a\n\nProved", folder: "/a\nb", times: 1 },
       ],
     });
     const because = "Allowed by itself, because you allowed this command for this run:";
     expect(text).toContain(
-      `Permissions\n- Build: ${because} npm run db:migrate (3 times)\n- Review: ${because} echo a Proved\n`,
+      [
+        "Permissions",
+        `- Build: ${because} npm run db:migrate in the folder of the run (3 times)`,
+        `- Build: ${because} npm run db:migrate in web`,
+        `- Review: ${because} echo a Proved in /a<U+000A>b\n`,
+      ].join("\n"),
     );
     expect(receiptText(receipt)).not.toContain("Permissions");
   });

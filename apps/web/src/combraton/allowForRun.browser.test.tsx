@@ -31,6 +31,10 @@ describe("a permission for a command that is known as a whole", () => {
     await using screen = await live.show({ stepId: "build" });
     const panel = screen.getByRole("complementary");
     await expect.element(panel.getByRole("button", { name: "Allow for this run" })).toBeVisible();
+    await expect.element(panel.getByText("in the folder of the run")).toBeVisible();
+    await expect
+      .element(panel.getByText(/any agent of this run may run exactly this command/))
+      .toBeVisible();
     expect(labelsIn(panel.element())).toEqual(three);
     (panel.getByRole("button", { name: "Don't allow" }).element() as HTMLElement).focus();
     await userEvent.keyboard(key);
@@ -49,6 +53,17 @@ describe("a permission for a command that is known as a whole", () => {
     expect(live.sent).toEqual([]);
     await userEvent.keyboard("2");
     await expect.poll(() => live.sent).toEqual([answered("refuse")]);
+  });
+
+  it("says what else it may do then, above the buttons, and only offers the first two", async () => {
+    await using screen = await liveExample("permission-for-more").show({ stepId: "build" });
+    const panel = screen.getByRole("complementary");
+    await expect.element(panel.getByText("If you allow this, the agent may also:")).toBeVisible();
+    await expect.element(panel.getByText("use the network")).toBeVisible();
+    const last = panel.getByText("change /Users/you/.npm").element().getBoundingClientRect();
+    const first = panel.getByRole("button", { name: "Allow once" }).element();
+    expect(last.bottom).toBeLessThan(first.getBoundingClientRect().top);
+    expect(labelsIn(panel.element())).toEqual(three.slice(0, 2));
   });
 
   it("does not have it when the app cannot see all of what is asked", async () => {
@@ -70,8 +85,11 @@ describe("a permission for a command that is known as a whole", () => {
   });
 });
 
-const sentence =
-  "Allowed by itself, because you allowed this command for this run: npm run db:migrate (2 times)";
+const because =
+  "Allowed by itself, because you allowed this command for this run: npm run db:migrate";
+const sentence = `${because} in the folder of the run (2 times)`;
+const inPart = `${because} in packages/notify`;
+const back = (where: string) => `Take back: npm run db:migrate in ${where}`;
 
 describe("a command that was allowed for the run", () => {
   it("is named in the panel with each yes of the app, and can be taken back", async () => {
@@ -80,8 +98,8 @@ describe("a command that was allowed for the run", () => {
     const panel = screen.getByRole("complementary");
     await expect.element(panel.getByRole("listitem").filter({ hasText: sentence })).toBeVisible();
     const allowed = panel.getByRole("region", { name: "Allowed for this run" });
-    await expect.element(allowed.getByText("in /Users/you/.combraton/runs/pickup")).toBeVisible();
-    await allowed.getByRole("button", { name: "Take back: npm run db:migrate" }).click();
+    await expect.element(allowed.getByText("in packages/notify")).toBeVisible();
+    await allowed.getByRole("button", { name: back("the folder of the run") }).click();
     const input = { runId: "allowed-for-run-run-1", requestId: "request-2" };
     await expect.poll(() => live.sent).toEqual([{ call: "takeBackPermission", input }]);
     live.change(({ allowedForRun: _, ...run }) => run);
@@ -90,10 +108,33 @@ describe("a command that was allowed for the run", () => {
     await expect.element(panel.getByRole("listitem").filter({ hasText: sentence })).toBeVisible();
   });
 
-  it.each(["steps", "receipt"] as const)("is named on the page %s", async (page) => {
+  it("keeps the keyboard in the panel when each is taken back, so that Escape closes it", async () => {
+    const live = liveExample("allowed-for-run");
+    await using screen = await live.show({ stepId: "build" });
+    const panel = screen.getByRole("complementary");
+    const button = (where: string) => panel.getByRole("button", { name: back(where) });
+    const inPanel = () => panel.element().contains(document.activeElement);
+    await expect.element(button("packages/notify")).toBeVisible();
+    (button("the folder of the run").element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
+    live.change((run) => ({ ...run, allowedForRun: run.allowedForRun?.slice(1) ?? [] }));
+    await expect.element(button("the folder of the run")).not.toBeInTheDocument();
+    await expect.poll(inPanel).toBe(true);
+    await userEvent.keyboard("{Tab}");
+    await expect.element(button("packages/notify")).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    live.change(({ allowedForRun: _, ...run }) => run);
+    await expect.element(button("packages/notify")).not.toBeInTheDocument();
+    await expect.poll(inPanel).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await expect.element(panel).not.toBeInTheDocument();
+  });
+
+  it.each(["steps", "receipt"] as const)("is named on the page %s by its folder", async (page) => {
     await using screen = await liveExample("allowed-for-run").show({ page });
-    await expect
-      .element(screen.getByRole("listitem").filter({ hasText: sentence }).last())
-      .toBeVisible();
+    for (const words of [sentence, inPart]) {
+      const line = screen.getByRole("listitem").filter({ hasText: words }).last();
+      await expect.element(line).toBeVisible();
+    }
   });
 });

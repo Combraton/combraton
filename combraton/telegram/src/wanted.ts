@@ -1,5 +1,5 @@
 // What a piece of work has to tell the person right now, with the buttons that decide it.
-import { goingOn, givesUp } from "@combraton/drawing";
+import { capital, forThisRun, goingOn, givesUp, inFolder } from "@combraton/drawing";
 import type { CallInput, OpenRequest, Pause, RunView, WorkView } from "@combraton/drawing/views";
 
 import {
@@ -143,9 +143,9 @@ function askQuestion(work: WorkView, run: RunView, request: Question, event: str
 const commandTooLong = "The command is too long for a message.";
 
 // Why a command cannot be allowed from a phone, or nothing when it can.
-function whyNotHere(command: string, whole: Shown): string | null {
+function whyNotHere(command: string, where: string, whole: Shown): string | null {
   if (command === "") return "It did not say for which command.";
-  if (canTurnAround(command)) {
+  if (canTurnAround(command) || canTurnAround(where)) {
     return "The command has letters that are written from right to left. A phone can show its parts in another order.";
   }
   return whole.text.length > longestText ? commandTooLong : null;
@@ -168,15 +168,22 @@ function askPermission(work: WorkView, run: RunView, request: Permission, event:
       event,
       shown: write([title, `${who} ${why}\n\nAnswer this one in the app.`]),
     });
+  // Its list can be long, and the person must read all of it.
+  if (request.mayAlso) return inTheApp("It wants to do more than run its command.");
+  const { folder = "" } = request;
   // Looked at first, because writing out a very long run of backslashes would take minutes.
-  if (request.title.length + request.detail.length > longestText) return inTheApp(commandTooLong);
+  if (request.title.length + request.detail.length + folder.length > longestText) {
+    return inTheApp(commandTooLong);
+  }
   const command = showHidden(request.detail).trim();
+  const where = folder === "" ? "" : `\n${capital(inFolder(folder))}.`;
   const whole = write([
     title,
     `${who} ${showHidden(request.title).trim()}\n\n`,
     { as: "pre", words: command },
+    `${where}${request.canAllowForRun ? `\n\n${forThisRun}` : ""}`,
   ]);
-  const why = whyNotHere(command, whole);
+  const why = whyNotHere(command, where, whole);
   if (why !== null) return inTheApp(why);
   const button = (kind: Permit, label: string, did: string): Button => ({
     label,

@@ -23,10 +23,10 @@ export const shownReceipt = (receipt: Receipt): Receipt => ({
   })),
   notProved: receipt.notProved.map(showSentence),
   ...(receipt.allowedByItself && {
-    allowedByItself: receipt.allowedByItself.map(({ name, command, times }) => ({
-      name: showSentence(name),
-      command: showCommand(command),
-      times,
+    allowedByItself: receipt.allowedByItself.map((one) => ({
+      ...one,
+      name: showSentence(one.name),
+      command: showCommand(one.command),
     })),
   }),
   decisions: receipt.decisions.map((note) => ({ ...note, text: shownLines(note.text) })),

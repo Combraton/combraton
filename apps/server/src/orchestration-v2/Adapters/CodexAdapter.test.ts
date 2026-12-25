@@ -3,7 +3,7 @@ import * as CodexSampleUsage from "../../usage/CodexSampleUsage.ts";
 import { ServerConfig } from "../../config.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import { historyResponseItems } from "@combraton-base/provider-core/server/handoffBudget";
-import { wholeCommandOf } from "../../combraton/wholeCommands.ts";
+import { mayAlsoOf, wholeCommandOf } from "../../combraton/wholeCommands.ts";
 import { recordCodexSteers } from "./CodexSteerReceipts.ts";
 import {
   makeProviderTextDeltaCoalescer,
@@ -1396,7 +1396,11 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
           .turnItems()
           .findLast((item) => item.type === "approval_request" && item.requestId === request.id);
         const prompt = asked?.type === "approval_request" ? (asked.prompt ?? "") : "";
-        assert.deepEqual(wholeCommandOf(request.id, prompt), { command, folder: "/repo" });
+        assert.deepEqual(wholeCommandOf(request.id, prompt), {
+          command,
+          folder: "/repo",
+          hasReason: false,
+        });
         ids.push(request.id);
         yield* turn.respond({ requestId: request.id, decision: "accept" });
       }
@@ -1432,6 +1436,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       const request = yield* turn.awaitRequest(() => true);
       assert.isTrue(harness.turnItems().some((item) => item.type === "approval_request"));
       assert.isUndefined(wholeCommandOf(request.id, "npm run db:migrate\ncwd /repo"));
+      assert.deepEqual(mayAlsoOf(request.id), ["use the network"]);
       yield* turn.respond({ requestId: request.id, decision: "decline" });
       assert.equal((yield* turn.awaitTerminal()).status, "completed");
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
