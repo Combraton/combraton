@@ -144,7 +144,7 @@ const aboutSubmodules = (names: readonly string[], mark: string) =>
   names.length === 0
     ? ""
     : lines(
-        "These folders are git submodules and only copies to read and to run. Git calls them not initialized, but only in this folder, so do not note that. Change nothing in them, because it never reaches the person, and say in your result when your step needs a change there:",
+        "These folders are git submodules and only copies to read and to run. Git may call them not initialized here, so do not note that. Change nothing in them, because it never reaches the person, and say in your result when your step needs a change there:",
         inMarks(mark, names.map(inQuotes).join(", ")),
       );
 
@@ -182,7 +182,10 @@ const complaintText = ({ steps }: Workflow, { from, text }: Complaint, mark: str
   const words = failedWords(step.command);
   const output = inMarks(mark, text.startsWith(words) ? text.slice(words.length) : text);
   const printed = output === "" ? "It printed nothing." : lines("It printed:", output);
-  return parts(MAKE_IT_PASS, step.command, printed);
+  // As "Fix a bug" has it, where a test has to fail first.
+  const isTurned = step.command.startsWith("! (");
+  const passes = isTurned ? "It passes only when the command in the brackets fails." : "";
+  return parts(MAKE_IT_PASS, step.command, passes, printed);
 };
 
 /** What must change, also when a round that was told so did not come to its end. */

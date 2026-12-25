@@ -56,6 +56,8 @@ describe("several lines for cmd.exe", () => {
     ["echo start;npm test", ";"],
     ["cd web;npm test", ";"],
     ["npm ci\nmkdir out;npm test", ";"],
+    ["npm test --silent;npm run lint", ";"],
+    ["npm test -- --ci;npm run lint", ";"],
     ["# npm test", "#"],
   ])("refuses what only sh knows: %s", (command, sign) => {
     expect(asOneLine(command)).toEqual({ whyNot: notKnown(sign) });
@@ -63,7 +65,7 @@ describe("several lines for cmd.exe", () => {
 
   it.each([
     "msbuild /t:Clean;Build",
-    "msbuild /p:Kinds=a;b -t:Clean;Build",
+    "msbuild /p:Kinds=a;b;c -t:Clean;Build -DX=a;b",
     "set PATH=C:\\tools;C:\\bin&& npm test",
     'powershell -c "$x = 1; exit $x"',
     'node -e "a(); b()"',
@@ -74,5 +76,12 @@ describe("several lines for cmd.exe", () => {
   ])("keeps %s", (command) => {
     expect(asOneLine(command)).toEqual({ line: command });
     expect(asOneLine(`npm ci\n${command}`)).toEqual({ line: `npm ci&${command}` });
+  });
+
+  // It took ten seconds once, and that is longer than a test may take.
+  it.each(["-;", "a=;", "-a:;"])("reads a very long line at once: %s", (start) => {
+    const line = start + "a;".repeat(50_000) + "a";
+    const isOption = start.includes(":") || start.includes("=");
+    expect(asOneLine(line)).toEqual(isOption ? { line } : { whyNot: notKnown(";") });
   });
 });

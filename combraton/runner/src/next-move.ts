@@ -2,6 +2,7 @@ import { isChatCard, type Loop, type Step, givesUp } from "@combraton/drawing";
 import type { Trouble } from "@combraton/drawing/views";
 
 import { type Finished, loopKey, type RunHistory, type StepHistory } from "./history.ts";
+import { COULD_NOT_RUN } from "./one-line.ts";
 import type { RunEvent } from "./run-events.ts";
 import type { RunInput } from "./runs.ts";
 
@@ -57,22 +58,31 @@ const complaintOf = (step: Step, finished: Finished): string | null => {
   return finished.end.mustChange ?? finished.end.said;
 };
 
+/** No agent can mend a command that never ran, so only the person can go on. */
+const neverRan = (finished: Finished) =>
+  finished.kind === "check" &&
+  finished.exitCode === null &&
+  finished.output.startsWith(COULD_NOT_RUN);
+
 /**
  * The nearest agent before a step. A review or a check cannot mend anything, and nobody works on the
- * chat that the work began in.
+ * chat that the work began in. What a check finds, only an agent can mend that changes files.
  */
 function agentBefore(steps: readonly Step[], step: Step): Step | null {
   const seen = new Set<string>();
+  let nearest: Step | null = null;
   let row: readonly string[] = step.after;
   while (row.length > 0) {
     const here = steps.filter(({ id }) => row.includes(id) && !seen.has(id));
     const agents = here.filter((one) => one.kind === "agent" && !isChatCard(one));
-    const agent = agents.find((one) => !onlyReads(one)) ?? agents[0];
+    nearest ??= agents[0] ?? null;
+    const agent = agents.find((one) => !onlyReads(one));
     if (agent !== undefined) return agent;
+    if (nearest !== null && step.kind !== "check") return nearest;
     for (const { id } of here) seen.add(id);
     row = here.flatMap(({ after }) => after);
   }
-  return null;
+  return nearest;
 }
 
 const wentBack = (place: Place, from: Step, to: string, note: string, personSays?: string) =>
@@ -98,7 +108,7 @@ const troubleAt = (place: Place, step: Step): Move | null => {
   }
   if (letThrough || mend !== null || complaintOf(step, finished) === null) return null;
   const loop = loopFrom(place, step);
-  if (loop === undefined) {
+  if (loop === undefined || neverRan(finished)) {
     // Without an arrow back, a review is only an opinion, and the next steps can read it.
     if (step.kind === "review") return null;
     return pause(step, "checkFailed", `The check "${step.name}" failed.`);
