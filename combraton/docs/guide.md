@@ -114,6 +114,22 @@ shows what the agent was told. **Search this chat** shows only the lines with yo
 commands and what they printed, and names of files. It works together with **Everything**, **Problems** and
 **Messages only**. Escape empties it. **Copy for debugging** makes a text to share. Read it before you share it.
 
+**Run** closes an open step, so that you see the whole drawing begin. Escape closes it too, wherever the
+keyboard is, and the keyboard goes to the card of that step. Escape does not close it while you have words in
+a field there. What you typed and did not send is there again when you open the step. On the receipt and under
+**Compare**, Escape leads back to the drawing.
+
+**What changed**, at the left of a wide drawing, lists what happened, the newest on top: what each step gave,
+which check failed, and which review sent the work back. **All steps** tells the same with every detail. A line
+about a step that changed files opens its **Changes**. The other lines open its chat.
+
+**Chat** at the top opens the chat of the agent that asks you something. When none asks, it is the one that
+works, and after that the last one that finished.
+
+With **In-app notifications** on in **Settings**, a small message says when a workflow finished while you are on
+another page of the app, and leads to the receipt. One that stopped and waits for you leads to its drawing.
+There is no message for what you ended or stopped yourself. The switch is off at first.
+
 ## Answer a question
 
 An answer puts nothing into your folder, also not **Keep it**. Only a merge does.
@@ -195,7 +211,8 @@ since. The app names the time of a usage limit if it knows it.
 
 Open a step that is finished, failed or stopped, and press **Redo this step** to run it again. On a finished
 step with steps after it, **Branch from here** keeps it and runs only what comes after. Say what should be
-different, or leave it empty. When you redo an agent or a review, you can choose who does it. The new path
+different, or leave it empty. **Try another plan** at the end of **All steps** asks the same at once: it keeps
+the last step before the work was built, and you can choose another one. When you redo an agent or a review, you can choose who does it. The new path
 has a folder of its own, and the first one stays as it is. There is room for one new path.
 
 The drawing then shows both: the steps they share on top, and below them the first path in grey beside the
