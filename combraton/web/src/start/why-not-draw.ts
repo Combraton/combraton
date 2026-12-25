@@ -22,7 +22,9 @@ export function whyAgentCannot(
   const ready = agents.find(({ agent }) => agent === from.agent);
   if (!ready) return problem(`${agentNames[from.agent]} is not ready.`, "Choose another agent.");
   const { model } = from;
-  if (model === null || ready.models.some((one) => one.model === model)) return null;
+  // An empty list is not known yet, and neither is the rest of an incomplete one.
+  if (model === null || ready.models.length === 0 || ready.modelsIncomplete) return null;
+  if (ready.models.some((one) => one.model === model)) return null;
   return problem(`${model} is not offered any more.`, "Choose another model.");
 }
 

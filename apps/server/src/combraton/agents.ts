@@ -78,13 +78,13 @@ export const checkReady = Effect.fn("combraton.checkReady")(function* (agent: Ag
   return "why" in now ? yield* new RunnerError(now) : now;
 });
 
-/** Whether a model is in the list of its agent, or the app does not know the list yet. */
+/** Whether a model is in the list of its agent, or the app does not know the whole list yet. */
 export const offersModel = (agent: AgentId, model: string) =>
   Effect.map(
     Effect.flatMap(ProviderRegistry.ProviderRegistry, ({ getProviders }) => getProviders),
     (providers) => {
-      const models = setUpAgentOf(agent, providers)?.models ?? [];
-      return models.length === 0 || models.some(({ slug }) => slug === model);
+      const { models = [], modelsIncomplete = false } = setUpAgentOf(agent, providers) ?? {};
+      return modelsIncomplete || models.length === 0 || models.some(({ slug }) => slug === model);
     },
   );
 

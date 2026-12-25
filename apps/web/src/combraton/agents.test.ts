@@ -49,6 +49,12 @@ describe("the agents a drawing may use", () => {
     expect(ready[1]?.models).toEqual([{ model: "MiniMax-M4[1m]", name: "MiniMax M4" }]);
   });
 
+  it("say when the list of their models is not whole", () => {
+    const claude = provider("claudeAgent", "claudeAgent", { modelsIncomplete: true });
+    expect(readyAgentsIn([claude])[0]?.modelsIncomplete).toBe(true);
+    expect(readyAgentsIn(all).filter(({ modelsIncomplete }) => modelsIncomplete)).toEqual([]);
+  });
+
   it("are known by their set-up agent, and a second account counts as the same agent", () => {
     expect(agentIn(all, "minimax")).toBe("minimax");
     expect(agentIn(all, "claude_work")).toBe("claude");

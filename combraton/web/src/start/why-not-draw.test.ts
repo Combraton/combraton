@@ -32,6 +32,11 @@ describe("a goal is not sent", () => {
       message: "claude-opus-5-6 is not offered any more.",
       nextAction: "Choose another model.",
     });
+    expect(offered()).toBeNull();
+    const other = [{ model: "claude-opus-6", name: "Opus" }];
+    expect(
+      whyAgentCannot(from, [{ agent: "claude", models: other, modelsIncomplete: true }]),
+    ).toBeNull();
     expect(whyAgentCannot(claude, [{ agent: "claude", models: [] }])).toBeNull();
   });
 
