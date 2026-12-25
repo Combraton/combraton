@@ -1,13 +1,24 @@
 // In a drawing of a normal chat the goal follows the chat, until the first run is given it.
 import type { CallError, WorkView } from "@combraton/drawing/views";
+import type { RunnerError } from "@combraton/runner";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Stream from "effect/Stream";
 
 import type { Handlers } from "../src/index.ts";
-import { workflow } from "./examples.ts";
+import { ended, workflow } from "./examples.ts";
+import { finished } from "./path-notes.ts";
 import { lastStart } from "./second-path.ts";
-import { makeTestPlace, projectId, setup, type TestPlace, watchUntil } from "./testkit.ts";
+import {
+  makeTestPlace,
+  projectId,
+  pushAll,
+  runStateIs,
+  setup,
+  type TestPlace,
+  watchUntil,
+} from "./testkit.ts";
 
 const chatId = "a normal chat";
 const red = { at: "2026-12-25T10:01:00.000Z", text: "Paint it red" };
@@ -15,6 +26,7 @@ const blue = { at: "2026-12-25T10:02:00.000Z", text: "No, paint it BLUE instead"
 const both = `${red.text}\n\n${blue.text}`;
 
 interface Grown {
+  readonly workId: string;
   readonly place: TestPlace;
   readonly server: Handlers;
   /** The work as a page gets it that is opened now. */
@@ -25,7 +37,7 @@ interface Grown {
 }
 
 /** A chat in which the person wrote "Paint it red", with a drawing that was made from it. */
-const grown = <A>(test: (at: Grown) => Effect.Effect<A, CallError>, goal = "") =>
+const grown = <A>(test: (at: Grown) => Effect.Effect<A, CallError | RunnerError>, goal = "") =>
   Effect.gen(function* () {
     const place = yield* makeTestPlace;
     const writes: Grown["writes"] = (said) =>
@@ -47,7 +59,7 @@ const grown = <A>(test: (at: Grown) => Effect.Effect<A, CallError>, goal = "") =
           const { runId } = yield* server.startRun({ workId, seen: 1 });
           return (yield* lastStart(place, runId)).goal;
         });
-        yield* test({ place, server, open, run, writes });
+        yield* test({ workId, place, server, open, run, writes });
       }),
     );
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
@@ -71,6 +83,27 @@ describe("the goal of a drawing of a chat", () => {
         expect(yield* run).toBe(both);
         yield* writes([red, blue, { ...blue, text: "Now green" }]);
         expect((yield* open).goal).toBe(both);
+      }),
+    ),
+  );
+
+  it.live("leaves the chat free for another drawing once its run is merged", () =>
+    grown(({ workId, place, server, open, run }) =>
+      Effect.gen(function* () {
+        yield* open;
+        yield* run;
+        const [begun] = (yield* open).runs;
+        const { runId } = begun!;
+        const approved = ended("review", { verdict: "approved" });
+        yield* pushAll(place, runId, [approved, finished]);
+        yield* watchUntil(server, workId, runStateIs("done"));
+        const { state: seen } = yield* server.toMerge({ runId });
+        yield* server.merge({ runId, seen });
+        expect((yield* open).runs[0]?.mergedAt).not.toBeNull();
+        // From this the page tells that it is over, and that it began with this chat.
+        expect(yield* Stream.runHead(server.watchAllWork({}))).toMatchObject({
+          value: { rows: [{ state: "done", startedFromChat: chatId, archived: false }] },
+        });
       }),
     ),
   );

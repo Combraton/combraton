@@ -50,7 +50,7 @@ export function Bar({ tools, above, first, path, words, children }: BarProps) {
 // A line between the tools and the words. It stands before the words, so when they go to a row of
 // their own it lies outside of what is seen, and never stands alone.
 const divider =
-  "relative before:absolute before:inset-y-0 before:-start-3.5 before:border-s @max-lg:before:hidden";
+  "relative before:absolute before:inset-y-0 before:-start-3.5 before:border-s before:border-border @max-lg:before:hidden";
 
 // The words scroll first, so that the buttons beside them stay.
 function Say({ tools, first, path, words }: Pick<BarProps, "tools" | "first" | "path" | "words">) {
