@@ -5,6 +5,7 @@ import { userEvent } from "vite-plus/test/browser";
 
 import { useComposerDraftStore } from "../composerDraftStore";
 import { asksBeforeClose, files, patchOf, showChanges } from "./lineCommentsExample";
+import { sectionOf } from "./stepMessage";
 
 const words = "Say why this is new.";
 const withoutQueue = files.slice(1);
@@ -33,7 +34,7 @@ const boxOf = (screen: Awaited<ReturnType<typeof begun>>["screen"]) =>
 
 describe('after "Redo" gave the step a new chat', () => {
   it("a begun comment stands on its line, and goes into the new chat", async () => {
-    const { screen: shown, change, waiting, waitingIn } = await begun();
+    const { screen: shown, change, waiting, waitingIn, threadRefOf } = await begun();
     await using screen = shown;
     await change(files, { chat: 2 });
     await expect.element(screen.getByRole("textbox", { name: /\+2/ })).toHaveValue(words);
@@ -41,6 +42,23 @@ describe('after "Redo" gave the step a new chat', () => {
     await expect.poll(() => waitingIn(2)).toEqual([["src/queue.ts", "+2", words]]);
     expect(waiting()).toEqual([]);
     expect(asksBeforeClose()).toBe(false);
+    // It says that it was added there, and not in the chat in which it was begun.
+    const { threadId } = threadRefOf(2);
+    const [added] = store().getComposerDraft(threadRefOf(2))!.reviewComments;
+    expect(added?.sectionId).toMatch(new RegExp(`^changes:${threadId} `));
+  });
+
+  it("a comment that is pasted into the message counts, wherever it was added", async () => {
+    const { screen: shown, change, waiting, threadRefOf } = await begun();
+    await using screen = shown;
+    await userEvent.keyboard(add);
+    await expect.poll(waiting).toHaveLength(1);
+    const [comment] = store().getComposerDraft(threadRefOf(1))!.reviewComments;
+    store().removeReviewComment(threadRefOf(1), comment!.id);
+    await change(files, { chat: 2 });
+    await expect.element(screen.getByText(/in your message/)).not.toBeInTheDocument();
+    store().addReviewComment(threadRefOf(2), comment!);
+    await expect.element(screen.getByText("1 comment waits in your message.")).toBeVisible();
   });
 
   it("an added comment moves once into the message of the new chat, with the words there", async () => {
@@ -52,7 +70,7 @@ describe('after "Redo" gave the step a new chat', () => {
       threadRefOf(1),
       `Please. ${store().getComposerDraft(threadRefOf(1))?.prompt}`,
     );
-    // Nothing is remembered but what the browser saved: the screen begins anew, as after a reload.
+    // The screen was away meanwhile.
     await change(null);
     await change(files, { chat: 2 });
     await expect.element(screen.getByText("1 comment waits in your message.")).toBeVisible();
@@ -88,7 +106,7 @@ describe('after "Redo" gave the step a new chat', () => {
     store().addReviewComment(threadRefOf(1), {
       ...comment!,
       id: "of-another",
-      sectionId: "changes:run-0:build",
+      sectionId: sectionOf("run-0:build", threadRefOf(1).threadId),
       text: "Of another step.",
     });
     await change(files, { chat: 2, canSend: false });
