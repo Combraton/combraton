@@ -241,9 +241,10 @@ it.live(
         mimeType: "image/png",
         sizeBytes: 4,
       } as const;
-      const { inChat, files } = yield* during(({ send }) =>
-        send({ text: "", attachments: [picture] }),
-      );
+      // What the app itself sends for a picture without words. The person never wrote it.
+      const text =
+        "[User attached one or more files without additional text. Respond using the conversation context and the attached files.]";
+      const { inChat, files } = yield* during(({ send }) => send({ text, attachments: [picture] }));
       expect(inChat).toEqual([null, "Too late."]);
       expect(files).toEqual(["the page.png"]);
     }),

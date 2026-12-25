@@ -52,6 +52,9 @@ alone. `showCommand` is for a command and keeps its lines.
 `cleanText` is what the person wrote as it is saved, `cleanLine` the same on one line for what an agent wrote. Both
 delete what nobody can see and leave what a language or an emoji needs.
 
+`cleanerOf` takes keys, passwords and what names the person out of a text that others get. It hides too much rather than
+too little: also mail addresses and what follows a `?` in an address.
+
 **The name of an agent** is in `agentNames`. The server and the page use this one list.
 
 ## Rules

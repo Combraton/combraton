@@ -77,6 +77,17 @@ describe("a goal from the messages of a chat", () => {
     );
   });
 
+  it("has no keys, also not half of one where a long message is cut", () => {
+    // Put together here, so that no file of ours holds anything that looks like a real key.
+    const key = ["sk", "ant", "api03", "Zq7Vn2Kd".repeat(4)].join("-");
+    const said = messages(`Use ${key} here.`, "PASSWORD=Zq7Vn2Kd", "Paint it red.");
+    expect(goalOfMessages(said)).toBe("Use [hidden] here.\n\nPASSWORD=[hidden]\n\nPaint it red.");
+    for (const before of [19_770, 19_790, 19_800, 19_830]) {
+      const long = `${"a ".repeat(before / 2)}${key}${" b".repeat(5000)}`;
+      expect(goalOfMessages(messages(long))).not.toMatch(/sk-ant|Zq7V/);
+    }
+  });
+
   it("keeps the first message of a long chat and the last ones that fit, and says so", () => {
     const [second, third, fourth] = ["b", "c", "d"].map((letter) => letter.repeat(9000));
     const goal = goalOfMessages(

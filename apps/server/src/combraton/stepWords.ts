@@ -10,6 +10,7 @@ import {
   type OrchestrationV2UserInputQuestion,
   ThreadId,
 } from "@combraton-base/contracts";
+import { isAttachmentOnlyBootstrapPrompt } from "@combraton-base/shared/composerContextReferences";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -101,6 +102,10 @@ export const personSaidIn = Effect.fn("stepRunner.personSaidIn")(function* (
     .filter(({ text }) => text !== "");
 });
 
+/** The text of a message. For one that is only a picture the app writes a sentence of its own. */
+const typedIn = ({ text }: OrchestrationV2ConversationMessage) =>
+  isAttachmentOnlyBootstrapPrompt(text.trim()) ? null : text.trim() || null;
+
 const isRolledBack = (
   { runId }: OrchestrationV2ConversationMessage,
   turns: readonly OrchestrationV2Run[],
@@ -127,7 +132,7 @@ export const personSaidInChat = Effect.fn("stepRunner.personSaidInChat")(functio
         ? { at: one.createdAt, text: null }
         : {
             at: one.createdAt,
-            text: one.text.trim() || null,
+            text: typedIn(one),
             ...(files.length === 0 ? {} : { files }),
           };
     });

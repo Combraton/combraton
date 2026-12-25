@@ -1,11 +1,11 @@
 // The text a person copies to ask someone for help with a whole run. Like the report about one step
 // it hides what may open a door or name the person, who reads it before it goes.
+import { cleanerOf } from "@combraton/drawing";
 import type { RunLog, RunView, WorkView } from "@combraton/drawing/views";
 
 import { ranLook } from "../drawing/cards.ts";
 import { pathNames } from "../receipt/words.ts";
 import { lastLines } from "../step/output.ts";
-import { cleanerOf } from "../step/secrets.ts";
 import { duration } from "../step/times.ts";
 import { stepName, takenFrom } from "../work/reading.ts";
 import { whoDoes } from "./log-steps.ts";

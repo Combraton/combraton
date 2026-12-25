@@ -8,11 +8,14 @@ import type {
 import type { DrawingRuns } from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
+import { fixedGoal, goalOfChat, lastRead } from "./chat-goal.ts";
+import type { Chats } from "./chats.ts";
 import { notFound } from "./errors.ts";
 import { modelHints, stepsToDo } from "./models.ts";
 import { unmarkWholeFolders } from "./old-folders.ts";
@@ -67,8 +70,33 @@ const chatsOf = Effect.fnUntraced(function* (workId: string, runs: readonly RunR
   return { kept: yield* (yield* Store).chatsOf(workId), closed: closed.flat() };
 });
 
-const viewOf = (work: WorkRecord, runs: readonly RunRecord[]) =>
-  Effect.map(modelHints(stepsToDo(work)), (hints) => workView(work, runs, hints));
+const viewOf = (work: WorkRecord, runs: readonly RunRecord[], goal: string | null) =>
+  Effect.map(modelHints(stepsToDo(work)), (hints) =>
+    workView({ ...work, goal: goal ?? "" }, runs, hints),
+  );
+
+/** The goal to show. What is asked in a chat can change until the first run. */
+const goalToShow = Effect.fnUntraced(function* (
+  work: WorkRecord,
+  runs: readonly RunRecord[],
+  before: WorkView | undefined,
+) {
+  const fixed = fixedGoal(work, runs);
+  if (fixed !== null || work.startedFromChat === null) return fixed;
+  return (yield* goalOfChat(work.startedFromChat)) ?? (before ? lastRead(before) : null);
+});
+
+/** One piece of work as it is now. `before` is what was shown of it last. */
+const readOne = Effect.fnUntraced(function* (
+  workId: string,
+  how: { readonly before: WorkView | undefined; readonly seen: (run: RunRecord) => RunRecord },
+) {
+  const store = yield* Store;
+  const work = yield* store.work(workId);
+  const runs = (yield* store.runsOf(workId)).map(how.seen);
+  const view = yield* viewOf(work, runs, yield* goalToShow(work, runs, how.before));
+  return { view, row: workRow(work, view, yield* chatsOf(workId, runs)) };
+});
 
 const readAll = Effect.gen(function* () {
   const store = yield* Store;
@@ -77,7 +105,8 @@ const readAll = Effect.gen(function* () {
   const rows: [string, WorkRow][] = [];
   for (const work of yield* store.works) {
     const runs = all.filter(({ workId }) => workId === work.workId);
-    const view = yield* viewOf(work, runs);
+    // A chat is read when its drawing is opened.
+    const view = yield* viewOf(work, runs, fixedGoal(work, runs));
     works.set(work.workId, view);
     rows.push([work.workId, workRow(work, view, yield* chatsOf(work.workId, runs))]);
   }
@@ -122,9 +151,13 @@ const makeMerges = () => {
   };
 };
 
+// In a drawing of a chat that did not run, the person may have written more in the chat since.
+const canHaveNewGoal = ({ origin, runs }: WorkView) => origin.kind === "chat" && runs.length === 0;
+
 const make = Effect.gen(function* () {
-  const store = yield* Store;
-  const here = Effect.provideContext(yield* Effect.context<DrawingRuns | ReadyAgents | Store>());
+  const here = Effect.provideContext(
+    yield* Effect.context<Chats | DrawingRuns | ReadyAgents | Store>(),
+  );
   const one = yield* Semaphore.make(1);
   // Before anybody looks, so that a folder that is still whole can be used.
   yield* unmarkWholeFolders().pipe(Effect.ignore({ log: true }));
@@ -138,14 +171,12 @@ const make = Effect.gen(function* () {
   // One at a time: otherwise an older reading could take the place of a newer one.
   const refresh = Effect.fn("Live.refresh")(
     function* (workId: string) {
-      const record = yield* store.work(workId);
-      const runs = (yield* store.runsOf(workId)).map(merges.hide);
-      const view = yield* viewOf(record, runs);
-      const row = [workId, workRow(record, view, yield* chatsOf(workId, runs))] as const;
+      const before = shown.works.get(workId);
+      const { view, row } = yield* readOne(workId, { before, seen: merges.hide });
       const isNew = !shown.rows.has(workId);
       shown = {
         works: new Map(shown.works).set(workId, view),
-        rows: new Map(isNew ? [row, ...shown.rows] : [...shown.rows, row]),
+        rows: new Map(isNew ? [[workId, row], ...shown.rows] : [...shown.rows, [workId, row]]),
       };
       yield* PubSub.publish(news, undefined);
     },
@@ -153,20 +184,21 @@ const make = Effect.gen(function* () {
     here,
   );
 
+  const tryRefresh = flow(refresh, Effect.ignore({ log: true }));
+
   return Live.of({
     work,
     refresh,
     whileMerging:
       ({ runId, workId }) =>
       (merge) =>
-        merges
-          .during(runId, merge)
-          .pipe(Effect.ensuring(refresh(workId).pipe(Effect.ignore({ log: true })))),
+        merges.during(runId, merge).pipe(Effect.ensuring(tryRefresh(workId))),
     watchAllWork: () => follow(news, () => shown.rows, rowUpdates),
     watchWork: ({ workId }) =>
       Stream.unwrap(
-        Effect.map(work(workId), (first) =>
-          follow(news, () => shown.works.get(workId) ?? first, workUpdates),
+        work(workId).pipe(
+          Effect.tap((view) => (canHaveNewGoal(view) ? tryRefresh(workId) : Effect.void)),
+          Effect.map((first) => follow(news, () => shown.works.get(workId) ?? first, workUpdates)),
         ),
       ),
   });
