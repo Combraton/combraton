@@ -7,6 +7,7 @@ import {
   useFoundWork,
   useHasWork,
   useOpenSidebarWork,
+  useDrawnChat,
   useOpenWorkKey,
   useSidebarWork,
   useThreadsWithoutWork,
@@ -1307,10 +1308,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? asLaunchingThread(thread)
             : thread,
         );
+  const drawnChat = useDrawnChat();
+  const routeRowRef = routeThreadRef ?? drawnChat;
   const routeRowThreadKey =
-    routeThreadRef === null
+    routeRowRef === null
       ? null
-      : scopedThreadKey(resolveListedAncestorThreadRef(routeThreadRef, threads));
+      : scopedThreadKey(resolveListedAncestorThreadRef(routeRowRef, threads));
   // The open draft's first send names its thread in place; a finalized draft reached by
   // navigation resolves through its redirect instead, and still reveals.
   const routeKeyInPlace = routeDraftThread?.promotedTo != null;
