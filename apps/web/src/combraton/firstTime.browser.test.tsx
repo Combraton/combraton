@@ -20,4 +20,12 @@ describe("the hint how to change a step", () => {
     await expect.element(again.getByText("Read the goal")).toBeVisible();
     await expect.element(again.getByText(hint)).not.toBeInTheDocument();
   });
+
+  it("goes away when a step was opened in another window", async () => {
+    await using screen = await showDrawing();
+    await expect.element(screen.getByText(hint)).toBeVisible();
+    localStorage.setItem("combraton.opened-a-step", "yes");
+    window.dispatchEvent(new StorageEvent("storage"));
+    await expect.element(screen.getByText(hint)).not.toBeInTheDocument();
+  });
 });

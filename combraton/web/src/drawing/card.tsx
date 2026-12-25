@@ -76,12 +76,13 @@ function Besides({ children }: { readonly children: string }) {
 
 function Who({ card }: { readonly card: CardModel }) {
   const { step, who, times, during } = card;
+  // Beside its time or its state there is no room for more. That it only reads stands in its panel too.
+  const isPlain = during === null && !times?.startedAt;
   if (step.kind === "check") return null;
   return (
     <span className="flex flex-wrap gap-x-2 text-muted-foreground *:whitespace-nowrap">
       <span>{step.kind === "question" ? "Question to you" : who}</span>
-      {/* Its state comes first. That it only reads is said again in its panel. */}
-      {during === null && onlyReads(card) ? <Besides>only reads</Besides> : null}
+      {isPlain && onlyReads(card) ? <Besides>only reads</Besides> : null}
       {during === null ? null : <Besides>{during.toLowerCase()}</Besides>}
       {times === null ? null : <Took times={times} />}
     </span>
