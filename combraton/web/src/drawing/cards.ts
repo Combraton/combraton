@@ -213,7 +213,8 @@ export function spokenLabel(card: CardModel, after: readonly string[]): string {
     command === null ? line : commandSentence(command),
     leads,
     warning,
-    after.length > 0 && !says.startsWith("Waits for") ? `After ${after.join(" and ")}` : null,
+    // Not twice, where the line names them already.
+    after.every((name) => says.includes(`"${name}"`)) ? null : `After ${after.join(" and ")}`,
   ]
     .filter((part) => part !== null && part !== "")
     .map(String)
