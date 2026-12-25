@@ -30,6 +30,8 @@ interface Call {
 
 /** The edits of one drawing. `see` gives it each drawing that the server sends. */
 export class DrawingStore {
+  /** Where the person finds it, for the question before the page is closed. */
+  place = "";
   #save: Save;
   #now = nothing;
   #listeners = new Set<() => void>();
@@ -55,16 +57,12 @@ export class DrawingStore {
 
   subscribe = (onChange: () => void) => {
     this.#listeners.add(onChange);
-    this.#warn();
-    return () => {
-      this.#listeners.delete(onChange);
-      this.#warn();
-    };
+    return () => void this.#listeners.delete(onChange);
   };
 
-  // The browser asks before it closes only while a screen is there to say why.
+  // Also when no screen shows the drawing any more: what is not saved is kept only here.
   #warn() {
-    if (this.#listeners.size > 0 && isUnsaved(this.#now)) this.#release ??= warnBeforeClose();
+    if (isUnsaved(this.#now)) this.#release ??= warnBeforeClose(this.place);
     else {
       this.#release?.();
       this.#release = null;

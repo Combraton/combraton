@@ -10,7 +10,7 @@ const stores = new WeakMap<Calls["changeWorkflow"], Map<string, DrawingStore>>()
 
 function storeOf(
   changeWorkflow: Calls["changeWorkflow"],
-  { workId, lastChange }: WorkView,
+  { workId, title, lastChange }: WorkView,
 ): DrawingStore {
   const known = stores.get(changeWorkflow) ?? new Map<string, DrawingStore>();
   stores.set(changeWorkflow, known);
@@ -20,6 +20,7 @@ function storeOf(
       (basedOn, { workflow, values }) => changeWorkflow({ workId, basedOn, workflow, values }),
       lastChange,
     );
+  store.place = `The drawing of ${title}`;
   known.set(workId, store);
   return store;
 }

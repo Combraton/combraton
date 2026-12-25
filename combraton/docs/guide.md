@@ -262,7 +262,8 @@ receipt go through Telegram's servers.
 ## Close, restart and archive
 
 - Closing the browser tab stops nothing. Ctrl+C in the terminal stops the app. In the Mac app, closing the
-  window stops nothing and quitting stops the runs.
+  window stops nothing and quitting stops the runs. It asks first when a run is at work or your last changes
+  are not saved.
 - After a start, open runs go on. Some pause and wait for **Continue**. An open question stays.
 - A command that was at work when the app stopped runs again after the start, and its card says so. One
   that looks as if it can publish, deploy, send or delete something, or that you were asked about right before,
