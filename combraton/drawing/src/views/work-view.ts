@@ -65,6 +65,15 @@ export const WorkRow = Schema.Struct({
 });
 export type WorkRow = typeof WorkRow.Type;
 
+/** The checker while an agent draws. */
+export const DrawingCheck = Schema.Struct({
+  /** Whether it reads the drawing at this moment. */
+  isAtWork: Schema.Boolean,
+  /** Why it sent the drawing back last: the first thing to mend, and how many more there are. */
+  found: Schema.NullOr(Schema.Struct({ text: Schema.String, more: Schema.Int })),
+});
+export type DrawingCheck = typeof DrawingCheck.Type;
+
 /** Everything the drawing screen needs about one piece of work. */
 export const WorkView = Schema.Struct({
   workId: Schema.String,
@@ -98,6 +107,8 @@ export const WorkView = Schema.Struct({
       isDrawing: Schema.Boolean,
       chatId: Schema.NullOr(Schema.String),
       startedAt: Schema.String,
+      /** What the checker did with this drawing so far. Missing before that, and once it is drawn. */
+      checker: Schema.optionalKey(DrawingCheck),
     }),
   ),
   /** Whether somebody edited the drawing or an answer in it. Missing where there is no draft. */

@@ -1,5 +1,5 @@
 // What each event of a run changes.
-import { type Loop, stoppedHalfway } from "@combraton/drawing";
+import { isWriter, type Loop, stoppedHalfway } from "@combraton/drawing";
 import type { Pause } from "@combraton/drawing/views";
 import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
 
@@ -62,6 +62,8 @@ function stepEnded(progress: Progress, { stepId, end }: EventOf<"stepEnded">, at
   // How these two end is told by `checkEnded` and `answered`.
   const isTold = step.kind === "question" || (step.kind === "check" && before.endedAt !== null);
   if (isTold) return change(progress, stepId, { cost });
+  if (isWriter(step) && end.changedFiles.length > 0)
+    progress.changedFiles.set(stepId, end.changedFiles.length);
   progress.lastWords.set(stepId, end.mustChange ?? (end.said || end.result));
   if (end.outcome === "stopped") {
     return change(progress, stepId, { state: "stopped", line: "Stopped.", endedAt: at, cost });

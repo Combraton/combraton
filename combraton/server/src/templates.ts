@@ -222,6 +222,7 @@ export const describeTemplate = Effect.fn("describeTemplate")(function* (input: 
           Effect.sync(() => {
             atWork = handle;
           }),
+        checking: Effect.void,
         sentBack: () => Effect.void,
       },
     );

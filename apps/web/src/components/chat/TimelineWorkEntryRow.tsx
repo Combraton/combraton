@@ -436,7 +436,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const groupView = use(WorkGroupViewCtx);
   const expandedEntries =
     groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
-  const { inStep, commandFailed, expanded, setExpanded } = useStepRow(workEntry, expandedEntries);
+  const stepRow = useStepRow(workEntry, expandedEntries);
+  const { inStep, ran, commandFailed, expanded, setExpanded } = stepRow;
   const syncLayout = useSyncLayout();
   const labelRef = useRef<HTMLSpanElement>(null);
   const [labelCutOff, setLabelCutOff] = useState(false);
@@ -459,7 +460,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       ? workEntry.toolLifecycleStatus === "inProgress"
         ? gt`Thinking`
         : gt`Thought`
-      : questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m));
+      : questionHeading ||
+        (ran ?? displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m));
   const item = workEntry.projectedItem?.item;
   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
   // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
@@ -713,7 +715,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     ? {
         role: "button" as const,
         tabIndex: 0 as const,
-        "aria-label": inStep ? stepLabel(accessibleDisplayText, workEntry) : accessibleDisplayText,
+        "aria-label": inStep
+          ? stepLabel(accessibleDisplayText, workEntry, expanded)
+          : accessibleDisplayText,
         "aria-expanded": expanded,
         onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
           if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {

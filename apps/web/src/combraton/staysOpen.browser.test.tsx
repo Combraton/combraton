@@ -87,7 +87,7 @@ describe("a line that the person opened while the agent works", () => {
     await expect.element(screen.getByRole("button", { name: "Running npm" })).toBeVisible();
     await expect.element(screen.getByText("printed by npm run build")).toBeVisible();
     await expect
-      .element(screen.getByRole("button", { name: /^npm run build/ }))
+      .element(screen.getByRole("button", { name: /^Ran npm run build/ }))
       .toHaveAttribute("aria-expanded", "true");
     await expect.element(screen.getByText("printed by npm test")).not.toBeInTheDocument();
   });

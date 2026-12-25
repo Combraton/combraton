@@ -167,7 +167,11 @@ describe("the ground of a drawing", () => {
     let [read, build] = [place("read"), place("build")];
     const grow = () => {
       [read, build] = [place("read"), place("build")];
-      live.change((run) => ({ ...run, steps: run.steps.map((one) => ({ ...one, line })) }));
+      // What an agent does now has one line only, whatever it is. A line of its own can have two.
+      live.change((run) => ({
+        ...run,
+        steps: run.steps.map(({ doing: _doing, ...one }) => ({ ...one, line })),
+      }));
     };
     if (hand === "scrolling") ground().addEventListener("scroll", grow, { once: true });
     ground().scrollBy(40, 60);

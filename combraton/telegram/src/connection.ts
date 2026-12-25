@@ -15,6 +15,7 @@ import * as Stream from "effect/Stream";
 import { type BotProblem, waitAfter } from "./bot.ts";
 import { takeUpdate } from "./incoming.ts";
 import type { Line } from "./line.ts";
+import { saysOnlyDoing } from "./only-doing.ts";
 import { followWork, sendNews } from "./outbox.ts";
 import { numberIsGoodFor } from "./store.ts";
 
@@ -103,7 +104,7 @@ const oneWork = ({ calls }: Line, workId: string): Stream.Stream<WorkView> =>
       (): WorkView | null => null,
       (work, update: WorkUpdate) => {
         const next = applyWorkUpdate(work, update);
-        return [next, next === null ? [] : [next]] as const;
+        return [next, next === null || saysOnlyDoing(work, update) ? [] : [next]] as const;
       },
     ),
   );

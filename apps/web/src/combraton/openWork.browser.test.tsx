@@ -92,11 +92,30 @@ describe("the chat of a step", () => {
     await using screen = await timeline("spoken", true, inTurn(lines));
     for (const name of [
       "Changed 1 file, src/queue.ts, 58 lines added, 0 removed",
-      "npm run typecheck, tool call failed, exit 2, 2s",
-      "npm test, exit 0, 2s",
+      "Ran npm run typecheck, tool call failed, exit 2, 2s",
+      "Ran npm test, exit 0, 2s",
     ]) {
       await expect.element(screen.getByRole("button", { name, exact: true })).toBeVisible();
     }
+  });
+
+  it("says that a command ran, and what the agent called it once the line is open", async () => {
+    const [test, refused] = ["npm test", "rm notes.txt"].map((input, at) => ({
+      type: "command_execution",
+      input,
+      description: `Purpose ${at}`,
+      exitCode: at === 0 ? 0 : undefined,
+      ...(at === 0 ? {} : { status: "failed", toolNonExecutionKind: "user_rejected" }),
+    }));
+    const lines = [item("chat", 5, test as never), item("chat", 10, refused as never)];
+    await using screen = await timeline("ran", true, inTurn(lines));
+    const line = screen.getByRole("button", { name: /^Ran npm test/ });
+    await expect.element(line).toBeVisible();
+    await expect.element(screen.getByText("Purpose 0")).not.toBeVisible();
+    await expect.element(screen.getByText(/Ran rm/)).not.toBeInTheDocument();
+    await line.click();
+    await expect.element(screen.getByText("Purpose 0").first()).toBeVisible();
+    await expect.element(line).toHaveAccessibleName(/Purpose 0$/);
   });
 
   it("draws only what is in sight of 500 commands", async () => {
@@ -109,8 +128,13 @@ describe("the chat of a step", () => {
 
 it("stays folded in the person's own chat, also in the panel beside a drawing", async () => {
   await using screen = await stepChat("their own");
-  await expect.element(screen.getByText(/2 commands/)).toBeVisible();
+  const group = screen.getByText(/2 commands/);
+  await expect.element(group).toBeVisible();
   await expect.element(screen.getByText(wrong)).not.toBeInTheDocument();
+  // And its lines say what they say in the app.
+  await group.click();
+  await expect.element(screen.getByText("npm test", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText(/^Ran npm/)).not.toBeInTheDocument();
 });
 
 it("stays folded in a chat that belongs to no step", async () => {

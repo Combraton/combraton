@@ -663,6 +663,9 @@ importers:
       '@combraton-base/audio-cpp':
         specifier: workspace:*
         version: link:../../packages/audio-cpp
+      '@combraton-base/client-runtime':
+        specifier: workspace:*
+        version: link:../../packages/client-runtime
       '@combraton-base/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

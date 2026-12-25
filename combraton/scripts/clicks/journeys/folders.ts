@@ -43,7 +43,7 @@ journey(
     await page.goto(work);
     await see(page, off);
     await expect(page.getByRole("button", { name: "Merge into your folder" })).toBeHidden();
-    await card(page, "Add the bird. Claude Code. Finished.").click();
+    await card(page, "Add the bird. Claude Code. Its check passed.").click();
     const step = panel(page, "Add the bird");
     await see(step, "The owl is in the list now.");
     await see(
@@ -58,7 +58,7 @@ journey(
     await expect(page.getByRole("button", { name: "Merge into your folder" })).toBeDisabled();
     await see(page, "1 test passed.");
     await page.goto(work);
-    await card(page, "Add the bird. Claude Code. Finished.").click();
+    await card(page, "Add the bird. Claude Code. Its check passed.").click();
     await press(panel(page, "Add the bird"), "Open full chat");
     await see(page, "You removed the folder that this chat worked in, so it cannot go on.");
     await see(page, "The owl is in the list now.");

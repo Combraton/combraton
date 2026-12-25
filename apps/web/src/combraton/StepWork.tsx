@@ -13,6 +13,7 @@ import type { WorkLogEntry } from "../session-logic";
 import { commandFailed } from "./chatProblems";
 import { factsInWords, ItemFacts } from "./ItemFacts";
 import { isKeptOpen, keepAlone, keepOpen } from "./openWork";
+import { ranLabel } from "./runLog/ranCommand";
 
 type LiveRow = Extract<TimelineRow, { kind: "work-live" }>;
 
@@ -21,7 +22,7 @@ export const StepWorkContext = createContext(false);
 
 /**
  * What a line of the timeline has to know: whether it is one of a step's chat, whether its command
- * failed there, and whether it is open. `kept` still knows that when the line is back in sight.
+ * failed there, what it `ran`, and whether it is open. `kept` still knows that when the line is back in sight.
  */
 export function useStepRow(entry: WorkLogEntry, kept: Set<string>) {
   const inStep = use(StepWorkContext);
@@ -34,7 +35,8 @@ export function useStepRow(entry: WorkLogEntry, kept: Set<string>) {
     if (isAlone) keepAlone(kept, entry.id);
     setChosen(isOpen);
   };
-  return { inStep, commandFailed: isFailed, expanded: chosen ?? isFailed, setExpanded };
+  const ran = inStep ? ranLabel(entry) : undefined;
+  return { inStep, ran, commandFailed: isFailed, expanded: chosen ?? isFailed, setExpanded };
 }
 
 /**
@@ -53,9 +55,9 @@ export function useLiveRow({ groupedEntries, expanded }: LiveRow): () => void {
 }
 
 /** The label of a line in a step's chat: `label`, and what stands beside it. */
-export function stepLabel(label: string, entry: WorkLogEntry): string {
+export function stepLabel(label: string, entry: WorkLogEntry, isOpen: boolean): string {
   const item = entry.projectedItem?.item;
-  return [label, item ? factsInWords(item) : ""].filter(Boolean).join(", ");
+  return [label, item ? factsInWords(item, isOpen) : ""].filter(Boolean).join(", ");
 }
 
 /** How a command ended or what an edit changed, beside its line. An open edit says it itself. */
@@ -67,6 +69,5 @@ export function StepFacts({
   readonly isOpen: boolean;
 }) {
   const item = entry.projectedItem?.item;
-  if (!item || (isOpen && item.type === "file_change")) return null;
-  return <ItemFacts item={item} />;
+  return item ? <ItemFacts item={item} isOpen={isOpen} /> : null;
 }

@@ -26,6 +26,7 @@ export {
   type WorkPlace,
 } from "./host.ts";
 export { DayLine, dayOf } from "./log/day-line.tsx";
+export { ranWords } from "./log/event-words.ts";
 export {
   editInWords,
   endInWords,
