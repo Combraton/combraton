@@ -64,7 +64,8 @@ it.live("has no exit code when it could not start", () =>
 /** A command that starts another program, writes down its number, and ends or waits for it. */
 const startsAnother = (then: "ends" | "waits") => {
   // On Windows Node ends its own children with itself, unless they are detached. Few programs do that.
-  const start = `const other = require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'inherit', detached: ${onWindows} });`;
+  // It works one folder higher, because Windows removes no folder that a program works in.
+  const start = `const other = require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'inherit', detached: ${onWindows}, cwd: '..' });`;
   const note = "require('fs').writeFileSync('pid.txt', String(other.pid));";
   const end = then === "ends" ? "console.log('é'); process.exit();" : "";
   return `"${process.execPath}" -e "${start} ${note} ${end}"`;
