@@ -19,6 +19,7 @@ import * as Stream from "effect/Stream";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import type { MadeUpTurn } from "./agentTestkit.ts";
 import { type HandBack, said, step, withTurns } from "./stepRunnerTestkit.ts";
+import { saidOutsideIn } from "./stepWords.ts";
 
 type Send = Extract<OrchestrationV2Command, { type: "message.dispatch" }>;
 type Respond = Extract<OrchestrationV2Command, { type: "runtime-request.respond" }>;
@@ -106,6 +107,8 @@ const during = Effect.fnUntraced(function* (
       // What comes after its end is not said in this step.
       yield* send({ text: "Too late." }, "queue");
       expect((yield* runner.waitForStep(handle)).personSaid).toEqual(personSaid);
+      // The chat still knows it, and nothing that the end of the step has told already.
+      expect(yield* saidOutsideIn(chatId)).toEqual([{ at: expect.any(String), text: "Too late." }]);
     }),
   );
   return personSaid;

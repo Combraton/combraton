@@ -12,6 +12,7 @@ const at = (isAtWork: boolean, step = first): ChatPlace => ({
   step: { ...step, isAtWork },
   otherPaths: [],
   settledRuns: [],
+  laterWords: () => Effect.succeed(new Map()),
 });
 const rule = { kind: "decision", text: "GST is always rounded down" } as const;
 const inApp = Effect.provide(NodeServices.layer);

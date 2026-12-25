@@ -2,6 +2,7 @@ import { CommandId, MessageId, ThreadId } from "@combraton-base/contracts";
 import { StepRunner } from "@combraton/runner";
 import { Chats } from "@combraton/server";
 import { expect, it } from "@effect/vitest";
+import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 
@@ -98,6 +99,53 @@ it.effect.each([
     // Only these two are asked.
     Effect.provideService(ThreadManagement.ThreadManagementService, threads as never),
   ),
+);
+
+it.effect("what a person wrote between two steps and after them is told with its time", () =>
+  Effect.gen(function* () {
+    const at = (minute: number) => DateTime.makeUnsafe(`2026-12-25T10:0${minute}:00.000Z`);
+    const turn = (userMessageId: string, from: number, until: number) => ({
+      userMessageId,
+      requestedAt: at(from),
+      completedAt: at(until),
+    });
+    const wrote = (minute: number, text: string, more = {}) => ({
+      id: `m${minute}`,
+      createdBy: "user",
+      creationSource: "web",
+      createdAt: at(minute),
+      text,
+      ...more,
+    });
+    const records = {
+      runs: [turn("drawing:a", 0, 2), turn("m3", 3, 4), turn("drawing:b", 5, 6), turn("m7", 7, 9)],
+      messages: [
+        wrote(0, "The brief.", { createdBy: "system", creationSource: "server" }),
+        wrote(1, "In the first step."),
+        wrote(3, "Between them."),
+        wrote(6, "In the second step."),
+        wrote(7, " No, take Postgres. "),
+        wrote(8, "By an agent.", { createdBy: "agent", creationSource: "mcp" }),
+        wrote(9, "MySQL", { id: "async-answer:r" }),
+      ],
+      runtimeRequests: [
+        { kind: "user_input", createdAt: at(1) },
+        { kind: "command", createdAt: at(8) },
+        { kind: "user_input", createdAt: at(8) },
+      ],
+    };
+    const chat = { getThreadRecords: () => Effect.succeed(records) };
+    const said = yield* Effect.flatMap(Chats, (chats) => chats.saidOutside("chat")).pipe(
+      Effect.provide(layerChats),
+      Effect.provideService(ThreadManagement.ThreadManagementService, chat as never),
+    );
+    expect(said).toEqual([
+      { at: "2026-12-25T10:03:00.000Z", text: "Between them." },
+      { at: "2026-12-25T10:07:00.000Z", text: "No, take Postgres." },
+      // An agent asked. What the person answered cannot always be read.
+      { at: "2026-12-25T10:08:00.000Z", text: null },
+    ]);
+  }),
 );
 
 it.live("a person who writes while our server's agent is at work is told from our server", () =>

@@ -39,3 +39,6 @@ export const searchQuery = (words: readonly string[]): string =>
 /** One form for texts that differ only in spaces and capitals. */
 export const sameText = (text: string): string =>
   text.normalize("NFC").toLowerCase().trim().replace(/\s+/gu, " ");
+
+/** A list as one value, because SQLite takes only a limited number of values. */
+export const asList = (values: Iterable<string>): string => JSON.stringify([...values]);

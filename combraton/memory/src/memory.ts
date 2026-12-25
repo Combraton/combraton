@@ -44,6 +44,13 @@ export type NewMemory = Pick<Memory, "kind" | "text" | "by" | "source" | "quote"
   readonly files: readonly string[];
 };
 
+/** A run that came to a good end. */
+export interface DoneRun {
+  readonly startedAt: string;
+  /** The first path, when this is the second one. Only one of the two counts in the end. */
+  readonly branchedFrom: string | null;
+}
+
 /** What matters for a goal, what was not searched, and all of it as text for an agent. */
 export interface Pack {
   readonly items: readonly { readonly memory: Memory; readonly maybeOutdated: boolean }[];
@@ -112,6 +119,11 @@ export class ProjectMemory extends Context.Service<
       readonly notes: readonly NewMemory[];
       /** The person decides on a note of an agent, so it is kept also when memory is turned off. */
       readonly personAsked?: true;
+      /**
+       * The run that all of them are from, when it came to a good end. An older note of another run
+       * then takes the quote of this one, its source and its day.
+       */
+      readonly doneRun?: DoneRun | null;
     }) => Answer<readonly Memory[]>;
     /**
      * What matters for a goal. With `givenTo`, the answer is kept word for word, for `show`. The same
@@ -130,6 +142,13 @@ export class ProjectMemory extends Context.Service<
       readonly otherPaths?: readonly OtherPath[];
       /** Runs of other work that came to a good end. A quote of any other run is told as a hint. */
       readonly settledRuns?: readonly string[];
+      /**
+       * What the person wrote for these runs after their end, the oldest first. `null` for a run of
+       * which nobody can tell: its quotes are hints then. It is asked only about quotes that were found.
+       */
+      readonly laterWords?: (
+        runIds: readonly string[],
+      ) => Effect.Effect<ReadonlyMap<string, readonly string[] | null>>;
     }) => Answer<Pack>;
     /** Which of these name a file that has changed or is gone, in the order of the ids. */
     readonly check: (input: {

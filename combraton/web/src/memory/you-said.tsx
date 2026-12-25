@@ -13,20 +13,24 @@ export function YouSaid({
   const id = useId();
   const [open, setOpen] = useState(false);
   const [isCut, setCut] = useState(false);
-  const measure = useCallback((text: HTMLElement | null) => {
-    if (text === null) return;
-    const look = () => setCut(text.scrollHeight > text.clientHeight + 1);
-    const sizes = new ResizeObserver(look);
-    sizes.observe(text);
-    look();
-    return () => sizes.disconnect();
-  }, []);
+  // Not while it is open: nothing is cut then, and the button would go away with the keyboard on it.
+  const measure = useCallback(
+    (text: HTMLElement | null) => {
+      if (text === null || open) return;
+      const look = () => setCut(text.scrollHeight > text.clientHeight + 1);
+      const sizes = new ResizeObserver(look);
+      sizes.observe(text);
+      look();
+      return () => sizes.disconnect();
+    },
+    [open],
+  );
   return (
     <div className={className}>
       <p id={id} ref={measure} className={`break-words ${open ? "" : "line-clamp-4"}`}>
         {youSaid(quote)}
       </p>
-      {isCut || open ? (
+      {isCut ? (
         <button
           type="button"
           aria-expanded={open}

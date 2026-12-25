@@ -143,8 +143,11 @@ describe("the memory page", () => {
     const less = screen.getByRole("button", { name: "Show less" });
     await expect.element(less).toHaveAttribute("aria-expanded", "true");
     expect(heightNow()).toBeGreaterThan(cut * 2);
-    await less.click();
+    // With the keyboard, one goes on from the same button.
+    (less.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
     await expect.poll(heightNow).toBe(cut);
+    await expect.element(screen.getByRole("button", { name: "Show all" })).toHaveFocus();
     await using short = await show(memoryPage, said("We never round up."));
     await expect.element(short.getByText("You said: “We never round up.”")).toBeVisible();
     await expect.element(short.getByRole("button", { name: "Show all" })).not.toBeInTheDocument();

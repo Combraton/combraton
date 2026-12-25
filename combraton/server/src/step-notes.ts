@@ -7,10 +7,12 @@ import {
   type MemoryError,
   type Project,
   ProjectMemory,
+  type Said,
 } from "@combraton/memory";
-import type { NumberedRunEvent, PersonSaid, StepEnd } from "@combraton/runner";
+import type { NumberedRunEvent, StepEnd } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
+import { isSettled } from "./other-paths.ts";
 import { quoteFrom, wordsOfPerson } from "./persons-words.ts";
 import { folderNow, type RunRecord } from "./records.ts";
 import { agentOf, eventsOf } from "./run-past.ts";
@@ -51,7 +53,7 @@ export const notesOf = (
   run: Planned,
   step: Step,
   { notes }: Pick<StepEnd, "notes">,
-  words: readonly PersonSaid[] = [],
+  words: readonly Said[] = [],
 ): readonly NoteView[] => {
   const agent = agentOf(step);
   if (agent === null) return [];
@@ -111,7 +113,22 @@ export const keepNotes = Effect.fn("keepNotes")(
     const run = yield* (yield* Store).run(runId);
     const notes = yield* notesIn(run, events);
     if (notes.length === 0) return;
-    yield* (yield* ProjectMemory).save({ project: projectOfRun(run), notes });
+    const { archived } = yield* (yield* Store).work(run.workId);
+    const { startedAt, branchedFrom } = run;
+    const doneRun = isSettled(run, archived)
+      ? { startedAt, branchedFrom: branchedFrom?.runId ?? null }
+      : null;
+    yield* (yield* ProjectMemory).save({ project: projectOfRun(run), notes, doneRun });
+  },
+  Effect.catch((error) => Effect.logWarning("The notes of a run are not saved", { error })),
+);
+
+/** The same for the second path of a run, because something was said in the first one. */
+export const keepNotesOfSecond = Effect.fn("keepNotesOfSecond")(
+  function* ({ runId, workId }: RunRecord) {
+    const runs = yield* (yield* Store).runsOf(workId);
+    const second = runs.find(({ branchedFrom }) => branchedFrom?.runId === runId);
+    if (second) yield* keepNotes(second.runId, yield* eventsOf(second));
   },
   Effect.catch((error) => Effect.logWarning("The notes of a run are not saved", { error })),
 );

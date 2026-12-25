@@ -117,7 +117,12 @@ const layerApp = (folder: string) =>
     Layer.provideMerge(McpToolkitSupport.makeMcpTestBaseLayer({ name: "memory-tools" })),
   );
 
-const nowhere: ChatPlace = { step: null, otherPaths: [], settledRuns: [] };
+const nowhere: ChatPlace = {
+  step: null,
+  otherPaths: [],
+  settledRuns: [],
+  laterWords: () => Effect.succeed(new Map()),
+};
 
 interface Around {
   /** Puts another function into the memory, to make it fail. */

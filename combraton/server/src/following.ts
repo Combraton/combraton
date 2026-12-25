@@ -20,7 +20,7 @@ import type { Projects } from "./projects.ts";
 import { keepReceipt, remakeCard } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
 import { chatsIn } from "./run-past.ts";
-import { keepNotes } from "./step-notes.ts";
+import { keepNotes, keepNotesOfSecond } from "./step-notes.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
 
@@ -146,6 +146,7 @@ const takeIn = (known: Known, runId: string, shown: number) =>
       eventsSeen: event.number,
       endedAt: run.endedAt ?? endedAt,
     }));
+    if (event.event.type === "stepEnded") yield* keepNotesOfSecond(run);
     if (!isLast(event)) return;
     yield* keepReceipt(runId);
     known.delete(runId);
@@ -170,7 +171,7 @@ const carry = Effect.fn("Following.carry")(
     const run = yield* (yield* Store).run(runId);
     if (run.endedAt === null) {
       const folder = run.folder ?? (yield* prepare(run));
-      const { taken: _onlyOurs, ...plan } = run.plan;
+      const { taken: _taken, wroteBefore: _wrote, ...plan } = run.plan;
       yield* (yield* DrawingRuns).start({ ...plan, folder });
     }
     // Only now the page says that the folder is ready and the run goes on.

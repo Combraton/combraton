@@ -1,11 +1,18 @@
 // What a project remembers: the calls of the memory page.
 import { cleanText } from "@combraton/drawing";
 import type { MemoryRow, NoteKind } from "@combraton/drawing/views";
-import { idOf, type ListedMemory, type MemoryError, ProjectMemory } from "@combraton/memory";
+import {
+  idOf,
+  type ListedMemory,
+  type MemoryError,
+  ProjectMemory,
+  quoteNow,
+} from "@combraton/memory";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
 import { broken, notFound, wrongInput } from "./errors.ts";
+import { laterWordsIn } from "./later-words.ts";
 import { projectFolderOf } from "./project-setup.ts";
 import { otherPathOf } from "./new-run.ts";
 import { folderNow, type RunRecord } from "./records.ts";
@@ -49,7 +56,10 @@ const projectOfNote = Effect.fnUntraced(function* (projectId: string, memoryId: 
   return { ...project, folder: (yield* runFoldersOf(projectId)).get(runId) ?? project.folder };
 });
 
-const rowOf = ({ memory, uses, maybeOutdated, changedFiles }: ListedMemory): MemoryRow => ({
+const rowOf = (
+  { memory, uses, maybeOutdated, changedFiles }: ListedMemory,
+  quote: string | undefined,
+): MemoryRow => ({
   memoryId: memory.id,
   kind: memory.kind,
   text: memory.text,
@@ -60,7 +70,7 @@ const rowOf = ({ memory, uses, maybeOutdated, changedFiles }: ListedMemory): Mem
   files: memory.files.map(({ path }) => path),
   savedAt: memory.savedAt,
   source: memory.source,
-  ...(memory.quote === undefined ? {} : { quote: memory.quote }),
+  ...(quote === undefined ? {} : { quote }),
   uses: uses.map(({ how, by, workId, stepId, chatId, at }) => ({
     how,
     by,
@@ -80,7 +90,16 @@ export const listMemory = Effect.fn("listMemory")(function* (input: {
   const runFolders = yield* runFoldersOf(input.projectId);
   const all = yield* memory.list({ project, runFolders }).pipe(Effect.catch(refused));
   const isOn = yield* memory.isOn({ project }).pipe(Effect.catch(refused));
-  return { isOn, memories: all.map(rowOf) };
+  // As agents are told them: with what the person wrote after the run.
+  const quoted = all.flatMap(({ memory: { quote, source } }) =>
+    quote ? [source.runId ?? ""] : [],
+  );
+  const later = yield* laterWordsIn(yield* (yield* Store).runs, quoted);
+  const memories = all.map((one) => {
+    const { quote, source } = one.memory;
+    return rowOf(one, quote && quoteNow(quote, later.get(source.runId ?? "")));
+  });
+  return { isOn, memories };
 });
 
 /**

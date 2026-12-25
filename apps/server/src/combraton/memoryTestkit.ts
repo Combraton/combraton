@@ -7,7 +7,12 @@ import * as Layer from "effect/Layer";
 
 import { layerHolding } from "./emptyProjectTestkit.ts";
 
-const inNoStep: ChatPlace = { step: null, otherPaths: [], settledRuns: [] };
+const inNoStep: ChatPlace = {
+  step: null,
+  otherPaths: [],
+  settledRuns: [],
+  laterWords: () => Effect.succeed(new Map()),
+};
 
 /** A memory that knows nothing and keeps nothing, chats that belong to no step, and empty projects. */
 export const layerEmptyMemory = Layer.mergeAll(

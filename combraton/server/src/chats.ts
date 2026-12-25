@@ -15,6 +15,13 @@ export interface ChatNow {
   readonly point: ChatPoint;
 }
 
+/** Something that the person wrote in a chat outside of the steps in it. */
+export interface SaidOutside {
+  readonly at: string;
+  /** `null` when an agent asked something: not every answer can be read. */
+  readonly text: string | null;
+}
+
 /** The chats of the app, as far as only the app knows about them. The app's server provides it. */
 export class Chats extends Context.Service<
   Chats,
@@ -24,6 +31,11 @@ export class Chats extends Context.Service<
      * when nobody can tell, because what a person asked for there must stay.
      */
     readonly personWrote: (chatId: string) => Effect.Effect<boolean>;
+    /**
+     * What the person wrote in this chat while no step or drawing of ours was at work in it. The end of
+     * a step has the rest. It can also be read when the chat was deleted.
+     */
+    readonly saidOutside: (chatId: string) => Effect.Effect<readonly SaidOutside[], RunnerError>;
     /**
      * Whether an agent works in this chat now, or will in a moment. Not in one that was deleted. It
      * says yes when nobody can tell, because then the files of the chat must stay.

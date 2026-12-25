@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 
+import type { Chats } from "./chats.ts";
 import { type WhatCounts, whatCounts } from "./other-paths.ts";
 import type { RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
@@ -67,7 +68,7 @@ const placeOf = Effect.fn("ChatSteps.placeOf")(function* (chat: {
 export const layerChatSteps = Layer.effect(
   ChatSteps,
   Effect.gen(function* () {
-    const here = Effect.provideContext(yield* Effect.context<DrawingRuns | Store>());
+    const here = Effect.provideContext(yield* Effect.context<Chats | DrawingRuns | Store>());
     return ChatSteps.of({ placeOf: flow(placeOf, here) });
   }),
 ).pipe(Layer.provide(layerStore));

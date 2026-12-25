@@ -22,6 +22,7 @@ import { folderToRunIn, projectFolderOf } from "./project-setup.ts";
 import type { WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
 import { templateOf } from "./templates.ts";
+import { writtenAfter, writtenAtStart } from "./written.ts";
 
 type Start = Pick<WorkRecord, "origin" | "workflow" | "values" | "byAgent">;
 
@@ -87,6 +88,7 @@ export const createWork = Effect.fn("createWork")(function* (input: CallInput<"c
           ),
     sentBack: 0,
     lastChange: null,
+    written: writtenAtStart(asked),
     archived: false,
     createdAt: now,
     updatedAt: now,
@@ -120,6 +122,7 @@ const edited = Effect.fnUntraced(function* (
     drawingState: "draft",
     startedFromStep: cardOfChat(work, workflow),
     lastChange: lastChange ?? work.lastChange,
+    written: writtenAfter(work, { workflow, values }),
     updatedAt,
   };
   return next;

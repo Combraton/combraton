@@ -29,14 +29,20 @@ const inUse = Effect.fn("combraton.memory.inUse")(function* (
 
 /** Makes `save`: keeps all of the notes or none. */
 export const makeSave = (store: Store, files: ProjectFiles): Service["save"] =>
-  Effect.fn("combraton.memory.save")(function* ({ project, notes, personAsked = false }) {
+  Effect.fn("combraton.memory.save")(function* ({
+    project,
+    notes,
+    personAsked = false,
+    doneRun = null,
+  }) {
     const isOn = personAsked || (yield* store.isOn(project.id));
     const ready = yield* Effect.forEach(
       notes.filter(({ text, by }) => text.trim() !== "" && (isOn || by === "person")),
       (note) =>
         Effect.map(makeReady(files, project.folder, note), (kept) => ({ ...note, ...kept })),
     );
-    return yield* inUse(store, project.id, yield* store.write(project.id, ready, yield* now));
+    const ids = yield* store.write(project.id, ready, yield* now, doneRun);
+    return yield* inUse(store, project.id, ids);
   }, saying("The notes could not be saved."));
 
 /** Makes `change`: the person's new text takes the place of a note. */

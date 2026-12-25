@@ -1,5 +1,6 @@
 // What the person wrote in the chat of a step. It counts more than the goal, so nothing else may get in.
 import type { PersonSaid } from "@combraton/runner";
+import type { SaidOutside } from "@combraton/server";
 import {
   isCompactionCommandMessage,
   type OrchestrationV2ConversationMessage,
@@ -7,6 +8,7 @@ import {
   type OrchestrationV2RuntimeRequest,
   type OrchestrationV2TurnItem,
   type OrchestrationV2UserInputQuestion,
+  ThreadId,
 } from "@combraton-base/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -44,6 +46,9 @@ const isTakenBack = (
       turn.startedAt === null,
   );
 
+const isAnswerToAgent = ({ id }: OrchestrationV2ConversationMessage) =>
+  id.startsWith("async-answer:");
+
 const isAnswer = Schema.is(Schema.Union([Schema.String, Schema.Array(Schema.String)]));
 
 const answerTo = ({ id, question, options }: OrchestrationV2UserInputQuestion, all: object) => {
@@ -57,11 +62,12 @@ const answerTo = ({ id, question, options }: OrchestrationV2UserInputQuestion, a
 
 /** The message that answers a question holds the agent's words too, so the answers are read apart. */
 const wordsIn = (
-  { id, text }: OrchestrationV2ConversationMessage,
+  message: OrchestrationV2ConversationMessage,
   requests: readonly OrchestrationV2RuntimeRequest[],
   items: readonly OrchestrationV2TurnItem[],
 ): readonly PersonSaid[] => {
-  if (!id.startsWith("async-answer:")) return [{ text: text.trim() }];
+  const { id, text } = message;
+  if (!isAnswerToAgent(message)) return [{ text: text.trim() }];
   const request = requests.find((one) => id === `async-answer:${one.id}`);
   const answers = request?.answers;
   if (answers === undefined) return [];
@@ -93,4 +99,36 @@ export const personSaidIn = Effect.fn("stepRunner.personSaidIn")(function* (
     .toSorted((a, b) => a.at - b.at)
     .flatMap(({ message }) => wordsIn(message, runtimeRequests, turnItems))
     .filter(({ text }) => text !== "");
+});
+
+/**
+ * What the person wrote in a chat while no step of ours was at work in it: between two steps, and after
+ * the last one. Of a question of the agent, only the time is told, because not every answer is a message.
+ */
+export const saidOutsideIn = Effect.fn("stepRunner.saidOutsideIn")(function* (chatId: string) {
+  const { messages, runs, runtimeRequests } =
+    yield* (yield* ThreadManagement.ThreadManagementService)
+      .getThreadRecords(ThreadId.make(chatId), ["messages", "runs", "runtimeRequests"], {
+        messageRoles: ["user"],
+      })
+      .pipe(Effect.mapError(cannot("What the person wrote to the agent could not be read.")));
+  // Only the turns of steps have a message with such a name. A turn that the agent goes on with by
+  // itself counts as outside: then nothing is left out by mistake.
+  const steps = runs.filter(({ userMessageId }) => userMessageId?.startsWith("drawing:"));
+  const isOutside = (at: number) =>
+    !steps.some(
+      ({ requestedAt, completedAt }) =>
+        DateTime.toEpochMillis(requestedAt) <= at &&
+        (completedAt === null || at <= DateTime.toEpochMillis(completedAt)),
+    );
+  const written = messages
+    .filter((one) => isByPerson(one) && !isTakenBack(one, runs) && !isAnswerToAgent(one))
+    .filter(({ text }) => text.trim() !== "");
+  const asked = runtimeRequests.filter(({ kind }) => kind === "user_input");
+  return [
+    ...written.map(({ createdAt, text }) => ({ createdAt, text: text.trim() })),
+    ...asked.map(({ createdAt }) => ({ createdAt, text: null })),
+  ]
+    .filter(({ createdAt }) => isOutside(DateTime.toEpochMillis(createdAt)))
+    .map(({ createdAt, text }): SaidOutside => ({ at: DateTime.formatIso(createdAt), text }));
 });

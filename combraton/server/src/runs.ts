@@ -35,6 +35,7 @@ import { folderToRunIn, savedSetup } from "./project-setup.ts";
 import type { RunPlan, WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
+import { writtenForRun } from "./written.ts";
 
 /** The drawing with its blanks filled, when it can run like that. */
 const workflowToRun = Effect.fnUntraced(function* ({ workflow, values }: WorkRecord) {
@@ -117,7 +118,8 @@ export const startRun = Effect.fn("startRun")(function* (input: CallInput<"start
     const begun = yield* fromChat(work, workflow);
     const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
     const about = { runId, projectId, projectFolder, goal: goalOf(work), note: null };
-    const plan = { ...begun, ...about, beganInChat: work.startedFromChat !== null };
+    const wrote = yield* writtenForRun(work);
+    const plan = { ...begun, ...about, ...wrote, beganInChat: work.startedFromChat !== null };
     yield* store.addRun(yield* newRun({ workId, path: "first", branchedFrom: null, plan }));
     // Getting the folder ready can take minutes, so the page gets its answer before that.
     yield* following.launch(runId);

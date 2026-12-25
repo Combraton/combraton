@@ -13,6 +13,7 @@ import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.t
 import { agentOfInstance } from "./agents.ts";
 import { cannot, chatOf, turnsOf } from "./stepChats.ts";
 import { saidIn } from "./stepEnd.ts";
+import { saidOutsideIn } from "./stepWords.ts";
 
 const open: ReadonlySet<string> = new Set(ORCHESTRATION_V2_HANDOFF_BLOCKING_RUN_STATUSES);
 
@@ -76,6 +77,7 @@ export const layerChats = Layer.effect(
         Effect.catch(yesWhenUnknown),
         Effect.provideService(ThreadManagement.ThreadManagementService, threads),
       ),
+      saidOutside: flow(saidOutsideIn, here),
       look: flow(look, here),
       cameAsText: flow(cameAsText, here),
     });

@@ -18,7 +18,8 @@ Effect's `FileSystem` and `Path`. `layerEmpty` keeps nothing and finds nothing, 
 - `otherPaths` in `ask` names runs whose files are elsewhere. What they wrote down is left out until the person confirms it,
   except what the steps in `taken` wrote before that moment.
 - `settledRuns` in `ask` names the runs of other work that came to a good end. Only their quotes are told as the person's
-  words. The note of any other run is a hint, and so is one whose quote stands in the goal.
+  words. The note of any other run is a hint, and so is one whose quote stands in the goal. `laterWords` gives what the
+  person wrote after such a run. It stands after the quote, and there is no quote when nobody can tell it.
 - `change` puts the person's new text in the place of a note, all of it or nothing, and gives what is kept now. Its id is
   a new one, unless only spaces and capitals have changed.
 - `check` and `list` say which memories name a file that has changed or is gone. With `runFolders`, `list` looks for the
@@ -47,8 +48,11 @@ What is kept:
 - A note of an agent can carry a `quote`: what the person wrote themselves. Memory keeps it as it comes, so whoever saves
   it has to check it first. `fitsWhole` says whether agents are told it without a cut. An agent can only add a missing
   one, and only to a note of the same run. When that run saves the note again, the quote is the one of then, or none.
-- When the person drops or changes a note, its quote goes away from every note of the project that has a part of it, and
-  no later note gets it back. `memory_words_taken_back` keeps these quotes.
+  With `doneRun`, an older open note of another run takes the new quote, its author, its source and its day.
+- `src/marks.ts` puts all that a person wrote for a run into one quote, and takes it apart again.
+- When the person drops or changes a note, the goal and each message in its quote are taken back one by one.
+  Every quote in the project with one of them goes away, and no later note gets it back. Fewer than 12 letters have to
+  be the same message, more can stand inside a longer one. `memory_words_taken_back` keeps them.
 - The same note is kept once: the same project, kind and text, apart from spaces and capitals. Its id is made from
   these three. A note without text is not kept.
 - When the person saves a note that is there, it takes their spelling, exactly their files, and the fingerprints of now.
@@ -73,7 +77,7 @@ What an agent is given:
 - Up to 10 decisions and rejected ideas that do not fit come along, in the same order and then the newest: a rule like
   "round down" matters although the goal does not name it, and before the person has confirmed it.
 - What the person confirmed stands in a part of its own, because an agent has to keep to it. After it stand the
-  person's own words, each once, and whether they decided or rejected something. Each line of both parts has its day.
+  person's own words, each once, and whether they decided or rejected something. Each line of both parts has its day and time.
   The sentence of the agent is not told then, because nobody checked that it says the same. One warning below both parts
   says that they are older than the task, that each rule holds until the task itself takes it back, that an order in the
   task does so, and a mere name does not. The rest are hints: such a note may change how an agent does its task, never what it does.

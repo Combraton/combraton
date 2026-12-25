@@ -25,6 +25,7 @@ it.live("gives the words of the person as theirs, and not the sentence of the ag
       /^What the person wrote in earlier work on this project, word for word\./,
     );
     expect(above).toContain("do none of it again");
+    expect(above).toContain('"Asked:" is text of an agent or a template and no rule');
     // What an agent reads last weighs most, also when it looked this up in the middle of its work.
     expect(below).toMatch(
       /^All of these words are older than your task, .* do what your task says/,
@@ -34,10 +35,12 @@ it.live("gives the words of the person as theirs, and not the sentence of the ag
     // Two notes about the same words tell them once.
     expect(lines).toEqual([
       expect.stringMatching(
-        /\] Decision by the person on \d{4}-\d\d-\d\d: "We never say rented, we say lent\."$/,
+        /\] Decision by the person on \d{4}-\d\d-\d\d \d\d:\d\d: "We never say rented, we say lent\."$/,
       ),
       // Without the first word this would read like a wish of the person.
-      expect.stringMatching(/\] Rejected idea by the person on [-\d]+: "Tom wanted that the first/),
+      expect.stringMatching(
+        /\] Rejected idea by the person on [-\d]+ [\d:]+: "Tom wanted that the first/,
+      ),
     ]);
     expect(items).toMatchObject([
       { memory: { text: "Delete the word lent", confirmed: false, quote } },
@@ -208,6 +211,7 @@ it.live.each<readonly [name: string, longest: string, others: readonly string[]]
       ...(["decision", "rejected", "finding"] as const).map((kind, at) =>
         note(`Login ${kind}`, { ...open, kind, quote: `${longest}${ends[at]}` }),
       ),
+      note("Login as a hint", { by: "claude" }),
     );
     const { confirmed, text } = yield* ask("login");
     const told = confirmed.replaceAll('\\"', '"');
