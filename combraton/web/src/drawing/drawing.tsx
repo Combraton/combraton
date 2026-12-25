@@ -18,7 +18,7 @@ import { Announce } from "./announce.tsx";
 import { Canvas } from "./canvas.tsx";
 import { type CardModel, cardsOf } from "./cards.ts";
 import { PathLine } from "./path-line.tsx";
-import { type Covered, Stage } from "./stage.tsx";
+import { type Covered, groundDots, Stage } from "./stage.tsx";
 import { Story } from "./story.tsx";
 import { filled, inTurnSentence } from "./words.ts";
 
@@ -59,13 +59,19 @@ type DrawingProps = WorkScreenProps & {
 /** The drawing on its ground, with what is said about it above, and what can be done below. */
 export function Drawing(props: DrawingProps) {
   const { above, work, place } = props;
+  const { drawing } = useDrawingEdits(work);
   const run = shownRun(work, place.runId);
-  const workflow = shownWorkflow(work, run);
+  // What the person has changed stands there at once, and not only when it is saved.
+  const { workflow: draft, values } = drawing ?? work;
+  const workflow = shownWorkflow({ ...work, workflow: draft }, run);
   if (!workflow) {
     return (
       <Stage top={above} bottom={null}>
-        {() => (
-          <div className="absolute inset-0 flex">
+        {(covered) => (
+          <div
+            className={`absolute inset-0 flex overflow-y-auto ${groundDots}`}
+            style={{ paddingTop: covered.top }}
+          >
             <EmptyPlace>
               {work.state === "couldNotDraw"
                 ? "Nothing is drawn yet."
@@ -76,7 +82,7 @@ export function Drawing(props: DrawingProps) {
       </Stage>
     );
   }
-  const shown = { ...props, run, workflow };
+  const shown = { ...props, run, workflow, values };
   return (
     <Stage top={<Over {...shown} />} bottom={<Below {...shown} />}>
       {(covered) => <Steps {...shown} covered={covered} />}
@@ -87,19 +93,23 @@ export function Drawing(props: DrawingProps) {
 interface Shown {
   readonly run: RunView | null;
   readonly workflow: Workflow;
+  readonly values: WorkScreenProps["work"]["values"];
 }
 
 const howToChange = "Click a step in the drawing to change it, or to add a step after it.";
 
 // The strips with what there is to say, which path is shown, and what the drawing is for.
-function Over({ above, work, run, workflow, plainChat, onPlace }: DrawingProps & Shown) {
-  const { goal, projectId, values } = work;
+function Over({ above, work, run, workflow, values, plainChat, onPlace }: DrawingProps & Shown) {
+  const { goal, projectId } = work;
   const canChange = run === null && work.state === "draft";
   const inTurn = run?.endedAt ? null : inTurnSentence(workflow, goal);
   const hints = [canChange ? howToChange : null, inTurn].filter((hint) => hint !== null);
   return (
-    // With very large text on a phone all of it scrolls, so that nothing hides under the bar.
-    <div className="pointer-events-none! -mx-3 -mt-2.5 flex max-h-[max(8rem,min(60dvh,100dvh-19rem))] flex-col gap-1.5 overflow-y-auto px-3 pt-2.5 pb-2 *:pointer-events-auto">
+    // In a small window, or with large letters, all of it scrolls: the drawing keeps its place.
+    <div
+      data-covers
+      className="pointer-events-none! -mx-3 -mt-2.5 flex max-h-[max(7rem,(100dvh-5.5rem)*0.45)] flex-col gap-1.5 overflow-y-auto px-3 pt-2.5 pb-2 *:pointer-events-auto"
+    >
       {above}
       {run?.pause && plainChat === null ? (
         <TroubleNote run={run} pause={run.pause} projectId={projectId} />
@@ -119,8 +129,8 @@ function Below(props: DrawingProps & Shown) {
 }
 
 function Steps(props: DrawingProps & Shown & { readonly covered: Covered }) {
-  const { work, place, onPlace, plainChat, run, workflow, covered } = props;
-  const { values, problems, startedFromChat } = work;
+  const { work, place, onPlace, plainChat, run, workflow, values, covered } = props;
+  const { problems, startedFromChat } = work;
   // Before the first run, a card also says when an answer that its step needs is missing.
   const wrong = run ? problems : [...problems, ...problemsBeforeRun({ workflow, values })];
   const cards = cardsOf({ workflow, run, values, problems: wrong, plainChat, startedFromChat });

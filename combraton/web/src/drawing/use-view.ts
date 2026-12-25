@@ -57,12 +57,13 @@ export function useView(
     setChosen(zoomed(before, by, point));
   };
   // Where the person scrolled to stays, also when a card grows or a panel opens afterwards.
-  useWheel(ground, zoom, (element) => {
-    if (Math.abs(element.scrollLeft - goal.left) + Math.abs(element.scrollTop - goal.top) > 3)
-      keep();
+  useWheel(ground, zoom, ({ clientWidth, clientHeight, scrollLeft, scrollTop }) => {
+    // A ground that has just become wider is scrolled by the browser, not by the person.
+    if (clientWidth !== screen.width || clientHeight !== screen.height) return;
+    if (Math.abs(scrollLeft - goal.left) + Math.abs(scrollTop - goal.top) > 3) keep();
   });
   const fit = () => setChosen("whole");
-  return { view, screen, around, zoom, fit, drag: useDrag(ground, keep) };
+  return { view, screen, around, zoom, fit, keep, drag: useDrag(ground, keep) };
 }
 
 // Scrolls the ground to where the view is, before it is painted.

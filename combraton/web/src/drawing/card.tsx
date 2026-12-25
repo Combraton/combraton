@@ -6,7 +6,7 @@ import type { Tone } from "../parts/state-word.tsx";
 import { StepMark } from "../parts/step-mark.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { duration } from "../step/times.ts";
-import type { CardModel } from "./cards.ts";
+import { type CardModel, onlyReads } from "./cards.ts";
 import type { Box } from "./geometry.ts";
 import { cardWidth } from "./places.ts";
 
@@ -20,11 +20,11 @@ const loud: Readonly<Record<Tone, string>> = {
 };
 
 const lines: Readonly<Record<Tone, string>> = {
-  needsYou: "font-semibold text-warning-foreground",
-  failed: "font-semibold text-error-foreground",
-  working: "text-soft",
-  quiet: "text-soft",
-  proved: "text-success-foreground",
+  needsYou: "line-clamp-4 font-semibold text-warning-foreground",
+  failed: "line-clamp-4 font-semibold text-error-foreground",
+  working: "line-clamp-2 text-soft",
+  quiet: "line-clamp-2 text-soft",
+  proved: "line-clamp-2 text-success-foreground",
 };
 
 const dots: Readonly<Record<Tone, string>> = {
@@ -49,18 +49,13 @@ function Took({ times }: { readonly times: NonNullable<CardModel["times"]> }) {
 }
 
 function Who({ card }: { readonly card: CardModel }) {
-  const { step, who, times } = card;
+  const { step, who, times, during } = card;
   if (step.kind === "check") return null;
-  const reads = "files" in step && step.files === "reads";
+  const more = during?.toLowerCase() ?? (onlyReads(card) ? "only reads" : null);
   return (
-    <span className="flex gap-2 whitespace-nowrap text-muted-foreground">
+    <span className="flex flex-wrap gap-x-2 text-muted-foreground *:whitespace-nowrap">
       <span>{step.kind === "question" ? "Question to you" : who}</span>
-      {reads ? (
-        <>
-          <span>·</span>
-          <span>only reads</span>
-        </>
-      ) : null}
+      {more === null ? null : <span>· {more}</span>}
       {times === null ? null : <Took times={times} />}
     </span>
   );
@@ -74,9 +69,7 @@ function Words({ card }: { readonly card: CardModel }) {
     <span className="flex min-w-0 flex-col ps-[30px] text-[0.8125rem] leading-[1.35]">
       <Who card={card} />
       {quiet ? null : (
-        <span className={`line-clamp-2 wrap-anywhere ${lines[state?.tone ?? "quiet"]}`}>
-          {says}
-        </span>
+        <span className={`wrap-anywhere ${lines[state?.tone ?? "quiet"]}`}>{says}</span>
       )}
       {command === null ? null : (
         // A command gets one line more, and the drawing shows whole what is cut all the same.
@@ -140,21 +133,23 @@ export function Card(props: CardProps) {
       data-step={card.step.id}
       data-loud={card.loud ?? undefined}
       {...answering("card")}
-      style={{ left: place.left, top: place.top, width: cardWidth }}
+      style={{ left: place.left, top: place.top, width: `${cardWidth / 16}rem` }}
       className={`absolute flex flex-col justify-center border-[1.5px] text-card-foreground shadow-card transition-[border-color] ${shape} ${edgeOf(props)}`}
     >
       <OpenButton {...props} />
       <div aria-hidden className="pointer-events-none relative px-3 py-1.5">
         <span className="flex items-start gap-2">
           <StepMark agent={card.agent} kind={card.step.kind} />
-          <span className="line-clamp-2 min-w-0 pt-px text-sm leading-5 font-bold tracking-[-0.01em] wrap-anywhere">
+          <span className="min-w-0 pt-px text-sm leading-5 font-bold tracking-[-0.01em] wrap-anywhere">
             {card.step.name}
           </span>
           <Dot card={card} />
         </span>
         <Words card={card} />
       </div>
-      {children ? <div className="relative flex flex-col gap-3 px-3 pb-2.5">{children}</div> : null}
+      {children ? (
+        <div className="relative flex flex-col gap-3 px-3 pb-2.5 select-text">{children}</div>
+      ) : null}
     </div>
   );
 }

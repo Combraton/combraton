@@ -133,14 +133,30 @@ function covered(): (string | null)[] {
     .map((one) => one.textContent);
 }
 
+const names = ["draft", "edit-broken", "failed", "two-paths"];
+
+// What of the drawing neither the strip nor the bar covers, as a share of its place.
+function freeShare(): number {
+  const goal = button("Read the goal").element().closest("main")!;
+  const place = goal.getBoundingClientRect().height;
+  const covers = [...goal.querySelectorAll<HTMLElement>("[data-covers]")];
+  expect(covers).toHaveLength(2);
+  return 1 - covers.reduce((sum, one) => sum + one.offsetHeight, 0) / place;
+}
+
 describe("with little room", () => {
-  it.each(["draft", "edit-broken", "failed", "two-paths"])(
-    "covers no button of %s on a phone with letters twice as large",
-    async (name) => {
-      using _letters = largeLetters();
-      await using _screen = await liveExample(name).show({}, 360);
-      await expect.element(button("Read the goal")).toBeInTheDocument();
-      await expect.poll(covered).toEqual([]);
-    },
-  );
+  it.each(names)("covers no button of %s on a phone with large letters", async (name) => {
+    using _letters = largeLetters();
+    await using _screen = await liveExample(name).show({}, 360);
+    await expect.element(button("Read the goal")).toBeInTheDocument();
+    await expect.poll(covered).toEqual([]);
+    expect(freeShare()).toBeGreaterThan(0.1);
+  });
+
+  it.each(names)("leaves room for the drawing of %s in a small window", async (name) => {
+    await using _screen = await liveExample(name).show({}, 700, 420);
+    await expect.element(button("Read the goal")).toBeInTheDocument();
+    await expect.poll(covered).toEqual([]);
+    expect(freeShare()).toBeGreaterThan(0.2);
+  });
 });

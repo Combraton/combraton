@@ -1,0 +1,62 @@
+// What can be read and done on the cards of a drawing, in a real browser.
+import { describe, expect, it } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+
+import { aMoment, liveExample } from "./liveExample";
+
+const card = (stepId: string) => document.querySelector<HTMLElement>(`[data-step="${stepId}"]`)!;
+
+// Text of another size for one test, as a person sets it in the browser.
+function textSize(size: string) {
+  const { style } = document.documentElement;
+  style.fontSize = size;
+  return { [Symbol.dispose]: () => void style.removeProperty("font-size") };
+}
+
+describe("the cards of a drawing", () => {
+  it("hold their words, also with text of twice the usual size", async () => {
+    using _large = textSize("32px");
+    await using screen = await liveExample("running").show({}, 1100);
+    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    await aMoment();
+    for (const one of document.querySelectorAll<HTMLElement>("[data-step]")) {
+      const { right } = one.getBoundingClientRect();
+      for (const words of one.querySelectorAll("span")) {
+        expect(words.getBoundingClientRect().right).toBeLessThanOrEqual(right + 1);
+      }
+    }
+    expect(card("read").offsetWidth).toBe(528);
+  });
+
+  it("change how often a loop goes back, and keep the keyboard at the limit", async () => {
+    await using screen = await liveExample("edit").show({}, 1100);
+    const more = screen.getByRole("button", { name: "More rounds for Review the change" });
+    await expect.element(more).toBeVisible();
+    (more.element() as HTMLElement).focus();
+    const rounds = () => more.element().parentElement?.textContent;
+    expect(rounds()).toBe("max 3");
+    for (const most of ["max 4", "max 5", "max 6", "max 6"]) {
+      await userEvent.keyboard("{Enter}");
+      await expect.poll(rounds).toBe(most);
+    }
+    await expect.element(more).toHaveFocus();
+    await expect.element(more).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("let a command be selected that an agent asks to run", async () => {
+    await using screen = await liveExample("permission").show({}, 1100);
+    await expect.element(screen.getByRole("button", { name: "Allow" })).toBeVisible();
+    const command = card("build").querySelector("pre")!;
+    expect(getComputedStyle(command).userSelect).toBe("text");
+  });
+});
+
+describe("a drawing that could not be made", () => {
+  it("says why, where nothing covers it", async () => {
+    await using screen = await liveExample("could-not-draw").show({}, 1100);
+    const reason = screen.getByText(/gave no answer for 10 minutes/);
+    await expect.element(reason).toBeVisible();
+    const { left, top, height } = reason.element().getBoundingClientRect();
+    expect(document.elementFromPoint(left + 10, top + height / 2)).toBe(reason.element());
+  });
+});

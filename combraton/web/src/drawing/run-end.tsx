@@ -41,7 +41,9 @@ export function RunEnd({ work, run }: { readonly work: WorkView; readonly run: R
   const sentence = folderSentence(work.runs, run, receipt?.files);
   const goTo = (page: "receipt" | "compare") => () => openWork(work.workId, { page, runId });
   const above = result ? (
-    <MergedNote path={run.path} paths={paths} result={result} takeFocus />
+    <div className="max-h-[max(6rem,(100dvh-5.5rem)*0.35)] max-w-full overflow-auto rounded-xl shadow-raised">
+      <MergedNote path={run.path} paths={paths} result={result} takeFocus />
+    </div>
   ) : problem && sentence === null ? (
     <ProblemNote problem={problem}>
       <Button size="small" onClick={again}>
