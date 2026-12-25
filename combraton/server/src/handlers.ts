@@ -5,6 +5,7 @@ import * as Stream from "effect/Stream";
 
 import { askForChange, stopDrawing } from "./ask-for-change.ts";
 import { branchFrom } from "./branch.ts";
+import { chatGoal } from "./chat-goal.ts";
 import { chatRounds } from "./chat-rounds.ts";
 import { compare } from "./compare.ts";
 import { Live } from "./live.ts";
@@ -47,6 +48,7 @@ type Needs = Effect.Services<
     | typeof branchFrom
     | typeof changeMemory
     | typeof changeWorkflow
+    | typeof chatGoal
     | typeof chatRounds
     | typeof compare
     | typeof continueRun
@@ -76,12 +78,18 @@ type Needs = Effect.Services<
   >
 >;
 
-/** Answers the calls of the page. Each line names the function that does it, and does no more. */
-export const makeHandlers = Effect.gen(function* () {
-  const here = Effect.provideContext(yield* Effect.context<Needs>());
+// The two ways to do the work of a call, with every service that it needs.
+const waysToAnswer = Effect.map(Effect.context<Needs>(), (services) => {
+  const here = Effect.provideContext(services);
   // The page may go away. What changes something is done to its end, or it is saved and never shown.
   const toItsEnd = <A, E, R extends Needs>(work: Effect.Effect<A, E, R>) =>
     here(Effect.uninterruptible(work));
+  return { here, toItsEnd };
+});
+
+/** Answers the calls of the page. Each line names the function that does it, and does no more. */
+export const makeHandlers = Effect.gen(function* () {
+  const { here, toItsEnd } = yield* waysToAnswer;
   const { watchAllWork, watchWork } = yield* Live;
   return {
     watchAllWork,
@@ -100,6 +108,7 @@ export const makeHandlers = Effect.gen(function* () {
     endRun: flow(endRun, toItsEnd),
     stepDetails: flow(stepDetails, here),
     chatRounds: flow(chatRounds, here),
+    chatGoal: flow(chatGoal, here),
     runLog: flow(runLog, here),
 
     branchFrom: flow(branchFrom, toItsEnd),

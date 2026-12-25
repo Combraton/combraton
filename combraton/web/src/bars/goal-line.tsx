@@ -8,14 +8,18 @@ function GoalDialog({
   summary,
   onClose,
 }: {
-  readonly goal: string;
+  readonly goal: ReactNode;
   readonly summary: string;
   readonly onClose: () => void;
 }) {
   return (
     <Dialog title="The goal" wide focusTitle={0} onClose={onClose}>
       <div className="flex min-h-0 flex-col gap-3 overflow-auto text-sm wrap-anywhere">
-        {goal.trim() === "" ? null : <p className="whitespace-pre-wrap">{goal}</p>}
+        {typeof goal !== "string" ? (
+          goal
+        ) : goal.trim() === "" ? null : (
+          <p className="whitespace-pre-wrap">{goal}</p>
+        )}
         <h3 className="font-semibold">What the drawing does</h3>
         <p className="whitespace-pre-wrap">{summary}</p>
       </div>
@@ -27,7 +31,7 @@ function GoalDialog({
 }
 
 /** The way to the whole goal, and to what the drawing does for it. */
-export function ReadGoal(words: { readonly goal: string; readonly summary: string }) {
+export function ReadGoal(words: { readonly goal: ReactNode; readonly summary: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -56,7 +60,8 @@ export function GoalLine({
   inStrip = false,
   children,
 }: {
-  readonly goal: string;
+  /** What the person wrote, or what reads it once the window is open. */
+  readonly goal: ReactNode;
   readonly summary: string;
   /** What stands on the line instead of the summary, which the window then still has. */
   readonly says?: string | undefined;

@@ -24,6 +24,7 @@ describe("the state of a normal chat on its card", () => {
   it("is what the agent does", () => {
     expect(chatState(chat("running"))).toEqual({ state: "working", connectionLost: false });
     expect(chatState(chat("failed"))).toEqual({ state: "failed", connectionLost: false });
+    expect(chatState(chat("interrupted")).state).toBe("stopped");
     expect(chatState(chat(null))).toEqual({ state: "done", connectionLost: false });
     expect(chatState({ ...chat("running"), hasPendingApprovals: true }).state).toBe("needsYou");
   });

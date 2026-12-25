@@ -22,7 +22,7 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 
 ## Where things are
 
-- `src/work/`: the page of a piece of work. `work-screen.tsx` puts the places together, `side-panel.tsx` is the panel on the right, `archived-note.tsx` says that a work is archived.
+- `src/work/`: the page of a piece of work. `work-screen.tsx` puts the places together, `side-panel.tsx` is the panel on the right, `archived-note.tsx` says that a work is archived. A normal chat is a drawing with one card (`plain-chat.ts`). The first step that is added to it makes a piece of work out of the chat (`grow-chat.ts` and `use-grow.ts`), and the chat itself stays as it is. `chat-done.tsx` is the card under its last answer: it says only what the app knows.
 - `src/drawing/`: the drawing. `cards.ts` decides what a card says and which one stands out, `words.ts` makes the sentences, `places.ts` lays the measured cards out in the rows of `rowsOf`, and `canvas.tsx` puts them on a ground that scrolls. No canvas library.
   - A draft is also changed right there: `tools.tsx` adds steps, `port.tsx` and `arrow-hands.tsx` draw and remove arrows, and `use-hands.ts` joins the pointer and the keys (`edit-keys.ts`). Every change goes through `edit/use-canvas-edits.ts` to `DrawingStore`, which writes nothing once the drawing is no draft.
   - Every drag, also that of the ground, is one press in `use-press.ts`. It has one way to end, whatever ended it.
@@ -33,10 +33,10 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 - `src/step/`, `src/needs-you/`, `src/errors/`, `src/setup/`: what a click on a card opens, what waits for the person, why a run is paused, and the question before the first run with the page of the project where its answer is changed.
   - `needs-you/kept-notes.ts` keeps a note that is not sent yet, by its request, for every place that shows the same request.
   - `step/chat-tools.tsx` is the row above a chat with its filters and the search. The app finds the lines, because the chat is its own.
-  - `step/debug-report.ts` writes the text to copy when something went wrong. It goes out of the app, so it holds no keys and no home folder. `step/safe-text.ts` takes them out, here and in the report of a run. A new kind of secret gets a line in `step/secrets.ts` and a test.
+  - `step/debug-report.ts` writes the text to copy when something went wrong. It goes out of the app, so it holds no keys and no home folder. `step/safe-text.ts` takes them out, here and in the report of a run. A new kind of secret gets a line in `src/secrets.ts` of `combraton/drawing` and a test.
   - `step/all-steps.tsx` shows "Times" on the page "All steps": every step of the run on one line of time. It knows only the latest round of each step.
   - `errors/trouble-words.ts` says what to do next for each reason a run stands still, and what another try does to the files.
-- `src/log/`: the page "All steps" as one log of what every agent did, and `step-row.tsx`, the row over it and over the page of each chat. The lines of the chats come from the app (`RunLines` of the host). `log-lines.tsx` makes the lines that stand in no chat, from the call `runLog`, and `log-end.tsx` what works now, what waits for the person and the end.
+- `src/log/`: the page "All steps" as one log of what every agent did, and `step-row.tsx`, the row over it and over the page of each chat. The lines of the chats come from the app (`RunLines` of the host). `log-lines.tsx` makes the lines that stand in no chat, from the call `runLog`, and `log-end.tsx` what works now, what waits for the person and the end, whose card in `end-card.tsx` stands under a normal chat too.
 - `src/edit/`: changing a drawing before its first run, by hand or in words. A click on a card then opens `step-editor.tsx` instead of `src/step/`. `drawing-store.ts` saves every edit at once and keeps undo and redo. When the drawing was changed somewhere else too, `bring-together.ts` joins the two field by field, and what both changed waits for the person. "Go back" after a change in words is offered only until the page is loaded anew.
 - `src/compare/`, `src/receipt/`: the other two pages of a piece of work.
 - `src/project/`: the frame of the pages of a project, from `src/memory/`, `src/templates/` and `src/setup/`.

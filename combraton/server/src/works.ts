@@ -65,13 +65,15 @@ const readable = Effect.fnUntraced(function* (workflow: Workflow) {
 
 /** Makes a new piece of work, with its drawing or with an agent that draws it. Nothing runs yet. */
 export const createWork = Effect.fn("createWork")(function* (input: CallInput<"createWork">) {
-  const { projectId, goal, chatId } = input;
+  const { projectId, chatId } = input;
   yield* projectFolderOf(projectId);
   const start = yield* startOf(input);
+  // Empty in a drawing of a chat, whose goal is what the chat says when a run starts.
+  const goal = input.goal.trim();
   const { workflow } = start;
   const workId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
   const now = DateTime.formatIso(yield* DateTime.now);
-  const asked = { goal: goal.trim(), ...start };
+  const asked = { goal, ...start };
   yield* (yield* Store).addWork({
     ...asked,
     workId,

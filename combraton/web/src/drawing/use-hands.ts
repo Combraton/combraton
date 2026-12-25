@@ -35,14 +35,14 @@ function adding(parts: Parts) {
       add("agent", card);
       return;
     }
-    const made = edits.addAgent(from);
-    if (!made) return;
     const { x, y } = ownPoint(parts, at);
     const place = {
       x: Math.round(x - (cardWidth * text) / 2),
       y: Math.round(y - (usualHeight * text) / 2),
-    };
-    moved.change((now) => new Map(now).set(made.stepId, { ...place, free: true }));
+      free: true,
+    } as const;
+    const made = edits.addAgent(from, { ...place, x: place.x / text, y: place.y / text });
+    if (made) moved.change((now) => new Map(now).set(made.stepId, place));
   };
   return { add, dropAgent };
 }
@@ -102,7 +102,8 @@ export function useHands(parts: Parts, focus: (stepId: string) => void) {
 
   const moveBy = (stepId: string, by: Point) => {
     const box = layout.cards.get(stepId);
-    if (!box) return;
+    // The one card of a chat stays where it is.
+    if (!box || edits.workflow === null) return;
     const { x, y } = cornerOf(box, layout.origin);
     const place = moved.put(stepId, { x: x + by.x, y: y + by.y });
     if (place) setTold(movedWords(edits.nameOf(stepId), by, place));

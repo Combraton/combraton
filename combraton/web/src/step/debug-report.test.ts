@@ -1,7 +1,7 @@
+import { withoutSecrets } from "@combraton/drawing";
 import { describe, expect, it } from "@effect/vitest";
 
 import { debugReport, type ReportFacts } from "./debug-report.ts";
-import { withoutSecrets } from "./secrets.ts";
 
 // Put together here, so that no file of ours holds anything that looks like a real key or path.
 const path = (...parts: string[]) => ["", ...parts].join("/");

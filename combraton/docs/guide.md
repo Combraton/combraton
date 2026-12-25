@@ -37,6 +37,20 @@ sight. A run starts from the files in your project's folder. Then take one of tw
 
 Nothing runs until you press **Run**. If the chat already had messages, it is the first card of the drawing.
 
+A normal chat can grow into a drawing too, once its agent has answered:
+
+- Under the answer, **Add a review** puts another agent behind the chat. It sends the work back while it finds
+  problems. **Try another way from here** asks what should be different. It starts from your files as they are
+  now, with what the chat changed.
+- In the **Drawing** of the chat, **Agent**, **Review loop** and **Check** add the first step.
+
+The goal of that drawing is what you wrote in the chat. Each run reads it anew when it starts, and keeps it. Keys
+and passwords are left out of it. Read it under **Read the goal** before you press **Run**. When that work is
+over, the chat can grow again, and **Last drawing** leads back.
+
+The chat itself stays as it is. A chat with a folder of its own (a worktree) cannot grow: bring its changes into
+the project first. A chat with an agent that no drawing knows cannot either.
+
 ## Change the drawing
 
 - Write what should be different into **Change the drawing** and press **Send**. An agent draws it again. Then
@@ -46,6 +60,7 @@ Nothing runs until you press **Run**. If the chat already had messages, it is th
   Where the window is so narrow that an open step covers them, they stand at the top of that step.
 - **Change the goal** opens the start again with your old goal, and an agent draws anew. When the new drawing
   is there, the old one goes to the archive. It stays where it is if it was changed or started meanwhile.
+  A drawing that you made from a chat has no such button: write in the chat, and its goal changes.
 - **Name and summary** changes how the drawing is called. **Save as template** keeps it for the next work.
 - The strip at the top says how many rules were checked. Click it to read every rule. They show that the
   drawing is well formed, not that it is a good plan. The checker can also miss a step that publishes,

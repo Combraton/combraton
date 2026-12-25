@@ -40,6 +40,7 @@ const work: WorkRow = {
   now: "",
   updatedAt: "2026-12-24T10:00:00.000Z",
   archived: false,
+  startedFromChat: null,
   chats: [
     { stepId: "build", name: "Build the queue", chatId: "chat-1", state: "done", endedAt: null },
   ],

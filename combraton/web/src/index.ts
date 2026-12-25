@@ -46,6 +46,7 @@ export {
   seenOf,
   stillHolds,
 } from "./sidebar/notices.ts";
+export { chatInWork } from "./sidebar/chat-in-work.ts";
 export {
   canArchive,
   isOver,

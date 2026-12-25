@@ -20,6 +20,8 @@ import { withChat, withChatCard, withCopy, withDrawing, withTrouble } from "./dr
 import { wrongInput } from "./errors.ts";
 import type { Following } from "./following.ts";
 import { chatBefore } from "./from-chat.ts";
+import { goalNow } from "./goal-now.ts";
+import { LONGEST_WORDS } from "./goal.ts";
 import { Live } from "./live.ts";
 import { projectFolderOf } from "./project-setup.ts";
 import type { Projects } from "./projects.ts";
@@ -28,7 +30,6 @@ import type { ReadyAgents } from "./ready-agents.ts";
 import type { ByAgent, WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
 
-const LONGEST_WORDS = 20_000;
 const number = new Intl.NumberFormat("en-US");
 
 type Needs =
@@ -115,7 +116,8 @@ const askAndSave = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAge
   const { workId, projectId } = work;
   const { drawingId, agent, model } = byAgent;
   const changeThis = (how: (work: WorkRecord) => WorkRecord) => change(workId, drawingId, how);
-  const prompt = yield* promptFor(work, byAgent);
+  const goal = (yield* goalNow(work)) ?? "";
+  const prompt = yield* promptFor({ ...work, goal }, byAgent);
   yield* later(removeCopies(workId, olderCopies(byAgent)));
   // A copy that was made is always known, so that it can be removed.
   const copy = yield* Effect.uninterruptibleMask((interruptible) =>

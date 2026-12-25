@@ -103,6 +103,7 @@ export const work = (
     now: "",
     updatedAt: agoAt(minutes),
     archived: false,
+    startedFromChat: null,
     chats: [],
     heldChatIds: [],
     ...change,
@@ -177,13 +178,14 @@ const session: AuthSessionState = {
   scopes: AuthStandardClientScopes,
 };
 
-/** The state of an app that knows only these chats and this work. */
-export function registryOf(
-  shells: readonly EnvironmentThreadShell[],
-  placed: readonly PlacedRow[],
+type Seed = <A>(atom: Atom.Atom<A>, value: A) => ReturnType<typeof Atom.initialValue>;
+
+/** The state of an app with no connection, in which only these values are known. */
+export function registryWith(
+  seeds: (seed: Seed) => readonly ReturnType<Seed>[],
 ): AtomRegistry.AtomRegistry {
   const atoms: Atom.Atom<unknown>[] = [];
-  const seed = <A,>(atom: Atom.Atom<A>, value: A) => {
+  const seed: Seed = (atom, value) => {
     atoms.push(atom);
     return Atom.initialValue(atom, value, { skipInitialRun: true });
   };
@@ -192,19 +194,28 @@ export function registryOf(
     initialValues: [
       // The rest would follow the connections of the app, of which a test has none.
       seed(environmentCatalog.catalogAtom, AsyncResult.success(noConnections)),
-      seed(environmentProjects.projectsAtom, projects),
-      seed(environmentThreadShells.quietThreadShellsAtom, shells),
-      seed(environmentThreadShells.visibleThreadShellsAtom, shells),
-      ...shells.map((one) =>
-        seed(environmentThreadShells.threadShellAtom(scopeThreadRef(here, one.id)), one),
-      ),
-      seed(environmentPresentations.serverConfigsAtom, serverConfigs),
-      seed(environmentServerConfigsAtom, serverConfigs),
-      seed(environmentSession.sessionStateAtom(here), AsyncResult.success(session)),
-      seed(sidebarProviderEntriesAtom, agents),
-      seed(placedRowsAtom, placed),
+      ...seeds(seed),
     ],
   });
   for (const atom of atoms) registry.mount(atom);
   return registry;
 }
+
+/** The state of an app that knows only these chats and this work. */
+export const registryOf = (
+  shells: readonly EnvironmentThreadShell[],
+  placed: readonly PlacedRow[],
+): AtomRegistry.AtomRegistry =>
+  registryWith((seed) => [
+    seed(environmentProjects.projectsAtom, projects),
+    seed(environmentThreadShells.quietThreadShellsAtom, shells),
+    seed(environmentThreadShells.visibleThreadShellsAtom, shells),
+    ...shells.map((one) =>
+      seed(environmentThreadShells.threadShellAtom(scopeThreadRef(here, one.id)), one),
+    ),
+    seed(environmentPresentations.serverConfigsAtom, serverConfigs),
+    seed(environmentServerConfigsAtom, serverConfigs),
+    seed(environmentSession.sessionStateAtom(here), AsyncResult.success(session)),
+    seed(sidebarProviderEntriesAtom, agents),
+    seed(placedRowsAtom, placed),
+  ]);

@@ -14,18 +14,18 @@ import { PlainChatScreen } from "@combraton/web/plain-chat";
 import { ProjectScreen } from "@combraton/web/project-screen";
 import { WorkPage } from "@combraton/web/work-page";
 import { useAtomValue } from "@effect/atom-react";
+import { Navigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 
 import { SidebarInset } from "../components/ui/sidebar";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
 import { isElectron } from "../env";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
-import { useThreadShell } from "../state/entities";
 import { environmentUnreachableAtom } from "../state/presentation";
-import { useAgentOf } from "./agents";
-import { chatState } from "./chatState";
 import { CombratonScreens } from "./host";
+import { useNewsOfChat, usePlainChat } from "./plainChat";
 import { TellMeLine } from "./waitingNoticesAsk";
+import { searchOf } from "./workAddress";
 
 // Instead of a page that would wait for ever.
 function NoServer() {
@@ -71,10 +71,11 @@ export function WorkRoutePage({
   readonly workId: string;
   readonly place: WorkPlace;
 }) {
+  const news = useNewsOfChat(EnvironmentId.make(environmentId), workId);
   return (
     <Page environmentId={EnvironmentId.make(environmentId)}>
       <TellMeLine environmentId={environmentId} workId={workId} />
-      <WorkPage key={workId} workId={workId} place={place} />
+      <WorkPage key={workId} workId={workId} place={place} news={news} />
     </Page>
   );
 }
@@ -98,7 +99,7 @@ export function ProjectRoutePage({
   );
 }
 
-/** The drawing of a normal chat: one card, opened on the chat itself. */
+/** The drawing of a normal chat: one card. The address of a step's chat leads to that step. */
 export function ChatRoutePage({
   environmentId: server,
   chatId,
@@ -107,22 +108,24 @@ export function ChatRoutePage({
   readonly chatId: string;
 }) {
   const environmentId = EnvironmentId.make(server);
-  const thread = useThreadShell(scopeThreadRef(environmentId, ThreadId.make(chatId)));
-  const agent = useAgentOf(environmentId, thread?.providerInstanceId ?? "");
-  const now = thread === null ? null : chatState(thread);
-  const [place, setPlace] = useState<WorkPlace>({ ...plainDrawing, stepId: "chat" });
+  const now = usePlainChat(scopeThreadRef(environmentId, ThreadId.make(chatId)));
+  const [place, setPlace] = useState<WorkPlace>(plainDrawing);
+  if (now !== null && now.step !== null) {
+    const { workId, stepId } = now.step;
+    return (
+      <Navigate
+        replace
+        to="/work/$environmentId/$workId"
+        params={{ environmentId, workId }}
+        search={searchOf({ ...plainDrawing, stepId })}
+      />
+    );
+  }
   return (
     <Page environmentId={environmentId}>
-      {thread === null || now === null ? null : (
+      {now === null ? null : (
         <PlainChatScreen
-          chat={{
-            chatId,
-            projectId: thread.projectId,
-            title: thread.title,
-            agent: agent ?? "unknown",
-            state: now.state,
-            startedAt: thread.createdAt,
-          }}
+          chat={now.chat}
           place={place}
           onPlace={(next) => setPlace({ ...plainDrawing, ...next })}
           problem={now.connectionLost ? connectionLost() : null}

@@ -20,6 +20,8 @@ export interface SaidInChat {
   readonly at: string;
   /** `null` when nobody can tell what counts: an agent asked something, or it was rolled back. */
   readonly text: string | null;
+  /** The names of the files and pictures that came with it. Left out when there are none. */
+  readonly files?: readonly string[];
 }
 
 /** The chats of the app, as far as only the app knows about them. The app's server provides it. */
