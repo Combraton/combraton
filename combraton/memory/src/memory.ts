@@ -44,6 +44,12 @@ export type NewMemory = Pick<Memory, "kind" | "text" | "by" | "source" | "quote"
   readonly files: readonly string[];
 };
 
+/** One step of one run. */
+export interface StepOfRun {
+  readonly runId: string;
+  readonly stepId: string;
+}
+
 /** A run that came to a good end. */
 export interface DoneRun {
   readonly startedAt: string;
@@ -130,6 +136,11 @@ export class ProjectMemory extends Context.Service<
        * then takes the quote of this one, its source and its day.
        */
       readonly doneRun?: DoneRun | null;
+      /**
+       * The steps of `unsureSteps` in `ask`. A decision that one of them noted belongs to whoever notes
+       * the same words next and is none of them.
+       */
+      readonly unsureSteps?: readonly StepOfRun[];
     }) => Answer<readonly Memory[]>;
     /**
      * What matters for a goal. With `givenTo`, the answer is kept word for word, for `show`. The same
@@ -147,7 +158,7 @@ export class ProjectMemory extends Context.Service<
       /** Runs with files of their own. What the person has not confirmed of them is left out. */
       readonly otherPaths?: readonly OtherPath[];
       /** Steps whose decisions and rejected ideas are told only once the person has confirmed them. */
-      readonly unsureSteps?: readonly { readonly runId: string; readonly stepId: string }[];
+      readonly unsureSteps?: readonly StepOfRun[];
       /** The ids of notes that the person does not want told here. */
       readonly without?: readonly string[];
       /** Runs of other work that came to a good end. A quote of any other run is told as a hint. */

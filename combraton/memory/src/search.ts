@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect";
 
-import type { Memory, OtherPath } from "./memory.ts";
+import type { Memory, OtherPath, StepOfRun } from "./memory.ts";
 import { asList, type MemoryRow, type Store } from "./store.ts";
 import { mostWords, searchQuery, searchWords } from "./words.ts";
 
@@ -19,7 +19,7 @@ export const possiblePaths = (goal: string): string[] =>
 interface Where {
   readonly projectId: string;
   readonly otherPaths: readonly OtherPath[];
-  readonly unsureSteps: readonly { readonly runId: string; readonly stepId: string }[];
+  readonly unsureSteps: readonly StepOfRun[];
   readonly settledRuns: readonly string[];
 }
 

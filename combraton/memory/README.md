@@ -18,7 +18,8 @@ Effect's `FileSystem` and `Path`. `layerEmpty` keeps nothing and finds nothing, 
 - `otherPaths` in `ask` names runs whose files are elsewhere. What they wrote down is left out until the person confirms it,
   except what the steps in `taken` wrote before that moment.
 - `unsureSteps` in `ask` names steps that were given other words for one try. Their decisions and rejected ideas are left out
-  until the person confirms them. Their findings are told.
+  until the person confirms them. Their findings are told. In `save` it does the opposite for whoever is none of them: a step or
+  a chat that notes the same words takes the note over, with its source and its day, so it is told.
 - `without` in `ask` names notes that the person does not want told here. Another note that would tell the same words of theirs
   stays away too.
 - `settledRuns` in `ask` names the runs of other work that came to a good end. `wordsNow` gives all that the person wrote

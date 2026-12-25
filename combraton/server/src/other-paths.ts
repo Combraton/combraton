@@ -47,6 +47,12 @@ const unsureIn = ({ runId, plan: { given } }: RunRecord) =>
     ? [{ runId, stepId: given.stepId }]
     : [];
 
+/** The steps of this project that were given another goal or another text for one try. */
+export const unsureSteps = Effect.fnUntraced(function* (projectId: string) {
+  const runs = yield* (yield* Store).runs;
+  return runs.filter(({ plan }) => plan.projectId === projectId).flatMap(unsureIn);
+});
+
 /**
  * What counts for this run, or for an agent that is in none. Left out are its own other path, and
  * in all other work each path that the person did not take when they merged the one beside it.

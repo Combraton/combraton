@@ -61,6 +61,8 @@ const toldAfter = Effect.fnUntraced(function* (
     review,
     other: yield* told(other.runId, "build"),
     again: () => told(other.runId, "build"),
+    told,
+    otherRun: other,
   };
 });
 
@@ -86,4 +88,28 @@ it.live.each<[string, GivenChange]>([
       expect(after).not.toContain(rejected);
     }),
   ),
+);
+
+it.live(
+  "the same words from a step that is not for one try are told, as the words of that step",
+  () =>
+    inPlace(
+      Effect.fnUntraced(function* (place, server) {
+        const goal = { part: "goal", text: sqlite } as const;
+        const { otherRun, told } = yield* toldAfter(place, server, goal);
+        const { runId, workId } = otherRun;
+        // The person has said it here too, and the agent points at no words of theirs.
+        const said = [{ kind: "decision", text: decision, ...about }] as const;
+        yield* pushAll(place, runId, build({ notes: said }));
+        yield* watchUntil(server, workId, ({ runs: [one] }) =>
+          (one?.steps ?? []).some(({ stepId, state }) => stepId === "build" && state === "done"),
+        );
+        const later = yield* startWork(server);
+        const text = yield* told(later.runId, "build");
+        expect(text).toContain(decision);
+        expect(text).not.toContain(rejected);
+        const kept = (yield* memoryOf(server)).filter((one) => one.text === decision);
+        expect(kept).toMatchObject([{ confirmed: false, source: { runId, stepId: "build" } }]);
+      }),
+    ),
 );
