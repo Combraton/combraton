@@ -1,10 +1,20 @@
-// Our rows in the sidebar: what waits for the person, and each piece of work with its chats.
-import { useGT } from "gt-react";
+// The pieces of work in the sidebar, each with its chats, and what waits for the person above them.
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@combraton-base/client-runtime/state/shell";
-import { type ScopedProjectRef, ThreadId } from "@combraton-base/contracts";
-import { EarlierWork, NameTipContext, WaitingItem, waitingForYou, WorkItem } from "@combraton/web";
+import { ThreadId } from "@combraton-base/contracts";
+import {
+  EarlierRows,
+  NameTipContext,
+  SideHeading,
+  waitsForPerson,
+  WorkItem,
+  WorkOption,
+} from "@combraton/web";
+import { useAtom } from "@effect/atom-react";
 import { useNavigate, useParams } from "@tanstack/react-router";
+import { Atom } from "effect/reactivity";
+import { useGT } from "gt-react";
+import { type ReactNode, useState } from "react";
 
 import { useSidebar } from "../components/ui/sidebar";
 import { useClientSettings } from "../hooks/useSettings";
@@ -16,15 +26,22 @@ import { useUiStateStore } from "../uiStateStore";
 import { placedRowsAtom, useHeldChats, usePlacedRows } from "./allWork";
 import { archiveAfterAsking } from "./archiveWork";
 import { callsFor } from "./calls";
-import { useOpenWork } from "./host";
 import { nameTip } from "./NameTip";
-import { type PlacedRow, placedWork, withoutWorkChats } from "./sidebarRows";
+import { calmWork, foundWork, inProjects, projectRows, workKey } from "./projectRows";
+import { SideTime, useComputerName } from "./sideRowParts";
+import { type PlacedRow, withoutWorkChats } from "./sidebarRows";
 
-// Without the servers the person has hidden in the sidebar.
-function useSidebarRows(): readonly PlacedRow[] {
+/** The work the sidebar may show, without the servers that the person has hidden there. */
+export function useSidebarWork(): readonly PlacedRow[] {
   const placed = usePlacedRows();
   const hidden = useUiStateStore((store) => store.sidebarExcludedEnvironmentIds);
   return placed.filter(({ environmentId }) => !hidden.includes(environmentId));
+}
+
+/** The piece of work on screen, by the key of its row. */
+export function useOpenWorkKey(): string | null {
+  const { environmentId, workId } = useParams({ strict: false });
+  return workId === undefined ? null : `${environmentId}:${workId}`;
 }
 
 /** The chat list without the chats that are folded under a piece of work. A search finds them. */
@@ -35,6 +52,13 @@ export function useThreadsWithoutWork(
   const held = useHeldChats();
   return searching ? threads : withoutWorkChats(threads, held);
 }
+
+// Which chats the person folded or unfolded, by the key of the work: its row is made anew when it
+// moves to another part of the sidebar.
+const unfoldedAtom = Atom.make<ReadonlyMap<string, boolean>>(new Map()).pipe(
+  Atom.keepAlive,
+  Atom.withLabel("combraton:unfolded-work"),
+);
 
 // Asks first when the person wants to be asked before a chat is archived.
 function useArchive({ environmentId, row }: PlacedRow): () => Promise<void> {
@@ -56,110 +80,173 @@ function useArchive({ environmentId, row }: PlacedRow): () => Promise<void> {
     });
 }
 
-function PlacedWorkItem({
+// On a phone the sidebar lies over the page that a row opens.
+function useLeaveSidebar(): () => void {
+  const { isMobile, setOpenMobile } = useSidebar();
+  return () => {
+    if (isMobile) setOpenMobile(false);
+  };
+}
+
+/** Opens the drawing of a piece of work. */
+export function useOpenSidebarWork(): (placed: PlacedRow) => void {
+  const navigate = useNavigate();
+  const leaveSidebar = useLeaveSidebar();
+  return ({ environmentId, row }) => {
+    leaveSidebar();
+    void navigate({
+      to: "/work/$environmentId/$workId",
+      params: { environmentId, workId: row.workId },
+    });
+  };
+}
+
+/** One piece of work, with what the app does when the person uses its row. */
+export function SidebarWorkRow({
   placed,
-  named,
+  projectName,
+  parentRow,
 }: {
   readonly placed: PlacedRow;
-  readonly named: boolean;
+  /** `null` where the heading above says it. */
+  readonly projectName: string | null;
+  readonly parentRow?: string;
 }) {
   const { environmentId, row } = placed;
   const onArchive = useArchive(placed);
-  const openWork = useOpenWork(environmentId);
+  const openWork = useOpenSidebarWork();
+  const [unfolded, setUnfolded] = useAtom(unfoldedAtom);
   const navigate = useNavigate();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const leaveSidebar = useLeaveSidebar();
   const params = useParams({ strict: false });
+  const computer = useComputerName(environmentId);
   const here = params.environmentId === environmentId;
-  const project = useProjects().find(
-    (one) => one.environmentId === environmentId && one.id === row.projectId,
-  );
-  const leaveSidebar = () => {
-    if (isMobile) setOpenMobile(false);
-  };
-  return (
-    <WorkItem
-      onArchive={() => void onArchive()}
-      row={row}
-      projectName={named ? (project?.title ?? null) : null}
-      open={here && params.workId === row.workId}
-      openChatId={here ? (params.threadId ?? null) : null}
-      onOpenWork={() => {
-        leaveSidebar();
-        openWork(row.workId);
-      }}
-      onOpenChat={(chatId) => {
-        leaveSidebar();
-        void navigate({
-          to: "/$environmentId/$threadId",
-          params: buildThreadRouteParams(scopeThreadRef(environmentId, ThreadId.make(chatId))),
-        });
-      }}
-    />
-  );
-}
-
-function WorkOfProjects({
-  projectKeys,
-  named,
-}: {
-  readonly projectKeys: ReadonlySet<string> | null;
-  /** Whether a row says its project, because no heading above it does. */
-  readonly named: boolean;
-}) {
-  const { workId } = useParams({ strict: false });
-  const { recent, earlier } = placedWork(useSidebarRows(), projectKeys, workId ?? null);
-  const item = (one: PlacedRow) => (
-    <PlacedWorkItem key={`${one.environmentId}:${one.row.workId}`} placed={one} named={named} />
-  );
+  const key = workKey(placed);
   return (
     <NameTipContext value={nameTip}>
-      {recent.map(item)}
-      <EarlierWork count={earlier.length}>{earlier.map(item)}</EarlierWork>
+      <WorkItem
+        row={row}
+        time={<SideTime at={row.updatedAt} />}
+        places={[projectName, computer].filter((place) => place !== null)}
+        {...(parentRow === undefined ? {} : { parentRow })}
+        open={here && params.workId === row.workId}
+        openChatId={here ? (params.threadId ?? null) : null}
+        onArchive={() => void onArchive()}
+        unfolded={unfolded.get(key) ?? null}
+        onUnfold={(next) => setUnfolded(new Map(unfolded).set(key, next))}
+        onOpenWork={() => openWork(placed)}
+        onOpenChat={(chatId) => {
+          leaveSidebar();
+          void navigate({
+            to: "/$environmentId/$threadId",
+            params: buildThreadRouteParams(scopeThreadRef(environmentId, ThreadId.make(chatId))),
+          });
+        }}
+      />
     </NameTipContext>
   );
 }
 
-/** The work of the projects in view, named as `server:project`. `null` means every project. */
-export const SidebarWork = ({
-  projectKeys,
-}: {
-  readonly projectKeys: ReadonlySet<string> | null;
-}) => <WorkOfProjects projectKeys={projectKeys} named />;
-
-/** The work of one project, below its heading. */
-export function SidebarFolderWork({
-  projects,
-}: {
-  readonly projects: readonly ScopedProjectRef[];
-}) {
-  const keys = projects.map(({ environmentId, projectId }) => `${environmentId}:${projectId}`);
-  return <WorkOfProjects projectKeys={new Set(keys)} named={false} />;
+// The name of a work's project, as the person sees it where no project's heading is above.
+function useProjectName(): (placed: PlacedRow) => string | null {
+  const projects = useProjects();
+  return ({ environmentId, row }) =>
+    projects.find((one) => one.environmentId === environmentId && one.id === row.projectId)
+      ?.title ?? null;
 }
 
-function WaitingOnServer({ count, first }: { readonly count: number; readonly first: PlacedRow }) {
-  const openWork = useOpenWork(first.environmentId);
-  const { isMobile, setOpenMobile } = useSidebar();
+/** The work of the projects in view, over a chat list that is not by project. `null`: all of them. */
+export function SidebarWork({ projectKeys }: { readonly projectKeys: ReadonlySet<string> | null }) {
+  const open = { chat: null, work: useOpenWorkKey() };
+  const work = calmWork(useSidebarWork(), projectKeys, open);
+  const [showsEarlier, setShowsEarlier] = useState(false);
+  const projectName = useProjectName();
+  const { recent, earlier } = projectRows({ chats: [], work, open, closed: false, showsEarlier });
+  const items = (rows: typeof recent) =>
+    rows.map((row) =>
+      row.kind === "work" ? (
+        <SidebarWorkRow key={row.key} placed={row.work} projectName={projectName(row.work)} />
+      ) : null,
+    );
   return (
-    <WaitingItem
-      waiting={{ count, first: first.row }}
-      onOpen={() => {
-        if (isMobile) setOpenMobile(false);
-        openWork(first.row.workId, { page: "needsYou" });
-      }}
-    />
+    <>
+      {items(recent)}
+      <EarlierRows
+        count={earlier.length}
+        shown={showsEarlier}
+        onToggle={() => setShowsEarlier(!showsEarlier)}
+      />
+      {showsEarlier ? items(earlier) : null}
+    </>
   );
 }
 
-/** "Waiting for you" at the top of the sidebar, with the open requests of all work. */
-export function SidebarWaiting() {
-  const placed = useSidebarRows();
-  const waiting = waitingForYou(placed.map(({ row }) => row));
-  const first = placed.find(({ row }) => row === waiting?.first);
-  if (waiting === null || first === undefined) return null;
-  return <WaitingOnServer count={waiting.count} first={first} />;
+/** "Waiting for you" around its rows, with a line below. Nothing when nothing waits. */
+export function WaitingPart({ children }: { readonly children: readonly ReactNode[] }) {
+  const gt = useGT();
+  if (children.length === 0) return null;
+  return (
+    <>
+      <SideHeading waits>{gt`Waiting for you`}</SideHeading>
+      {children}
+      <li aria-hidden className="mt-2 list-none border-b" />
+    </>
+  );
+}
+
+/** The work of the chosen projects whose name or project has the words of a search in it. */
+export function useFoundWork(
+  query: string,
+  projectKeys: ReadonlySet<string> | null,
+): readonly PlacedRow[] {
+  const projectName = useProjectName();
+  return foundWork(inProjects(useSidebarWork(), projectKeys), query, projectName);
+}
+
+/** What a search found among the pieces of work, at the top of the list of its results. */
+export function FoundWork({
+  work,
+  active,
+  byKeyboard,
+  idOf,
+  onHighlight,
+  onSelect,
+}: {
+  readonly work: readonly PlacedRow[];
+  /** The place of the chosen result among all of them. */
+  readonly active: number;
+  readonly byKeyboard: boolean;
+  readonly idOf: (index: number) => string;
+  readonly onHighlight: (index: number) => void;
+  readonly onSelect: (placed: PlacedRow) => void;
+}) {
+  const projectName = useProjectName();
+  return (
+    <NameTipContext value={nameTip}>
+      {work.map((placed, index) => (
+        <WorkOption
+          key={workKey(placed)}
+          row={placed.row}
+          time={<SideTime at={placed.row.updatedAt} />}
+          places={[projectName(placed)].filter((name) => name !== null)}
+          id={idOf(index)}
+          selected={active === index}
+          byKeyboard={active === index && byKeyboard}
+          onHighlight={() => {
+            if (active !== index) onHighlight(index);
+          }}
+          onSelect={() => onSelect(placed)}
+        />
+      ))}
+    </NameTipContext>
+  );
 }
 
 /** Whether the sidebar lists work of these projects. It is then not empty, whatever the chats. */
 export function useHasWork(projectKeys: ReadonlySet<string> | null): boolean {
-  return placedWork(useSidebarRows(), projectKeys, null).recent.length > 0;
+  const work = useSidebarWork();
+  const open = { chat: null, work: useOpenWorkKey() };
+  return (
+    calmWork(work, projectKeys, open).length > 0 || work.some(({ row }) => waitsForPerson(row))
+  );
 }

@@ -204,17 +204,14 @@ describe("a name that is cut", () => {
 
   it("is whole in a tooltip in the sidebar", async () => {
     if (!row) throw new Error("The example with the long name is missing.");
+    const nothing = () => undefined;
     await using screen = await render(
       <NameTipContext value={nameTip}>
         <ul className="w-60">
           <WorkItem
             row={row}
-            projectName={null}
-            open={false}
-            openChatId={null}
-            onOpenWork={() => undefined}
-            onOpenChat={() => undefined}
-            onArchive={() => undefined}
+            {...{ time: "now", places: [], open: false, openChatId: null, unfolded: null }}
+            {...{ onOpenWork: nothing, onOpenChat: nothing, onArchive: nothing, onUnfold: nothing }}
           />
         </ul>
       </NameTipContext>,

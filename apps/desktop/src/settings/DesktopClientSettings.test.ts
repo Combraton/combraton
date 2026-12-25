@@ -58,7 +58,7 @@ const clientSettings: ClientSettings = {
   },
   sidebarProjectSortOrder: "manual",
   sidebarThreadSortOrder: "created_at",
-  boringSidebarEnabled: false,
+  sidebarByProjectEnabled: false,
   boringSidebarMultilineRows: false,
   threadDetailsUsageEnabled: false,
   threadDetailsItems: {},
@@ -181,6 +181,25 @@ describe("DesktopClientSettings", () => {
         if (Option.isSome(persisted)) {
           assert.equal(persisted.value.timestampFormat, "12-hour");
         }
+      }),
+    ),
+  );
+
+  // Every app that saved any setting before the sidebar went by project holds the old name.
+  it.effect.each([
+    { saved: '{"boringSidebarEnabled":false}', byProject: true },
+    { saved: '{"sidebarByProjectEnabled":false}', byProject: false },
+  ])("shows the sidebar by project unless it was turned off: $saved", ({ saved, byProject }) =>
+    withClientSettings(
+      Effect.gen(function* () {
+        const environment = yield* DesktopEnvironment.DesktopEnvironment;
+        const fileSystem = yield* FileSystem.FileSystem;
+        const settings = yield* DesktopClientSettings.DesktopClientSettings;
+        yield* fileSystem.makeDirectory(environment.stateDir, { recursive: true });
+        yield* fileSystem.writeFileString(environment.clientSettingsPath, saved);
+
+        const persisted = Option.getOrThrow(yield* settings.get);
+        assert.equal(persisted.sidebarByProjectEnabled, byProject);
       }),
     ),
   );
