@@ -75,6 +75,8 @@ export interface RunHistory {
   readonly loopsUsed: ReadonlyMap<string, number>;
   /** All that the person said, the newest last. Nothing that others say in their name is here. */
   readonly said: readonly SaidBefore[];
+  /** The number of the event that told each of them, or 0 for what was said before the run. */
+  readonly saidAt: readonly number[];
   readonly paused: boolean;
   readonly over: boolean;
   /** Open permissions and questions of agents, by request, with the step that asks. */
@@ -103,6 +105,8 @@ interface Draft {
   readonly loopsUsed: Map<string, number>;
   readonly openRequests: Map<string, { readonly stepId: string; readonly kind: string }>;
   said: readonly SaidBefore[];
+  saidAt: readonly number[];
+  number: number;
   paused: boolean;
   over: boolean;
 }
@@ -112,6 +116,7 @@ const change = (draft: Draft, stepId: string, by: Partial<StepHistory>) =>
 
 const say = (draft: Draft, words: Omit<SaidBefore, "to">, to: readonly string[]) => {
   draft.said = withWords(draft.said, words, to);
+  draft.saidAt = draft.said.map((_, place) => draft.saidAt[place] ?? draft.number);
 };
 
 const stepOf = ({ input }: Draft, stepId: string) =>
@@ -268,6 +273,8 @@ export function readHistory(input: RunInput, events: readonly NumberedRunEvent[]
     loopsUsed: new Map(),
     openRequests: new Map(),
     said: saidBefore,
+    saidAt: saidBefore.map(() => 0),
+    number: 0,
     paused: false,
     over: false,
   };
@@ -275,7 +282,10 @@ export function readHistory(input: RunInput, events: readonly NumberedRunEvent[]
   for (const { stepId, result, said } of input.reused) {
     finish(draft, stepId, { kind: "reused", result, said });
   }
-  for (const { event } of events) apply(draft, event);
+  for (const { number, event } of events) {
+    draft.number = number;
+    apply(draft, event);
+  }
   return draft;
 }
 

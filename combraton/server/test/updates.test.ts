@@ -33,6 +33,7 @@ const work: WorkRecord = {
   version: 1,
   sentBack: 0,
   lastChange: null,
+  written: [],
   archived: false,
   createdAt: "2026-12-24T09:00:00.000Z",
   updatedAt: "2026-12-24T09:00:00.000Z",

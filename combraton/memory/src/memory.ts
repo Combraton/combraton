@@ -44,6 +44,19 @@ export type NewMemory = Pick<Memory, "kind" | "text" | "by" | "source" | "quote"
   readonly files: readonly string[];
 };
 
+/** A run that came to a good end. */
+export interface DoneRun {
+  readonly startedAt: string;
+  /** The first path, when this is the second one. Only one of the two counts in the end. */
+  readonly branchedFrom: string | null;
+}
+
+/** All that the person wrote for a run, and the time of its last word. */
+export interface WordsOfRun {
+  readonly text: string;
+  readonly at: string;
+}
+
 /** What matters for a goal, what was not searched, and all of it as text for an agent. */
 export interface Pack {
   readonly items: readonly { readonly memory: Memory; readonly maybeOutdated: boolean }[];
@@ -112,6 +125,11 @@ export class ProjectMemory extends Context.Service<
       readonly notes: readonly NewMemory[];
       /** The person decides on a note of an agent, so it is kept also when memory is turned off. */
       readonly personAsked?: true;
+      /**
+       * The run that all of them are from, when it came to a good end. An older note of another run
+       * then takes the quote of this one, its source and its day.
+       */
+      readonly doneRun?: DoneRun | null;
     }) => Answer<readonly Memory[]>;
     /**
      * What matters for a goal. With `givenTo`, the answer is kept word for word, for `show`. The same
@@ -130,6 +148,13 @@ export class ProjectMemory extends Context.Service<
       readonly otherPaths?: readonly OtherPath[];
       /** Runs of other work that came to a good end. A quote of any other run is told as a hint. */
       readonly settledRuns?: readonly string[];
+      /**
+       * All that the person wrote for each of these runs, as it is now. A run is missing when nobody
+       * can tell: its notes are hints then. A note with them has the time of their last word. It is asked only about runs of notes that were found.
+       */
+      readonly wordsNow?: (
+        runIds: readonly string[],
+      ) => Effect.Effect<ReadonlyMap<string, WordsOfRun>>;
     }) => Answer<Pack>;
     /** Which of these name a file that has changed or is gone, in the order of the ids. */
     readonly check: (input: {

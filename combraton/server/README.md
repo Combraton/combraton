@@ -47,19 +47,44 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - Ignored files are copied into a run's folder only when the person said yes to them, by name and once per project.
 - The receipt is made when a run ends. The comparison and the list before a merge look at the folder again, and when it has
   changed since, the receipt and the card are made again too. After a merge the receipt says what was taken, for good.
+- **An agent that draws looks notes up, but saves none**, also when it changes or repairs a drawing. Its note would belong to
+  no run, so it could never have the person's words, and the steps would not write it again. When the person writes in that
+  chat, notes are kept there as in any other one.
 - The notes on a receipt follow what the person says about them, also after a merge: the dropped ones are counted and not
   shown, and one that memory does not have, or cannot give, stays as it came out of its step. "Keep" on such a note saves
   it first.
 - **A note of a step is the agent's**, also when the agent says that it reports the person's words. Only a click of the
   person confirms it. Reading the event of a step again saves nothing twice, and brings no dropped note back. Its text
   is cleaned of hidden signs, put on one line and cut at 600 letters, and at most 20 notes of a step are kept.
-- **The person's own words need no click.** An agent can hand in a quote with a note. `src/persons-words.ts` compares it,
-  letter by letter apart from spaces and a first capital, with the goal that the person typed and with what they wrote in
-  the run. It keeps the whole sentences, so that no "never" can be cut off, or nothing. A new line ends no sentence, and
-  after a colon, a question or a line without an end all the rest belongs together: a rule in a list keeps its "Never do
-  this:", but a plain sentence as a heading ("Never do these things. ...") is not seen. A question does not count, and
-  neither does an answer to one, because its words can be a choice that an agent wrote. Other work is told the words as
-  the person's only when the run is merged, or done and not put away. Else the note is a hint.
+- **The person's own words need no click.** An agent can hand in a quote with a note. `src/persons-words.ts` looks for
+  it, letter by letter apart from spaces and a first capital, in what the person typed and in the answers that they
+  chose. It needs 12 letters, or a shorter answer whole. When it is there, the saved note is marked with it.
+- **The mark is never told. `wordsNow` in `src/words-now.ts` works out all that the person wrote for the run**, each
+  time that an agent is told of it, a note is saved, or a page shows it. It is the only place that decides this, and
+  any doubt means no quote: a missing one costs little, a rule that the person has taken back can cost a lot. There is
+  one only when all of this is true:
+  - The list of what the person typed for the work is still the one that the run began with (`wroteBefore`).
+  - Nothing was said in another run of the work that this run was not told, and nothing there is newer than the last
+    word of this run. So of two runs with the same answer, the later one has the words.
+  - Each message of the person in any chat of the work is one that a step has told, or it came after the end of the run
+    in one of its own chats.
+  - The order in which it is told is the order of the times. A message has its time in the chat, because two agents side
+    by side can end in another order than the person wrote to them.
+  - No agent asked something in a chat, and no note to go on was left unsent.
+- **A quote has the time of its last word**, not that of the note, for agents and on the memory page.
+- **The list of a work** has the goal, each filled blank and each change in words, with their times (`src/written.ts`). A
+  blank that is filled anew comes at its end. Another agent or model leaves the list as it is, unless a word in it names
+  one, its maker or a model. Every other edit by hand empties it for good, also one of the arrows, and after a change in words
+  every edit does, because it can be "Go back". There is none when the work began in a chat, and for work from before the
+  app kept it.
+- **Drop and Change on a note with such words empty the list of its work**, so no note of that work has them any more,
+  nor one that comes later. Another work in which the person typed the same keeps its own.
+- **How a quote looks:** `[Later:]` stands before each later message. An answer stands as
+  `[Asked: Which database? Chose: Postgres]`, or with `Wrote:` when the person typed it. What they did not type
+  can hold none of these marks, and a question is never looked in. More than 1,500 letters or 2,250 bytes, or nothing
+  typed but questions: no quote.
+- Other work is told the words as the person's only when the run is merged, or done and not put away. Else the note is
+  a hint. When such a run writes a note that is there from before, the note takes its quote, its source and its day.
 - **A note of the person** keeps its lines and is cleaned of hidden signs too: its text can come from a chat.
 - The files of a note are looked at in the folder of its run until that run or its other path is merged, and then in the
   person's folder.
@@ -198,7 +223,8 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
   `taken-over.ts` puts in what came from the first path, `proof.ts` and `standing.ts` say what a command has proved, `not-proved.ts` has the list, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.
 - `src/memory.ts`: the calls of the memory page. `src/step-notes.ts`: the notes that steps write down, on their way into the
   memory and onto a receipt. `src/step-memory.ts`: what a step is given. `src/other-paths.ts`: whose notes are
-  left out of that, and from which runs the person's words count. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
+  left out of that, and from which runs the person's words count. `src/words-now.ts`, `src/written.ts` and
+  `src/persons-words.ts`: what the person wrote for a run, before it and since, and whether an agent points at it. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
 - `src/project-contents.ts`: whether a project holds work, notes, drawing rules or an answer to "Before a run". An agent may delete only one
   without any.
 - `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates.

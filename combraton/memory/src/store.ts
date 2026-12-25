@@ -4,7 +4,7 @@ import * as NodeCrypto from "node:crypto";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
-import type { Memory, NewMemory, Use } from "./memory.ts";
+import type { DoneRun, Memory, NewMemory, Use } from "./memory.ts";
 import { sameText, wordsOf } from "./words.ts";
 
 /** A line of the table `memories`. */
@@ -62,29 +62,6 @@ const toMemory = (row: MemoryRow, files: Memory["files"]): Memory => ({
   ...(row.quote === null ? {} : { quote: row.quote }),
 });
 
-/** Takes the quotes of these notes back, and from each note of the project that has a part of them. */
-const takeBack = Effect.fn("combraton.memory.takeBack")(function* (
-  sql: SqlClient.SqlClient,
-  ids: readonly string[],
-) {
-  yield* sql`
-    INSERT INTO memory_words_taken_back (project_id, quote)
-    SELECT project_id, quote FROM memories
-    WHERE quote IS NOT NULL AND memory_id IN (SELECT value FROM json_each(${asList(ids)}))
-    ON CONFLICT DO NOTHING`;
-  yield* sql`
-    UPDATE memories SET quote = NULL WHERE quote IS NOT NULL AND EXISTS (
-      SELECT 1 FROM memory_words_taken_back AS taken WHERE taken.project_id = memories.project_id
-        AND (instr(memories.quote, taken.quote) OR instr(taken.quote, memories.quote)))`;
-});
-
-const isTakenBack = (sql: SqlClient.SqlClient, projectId: string, quote: string) =>
-  Effect.map(
-    sql`SELECT 1 FROM memory_words_taken_back WHERE project_id = ${projectId}
-      AND (instr(${quote}, quote) OR instr(quote, ${quote})) LIMIT 1`,
-    (rows) => rows.length > 0,
-  );
-
 // The person's word is what counts now: the spelling, the files, and that the note is in use. Other
 // words than before are the person's own, written today. So is a dropped note that comes back.
 const renew = Effect.fn("combraton.memory.renew")(function* (
@@ -97,9 +74,6 @@ const renew = Effect.fn("combraton.memory.renew")(function* (
     UPDATE memories SET author = 'person', saved_at = ${savedAt}, work_id = ${source.workId},
       run_id = ${source.runId}, step_id = ${source.stepId}, chat_id = ${source.chatId}
     WHERE memory_id = ${id} AND dropped_at IS NOT NULL`;
-  const [respelt] = yield* sql`
-    SELECT 1 FROM memories WHERE memory_id = ${id} AND text <> ${text}`;
-  if (respelt) yield* takeBack(sql, [id]);
   yield* sql`
     UPDATE memories SET text = ${text}, confirmed = 1, dropped_at = NULL, replaced_by = NULL,
       saved_at = CASE WHEN text = ${text} THEN saved_at ELSE ${savedAt} END,
@@ -108,23 +82,37 @@ const renew = Effect.fn("combraton.memory.renew")(function* (
   yield* sql`DELETE FROM memory_files WHERE memory_id = ${id}`;
 });
 
-// An agent may add files to a note that is still open, and its own run a missing quote. No more.
+// An agent may add files to a note that is still open.
 const isOpen = (sql: SqlClient.SqlClient, id: string) =>
   Effect.map(
     sql`SELECT 1 FROM memories WHERE memory_id = ${id} AND dropped_at IS NULL AND confirmed = 0`,
     (rows) => rows.length > 0,
   );
 
+// The person has said it again, so the note is from today and not from the first time.
+const takeOver = (
+  sql: SqlClient.SqlClient,
+  id: string,
+  { by, quote, source }: NoteToWrite,
+  savedAt: string,
+  { startedAt, branchedFrom }: DoneRun,
+) =>
+  sql`UPDATE memories SET quote = ${quote ?? null}, author = ${by}, saved_at = ${savedAt},
+      work_id = ${source.workId}, run_id = ${source.runId}, step_id = ${source.stepId},
+      chat_id = ${source.chatId}
+    WHERE memory_id = ${id} AND dropped_at IS NULL AND confirmed = 0 AND saved_at < ${startedAt}
+      AND run_id IS NOT ${source.runId} AND run_id IS NOT ${branchedFrom}`;
+
 const makeWrite = (sql: SqlClient.SqlClient) => {
   const writeNote = Effect.fn("combraton.memory.writeNote")(function* (
     projectId: string,
     note: NoteToWrite,
     savedAt: string,
+    doneRun: DoneRun | null,
   ) {
     const id = idOf(projectId, note);
     const { workId, runId, stepId, chatId } = note.source;
-    const asked = note.quote ?? null;
-    const quote = asked !== null && (yield* isTakenBack(sql, projectId, asked)) ? null : asked;
+    const quote = note.quote ?? null;
     const added = yield* sql`
       INSERT INTO memories (memory_id, project_id, kind, text, author, confirmed,
         work_id, run_id, step_id, chat_id, saved_at, quote)
@@ -136,11 +124,14 @@ const makeWrite = (sql: SqlClient.SqlClient) => {
       yield* sql`INSERT INTO memory_words (memory_id, words) VALUES (${id}, ${words})`;
     }
     if (note.by === "person") yield* renew(sql, id, note, savedAt);
-    else if (!(yield* isOpen(sql, id))) return id;
-    else if (quote !== null) {
+    else {
+      // The person can have written more in this run since, so its quote is the one of now, or none.
       // Words of another run would still be told when that run is the path that was not taken.
-      yield* sql`UPDATE memories SET quote = ${quote}
-        WHERE memory_id = ${id} AND quote IS NULL AND run_id = ${runId}`;
+      yield* sql`UPDATE memories SET quote = ${quote} WHERE memory_id = ${id} AND run_id = ${runId}
+        AND (quote IS NOT NULL OR (dropped_at IS NULL AND confirmed = 0))`;
+      if (doneRun !== null && quote !== null)
+        yield* takeOver(sql, id, { ...note, quote }, savedAt, doneRun);
+      if (!(yield* isOpen(sql, id))) return id;
     }
     for (const { path, hash } of note.files) {
       // A fingerprint that is kept stays: an agent that repeats a note has not looked at it again.
@@ -150,8 +141,15 @@ const makeWrite = (sql: SqlClient.SqlClient) => {
     return id;
   });
 
-  return (projectId: string, notes: readonly NoteToWrite[], savedAt: string) =>
-    sql.withTransaction(Effect.forEach(notes, (note) => writeNote(projectId, note, savedAt)));
+  return (
+    projectId: string,
+    notes: readonly NoteToWrite[],
+    savedAt: string,
+    doneRun: DoneRun | null = null,
+  ) =>
+    sql.withTransaction(
+      Effect.forEach(notes, (note) => writeNote(projectId, note, savedAt, doneRun)),
+    );
 };
 
 const makeReads = (sql: SqlClient.SqlClient) => {
@@ -225,17 +223,11 @@ const makeMarks = (sql: SqlClient.SqlClient) => ({
       WHERE memory_id IN (SELECT value FROM json_each(${asList(ids)})) RETURNING memory_id AS id`,
 
   drop: (ids: readonly string[], at: string) =>
-    Effect.andThen(
-      takeBack(sql, ids),
-      sql<{ id: string }>`UPDATE memories SET dropped_at = coalesce(dropped_at, ${at})
+    sql<{ id: string }>`UPDATE memories SET dropped_at = coalesce(dropped_at, ${at})
       WHERE memory_id IN (SELECT value FROM json_each(${asList(ids)})) RETURNING memory_id AS id`,
-    ),
 
   replace: (id: string, by: string, at: string) =>
-    Effect.andThen(
-      takeBack(sql, [id]),
-      sql`UPDATE memories SET dropped_at = ${at}, replaced_by = ${by} WHERE memory_id = ${id}`,
-    ),
+    sql`UPDATE memories SET dropped_at = ${at}, replaced_by = ${by} WHERE memory_id = ${id}`,
 
   addUse: (ids: Iterable<string>, use: Use) =>
     sql`INSERT INTO memory_uses

@@ -1,5 +1,6 @@
 // What the person wrote in the chat of a step. It counts more than the goal, so nothing else may get in.
 import type { PersonSaid } from "@combraton/runner";
+import type { SaidInChat } from "@combraton/server";
 import {
   isCompactionCommandMessage,
   type OrchestrationV2ConversationMessage,
@@ -7,6 +8,7 @@ import {
   type OrchestrationV2RuntimeRequest,
   type OrchestrationV2TurnItem,
   type OrchestrationV2UserInputQuestion,
+  ThreadId,
 } from "@combraton-base/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -44,6 +46,9 @@ const isTakenBack = (
       turn.startedAt === null,
   );
 
+const isAnswerToAgent = ({ id }: OrchestrationV2ConversationMessage) =>
+  id.startsWith("async-answer:");
+
 const isAnswer = Schema.is(Schema.Union([Schema.String, Schema.Array(Schema.String)]));
 
 const answerTo = ({ id, question, options }: OrchestrationV2UserInputQuestion, all: object) => {
@@ -57,11 +62,12 @@ const answerTo = ({ id, question, options }: OrchestrationV2UserInputQuestion, a
 
 /** The message that answers a question holds the agent's words too, so the answers are read apart. */
 const wordsIn = (
-  { id, text }: OrchestrationV2ConversationMessage,
+  message: OrchestrationV2ConversationMessage,
   requests: readonly OrchestrationV2RuntimeRequest[],
   items: readonly OrchestrationV2TurnItem[],
 ): readonly PersonSaid[] => {
-  if (!id.startsWith("async-answer:")) return [{ text: text.trim() }];
+  const { id, text } = message;
+  if (!isAnswerToAgent(message)) return [{ text: text.trim() }];
   const request = requests.find((one) => id === `async-answer:${one.id}`);
   const answers = request?.answers;
   if (answers === undefined) return [];
@@ -93,4 +99,34 @@ export const personSaidIn = Effect.fn("stepRunner.personSaidIn")(function* (
     .toSorted((a, b) => a.at - b.at)
     .flatMap(({ message }) => wordsIn(message, runtimeRequests, turnItems))
     .filter(({ text }) => text !== "");
+});
+
+const isRolledBack = (
+  { runId }: OrchestrationV2ConversationMessage,
+  turns: readonly OrchestrationV2Run[],
+) => turns.some(({ id, status }) => id === runId && status === "rolled_back");
+
+/**
+ * All that the person wrote in a chat. Only the time is told where the text does not say it all: of a
+ * question of the agent, a message that is only a picture, and one that the person rolled back.
+ */
+export const personSaidInChat = Effect.fn("stepRunner.personSaidInChat")(function* (
+  chatId: string,
+) {
+  const { messages, runs, runtimeRequests } =
+    yield* (yield* ThreadManagement.ThreadManagementService)
+      .getThreadRecords(ThreadId.make(chatId), ["messages", "runs", "runtimeRequests"], {
+        messageRoles: ["user"],
+      })
+      .pipe(Effect.mapError(cannot("What the person wrote to the agent could not be read.")));
+  const written = messages
+    .filter((one) => isByPerson(one) && !isTakenBack(one, runs) && !isAnswerToAgent(one))
+    .map((one) => ({
+      at: one.createdAt,
+      text: isRolledBack(one, runs) ? null : one.text.trim() || null,
+    }));
+  const asked = runtimeRequests.filter(({ kind }) => kind === "user_input");
+  return [...written, ...asked.map(({ createdAt }) => ({ at: createdAt, text: null }))].map(
+    ({ at, text }): SaidInChat => ({ at: DateTime.formatIso(at), text }),
+  );
 });

@@ -130,6 +130,12 @@ const oldFolders = Effect.gen(function* () {
   `;
 });
 
+const wordsBeforeRuns = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  // What the person wrote for a work. It stays NULL where nobody can tell, as in all work from before.
+  yield* sql`ALTER TABLE works ADD COLUMN written_json TEXT`;
+});
+
 /** The tables of the server, in the order they came. Never change one that was released: add one. */
 export const migrations = {
   "0001_work_and_runs": workAndRuns,
@@ -140,4 +146,5 @@ export const migrations = {
   "0006_chats_of_work": chatsOfWork,
   "0007_what_was_seen": whatWasSeen,
   "0008_old_folders": oldFolders,
+  "0009_words_before_runs": wordsBeforeRuns,
 };

@@ -43,7 +43,7 @@ it.live("writes one line per note, with its author and what is not sure about it
     yield* memory.confirm({ ids: [idea?.id ?? ""] });
     put(project, "tax.ts", "22");
     // The warning below them speaks of the later one.
-    const day = rule?.savedAt.slice(0, 10);
+    const day = rule?.savedAt.slice(0, 16).replace("T", " ");
     const pack = yield* ask("tax");
     expect(pack.items.map((item) => item.maybeOutdated)).toEqual([true, false, false]);
     expect(pack.notSearched).toEqual([]);
@@ -90,7 +90,7 @@ it.live("keeps what the person confirmed apart from what only agents said", () =
     yield* memory.confirm({ ids: before.items.map((item) => item.memory.id) });
     const after = yield* ask("login");
     expect(after.confirmed).toMatch(
-      /Decision by minimax on [-\d]{10}, confirmed by the person: "The login keeps a session"/,
+      /Decision by minimax on [-\d]{10} [:\d]{5}, confirmed by the person: "The login keeps a session"/,
     );
     expect(after.others).toBe("");
   }).pipe(Effect.scoped, inMemory),
@@ -163,7 +163,7 @@ it.live.each<readonly [name: string, letters: string]>([
     expect(found).toEqual(
       found.toSorted((a, b) => (a === b ? 0 : a === "decision" || b === "finding" ? -1 : 1)),
     );
-    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(6000);
+    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(9000);
   }).pipe(Effect.scoped, inMemory),
 );
 
@@ -251,7 +251,7 @@ it.live("keeps the text short, says what is left out, and drops no kind for anot
       ...many("finding", 40),
     );
     const { items, text, notSearched } = yield* ask("login");
-    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(6000);
+    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(9000);
     expect(new Set(items.map((item) => item.memory.kind)).size).toBeGreaterThan(1);
     expect(notSearched).toEqual([
       `${121 - items.length} more notes of this project may matter here. They were left out to keep this short.`,

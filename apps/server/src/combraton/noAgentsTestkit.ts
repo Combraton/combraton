@@ -21,6 +21,7 @@ export const layerChatsOf = (
     personWrote: Effect.fnUntraced(function* () {
       return yield* no;
     }),
+    personSaid: Effect.fn("Chats.personSaid")(() => Effect.succeed([])),
     look: Effect.fnUntraced(function* (chatId) {
       const chat = chats.get(chatId);
       if (chat) return chat;

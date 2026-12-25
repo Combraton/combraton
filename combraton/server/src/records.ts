@@ -51,6 +51,18 @@ export const ByAgent = Schema.Struct({
 });
 export type ByAgent = typeof ByAgent.Type;
 
+/** Something that the person typed for a work before its run. */
+export const Written = Schema.Struct({
+  text: Schema.String,
+  /** The question of the blank that they filled with it. It is missing where it is their goal. */
+  asked: Schema.optionalKey(Schema.String),
+  /** The id of that blank. */
+  blank: Schema.optionalKey(Schema.String),
+  /** When they typed it. It is missing only in a folder of a version that was never released. */
+  at: Schema.optionalKey(Schema.String),
+});
+export type Written = typeof Written.Type;
+
 /** A piece of work as it is saved. What its runs do is not here. */
 export const WorkRecord = Schema.Struct({
   workId: Schema.String,
@@ -70,6 +82,11 @@ export const WorkRecord = Schema.Struct({
   version: Schema.Int,
   sentBack: Schema.Int,
   lastChange: textOrNull,
+  /**
+   * All that the person typed for this work, the oldest first. `null` when nobody can tell: they also
+   * wrote into the drawing by hand, or the work is from before the app kept this.
+   */
+  written: Schema.NullOr(json(Schema.Array(Written))),
   archived: Schema.BooleanFromBit,
   createdAt: Schema.String,
   updatedAt: Schema.String,
@@ -86,6 +103,7 @@ export const WorkRecord = Schema.Struct({
     values: "values_json",
     sentBack: "sent_back",
     lastChange: "last_change",
+    written: "written_json",
     createdAt: "created_at",
     updatedAt: "updated_at",
   }),
@@ -103,7 +121,11 @@ export type TakenOver = typeof TakenOver.Type;
 
 /** What a run was started with. Its folder comes later, because making one can take minutes. */
 export const RunPlan = RunInput.mapFields(Struct.omit(["folder"])).mapFields(
-  Struct.assign({ taken: Schema.optionalKey(TakenOver) }),
+  Struct.assign({
+    taken: Schema.optionalKey(TakenOver),
+    /** What the person had typed for the work when this run began. Missing when nobody can tell. */
+    wroteBefore: Schema.optionalKey(Schema.Array(Written)),
+  }),
 );
 export type RunPlan = typeof RunPlan.Type;
 

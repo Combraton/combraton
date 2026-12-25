@@ -21,7 +21,7 @@ const MOST_SENT_BACK = 2;
 const LONGEST_WAIT = "10 minutes";
 
 // The app asks each agent for a result as data and names a tool for it. The drawing is too long for that.
-const HOW_TO_ANSWER = `How to answer: the JSON object is the text of your last message. If you are asked below to hand back a result with a tool, do that first, with the name of the drawing as "result" and no notes. Then write the JSON object, and nothing after it.`;
+const HOW_TO_ANSWER = `How to answer: the JSON object is the text of your last message. If you are asked below to hand back a result with a tool, do that first, with the name of the drawing as "result" and no notes. Then write the JSON object, and nothing after it. Save no note in the memory of the project, because the steps of your drawing do that.`;
 
 /** One drawing that an agent is asked for. */
 export interface DrawingTask {

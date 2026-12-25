@@ -1,11 +1,12 @@
 // Which step of a run is done in a chat. Only our own records say so, never the agent in the chat.
 import type { CallError } from "@combraton/drawing/views";
-import { DrawingRuns } from "@combraton/runner";
+import { DrawingRuns, type RunLog } from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 
+import type { Chats } from "./chats.ts";
 import { type WhatCounts, whatCounts } from "./other-paths.ts";
 import type { RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
@@ -67,7 +68,9 @@ const placeOf = Effect.fn("ChatSteps.placeOf")(function* (chat: {
 export const layerChatSteps = Layer.effect(
   ChatSteps,
   Effect.gen(function* () {
-    const here = Effect.provideContext(yield* Effect.context<DrawingRuns | Store>());
+    const here = Effect.provideContext(
+      yield* Effect.context<Chats | DrawingRuns | RunLog | Store>(),
+    );
     return ChatSteps.of({ placeOf: flow(placeOf, here) });
   }),
 ).pipe(Layer.provide(layerStore));
