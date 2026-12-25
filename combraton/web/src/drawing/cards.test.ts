@@ -166,6 +166,17 @@ describe("the one line that is seen on a card", () => {
     }
   });
 
+  it("tells no time of a step that was cut off without an end", () => {
+    const cut =
+      (state: "stopped" | "working") =>
+      (run: RunView): RunView => ({
+        ...run,
+        steps: run.steps.map((one) => ({ ...one, state, endedAt: null })),
+      });
+    expect(card("running", "read", cut("stopped")).times).toBeNull();
+    expect(card("running", "read", cut("working")).times).not.toBeNull();
+  });
+
   it("says a state once, also when the line of the server says it too", () => {
     const stopped = (run: RunView): RunView => ({
       ...run,
