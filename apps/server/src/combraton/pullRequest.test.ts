@@ -96,7 +96,7 @@ it.live(
 );
 
 const refusals: readonly (readonly [string, Partial<FakeService>, string, string])[] = [
-  ["there is no remote", { remoteUrl: null }, "has no remote", "git remote add origin"],
+  ["the remote is a folder", { remoteUrl: null }, "not at a service such as GitHub", "Keep"],
   ["nobody knows the service", { isKnown: false }, "cannot open a pull request there", "Keep"],
   ["the program is missing", { signIn: "noProgram" }, "was not found", "Install the program gh."],
   ["nobody is signed in", { signIn: "no" }, "not signed in to GitHub", "gh auth login"],
@@ -115,6 +115,22 @@ it.live.each(refusals)(
         expect(service.sent).toEqual([]);
       }),
       change,
+    ),
+  slow,
+);
+
+it.live(
+  "says that there is no remote only when there is none",
+  () =>
+    withService(
+      Effect.fnUntraced(function* () {
+        const begun = yield* begin();
+        yield* git(begun.folder, "remote", "remove", "origin");
+        const refused = yield* Effect.flip(lookAt(begun));
+        expect(refused.message).toContain("has no remote");
+        expect("nextAction" in refused ? refused.nextAction : "").toContain("git remote add");
+      }),
+      { remoteUrl: null },
     ),
   slow,
 );

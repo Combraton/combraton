@@ -16,13 +16,19 @@ import * as SourceControlProviderRegistry from "../sourceControl/SourceControlPr
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { findBoth } from "./branchFiles.ts";
 import { notYet } from "./branchKeep.ts";
-import { commitOf, type Place } from "./folderGit.ts";
+import { commitOf, git, type Place } from "./folderGit.ts";
 import { branchesAt, commitsMissing, nameOf, pushAddresses, pushedPlace } from "./pushAddresses.ts";
 
 const nowhere = () =>
   notYet(
     "This project has no remote, so there is no place where a pull request could be opened.",
     "Make a repository, for example on GitHub, add it with git remote add origin and its address, and push your branch once. Or keep the changes as a branch.",
+  );
+
+const noService = () =>
+  notYet(
+    "The remote of this project is not at a service such as GitHub, so no pull request can be opened there.",
+    "Keep the changes as a branch, and push it yourself.",
   );
 
 const cannotReach = (repository: string) => (cause: { readonly message: string }) =>
@@ -64,7 +70,11 @@ const findService = Effect.fnUntraced(function* (cwd: string) {
   const { provider, context } = yield* registry
     .resolveHandle({ cwd })
     .pipe(Effect.catch(cannotReach("The service of this project")));
-  if (context === null) return yield* nowhere();
+  if (context === null) {
+    // Upstream finds no service for a remote that is a folder either.
+    const remotes = yield* git({ cwd, args: ["remote"] });
+    return yield* remotes.trim() === "" ? nowhere() : noService();
+  }
   const host = hostOf(context);
   if (provider.kind === "unknown") {
     return yield* notYet(
