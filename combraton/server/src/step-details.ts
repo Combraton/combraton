@@ -9,6 +9,9 @@ import { changedBy, endedRounds, eventsOf } from "./run-past.ts";
 import { givenTo, notesNow, notesOf } from "./step-notes.ts";
 import { Store } from "./store.ts";
 
+const namesOnly = (names: readonly string[]): readonly FileChange[] =>
+  names.map((path) => ({ path, how: "changed", patch: null }));
+
 /** The differences of these files from the start of the run. A lost folder still leaves the names. */
 const differencesOf = Effect.fnUntraced(function* (run: RunRecord, names: readonly string[]) {
   if (run.folder === null || names.length === 0) return [];
@@ -17,10 +20,7 @@ const differencesOf = Effect.fnUntraced(function* (run: RunRecord, names: readon
     // The reason is in the log already.
     Effect.orElseSucceed((): readonly FileChange[] => []),
   );
-  return names.map(
-    (path): FileChange =>
-      all.find((file) => file.path === path) ?? { path, how: "changed", patch: null },
-  );
+  return namesOnly(names).map((name) => all.find(({ path }) => path === name.path) ?? name);
 });
 
 /** The last thing of this kind that happened in one round of a step. */
@@ -81,6 +81,9 @@ export const stepDetails = Effect.fn("stepDetails")(function* (asked: Input) {
       ? [event]
       : [],
   );
+  const names = ended ? changedBy(ended) : [];
+  // The files are read as they are now, which only the newest round shows. A chat asks for all.
+  const isNewest = round === (lastOf(events, "stepStarted", stepId, null)?.round ?? 0);
   const details: StepDetails = {
     runId,
     stepId,
@@ -91,7 +94,7 @@ export const stepDetails = Effect.fn("stepDetails")(function* (asked: Input) {
     command: check
       ? { command: check.command, exitCode: check.exitCode, output: check.output }
       : null,
-    changedFiles: yield* differencesOf(run, ended ? changedBy(ended) : []),
+    changedFiles: isNewest ? yield* differencesOf(run, names) : namesOnly(names),
     notes: ended ? (yield* notesNow(run, notesOf(run, ended.step, ended.end))).notes : [],
     attempts: starts.length,
   };
