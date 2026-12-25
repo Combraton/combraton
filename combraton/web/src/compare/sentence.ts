@@ -50,14 +50,14 @@ function proofWords(paths: Paths): readonly string[] {
   return [
     ...say("both", (names) => `both paths passed ${names}`),
     ...say("onlyFirst", (names) => `only the first path passed ${names}`),
-    ...say("onlySecond", (names) => `only the second path passed ${names}`),
-    ...say("provesFirst", (names, one) => `${names} ${proves(one)} the first path, not the second`),
+    ...say("onlySecond", (names) => `only the new path passed ${names}`),
     ...say(
-      "provesSecond",
-      (names, one) => `${names} ${proves(one)} the second path, not the first`,
+      "provesFirst",
+      (names, one) => `${names} ${proves(one)} the first path, not the new one`,
     ),
+    ...say("provesSecond", (names, one) => `${names} ${proves(one)} the new path, not the first`),
     ...say("ranFirst", (names) => `${names} ran only on the first path`),
-    ...say("ranSecond", (names) => `${names} ran only on the second path`),
+    ...say("ranSecond", (names) => `${names} ran only on the new path`),
     ...say("neither", (names, one) => `${names} ${proves(one)} neither path`),
   ];
 }

@@ -1,4 +1,5 @@
 import type { Template } from "@combraton/drawing";
+import { PencilIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { filled } from "../drawing/words.ts";
@@ -7,8 +8,8 @@ import { Field, fieldLook } from "../parts/field.tsx";
 import { StepsPicture } from "../parts/steps-picture.tsx";
 import { whoDoes } from "../parts/who-does.ts";
 
-/** A radio button that looks like a card. Without `children` it is as small as its name. */
-export function Pick({
+// A radio button that looks like a card: a small picture, and the name below it.
+function Way({
   checked,
   title,
   onPick,
@@ -17,12 +18,10 @@ export function Pick({
   readonly checked: boolean;
   readonly title: string;
   readonly onPick: () => void;
-  readonly children?: ReactNode;
+  readonly children: ReactNode;
 }) {
   return (
-    <label
-      className={`flex cursor-pointer flex-col gap-1 rounded-lg border text-sm has-checked:border-primary has-checked:bg-primary/8 has-focus-visible:ring-2 has-focus-visible:ring-ring ${children ? "w-40 p-2" : "px-2.5 py-1.5"}`}
-    >
+    <label className="relative flex cursor-pointer flex-col rounded-[11px] border bg-card p-1.5 pb-2 hover:border-line-strong has-checked:border-primary has-checked:ring-3 has-checked:ring-primary/14 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
       <input
         type="radio"
         name="how-to-draw"
@@ -30,8 +29,12 @@ export function Pick({
         checked={checked}
         onChange={onPick}
       />
-      <span className="font-semibold wrap-anywhere">{title}</span>
-      {children}
+      <span className="flex h-16 shrink-0 items-center justify-center group-data-low/panel:hidden">
+        {children}
+      </span>
+      <span className="m-auto pt-1 text-center text-[0.8125rem] leading-tight font-bold wrap-anywhere">
+        {title}
+      </span>
     </label>
   );
 }
@@ -105,33 +108,36 @@ export function TemplateForm({
 }
 
 /**
- * The templates to choose from, each with what it is for and a small picture of its steps. Once one
- * is chosen they shrink to their names, to make room for its blanks.
+ * The ways to a drawing, side by side: an agent first, then every template. What does not fit is
+ * reached by scrolling sideways, and the arrow keys bring it into sight. A low panel shows names only.
  */
-export function TemplateCards({
+export function WayCards({
   templates,
   chosenId,
-  onPick,
+  onAgent,
+  onTemplate,
 }: {
   readonly templates: readonly Template[];
+  /** `null` while an agent draws. */
   readonly chosenId: string | null;
-  readonly onPick: (templateId: string) => void;
+  readonly onAgent: () => void;
+  readonly onTemplate: (templateId: string) => void;
 }) {
-  return templates.map((one) => (
-    <Pick
-      key={one.templateId}
-      checked={one.templateId === chosenId}
-      title={one.workflow.name}
-      onPick={() => onPick(one.templateId)}
-    >
-      {chosenId === null ? (
-        <>
-          <StepsPicture workflow={one.workflow} />
-          <span className="line-clamp-3 text-xs font-normal text-muted-foreground">
-            {one.workflow.useWhen}
-          </span>
-        </>
-      ) : null}
-    </Pick>
-  ));
+  return (
+    <div className="-mx-3.5 grid auto-cols-[minmax(8.375rem,1fr)] grid-flow-col gap-2 overflow-x-auto px-3.5 py-1">
+      <Way checked={chosenId === null} title="Draw it for me" onPick={onAgent}>
+        <PencilIcon aria-hidden className="size-7.5 text-primary" />
+      </Way>
+      {templates.map(({ templateId, workflow }) => (
+        <Way
+          key={templateId}
+          checked={templateId === chosenId}
+          title={workflow.name}
+          onPick={() => onTemplate(templateId)}
+        >
+          <StepsPicture workflow={workflow} />
+        </Way>
+      ))}
+    </div>
+  );
 }

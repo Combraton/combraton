@@ -1,6 +1,7 @@
 import { type ProjectPage, useHost } from "../host.ts";
 import { MemoryPage } from "../memory/memory-page.tsx";
 import { Button, Choice } from "../parts/index.ts";
+import { PageGround } from "../parts/page.tsx";
 import { SetupPage } from "../setup/setup-page.tsx";
 import { DrawingRulesPage } from "../templates/drawing-rules-page.tsx";
 import { TemplatesPage } from "../templates/templates-page.tsx";
@@ -38,7 +39,7 @@ export function ProjectScreen({
           Back
         </Button>
       </PageHeader>
-      <main className="flex min-h-0 flex-1 flex-col overflow-auto">
+      <PageGround>
         {page === "memory" ? (
           <MemoryPage projectId={projectId} />
         ) : page === "templates" ? (
@@ -48,7 +49,7 @@ export function ProjectScreen({
         ) : (
           <DrawingRulesPage projectId={projectId} />
         )}
-      </main>
+      </PageGround>
     </div>
   );
 }

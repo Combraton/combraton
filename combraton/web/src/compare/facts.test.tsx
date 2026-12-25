@@ -13,6 +13,7 @@ import { fakeHost } from "../../examples/fake-host.tsx";
 import { step } from "../../examples/story.ts";
 import { HostContext } from "../host.ts";
 import { shownSummary } from "../receipt/shown.ts";
+import { TakePath } from "../receipt/take-path.tsx";
 import { ComparisonTable } from "./comparison-table.tsx";
 import { checkRows, fileGroups, leftOut, type Paths } from "./facts.ts";
 import { sentence } from "./sentence.ts";
@@ -47,13 +48,7 @@ const page = async (name: string) => {
 const table = (paths: Paths, files: Awaited<ReturnType<typeof read>>["files"]) =>
   renderToStaticMarkup(
     <HostContext value={fakeHost(() => undefined)}>
-      <ComparisonTable
-        paths={paths}
-        files={files}
-        merged={null}
-        onPlace={() => undefined}
-        onTaken={() => undefined}
-      />
+      <ComparisonTable paths={paths} files={files} merged={null} onPlace={() => undefined} />
     </HostContext>,
   );
 
@@ -80,7 +75,7 @@ describe("the sentence on top", () => {
 
   it("does not sum up a path that is still on its way", async () => {
     expect(await top("still-running")).toBe(
-      "The second path is still working, so this is not yet the whole comparison.",
+      "The new path is still working, so this is not yet the whole comparison.",
     );
   });
 
@@ -104,8 +99,8 @@ describe("what a choice leaves out", () => {
   it("names the other path's changes, and its proofs", async () => {
     const two = await read("two-paths");
     expect(leftOut(two.paths, two.files, "first")).toEqual([
-      "The second path's changes to src/parcels/update.ts",
-      "The second path's version of src/notify/send.ts, test/notify/send.test.ts",
+      "The new path's changes to src/parcels/update.ts",
+      "The new path's version of src/notify/send.ts, test/notify/send.test.ts",
     ]);
     const failed = await read("one-failed");
     expect(leftOut(failed.paths, failed.files, "second")).toContain(
@@ -113,7 +108,7 @@ describe("what a choice leaves out", () => {
     );
     const same = await read("no-difference");
     expect(leftOut(same.paths, same.files, "first")).toEqual([
-      "Nothing: the second path has no change or proof that this one lacks",
+      "Nothing: the new path has no change or proof that this one lacks",
     ]);
   });
 });
@@ -122,8 +117,8 @@ describe("what a choice leaves out, with many files", () => {
   it("counts them and does not fill the screen with their names", async () => {
     const { paths, files } = await read("sixty-files");
     expect(leftOut(paths, files, "first")).toEqual([
-      "The second path's changes to 15 files",
-      "The second path's version of 20 files",
+      "The new path's changes to 15 files",
+      "The new path's version of 20 files",
     ]);
   });
 });
@@ -138,7 +133,7 @@ describe("green", () => {
     expect(await page("nothing-proved")).not.toContain("text-success");
   });
 
-  it("is never for a check that the second path only took over", async () => {
+  it("is never for a check that the new path only took over", async () => {
     const { paths } = await read("two-paths");
     const [first, second] = paths;
     const steps = second.run.steps.map((step) =>
@@ -201,7 +196,7 @@ describe("a sentence that never says more than is proved", () => {
       "No command proves either path, and their changes differ in 5 of 6 files.",
     );
     expect(sentence([first, stale(second)], storyFiles)).toBe(
-      '"Notification tests" proves the first path, not the second, and their changes differ in 5 of 6 files.',
+      '"Notification tests" proves the first path, not the new one, and their changes differ in 5 of 6 files.',
     );
     expect(checkRows([first, stale(second)])[0]?.cells[1]).toMatchObject({
       passed: false,
@@ -214,7 +209,7 @@ describe("a sentence that never says more than is proved", () => {
     const [first, second] = await withLint({}, {});
     const steps = second.run.steps.map((one) => ({ ...one, ...late }));
     expect(sentence([first, { ...second, run: { ...second.run, steps } }], storyFiles)).toBe(
-      "Every check proves the first path, not the second, and their changes differ in 5 of 6 files.",
+      "Every check proves the first path, not the new one, and their changes differ in 5 of 6 files.",
     );
   });
 
@@ -226,7 +221,7 @@ describe("a sentence that never says more than is proved", () => {
       { ...second, run: { ...second.run, state: "running" } },
     ];
     expect(sentence(both, storyFiles)).toBe(
-      "The first path is paused and the second path is still working, so this is not yet the whole comparison.",
+      "The first path is paused and the new path is still working, so this is not yet the whole comparison.",
     );
   });
 });
@@ -255,7 +250,7 @@ describe("files that cannot be compared", () => {
   it("are named in what a choice leaves out", async () => {
     const { paths } = await read("two-paths");
     expect(leftOut(paths, unreadable, "first")).toContain(
-      "The second path's version of logo.png, data.bin, which cannot be compared",
+      "The new path's version of logo.png, data.bin, which cannot be compared",
     );
   });
 });
@@ -292,8 +287,11 @@ describe("the table", () => {
   });
 
   it("cannot take a path that is still working", async () => {
-    const html = await page("still-running");
+    const { paths } = await read("still-running");
+    const html = renderToStaticMarkup(
+      <TakePath run={paths[1].run} paths={2} onTaken={() => undefined} />,
+    );
     expect(html).toContain("It is still working.");
-    expect(html).toMatch(/disabled="" aria-label="Take this path: the second path"/);
+    expect(html).toMatch(/disabled=""[^>]*>Take the new path</);
   });
 });

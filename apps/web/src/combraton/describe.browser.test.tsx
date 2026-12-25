@@ -30,6 +30,7 @@ const newTemplate = async () => {
   );
   const screen = await render(pageWith(host.agents));
   await screen.getByRole("button", { name: "New template" }).click();
+  await screen.getByRole("button", { name: "Describe it" }).click();
   await screen.getByRole("textbox", { name: /What is the template for/ }).fill("Mend a bug");
   return { screen, sent, pageWith };
 };

@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
-import { keepKeyboard } from "../parts/keep-keyboard.ts";
+import { PageColumn, PageTop, pageCard } from "../parts/page.tsx";
 import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { useDoing } from "../telegram/use-doing.ts";
 import { useAnswer } from "../use-answer.ts";
@@ -84,15 +84,11 @@ export function SetupPage({ projectId }: { readonly projectId: string }) {
   const ask = useCallback(() => getProject({ projectId }), [getProject, projectId]);
   const { value: project, problem } = useAnswer(ask, String(tries));
   return (
-    <div
-      ref={keepKeyboard}
-      tabIndex={-1}
-      className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 outline-none"
-    >
-      <p className="text-sm text-muted-foreground">
-        Each run works in its own new copy of your project. This says how the copy is made ready.
-        Copies of earlier runs stay as they are, with the files that they got.
-      </p>
+    <PageColumn>
+      <PageTop
+        title="Before a run"
+        sentence="Each run works in its own new copy of your project. This says how the copy is made ready. Copies of earlier runs stay as they are, with the files that they got."
+      />
       {problem ? (
         <ProblemNote problem={problem}>
           <Button size="small" onClick={() => setTries((now) => now + 1)}>
@@ -106,8 +102,10 @@ export function SetupPage({ projectId }: { readonly projectId: string }) {
       ) : project.problem ? (
         <p className="text-sm">{noRun[project.problem]}</p>
       ) : (
-        <SetupEditor key={projectId} project={project} />
+        <div className={`max-w-2xl ${pageCard}`}>
+          <SetupEditor key={projectId} project={project} />
+        </div>
       )}
-    </div>
+    </PageColumn>
   );
 }

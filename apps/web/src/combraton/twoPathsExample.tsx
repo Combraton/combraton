@@ -48,7 +48,7 @@ export function watched(
 }
 
 type Live = ReturnType<typeof liveExample>;
-/** Says of the second path that it works, or that it is done. */
+/** Says of the new path that it works, or that it is done. */
 export const second = (live: Live, state: "running" | "done") =>
   live.change((run) => (run.path === "second" ? { ...run, state } : run));
 
@@ -83,13 +83,13 @@ export function held<Value>(value: Value) {
 
 type Screen = Awaited<ReturnType<ReturnType<typeof liveExample>["show"]>>;
 
-/** Opens the question of the second path. */
+/** Opens the question of the new path. */
 export async function takeSecond(screen: Screen) {
-  await screen.getByRole("button", { name: "Take this path: the second path" }).click();
+  await screen.getByRole("button", { name: "Take the new path" }).click();
   return screen.getByRole("dialog");
 }
 
 /** The merge button of the example, with its one thing not proved. */
 export const theMerge = /^Merge with 1 thing not proved$/;
-/** What the page says once the second path is merged. */
-export const mergedWords = "The second path was merged into your folder.";
+/** What the page says once the new path is merged. */
+export const mergedWords = "The new path was merged into your folder.";

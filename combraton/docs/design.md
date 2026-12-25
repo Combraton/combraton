@@ -276,7 +276,7 @@ continue, do the step again, or end the run.
 
 A template is a workflow file with a name, "use it when", and blanks to fill in. Four come with the app:
 "Build, then review", "Build a feature", "Fix a bug" and "Research a decision". A person makes one by
-describing it to an agent, from a drawing of the project, or by bringing a file. "Your own agent" shows the
+describing it to an agent, from a drawing of the project, or by bringing a file. "Use your own agent" shows the
 instructions for making a template, to copy into any agent. Every template passes the same checker before it
 can be saved. Shared templates are plain files in the project (`.combraton/workflows/`), so a team gets them
 through git.

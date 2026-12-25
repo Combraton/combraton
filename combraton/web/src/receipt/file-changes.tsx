@@ -17,13 +17,16 @@ export const howWords: Readonly<Record<FileChange["how"], string>> = {
 export function OpenFile({
   how,
   path,
+  opened = false,
   children,
 }: {
   readonly how: string;
   readonly path: string;
+  /** Whether it is open at first. */
+  readonly opened?: boolean;
   readonly children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(opened);
   const id = useId();
   return (
     <li>

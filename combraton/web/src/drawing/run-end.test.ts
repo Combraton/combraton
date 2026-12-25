@@ -33,7 +33,7 @@ describe("what a finished drawing says about the person's folder", () => {
       mergedAt: "2026-03-02T10:00:00.000Z",
     };
     expect(folderSentence([run, other], run, files)).toBe(
-      "You took the second path, so this one can no longer be merged.",
+      "You took the new path, so this one can no longer be merged.",
     );
   });
 
