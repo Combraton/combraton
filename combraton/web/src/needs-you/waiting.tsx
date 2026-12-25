@@ -53,8 +53,8 @@ function useFirstSeen(waiting: readonly Waiting[], runId: string | null): readon
 }
 
 /**
- * The requests of `own`, if there is one, and of the works in `others`, which each need a `Follow` with `onWork`. Those
- * of `runId` stand first.
+ * The requests of `own`, if there is one, and of the works in `others`, which each need a `Follow`
+ * with `onWork`. Those of `runId` stand first.
  */
 export function useWaiting(own: WorkView | null, others: readonly string[], runId: string | null) {
   const [followed, setFollowed] = useState<ReadonlyMap<string, WorkView>>(new Map());

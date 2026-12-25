@@ -4,7 +4,12 @@ import { Count } from "../bars/count.tsx";
 import { type ProjectPage, useHost } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { waitingForYou } from "../sidebar/rows.ts";
-import { useAllWork } from "../use-all-work.ts";
+import { notHereYet, useAllWork } from "../use-all-work.ts";
+
+const pages: readonly (readonly [ProjectPage, string])[] = [
+  ["memory", "Memory"],
+  ["templates", "Templates"],
+];
 
 /**
  * The links at the right of the top line, the same above a drawing and above a chat. The number is
@@ -30,11 +35,8 @@ export function PageLinks({
   readonly children?: ReactNode;
 }) {
   const { openProject } = useHost();
-  const waiting = waitingForYou(useAllWork().state)?.count ?? 0;
-  const pages: readonly (readonly [ProjectPage, string])[] = [
-    ["memory", "Memory"],
-    ["templates", "Templates"],
-  ];
+  const rows = useAllWork().state;
+  const waiting = rows === notHereYet ? null : (waitingForYou(rows)?.count ?? 0);
   return (
     <nav
       aria-label={label}

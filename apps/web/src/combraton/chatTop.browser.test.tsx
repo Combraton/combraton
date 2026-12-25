@@ -226,9 +226,16 @@ describe("Needs you over a chat", () => {
     await expect.element(list).not.toBeInTheDocument();
     await expect.element(box).toHaveTextContent("Add an o");
     expect(screen.router.state.location.pathname).toBe(addressOf.chat("plain"));
+    // The number is there at once on the drawing too, and never says that nothing waits.
+    const said = new Set<string | null>();
+    const watch = new MutationObserver(() => {
+      for (const one of button(screen).elements()) said.add(one.textContent);
+    });
+    onTestFinished(() => watch.disconnect());
+    watch.observe(document.body, { subtree: true, childList: true, characterData: true });
     await screen.getByRole("button", { name: "Drawing", exact: true }).click();
     await expect.element(screen.getByRole("group", { name: "The drawing" })).toBeVisible();
-    await expect.element(button(screen)).toHaveTextContent("Needs you2");
+    expect([...said]).toEqual(["Needs you2"]);
   });
 
   it("answers what this step waits for first, with a number", async () => {
