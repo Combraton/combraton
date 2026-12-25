@@ -3,7 +3,7 @@ import type { CallError, StartFrom } from "@combraton/drawing/views";
 import type { Calls } from "../calls.ts";
 import type { OldDraft, ReadyAgent } from "../host.ts";
 import { asCallError } from "../problems.ts";
-import { afterMaking, choosing, useChoice } from "./start-choices.ts";
+import { afterMaking, choosing, ownAnswers, useChoice, withOnly } from "./start-choices.ts";
 import { type Goal, whyAgentCannot, whyNotDraw } from "./why-not-draw.ts";
 
 /** What stands between the message box and a new piece of work. */
@@ -16,8 +16,10 @@ export interface Start {
   readonly byAgent: StartFrom | null;
   /** Why Send is off: the chosen agent or model is not there any more. `null` while nothing is wrong with it. */
   readonly sendOff: string | null;
-  /** What was last typed into the blanks of a template, so that a look elsewhere loses nothing. */
+  /** What the person typed into the blanks of a template, without the goal of the message box. */
   readonly typedFor: (templateId: string) => Readonly<Record<string, string>>;
+  /** Forgets the answers for templates that are no longer there. */
+  readonly keepOnly: (templateIds: readonly string[]) => void;
   /** The goal was sent and the server has not answered yet. */
   readonly sending: boolean;
   readonly problem: CallError | null;
@@ -50,7 +52,7 @@ export function useStart({
   replaces = null,
 }: Box): Start {
   const [choice, change] = useChoice(boxKey);
-  const { picked, drawers, typed, sending, problem } = choice;
+  const { picked, drawers, sending, problem } = choice;
   // A new goal begins with the agent of the old draft, whatever was chosen at this box before.
   const oldId = replaces?.workId ?? null;
   const chosen = oldId === null || picked?.oldId === oldId ? picked?.from : undefined;
@@ -81,7 +83,8 @@ export function useStart({
   };
   const setFrom = (next: StartFrom | null) =>
     change((now) => ({ ...choosing(now, next, oldId), problem: null }));
-  const typedFor = (templateId: string) => typed[templateId] ?? {};
+  const typedFor = (templateId: string) => ownAnswers(choice, templateId);
+  const keepOnly = (ids: readonly string[]) => change((now) => withOnly(now, ids));
   const sendOff = off === null ? null : `${off.message} ${off.nextAction}`;
-  return { from, setFrom, byAgent, sendOff, typedFor, sending, problem, draw };
+  return { from, setFrom, byAgent, sendOff, typedFor, keepOnly, sending, problem, draw };
 }

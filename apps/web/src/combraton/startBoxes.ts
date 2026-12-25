@@ -1,5 +1,9 @@
 // What each message box is to start: one agent, or a workflow, maybe in the place of an old draft.
-import { parseScopedThreadKey, scopedThreadKey } from "@combraton-base/client-runtime/environment";
+import {
+  parseScopedThreadKey,
+  scopedThreadKey,
+  scopeThreadRef,
+} from "@combraton-base/client-runtime/environment";
 import type { ScopedThreadRef } from "@combraton-base/contracts";
 import { StartFrom } from "@combraton/drawing/views";
 import { forgetStart, type OldDraft, type StartKind } from "@combraton/web";
@@ -89,14 +93,20 @@ export function changeBox(boxKey: string, next: Partial<BoxState>): void {
   keep(boxKey, box);
 }
 
-/** Clears the message box of a chat that is gone, with what was chosen and typed above it. */
-export function clearBox(chat: ScopedThreadRef): void {
-  useComposerDraftStore.getState().clearDraftThread(chat);
-  const boxKey = scopedThreadKey(chat);
+/** Forgets what was chosen and typed above the message box of a chat that is gone. */
+export function forgetBox({ environmentId, threadId }: ScopedThreadRef): void {
+  // A draft also has a project, and with that its key would be another one.
+  const boxKey = scopedThreadKey(scopeThreadRef(environmentId, threadId));
   const { [boxKey]: _gone, ...others } = useBoxes.getState();
   useBoxes.setState(others, true);
   keep(boxKey, oneAgent);
   forgetStart(boxKey);
+}
+
+/** Clears the message box of a chat that is gone, with all that stood above it. */
+export function clearBox(chat: ScopedThreadRef): void {
+  useComposerDraftStore.getState().clearDraftThread(chat);
+  forgetBox(chat);
 }
 
 /** The choice at this message box, and the way to change it. */

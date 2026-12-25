@@ -32,11 +32,15 @@ const nothingChosen: Choice = {
   problem: null,
 };
 
-const holdsAnswers = ({ typed, safe }: Choice) =>
-  Object.entries(typed).some(([id, values]) =>
-    Object.entries(values).some(
-      ([blank, text]) => text.trim() !== "" && text !== safe[id]?.[blank],
-    ),
+/** The answers for one template that stand nowhere else. The goal of the message box is not one. */
+export const ownAnswers = ({ typed, safe }: Choice, id: string): Answers[string] =>
+  Object.fromEntries(
+    Object.entries(typed[id] ?? {}).filter(([blank, text]) => text !== safe[id]?.[blank]),
+  );
+
+const holdsAnswers = (choice: Choice) =>
+  Object.keys(choice.typed).some((id) =>
+    Object.values(ownAnswers(choice, id)).some((text) => text.trim() !== ""),
   );
 
 const choices = new Map<string, Choice>();
@@ -66,18 +70,28 @@ const read = (boxKey: string) => choices.get(boxKey) ?? nothingChosen;
  * box, also over a restart, so nobody can lose them.
  */
 export function choosing(
-  { picked, drawers, typed, safe }: Choice,
+  now: Choice,
   from: StartFrom | null,
   oldId: string | null,
 ): Partial<Choice> {
+  const { picked, drawers, typed, safe } = now;
   if (from === null) return { picked: null };
   if (from.kind !== "template")
     return { picked: null, drawers: { ...drawers, [oldId ?? ""]: from } };
   const { templateId: id, values } = from;
   const next = { picked: { from, oldId }, typed: { ...typed, [id]: values } };
   if (picked?.from.templateId === id) return next;
-  const given = Object.entries(values).filter(([blank, text]) => typed[id]?.[blank] !== text);
-  return { ...next, safe: { ...safe, [id]: { ...safe[id], ...Object.fromEntries(given) } } };
+  const own = ownAnswers(now, id);
+  const given = Object.entries(values).filter(([blank, text]) => own[blank] !== text);
+  return { ...next, safe: { ...safe, [id]: Object.fromEntries(given) } };
+}
+
+/** Leaves out what was chosen and typed for a template that is no longer one of these. */
+export function withOnly({ picked, typed }: Choice, ids: readonly string[]): Partial<Choice> {
+  const left = Object.entries(typed).filter(([id]) => ids.includes(id));
+  if (left.length === Object.keys(typed).length) return {};
+  const isLeft = picked !== null && ids.includes(picked.from.templateId);
+  return { picked: isLeft ? picked : null, typed: Object.fromEntries(left) };
 }
 
 /** The box after a work was made of what stood there at Send. Only what was typed since then stays. */
@@ -108,7 +122,9 @@ export function useChoice(boxKey: string) {
   );
   const change = (next: (now: Choice) => Partial<Choice>) => {
     const now = read(boxKey);
-    choices.set(boxKey, { ...now, ...next(now) });
+    const changed = next(now);
+    if (Object.keys(changed).length === 0) return;
+    choices.set(boxKey, { ...now, ...changed });
     tell();
   };
   return [choice, change] as const;

@@ -4,9 +4,11 @@ import "../index.css";
 import {
   parseScopedThreadKey,
   scopedThreadKey,
+  scopeProjectRef,
   scopeThreadRef,
 } from "@combraton-base/client-runtime/environment";
-import { EnvironmentId, ThreadId } from "@combraton-base/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@combraton-base/contracts";
+import { CallError } from "@combraton/drawing/views";
 import { type Calls, CallsContext, HostContext, useStart } from "@combraton/web";
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
@@ -16,7 +18,8 @@ import { expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
-import { COMPOSER_DRAFT_STORAGE_KEY, useComposerDraftStore } from "../composerDraftStore";
+import { COMPOSER_DRAFT_STORAGE_KEY, DraftId, useComposerDraftStore } from "../composerDraftStore";
+import { discardComposerDraft } from "../lib/discardComposerDraft";
 import { changeBox, clearBox } from "./startBoxes";
 import { button, nameField, openTemplates, question } from "./templatesExample";
 import { isHeldBack, places } from "./unsavedPlaces";
@@ -141,16 +144,70 @@ it("forgets the answers of a chat that is deleted", async () => {
   await expect.element(page.getByRole("radio", { name: "Draw it for me" })).toBeChecked();
 });
 
+it("forgets the answers of a new chat that was discarded, once nobody can undo it", async () => {
+  await page.viewport(1440, 900);
+  const project = scopeProjectRef(EnvironmentId.make("here"), ProjectId.make(projectId));
+  const draftId = DraftId.make("draft:discarded");
+  const store = useComposerDraftStore.getState();
+  store.setProjectDraftThreadId(project, draftId);
+  const { environmentId, threadId } = store.getDraftSession(draftId)!;
+  const boxKey = scopedThreadKey(scopeThreadRef(environmentId, threadId));
+  await using _screen = await render(<Boxes boxKey={boxKey} goal="" />);
+  await page.getByRole("radio", { name: usual }).click({ force: true });
+  await firstQuestion().fill("A status page");
+  await expect.poll(places).not.toEqual([]);
+  discardComposerDraft(draftId);
+  expect(places()).not.toEqual([]);
+  // To discard it once more ends the time in which the first one can be undone.
+  store.setProjectDraftThreadId(project, draftId);
+  discardComposerDraft(draftId);
+  expect(places()).toEqual([]);
+});
+
 it("goes back to the agent when the chosen template was removed meanwhile", async () => {
   await page.viewport(1440, 900);
-  const screen = await render(<Boxes boxKey="removed" goal="A status page" />);
+  const screen = await render(<Boxes boxKey="removed" goal="" />);
   await page.getByRole("radio", { name: usual }).click({ force: true });
-  await expect.element(firstQuestion()).toBeVisible();
+  await firstQuestion().fill("A status page");
+  await expect.poll(places).not.toEqual([]);
   await screen.unmount();
   const none: Calls["listTemplates"] = async () => ({ templates: [], broken: [] });
   await using _again = await render(<Boxes boxKey="removed" goal="" listTemplates={none} />);
   await expect.element(page.getByRole("radio", { name: "Draw it for me" })).toBeChecked();
   await expect.element(page.getByText(/^Write your goal below\./)).toBeVisible();
+  expect(places()).toEqual([]);
+});
+
+it("keeps the chosen template and its answers when the list cannot be loaded", async () => {
+  await page.viewport(1440, 900);
+  const screen = await render(<Boxes boxKey="offline" goal="" />);
+  await page.getByRole("radio", { name: usual }).click({ force: true });
+  await firstQuestion().fill("A status page");
+  await screen.unmount();
+  const reason = {
+    reason: "notNow",
+    message: "It is not there.",
+    nextAction: "Try again.",
+  } as const;
+  const listTemplates = () => Promise.reject(new CallError(reason));
+  const without = await render(<Boxes boxKey="offline" goal="" listTemplates={listTemplates} />);
+  await expect.element(page.getByText("It is not there.")).toBeVisible();
+  await without.unmount();
+  await using _again = await render(<Boxes boxKey="offline" goal="" />);
+  await expect.element(firstQuestion()).toHaveValue("A status page");
+  await firstQuestion().fill("");
+  await expect.poll(places).toEqual([]);
+});
+
+it("takes the goal that stands in the message box now, and no older one", async () => {
+  await page.viewport(1440, 900);
+  await using screen = await render(<Boxes boxKey="goals" goal="Goal of draft 1" />);
+  await page.getByRole("radio", { name: usual }).click({ force: true });
+  await expect.element(firstQuestion()).toHaveValue("Goal of draft 1");
+  await page.getByRole("button", { name: "Cancel the template" }).click();
+  await screen.rerender(<Boxes boxKey="goals" goal="Goal of draft 2" />);
+  await page.getByRole("radio", { name: usual }).click({ force: true });
+  await expect.element(firstQuestion()).toHaveValue("Goal of draft 2");
 });
 
 it("does not ask for a changed goal, because the app has it after a restart", async () => {

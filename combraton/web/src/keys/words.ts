@@ -36,8 +36,8 @@ export function watchWords() {
   const noteKey = (event: KeyboardEvent) => {
     const at = event.timeStamp;
     const written = targetOf(event)?.closest(field);
-    if (written) last = { field: written, at };
-    else if (event.key === "Tab") last = null;
+    if (event.key === "Tab" || event.key === "Escape") last = null;
+    else if (written) last = { field: written, at };
     else if (last !== null && goesOn(event)) last = { ...last, at };
   };
   return {

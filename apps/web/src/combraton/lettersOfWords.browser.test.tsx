@@ -121,9 +121,9 @@ describe("a letter after the field of a word has gone", () => {
     await expect.poll(() => clicked.went).toEqual(["memory"]);
   });
 
-  it("does what it says at once after Tab", async () => {
+  it.each(["Tab", "Escape"])("does what it says at once after %s", async (key) => {
     await using screen = await answering();
-    await userEvent.keyboard("mo{Tab}p");
+    await userEvent.keyboard(`mo{${key}}p`);
     await expect.poll(() => screen.went).toEqual(["work"]);
   });
 });

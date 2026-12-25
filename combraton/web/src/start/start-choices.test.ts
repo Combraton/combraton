@@ -1,7 +1,7 @@
 import type { StartFrom } from "@combraton/drawing/views";
 import { describe, expect, it } from "vite-plus/test";
 
-import { afterMaking, type Choice, choosing } from "./start-choices.ts";
+import { afterMaking, type Choice, choosing, ownAnswers, withOnly } from "./start-choices.ts";
 
 const empty: Choice = {
   picked: null,
@@ -35,6 +35,33 @@ describe("a message box after its work was made", () => {
     expect(now.picked?.from).toEqual(template("two", "Goal B"));
     expect(now.typed).toEqual({ two: { what: "Goal B" } });
     expect(now.safe).toEqual({ two: { what: "Goal A" } });
+  });
+});
+
+describe("the goal of the message box in a template", () => {
+  it("is not the person's own answer until they change it", () => {
+    const opened = after(empty, template("one", "Goal A"));
+    expect(ownAnswers(opened, "one")).toEqual({});
+    const changed = after(opened, template("one", "Goal B"));
+    expect(ownAnswers(changed, "one")).toEqual({ what: "Goal B" });
+  });
+
+  it("is their own when they type it again after the box had another one", () => {
+    const later = after(empty, template("one", "Goal A"), codex, template("one", "Goal B"));
+    expect(ownAnswers(after(later, template("one", "Goal A")), "one")).toEqual({ what: "Goal A" });
+  });
+});
+
+describe("a template that is no longer there", () => {
+  const both = after(empty, template("one", "Goal A"), template("two", "Goal A"));
+
+  it("goes with its answers, and the agent draws again", () => {
+    expect(withOnly(both, ["one"])).toEqual({ picked: null, typed: { one: { what: "Goal A" } } });
+    expect(withOnly(both, ["two"])).toMatchObject({ picked: both.picked });
+  });
+
+  it("changes nothing while all are there", () => {
+    expect(withOnly(both, ["one", "two", "three"])).toEqual({});
   });
 });
 

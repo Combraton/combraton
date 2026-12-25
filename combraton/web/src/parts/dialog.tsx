@@ -136,7 +136,7 @@ export function Dialog({
       }}
       onKeyDown={keepEscape}
       {...beside}
-      className={`m-auto w-full ${wide ? "max-w-150" : narrow ? "max-w-115" : "max-w-lg"} rounded-2xl border bg-popover p-0 text-popover-foreground shadow-lg backdrop:bg-black/40`}
+      className={`m-auto w-full ${wide ? "max-w-150" : narrow ? "max-w-115" : "max-w-lg"} rounded-2xl border bg-popover p-0 text-popover-foreground shadow-lg backdrop:bg-(--veil)`}
     >
       <div className={content}>
         <Title id={titleId} focus={focusTitle} onCross={cross ? close : undefined}>

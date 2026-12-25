@@ -207,20 +207,18 @@ function useTemplates(projectId: string) {
   const ask = useCallback(() => listTemplates({ projectId }), [listTemplates, projectId]);
   const { value, problem } = useAnswer(ask);
   const loading = value === null && problem === null;
-  return { templates: value?.templates ?? [], loading, problem };
+  return { templates: value?.templates ?? null, loading, problem };
 }
 
-// The templates, and the chosen one, which can be removed while the person looks at another page.
-function useChosen({ from, setFrom, byAgent }: Start, projectId: string) {
-  const all = useTemplates(projectId);
-  const id = from?.kind === "template" ? from.templateId : null;
-  const template = all.templates.find((one) => one.templateId === id);
-  const isGone = id !== null && !all.loading && template === undefined;
-  // Only the list from the server says so, and the message box is hidden until then.
+// The templates, and the chosen one. One can be removed while the person looks at another page.
+function useChosen({ from, keepOnly }: Start, projectId: string) {
+  const { templates, loading, problem } = useTemplates(projectId);
   useEffect(() => {
-    if (isGone) setFrom(byAgent);
-  }, [isGone, setFrom, byAgent]);
-  return { ...all, isChosen: id !== null, template };
+    if (templates !== null) keepOnly(templates.map((one) => one.templateId));
+  }, [templates, keepOnly]);
+  const id = from?.kind === "template" ? from.templateId : null;
+  const template = templates?.find((one) => one.templateId === id);
+  return { templates: templates ?? [], loading, problem, isChosen: id !== null, template };
 }
 
 /**
