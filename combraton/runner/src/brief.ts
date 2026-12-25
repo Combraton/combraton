@@ -144,7 +144,7 @@ const aboutSubmodules = (names: readonly string[], mark: string) =>
   names.length === 0
     ? ""
     : lines(
-        "These folders are git submodules and only copies to read and to run, so change nothing in them, because it never reaches the person, and say in your result when your step needs a change there:",
+        "These folders are git submodules and only copies to read and to run. Git calls them not initialized, but only in this folder, so do not note that. Change nothing in them, because it never reaches the person, and say in your result when your step needs a change there:",
         inMarks(mark, names.map(inQuotes).join(", ")),
       );
 
