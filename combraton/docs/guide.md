@@ -44,6 +44,8 @@ Nothing runs until you press **Run**. If the chat already had messages, it is th
 - Click a card to change that step, or to add a step after it. A step is an agent, a review, a command or a
   question to you. The two arrows at the bottom, **Undo** and **Redo**, take edits back and forth.
   Where the window is so narrow that an open step covers them, they stand at the top of that step.
+- **Change the goal** opens the start again with your old goal, and an agent draws anew. When the new drawing
+  is there, the old one goes to the archive. It stays where it is if it was changed or started meanwhile.
 - **Name and summary** changes how the drawing is called. **Save as template** keeps it for the next work.
 - The strip at the top says how many rules were checked. Click it to read every rule. They show that the
   drawing is well formed, not that it is a good plan. The checker can also miss a step that publishes,
@@ -231,7 +233,8 @@ that project are given the notes that fit their work, whichever agent wrote them
 A template is a drawing you can use again. It asks you for what is different each time. **Templates**, at the
 top of a drawing, lists them. **New template** makes one from your description, from one of your workflows or from
 a file, and **Use your own agent** lets any other agent write one. From a workflow, you tick the names, files, versions and commands that it should ask for.
-You can share it with the project as a file in the project's folder. Under **Drawing rules** you write what
+**Edit** opens one on the canvas, where you change it like a draft and then press **Save template**; one that comes
+with Combraton is saved as your own copy. You can share it with the project as a file in the project's folder. Under **Drawing rules** you write what
 every agent that draws in this project should follow.
 
 ## MiniMax and Gemini

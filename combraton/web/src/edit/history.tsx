@@ -1,10 +1,15 @@
 import { Redo2Icon, Undo2Icon } from "lucide-react";
 
 import { Button } from "../parts/button.tsx";
-import type { DrawingStore, Edits } from "./drawing-store.ts";
+import type { Edits } from "./drawing-store.ts";
+import type { Changes } from "./store-state.ts";
 
 /** Undo and redo of the edits, as two small squares with their names for a screen reader. */
-export function History({ edits }: { readonly edits: Edits & { readonly store: DrawingStore } }) {
+export function History({
+  edits,
+}: {
+  readonly edits: Pick<Edits, "past" | "future"> & { readonly store: Changes };
+}) {
   const { store, past, future } = edits;
   return (
     <div className="flex gap-1">

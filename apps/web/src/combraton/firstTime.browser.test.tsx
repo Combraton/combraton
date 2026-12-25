@@ -17,7 +17,7 @@ describe("the hint how to change a step", () => {
       await expect.element(screen.getByText(hint)).not.toBeInTheDocument();
     }
     await using again = await showAgain();
-    await expect.element(again.getByText("Read the goal")).toBeVisible();
+    await expect.element(again.getByRole("button", { name: "Read the goal" })).toBeVisible();
     await expect.element(again.getByText(hint)).not.toBeInTheDocument();
   });
 

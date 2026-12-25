@@ -1,7 +1,7 @@
 import type { CallError, StartFrom } from "@combraton/drawing/views";
 
 import type { Calls } from "../calls.ts";
-import type { ReadyAgent } from "../host.ts";
+import type { OldDraft, ReadyAgent } from "../host.ts";
 import { asCallError } from "../problems.ts";
 import { useStateFor } from "../use-state-for.ts";
 import { type Goal, whyAgentCannot, whyNotDraw } from "./why-not-draw.ts";
@@ -41,14 +41,10 @@ const nothingChosen: Choice = {
   problem: null,
 };
 
-/** Keeps the choice above one message box, and starts the work when the person presses Send. */
-export function useStart({
-  boxKey,
-  createWork,
-  agents,
-  projectId,
-  chatId,
-}: {
+const inPlaceOf = (old: OldDraft | null) =>
+  old === null ? {} : { replaces: { workId: old.workId, seen: old.seen } };
+
+interface Box {
   /** Names the message box, because the app keeps one component for many chats. */
   readonly boxKey: string;
   readonly createWork: Calls["createWork"];
@@ -56,10 +52,24 @@ export function useStart({
   readonly projectId: string | null;
   /** The chat the person is in, so that the agent that draws knows what was said there. */
   readonly chatId: string | null;
-}): Start {
+  /** The draft whose place the new work takes. Its agent and model are chosen at first. */
+  readonly replaces?: OldDraft | null;
+}
+
+/** Keeps the choice above one message box, and starts the work when the person presses Send. */
+export function useStart({
+  boxKey,
+  createWork,
+  agents,
+  projectId,
+  chatId,
+  replaces = null,
+}: Box): Start {
   const [{ chosen, drawer, typed, sending, problem }, change] = useStateFor(boxKey, nothingChosen);
   const agent = agents[0]?.agent;
-  const byAgent = drawer ?? (agent ? { kind: "agent" as const, agent, model: null } : null);
+  const usual = replaces?.from ?? null;
+  const byAgent =
+    drawer ?? usual ?? (agent ? { kind: "agent" as const, agent, model: null } : null);
   const from = chosen ?? byAgent;
   const off = whyAgentCannot(from, agents);
   const draw = async (goal: Goal) => {
@@ -71,7 +81,8 @@ export function useStart({
     }
     change({ sending: true, problem: null });
     try {
-      const { workId } = await createWork({ projectId, goal: goal.goal, from, chatId });
+      const asked = { projectId, goal: goal.goal, from, chatId, ...inPlaceOf(replaces) };
+      const { workId } = await createWork(asked);
       change({ sending: false });
       return workId;
     } catch (error) {
