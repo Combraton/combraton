@@ -1,17 +1,22 @@
 import { longestDrawingRules } from "@combraton/drawing";
 import type { CallError } from "@combraton/drawing/views";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useCalls } from "../calls.ts";
+import { useHost } from "../host.ts";
 import { asCallError } from "../problems.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
+import { KeptUnsaved } from "../parts/kept-unsaved.ts";
 import { PageColumn, PageTop, pageCard } from "../parts/page.tsx";
 import { fieldLook } from "../parts/field.tsx";
 import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { useAnswer } from "../use-answer.ts";
 
 // Text that was typed and not saved yet, by project, so that a look elsewhere loses nothing.
-const drafts = new Map<string, string>();
+const drafts = new KeptUnsaved<string>();
+
+const placeIn = (project: string) =>
+  project ? `The drawing rules of ${project}` : "The drawing rules";
 
 interface Sent {
   readonly saving: boolean;
@@ -85,10 +90,13 @@ export function RulesEditor({
   const [text, setText] = useState(() => drafts.get(projectId) ?? rules);
   const sending = useSaveRules(projectId);
   const unsaved = text !== saved;
-  useWarnBeforeClose(unsaved || sending.saving);
+  const place = placeIn(useHost().projectName(projectId));
+  useEffect(() => {
+    if (!unsaved && !sending.saving) drafts.delete(projectId);
+  }, [unsaved, sending.saving, projectId]);
+  useWarnBeforeClose(sending.saving, place);
   const type = (next: string) => {
-    if (next === saved && !sending.saving) drafts.delete(projectId);
-    else drafts.set(projectId, next);
+    drafts.set(projectId, next, place);
     setText(next);
   };
   return (

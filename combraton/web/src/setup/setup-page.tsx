@@ -1,8 +1,10 @@
 import type { ProjectSetup, ProjectView } from "@combraton/drawing/views";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useCalls } from "../calls.ts";
+import { useHost } from "../host.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
+import { KeptUnsaved } from "../parts/kept-unsaved.ts";
 import { PageColumn, PageTop, pageCard } from "../parts/page.tsx";
 import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { useDoing } from "../telegram/use-doing.ts";
@@ -10,23 +12,25 @@ import { useAnswer } from "../use-answer.ts";
 import { firstTyped, noRun, SetupFields, setupOf, type SetupTyped } from "./setup-fields.tsx";
 
 // What was changed and not saved yet, by project, so that a look elsewhere loses nothing.
-const drafts = new Map<string, SetupTyped>();
+const drafts = new KeptUnsaved<SetupTyped>();
 
 const isSame = (one: ProjectSetup, other: ProjectSetup) =>
   one.prepareCommand === other.prepareCommand &&
   one.copyFiles.length === other.copyFiles.length &&
   one.copyFiles.every((file) => other.copyFiles.includes(file));
 
+const placeIn = (project: string) => (project ? `Before a run in ${project}` : "Before a run");
+
 // What stands in the fields and what is saved, kept until both are the same.
 function useKeptSetup(project: ProjectView) {
   const { projectId } = project;
   const { saveProjectSetup } = useCalls();
+  const place = placeIn(useHost().projectName(projectId));
   const { doing, problem, run } = useDoing();
   const [typed, setTyped] = useState(() => drafts.get(projectId) ?? firstTyped(project));
   const [saved, setSaved] = useState(project.setup);
   const change = (next: SetupTyped) => {
-    if (saved !== null && !doing && isSame(saved, setupOf(next))) drafts.delete(projectId);
-    else drafts.set(projectId, next);
+    drafts.set(projectId, next, place);
     setTyped(next);
   };
   const save = () => {
@@ -35,19 +39,25 @@ function useKeptSetup(project: ProjectView) {
       async () => {
         await saveProjectSetup({ projectId, setup });
         // What was changed meanwhile is not saved yet, so it stays.
-        if (drafts.get(projectId) === typed) drafts.delete(projectId);
+        const kept = drafts.get(projectId);
+        if (kept && isSame(setupOf(kept), setup)) drafts.delete(projectId);
       },
       () => setSaved(setup),
     );
   };
-  const unsaved = saved === null || !isSame(saved, setupOf(typed));
+  // Before the first answer, what we suggest is not the person's own.
+  const isChanged = !isSame(saved ?? setupOf(firstTyped(project)), setupOf(typed));
+  useEffect(() => {
+    if (!isChanged && !doing) drafts.delete(projectId);
+  }, [isChanged, doing, projectId]);
+  useWarnBeforeClose(doing, place);
+  const unsaved = saved === null || isChanged;
   return { typed, change, save, wasAsked: saved !== null, unsaved, doing, problem };
 }
 
 // The saved answer, to change. The next run takes what is saved here.
 function SetupEditor({ project }: { readonly project: ProjectView }) {
   const { typed, change, save, wasAsked, unsaved, doing, problem } = useKeptSetup(project);
-  useWarnBeforeClose((wasAsked && unsaved) || doing);
   const word = doing
     ? "Saving…"
     : !wasAsked

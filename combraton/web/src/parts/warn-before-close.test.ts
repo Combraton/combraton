@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
+import { KeptUnsaved } from "./kept-unsaved.ts";
 import { warnBeforeClose, watchUnsaved } from "./warn-before-close.ts";
 
 beforeEach(() => vi.stubGlobal("window", new EventTarget()));
@@ -7,32 +8,56 @@ afterEach(() => vi.unstubAllGlobals());
 
 const isHeldBack = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
 
-it("says that something is unsaved until the last one lets go", () => {
-  const told: boolean[] = [];
-  const stop = watchUnsaved((unsaved) => told.push(unsaved));
-  expect(told).toEqual([false]);
+// What an app around the page hears, until it stops listening.
+function listen() {
+  const told: (readonly string[])[] = [];
+  const stop = watchUnsaved((places) => told.push(places));
+  return { told, stop };
+}
 
-  const first = warnBeforeClose();
+it("says where something is unsaved until each one lets go", () => {
+  const { told, stop } = listen();
+  expect(told).toEqual([[]]);
+
+  const first = warnBeforeClose("Before a run in Fernpost");
+  // Without a name it still holds back.
   const second = warnBeforeClose();
-  expect(told).toEqual([false, true]);
+  expect(told.at(-1)).toEqual(["Before a run in Fernpost", ""]);
   // Letting go twice does not let go for the other one.
   first();
   first();
-  expect(told).toEqual([false, true]);
+  expect(told.at(-1)).toEqual([""]);
   expect(isHeldBack()).toBe(true);
   second();
-  expect(told).toEqual([false, true, false]);
+  expect(told.at(-1)).toEqual([]);
   expect(isHeldBack()).toBe(false);
 
+  const heard = told.length;
   stop();
   warnBeforeClose()();
-  expect(told).toEqual([false, true, false]);
+  expect(told).toHaveLength(heard);
 });
 
-it("tells one that comes later how it stands now", () => {
-  const letGo = warnBeforeClose();
-  const told: boolean[] = [];
-  watchUnsaved((unsaved) => told.push(unsaved))();
-  letGo();
-  expect(told).toEqual([true]);
+it("tells one that comes later how it stands now, and names a place once", () => {
+  const letGo = [warnBeforeClose("Here"), warnBeforeClose("Here")];
+  const { told, stop } = listen();
+  stop();
+  letGo.forEach((go) => go());
+  expect(told).toEqual([["Here"]]);
+});
+
+it("holds back a close for as long as something is kept", () => {
+  const { told, stop } = listen();
+  const kept = new KeptUnsaved<string>();
+  kept.set("shop", "npm", "Before a run in Shop");
+  kept.set("shop", "npm ci", "Before a run in Shop");
+  kept.set("pickup", "make", "Before a run in Pickup");
+  expect(kept.get("shop")).toBe("npm ci");
+  expect(told.at(-1)).toEqual(["Before a run in Shop", "Before a run in Pickup"]);
+  kept.delete("shop");
+  expect(told.at(-1)).toEqual(["Before a run in Pickup"]);
+  expect(isHeldBack()).toBe(true);
+  kept.delete("pickup");
+  expect(isHeldBack()).toBe(false);
+  stop();
 });
