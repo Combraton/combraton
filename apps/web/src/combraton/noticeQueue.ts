@@ -25,7 +25,8 @@ export interface Shown {
 }
 
 interface Ways {
-  readonly inFront: () => boolean;
+  /** Whether the person would see a message now. */
+  readonly canShow: () => boolean;
   /**
    * Shows one message for all of these, which are of one kind. It calls `gone` when the message has
    * gone, whatever took it away, and gives `null` when none is shown.
@@ -54,13 +55,13 @@ function oneOfEachKind(waiting: readonly (readonly News[])[]): readonly (readonl
 }
 
 /** Keeps what is not told yet, and shows the next when the message before it has gone. */
-export function noticeQueue({ inFront, show, told }: Ways) {
+export function noticeQueue({ canShow, show, told }: Ways) {
   // What became one message stays one.
   let waiting: readonly (readonly News[])[] = [];
   let up: { news: readonly News[]; close: () => void } | null = null;
 
   const next = () => {
-    if (up !== null || !inFront()) return;
+    if (up !== null || !canShow()) return;
     waiting = oneOfEachKind(oldestFirst(waiting));
     const news = waiting.find(needsPerson) ?? waiting[0];
     if (news === undefined) return;
@@ -81,7 +82,11 @@ export function noticeQueue({ inFront, show, told }: Ways) {
   };
 
   return {
-    next,
+    /** The one that was up went without a word, with its place on the page. It waits again. */
+    lost: () => {
+      if (up !== null) waiting = [up.news, ...waiting];
+      up = null;
+    },
     /** Takes out what does not hold any more, puts `added` to the end, and goes on. */
     change: (holds: (news: News) => boolean, added: News | null = null) => {
       const left = waiting.map((news) => news.filter(holds)).filter(({ length }) => length > 0);

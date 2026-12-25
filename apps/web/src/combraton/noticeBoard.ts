@@ -43,6 +43,8 @@ export interface OpenedWork {
 /** What the board needs of the browser. A message that is not shown now is `null`. */
 interface Ways {
   readonly where: () => Where;
+  /** Whether the page has a place for the app's small messages. */
+  readonly hasPlace: () => boolean;
   readonly system: (placed: PlacedRow, words: Words) => Shown | null;
   /** Calls `gone` when the message has gone, whatever took it away. */
   readonly app: (placed: PlacedRow, words: Words, gone: () => void) => Shown | null;
@@ -69,6 +71,8 @@ export interface NoticeBoard {
   readonly arrive: () => void;
   /** Another window has shown this work to the person. */
   readonly openedElsewhere: (work: OpenedWork) => void;
+  /** The place for small messages went, with the one that was up. `arrive` tells it once more. */
+  readonly placeGone: () => void;
 }
 
 const keyOf = ({ environmentId, workId }: Pick<OpenedWork, "environmentId" | "workId">) =>
@@ -81,9 +85,9 @@ const openedOf = ({ environmentId, row: { workId, updatedAt } }: PlacedRow): Ope
 const keyOfRow = (placed: PlacedRow) => keyOf(openedOf(placed));
 
 // The app's small messages. `opened` hears of each that was up, so that no other window repeats it.
-const smallMessages = ({ where, app, many, opened }: Ways) =>
+const smallMessages = ({ where, hasPlace, app, many, opened }: Ways) =>
   noticeQueue({
-    inFront: () => where().inFront,
+    canShow: () => where().inFront && hasPlace(),
     show: ([first, ...others], gone) => {
       if (first === undefined) return null;
       if (others.length === 0) return app(first.placed, first.words, gone);
@@ -160,5 +164,5 @@ export function noticeBoard(ways: Ways): NoticeBoard {
     elsewhere.set(keyOf(work), work.updatedAt);
     change((news) => !isSeenElsewhere(news));
   };
-  return { look, arrive, openedElsewhere };
+  return { look, arrive, openedElsewhere, placeGone: inApp.lost };
 }

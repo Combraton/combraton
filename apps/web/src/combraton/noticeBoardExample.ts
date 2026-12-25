@@ -31,6 +31,16 @@ export const onIt = { environmentId: "server-1", workId: "work-1" };
 /** The page of another work. */
 export const elsewhere = { environmentId: "server-1", workId: "another" };
 
+// Where the person is, and whether the page has a place for small messages.
+function aPage(where: Where) {
+  let now = { where, hasPlace: true };
+  return {
+    where: () => now.where,
+    hasPlace: () => now.hasPlace,
+    change: (next: Partial<typeof now>) => void (now = { ...now, ...next }),
+  };
+}
+
 /**
  * A board whose messages are written down, and a way to say what a row shows next and where the
  * person is. The system shows messages only where `system` says so.
@@ -39,7 +49,7 @@ export function watching(start: Where = { inFront: true, page: {} }, system = tr
   const shown: (Words & { closed: boolean; by: string })[] = [];
   const many: string[][] = [];
   const opened: OpenedWork[] = [];
-  let now = start;
+  const page = aPage(start);
   // The one small message that is up, and what is to be told when it goes.
   let goes: (() => void) | null = null;
   const show = (by: string) => (_placed: PlacedRow, words: Words, gone?: () => void) => {
@@ -53,7 +63,7 @@ export function watching(start: Where = { inFront: true, page: {} }, system = tr
     return { close };
   };
   const board = noticeBoard({
-    where: () => now,
+    ...page,
     system: system ? show("system") : () => null,
     app: show("app"),
     many: (about, rows, gone) => {
@@ -66,13 +76,23 @@ export function watching(start: Where = { inFront: true, page: {} }, system = tr
     projectName: () => "fernpost",
   });
   const goTo = (next: Where) => {
-    now = next;
+    page.change({ where: next });
     board.arrive();
   };
   const see = (change: Partial<WorkRow>) => board.look(row(change));
   /** The small message that is up goes: its time is over, or the person closed it. */
   const itGoes = () => goes?.();
-  return { ...board, see, shown, many, opened, goTo, itGoes };
+  /** The page of an error comes, which has no place for messages, and goes again. */
+  const crash = () => {
+    page.change({ hasPlace: false });
+    goes = null;
+    board.placeGone();
+  };
+  const tryAgain = () => {
+    page.change({ hasPlace: true });
+    board.arrive();
+  };
+  return { ...board, see, shown, many, opened, goTo, itGoes, crash, tryAgain };
 }
 
 /** What a row shows while a step asks the person. */

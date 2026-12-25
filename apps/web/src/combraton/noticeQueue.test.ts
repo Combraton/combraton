@@ -100,6 +100,23 @@ describe("the app's small messages", () => {
     expect(shown.length).toBe(2);
   });
 
+  it("come again after the page of an error, which takes the one that is up away", () => {
+    const { see, shown, crash, tryAgain, itGoes } = start(3);
+    const names = () => shown.map(({ tag }) => tag.split(":")[1]);
+    see(done(0));
+    crash();
+    see(done(1));
+    expect(names()).toEqual(["work-0"]);
+    // What it said does not hold any more when the page is back.
+    see({ workId: "work-2", ...paused });
+    see({ workId: "work-2" });
+    tryAgain();
+    expect(names()).toEqual(["work-0", "work-0"]);
+    itGoes();
+    itGoes();
+    expect(names()).toEqual(["work-0", "work-0", "work-1"]);
+  });
+
   it("are told to the other windows when they have been up", () => {
     const { see, opened, itGoes } = start(1);
     see(done(0));

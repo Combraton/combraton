@@ -135,6 +135,23 @@ describe("a small message", () => {
     await expect.element(stopped).not.toBeInTheDocument();
   });
 
+  it("comes again after the page of an error took it away", async () => {
+    await using screen = await onAnotherPage("signed-out", atWork);
+    await screen.changeRows(paused);
+    await expect.element(stopped).toBeVisible();
+    const { options } = screen.router.routeTree;
+    const whole = options.component;
+    options.component = () => {
+      throw new Error("Broken for this test");
+    };
+    await screen.router.invalidate();
+    await expect.element(says("Something went wrong.")).toBeVisible();
+    await expect.element(stopped).not.toBeInTheDocument();
+    options.component = whole;
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect.element(stopped).toBeVisible();
+  });
+
   it("goes when another window has shown the work", async () => {
     await using screen = await onAnotherPage("signed-out", atWork);
     await screen.changeRows(paused);

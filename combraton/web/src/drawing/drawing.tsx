@@ -58,6 +58,18 @@ const answersOf =
 
 /** The drawing on its ground, with what is said about it above, and what can be done below. */
 export function Drawing(props: DrawingProps) {
+  const { work, place, plainChat, onPlace } = props;
+  const run = plainChat === null ? shownRun(work, place.runId) : null;
+  return (
+    <>
+      <OnePathOrBoth {...props} />
+      {/* Not in one of the two, because one can become the other while the question is open. */}
+      <BranchByKey key={work.workId} {...{ work, run, onPlace }} openId={place.stepId} />
+    </>
+  );
+}
+
+function OnePathOrBoth(props: DrawingProps) {
   const { above, work, place, paths } = props;
   const { drawing } = useDrawingEdits(work);
   const run = shownRun(work, place.runId);
@@ -207,9 +219,6 @@ function Steps({
         canAdd={canAdd}
         hand={hand}
       />
-      {run !== null && plainChat === null ? (
-        <BranchByKey key={run.runId} {...{ work, run, onPlace }} openId={place.stepId} />
-      ) : null}
       <Announce cards={cards} />
     </>
   );

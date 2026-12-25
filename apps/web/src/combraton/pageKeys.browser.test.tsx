@@ -5,6 +5,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { keysFrom } from "./keys";
 import { aMoment, liveExample } from "./liveExample";
+import { places } from "./unsavedPlaces";
 
 const cards = () => document.querySelectorAll("[data-step]").length;
 const width = () => document.querySelector("[data-step]")!.getBoundingClientRect().width;
@@ -69,6 +70,31 @@ describe("the keys of a drawing nobody has clicked", () => {
     await aMoment();
     await userEvent.keyboard("b");
     await expect.element(screen.getByRole("dialog", { name: "Branch from a step" })).toBeVisible();
+  });
+
+  it("keep the question about a branch with its words when another window starts the path", async () => {
+    await using screen = await open("done");
+    await userEvent.keyboard("b");
+    const question = screen.getByRole("dialog", { name: "Branch from a step" });
+    const note = question.getByRole("textbox", { name: "What should be different?" });
+    await note.fill("No new table.");
+    await userEvent.keyboard("{Escape}");
+    await expect.element(question).not.toBeInTheDocument();
+    expect(places()).toEqual(["Your words in “Branch from a step”"]);
+    // Right after a field has gone, a letter may still be meant for it.
+    await userEvent.keyboard("{Tab}b");
+    await expect.element(note).toHaveValue("No new table.");
+    screen.changeWork((work) => ({
+      ...work,
+      runs: work.runs.flatMap((run) => [run, { ...run, runId: "done-run-2", path: "second" }]),
+    }));
+    await expect
+      .element(question.getByRole("alert"))
+      .toHaveTextContent("This work has its new path already. Your note was not sent.");
+    await expect.element(note).toHaveValue("No new table.");
+    await question.getByRole("button", { name: "Close" }).last().click();
+    await expect.element(question).not.toBeInTheDocument();
+    expect(places()).toEqual([]);
   });
 });
 

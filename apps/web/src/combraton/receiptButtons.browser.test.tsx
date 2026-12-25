@@ -3,6 +3,7 @@ import type { CallInput } from "@combraton/drawing/views";
 import { expect, it } from "vite-plus/test";
 
 import { liveExample } from "./liveExample";
+import { places } from "./unsavedPlaces";
 
 // All the words in a part of the page.
 const textOf = (part: { readonly element: () => Element }) => part.element().textContent;
@@ -43,6 +44,27 @@ it("keeps the question and the receipt when another window starts the new path",
   await expect
     .element(screen.getByRole("button", { name: "First path" }))
     .toHaveAttribute("aria-pressed", "true");
+});
+
+it("holds the page back while words of a closed question are not sent", async () => {
+  const live = liveExample("done");
+  await using screen = await live.show(receipt);
+  const type = async (button: string, field: string) => {
+    await screen.getByRole("button", { name: button }).click();
+    const dialog = screen.getByRole("dialog");
+    await dialog.getByRole("textbox", { name: field }).fill("Mine");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect.element(dialog).not.toBeInTheDocument();
+  };
+  expect(places()).toEqual([]);
+  await type("Branch from a step", "What should be different?");
+  await type("Open a pull request", "Title");
+  await type("Keep as a branch", "Name of the branch");
+  expect(places().toSorted()).toEqual([
+    "Your words in “Branch from a step”",
+    "Your words in “Keep as a branch”",
+    "Your words in “Open a pull request”",
+  ]);
 });
 
 it("starts a new path from the step that was picked, and says what stays and what runs again", async () => {

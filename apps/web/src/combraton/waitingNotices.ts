@@ -18,6 +18,7 @@ import {
 import { useThreadPopoutStore } from "../threadPopoutStore";
 import { placedRowsAtom } from "./allWork";
 import { type NoticeBoard, noticeBoard, type OpenedWork } from "./noticeBoard";
+import { noticePlace } from "./noticePlace";
 import type { Words } from "./noticeQueue";
 import type { PlacedRow } from "./sidebarRows";
 import { countReporter, unsavedReporter, workCounts } from "./waitingNoticesCounts";
@@ -138,6 +139,7 @@ export function startWaitingNotices(
   const others = otherWindows();
   const board = noticeBoard({
     where,
+    hasPlace: noticePlace.isThere,
     system: (placed, words) => showSystem(router, placed, words),
     app: (placed, words, gone) => showInApp(router, placed, words, gone),
     many: showMany,
@@ -155,6 +157,7 @@ export function startWaitingNotices(
   });
   const stopRoute = router.subscribe("onResolved", board.arrive);
   window.addEventListener("focus", board.arrive);
+  const stopPlace = noticePlace.follow((isThere) => (isThere ? board.arrive() : board.placeGone()));
   const report = countReporter(window.combratonDesktop);
   const stopCounts = registry.subscribe(countsAtom, report, { immediate: true });
   const stopUnsaved = watchUnsaved(unsavedReporter(window.combratonDesktop));
@@ -162,6 +165,7 @@ export function startWaitingNotices(
     stopRows();
     stopRoute();
     window.removeEventListener("focus", board.arrive);
+    stopPlace();
     others.stop();
     stopCounts();
     stopUnsaved();

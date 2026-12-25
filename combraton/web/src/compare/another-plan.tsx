@@ -75,8 +75,10 @@ export function AnotherPlan({ work, run, way, onCompare, onPlace }: AnotherPlanP
   // Of "Redo this step" the form itself keeps the note, and only says here what it is.
   const [chosen, setChosen] = useState(noChoice);
   const isTooLate = onCompare !== null;
+  // Without its button nobody can open a closed question again.
+  const canSend = !isTooLate && (isOpen || way !== null);
   const place = `Your note for “${asked?.step.name}”`;
-  useWarnBeforeClose(chosen.note.trim() !== "" && !isTooLate, place);
+  useWarnBeforeClose(chosen.note.trim() !== "" && canSend, place);
   const ask = () => {
     setAsked(asked ?? way);
     setOpen(true);
