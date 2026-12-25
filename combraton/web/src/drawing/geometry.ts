@@ -1,5 +1,5 @@
-// Where the arrows of a drawing run, from the places of its cards on screen.
-import type { Workflow } from "@combraton/drawing";
+// Where the arrows and loops of a drawing run, from the places of its cards.
+import type { Loop, Workflow } from "@combraton/drawing";
 
 /** The place of a card inside the drawing, in pixels. */
 export interface Box {
@@ -9,6 +9,12 @@ export interface Box {
   readonly bottom: number;
 }
 
+/** A point of the drawing, in pixels. */
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
 /** One arrow, from a step to a step that waits for it. */
 export interface Edge {
   readonly from: string;
@@ -16,75 +22,136 @@ export interface Edge {
 }
 
 /** An arrow from each step to every step that waits for it. */
-export function edgesOf({ steps }: Workflow): readonly Edge[] {
+export function edgesOf({ steps }: Pick<Workflow, "steps">): readonly Edge[] {
   const ids = new Set(steps.map(({ id }) => id));
   return steps.flatMap(({ id, after }) =>
     after.filter((from) => ids.has(from)).map((from) => ({ from, to: id })),
   );
 }
 
-const middle = (box: Box) => (box.left + box.right) / 2;
+/** The middle of a card from left to right. */
+export const middle = (box: Box) => (box.left + box.right) / 2;
 const centre = (box: Box) => (box.top + box.bottom) / 2;
 
-/** Whether a card lies between two cards, so that a straight arrow would run under it. */
-function inTheWay(from: Box, to: Box, other: Box): boolean {
-  if (other === from || other === to) return false;
-  if (other.top < from.bottom || other.bottom > to.top) return false;
-  const low = Math.min(middle(from), middle(to));
-  const high = Math.max(middle(from), middle(to));
-  return other.right > low && other.left < high + 1;
+/** A line with the point on it where its words stand. */
+export interface Line {
+  readonly path: string;
+  readonly words: Point;
 }
 
-/** The path of an arrow. It goes around the left side when a card is in the way. */
-export function arrowPath(from: Box, to: Box, all: readonly Box[]): string {
-  if (all.some((other) => inTheWay(from, to, other))) {
-    const side = Math.max(4, Math.min(...all.map(({ left }) => left)) - 16);
-    return `M ${from.left} ${centre(from)} H ${side} V ${centre(to)} H ${to.left - 1}`;
-  }
-  const half = (from.bottom + to.top) / 2;
-  const [start, end] = [middle(from), middle(to)];
-  return `M ${start} ${from.bottom} C ${start} ${half}, ${end} ${half}, ${end} ${to.top - 1}`;
+type Curve = readonly [Point, Point, Point, Point];
+
+function pointOn([a, b, c, d]: Curve, part: number): Point {
+  const left = 1 - part;
+  const weights = [left ** 3, 3 * left ** 2 * part, 3 * left * part ** 2, part ** 3] as const;
+  const at = (axis: "x" | "y") =>
+    weights[0] * a[axis] + weights[1] * b[axis] + weights[2] * c[axis] + weights[3] * d[axis];
+  return { x: at("x"), y: at("y") };
 }
 
-/** Loops that go back to the same step share one line at the side. The shortest is innermost. */
-export function loopLanes({ steps, loops }: Workflow): ReadonlyMap<string, number> {
-  const place = (id: string) => steps.findIndex((step) => step.id === id);
-  const shortest = (target: string) =>
-    Math.min(
-      ...loops
-        .filter((loop) => loop.backTo === target)
-        .map(({ from }) => place(from) - place(target)),
-    );
-  const targets = [...new Set(loops.map(({ backTo }) => backTo))];
-  return new Map(
-    targets.toSorted((a, b) => shortest(a) - shortest(b)).map((target, lane) => [target, lane]),
+// From one point down to another, leaving and arriving straight.
+function falling(start: Point, end: Point): Curve {
+  const bend = (end.y - start.y) * 0.55;
+  return [start, { x: start.x, y: start.y + bend }, { x: end.x, y: end.y - bend }, end];
+}
+
+const written = ({ x, y }: Point) => `${Math.round(x)} ${Math.round(y)}`;
+const bent = ([, b, c, d]: Curve) => `C ${written(b)}, ${written(c)}, ${written(d)}`;
+
+// How near a line may come to a card that it has nothing to do with.
+const air = 6;
+const isUnder = ({ x, y }: Point, { left, right, top, bottom }: Box) =>
+  x > left - air && x < right + air && y > top - air && y < bottom + air;
+
+const parts = Array.from({ length: 19 }, (_, index) => (index + 1) / 20);
+
+/** The arrow between two cards. It goes around the cards that stand in its way. */
+export function arrowOf(from: Box, to: Box, all: readonly Box[]): Line {
+  const start = { x: middle(from), y: from.bottom };
+  const end = { x: middle(to), y: to.top };
+  const curve = falling(start, end);
+  const others = all.filter((box) => box !== from && box !== to);
+  const free = !others.some((box) => parts.some((part) => isUnder(pointOn(curve, part), box)));
+  if (free) return { path: `M ${written(start)} ${bent(curve)}`, words: pointOn(curve, 0.5) };
+  return around(start, end, others);
+}
+
+function around(start: Point, end: Point, others: readonly Box[]): Line {
+  const between = others.filter(({ top, bottom }) => top > start.y && bottom < end.y);
+  const top = Math.min(...between.map((box) => box.top));
+  const bottom = Math.max(...between.map((box) => box.bottom));
+  const wish = (start.x + end.x) / 2;
+  const [side = wish] = between
+    .flatMap(({ left, right }) => [left - 13, right + 13])
+    .filter((x) => between.every(({ left, right }) => x <= left - air || x >= right + air))
+    .toSorted((one, other) => Math.abs(one - wish) - Math.abs(other - wish) || one - other);
+  const out = falling(start, { x: side, y: top });
+  const back = falling({ x: side, y: bottom }, end);
+  return {
+    path: `M ${written(start)} ${bent(out)} V ${Math.round(bottom)} ${bent(back)}`,
+    words: pointOn(out, 0.5),
+  };
+}
+
+/** The line of a loop with its head, and which way it swings out. */
+export interface LoopLine extends Line {
+  readonly loop: Loop;
+  readonly head: string;
+  readonly side: "left" | "right";
+}
+
+const share = (one: Box, other: Box) => one.top < other.bottom && one.bottom > other.top;
+const isBeside = (box: Box, side: "left" | "right", all: readonly Box[]) =>
+  all.some(
+    (other) =>
+      share(box, other) && (side === "right" ? other.left >= box.right : other.right <= box.left),
   );
-}
 
-// The cards of the same row to the right of a card. A line out of its side would run behind them.
-const cardsBeside = (box: Box, all: readonly Box[]): readonly Box[] =>
-  all.filter(
-    ({ left, top, bottom }) => left >= box.right && top < centre(box) && bottom > centre(box),
-  );
+// How far a loop swings out past the cards beside it, and how much farther the next one does.
+const swing = 43;
+const farther = 26;
 
 /**
- * The path of a loop: out to the right of all cards, and back into the step it returns to. With a
- * card beside it, it leaves its own card at the bottom, or comes in at the top.
+ * The line of a loop: out at the side where no card stands, and back into the step it returns to.
+ * `lane` is 0 for the innermost of the loops that go back to the same step.
  */
-export function loopPath(from: Box, to: Box, all: readonly Box[], lane: number): string {
-  const side = Math.max(...all.map(({ right }) => right)) + 16 + lane * 12;
-  const besideFrom = cardsBeside(from, all);
-  const besideTo = cardsBeside(to, all);
-  const below = Math.max(...[from, ...besideFrom].map(({ bottom }) => bottom)) + 8;
-  const above = Math.min(...[to, ...besideTo].map(({ top }) => top)) - 8;
-  // Where another loop ends on this card, this one leaves a little lower.
-  const out =
-    besideFrom.length === 0
-      ? `M ${from.right} ${centre(from) + 6} H ${side}`
-      : `M ${from.right - 24} ${from.bottom} V ${below} H ${side}`;
-  const back =
-    besideTo.length === 0
-      ? `V ${centre(to) - 6} H ${to.right + 2}`
-      : `V ${above} H ${to.right - 24} V ${to.top - 1}`;
-  return `${out} ${back}`;
+export function loopLineOf(
+  loop: Loop,
+  places: ReadonlyMap<string, Box>,
+  lane: number,
+): LoopLine | null {
+  const [from, to] = [places.get(loop.from), places.get(loop.backTo)];
+  if (!from || !to) return null;
+  const all = [...places.values()];
+  const taken = (side: "left" | "right") => isBeside(from, side, all) || isBeside(to, side, all);
+  const side = taken("right") && !taken("left") ? "left" : "right";
+  const sign = side === "right" ? 1 : -1;
+  const edge = (box: Box) => (side === "right" ? box.right : box.left);
+  const beside = all.filter((box) => box.top < from.bottom && box.bottom > to.top);
+  const start = { x: edge(from), y: centre(from) };
+  const end = { x: edge(to) + 8 * sign, y: centre(to) };
+  const outermost = Math.max(...beside.map((box) => (edge(box) - start.x) * sign));
+  const reach = outermost + swing + lane * farther;
+  // A curve reaches three quarters of the way to the points that pull it.
+  const far = start.x + (sign * reach) / 0.75;
+  const point = (out: number, up: number) => `${edge(to) + out * sign} ${end.y + up}`;
+  return {
+    loop,
+    side,
+    path: `M ${written(start)} C ${written({ x: far, y: start.y })}, ${written({ x: far, y: end.y })}, ${written(end)}`,
+    head: `M ${point(14, -5)} L ${point(7, 0)} L ${point(14, 5)}`,
+    words: { x: start.x + sign * (reach + 14), y: (start.y + end.y) / 2 },
+  };
+}
+
+/** Loops that go back to the same step lie side by side. The shortest is innermost. */
+export function loopLanes({ steps, loops }: Workflow): ReadonlyMap<Loop, number> {
+  const place = (id: string) => steps.findIndex((step) => step.id === id);
+  const long = (loop: Loop) => place(loop.from) - place(loop.backTo);
+  return new Map(
+    loops.map((loop) => {
+      const same = loops.filter(({ backTo }) => backTo === loop.backTo);
+      return [loop, same.toSorted((one, other) => long(one) - long(other)).indexOf(loop)];
+    }),
+  );
 }

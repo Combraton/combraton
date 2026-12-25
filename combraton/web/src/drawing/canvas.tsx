@@ -1,72 +1,168 @@
-import { rowsOf, type Workflow } from "@combraton/drawing";
+import type { Loop, Workflow } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
-import { type ReactNode, useRef } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 
-import { Arrows } from "./arrows.tsx";
 import { Card } from "./card.tsx";
 import { type CardModel, spokenLabel } from "./cards.ts";
-import { LoopNotes } from "./loop-notes.tsx";
-import { useBoxes } from "./use-boxes.ts";
+import { middle } from "./geometry.ts";
+import { Lines } from "./lines.tsx";
+import { LoopWords } from "./loop-words.tsx";
+import { type Layout, layoutOf } from "./places.ts";
+import type { Covered } from "./stage.tsx";
+import { useHeights } from "./use-heights.ts";
 import { useRoving } from "./use-roving.ts";
-
-// With loops, their words get a column at the side as soon as there is room for one.
-const sideColumn =
-  "@xl:grid-cols-[minmax(0,1fr)_minmax(0,14rem)] @4xl:grid-cols-[minmax(0,1fr)_18rem]";
+import { useView } from "./use-view.ts";
+import { Zoom, zoomKey } from "./zoom.tsx";
 
 interface CanvasProps {
   readonly workflow: Workflow;
   readonly run: RunView | null;
   readonly cards: readonly CardModel[];
+  readonly covered: Covered;
   readonly openId: string | null;
   readonly onOpen: (stepId: string) => void;
   /** What stands inside a card that asks the person something. */
   readonly answers: (card: CardModel) => ReactNode;
+  /** Changes how often a loop goes back at most. `null` where the drawing cannot be changed. */
+  readonly onMax: ((loop: Loop, max: number) => void) | null;
 }
 
-/** The cards in rows from top to bottom, with their arrows. The arrow keys move between them. */
-export function Canvas({ workflow, run, cards, openId, onOpen, answers }: CanvasProps) {
+// Where to look when the drawing does not fit: at the open card, or at the one that stands out.
+function pointToShow({ cards, openId }: CanvasProps, { cards: places }: Layout) {
+  const place = places.get(openId ?? cards.find((card) => card.loud)?.step.id ?? "");
+  return place ? { x: middle(place), y: (place.top + place.bottom) / 2 } : null;
+}
+
+const dots =
+  "bg-[radial-gradient(var(--color-ground-dot)_1px,transparent_1.2px)] bg-size-[24px_24px]";
+
+/** The ground with the drawing on it. It can be moved and zoomed, and the arrow keys go from card to card. */
+export function Canvas(props: CanvasProps) {
+  const { workflow, run, covered, openId, onMax } = props;
+  const ground = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const rows = rowsOf(workflow);
-  const boxes = useBoxes(root, rows.flat().join(" "));
+  const heights = useHeights(root, workflow.steps.map(({ id }) => id).join(" "));
+  const layout = useMemo(() => layoutOf(workflow, heights), [workflow, heights]);
+  const seen = useView(ground, layout, covered, pointToShow(props, layout));
+  useOpenInSight(root, openId);
+  return (
+    <>
+      <Ground {...{ ground, root, layout, seen, covered }}>
+        <Lines layout={layout} run={run} />
+        <LoopWords layout={layout} workflow={workflow} run={run} onMax={onMax} />
+        <Cards {...props} layout={layout} root={root} />
+      </Ground>
+      <Zoom bottom={covered.bottom + 14} onZoom={seen.zoom} onFit={seen.fit} />
+    </>
+  );
+}
+
+// The dotted ground, much larger than the drawing, and the drawing on it as large as it is seen.
+function Ground({
+  ground,
+  root,
+  layout,
+  seen: { view, around, zoom, fit, drag },
+  covered,
+  children,
+}: {
+  readonly ground: RefObject<HTMLDivElement | null>;
+  readonly root: RefObject<HTMLDivElement | null>;
+  readonly layout: Layout;
+  readonly seen: ReturnType<typeof useView>;
+  readonly covered: Covered;
+  readonly children: ReactNode;
+}) {
+  const zoomByKey = (event: KeyboardEvent) => {
+    if ((event.target as Element).matches("input, textarea, select")) return;
+    const asked = zoomKey(event);
+    if (asked === "fit") fit();
+    else if (asked !== null) zoom(asked);
+  };
+  const { width, height } = layout;
+  const size = {
+    width: width * view.scale + 2 * around.x,
+    height: height * view.scale + 2 * around.y,
+  };
+  const place = { left: around.x, top: around.y, width, height };
+  return (
+    <div
+      ref={ground}
+      {...drag}
+      onKeyDown={zoomByKey}
+      style={{ scrollPadding: `${covered.top + 12}px 16px ${covered.bottom + 12}px` }}
+      className="absolute inset-0 cursor-grab overflow-auto overscroll-none [scrollbar-width:none] data-moving:cursor-grabbing"
+    >
+      <div className={`relative select-none ${dots}`} style={size}>
+        <div
+          ref={root}
+          role="group"
+          aria-label="The drawing"
+          className="absolute origin-top-left"
+          style={{ ...place, transform: `scale(${view.scale})` }}
+        >
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// A card that is opened comes into sight beside its panel.
+function useOpenInSight(root: RefObject<HTMLElement | null>, openId: string | null) {
+  useLayoutEffect(() => {
+    if (openId === null) return;
+    const card = root.current?.querySelector(`[data-step="${CSS.escape(openId)}"]`);
+    card?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [root, openId]);
+}
+
+function Cards({
+  workflow,
+  run,
+  cards,
+  openId,
+  onOpen,
+  answers,
+  layout,
+  root,
+}: CanvasProps & {
+  readonly layout: Layout;
+  readonly root: RefObject<HTMLDivElement | null>;
+}) {
+  const { rows, cards: places } = layout;
   const first = cards.find((card) => card.loud)?.step.id ?? rows[0]?.[0];
   const { tabbable, setFocused, move } = useRoving(root, rows, first, openId);
   const nameOf = (id: string) => workflow.steps.find((step) => step.id === id)?.name ?? id;
-  const card = (id: string) => {
-    const found = cards.find((one) => one.step.id === id);
-    if (!found) return null;
-    return (
-      <Card
-        key={id}
-        card={found}
-        label={spokenLabel(found, found.step.after.map(nameOf))}
-        open={openId === id}
-        tabbable={tabbable === id}
-        onOpen={() => onOpen(id)}
-        onFocus={() => setFocused(id)}
-      >
-        {answers(found)}
-      </Card>
-    );
-  };
-  const loops = workflow.loops.length > 0;
   return (
-    <div
-      ref={root}
-      role="group"
-      aria-label="The drawing"
-      onKeyDown={move}
-      className={`relative isolate flex flex-col gap-7 ps-4 ${loops ? "pe-10 @xl:pe-0" : "pe-4"}`}
-    >
-      <Arrows workflow={workflow} boxes={boxes} />
-      {rows.map((ids) => (
-        <div key={ids.join(" ")} className={`grid items-center gap-y-2 ${loops ? sideColumn : ""}`}>
-          {/* Cards that had to stack keep room between them for the words of an arrow. */}
-          <div className="flex flex-wrap items-stretch justify-center gap-x-4 gap-y-7">
-            {ids.map(card)}
-          </div>
-          {loops ? <LoopNotes workflow={workflow} run={run} ids={ids} /> : null}
-        </div>
-      ))}
+    <div className="contents" onKeyDown={move}>
+      {rows.flat().map((id) => {
+        const card = cards.find((one) => one.step.id === id);
+        const place = places.get(id);
+        if (!card || !place) return null;
+        return (
+          <Card
+            key={id}
+            card={card}
+            place={place}
+            draft={run === null}
+            label={spokenLabel(card, card.step.after.map(nameOf))}
+            open={openId === id}
+            tabbable={tabbable === id}
+            onOpen={() => onOpen(id)}
+            onFocus={() => setFocused(id)}
+          >
+            {answers(card)}
+          </Card>
+        );
+      })}
     </div>
   );
 }

@@ -14,14 +14,16 @@ import type { PlainChat } from "../work/plain-chat.ts";
 import { takenFrom } from "../work/reading.ts";
 import { answersSentence, filled, firstParagraph } from "./words.ts";
 
-/** One card as it is shown: who, a short name and one line in words. */
+/** One card: who, a short name, and what is to be said of it. */
 export interface CardModel {
   readonly step: Step;
   readonly who: string;
   /** `null` for a command and for a question to the person. */
   readonly agent: AgentId | "unknown" | null;
-  /** The one line. Empty for a command that has not run: `command` says it then. */
+  /** Its result, or what it is going to do. Empty for a command that has not run. */
   readonly line: string;
+  /** The one line that is seen: its state, or its result once there is one. */
+  readonly says: string;
   /** The command that will prove it, while there is no result of it to show. */
   readonly command: string | null;
   /** Where a question can lead. */
@@ -34,6 +36,8 @@ export interface CardModel {
   /** The run has not come to it yet, so it is drawn quieter. */
   readonly ahead: boolean;
   readonly requests: readonly OpenRequest[];
+  /** When it began and ended, in this round. */
+  readonly times: Pick<StepView, "startedAt" | "endedAt"> | null;
 }
 
 /** What the cards are made from. `run` is `null` before the first run. */
@@ -118,6 +122,24 @@ function resultOf(step: Step, view: StepView | undefined, run: RunView | null): 
   return `On the first path: ${told} Your note for this path came later and counts more.`;
 }
 
+const asks: Readonly<Record<OpenRequest["kind"], string>> = {
+  question: "Asks you a question",
+  permission: "Asks to run a command",
+  agentQuestion: "Asks you something",
+};
+
+// The result stands for the state where it says enough. A colour never says it alone.
+function saidOf(state: StateLook | null, result: string, run: RunView | null): string {
+  if (state === null) return run?.endedAt ? "Did not run" : "Not started";
+  if (result === "") return state.word;
+  const both = `${asSentence(state.word)} ${result}`;
+  if (state.tone === "failed") return /^failed/i.test(result) ? result : both;
+  if (state.tone === "proved") return /passed/i.test(result) ? result : both;
+  return state.word === "Finished" || state.word === "Answered" || state.tone === "working"
+    ? result
+    : both;
+}
+
 /** The cards of a drawing, in the order it is written. */
 export function cardsOf(of: Cards): readonly CardModel[] {
   const { workflow, run, problems, plainChat } = of;
@@ -126,16 +148,21 @@ export function cardsOf(of: Cards): readonly CardModel[] {
     const broken =
       run === null && problems.some((one) => one.level === "mustFix" && one.stepId === step.id);
     const result = resultOf(step, view, run);
+    const state = stateOf(step, view, { problem: broken, of });
+    const requests = run?.requests.filter((request) => request.stepId === step.id) ?? [];
+    const [asking] = requests;
     const card: CardModel = {
       step,
       ...whoOf(step, plainChat),
       ...(result ? { line: result, command: null } : planOf(step, of)),
       leads: step.kind === "question" && !result ? answersSentence(step.answers) : null,
-      state: stateOf(step, view, { problem: broken, of }),
+      says: asking ? asks[asking.kind] : saidOf(state, result, run),
+      state,
       warning: view?.warning ?? null,
       loud: null,
       ahead: view?.state === "waiting",
-      requests: run?.requests.filter((request) => request.stepId === step.id) ?? [],
+      requests,
+      times: view && view.startedAt !== null && !view.reused ? view : null,
     };
     return { card, urgent: broken ? ("failed" as const) : urgency(card, view, run) };
   });
@@ -145,6 +172,10 @@ export function cardsOf(of: Cards): readonly CardModel[] {
   );
 }
 
+/** What proves a check, in words. */
+export const commandSentence = (command: string): string =>
+  command.trim() === "" ? "It has no command yet" : `Passes only if ${command} does`;
+
 /** What a screen reader says for a card: everything it shows, and what comes before it. */
 export function spokenLabel(card: CardModel, after: readonly string[]): string {
   const { step, who, state, line, command, leads, warning } = card;
@@ -152,7 +183,7 @@ export function spokenLabel(card: CardModel, after: readonly string[]): string {
     step.name,
     who,
     state?.word ?? "Not started",
-    command === null ? line : `Passes only if ${command} does`,
+    command === null ? line : commandSentence(command),
     leads,
     warning,
     after.length > 0 ? `After ${after.join(" and ")}` : null,
