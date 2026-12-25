@@ -1,0 +1,48 @@
+// oxlint-disable effecttsgo/global-timers -- A message on screen, with no Effect runtime.
+import { useEffect, useEffectEvent } from "react";
+
+import type { Message } from "../edit/use-canvas-edits.ts";
+import { Button } from "../parts/button.tsx";
+
+/**
+ * A plain place for a short message about a change, with its way back. The bar of a drawing brings a
+ * better one, which then replaces this.
+ */
+export function Said({
+  message,
+  onGone,
+}: {
+  readonly message: Message | null;
+  readonly onGone: () => void;
+}) {
+  const gone = useEffectEvent(onGone);
+  useEffect(() => {
+    if (!message) return undefined;
+    const timer = setTimeout(() => gone(), 6000);
+    return () => clearTimeout(timer);
+  }, [message]);
+  const { words, undo } = message ?? { words: "" };
+  return (
+    <div
+      role="status"
+      className={
+        message
+          ? "flex items-center gap-3 rounded-[10px] border bg-card px-3.5 py-2 text-sm shadow-raised"
+          : ""
+      }
+    >
+      {words}
+      {undo ? (
+        <Button
+          size="small"
+          onClick={() => {
+            undo();
+            onGone();
+          }}
+        >
+          Undo
+        </Button>
+      ) : null}
+    </div>
+  );
+}

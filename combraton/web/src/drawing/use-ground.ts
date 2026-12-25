@@ -69,7 +69,9 @@ export function useDrag(ground: RefObject<HTMLElement | null>, keep: () => void)
   };
   return {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
-      const onSomething = (event.target as Element).closest("[data-step], button, a, input");
+      const onSomething = (event.target as Element).closest(
+        "[data-step], [role='button'], button, a, input",
+      );
       if (event.pointerType !== "mouse" || event.button !== 0 || onSomething) return;
       from.current = { x: event.clientX, y: event.clientY };
       event.currentTarget.setPointerCapture(event.pointerId);

@@ -31,12 +31,13 @@ export function useRoving(
   const move = (event: KeyboardEvent) => {
     const target = event.target as Element;
     const from = target.closest<HTMLElement>("[data-step]")?.dataset.step;
-    if (from === undefined || target.matches("textarea, input")) return;
+    // With Alt, the arrow keys move the card itself.
+    if (from === undefined || event.altKey || target.matches("textarea, input")) return;
     const next = nextCard(rows, from, event.key);
     if (next === null) return;
     event.preventDefault();
     focus(next);
   };
   const known = focused !== null && rows.some((row) => row.includes(focused));
-  return { tabbable: known ? focused : first, setFocused, move };
+  return { tabbable: known ? focused : first, setFocused, move, focus };
 }

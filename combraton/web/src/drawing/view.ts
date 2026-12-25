@@ -8,7 +8,7 @@ export interface Size {
   readonly height: number;
 }
 
-/** What is seen: how large, and which point of the drawing stands in the middle of the free ground. */
+/** What is seen: how large, and which point of the drawing stands at one place of the screen. */
 export interface View extends Point {
   readonly scale: number;
 }
@@ -62,4 +62,33 @@ export function zoomed(view: View, by: number, around: Point): View {
     x: around.x + (view.x - around.x) * part,
     y: around.y + (view.y - around.y) * part,
   };
+}
+
+/** The empty ground on each side of a drawing. */
+export interface Around {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+// So much empty ground lies around a drawing, so that it can be moved out of the way.
+const emptyPart = 0.6;
+
+/**
+ * How much ground a drawing needs around it. It is always enough to show `view` just so: the ground
+ * then stands still when a card at an edge makes the drawing larger or smaller. `seen` is the place
+ * on the screen where the point of the view stands.
+ */
+export function aroundOf(view: View, drawing: Size, screen: Size, seen: Point): Around {
+  const side = (all: number, part: number, at: number, length: number) => {
+    const empty = Math.round(all * emptyPart);
+    return [
+      Math.max(empty, Math.ceil(part - at * view.scale)),
+      Math.max(empty, Math.ceil(all - part - (length - at) * view.scale)),
+    ] as const;
+  };
+  const [left, right] = side(screen.width, seen.x, view.x, drawing.width);
+  const [top, bottom] = side(screen.height, seen.y, view.y, drawing.height);
+  return { left, top, right, bottom };
 }

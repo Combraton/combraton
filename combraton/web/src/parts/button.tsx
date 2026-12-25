@@ -11,6 +11,8 @@ const looks = {
 
 const sizes = {
   normal: "h-8 gap-2 px-3 text-sm",
+  /** The buttons that add to a drawing. */
+  tool: "h-[34px] gap-1.5 px-[13px] text-[0.84375rem] font-semibold",
   small: "h-7 gap-1.5 px-2.5 text-sm",
   /** A square for one icon. Give the button an `aria-label`. */
   icon: "size-7 justify-center",

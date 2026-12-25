@@ -1,6 +1,6 @@
 import type { RunView } from "@combraton/drawing/views";
 
-import type { Edge } from "./geometry.ts";
+import type { Edge, Line } from "./geometry.ts";
 import type { Layout } from "./places.ts";
 import { loopNow } from "./words.ts";
 
@@ -19,6 +19,15 @@ function wayOf({ from, to }: Edge, run: RunView | null): Way {
   const stateOf = (id: string) => run.steps.find((step) => step.stepId === id)?.state ?? "waiting";
   if (stateOf(from) !== "done" || stateOf(to) === "waiting") return "ahead";
   return stateOf(to) === "working" ? "flowing" : "handed";
+}
+
+function Arrow({ line: { path, head }, look }: { readonly line: Line; readonly look: string }) {
+  return (
+    <g strokeWidth="2" className={look}>
+      <path d={path} />
+      {head ? <path d={head} strokeLinejoin="round" className="[stroke-dasharray:none]" /> : null}
+    </g>
+  );
 }
 
 /**
@@ -44,12 +53,7 @@ export function Lines({ layout, run }: { readonly layout: Layout; readonly run: 
         strokeLinecap="round"
       >
         {arrows.map((edge) => (
-          <path
-            key={`${edge.from} ${edge.to}`}
-            d={edge.path}
-            strokeWidth="2"
-            className={looks[wayOf(edge, run)]}
-          />
+          <Arrow key={`${edge.from} ${edge.to}`} line={edge} look={looks[wayOf(edge, run)]} />
         ))}
         {loops.map(({ loop, path, head }) => (
           <g
