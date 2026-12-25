@@ -197,9 +197,11 @@ export async function wholeApp(address: string, given: Given) {
     router,
     sent,
     /** Lets every row of work show something else from now on. */
-    changeRows: (change: Partial<WorkRow>) =>
+    changeRows: (change: Partial<WorkRow>, title = (row: WorkRow) => row.title) =>
       Effect.runPromise(
-        SubscriptionRef.update(rows, (now) => now.map((row) => ({ ...row, ...change }))),
+        SubscriptionRef.update(rows, (now) =>
+          now.map((row) => ({ ...row, title: title(row), ...change })),
+        ),
       ),
     [Symbol.asyncDispose]: async () => {
       await close();

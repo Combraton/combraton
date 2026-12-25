@@ -5,6 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import type { Screen } from "../../../test/render";
+import { isHeldBack } from "../unsavedPlaces";
 import { logPage } from "./fixtures/logPage";
 
 const steps = { page: "steps" } as const;
@@ -83,6 +84,7 @@ describe("Try another plan", () => {
     await userEvent.keyboard("{Escape}");
     await expect.element(question).not.toBeInTheDocument();
     await expect.element(button(screen, "Try another plan")).toHaveFocus();
+    expect(isHeldBack()).toBe(true);
     await button(screen, "Try another plan").click();
     await expect.element(question.getByRole("textbox", note)).toHaveValue("Do not add a table");
     await question.getByRole("button", { name: "Start the new path" }).click();
@@ -114,6 +116,7 @@ describe("Try another plan", () => {
     await userEvent.keyboard("{Escape}{Escape}{Escape}");
     await expect.element(question).not.toBeInTheDocument();
     await expect.element(button(screen, "Try another plan")).toHaveFocus();
+    expect(isHeldBack()).toBe(true);
     await button(screen, "Try another plan").click();
     await expect.element(question.getByRole("textbox")).toHaveFocus();
     await expect.element(question.getByRole("textbox")).toHaveValue("Only the year");
@@ -138,6 +141,7 @@ describe("Try another plan", () => {
     await expect.element(question.getByText("Start the new path")).not.toBeInTheDocument();
     await question.getByRole("button", { name: "Close" }).last().click();
     await expect.element(button(screen, "Compare paths")).toHaveFocus();
+    expect(isHeldBack()).toBe(false);
   });
 });
 

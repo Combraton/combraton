@@ -1,6 +1,7 @@
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import { useState } from "react";
 
+import { showNewPath } from "../drawing/new-path.tsx";
 import type { WorkPlace } from "../host.ts";
 import { cardOf, usePageKeys } from "../keys/page-keys.tsx";
 import { noChoice } from "../receipt/typed.ts";
@@ -39,7 +40,7 @@ export function BranchByKey({
     <BranchDialog
       {...{ run, chosen }}
       onChosen={setChosen}
-      onStarted={(runId) => onPlace({ page: "compare", runId })}
+      onStarted={showNewPath(onPlace)}
       onClose={() => setAsking(false)}
     />
   );

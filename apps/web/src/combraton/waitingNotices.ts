@@ -17,7 +17,8 @@ import {
 } from "../threadNotifications";
 import { useThreadPopoutStore } from "../threadPopoutStore";
 import { placedRowsAtom } from "./allWork";
-import { type NoticeBoard, noticeBoard, type OpenedWork, type Words } from "./noticeBoard";
+import { type NoticeBoard, noticeBoard, type OpenedWork } from "./noticeBoard";
+import type { Words } from "./noticeQueue";
 import type { PlacedRow } from "./sidebarRows";
 import { countReporter, unsavedReporter, workCounts } from "./waitingNoticesCounts";
 import { whereThePersonIs } from "./waitingNoticesWhere";
@@ -78,11 +79,12 @@ const goesByItself = { timeout: 0, data: { hideCopyButton: true, dismissAfterVis
 // Not green: only a check that passed is, and the end says nothing of that.
 const typeOf = (about: About) => (about === "finished" || about === "drawn" ? "info" : "warning");
 
-function showInApp(router: AppRouter, placed: PlacedRow, { about }: Words) {
+function showInApp(router: AppRouter, placed: PlacedRow, { about }: Words, gone: () => void) {
   if (!getClientSettings().inAppNotificationsEnabled) return null;
   const { title, button } = wordsInApp(about, placed.row);
   const id: ReturnType<typeof toastManager.add> = toastManager.add({
     ...goesByItself,
+    onClose: gone,
     type: typeOf(about),
     title,
     actionProps: {
@@ -96,10 +98,17 @@ function showInApp(router: AppRouter, placed: PlacedRow, { about }: Words) {
   return { close: () => toastManager.close(id) };
 }
 
-function showMany(about: About, rows: readonly PlacedRow["row"][]) {
-  if (!getClientSettings().inAppNotificationsEnabled) return;
+function showMany(about: About, rows: readonly PlacedRow["row"][], gone: () => void) {
+  if (!getClientSettings().inAppNotificationsEnabled) return null;
   const { title, names } = wordsForMany(about, rows);
-  toastManager.add({ ...goesByItself, type: typeOf(about), title, description: names });
+  const id = toastManager.add({
+    ...goesByItself,
+    onClose: gone,
+    type: typeOf(about),
+    title,
+    description: names,
+  });
+  return { close: () => toastManager.close(id) };
 }
 
 // What one window has shown to the person takes the messages about it out of the others.
@@ -130,7 +139,7 @@ export function startWaitingNotices(
   const board = noticeBoard({
     where,
     system: (placed, words) => showSystem(router, placed, words),
-    app: (placed, words) => showInApp(router, placed, words),
+    app: (placed, words, gone) => showInApp(router, placed, words, gone),
     many: showMany,
     sound,
     opened: others.opened,

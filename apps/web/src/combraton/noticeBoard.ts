@@ -1,17 +1,9 @@
-// Which system messages about workflows are up. It says what is shown and what is taken back, and
-// knows nothing of the browser.
+// Which messages about workflows are up, of the system and of the app. It says what is shown and what
+// is taken back, and knows nothing of the browser.
 import { type About, noticeFor, type Seen, seenOf, stillHolds } from "@combraton/web";
 
+import { type News, noticeQueue, type Shown, type Words } from "./noticeQueue";
 import type { PlacedRow } from "./sidebarRows";
-
-/** What a message says. */
-export interface Words {
-  readonly about: About;
-  readonly title: string;
-  readonly body: string;
-  /** Never used twice: Windows closes a message at once when its tag was used before. */
-  readonly tag: string;
-}
 
 /** Where the person is, as the address of the open page says it. */
 export interface Where {
@@ -41,9 +33,6 @@ export function reachOf(
   return isHere ? null : "app";
 }
 
-/** Shows a message, or gives `null` when none is shown now. */
-type Tell = (placed: PlacedRow, words: Words) => { close(): void } | null;
-
 /** A work that a window has shown to the person, and up to when. */
 export interface OpenedWork {
   readonly environmentId: string;
@@ -51,13 +40,18 @@ export interface OpenedWork {
   readonly updatedAt: string;
 }
 
-/** What the board needs of the browser. */
+/** What the board needs of the browser. A message that is not shown now is `null`. */
 interface Ways {
   readonly where: () => Where;
-  readonly system: Tell;
-  readonly app: Tell;
-  /** One small message for all of these, the newest last. It goes by itself. */
-  readonly many: (about: About, rows: readonly PlacedRow["row"][]) => void;
+  readonly system: (placed: PlacedRow, words: Words) => Shown | null;
+  /** Calls `gone` when the message has gone, whatever took it away. */
+  readonly app: (placed: PlacedRow, words: Words, gone: () => void) => Shown | null;
+  /** One small message for all of these, the newest last. */
+  readonly many: (
+    about: About,
+    rows: readonly PlacedRow["row"][],
+    gone: () => void,
+  ) => Shown | null;
   readonly sound: () => void;
   /** Tells the other windows that the person sees this work here. */
   readonly opened: (work: OpenedWork) => void;
@@ -77,83 +71,94 @@ export interface NoticeBoard {
   readonly openedElsewhere: (work: OpenedWork) => void;
 }
 
-interface News {
-  readonly words: Words;
-  readonly placed: PlacedRow;
-}
-type Messages = Map<string, News & { readonly message: { close(): void } | null }>;
+const keyOf = ({ environmentId, workId }: Pick<OpenedWork, "environmentId" | "workId">) =>
+  `${environmentId}:${workId}`;
+const openedOf = ({ environmentId, row: { workId, updatedAt } }: PlacedRow): OpenedWork => ({
+  environmentId,
+  workId,
+  updatedAt,
+});
+const keyOfRow = (placed: PlacedRow) => keyOf(openedOf(placed));
 
-const keyOf = (environmentId: string, workId: string) => `${environmentId}:${workId}`;
-// So many small messages stand one below the other.
-const MOST = 3;
+// The app's small messages. `opened` hears of each that was up, so that no other window repeats it.
+const smallMessages = ({ where, app, many, opened }: Ways) =>
+  noticeQueue({
+    inFront: () => where().inFront,
+    show: ([first, ...others], gone) => {
+      if (first === undefined) return null;
+      if (others.length === 0) return app(first.placed, first.words, gone);
+      const rows = [first, ...others].map(({ placed }) => placed.row);
+      return many(first.words.about, rows, gone);
+    },
+    told: ({ placed }) => opened(openedOf(placed)),
+  });
 
-// Shows what was kept in `messages`. More than a few become one of each kind.
-function tellKept(messages: Messages, { app, many }: Ways) {
-  const kept = [...messages].filter(([, { message }]) => message === null);
-  const abouts = new Set(kept.map(([, { words }]) => words.about));
-  for (const about of abouts) {
-    const same = kept.filter(([, { words }]) => words.about === about);
-    for (const [key] of same) messages.delete(key);
-    if (kept.length > MOST && same.length > 1) {
-      many(
-        about,
-        same.map(([, { placed }]) => placed.row),
-      );
-      continue;
-    }
-    for (const [key, news] of same) {
-      const message = app(news.placed, news.words);
-      if (message) messages.set(key, { ...news, message });
-    }
-  }
+// The messages of the system that are up. They stand until they hold no longer.
+function systemMessages({ system }: Ways) {
+  const up = new Map<News, Shown>();
+  return {
+    /** Whether the system shows it. */
+    show: (news: News): boolean => {
+      const message = system(news.placed, news.words);
+      if (message !== null) up.set(news, message);
+      return message !== null;
+    },
+    change: (holds: (news: News) => boolean) => {
+      for (const [news, message] of up) {
+        if (holds(news)) continue;
+        message.close();
+        up.delete(news);
+      }
+    },
+  };
 }
 
 /** Shows messages in the `ways` there are, and remembers what each row showed. */
 export function noticeBoard(ways: Ways): NoticeBoard {
   const seen = new Map<string, Seen>();
   const rows = new Map<string, PlacedRow>();
-  // Those that are up, and with `null` those that nobody could be shown yet.
-  const messages: Messages = new Map();
+  const bySystem = systemMessages(ways);
+  // Also what nobody could be told yet.
+  const inApp = smallMessages(ways);
   const elsewhere = new Map<string, string>();
   let shown = 0;
-  const close = (key: string) => {
-    messages.get(key)?.message?.close();
-    messages.delete(key);
-  };
-  const isSeenElsewhere = (key: string, { row }: PlacedRow) =>
-    (elsewhere.get(key) ?? "") >= row.updatedAt;
+  const isSeenElsewhere = ({ placed }: Pick<News, "placed">) =>
+    (elsewhere.get(keyOfRow(placed)) ?? "") >= placed.row.updatedAt;
   const isHere = (about: About, placed: PlacedRow) => reachOf(about, placed, ways.where()) === null;
-  const sayOpened = ({ environmentId, row: { workId, updatedAt } }: PlacedRow) =>
-    ways.opened({ environmentId, workId, updatedAt });
+  const sayOpened = (placed: PlacedRow) => ways.opened(openedOf(placed));
 
-  const look = (placed: PlacedRow) => {
-    const key = keyOf(placed.environmentId, placed.row.workId);
-    const held = messages.get(key);
-    if (held && !stillHolds(held.words.about, placed.row)) close(key);
-    const news = noticeFor(seen.get(key), placed.row, ways.projectName(placed));
-    seen.set(key, seenOf(placed.row, seen.get(key)));
-    rows.set(key, placed);
-    if (news === null) return;
-    close(key);
-    const reach = reachOf(news.about, placed, ways.where());
+  // Tells it by the system. It gives back what is left for the app.
+  const tell = (placed: PlacedRow, notice: Omit<Words, "tag">): News | null => {
+    const reach = reachOf(notice.about, placed, ways.where());
     if (reach === null) sayOpened(placed);
-    if (reach === null || isSeenElsewhere(key, placed)) return;
+    if (reach === null || isSeenElsewhere({ placed })) return null;
     ways.sound();
     shown += 1;
-    const words = { ...news, tag: `${key}:${shown}` };
-    const message = ways[reach](placed, words);
-    if (message || reach === "system") messages.set(key, { message, words, placed });
+    const news = { placed, words: { ...notice, tag: `${keyOfRow(placed)}:${shown}` } };
+    return reach === "system" && bySystem.show(news) ? null : news;
+  };
+  const change = (holds: (news: News) => boolean, added?: () => News | null) => {
+    bySystem.change(holds);
+    inApp.change(holds, added?.() ?? null);
+  };
+  const look = (placed: PlacedRow) => {
+    const key = keyOfRow(placed);
+    const notice = noticeFor(seen.get(key), placed.row, ways.projectName(placed));
+    seen.set(key, seenOf(placed.row, seen.get(key)));
+    // Its page can be open before its row is there.
+    if (!rows.has(key) && isHere("asks", placed)) sayOpened(placed);
+    rows.set(key, placed);
+    const isOther = (one: News) => keyOfRow(one.placed) !== key;
+    if (notice !== null) change(isOther, () => tell(placed, notice));
+    else change((one) => isOther(one) || stillHolds(one.words.about, placed.row));
   };
   const arrive = () => {
     for (const placed of rows.values()) if (isHere("asks", placed)) sayOpened(placed);
-    for (const [key, { words, placed }] of messages) if (isHere(words.about, placed)) close(key);
-    if (ways.where().inFront) tellKept(messages, ways);
+    change(({ words, placed }) => !isHere(words.about, placed));
   };
-  const openedElsewhere = ({ environmentId, workId, updatedAt }: OpenedWork) => {
-    const key = keyOf(environmentId, workId);
-    elsewhere.set(key, updatedAt);
-    const held = messages.get(key);
-    if (held && isSeenElsewhere(key, held.placed)) close(key);
+  const openedElsewhere = (work: OpenedWork) => {
+    elsewhere.set(keyOf(work), work.updatedAt);
+    change((news) => !isSeenElsewhere(news));
   };
   return { look, arrive, openedElsewhere };
 }

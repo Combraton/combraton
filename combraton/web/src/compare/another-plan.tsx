@@ -7,6 +7,7 @@ import { showNewPath } from "../drawing/new-path.tsx";
 import { ProjectContext, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { Dialog } from "../parts/dialog.tsx";
+import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { noChoice } from "../receipt/typed.ts";
 import { BranchDialog } from "./branch-dialog.tsx";
 import { NoteForm, wayNames } from "./redo-form.tsx";
@@ -31,6 +32,7 @@ function RedoDialog({
   readonly step: Step;
   readonly isTooLate: boolean;
   readonly began: BranchedFrom | null;
+  readonly onNote: (note: string) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   // A dialog that opens gives the keyboard to its first field, which here is who does it.
@@ -70,14 +72,18 @@ interface AnotherPlanProps {
 export function AnotherPlan({ work, run, way, onCompare, onPlace }: AnotherPlanProps) {
   const [asked, setAsked] = useState<WayAgain | null>(null);
   const [isOpen, setOpen] = useState(false);
+  // Of "Redo this step" the form itself keeps the note, and only says here what it is.
   const [chosen, setChosen] = useState(noChoice);
+  const isTooLate = onCompare !== null;
+  const place = `Your note for “${asked?.step.name}”`;
+  useWarnBeforeClose(chosen.note.trim() !== "" && !isTooLate, place);
   const ask = () => {
     setAsked(asked ?? way);
     setOpen(true);
   };
   const question = {
     run,
-    isTooLate: onCompare !== null,
+    isTooLate,
     onClose: () => setOpen(false),
     onStarted: showNewPath(onPlace),
   };
@@ -95,6 +101,7 @@ export function AnotherPlan({ work, run, way, onCompare, onPlace }: AnotherPlanP
           step={asked.step}
           isOpen={isOpen}
           began={work.runs[1]?.branchedFrom ?? null}
+          onNote={(note) => setChosen({ ...chosen, note })}
         />
       ) : null}
       {asked?.kind === "branch" && isOpen ? (

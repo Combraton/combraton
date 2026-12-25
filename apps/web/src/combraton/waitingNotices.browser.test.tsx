@@ -59,7 +59,7 @@ async function onAnotherPage(
 }
 
 // A message stands beside the app, not in it.
-const says = (words: string) => page.getByText(words, { exact: true });
+const says = (words: string | RegExp) => page.getByText(words, { exact: true });
 const openIt = page.getByRole("button", { name: "Open it" });
 const stopped = says("“Retry messages” stopped and waits for you.");
 
@@ -105,6 +105,22 @@ describe("a small message", () => {
     await expect.element(stopped).not.toBeInTheDocument();
     away.back();
     await expect.element(stopped).toBeVisible();
+  });
+
+  it("is up alone, and the next one comes when it has gone", async () => {
+    await using screen = await onAnotherPage(["signed-out", "sent-back", "draft"], atWork);
+    await screen.changeRows(paused, ({ workId }) => workId);
+    const up = says(/ stopped and waits for you\.$/);
+    const text = () => up.elements().map((one) => one.textContent);
+    const names: (string | null)[] = [];
+    for (const _ of [1, 2, 3]) {
+      await expect.poll(() => text().filter((one) => !names.includes(one))).toHaveLength(1);
+      // The one before is gone, and none stands behind this one.
+      await expect.poll(text).toHaveLength(1);
+      names.push(...text());
+      await page.getByRole("button", { name: "Dismiss notification" }).click();
+    }
+    await expect.element(up).not.toBeInTheDocument();
   });
 
   it("is one for more than three that came while the person was away", async () => {

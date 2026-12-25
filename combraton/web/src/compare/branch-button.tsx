@@ -1,9 +1,9 @@
 import type { RunView } from "@combraton/drawing/views";
 import { GitBranchIcon } from "lucide-react";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 
 import { Button } from "../parts/button.tsx";
-import { type BranchChoice, BranchDialog } from "./branch-dialog.tsx";
+import { BranchDialog } from "./branch-dialog.tsx";
 
 /** Whether a second path could leave this run at the end of some step. */
 export const canBranch = ({ workflow, steps, mergedAt, folderRemoved }: RunView): boolean =>
@@ -15,28 +15,35 @@ export const canBranch = ({ workflow, steps, mergedAt, folderRemoved }: RunView)
       workflow.steps.some(({ after }) => after.includes(id)),
   );
 
-/** Opens the question from which step a new path goes on. */
+/**
+ * Opens the question from which step a new path goes on. When another window starts that path
+ * meanwhile, the question stays with its words, and the button compares the two.
+ */
 export function BranchButton({
   run,
-  chosen,
-  onChosen,
-  onStarted,
-}: {
-  readonly run: RunView;
-  /** What the person picked and wrote in the question before. */
-  readonly chosen: BranchChoice;
-  readonly onChosen: (chosen: BranchChoice) => void;
-  readonly onStarted: (runId: string, stepId: string) => void;
+  canStart,
+  onCompare,
+  ...question
+}: Pick<ComponentProps<typeof BranchDialog>, "run" | "chosen" | "onChosen" | "onStarted"> & {
+  readonly canStart: boolean;
+  /** `null` while there is one path. */
+  readonly onCompare: (() => void) | null;
 }) {
   const [asking, setAsking] = useState(false);
+  if (!canStart && onCompare === null) return null;
   return (
     <>
-      <Button onClick={() => setAsking(true)}>
-        <GitBranchIcon aria-hidden />
-        Branch from a step
+      {/* One button for both, so that the keyboard comes back to it. */}
+      <Button onClick={onCompare ?? (() => setAsking(true))}>
+        {onCompare ? null : <GitBranchIcon aria-hidden />}
+        {onCompare ? "Compare the two paths" : "Branch from a step"}
       </Button>
       {asking ? (
-        <BranchDialog {...{ run, chosen, onChosen, onStarted }} onClose={() => setAsking(false)} />
+        <BranchDialog
+          {...{ run, ...question }}
+          isTooLate={onCompare !== null}
+          onClose={() => setAsking(false)}
+        />
       ) : null}
     </>
   );

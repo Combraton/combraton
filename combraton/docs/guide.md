@@ -128,8 +128,9 @@ works, and after that the last one that finished.
 
 A small message says when a workflow finished while you are on another page of the app, and leads to the receipt.
 One that needs you, or that stopped by itself, leads to its drawing. A drawing that is there, or that could not
-be drawn, says so too. When you look at another program, the message waits until you are back. If more than three
-wait, those of one kind become one, such as "10 workflows finished." There is no message for what you ended or
+be drawn, says so too. When you look at another program, the message waits until you are back. The
+messages come one at a time, first what needs you. If more than three wait, those of one kind become one, such as
+"10 workflows finished." There is no message for what you ended or
 stopped yourself. To have none, turn off **In-app notifications** in **Settings**.
 
 Keys work on a drawing without a click first: the arrow keys go from card to card, **F** fits it, **N** opens **Needs

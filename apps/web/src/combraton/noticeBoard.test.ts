@@ -3,63 +3,8 @@ import { describe, expect, it } from "@effect/vitest";
 
 import type { About } from "@combraton/web";
 
-import { noticeBoard, type OpenedWork, reachOf, type Where, type Words } from "./noticeBoard";
-import type { PlacedRow } from "./sidebarRows";
-
-const row = (change: Partial<WorkRow>): PlacedRow =>
-  ({
-    environmentId: "server-1",
-    row: {
-      workId: "work-1",
-      title: "Retry messages",
-      state: "running",
-      requests: 0,
-      requestIds: [],
-      pausedRunIds: [],
-      archived: false,
-      startedFromChat: null,
-      now: "Codex builds.",
-      updatedAt: "2026-12-24T10:00:00.000Z",
-      chats: [],
-      heldChatIds: [],
-      ...change,
-    },
-  }) as PlacedRow;
-
-const onIt = { environmentId: "server-1", workId: "work-1" };
-const elsewhere = { environmentId: "server-1", workId: "another" };
-
-// A board whose messages are written down, and a way to say what a row shows next and where the
-// person is. The system shows messages only where `system` says so.
-function watching(start: Where = { inFront: true, page: {} }, system = true) {
-  const shown: (Words & { closed: boolean; by: string })[] = [];
-  const many: string[][] = [];
-  const opened: OpenedWork[] = [];
-  let now = start;
-  const show = (by: string) => (_placed: PlacedRow, words: Words) => {
-    const message = { ...words, closed: false, by };
-    shown.push(message);
-    return { close: () => void (message.closed = true) };
-  };
-  const board = noticeBoard({
-    where: () => now,
-    system: system ? show("system") : () => null,
-    app: show("app"),
-    many: (about, rows) => void many.push([about, ...rows.map(({ title }) => title)]),
-    sound: () => undefined,
-    opened: (work) => void opened.push(work),
-    projectName: () => "fernpost",
-  });
-  const goTo = (next: Where) => {
-    now = next;
-    board.arrive();
-  };
-  const see = (change: Partial<WorkRow>) => board.look(row(change));
-  return { ...board, see, shown, many, opened, goTo };
-}
-
-const asking = { state: "needsYou", requests: 1, requestIds: ["first"] } as const;
-const paused = { state: "paused", pausedRunIds: ["run-1"] } as const;
+import { reachOf, type Where } from "./noticeBoard";
+import { asking, elsewhere, onIt, paused, row, watching } from "./noticeBoardExample";
 
 describe("the system messages about a workflow", () => {
   it("say that it needs the person, whichever chat of it asks", () => {
@@ -148,7 +93,7 @@ describe("news that nobody could be told of while the window was not in front", 
     expect(shown).toEqual([]);
   });
 
-  it("stands as one message for each work up to three, and else as one for all of a kind", () => {
+  it("is one message for each work up to three, and else one for all of a kind", () => {
     const three = watching(away, false);
     const five = watching(away, false);
     for (const workId of works(3)) three.see({ workId });
@@ -157,7 +102,10 @@ describe("news that nobody could be told of while the window was not in front", 
     for (const workId of works(4)) five.see({ workId, title: workId, ...done });
     five.see({ workId: "work-4", ...asking });
     three.goTo(back);
+    three.itGoes();
+    three.itGoes();
     five.goTo(back);
+    five.itGoes();
     expect(three.shown.map(({ about }) => about)).toEqual(["finished", "finished", "finished"]);
     expect(three.many).toEqual([]);
     expect(five.shown.map(({ about }) => about)).toEqual(["asks"]);
@@ -179,6 +127,13 @@ describe("a work that was opened in another window", () => {
       row({}).row.updatedAt,
       later.updatedAt,
     ]);
+  });
+
+  it("is told to the others as soon as its row is there, after its page", () => {
+    const { see, opened } = watching({ inFront: true, page: onIt });
+    see({});
+    see({});
+    expect(opened.map(({ workId }) => workId)).toEqual(["work-1"]);
   });
 
   it("takes the message here back, and what was kept for later", () => {

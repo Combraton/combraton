@@ -141,17 +141,13 @@ function Below({
       {canPublish ? (
         <PublishButtons key={`publish ${run.runId}`} {...{ work, run, receipt, typed, onTyped }} />
       ) : null}
-      {canStart ? (
-        <BranchButton
-          run={run}
-          chosen={typed.branch}
-          onChosen={(branch) => onTyped({ branch })}
-          onStarted={showNewPath(onPlace)}
-        />
-      ) : null}
-      {paths > 1 ? (
-        <Button onClick={() => onPlace({ page: "compare" })}>Compare the two paths</Button>
-      ) : null}
+      <BranchButton
+        {...{ run, canStart }}
+        onCompare={paths > 1 ? () => onPlace({ page: "compare" }) : null}
+        chosen={typed.branch}
+        onChosen={(branch) => onTyped({ branch })}
+        onStarted={showNewPath(onPlace)}
+      />
     </PageButtons>
   );
 }
@@ -218,6 +214,14 @@ function Title({
 
 /** The short account at the end of a run, on one sheet, and the way to take it or copy it. */
 export function ReceiptPage(props: WorkScreenProps & { readonly run: RunView }) {
+  const { work, place, run } = props;
+  // An address without a run means the newest. A path that begins meanwhile does not change the page.
+  const [first] = useState(run.runId);
+  const read = place.runId === null ? work.runs.find(({ runId }) => runId === first) : run;
+  return <Sheet {...props} run={read ?? run} />;
+}
+
+function Sheet(props: WorkScreenProps & { readonly run: RunView }) {
   const { work, run } = props;
   const { value: receipt, problem, again } = useReceipt(run);
   // Both are of one run, also when the person goes to the other path and back.
