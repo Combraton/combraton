@@ -37,8 +37,8 @@ export function LastFailure({
       aria-label={title}
       className="flex min-w-0 flex-col gap-1 rounded-md bg-muted/48 px-2 py-1.5 text-xs"
     >
-      <div className="flex items-start gap-2">
-        <p className="min-w-0 flex-1 wrap-anywhere">
+      <div className="flex flex-wrap items-start gap-2">
+        <p className="min-w-24 flex-1 wrap-anywhere">
           <span className="font-semibold">{title}.</span> {sentence}
         </p>
         {children}
@@ -68,9 +68,9 @@ export function WentWrong({
       aria-label={title}
       className="flex shrink-0 flex-col gap-1.5 rounded-lg border border-error bg-error-surface px-2.5 py-2 text-[0.84375rem] leading-5"
     >
-      <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2.5">
         <TriangleAlertIcon aria-hidden className="size-4 shrink-0 text-error" />
-        <p className="min-w-0 flex-1 wrap-anywhere">
+        <p className="min-w-24 flex-1 wrap-anywhere">
           <span className="font-bold">{title}.</span> {sentence}
         </p>
         {go ? (

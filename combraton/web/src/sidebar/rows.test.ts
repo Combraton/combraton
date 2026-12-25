@@ -52,7 +52,7 @@ describe("workOfChat", () => {
   const rows = [row("work", { chats: [{ ...chat, state: "working", endedAt: null }] })];
 
   it("finds the step a chat belongs to", () => {
-    expect(workOfChat(rows, "chat-1")).toEqual({ workId: "work", stepId: "build" });
+    expect(workOfChat(rows, "chat-1")).toMatchObject({ workId: "work", stepId: "build" });
   });
 
   it("finds nothing for a normal chat", () => {

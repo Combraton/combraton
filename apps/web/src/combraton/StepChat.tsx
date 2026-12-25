@@ -51,7 +51,7 @@ function LinesToRead({
   if (!projection) return null;
   const { visibleTurnItems: items } = projection;
   return (
-    <RoundsOfChat items={items} whole={isWhole(history)}>
+    <RoundsOfChat threadRef={threadRef}>
       <FoundLines threadRef={threadRef} items={items} whole={isWhole(history)} filter={filter}>
         {(visibleTurnItems, key) => (
           <Lines

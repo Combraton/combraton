@@ -23,11 +23,11 @@ export function waitingForYou(rows: readonly WorkRow[]): Waiting | null {
   return { first, count: waiting.reduce((count, row) => count + row.requests, 0) };
 }
 
-/** The work and step a chat belongs to, or `null` for a normal chat. */
+/** The work and step a chat belongs to and how that step is, or `null` for a normal chat. */
 export function workOfChat(rows: readonly WorkRow[], chatId: string) {
   for (const { workId, chats } of rows) {
     const chat = chats.find((one) => one.chatId === chatId);
-    if (chat) return { workId, stepId: chat.stepId };
+    if (chat) return { workId, stepId: chat.stepId, state: chat.state };
   }
   return null;
 }

@@ -9,10 +9,16 @@ import {
   ThreadId,
   TurnItemId,
 } from "@combraton-base/contracts";
+import { callsOf } from "@combraton/web/examples/fake-server.ts";
+import { RegistryProvider } from "@effect/atom-react";
 import * as DateTime from "effect/DateTime";
-import { expect, it } from "vite-plus/test";
+import { useEffect } from "react";
+import { describe, expect, it } from "vite-plus/test";
 
 import { render } from "../../test/render";
+import { environmentThreadDetails } from "../state/threads";
+import { makeThreadProjectionFixture } from "../test-fixtures";
+import { callsFor } from "./calls";
 import { type ChatFilter, ChatFilterContext } from "./FoundLines";
 import { StepChatLines } from "./StepChatLines";
 
@@ -47,6 +53,18 @@ const said = (text: string, position: number): OrchestrationV2ProjectedTurnItem 
   };
 };
 
+const npmTest = {
+  type: "command_execution",
+  input: "npm test",
+  output: "expiry sends twice",
+  exitCode: 1,
+} as const;
+
+function Timeline({ onMount, children }: { onMount: () => void; children: string }) {
+  useEffect(onMount, []);
+  return <p>{children}</p>;
+}
+
 // In the place of the app's timeline: how many lines it was given, or that it shows its own.
 const page = (filter: ChatFilter | null) => (
   <ChatFilterContext value={filter}>
@@ -71,4 +89,68 @@ it("leaves a chat that belongs to no step as it is", async () => {
   await using screen = await render(page(null));
   await expect.element(screen.getByText("The whole chat")).toBeVisible();
   await expect.element(screen.getByRole("searchbox")).not.toBeInTheDocument();
+});
+
+describe("the page of a chat", () => {
+  const here = EnvironmentId.make("with-work");
+  // In the place of the server: the work of an example, whose agent failed in this chat.
+  Object.assign(callsFor(here), callsOf("agent-failed"));
+  const chatPage = (chatId: string | null, onMount = () => undefined as void) => (
+    <StepChatLines
+      threadRef={chatId === null ? null : scopeThreadRef(here, ThreadId.make(chatId))}
+      items={["The queue", "A parcel", "The queue again"].map(said)}
+      entriesInput={{ optimisticMessages: [] }}
+    >
+      {(changes) => (
+        <Timeline onMount={onMount}>
+          {changes ? `${changes.timelineEntries.length} given` : "The whole chat"}
+        </Timeline>
+      )}
+    </StepChatLines>
+  );
+
+  it("keeps its one timeline when a draft becomes a chat, and when another chat is opened", async () => {
+    let mounts = 0;
+    const count = () => void (mounts += 1);
+    await using screen = await render(chatPage(null, count));
+    await screen.rerender(chatPage("one", count));
+    await screen.rerender(chatPage("two", count));
+    await screen.rerender(chatPage("agent-failed-chat-build", count));
+    await expect.element(screen.getByRole("searchbox")).toBeVisible();
+    expect(mounts).toBe(1);
+  });
+
+  it("does not take what was searched for along to the next chat", async () => {
+    await using screen = await render(chatPage("agent-failed-chat-build"));
+    await screen.getByRole("searchbox").fill("queue");
+    await expect.element(screen.getByText("2 given")).toBeVisible();
+    await screen.rerender(chatPage("two"));
+    await expect.element(screen.getByText("The whole chat")).toBeVisible();
+    await screen.rerender(chatPage("agent-failed-chat-build"));
+    await expect.element(screen.getByRole("searchbox")).toHaveValue("");
+  });
+
+  it("says why its step failed, and leads to the lines that went wrong", async () => {
+    const chatId = "agent-failed-chat-build";
+    const thread = environmentThreadDetails.threadAtom(scopeThreadRef(here, ThreadId.make(chatId)));
+    const { item, ...place } = said("", 3);
+    const failed = { ...item, ...npmTest };
+    const projection = {
+      ...makeThreadProjectionFixture(),
+      visibleTurnItems: [{ ...place, item: failed }],
+    };
+    const withChat = (of: string) => (
+      <RegistryProvider initialValues={[[thread, { projection }]]}>{chatPage(of)}</RegistryProvider>
+    );
+    await using screen = await render(withChat(chatId));
+    const box = screen.getByRole("region", { name: "What went wrong" });
+    await expect.element(box.getByText(/Codex ended with an error/)).toBeVisible();
+    await expect.element(screen.getByText("The whole chat")).toBeVisible();
+    await box.getByRole("button", { name: "Go to it" }).click();
+    const problems = screen.getByRole("button", { name: "Problems" });
+    await expect.element(problems).toHaveAttribute("aria-pressed", "true");
+    await expect.element(screen.getByText("The whole chat")).not.toBeInTheDocument();
+    await screen.rerender(withChat("two"));
+    await expect.element(box).not.toBeInTheDocument();
+  });
 });

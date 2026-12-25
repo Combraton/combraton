@@ -40,6 +40,7 @@ export { KindChoice, type StartKind } from "./start/kind-choice.tsx";
 export { ClosedChatNote, StartedNote } from "./start/started-note.tsx";
 export { type Start, useStart } from "./start/use-start.ts";
 export type { Goal } from "./start/why-not-draw.ts";
+export { ChatFailure } from "./step/chat-failure.tsx";
 export { ChatTools } from "./step/chat-tools.tsx";
 export { LinesFound, type NotSearched } from "./step/lines-found.tsx";
 export { type RoundBegins, RoundDivider } from "./step/round-divider.tsx";

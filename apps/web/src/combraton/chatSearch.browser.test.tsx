@@ -10,6 +10,7 @@ import {
 } from "@combraton-base/contracts";
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { ChatTools } from "@combraton/web";
+import { rows } from "@combraton/web/examples/works.ts";
 import { RegistryProvider, useAtomMount } from "@effect/atom-react";
 import * as DateTime from "effect/DateTime";
 import type { Atom } from "effect/reactivity";
@@ -20,6 +21,7 @@ import { userEvent } from "vite-plus/test/browser";
 import { render, type Screen } from "../../test/render";
 import { makeThreadProjectionFixture } from "../test-fixtures";
 import { environmentThreadDetails } from "../state/threads";
+import { callsFor } from "./calls";
 import { StepChat } from "./StepChat";
 
 type Line = OrchestrationV2TurnItem;
@@ -141,29 +143,34 @@ const isInView = (range: Range) => {
   return seen !== null && seen.contains(range.endContainer);
 };
 
-const told = (id: string, text: string): Line => ({
+const told = (id: string, text: string, createdBy: "system" | "user" = "system"): Line => ({
   ...base(id),
   type: "user_message",
-  createdBy: "system",
-  creationSource: "server",
+  createdBy,
+  creationSource: createdBy === "user" ? "web" : "server",
   messageId: MessageId.make(`message ${id}`),
   inputIntent: "turn_start",
   text,
   attachments: [],
 });
 
-it("says in the chat of a step where a later round begins, and why", async () => {
-  const brief = "You do one step of a larger piece of work.";
-  const back = [
-    brief,
-    "Your work was sent back. The files are as you left them.",
-    "Put right what the text between the marks finds wrong.",
-    "<words-k3x9>\nThe expiry message still sends.\n</words-k3x9>",
-  ].join("\n\n");
-  await using screen = await show([told("one", brief), ...lines, told("two", back)]);
-  await expect
-    .element(screen.getByText("Round 2, sent back by the review: The expiry message still sends."))
-    .toBeVisible();
+it("says where a later round begins, and never above what the person wrote", async () => {
+  const words = "You do one step of a larger piece of work.\n\nYour work was sent back.";
+  const why = "The expiry message still sends.";
+  const begins = { messageId: "message two", round: 2, by: "review", why } as const;
+  const ofWork = rows.slice(0, 1).map((row) => ({ ...row, heldChatIds: [threadId] }));
+  Object.assign(callsFor(environmentId), {
+    watchAllWork: (_input: object, onUpdate: (update: object) => void) => {
+      onUpdate({ type: "whole", rows: ofWork });
+      return () => undefined;
+    },
+    chatRounds: ({ chatId }: { readonly chatId: string }) =>
+      Promise.resolve({ rounds: chatId === threadId ? [begins] : [] }),
+  });
+  const pasted = told("pasted", words, "user");
+  await using screen = await show([told("one", words), pasted, ...lines, told("two", words)]);
+  await expect.element(screen.getByText(`Round 2, sent back by the review: ${why}`)).toBeVisible();
+  expect(screen.getByText(/sent back by/).elements()).toHaveLength(1);
 });
 
 describe("searching the chat of a step", () => {

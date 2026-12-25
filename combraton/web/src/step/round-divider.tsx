@@ -1,7 +1,6 @@
 /** A round of a step that began because its work was sent back. */
 export interface RoundBegins {
-  /** `null` when it is not known which round it is. */
-  readonly round: number | null;
+  readonly round: number;
   readonly by: "review" | "check" | "you";
   /** What the review wants changed, or the command that failed. */
   readonly why: string;
@@ -9,7 +8,7 @@ export interface RoundBegins {
 
 /** Why a round began, in one sentence. */
 export function roundWords({ round, by, why }: RoundBegins): string {
-  const start = round === null ? "Sent back" : `Round ${round}, sent back`;
+  const start = `Round ${round}, sent back`;
   if (by === "you") return `${start} by you`;
   if (by === "check") return `${start} because this failed: ${why}`;
   return why === "" ? `${start} by the review` : `${start} by the review: ${why}`;
