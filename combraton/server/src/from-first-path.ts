@@ -47,7 +47,8 @@ export const reusedSteps = (
     .filter(({ id }) => kept.includes(id))
     .map(
       (step) =>
-        plan.reused.find(({ stepId }) => stepId === step.id) ?? {
+        // What was sent back to it since was done anew, and has a newer result.
+        plan.reused.find(({ stepId }) => stepId === step.id && steps.get(stepId)?.reused) ?? {
           stepId: step.id,
           ...resultOf(step, events),
           chatId: steps.get(step.id)?.chatId ?? null,

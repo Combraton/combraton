@@ -5,7 +5,9 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import { workflow } from "./examples.ts";
+import { reusedSteps } from "../src/from-first-path.ts";
+import { progressOf } from "../src/view.ts";
+import { ended, numbered, runRecord, started, workflow } from "./examples.ts";
 import { makeTestPlace, projectId, pushAll, runStateIs, setup, watchUntil } from "./testkit.ts";
 
 const chatId = "a normal chat";
@@ -39,6 +41,21 @@ const askedIn = (steps: Workflow["steps"], loops: Workflow["loops"], events: rea
       }),
     );
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
+
+describe("a second path", () => {
+  const taken = { stepId: "build", result: "Old", said: "", chatId, inChat: true };
+  const { plan } = runRecord();
+  const run = runRecord({ plan: { ...plan, reused: [taken] } });
+  const kept = (...events: readonly RunEvent[]) =>
+    reusedSteps(run, progressOf(run, numbered(events)).progress, numbered(events), ["build"]);
+
+  it("knows of a step that was done in a chat, until an agent of the run did it anew", () => {
+    expect(kept()).toEqual([taken]);
+    const [anew] = kept(started("build"), ended("build"));
+    expect(anew).not.toHaveProperty("inChat");
+    expect(anew?.result).not.toBe("Old");
+  });
+});
 
 describe("a question after the chat that a drawing grew from", () => {
   it.live("offers no way back, because nobody of this run worked on it", () =>
