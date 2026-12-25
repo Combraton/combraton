@@ -213,7 +213,7 @@ export function Card(props: CardProps) {
         <Words card={card} whose={whose} />
       </div>
       {children ? (
-        <div className={`relative flex flex-col gap-3 px-3 pb-2.5select-text`}>{children}</div>
+        <div className="relative flex flex-col gap-3 px-3 pb-2.5 select-text">{children}</div>
       ) : null}
       {port}
     </div>

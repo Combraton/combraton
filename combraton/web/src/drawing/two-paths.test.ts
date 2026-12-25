@@ -52,5 +52,8 @@ describe("the drawing that a template keeps", () => {
     const work = { workflow: draft, runs: [first, second] };
     expect(templateOf(work, first)).toEqual({ workflow: draft, whose: "first" });
     expect(templateOf(work, second)).toEqual({ workflow: second.workflow, whose: "second" });
+    // Whatever the order in which the runs come.
+    const turned = { workflow: draft, runs: [second, first] };
+    expect(templateOf(turned, second)).toEqual({ workflow: second.workflow, whose: "second" });
   });
 });

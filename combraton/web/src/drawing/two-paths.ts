@@ -98,7 +98,9 @@ export function templateOf(
   { workflow, runs }: Pick<WorkView, "workflow" | "runs">,
   run: Pick<RunView, "path" | "workflow">,
 ): { readonly workflow: Workflow; readonly whose: PathName | null } {
-  const [first, second] = runs;
+  const [first, second] = (["first", "second"] as const).map((path) =>
+    runs.find((one) => one.path === path),
+  );
   const areSame =
     !first || !second || JSON.stringify(first.workflow) === JSON.stringify(second.workflow);
   const isOther = !areSame && run.path === "second";
