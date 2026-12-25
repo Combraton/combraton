@@ -43,13 +43,14 @@ const start = ({ mine, ...kept }: KeptTemplate): TemplateEdits => ({
 });
 
 /** Whether leaving now would lose something: a change, or a template that was never saved. */
-export const holdsChanges = ({ from, first, mine }: KeptTemplate) =>
-  from === "new" || !Equal.equals(first, mine);
+export const holdsChanges = ({ from, first, mine, share }: KeptTemplate) =>
+  from === "new" || share !== isShared({ from }) || !Equal.equals(first, mine);
 
 /** Whether the server has what was sent. It keeps a drawing as its checker writes it. */
-const isSent = (sent: Workflow | null, there: Workflow) =>
-  sent !== null &&
+const isSent = (sent: Workflow, there: Workflow) =>
   Equal.equals(there, withoutChatCard(checkWorkflow(sent, "person").workflow ?? sent));
+
+const isShared = ({ from }: Pick<KeptTemplate, "from">) => from === "project";
 
 /** The changes of one template, with the way back. `keep` gets every state of it. */
 export class TemplateStore implements Changes {
@@ -137,18 +138,38 @@ export class TemplateStore implements Changes {
   /** Whether a new one becomes a file of the project. */
   shareIt = (share: boolean) => this.#set({ share });
 
-  /** What goes to the server now, or `null` when it has answered that it is not saved. */
-  send = (sent: Workflow | null) => this.#set({ sent, wentOn: false });
+  /** Whether the server will make another template of it, whose name nobody knows yet. */
+  makesNew = (share = this.#now.share) => {
+    const { from, saved } = this.#now;
+    return saved === null || from === "builtIn" || share !== isShared({ from });
+  };
 
-  /** The template that the server made of what was sent, or `undefined` when it has none. */
-  sentIn = ({ templates }: Pick<Listed, "templates">) => {
-    const { from, saved, sent } = this.#now;
-    const isNew = saved === null || from === "builtIn";
-    return templates.find(
-      (one) =>
-        (isNew ? one.from !== "builtIn" : one.templateId === saved.templateId) &&
-        isSent(sent, one.workflow),
+  /** What is here goes to the server now, which had these templates before. */
+  send = ({ templates }: Pick<Listed, "templates">) => {
+    const { mine, share } = this.#now;
+    const there = templates.map(({ templateId }) => templateId);
+    this.#set({ sent: { workflow: mine.workflow, share, there }, wentOn: false });
+  };
+
+  /** The server has answered that it is not saved. */
+  notSaved = () => this.#set({ sent: null });
+
+  /**
+   * The template that the server made of what was sent, or `undefined`. One of somebody else can have
+   * the same drawing, so where it got a new name, it is only the one that came since then.
+   */
+  sentIn = ({ templates }: Pick<Listed, "templates">): Template | undefined => {
+    const { saved, sent } = this.#now;
+    if (sent === null) return undefined;
+    const { workflow, share, there } = sent;
+    const isIt = (one: Template) =>
+      this.makesNew(share)
+        ? isShared(one) === share && one.from !== "builtIn" && !there.includes(one.templateId)
+        : one.templateId === saved?.templateId;
+    const [found, ...others] = templates.filter(
+      (one) => isIt(one) && isSent(workflow, one.workflow),
     );
+    return others.length === 0 ? found : undefined;
   };
 
   /**
@@ -156,11 +177,11 @@ export class TemplateStore implements Changes {
    * went on meanwhile: that is still here, and not saved.
    */
   savedAs = (template: Template): boolean => {
-    const { sent, mine } = this.#now;
-    const first = sent ?? template.workflow;
-    const wentOn = this.#halfTyped || !Equal.equals(mine.workflow, first);
-    const share = template.from === "project";
+    const { mine, share, sent } = this.#now;
     const { from } = template;
+    const first = sent?.workflow ?? template.workflow;
+    const isLater = holdsChanges({ ...this.#now, from, first, mine: mine.workflow });
+    const wentOn = this.#halfTyped || isLater;
     this.#set({ from, saved: template, first, share, sent: null, elsewhere: null, wentOn });
     return !wentOn;
   };

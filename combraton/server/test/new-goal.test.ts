@@ -187,6 +187,49 @@ describe("a work that takes the place of a draft", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.live(
+    "leaves it where it is when the new goal comes a day later and it was changed or ran",
+    () =>
+      Effect.gen(function* () {
+        const place = yield* makeTestPlace;
+        const [ran, edited, same] = yield* place.whileOpen(
+          Effect.fnUntraced(function* (server) {
+            yield* server.saveProjectSetup({ projectId, setup });
+            const drafts = yield* Effect.all([
+              oldDraft(place, server),
+              oldDraft(place, server),
+              oldDraft(place, server),
+            ]);
+            const [first, { workId, version: basedOn, values }] = drafts;
+            place.agents.answer = () => Effect.never;
+            yield* server.startRun({ workId: first.workId, seen: first.version });
+            const renamed = { ...workflow, name: "Mine" };
+            yield* server.changeWorkflow({ workId, basedOn, workflow: renamed, values });
+            return drafts;
+          }),
+        );
+        // The app was closed. The page still has the choice from before with the old `seen`.
+        yield* place.whileOpen(
+          Effect.fnUntraced(function* (server) {
+            const said: unknown[] = [];
+            for (const old of [ran, edited]) {
+              const { workId } = yield* newGoal(server, old, { kind: "workflow", workflow });
+              const shown = yield* watchUntil(server, workId, (now) => !!now.oldDraftStays);
+              said.push(shown.oldDraftStays);
+            }
+            expect(said).toEqual([
+              "“Mend the login” was started in the meantime, so it stays.",
+              "“Mine” was changed in the meantime, so it stays.",
+            ]);
+            yield* newGoal(server, same, { kind: "workflow", workflow });
+            yield* untilArchived(server, same.workId);
+            expect(yield* isArchived(server, ran.workId)).toBe(false);
+            expect(yield* isArchived(server, edited.workId)).toBe(false);
+          }),
+        );
+      }).pipe(Effect.scoped),
+  );
+
   it.live("begins also when the old one is not there any more", () =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;

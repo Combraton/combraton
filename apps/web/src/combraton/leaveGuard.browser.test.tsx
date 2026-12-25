@@ -64,6 +64,39 @@ describe("the way back out of a template", () => {
     await expect.element(question()).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["Back", 1, -1],
+    ["Forward, with nothing behind it", 3, 1],
+    ["Forward, with more behind it", 2, 1],
+    ["two pages back", 2, -2],
+    ["a link", 2, 0],
+    ["Back, from a page that a link has just opened", 4, -1],
+  ])("has the right address after Stay here: %s", async (_name, at, way) => {
+    let isUnsaved = false;
+    using place = openRouter(
+      () => isUnsaved,
+      () => undefined,
+    );
+    await using _screen = await render(<RouterProvider router={place.router} />, { router: false });
+    const pages = ["page=1", "page=2", "page=3", "page=4", "page=5"];
+    const mine = "template=mine";
+    pages[at] = mine;
+    for (const query of pages.slice(0, 5)) await place.goTo(query);
+    const shown = () => new URLSearchParams(place.router.state.location.searchStr).toString();
+    // Zero steps would load the page again.
+    if (at !== 4) window.history.go(at - 4);
+    await expect.poll(shown).toBe(mine);
+    isUnsaved = true;
+    for (let round = 0; round < 2; round += 1) {
+      if (way === 0) place.router.history.push(`${start}?page=link`);
+      else window.history.go(way);
+      await question().getByRole("button", { name: "Stay here" }).click();
+      await expect.element(question()).not.toBeInTheDocument();
+      await expect.poll(place.at).toBe(mine);
+      expect(shown()).toBe(mine);
+    }
+  });
+
   it("lets the person go at once when nothing would be lost", async () => {
     using place = openRouter(
       () => false,

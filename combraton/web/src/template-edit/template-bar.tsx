@@ -10,7 +10,10 @@ import type { TemplateEdits, TemplateStore } from "./template-store.ts";
 import type { Saving } from "./use-save-template.ts";
 
 // Where it goes when it is saved, or why it cannot be saved.
-function aboutSaving({ from, saved, elsewhere }: TemplateEdits, problems: readonly Problem[]) {
+function aboutSaving(
+  { from, saved, share, elsewhere }: TemplateEdits,
+  problems: readonly Problem[],
+) {
   const [first, ...more] = problems.filter(({ level }) => level === "mustFix");
   if (first) {
     const others = more.length > 0 ? ` And ${more.length} more to mend.` : "";
@@ -22,6 +25,9 @@ function aboutSaving({ from, saved, elsewhere }: TemplateEdits, problems: readon
   if (elsewhere) return { isOff: true, words: "Save is off. Say first which one stays." };
   if (from === "builtIn") {
     return { isOff: false, words: "Saved as your own copy. The built-in one stays as it is." };
+  }
+  if (from === "project" && !share) {
+    return { isOff: false, words: "Saved only for you. The file in the project stays." };
   }
   if (from === "project" && saved) {
     return { isOff: false, words: `Shared with this project, as ${saved.templateId}` };

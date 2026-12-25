@@ -62,9 +62,11 @@ function Blanks({ edits: { mine }, store }: HeadProps) {
   );
 }
 
-// Only where saving makes a new template. One that is there stays where it is.
-function Share({ edits: { from, share }, store }: HeadProps) {
-  if (from === "yours" || from === "project") return null;
+// Only where saving makes a new template. One that is there stays where it is. A tick that was set
+// while it was being saved must not go out of sight.
+function Share({ edits: { share }, store }: HeadProps) {
+  const [wasOffered] = useState(store.makesNew());
+  if (!wasOffered && !store.makesNew()) return null;
   return (
     <label className={`flex items-start gap-1.5 ${quiet}`}>
       <input

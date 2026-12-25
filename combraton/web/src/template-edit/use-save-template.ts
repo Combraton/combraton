@@ -31,7 +31,7 @@ const maybeSaved = () =>
   new CallError({
     reason: "failed",
     message: "The connection was lost.",
-    nextAction: "It may be saved already. Press “Save template” again. That makes no second one.",
+    nextAction: "It may be saved already. Press “Save template” again to make sure.",
   });
 
 // Looks at what the server has now. Gives the template when that is what this window sent.
@@ -42,13 +42,17 @@ async function look({ listTemplates, projectId, store }: Asked) {
   return mine ?? null;
 }
 
+// What the server has before something new is made there. Without it nobody could find that again.
+const before = ({ listTemplates, projectId, store }: Asked) =>
+  store.makesNew() ? listTemplates({ projectId }) : Promise.resolve({ templates: [] });
+
 // Gives the saved template, or `null` where the page now says why nothing is saved.
 async function send(asked: Asked): Promise<Template | null> {
   const { saveTemplate, projectId, store } = asked;
+  store.send(await before(asked));
   const { mine, saved, share } = store.read();
   const { workflow } = mine;
   const over = saved?.from === "builtIn" ? null : saved;
-  store.send(workflow);
   try {
     const { template, problems } = await saveTemplate({
       projectId,
@@ -67,10 +71,10 @@ async function send(asked: Asked): Promise<Template | null> {
     if (there) return there;
     const isSaid = store.read().elsewhere !== null;
     if (isLost && !isSaid) throw maybeSaved();
-    store.send(null);
+    store.notSaved();
     if (!isSaid) throw error;
   }
-  store.send(null);
+  store.notSaved();
   return null;
 }
 
@@ -80,8 +84,8 @@ async function saveAll(asked: Asked): Promise<string | null> {
   const { saved, sent } = store.read();
   const words = ({ workflow }: Template) => savedWords(saved, workflow.name);
   // The last try had no answer. It may be there already, and then only what came later is new.
-  const before = sent === null ? null : await look(asked);
-  if (before && store.savedAs(before)) return words(before);
+  const last = sent === null ? null : await look(asked);
+  if (last && store.savedAs(last)) return words(last);
   const template = await send(asked);
   return template && store.savedAs(template) ? words(template) : null;
 }

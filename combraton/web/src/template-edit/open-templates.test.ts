@@ -24,6 +24,9 @@ const nameIn = (store: TemplateStore) => store.read().mine.workflow.name;
 
 const listOf = (...templates: Template[]) => ({ templates, broken: [] });
 
+// Sends what is there now, as "Save template" does. `there` is what the server had before.
+const send = (store: TemplateStore, ...there: Template[]) => store.send(listOf(...there));
+
 let last = 0;
 // Each test has a project of its own, because a window keeps what is changed.
 function open(template: Template = mine) {
@@ -139,7 +142,7 @@ describe("a template that was sent to be saved", () => {
   it("holds only what the person changed after it was sent", () => {
     const { projectId, store } = open(builtIn);
     rename(store, "Sent");
-    store.send(store.read().mine.workflow);
+    send(store, mine);
     const saved = savedOf(store, "yours", "copy");
     expect(store.isUnsaved()).toBe(true);
     rename(store, "Later");
@@ -154,7 +157,7 @@ describe("a template that was sent to be saved", () => {
   it("is all saved when nothing came after it", () => {
     const { projectId, store } = open();
     rename(store, "Sent");
-    store.send(store.read().mine.workflow);
+    send(store, mine);
     expect(store.savedAs(savedOf(store, "yours"))).toBe(true);
     expect(changesOf(projectId, "mine")).toBeNull();
   });
@@ -162,7 +165,7 @@ describe("a template that was sent to be saved", () => {
   it("is found in the list when its answer was lost, and is nobody else's", () => {
     const { store } = open();
     rename(store, "Sent");
-    store.send(store.read().mine.workflow);
+    send(store, mine);
     const there = savedOf(store, "yours");
     expect(store.sentIn(listOf(mine))).toBeUndefined();
     expect(store.sentIn(listOf(there))).toBe(there);
@@ -173,11 +176,44 @@ describe("a template that was sent to be saved", () => {
   it("does not come back when the person left before the answer", () => {
     const { projectId, store } = open();
     rename(store, "Sent");
-    store.send(store.read().mine.workflow);
+    send(store, mine);
     const saved = savedOf(store, "yours");
     rename(store, "Later");
     closeTemplate(projectId, "mine");
     store.savedAs(saved);
     expect(changesOf(projectId, "mine")).toBeNull();
+  });
+
+  it("is not one of somebody else with the same drawing, nor one that was there before", () => {
+    const { store } = open(builtIn);
+    const before = savedOf(store, "yours", "before");
+    send(store, before);
+    const theirs = savedOf(store, "project", "theirs");
+    expect(store.sentIn(listOf(before, theirs))).toBeUndefined();
+    const own = savedOf(store, "yours", "own");
+    expect(store.sentIn(listOf(before, theirs, own))).toBe(own);
+    // Of two that are new, nobody can say which is the person's own.
+    expect(store.sentIn(listOf(own, savedOf(store, "yours", "own-2")))).toBeUndefined();
+  });
+
+  it("is looked for among the shared ones when it was to be shared", () => {
+    const { store } = open(builtIn);
+    store.shareIt(true);
+    send(store);
+    store.shareIt(false);
+    const file = savedOf(store, "project", "file");
+    expect(store.sentIn(listOf(savedOf(store, "yours", "own"), file))).toBe(file);
+  });
+
+  it("keeps a tick at sharing that was set or taken away meanwhile, as a change", () => {
+    for (const isShared of [false, true]) {
+      const { projectId, store } = open(builtIn);
+      store.shareIt(isShared);
+      send(store);
+      store.shareIt(!isShared);
+      expect(store.savedAs(savedOf(store, isShared ? "project" : "yours", "copy"))).toBe(false);
+      expect(store.read()).toMatchObject({ share: !isShared, wentOn: true });
+      expect(changesOf(projectId, builtIn.templateId)).toBe(store);
+    }
   });
 });

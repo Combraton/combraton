@@ -1,9 +1,11 @@
-// The choice at a message box outlives a reload, also whose place the new drawing takes.
+// The choice at a message box lives as long as its words, also whose place the new drawing takes.
+import { parseScopedThreadKey } from "@combraton-base/client-runtime/environment";
 import type { OldDraft } from "@combraton/web";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
+import { useComposerDraftStore } from "../composerDraftStore";
 
 const old: OldDraft = {
   workId: "edit",
@@ -44,28 +46,64 @@ async function newWindow() {
   };
 }
 
+// Types into the message box, as the app keeps it.
+const type = (box: string, words: string) =>
+  useComposerDraftStore.getState().setPrompt(parseScopedThreadKey(box)!, words);
+
+const isKept = (box: string) =>
+  Object.keys({ ...localStorage }).some(
+    (key) => key.startsWith("combraton.start") && key.includes(box),
+  );
+
+const chosen = "workflow for Retry failed pickup messages, 3";
+
 describe("the choice at a message box", () => {
-  it("is still there after a reload, with the draft whose place is taken", async () => {
+  it("is there after the app was closed, with the draft whose place is taken", async () => {
+    type("here:one", "Retry them");
     const Before = await newWindow();
-    await using first = await render(<Before name="one" />);
+    await using first = await render(<Before name="here:one" />);
     await userEvent.click(first.getByRole("button", { name: "Change the goal" }));
     await first.unmount();
+    // What only this tab has is gone then.
+    sessionStorage.clear();
     const After = await newWindow();
-    await using second = await render(<After name="one" />);
-    await expect
-      .element(second.getByText("workflow for Retry failed pickup messages, 3"))
-      .toBeVisible();
+    await using second = await render(<After name="here:one" />);
+    await expect.element(second.getByText(chosen)).toBeVisible();
     await userEvent.click(second.getByRole("button", { name: "One agent" }));
     await second.unmount();
     const Last = await newWindow();
-    await using third = await render(<Last name="one" />);
+    await using third = await render(<Last name="here:one" />);
     await expect.element(third.getByText("agent for nothing")).toBeVisible();
+    expect(isKept("here:one")).toBe(false);
+  });
+
+  it("goes with the words of its box, and comes with new ones while the page is open", async () => {
+    type("here:two", "Retry them");
+    type("here:three", "Retry them");
+    const Before = await newWindow();
+    await using first = await render(<Before name="here:two" />);
+    await userEvent.click(first.getByRole("button", { name: "Change the goal" }));
+    expect(isKept("here:two")).toBe(true);
+    type("here:two", "");
+    expect(isKept("here:two")).toBe(false);
+    await expect.element(first.getByText(chosen)).toBeVisible();
+    type("here:two", "Another goal");
+    expect(isKept("here:two")).toBe(true);
+    await first.unmount();
+    // The words went while no window looked.
+    localStorage.setItem("combraton.start here:three", '{"replaces":null}');
+    type("here:three", "");
+    const After = await newWindow();
+    await using second = await render(<After name="here:three" />);
+    await expect.element(second.getByText("agent for nothing")).toBeVisible();
+    expect(isKept("here:three")).toBe(false);
   });
 
   it("is the usual one where something unreadable was kept", async () => {
-    sessionStorage.setItem("combraton.start two", '{"replaces":{"seen":"nonsense"}}');
+    type("here:four", "Retry them");
+    localStorage.setItem("combraton.start here:four", '{"replaces":{"seen":"nonsense"}}');
     const Box = await newWindow();
-    await using screen = await render(<Box name="two" />);
+    await using screen = await render(<Box name="here:four" />);
     await expect.element(screen.getByText("agent for nothing")).toBeVisible();
   });
 });

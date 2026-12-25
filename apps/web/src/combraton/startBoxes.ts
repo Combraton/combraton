@@ -1,9 +1,12 @@
 // What each message box is to start: one agent, or a workflow, maybe in the place of an old draft.
+import { parseScopedThreadKey } from "@combraton-base/client-runtime/environment";
 import { StartFrom } from "@combraton/drawing/views";
 import type { OldDraft, StartKind } from "@combraton/web";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
+
+import { readComposerDraftPrompt, useComposerDraftStore } from "../composerDraftStore";
 
 /** The choice at one message box. */
 export interface BoxState {
@@ -30,48 +33,63 @@ const Workflow = Schema.Struct({
 });
 const read = Schema.decodeUnknownOption(Schema.fromJsonString(Workflow));
 
-const keyOf = (boxKey: string) => `combraton.start ${boxKey}`;
+const prefix = "combraton.start ";
 
-// The words in the box outlive a reload. Without the choice, Send would then give them to one agent
-// that works in the project's folder. A browser can forbid its storage, and then nothing is kept.
+// The words of a box live in the browser's storage, and the choice lives there as long as they do.
+// Without it, Send would give the old goal to one agent that works in the project's folder.
+function hasWords(boxKey: string): boolean {
+  const box = parseScopedThreadKey(boxKey);
+  return box !== null && !!readComposerDraftPrompt(box)?.trim();
+}
+
+// A browser can forbid its storage, and then nothing is kept.
 function keep(boxKey: string, { kind, replaces }: BoxState) {
+  const key = `${prefix}${boxKey}`;
   try {
-    if (kind === "agent") sessionStorage.removeItem(keyOf(boxKey));
-    else sessionStorage.setItem(keyOf(boxKey), JSON.stringify({ replaces }));
+    if (kind === "agent" || !hasWords(boxKey)) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify({ replaces }));
   } catch {
     // Full or forbidden.
   }
 }
 
-function kept(boxKey: string): BoxState {
+// What was kept before this window opened. A choice whose words are gone goes too.
+function readKept(): Readonly<Record<string, BoxState>> {
+  const boxes: Record<string, BoxState> = {};
   try {
-    const workflow = Option.getOrNull(read(sessionStorage.getItem(keyOf(boxKey))));
-    return workflow ? { ...oneAgent, kind: "workflow", ...workflow } : oneAgent;
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(prefix)) continue;
+      const boxKey = key.slice(prefix.length);
+      const workflow = Option.getOrNull(read(localStorage.getItem(key)));
+      if (workflow && hasWords(boxKey)) {
+        boxes[boxKey] = { ...oneAgent, kind: "workflow", ...workflow };
+      } else localStorage.removeItem(key);
+    }
   } catch {
-    return oneAgent;
+    // Forbidden.
   }
+  return boxes;
 }
 
 // Kept outside the chat page, so that the choice and the note are there after a look elsewhere.
-const useBoxes = create<Readonly<Record<string, BoxState>>>(() => ({}));
+const useBoxes = create<Readonly<Record<string, BoxState>>>(readKept);
 
-// What was read once stays the same object, as a screen that watches it needs.
-const readBoxes = new Map<string, BoxState>();
-function firstOf(boxKey: string): BoxState {
-  const first = readBoxes.get(boxKey) ?? kept(boxKey);
-  readBoxes.set(boxKey, first);
-  return first;
-}
+useComposerDraftStore.subscribe((now, before) => {
+  if (now.draftsByThreadKey === before.draftsByThreadKey) return;
+  for (const [boxKey, box] of Object.entries(useBoxes.getState())) {
+    if (box.kind === "workflow") keep(boxKey, box);
+  }
+});
 
-/** Changes the choice at a message box. It is still there after a reload. */
+/** Changes the choice at a message box. It is kept as long as the words in the box. */
 export function changeBox(boxKey: string, next: Partial<BoxState>): void {
-  const box = { ...(useBoxes.getState()[boxKey] ?? firstOf(boxKey)), ...next };
+  const box = { ...(useBoxes.getState()[boxKey] ?? oneAgent), ...next };
   useBoxes.setState({ [boxKey]: box });
   keep(boxKey, box);
 }
 
 /** The choice at this message box, and the way to change it. */
 export function useBox(boxKey: string) {
-  const state = useBoxes((boxes) => boxes[boxKey]) ?? firstOf(boxKey);
+  const state = useBoxes((boxes) => boxes[boxKey]) ?? oneAgent;
   return [state, (next: Partial<BoxState>) => changeBox(boxKey, next)] as const;
 }

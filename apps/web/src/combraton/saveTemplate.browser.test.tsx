@@ -26,16 +26,15 @@ function heldServer(example: Calls) {
       broken,
     };
   };
-  const saveTemplate = async ({ workflow, replaces }: Input) => {
-    const templateId = replaces ?? `made-${added.length}`;
-    const from = replaces === "fix-double-messages" ? ("project" as const) : ("yours" as const);
+  let made = 0;
+  const saveTemplate = async ({ workflow, replaces, share }: Input) => {
+    const from = share ? ("project" as const) : ("yours" as const);
+    const old = added.find((one) => one.templateId === replaces);
+    // One's own that becomes a file of the project gets another name.
+    const isSame = replaces !== null && (!old || old.from === from);
+    const templateId = isSame ? replaces : `made-${(made += 1)}`;
     const template = { templateId, from, workflow };
-    added.splice(
-      0,
-      added.length,
-      ...added.filter((one) => one.templateId !== templateId),
-      template,
-    );
+    added.splice(0, added.length, ...added.filter((one) => one !== old), template);
     await new Promise<void>((done) => void waiting.push(done));
     if (isLost.now) throw outcomeUnknown();
     return { template, problems: [] };
@@ -100,6 +99,23 @@ describe("a template that is being saved", () => {
     await expect.poll(() => place.added[0]?.workflow.blanks[0]?.id).toBe("wish");
   });
 
+  it("keeps a tick at sharing that is set meanwhile, and says that it is not saved", async () => {
+    await using place = await open("build-then-review");
+    const tick = page.getByRole("checkbox", { name: /^Share it with the project/ });
+    await place.save();
+    await tick.click();
+    place.answer();
+    await expect
+      .element(page.getByText("Saved. What you changed since then is not saved yet."))
+      .toBeVisible();
+    await expect.element(tick).toBeChecked();
+    await place.save();
+    place.answer();
+    await expect.element(page.getByText(/^Saved “/)).toBeVisible();
+    expect(place.saved[1]).toMatchObject({ share: true, replaces: "made-1" });
+    expect(place.added).toMatchObject([{ from: "project" }]);
+  });
+
   it("says so on the way out, and does not fetch the person back", async () => {
     await using place = await open("fix-double-messages");
     await nameField().fill("Mine");
@@ -130,6 +146,33 @@ describe("a template whose answer was lost", () => {
     }
   });
 
+  it("never goes into a shared one of somebody else that looks the same", async () => {
+    let theirs: Listed | undefined;
+    const sent: Input[] = [];
+    await using place = await openTemplates("templates", "build-then-review", {
+      answers: ({ listTemplates }) => ({
+        listTemplates: async (input) => {
+          const { templates, broken } = await listTemplates(input);
+          return { templates: theirs ? [...templates, theirs] : templates, broken };
+        },
+        // It never arrives, and a colleague shares the same one in that moment.
+        saveTemplate: async (input) => {
+          theirs ??= { templateId: "theirs", from: "project", workflow: input.workflow };
+          sent.push(input);
+          throw outcomeUnknown();
+        },
+      }),
+    });
+    await button("Save template").click();
+    await expect.element(page.getByText(/again to make sure\.$/)).toBeVisible();
+    await useWhen().fill("Only for me.");
+    await button("Save template").click();
+    await expect.poll(() => sent.length).toBe(2);
+    expect(sent[1]).toMatchObject({ replaces: null, share: false });
+    await expect.element(useWhen()).toHaveValue("Only for me.");
+    expect(place.address()).toContain("build-then-review");
+  });
+
   it("is looked for before it is saved again, so that no second one is made", async () => {
     let isAway = false;
     let calls: ReturnType<typeof heldServer> | undefined;
@@ -143,12 +186,13 @@ describe("a template whose answer was lost", () => {
     });
     const server = calls!;
     await nameField().fill("Mine");
-    [isAway, server.isLost.now] = [true, true];
+    server.isLost.now = true;
     await button("Save template").click();
     await expect.poll(() => server.waiting.length).toBe(1);
+    isAway = true;
     server.answer();
     await expect.element(page.getByText(/It may be saved already\./)).toBeVisible();
-    await expect.element(page.getByText(/list on the left/)).not.toBeInTheDocument();
+    await expect.element(page.getByText(/list on the left|no second one/)).not.toBeInTheDocument();
     isAway = false;
     await button("Save template").click();
     await expect.element(page.getByRole("status").getByText(/^Saved /)).toBeVisible();
