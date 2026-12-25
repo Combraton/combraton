@@ -1,7 +1,6 @@
 // Which words Escape would lose. They stay, and so does the panel around them.
 
-const typed =
-  "textarea, input:not([type='checkbox'], [type='radio'], [type='search']), [contenteditable='true']";
+const field = "textarea, input:not([type='checkbox'], [type='radio']), [contenteditable='true']";
 
 const hasWords = (field: Element): boolean =>
   field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
@@ -12,10 +11,28 @@ const hasWords = (field: Element): boolean =>
 export const savedAsTyped = { "data-saved-as-typed": "" } as const;
 
 /**
+ * For the element around what the person changes: whether some of it is not saved now. A change can
+ * also leave every field empty, or be no words at all.
+ */
+export const unsavedMark = (isUnsaved: boolean) =>
+  isUnsaved ? ({ "data-unsaved": "" } as const) : savedAsTyped;
+
+const unsavedIn = (page: Element) =>
+  [...page.querySelectorAll(field)].filter(
+    (one) =>
+      hasWords(one) && !one.matches("[type='search']") && !one.closest("[data-saved-as-typed]"),
+  );
+
+/**
  * Whether closing the panel in `page` would lose words that are not saved or sent. It looks at every
  * field of the panel, because the keyboard can be somewhere else by now.
  */
 export const keepsWords = (page: Element): boolean =>
-  [...(page.querySelector("aside")?.querySelectorAll(typed) ?? [])].some(
-    (field) => hasWords(field) && !field.closest("[data-saved-as-typed]"),
-  );
+  unsavedIn(page).some((one) => one.closest("aside"));
+
+/** Whether the person writes in a field now, or something in `page` is not saved. */
+export function isTyping(page: Element): boolean {
+  const now = document.activeElement;
+  if (now !== null && now.matches(field) && hasWords(now)) return true;
+  return page.querySelector("[data-unsaved]") !== null || unsavedIn(page).length > 0;
+}

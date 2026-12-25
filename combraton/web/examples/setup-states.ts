@@ -1,4 +1,4 @@
-// The page "Before a run" in each of its states.
+// "Before a run", on the page Templates, in each of its states.
 import type { ProjectSetup, ProjectView } from "@combraton/drawing/views";
 
 import { fails, type Lane } from "./lane.ts";
@@ -15,7 +15,7 @@ const projectWith =
     });
 const answered = projectWith({ prepareCommand: "npm ci", copyFiles: [".env"] });
 
-/** The page with the answer about new copies, in each state. */
+/** The page of templates at the answer about new copies, in each state. */
 export const setupStates: Pick<Lane, "pages" | "answers"> = {
   pages: {
     setup: "setup",

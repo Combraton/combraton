@@ -4,7 +4,9 @@ const looks = {
   main: "border-primary bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
   normal:
     "border-input bg-popover text-foreground shadow-xs/5 hover:bg-accent/50 dark:bg-input/32 dark:hover:bg-input/64",
-  quiet: "border-transparent text-foreground hover:bg-accent",
+  /** When it is a link of the top line, the one of what is on the screen is pressed. */
+  quiet:
+    "border-transparent text-foreground hover:bg-accent aria-pressed:border-primary/45 aria-pressed:bg-primary/10",
   /** The person is waited for. */
   attention:
     "border-warning bg-warning/10 text-warning-foreground hover:bg-warning/16 dark:bg-warning/16 dark:hover:bg-warning/24",

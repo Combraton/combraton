@@ -8,7 +8,7 @@ import { keepKeyboard } from "./keep-keyboard.ts";
 /** The dotted ground of a page. It scrolls, and its dots scroll with what stands on it. */
 export function PageGround({ children }: { readonly children: ReactNode }) {
   return (
-    <main className="@container/page min-h-0 flex-1 overflow-auto bg-ground">
+    <main className="@container/page min-h-0 min-w-0 flex-1 overflow-auto bg-ground">
       <div className={`flex min-h-full flex-col ${groundDots}`}>{children}</div>
     </main>
   );
