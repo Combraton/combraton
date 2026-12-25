@@ -2995,6 +2995,7 @@
   "a9406cb603a18154": "Images jointes",
   "d18a37db2d462005": ["Fichier : ", ["name"]],
   "27a6b1d0f7d6626c": "Nouveau fil",
+  "a959d634705a5dc5": "Nouvelle discussion",
   "65a50986c7272583": "Lecture seule",
   "9de35f14a75f98a8": "Vous avez le contrôle",
   "643c9b87c32198a6": "L’agent a le contrôle",
@@ -6745,6 +6746,7 @@
   "a20baba0c6f9c47f": "Connecter un environnement",
   "5480cdeb9795f7a1": "Aucun environnement connecté ne peut ajouter de projet",
   "abd95723403df0ca": ["Nouveau fil dans ", ["project"]],
+  "3294fb42cc7adf03": ["Nouvelle discussion dans ", ["project"]],
   "7ad1ff3a368cfe88": "Nouveau fil dans...",
   "571ffaa4bc0b1432": "Nouveau fil sans projet",
   "f6386ab1adfc0f0a": "Rechercher dans le fil actuel",
@@ -9548,8 +9550,8 @@
   "5ccdfad88d67abce": "Fil d’Ariane du fil",
   "e250dd3ecc9f364a": ["Ouvrir le fil parent : ", ["title"]],
   "8db02b98d4297404": ["Actions du fil ", ["title"]],
-  "6776c8c65bce6d94": [
-    "Nouveau fil dans ",
+  "a74d10faefe66b63": [
+    "Nouvelle discussion dans ",
     {
       "i": 1,
       "v": "v"
@@ -18844,6 +18846,7 @@
   "1a1bbef01a4c2aaf": "Destination",
   "5c4e7c23312b0d86": "Fil de destination",
   "8b479a8cc85ec5d8": "Rechercher des fils",
+  "30c41e21bd8c338b": "Rechercher des discussions",
   "93b04434101c9bf1": "Rechercher dans tous les fils...",
   "541e21fa1e96b792": "La tâche planifiée est incomplète",
   "e27927a14d0cbb8a": "Ajoutez un titre, un prompt, un projet et un modèle.",
@@ -21583,12 +21586,16 @@
   "67f766e89d72d0c8": "Dissocier les fils",
   "fff4e0dabbb7668d": "Nouveau fil dans le groupe",
   "3054a3b9fe618eeb": ["Dans le groupe ", ["name"]],
-  "689aaab6a2ebc383": ["Nouveau fil (", ["shortcut"], ")"],
+  "7b50568dcea631f1": ["Nouvelle discussion (", ["shortcut"], ")"],
   "ec7b0cdfbad3781b": "Recherches récentes",
   "864ca44018ff0359": "Effacer l'historique de recherche",
-  "fb3e47fd490abb12": "Effacer la recherche de fils",
-  "dc86c8aff6df73a3": ["Nouveau fil dans le projet actuel : Shift+clic (", ["shortcut"], ")"],
-  "632c589328065f7f": "Nouveau fil dans le projet actuel : Shift+clic",
+  "144d73af25abf48b": "Effacer la recherche de discussions",
+  "e5795969e208bed5": [
+    "Nouvelle discussion dans le projet actuel : Shift+clic (",
+    ["shortcut"],
+    ")"
+  ],
+  "f72320687449eb49": "Nouvelle discussion dans le projet actuel : Shift+clic",
   "0470729a34dd357e": [
     "Utilise ",
     ["usage"],

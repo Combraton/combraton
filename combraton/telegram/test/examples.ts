@@ -81,7 +81,7 @@ export const run: RunView = {
   branchedFrom: null,
   workflow,
   state: "running",
-  now: 'Claude is working on "Build it".',
+  now: 'Claude Code is working on "Build it".',
   steps: [step("build", "working", ""), step("tests", "waiting", ""), step("ask", "waiting", "")],
   loops: [],
   requests: [],

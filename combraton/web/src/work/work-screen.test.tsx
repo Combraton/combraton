@@ -64,7 +64,7 @@ describe("the page of a piece of work", () => {
     if (!draft) throw new Error("There is no example draft.");
     const drawnBy = { agent: "claude", isDrawing: true, chatId: null, startedAt: "" } as const;
     const page = html({ ...draft, canRun: false, drawnBy }, null);
-    expect(page).toContain("Run is off while Claude draws.");
+    expect(page).toContain("Run is off while Claude Code draws.");
     expect(page).not.toContain("cannot run yet");
   });
 

@@ -215,7 +215,7 @@ describe("a question", () => {
   it("names the second path", () => {
     const second = { ...run, path: "second", requests: [question] } as const;
     const [waiting] = waitingOf({ ...asking, runs: [second] });
-    expect(waiting?.shown.text).toMatch(/^Mend the login \(second path\)\n/);
+    expect(waiting?.shown.text).toMatch(/^Mend the login \(new path\)\n/);
   });
 });
 

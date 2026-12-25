@@ -9,7 +9,7 @@ import type { Workflow } from "./workflow.ts";
 const workflow: Workflow = {
   format: "combraton.workflow/1",
   name: "Add a bird",
-  summary: "Claude adds a bird, and the tests prove it.",
+  summary: "Claude Code adds a bird, and the tests prove it.",
   useWhen: "You want one more bird.",
   blanks: [],
   steps: [

@@ -2982,6 +2982,7 @@
   "a9406cb603a18154": "Imágenes adjuntas",
   "d18a37db2d462005": ["Archivo: ", ["name"]],
   "27a6b1d0f7d6626c": "Nuevo hilo",
+  "a959d634705a5dc5": "Nuevo chat",
   "65a50986c7272583": "Solo lectura",
   "9de35f14a75f98a8": "Tienes el control",
   "643c9b87c32198a6": "El agente tiene el control",
@@ -6697,6 +6698,7 @@
   "a20baba0c6f9c47f": "Conectar un entorno",
   "5480cdeb9795f7a1": "Ningún entorno conectado puede añadir un proyecto",
   "abd95723403df0ca": ["Nuevo hilo en ", ["project"]],
+  "3294fb42cc7adf03": ["Nuevo chat en ", ["project"]],
   "7ad1ff3a368cfe88": "Nuevo hilo en...",
   "571ffaa4bc0b1432": "Nuevo hilo sin proyecto",
   "f6386ab1adfc0f0a": "Buscar en el hilo actual",
@@ -9486,8 +9488,8 @@
   "5ccdfad88d67abce": "Ruta de navegación del hilo",
   "e250dd3ecc9f364a": ["Abrir el hilo principal: ", ["title"]],
   "8db02b98d4297404": ["Acciones del hilo ", ["title"]],
-  "6776c8c65bce6d94": [
-    "Nuevo hilo en ",
+  "a74d10faefe66b63": [
+    "Nuevo chat en ",
     {
       "i": 1,
       "v": "v"
@@ -18746,6 +18748,7 @@
   "1a1bbef01a4c2aaf": "Destino",
   "5c4e7c23312b0d86": "Hilo de destino",
   "8b479a8cc85ec5d8": "Buscar hilos",
+  "30c41e21bd8c338b": "Buscar chats",
   "93b04434101c9bf1": "Buscar en todos los hilos...",
   "541e21fa1e96b792": "La tarea programada está incompleta",
   "e27927a14d0cbb8a": "Añade un título, un prompt, un proyecto y un modelo.",
@@ -21465,12 +21468,12 @@
   "67f766e89d72d0c8": "Desagrupar hilos",
   "fff4e0dabbb7668d": "Nuevo hilo en el grupo",
   "3054a3b9fe618eeb": ["En el grupo ", ["name"]],
-  "689aaab6a2ebc383": ["Nuevo hilo (", ["shortcut"], ")"],
+  "7b50568dcea631f1": ["Nuevo chat (", ["shortcut"], ")"],
   "ec7b0cdfbad3781b": "Búsquedas recientes",
   "864ca44018ff0359": "Borrar historial de búsqueda",
-  "fb3e47fd490abb12": "Borrar búsqueda de hilos",
-  "dc86c8aff6df73a3": ["Nuevo hilo en el proyecto actual: Shift+clic (", ["shortcut"], ")"],
-  "632c589328065f7f": "Nuevo hilo en el proyecto actual: Shift+clic",
+  "144d73af25abf48b": "Borrar búsqueda de chats",
+  "e5795969e208bed5": ["Nuevo chat en el proyecto actual: Shift+clic (", ["shortcut"], ")"],
+  "f72320687449eb49": "Nuevo chat en el proyecto actual: Shift+clic",
   "0470729a34dd357e": [
     "Usa ",
     ["usage"],

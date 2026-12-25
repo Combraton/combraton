@@ -80,7 +80,7 @@ export function liveDraft(
     },
     askForChange: askedFor(() => work, change, redraw),
     stopDrawing: async () => {
-      const lastChange = "The drawing is as it was. You stopped Claude.";
+      const lastChange = "The drawing is as it was. You stopped Claude Code.";
       const next = work.workflow
         ? { state: "draft" as const, lastChange }
         : { state: "couldNotDraw" as const };

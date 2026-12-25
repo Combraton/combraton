@@ -1,14 +1,24 @@
-import type { Pause } from "./views/run-view.ts";
+import type { Pause, PathName } from "./views/run-view.ts";
 import type { AgentId, Step } from "./workflow.ts";
 
 /** How a sentence calls an agent. "unknown" is one that no drawing can use. */
 export const agentNames: Readonly<Record<AgentId | "unknown", string>> = {
-  claude: "Claude",
+  claude: "Claude Code",
   codex: "Codex",
   minimax: "MiniMax",
   gemini: "Gemini",
   unknown: "Another agent",
 };
+
+/** How a sentence calls a path of a piece of work. */
+export const thePath: Readonly<Record<PathName, string>> = {
+  first: "the first path",
+  second: "the new path",
+};
+
+/** The same words with a capital first letter, to begin a sentence. */
+export const capital = (words: string): string =>
+  `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 
 /** Words that end a sentence. A name or a question in them may end it itself: no second sign. */
 export const asSentence = (words: string): string => (/[.!?]"?$/.test(words) ? words : `${words}.`);

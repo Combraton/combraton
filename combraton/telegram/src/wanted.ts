@@ -72,7 +72,7 @@ export const finished = "finished";
 /** The first line of each message: which work it is about. */
 export const heading = (work: WorkView, run: RunView) => ({
   as: "bold" as const,
-  words: `${clip(work.title, 150) || "Your work"}${run.path === "second" ? " (second path)" : ""}`,
+  words: `${clip(work.title, 150) || "Your work"}${run.path === "second" ? " (new path)" : ""}`,
 });
 
 const nameOf = (run: RunView, stepId: string | null) =>

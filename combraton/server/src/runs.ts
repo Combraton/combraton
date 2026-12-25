@@ -103,7 +103,7 @@ export const startRun = Effect.fn("startRun")(function* (input: CallInput<"start
     }
     if (open.some(({ path }) => path === "second")) {
       return yield* notNow(
-        "The second path of this work is still open.",
+        "The new path of this work is still open.",
         "Wait for its end, or end it. Then start a new run.",
       );
     }

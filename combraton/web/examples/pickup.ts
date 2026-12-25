@@ -34,7 +34,7 @@ export const pickupWorkflow: Workflow = {
   format: "combraton.workflow/1",
   name: "Retry failed pickup messages",
   summary:
-    "Claude and Codex read side by side. Claude writes the retry rules and asks you about one of them. Codex builds, Claude reviews, and the tests prove that nobody gets a message twice.",
+    "Claude Code and Codex read side by side. Claude Code writes the retry rules and asks you about one of them. Codex builds, Claude Code reviews, and the tests prove that nobody gets a message twice.",
   useWhen: "A message or a job can fail and should be tried again safely.",
   blanks: [],
   steps: [

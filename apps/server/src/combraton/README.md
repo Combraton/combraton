@@ -36,7 +36,7 @@ one place where all commands of tools pass asks it.
 "Allow for this run" compares the whole command and its folder. The text of a request in a chat can be cut, so `wholeCommands.ts`
 keeps what the agent's program sent, and only when the person reads exactly that. It reads the raw request: one that asks for more than the command, or that holds a
 field we do not know, is not kept. Without it there is no such answer. Today only Codex
-sends enough: Claude and MiniMax name no folder, and Gemini can cut the command too.
+sends enough: Claude Code and MiniMax name no folder, and Gemini can cut the command too.
 
 ## The key of MiniMax
 

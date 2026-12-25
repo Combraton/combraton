@@ -43,7 +43,7 @@ export const drawingWorks: readonly WorkView[] = [
         rule: 0,
         level: "mustFix",
         stepId: null,
-        text: "Claude gave no answer for 10 minutes. Let it draw again.",
+        text: "Claude Code gave no answer for 10 minutes. Let it draw again.",
       },
     ],
   }),

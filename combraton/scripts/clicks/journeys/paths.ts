@@ -29,7 +29,7 @@ journey(
     await letAgentDraw(page);
     await runFirst(page);
     await see(page, '"Run the tests" passed.');
-    await card(page, "Add the bird. Claude. Finished.").click();
+    await card(page, "Add the bird. Claude Code. Finished.").click();
     await press(panel(page, "Add the bird"), "Redo this step");
     const form = page.getByRole("form", { name: "Redo this step" });
     await form.getByLabel("What should be different this time?").fill(NOTE);
@@ -63,7 +63,7 @@ journey(
     await runFirst(page);
     await press(page, "Keep it");
     await see(page, '"Prove that it works" passed.');
-    await card(page, "Build it. Claude. Finished.").click();
+    await card(page, "Build it. Claude Code. Finished.").click();
     await press(panel(page, "Build it"), "Branch from here");
     const form = page.getByRole("form", { name: "Branch from here" });
     await form.getByLabel("What should be different this time?").fill("Look twice.");

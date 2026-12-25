@@ -1,15 +1,7 @@
 import { describeLoopChanges, sendsBack } from "./change-loops.ts";
-import {
-  capital,
-  doing,
-  type Drawings,
-  isOnlyOne,
-  type Pair,
-  type Said,
-  say,
-} from "./change-words.ts";
+import { doing, type Drawings, isOnlyOne, type Pair, type Said, say } from "./change-words.ts";
 import { stepsBefore } from "./order.ts";
-import { agentNames, quoted } from "./words.ts";
+import { agentNames, capital, quoted } from "./words.ts";
 import { type Step, type Workflow, givesUp } from "./workflow.ts";
 
 // Where a question stands: before the step that waits for it, or at the end.

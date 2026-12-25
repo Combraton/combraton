@@ -126,7 +126,9 @@ describe("all steps on one line of time", () => {
     const live = liveExample("failed");
     await using screen = await live.show();
     await screen.getByRole("button", { name: "All steps" }).click();
-    const row = screen.getByRole("button", { name: /^Plan the retry rules\. Claude\. Finished\./ });
+    const row = screen.getByRole("button", {
+      name: /^Plan the retry rules\. Claude Code\. Finished\./,
+    });
     (row.element() as HTMLElement).focus();
     await userEvent.keyboard("{Enter}");
     const panel = screen.getByRole("complementary");

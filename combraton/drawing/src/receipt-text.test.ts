@@ -146,7 +146,7 @@ describe("costLine", () => {
       "No agent finished a step here, so there is no cost.",
     );
     expect(costLine({ cost: 1, costMissingFor: ["claude", "codex", "gemini"] })).toBe(
-      "$1.00, without Claude, Codex and Gemini, which did not report it.",
+      "$1.00, without Claude Code, Codex and Gemini, which did not report it.",
     );
   });
 });

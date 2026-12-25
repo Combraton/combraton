@@ -136,7 +136,7 @@ const drafts = {
         rule: 19,
         level: "look",
         stepId: "review",
-        text: '"Review the change" has the model "gpt-6-luna", and Claude does not have that one. Choose another model on its card.',
+        text: '"Review the change" has the model "gpt-6-luna", and Claude Code does not have that one. Choose another model on its card.',
       },
     ],
   }),

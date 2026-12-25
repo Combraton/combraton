@@ -1,13 +1,21 @@
-import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { middle } from "./geometry.ts";
 import { nextCard } from "./keys.ts";
 import type { Layout } from "./places.ts";
 
-// Back to the card when its panel closes and the keyboard has nowhere else to be.
+// Back to the card when its panel closes and the keyboard has nowhere else to be. Before the page is
+// painted, because the app itself moves a lost keyboard to the top.
 function useFocusReturn(openId: string | null, focus: (stepId: string) => void) {
   const last = useRef(openId);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const before = last.current;
     last.current = openId;
     if (openId === null && before !== null && document.activeElement === document.body) {

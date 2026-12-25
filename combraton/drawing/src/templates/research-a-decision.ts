@@ -8,7 +8,7 @@ export const researchADecision: Template = {
     format: "combraton.workflow/1",
     name: "Research a decision",
     summary:
-      "Claude and Codex each look into your question on their own, side by side. Claude then compares what they found and recommends one way. You decide. No file is changed.",
+      "Claude Code and Codex each look into your question on their own, side by side. Claude Code then compares what they found and recommends one way. You decide. No file is changed.",
     useWhen: "You have to choose between several ways and want more than one opinion first.",
     blanks: [
       {

@@ -82,7 +82,7 @@ describe("a second path", () => {
             expect(yield* readProject(project.folder)).toEqual(mine);
 
             const third = yield* Effect.flip(server.branchFrom(from(runId, "plan")));
-            expect(third.message).toBe("There is a second path already.");
+            expect(third.message).toBe("There is a new path already.");
           }),
         );
       }).pipe(onThisComputer),
@@ -156,7 +156,7 @@ describe("a second path", () => {
             const compared = yield* server.compare({ workId });
             expect(compared.paths.map(({ approach }) => approach)).toEqual([
               "No agent has finished a step of its own here yet.",
-              "Claude: Wrote small",
+              "Claude Code: Wrote small",
             ]);
             expect(compared.paths[0].notProved).toContain('"The build" is not finished yet.');
             const open_ = yield* Effect.flip(server.toMerge({ runId }));
