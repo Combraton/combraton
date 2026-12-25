@@ -27,7 +27,7 @@ describe("a long question", () => {
     live.change((run) => ({ ...run, state: "ended" }));
     await using screen = await live.show({ page: "compare" });
     const dialog = await takeSecond(screen);
-    const title = dialog.getByRole("heading", { name: "Take the second path?" });
+    const title = dialog.getByRole("heading", { name: "Take the new path?" });
     const merge = dialog.getByRole("button", { name: /^Merge with 20 things/ });
     const last = dialog.getByRole("button", { name: "New src/file-79.ts" });
     await expect.element(title).toHaveFocus();

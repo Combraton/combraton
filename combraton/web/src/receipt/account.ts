@@ -31,7 +31,7 @@ export function doneLines(receipt: Receipt, run: RunView): readonly DoneLine[] {
 }
 
 /**
- * What the person answered when the drawing asked, with the note of a second path behind the
+ * What the person answered when the drawing asked, with the note of the new path behind the
  * answers of the first one, because it came after them and may say otherwise.
  */
 export function answersGiven(receipt: Receipt, run: RunView) {
@@ -39,7 +39,7 @@ export function answersGiven(receipt: Receipt, run: RunView) {
   const note = run.branchedFrom?.note.trim() ?? "";
   if (note === "") return answers;
   const reused = reusedNames(run);
-  const noted = { name: "Your note for the second path", line: `"${note}"` };
+  const noted = { name: "Your note for the new path", line: `"${note}"` };
   const before = answers.filter(({ name }) => reused.has(name));
   return [...before, noted, ...answers.filter(({ name }) => !reused.has(name))];
 }

@@ -39,9 +39,9 @@ export async function drawFromTemplate(page: Page): Promise<void> {
 export async function letAgentDraw(page: Page): Promise<void> {
   await test.step("let an agent draw", async () => {
     await press(page, "Workflow");
-    await see(page, "Write your goal in the box below and press Send.");
+    await see(page, "Write your goal below. The agent draws the steps");
     await page.getByRole("textbox").fill(GOAL);
-    await page.keyboard.press("Enter");
+    await press(page, "Draw the workflow");
     await see(page, "Not started. Nothing runs until you press Run.");
   });
 }

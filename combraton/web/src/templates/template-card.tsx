@@ -7,6 +7,7 @@ import { Button, Dialog, ProblemNote } from "../parts/index.ts";
 import { StepsPicture } from "../parts/steps-picture.tsx";
 import { useSend } from "../use-send.ts";
 import { StepsInFull } from "./steps-in-full.tsx";
+import { whatIsInIt, whenToUse } from "./template-words.ts";
 import { UseDialog } from "./use-dialog.tsx";
 
 // What it asks for each time, and everything its steps say.
@@ -71,7 +72,7 @@ function RemoveDialog({
 
 type Open = "use" | "look" | "remove" | null;
 
-function RowButtons({
+function CardButtons({
   template,
   onOpen,
 }: {
@@ -80,16 +81,11 @@ function RowButtons({
 }) {
   const { name } = template.workflow;
   return (
-    <div className="flex gap-2">
-      <Button size="small" aria-label={`Use ${name}`} onClick={() => onOpen("use")}>
+    <div className="mt-auto flex flex-wrap gap-2 pt-1.5">
+      <Button look="main" size="small" aria-label={`Use ${name}`} onClick={() => onOpen("use")}>
         Use
       </Button>
-      <Button
-        size="small"
-        look="quiet"
-        aria-label={`Look at ${name}`}
-        onClick={() => onOpen("look")}
-      >
+      <Button size="small" aria-label={`Look at ${name}`} onClick={() => onOpen("look")}>
         Look
       </Button>
       {template.from === "yours" ? (
@@ -106,8 +102,8 @@ function RowButtons({
   );
 }
 
-/** One template in the list, with what can be done with it. */
-export function TemplateRow({
+/** One template as a card, with what can be done with it. */
+export function TemplateCard({
   projectId,
   template,
   onRemoved,
@@ -117,19 +113,18 @@ export function TemplateRow({
   readonly onRemoved: () => void;
 }) {
   const [open, setOpen] = useState<Open>(null);
-  const { name, useWhen } = template.workflow;
+  const { workflow } = template;
   const close = () => setOpen(null);
   const dialog = { template, onClose: close };
   return (
-    <li className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3 text-card-foreground">
-      <div className="w-24 shrink-0">
-        <StepsPicture workflow={template.workflow} />
+    <li className="flex min-w-0 flex-col gap-1 rounded-2xl border bg-card px-4 pt-3 pb-4 text-card-foreground shadow-card">
+      <div className="mb-2 flex h-26 rounded-[10px] bg-background p-1">
+        <StepsPicture workflow={workflow} />
       </div>
-      <div className="min-w-0 flex-1 basis-56 wrap-anywhere">
-        <h3 className="text-sm font-semibold">{name}</h3>
-        <p className="text-sm text-muted-foreground">{useWhen}</p>
-      </div>
-      <RowButtons template={template} onOpen={setOpen} />
+      <h4 className="text-[0.9375rem] font-bold wrap-anywhere">{workflow.name}</h4>
+      <p className="text-[0.8125rem] text-soft wrap-anywhere">{whenToUse(workflow)}</p>
+      <p className="text-[0.8125rem] text-muted-foreground">{whatIsInIt(template)}</p>
+      <CardButtons template={template} onOpen={setOpen} />
       {open === "use" ? <UseDialog projectId={projectId} {...dialog} /> : null}
       {open === "look" ? <LookDialog {...dialog} /> : null}
       {open === "remove" ? (

@@ -1,4 +1,4 @@
-// The switch "First path | Second path", the same on the drawing and on the receipt.
+// The switch "First path | New path", the same on the drawing and on the receipt.
 import type { RunView } from "@combraton/drawing/views";
 
 import type { WorkPlace } from "../host.ts";
