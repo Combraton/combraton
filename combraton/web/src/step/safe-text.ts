@@ -1,4 +1,4 @@
-import { cleanerOf } from "./secrets.ts";
+import { cleanerOf } from "@combraton/drawing";
 
 /**
  * Writes a text that goes out of the app. `write` puts each text it takes through `clean`: whole,

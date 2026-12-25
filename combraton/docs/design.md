@@ -175,7 +175,8 @@ it works? What is happening now, or what went wrong?
 A chat is a drawing with one step. The header has `Chat | Drawing`. In the sidebar a workflow is one row, with
 its agents' chats folded under it. Choosing Workflow inside a chat makes that chat step one of the drawing: a
 card of its own that is done already, in front of every step of the template or of the agent that draws. A
-step's panel looks like the chat, not like a terminal. With Workflow chosen, the message box shows none of the
+step's panel looks like the chat, not like a terminal. A chat at rest can also grow by itself: the first step
+that is added to it makes a drawing whose first card is the chat, and the chat is never changed. With Workflow chosen, the message box shows none of the
 controls of a normal chat. The person can choose the model of the agent that draws.
 
 ### An agent draws it, a checker checks it

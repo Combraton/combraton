@@ -119,6 +119,7 @@ it.effect("all that a person wrote in a chat is told with its time", () =>
       creationSource: "web",
       createdAt: at(minute),
       text,
+      attachments: [],
       ...more,
     });
     const records = {

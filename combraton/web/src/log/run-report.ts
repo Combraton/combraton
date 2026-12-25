@@ -7,7 +7,7 @@ import { pathNames } from "../receipt/words.ts";
 import { lastLines } from "../step/output.ts";
 import { safeText } from "../step/safe-text.ts";
 import { duration } from "../step/times.ts";
-import { stepName, takenFrom } from "../work/reading.ts";
+import { goalOfRun, stepName, takenFrom } from "../work/reading.ts";
 import { whoDoes } from "./log-steps.ts";
 import { isWrong } from "./trouble.ts";
 
@@ -72,7 +72,7 @@ function wentWrong({ run, lines, output }: RunFacts, clean: Clean): readonly str
 export const runReport = (facts: RunFacts): string =>
   safeText(facts.home, (clean) =>
     [
-      `Goal: ${clean(facts.work.goal)}`,
+      `Goal: ${clean(goalOfRun(facts.work, facts.run))}`,
       `Work: ${clean(facts.work.title)}, ${pathNames[facts.run.path].toLowerCase()}`,
       `State: ${clean(facts.run.now)}`,
       `\nSteps:\n${stepLines(facts, clean).join("\n")}`,

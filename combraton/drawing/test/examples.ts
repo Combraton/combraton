@@ -184,6 +184,7 @@ const row: WorkRow = {
   now: "Claude Code reviews the change.",
   updatedAt: at,
   archived: false,
+  startedFromChat: null,
   chats: [
     { stepId: "fix", name: "Mend the bug", chatId: "chat-1", state: "working", endedAt: null },
   ],

@@ -109,7 +109,8 @@ export interface TestAgents {
   /** The chats in which an agent works on something else, and those in which a person wrote. */
   readonly chatsAtWork: Set<string>;
   readonly chatsWithPerson: Set<string>;
-  readonly personSaid: Map<string, readonly SaidInChat[]>;
+  /** What the person wrote in a chat. `null` for a chat that cannot be read. */
+  readonly personSaid: Map<string, readonly SaidInChat[] | null>;
 }
 
 /** What a test works with. */

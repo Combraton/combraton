@@ -91,6 +91,14 @@ describe("the button over a draft", () => {
     await expect.poll(() => screen.asked).toMatchObject([{ workId: "edit-by-hand" }]);
   });
 
+  it("is not there for a drawing that was made from a chat, where the person writes the goal", async () => {
+    await using _screen = await draft("edit-from-chat");
+    // The other buttons over the draft are there, and the goal can be read.
+    await expect.element(button("Name and summary")).toBeVisible();
+    await expect.element(button("Read the goal")).toBeVisible();
+    await expect.element(button("Change the goal")).not.toBeInTheDocument();
+  });
+
   it("is not there for a drawing that runs or ran, and the strip says why an old one stays", async () => {
     for (const name of ["running", "done", "drawing"]) {
       await using _screen = await draft(name);

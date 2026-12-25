@@ -47,6 +47,11 @@ export function Bar({ tools, above, first, path, words, children }: BarProps) {
   );
 }
 
+// A line between the tools and the words. It stands before the words, so when they go to a row of
+// their own it lies outside of what is seen, and never stands alone.
+const divider =
+  "relative before:absolute before:inset-y-0 before:-start-3.5 before:border-s before:border-border @max-lg:before:hidden";
+
 // The words scroll first, so that the buttons beside them stay.
 function Say({ tools, first, path, words }: Pick<BarProps, "tools" | "first" | "path" | "words">) {
   return (
@@ -55,12 +60,14 @@ function Say({ tools, first, path, words }: Pick<BarProps, "tools" | "first" | "
       inner="flex min-h-0 flex-wrap items-center gap-x-3.5 gap-y-2"
     >
       {tools ? (
-        <div className="flex flex-wrap items-center gap-1.5 self-stretch border-e pe-3.5 @max-lg:border-e-0 @max-lg:pe-0">
+        <div className="flex flex-wrap items-center gap-1.5 self-stretch pe-3.5 @max-lg:pe-0">
           {tools}
         </div>
       ) : null}
       {first ? <div className="empty:hidden @max-lg:-order-1 @3xl:order-1">{first}</div> : null}
-      <div className="flex min-w-0 flex-auto flex-col text-[0.8125rem] wrap-anywhere *:max-w-[34rem] @max-lg:basis-48">
+      <div
+        className={`flex min-w-0 flex-auto flex-col text-[0.8125rem] wrap-anywhere *:max-w-[34rem] @max-lg:basis-48 ${tools ? divider : ""}`}
+      >
         {path ? <p className="text-xs font-semibold text-muted-foreground">{path}</p> : null}
         {words}
       </div>

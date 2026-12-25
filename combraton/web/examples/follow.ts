@@ -196,6 +196,7 @@ export const followAnswers = {
   stepDetails: ({ runId, stepId, round }) =>
     Promise.resolve(stepDetails(runId, stepId, round ?? latestRound(runId, stepId))),
   chatRounds: () => Promise.resolve({ rounds: [] }),
+  chatGoal: () => Promise.resolve({ goal: "Show when the last try was.\n\nAnd why it failed." }),
   runLog: ({ runId }) => {
     const run = works.flatMap(({ runs }) => runs).find((one) => one.runId === runId);
     return Promise.resolve(run ? runLogOf(run) : { chats: [], lines: [] });

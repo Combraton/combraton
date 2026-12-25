@@ -5,7 +5,7 @@ import { type ChatProblem, useHost, type WorkPlace } from "../host.ts";
 import { ranLook } from "../drawing/cards.ts";
 import { answering } from "../needs-you/answer-key.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
-import { stepName, takenFrom } from "../work/reading.ts";
+import { goalOfRun, stepName, takenFrom } from "../work/reading.ts";
 import { CopyReport } from "./copy-report.tsx";
 import { Facts, Remarks, Result } from "./facts.tsx";
 import { isToldAsFailure } from "./failure.tsx";
@@ -54,7 +54,7 @@ export function Report({
       runId={run.runId}
       stepId={view.stepId}
       facts={{
-        goal: work.goal,
+        goal: goalOfRun(work, run),
         step: stepName(run.workflow, view.stepId),
         who: who ?? (step?.kind === "question" ? "a question to you" : "a command"),
         round: view.round,

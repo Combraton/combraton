@@ -3,11 +3,13 @@ import type { Workflow } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 import type { ReactNode } from "react";
 
+import { AskedInChat } from "../bars/asked-in-chat.tsx";
 import { GoalLine } from "../bars/goal-line.tsx";
 import { barRoom, topRoom } from "../bars/room.ts";
 import { SaveAsTemplate } from "../bars/save-as-template.tsx";
 import { TroubleNote } from "../errors/trouble-note.tsx";
 import { SoftScroll } from "../parts/soft-scroll.tsx";
+import { canGrow } from "../work/grow-chat.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import type { BothPaths } from "./path-cards.ts";
 import { PathLine } from "./path-line.tsx";
@@ -35,6 +37,7 @@ export interface Shown {
   readonly values: WorkScreenProps["work"]["values"];
 }
 
+const ofChat = "A chat is a drawing with one step. Add what comes next.";
 const howToChange = "Click a step to change it, or to add one after it.";
 const pathName = "self-start rounded-md bg-ground px-1.5 text-xs font-semibold";
 
@@ -59,11 +62,12 @@ export function Over(props: DrawingProps & Shown) {
   const isNew = useFirstTime(canChange && props.place.stepId !== null);
   const hints = [canChange && isNew ? howToChange : null, inTurn].filter((hint) => hint !== null);
   const seen = runs && isBoth ? [runs.first, runs.second] : run ? [run] : [];
+  const grows = plainChat !== null && canGrow(plainChat);
   const goalLine = (
     <GoalLine
-      goal={goal}
+      goal={plainChat === null ? goal : <AskedInChat {...plainChat} />}
       summary={filled(workflow.summary, workflow, values)}
-      says={isBoth ? "Two paths. The first one is kept." : undefined}
+      says={isBoth ? "Two paths. The first one is kept." : grows ? ofChat : undefined}
       hints={hints}
       inStrip={canChange}
     >
@@ -106,7 +110,8 @@ export function BelowBoth({ runs, ...props }: DrawingProps & Pick<BothPaths, "ru
     >
       <Story
         {...props}
-        plain={false}
+        plain={null}
+        notAdded={null}
         tools={null}
         said={null}
         run={run}

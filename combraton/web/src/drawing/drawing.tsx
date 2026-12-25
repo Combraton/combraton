@@ -6,11 +6,14 @@ import { problemsBeforeRun } from "../edit/checks.ts";
 import { setLoop } from "../edit/step-edits.ts";
 import { type CanvasEdits, useCanvasEdits } from "../edit/use-canvas-edits.ts";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
+import { useHost } from "../host.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
 import { Button } from "../parts/button.tsx";
 import { EmptyPlace } from "../parts/empty-place.tsx";
 import { changersOf } from "../step/run-changes.tsx";
-import { shownRun, shownWorkflow, withEdits } from "../work/reading.ts";
+import { canGrow } from "../work/grow-chat.ts";
+import { goalOfRun, shownRun, shownWorkflow, withEdits } from "../work/reading.ts";
+import { growingEdits, useGrow } from "../work/use-grow.ts";
 import { Announce } from "./announce.tsx";
 import { BelowBoth, type DrawingProps, Over, type Shown } from "./around.tsx";
 import { BothCanvas } from "./both-canvas.tsx";
@@ -100,17 +103,23 @@ function Drawn(props: DrawingProps & Shown) {
   const hand = useRef<CanvasHand>(null);
   const { drawing, store, past } = useDrawingEdits(work);
   const { say, ...said } = useSaid({ past, store });
-  const edits = useCanvasEdits({
+  const { grow, problem: notAdded } = useGrow();
+  const agents = useHost().agents.map(({ agent }) => agent);
+  const own = useCanvasEdits({
+    workId: work.workId,
     drawing: canChange ? drawing : null,
     store,
     openId: place.page === "drawing" ? place.stepId : null,
     onOpen: (stepId) => onPlace({ runId: place.runId, stepId }),
     onMessage: say,
   });
+  const chat = plainChat !== null && canGrow(plainChat) ? plainChat : null;
+  const edits = chat ? growingEdits({ chat, agents, grow, onMessage: say }) : own;
   const bottom = (
     <Story
       {...props}
-      plain={plainChat !== null}
+      plain={plainChat}
+      notAdded={notAdded}
       tools={<Tools key="tools" hand={hand} />}
       said={<Said {...said} />}
     />
@@ -119,7 +128,11 @@ function Drawn(props: DrawingProps & Shown) {
   return (
     <Stage place={paths.ground} top={<Over {...props} />} beside={beside} bottom={bottom}>
       {(covered) => (
-        <Steps {...props} covered={covered} edits={edits} canChange={canChange} hand={hand} />
+        <Steps
+          {...props}
+          {...{ covered, edits, canChange, hand }}
+          canAdd={canChange || chat !== null}
+        />
       )}
     </Stage>
   );
@@ -147,7 +160,7 @@ function BothSteps(props: DrawingProps & { readonly both: BothPaths; readonly co
     <>
       <BothCanvas
         both={both}
-        goal={work.goal}
+        goal={goalOfRun(work, both.runs.second)}
         covered={covered}
         openKey={place.page === "drawing" && place.stepId !== null ? openKey(place.stepId) : null}
         onOpen={open}
@@ -162,10 +175,18 @@ interface Changing {
   readonly covered: Covered;
   readonly edits: CanvasEdits;
   readonly canChange: boolean;
+  readonly canAdd: boolean;
   readonly hand: RefObject<CanvasHand | null>;
 }
 
-function Steps({ covered, edits, canChange, hand, ...props }: DrawingProps & Shown & Changing) {
+function Steps({
+  covered,
+  edits,
+  canChange,
+  canAdd,
+  hand,
+  ...props
+}: DrawingProps & Shown & Changing) {
   const { work, place, onPlace, plainChat, run, workflow, values } = props;
   const { problems, startedFromChat } = work;
   // Before the first run, a card also says when an answer that its step needs is missing.
@@ -189,6 +210,7 @@ function Steps({ covered, edits, canChange, hand, ...props }: DrawingProps & Sho
         onMax={canChange ? setMax : null}
         edits={edits}
         canChange={canChange}
+        canAdd={canAdd}
         hand={hand}
       />
       <Announce cards={cards} />
