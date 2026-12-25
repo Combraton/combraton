@@ -2,6 +2,7 @@ export * from "./calls.ts";
 export * from "./comparison.ts";
 export * from "./memory-view.ts";
 export * from "./project.ts";
+export * from "./project-work.ts";
 export * from "./publish.ts";
 export * from "./receipt.ts";
 export * from "./run-log.ts";

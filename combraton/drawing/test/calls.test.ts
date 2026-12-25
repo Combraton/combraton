@@ -9,6 +9,7 @@ import {
   calls,
 } from "../src/views/index.ts";
 import { example, step as stepView } from "./examples.ts";
+import { projectWork } from "./project-work.ts";
 
 type Examples = {
   readonly [Name in CallName]: {
@@ -173,6 +174,7 @@ const examples: Examples = {
   },
   removeOldFolder: { input: { ...run, seen: "a1b2" }, answer: {} },
   getProject: { input: inProject, answer: example.project },
+  projectWork: { input: inProject, answer: { works: [projectWork] } },
   saveProjectSetup: {
     input: { ...inProject, setup: { prepareCommand: null, copyFiles: [] } },
     answer: {},
@@ -259,6 +261,7 @@ describe("the list of calls", () => {
       "toPullRequest",
       "listOldFolders",
       "getProject",
+      "projectWork",
       "listTemplates",
       "listMemory",
     ]);

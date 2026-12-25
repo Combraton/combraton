@@ -14,6 +14,7 @@ import { changeMemory, decideMemory, listMemory, saveMemory, turnMemory } from "
 import { merge, toMerge } from "./merge.ts";
 import { listOldFolders } from "./old-folders.ts";
 import { getProject, saveProjectSetup } from "./project-setup.ts";
+import { projectWork } from "./project-work.ts";
 import { keepBranch, toBranch } from "./keep-branch.ts";
 import { openPullRequest, toPullRequest } from "./pull-request.ts";
 import { receipt } from "./receipt.ts";
@@ -67,6 +68,7 @@ type Needs = Effect.Services<
     | typeof listTemplates
     | typeof merge
     | typeof openPullRequest
+    | typeof projectWork
     | typeof receipt
     | typeof removeOldFolder
     | typeof removeTemplate
@@ -98,6 +100,7 @@ const waysToAnswer = Effect.map(Effect.context<Needs>(), (services) => {
 /** The calls that are about a project and not about one piece of work. */
 const forProject = ({ here, toItsEnd }: Effect.Success<typeof waysToAnswer>) => ({
   getProject: flow(getProject, here),
+  projectWork: flow(projectWork, here),
   saveProjectSetup: flow(saveProjectSetup, toItsEnd),
   saveDrawingRules: flow(saveDrawingRules, toItsEnd),
 

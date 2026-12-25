@@ -39,7 +39,7 @@ type Round = Parameters<Service["show"]>[0];
 
 const readGiven = Effect.fn("combraton.memory.readGiven")(function* (
   sql: Store["sql"],
-  project: Project,
+  project: Pick<Project, "id">,
   { runId, stepId, round }: Omit<Round, "project">,
 ) {
   const [row] = yield* sql<{ pack_json: string }>`

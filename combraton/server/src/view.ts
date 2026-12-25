@@ -96,6 +96,9 @@ function warnAboutChats(
   }
 }
 
+/** The line of a step that said nothing about what it did. */
+export const withoutAWord = "Finished without a word about it";
+
 const stepsOf = (progress: Progress): readonly StepView[] =>
   progress.workflow.steps.flatMap((step) => {
     const view = progress.steps.get(step.id);
@@ -103,7 +106,7 @@ const stepsOf = (progress: Progress): readonly StepView[] =>
     if (view.line !== "") return [view];
     if (view.state === "waiting") return [{ ...view, line: waitingLine(progress, step) }];
     if (view.state === "working") return [{ ...view, line: workingLine(step, view) }];
-    return [{ ...view, line: "Finished without a word about it" }];
+    return [{ ...view, line: withoutAWord }];
   });
 
 const loopsOf = ({ timesBack }: Progress): readonly LoopView[] =>

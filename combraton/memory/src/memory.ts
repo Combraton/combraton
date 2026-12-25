@@ -163,7 +163,7 @@ export class ProjectMemory extends Context.Service<
     }) => Answer<readonly Freshness[]>;
     /** Word for word what a step was given in one round, also when the memories have changed since. */
     readonly show: (input: {
-      readonly project: Project;
+      readonly project: Pick<Project, "id">;
       readonly runId: string;
       readonly stepId: string;
       readonly round: number;
