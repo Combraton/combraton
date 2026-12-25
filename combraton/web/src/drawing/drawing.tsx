@@ -107,7 +107,7 @@ function Over({ above, work, run, workflow, values, plainChat, onPlace }: Drawin
     // In a small window, or with large letters, all of it scrolls: the drawing keeps its place.
     <div
       data-covers
-      className="pointer-events-none! -mx-3 -mt-2.5 flex max-h-[max(7rem,(100dvh-5.5rem)*0.45)] flex-col gap-1.5 overflow-y-auto px-3 pt-2.5 pb-2 *:pointer-events-auto"
+      className="pointer-events-none! -mx-3 -mt-2.5 flex max-h-[max(7rem,(100dvh-5.5rem)*0.4)] flex-col gap-1.5 overflow-y-auto px-3 pt-2.5 pb-2 *:pointer-events-auto"
     >
       {above}
       {run?.pause && plainChat === null ? (

@@ -170,7 +170,7 @@ describe("with little room", () => {
     await expect.element(button("Read the goal")).toBeInTheDocument();
     await expect.poll(covered).toEqual([]);
     expect(tooWide()).toEqual([]);
-    expect(freeShare()).toBeGreaterThan(0.1);
+    expect(freeShare()).toBeGreaterThan(0.2);
   });
 
   it.each(names)("leaves room for the drawing of %s in a small window", async (name) => {
