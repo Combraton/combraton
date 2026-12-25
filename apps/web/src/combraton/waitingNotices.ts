@@ -1,7 +1,7 @@
 // A message about a workflow: the system's for a person whose window is not in front, the app's
 // small one for a person on another page. It speaks for the run, so the app's own messages for
 // chats say nothing about the chats of its steps that are at work.
-import { openWords } from "@combraton/web";
+import { openWords, watchUnsaved } from "@combraton/web";
 import { Atom, type AtomRegistry } from "effect/reactivity";
 
 import { toastManager } from "../components/ui/toast";
@@ -19,7 +19,7 @@ import { useThreadPopoutStore } from "../threadPopoutStore";
 import { placedRowsAtom } from "./allWork";
 import { noticeBoard, reachOf, type Words } from "./noticeBoard";
 import type { PlacedRow } from "./sidebarRows";
-import { countReporter, workCounts } from "./waitingNoticesCounts";
+import { countReporter, unsavedReporter, workCounts } from "./waitingNoticesCounts";
 import { whereThePersonIs } from "./waitingNoticesWhere";
 
 // It changes also when a server comes or goes, which changes no row.
@@ -107,8 +107,10 @@ export function startWaitingNotices(
   });
   const report = countReporter(window.combratonDesktop);
   const stopCounts = registry.subscribe(countsAtom, report, { immediate: true });
+  const stopUnsaved = watchUnsaved(unsavedReporter(window.combratonDesktop));
   return () => {
     stopRows();
     stopCounts();
+    stopUnsaved();
   };
 }

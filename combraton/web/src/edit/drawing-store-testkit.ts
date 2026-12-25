@@ -97,9 +97,10 @@ export function server(keeps: Edit = (drawing) => drawing) {
     return answer;
   };
   return {
-    open: () => {
+    /** `onScreen` is false when the person went to another page and the store lives on. */
+    open: (onScreen = true) => {
       const store = new DrawingStore(save);
-      store.subscribe(() => {});
+      if (onScreen) store.subscribe(() => {});
       store.see(now, version);
       windows.push(store);
       return store;

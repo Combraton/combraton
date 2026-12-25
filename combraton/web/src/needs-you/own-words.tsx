@@ -1,11 +1,24 @@
 // What the person writes to a question: a note for the step before it, or an answer of their own.
-import type { RequestAnswer } from "@combraton/drawing/views";
+import { oneLine } from "@combraton/drawing";
+import type { OpenRequest, RequestAnswer } from "@combraton/drawing/views";
 import { useState } from "react";
 
 import { Button } from "../parts/button.tsx";
 import { fieldLook } from "../parts/field.tsx";
+import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import type { Sending } from "../use-send.ts";
 import { useKeptNote } from "./kept-notes.ts";
+
+const ownKey = (requestId: string) => `${requestId} say`;
+
+/** Asks before the page goes with words to this request that are not sent, also while it is put off. */
+export function useWarnOfWords({ requestId, title }: Pick<OpenRequest, "requestId" | "title">) {
+  const [note] = useKeptNote(requestId);
+  const [own] = useKeptNote(ownKey(requestId));
+  const to = `to “${oneLine(title)}”`;
+  useWarnBeforeClose((note ?? "").trim() !== "", `Your note ${to}`);
+  useWarnBeforeClose((own ?? "").trim() !== "", `Your answer ${to}`);
+}
 
 interface WordsProps {
   readonly requestId: string;
@@ -80,7 +93,7 @@ export function SendBack({ requestId, small, ...props }: WordsProps & { readonly
 
 /** The words of an own answer, kept as a note is, and whether their field is open in this place. */
 export function useOwnWords(requestId: string) {
-  const [words, setWords] = useKeptNote(`${requestId} say`);
+  const [words, setWords] = useKeptNote(ownKey(requestId));
   // Words that are there already are shown, and leave the keyboard where the person is.
   const [open, setOpen] = useState<"found" | "here" | null>(words === null ? null : "found");
   const toggle = () => {

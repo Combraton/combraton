@@ -9,7 +9,7 @@ import { ProblemNote } from "../parts/problem-note.tsx";
 import { type Sending, useSend } from "../use-send.ts";
 import { AnswerButtons, Numbered, PutOff, WhyAndWait } from "./answer-buttons.tsx";
 import { leaveRequest } from "./answer-key.ts";
-import { OwnWords, SendBack, useOwnWords } from "./own-words.tsx";
+import { OwnWords, SendBack, useOwnWords, useWarnOfWords } from "./own-words.tsx";
 import { PermissionButtons } from "./permission.tsx";
 import { meanwhileOf, type Question, shownAnswers } from "./shown-answers.ts";
 
@@ -124,6 +124,7 @@ export function RequestButtons(props: RequestProps) {
   const { run, request, path, titled, onCard = false, canPutOff = false, onOpenChat } = props;
   const calls = useCalls();
   const sending = useSend();
+  useWarnOfWords(request);
   const [isPutOff, setIsPutOff] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const { requestId, stepId } = request;

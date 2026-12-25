@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { aMoment, liveExample } from "./liveExample";
+import { places } from "./unsavedPlaces";
 
 const answered = (answer: object, from = "agent-offers", requestId = "request-4") => ({
   call: "answer",
@@ -107,6 +108,36 @@ describe("a question that is put off", () => {
     await userEvent.keyboard("{Enter}");
     await expect.element(aside().getByRole("button", { name: "Later" })).toBeVisible();
     expect(document.activeElement?.getAttribute("data-request")).toBe("request-4");
+  });
+});
+
+describe("an own answer that is not sent", () => {
+  const place = ["Your answer to “How long should a failed message keep retrying?”"];
+
+  it("holds the page back, also while the question is put off, until it is sent", async () => {
+    const live = liveExample("agent-offers");
+    await using _screen = await live.show({ stepId: "plan" });
+    await aside().getByRole("button", { name: "Say something else" }).click();
+    expect(places()).toEqual([]);
+    await userEvent.keyboard("12 hours");
+    await expect.poll(places).toEqual(place);
+    await aside().getByRole("button", { name: "Later" }).click();
+    await aMoment();
+    expect(places()).toEqual(place);
+    await userEvent.keyboard("{Enter}");
+    await aside().getByRole("button", { name: "Send", exact: true }).click();
+    await expect.poll(places).toEqual([]);
+    expect(live.sent).toEqual([answered({ kind: "say", text: "12 hours" })]);
+  });
+
+  it("holds nothing back once nobody asks any more", async () => {
+    const live = liveExample("agent-offers");
+    await using _screen = await live.show({ stepId: "plan" });
+    await aside().getByRole("button", { name: "Say something else" }).click();
+    await userEvent.keyboard("12 hours");
+    await expect.poll(places).toEqual(place);
+    live.change((run) => ({ ...run, requests: [] }));
+    await expect.poll(places).toEqual([]);
   });
 });
 

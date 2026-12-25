@@ -8,7 +8,9 @@ import { useSend } from "../use-send.ts";
 import { keeping } from "./kept.ts";
 
 // The answers of each template, until its drawing is asked for.
-const answers = keeping<Readonly<Record<string, string>>>({});
+const answers = keeping<Readonly<Record<string, string>>>({}, (values) =>
+  Object.values(values).some((text) => text.trim() !== ""),
+);
 
 /** Fill in the blanks of a template, read what it will run, and get its drawing. */
 export function UseDialog({
@@ -21,9 +23,10 @@ export function UseDialog({
   readonly onClose: () => void;
 }) {
   const { createWork } = useCalls();
-  const { openWork } = useHost();
+  const { openWork, projectName } = useHost();
   const kept = `${projectId} ${template.templateId}`;
-  const [values, setValues] = answers.useKept(kept);
+  const place = `Your answers for “${template.workflow.name}” in ${projectName(projectId)}`;
+  const [values, setValues] = answers.useKept(kept, place);
   const sending = useSend();
   const open = template.workflow.blanks.some(({ id }) => !values[id]?.trim());
   const draw = () =>

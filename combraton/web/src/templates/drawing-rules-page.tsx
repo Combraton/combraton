@@ -1,17 +1,21 @@
 import { longestDrawingRules } from "@combraton/drawing";
 import type { CallError } from "@combraton/drawing/views";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useCalls } from "../calls.ts";
+import { useHost } from "../host.ts";
 import { asCallError } from "../problems.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
+import { KeptUnsaved } from "../parts/kept-unsaved.ts";
 import { PageColumn, PageTop, pageCard } from "../parts/page.tsx";
 import { fieldLook } from "../parts/field.tsx";
-import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { useAnswer } from "../use-answer.ts";
 
 // Text that was typed and not saved yet, by project, so that a look elsewhere loses nothing.
-const drafts = new Map<string, string>();
+const drafts = new KeptUnsaved<string>();
+
+const placeIn = (project: string) =>
+  project ? `The drawing rules of ${project}` : "The drawing rules";
 
 interface Sent {
   readonly saving: boolean;
@@ -20,13 +24,13 @@ interface Sent {
 }
 
 // Saves one text at a time, so that an earlier answer can never come after a later one.
-function useSaveRules(projectId: string) {
+function useSaveRules(projectId: string, place: string) {
   const { saveDrawingRules } = useCalls();
   const [state, setState] = useState<Sent>({ saving: false, done: false, problem: null });
   const save = async (text: string, onSaved: () => void) => {
     setState({ saving: true, done: false, problem: null });
     try {
-      await saveDrawingRules({ projectId, text });
+      await drafts.save(projectId, place, () => saveDrawingRules({ projectId, text }));
       // What was typed meanwhile is not saved yet, so it stays.
       if (drafts.get(projectId) === text) drafts.delete(projectId);
       onSaved();
@@ -83,12 +87,14 @@ export function RulesEditor({
 }) {
   const [saved, setSaved] = useState(rules);
   const [text, setText] = useState(() => drafts.get(projectId) ?? rules);
-  const sending = useSaveRules(projectId);
+  const place = placeIn(useHost().projectName(projectId));
+  const sending = useSaveRules(projectId, place);
   const unsaved = text !== saved;
-  useWarnBeforeClose(unsaved || sending.saving);
+  useEffect(() => {
+    if (!unsaved && !sending.saving) drafts.delete(projectId);
+  }, [unsaved, sending.saving, projectId]);
   const type = (next: string) => {
-    if (next === saved && !sending.saving) drafts.delete(projectId);
-    else drafts.set(projectId, next);
+    drafts.set(projectId, next, place);
     setText(next);
   };
   return (
@@ -129,7 +135,10 @@ function Loaded({
   readonly onAgain: () => void;
 }) {
   const { getProject } = useCalls();
-  const ask = useCallback(() => getProject({ projectId }), [getProject, projectId]);
+  const ask = useCallback(async () => {
+    await drafts.saved(projectId);
+    return getProject({ projectId });
+  }, [getProject, projectId]);
   const { value, problem } = useAnswer(ask, String(changes));
   if (problem) return <Failed problem={problem} onAgain={onAgain} />;
   if (value === null) {
