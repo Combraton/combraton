@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { fakeHost } from "../../examples/fake-host.tsx";
 import { works } from "../../examples/works.ts";
 import { HostContext } from "../host.ts";
+import { StepAbout } from "../step/status.tsx";
 import { Card } from "./card.tsx";
 import { spokenLabel } from "./cards.ts";
 import { type BothPaths, bothPaths, cardsToSay, pathSays, twoRuns } from "./path-cards.ts";
@@ -64,6 +65,30 @@ describe("a step that both paths share", () => {
       run.branchedFrom ? { ...run, branchedFrom: { ...run.branchedFrom, note: " " } } : run,
     );
     expect(cardAt(without, "window").card.warning).toBeNull();
+  });
+
+  it("says its result, and never what the check of one path said of it", () => {
+    // The new path begins after the work that a check of each path tests.
+    const taken = stepIs("second", "build", { reused: true, startedAt: null, endedAt: null });
+    for (const ended of [
+      { state: "done", proved: true },
+      { state: "failed", proved: false },
+    ] as const) {
+      const checked = stepIs("first", "tests", ended);
+      const change: Change = (run) => taken(checked(run));
+      const one = cardAt(bothOf("two-paths", change), "build");
+      expect(one.whose).toBe("both");
+      expect(one.card.state).toEqual({ word: "Finished", tone: "quiet" });
+      expect(one.card.says).toBe(one.card.line);
+      const example = works.get("two-paths");
+      const runs = example?.runs.map(change) ?? [];
+      const [run] = runs;
+      const view = run?.steps.find(({ stepId }) => stepId === "build");
+      if (!example || !run || !view) throw new Error("There is no first path.");
+      const step = run.workflow.steps.find(({ id }) => id === "build");
+      const panel = <StepAbout {...{ work: { ...example, runs }, run, view, step }} who="Codex" />;
+      expect(renderToStaticMarkup(panel)).not.toContain("Its check");
+    }
   });
 
   it("is no proof for the new path when it is a check", () => {

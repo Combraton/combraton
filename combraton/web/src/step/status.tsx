@@ -3,6 +3,8 @@ import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
 
 import { type ChatProblem, useHost, type WorkPlace } from "../host.ts";
 import { checkedLook, ranLook } from "../drawing/looks.ts";
+import { twoRuns } from "../drawing/path-cards.ts";
+import { sharedSteps } from "../drawing/two-paths.ts";
 import { answering } from "../needs-you/answer-key.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
 import { goalOfRun, stepName, takenFrom } from "../work/reading.ts";
@@ -23,7 +25,11 @@ export interface StepOfRun {
 
 /** What stands under the name of a step: its state, time and cost in one line, and its result. */
 export function StepAbout({ work, run, view, step, who }: StepOfRun) {
-  const state = checkedLook(step, view, run) ?? ranLook(step, view, takenFrom(work, run, view));
+  const runs = twoRuns(work);
+  // Its card says the same: what a check of one path says does not count for both.
+  const isShared = runs !== null && sharedSteps(runs.first, runs.second).has(view.stepId);
+  const checked = isShared ? null : checkedLook(step, view, run);
+  const state = checked ?? ranLook(step, view, takenFrom(work, run, view));
   return (
     <>
       <Facts view={view} who={who} state={state} />

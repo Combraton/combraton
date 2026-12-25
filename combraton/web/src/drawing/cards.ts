@@ -54,6 +54,8 @@ export interface Cards {
   readonly problems: WorkView["problems"];
   readonly plainChat: PlainChat | null;
   readonly startedFromChat: WorkView["startedFromChat"];
+  /** The steps that two paths share. What a check of one path says does not count for both. */
+  readonly shared?: ReadonlySet<string>;
 }
 
 const rank: Readonly<Partial<Record<Tone, number>>> = { needsYou: 3, failed: 2, working: 1 };
@@ -177,7 +179,7 @@ export function cardsOf(of: Cards): readonly CardModel[] {
       run === null && problems.some((one) => one.level === "mustFix" && one.stepId === step.id);
     const result = resultOf(step, view, run);
     // What a check said of its work stands in place of its result, which its panel shows.
-    const checked = run && view ? checkedLook(step, view, run) : null;
+    const checked = run && view && !of.shared?.has(step.id) ? checkedLook(step, view, run) : null;
     const state = checked ?? stateOf(step, view, { problem: broken, of });
     // It says in the form of now that the step works. A screen reader hears only that it does.
     const doing = state?.tone === "working" ? view?.doing : undefined;

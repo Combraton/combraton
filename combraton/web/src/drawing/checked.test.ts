@@ -46,6 +46,19 @@ describe("the card of an agent whose work a check tested", () => {
     expect(card(again, "build").says).not.toContain("check");
   });
 
+  it("says its result while the work of a new round waits for its check again", () => {
+    // The check of the first round failed, and with that the second round of the work began.
+    const sentBack = (run: RunView): RunView => {
+      const began = run.steps.find(({ stepId }) => stepId === "build")?.startedAt ?? null;
+      const failed = withStep("tests", { endedAt: began })(withStep("build", { round: 2 })(run));
+      return withStep("review", { state: "working", round: 2, endedAt: null })(failed);
+    };
+    const build = card(cards("failed", sentBack), "build");
+    expect(build.state).toEqual({ word: "Finished", tone: "quiet" });
+    expect(build.says).toBe(build.line);
+    expect(build.loud).toBeNull();
+  });
+
   it("says that its check passed, and is never green", () => {
     expect(card(cards("done"), "build")).toMatchObject({
       says: "Its check passed",

@@ -12,16 +12,24 @@ export function ranLook(step: Step | undefined, view: StepView, from: string | n
   return stepLook(view, from);
 }
 
-// The checks that look at what a step changed. In a loop that is the work of the step that builds,
-// and not of the one that reviews it.
-function checksOf(step: Step, { workflow, steps }: RunView): readonly StepView[] {
+// The checks that looked at what a step changed. In a loop that is the work of the step that builds,
+// and not of the one that reviews it. A check of an earlier round says nothing of this one.
+function checksOf(step: Step, view: StepView, { workflow, steps }: RunView): readonly StepView[] {
   const { loops } = workflow;
   const reviews = loops.some(({ from }) => from === step.id);
   const builds = loops.some(({ backTo }) => backTo === step.id);
   if (!isWriter(step) || (reviews && !builds)) return [];
   const later = stepsAfter(workflow, step.id);
   const checks = workflow.steps.filter((one) => canProve(one) && later.has(one.id));
-  return steps.filter(({ stepId, reused }) => !reused && checks.some(({ id }) => id === stepId));
+  const { endedAt: doneAt } = view;
+  return steps.filter(
+    ({ stepId, reused, endedAt }) =>
+      !reused &&
+      checks.some(({ id }) => id === stepId) &&
+      doneAt !== null &&
+      endedAt !== null &&
+      endedAt >= doneAt,
+  );
 }
 
 /**
@@ -34,7 +42,7 @@ export function checkedLook(
   run: RunView,
 ): StateLook | null {
   if (step === undefined || view.state !== "done" || view.reused) return null;
-  const checks = checksOf(step, run);
+  const checks = checksOf(step, view, run);
   if (checks.some(({ state }) => state === "failed"))
     return { word: "Its check failed", tone: "failed" };
   return checks.some(({ state, proved }) => state === "done" && proved)
