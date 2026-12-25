@@ -135,6 +135,7 @@ describe("the app started again", () => {
   reopened("shows the runs of the version before, which knew no removed folders", (sql) => [
     sql`ALTER TABLE runs DROP COLUMN folder_removed`,
     sql`DROP TABLE kept_changes`,
-    sql`DELETE FROM combraton_server_migrations WHERE name = 'old_folders'`,
+    sql`ALTER TABLE works DROP COLUMN written_json`,
+    sql`DELETE FROM combraton_server_migrations WHERE name IN ('old_folders', 'words_before_runs')`,
   ]);
 });
