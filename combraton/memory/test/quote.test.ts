@@ -29,7 +29,8 @@ it.live("gives the words of the person as theirs, and not the sentence of the ag
     expect(below).toMatch(
       /^All of these words are older than your task, .* do what your task says/,
     );
-    expect(below).toContain("A name or a verb in your task takes nothing back");
+    expect(below).toContain("When it tells you to do what an old rule forbids");
+    expect(below).toContain("A mere name in it, such as that of a function, takes nothing back");
     // Two notes about the same words tell them once.
     expect(lines).toEqual([
       expect.stringMatching(
@@ -93,8 +94,13 @@ it.live(
       );
       const again = { project, notes: [note("say lent", open)] };
       expect(yield* memory.save(again)).toMatchObject([{ by: "claude", quote }]);
-      const other = { project, notes: [note("Say lent", { ...open, quote: "Something else." })] };
-      expect(yield* memory.save(other)).toMatchObject([{ quote }]);
+      // The person wrote more in the same run, and then too much.
+      const longer = `${quote} No, given.`;
+      const more = { project, notes: [note("Say lent", { ...open, quote: longer })] };
+      expect(yield* memory.save(more)).toMatchObject([{ quote: longer }]);
+      const { quote: _, ...none } = open;
+      const [without] = yield* memory.save({ project, notes: [note("Say lent", none)] });
+      expect(without).not.toHaveProperty("quote");
       // The words of another run would stay when its path is left out.
       yield* memory.save({
         project,

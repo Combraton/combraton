@@ -108,7 +108,7 @@ const renew = Effect.fn("combraton.memory.renew")(function* (
   yield* sql`DELETE FROM memory_files WHERE memory_id = ${id}`;
 });
 
-// An agent may add files to a note that is still open, and its own run a missing quote. No more.
+// An agent may add files to a note that is still open.
 const isOpen = (sql: SqlClient.SqlClient, id: string) =>
   Effect.map(
     sql`SELECT 1 FROM memories WHERE memory_id = ${id} AND dropped_at IS NULL AND confirmed = 0`,
@@ -136,11 +136,12 @@ const makeWrite = (sql: SqlClient.SqlClient) => {
       yield* sql`INSERT INTO memory_words (memory_id, words) VALUES (${id}, ${words})`;
     }
     if (note.by === "person") yield* renew(sql, id, note, savedAt);
-    else if (!(yield* isOpen(sql, id))) return id;
-    else if (quote !== null) {
+    else {
+      // The person can have written more in this run since, so its quote is the one of now, or none.
       // Words of another run would still be told when that run is the path that was not taken.
-      yield* sql`UPDATE memories SET quote = ${quote}
-        WHERE memory_id = ${id} AND quote IS NULL AND run_id = ${runId}`;
+      yield* sql`UPDATE memories SET quote = ${quote} WHERE memory_id = ${id} AND run_id = ${runId}
+        AND (quote IS NOT NULL OR (dropped_at IS NULL AND confirmed = 0))`;
+      if (!(yield* isOpen(sql, id))) return id;
     }
     for (const { path, hash } of note.files) {
       // A fingerprint that is kept stays: an agent that repeats a note has not looked at it again.

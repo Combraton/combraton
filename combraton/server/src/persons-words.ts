@@ -1,39 +1,40 @@
 // What the person themselves wrote for a run, to check a quote of an agent against it.
+import { fitsWhole } from "@combraton/memory";
 import { type NumberedRunEvent, saidIn } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
 import { typedGoalOf } from "./goal.ts";
 import type { RunRecord } from "./records.ts";
-import { inSentences } from "./sentences.ts";
 import { Store } from "./store.ts";
 
-// Fewer letters stand everywhere, and more are no single rule.
+// Fewer letters stand everywhere.
 const fewestLetters = 12;
-const mostLetters = 300;
+// These are our words. They stand between the goal and each later message, so that "Stop, I meant
+// Postgres." is seen as a correction.
+const later = " [Later:] ";
 
-const lettersIn = (text: string) => [...text].length;
 const oneSpace = (text: string) => text.replace(/\s+/gu, " ").trim();
 
+/** Whether nothing stands in a text but questions. */
+const onlyAsks = (text: string) =>
+  !/\p{L}/u.test(text.replace(/(?:[^.!…。।！?？؟]|[.!…](?!\s))*[?？؟]+/gu, ""));
+
 /**
- * The whole sentences that these words stand in, letter by letter, or `null` when the person did not
- * write them. Whole, because "delete the users" can be cut out of "never delete the users". A
- * question comes with its answer, and is no rule without one.
+ * All that the person wrote, when these words of an agent stand in it letter by letter, else `null`.
+ * All, because no rule can tell which sentence takes back another one. Where it is too long to be
+ * told whole, or only asks something, there is none.
  */
 export function quoteFrom(texts: readonly string[], words: string): string | null {
+  if (!fitsWhole(words)) return null;
   // An agent often puts signs of its own around what it quotes.
   const asked = oneSpace(words).replace(/^["“”„]+|["“”„]+$/gu, "");
-  if (lettersIn(asked) < fewestLetters) return null;
+  if ([...asked].length < fewestLetters) return null;
   // One that leaves out "By the way" makes the next word begin with a capital.
   const small = asked.charAt(0).toLowerCase() + asked.slice(1);
-  for (const { whole, places } of texts.map(inSentences)) {
-    const at = Math.max(whole.indexOf(asked), whole.indexOf(small));
-    if (at === -1) continue;
-    const from = places.findLast((one) => one.from <= at)?.from ?? 0;
-    const to = places.find((one) => one.to >= at + asked.length)?.to;
-    const quote = whole.slice(from, to).trim();
-    if (lettersIn(quote) <= mostLetters && !/[?？؟]$/u.test(quote)) return quote;
-  }
-  return null;
+  const wrote = texts.map(oneSpace);
+  const quote = wrote.join(later);
+  if (!fitsWhole(quote) || wrote.every(onlyAsks)) return null;
+  return wrote.some((text) => text.includes(asked) || text.includes(small)) ? quote : null;
 }
 
 /**

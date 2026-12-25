@@ -53,16 +53,13 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **A note of a step is the agent's**, also when the agent says that it reports the person's words. Only a click of the
   person confirms it. Reading the event of a step again saves nothing twice, and brings no dropped note back. Its text
   is cleaned of hidden signs, put on one line and cut at 600 letters, and at most 20 notes of a step are kept.
-- **The person's own words need no click.** An agent can hand in a quote with a note. `src/persons-words.ts` compares it,
-  letter by letter apart from spaces and a first capital, with the goal that the person typed and with what they wrote in
-  the run. It keeps the whole sentences, so that no "never" can be cut off, or nothing. `src/sentences.ts` says which
-  sentences belong together. After a colon or a line without an end it is all the rest, and with a question also the
-  sentence before it: nobody can tell where its answer ends. A sentence that speaks about others ("Never do these
-  things.", "I do not want that.") ties the whole text together. More than 300 letters together give no quote, and
-  neither does a question without an answer. It knows such words in eight languages, and keeps a text in another script
-  whole. In other languages with Latin letters it does not see such a sentence. What the person answers to a question of
-  the app does not count, because its words can be a choice that an agent wrote. Other work is told the words as
-  the person's only when the run is merged, or done and not put away. Else the note is a hint.
+- **The person's own words need no click.** An agent can hand in a quote with a note. `src/persons-words.ts` looks for it,
+  letter by letter apart from spaces and a first capital, in the goal that the person typed and in what they wrote in the
+  run. When it is there, the note keeps **all** that they wrote, with `[Later:]` before each later message. A part could
+  say the opposite, because no rule can tell which sentence takes back another one. More than 600 letters or 900 bytes,
+  or nothing but questions: no quote. When the person writes more in the same run, its quotes get that too, or go away.
+  What they answer to a question of the app does not count, because its words can be a choice that an agent wrote. Other
+  work is told the words as the person's only when the run is merged, or done and not put away. Else the note is a hint.
 - **A note of the person** keeps its lines and is cleaned of hidden signs too: its text can come from a chat.
 - The files of a note are looked at in the folder of its run until that run or its other path is merged, and then in the
   person's folder.

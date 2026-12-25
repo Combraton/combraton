@@ -45,7 +45,8 @@ What is kept:
 
 - Only the person makes a memory confirmed. What the person writes is confirmed at once.
 - A note of an agent can carry a `quote`: what the person wrote themselves. Memory keeps it as it comes, so whoever saves
-  it has to check it first. An agent can only add a missing one, and only to a note of the same run.
+  it has to check it first. `fitsWhole` says whether agents are told it without a cut. An agent can only add a missing
+  one, and only to a note of the same run. When that run saves the note again, the quote is the one of then, or none.
 - When the person drops or changes a note, its quote goes away from every note of the project that has a part of it, and
   no later note gets it back. `memory_words_taken_back` keeps these quotes.
 - The same note is kept once: the same project, kind and text, apart from spaces and capitals. Its id is made from
@@ -74,8 +75,8 @@ What an agent is given:
 - What the person confirmed stands in a part of its own, because an agent has to keep to it. After it stand the
   person's own words, each once, and whether they decided or rejected something. Each line of both parts has its day.
   The sentence of the agent is not told then, because nobody checked that it says the same. One warning below both parts
-  says that they are older than the task, that each rule holds until the task itself takes it back, and that a name in
-  the task takes nothing back. The rest are hints: such a note may change how an agent does its task, never what it does.
+  says that they are older than the task, that each rule holds until the task itself takes it back, that an order in the
+  task does so, and a mere name does not. The rest are hints: such a note may change how an agent does its task, never what it does.
 - The text has at most 6,000 bytes, about 1,500 tokens. The first note of each kind always fits, and rejected ideas and
   findings have 900 bytes each before decisions take the rest. One note shows at most 600 letters or 900 bytes. What
   was left out or not searched is said in `notSearched` and at the end of the text.
