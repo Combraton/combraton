@@ -265,7 +265,16 @@ chat shows messages, files read, commands with exit code and output, edits, perm
 action is one line that opens. Filters: Everything, Problems, Messages only, and a search that also
 finds text in lines that are folded. A line says where a later round begins, and who sent the work back. A failed step shows what went
 wrong and leads to the line, also on the page of its chat. "Copy for debugging" gives a text report. After the step, the person can ask the
-same agent about what it did. "All steps" shows every agent on one timeline.
+same agent about what it did.
+
+"All steps" is one log of what every agent, every check and the person did, in the order of time, with the
+same filters and search. Its lines look as they do in the chat. It loads the chat of a step when its place
+comes into sight, or all of them for a filter or a search, and says where lines are not loaded. What
+waits for the person can be answered there, and a note that is typed for it is kept until it is sent or
+cancelled, wherever the same question stands. The log says "fixed" only when the same check passed later or
+the step came to a good end, and "nothing went wrong" only when all lines are loaded. A line of an earlier
+try leads to the chat of that try. "Times" shows the steps as bars on one line of time. The row over
+it, and over the page of each chat, leads to any step and back to the drawing.
 
 "Needs you" is one list with two sources: questions from the workflow, and permission requests from the
 agents' chats.
