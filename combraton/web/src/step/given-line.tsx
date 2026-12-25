@@ -51,7 +51,11 @@ export function GivenLine({
           className={`size-3.5 shrink-0 ${isOpen ? "rotate-90" : "rtl:rotate-180"}`}
         />
       </button>
-      <ul id={id} hidden={!isOpen} className="flex list-disc flex-col gap-1 ps-12 pe-2 pb-1">
+      <ul
+        id={id}
+        hidden={!isOpen}
+        className="flex list-disc flex-col gap-1 ps-12 pe-2 pb-1 wrap-anywhere"
+      >
         {isOpen ? notes.map((note) => <Note key={note.memoryId} note={note} />) : null}
       </ul>
     </div>

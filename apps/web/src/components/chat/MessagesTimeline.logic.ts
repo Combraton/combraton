@@ -1957,6 +1957,8 @@ export function deriveMessagesTimelineRows(
     expandedRunIds?: ReadonlySet<RunId>;
     /** The work of a finished turn is open until it is folded, and each command has its own line. */
     workStandsOpen?: boolean;
+    /** What the person opened among the lines of work, with `workStandsOpen`. */
+    keptEntries?: ReadonlySet<string>;
     subagentRequests?: ReadonlyMap<ThreadId, "approval" | "user_input"> | undefined;
     expandedAttemptIds?: ReadonlySet<RunAttemptId>;
     expandedWorkGroupIds?: ReadonlySet<string>;
@@ -2055,7 +2057,7 @@ export function deriveMessagesTimelineRows(
           runlessWorkActive,
         });
   const standaloneTrailingWorkEntryIds = input.workStandsOpen
-    ? new Set([...trailingWorkEntryIds, ...idsAlone(timelineEntries)])
+    ? new Set([...trailingWorkEntryIds, ...idsAlone(timelineEntries, input.keptEntries)])
     : trailingWorkEntryIds;
   const isTurnOpen = (runId: RunId) =>
     isKeptOpen(input.expandedRunIds, runId) ?? input.workStandsOpen ?? false;

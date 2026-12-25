@@ -74,6 +74,31 @@ describe("the chat of a step that was given notes", () => {
     expect(shown.details).toEqual([{ runId: "agent-failed-run-1", stepId: "build", round: 1 }]);
   });
 
+  it("breaks a word that is longer than the chat is wide", async () => {
+    const base = callsOf("agent-failed");
+    const long = `src/${"notifyAndSendAgain".repeat(12)}queue.ts`;
+    const stepDetails: Calls["stepDetails"] = async (input) => {
+      const details = await base.stepDetails(input);
+      return { ...details, memoryGiven: [{ ...details.memoryGiven[0]!, text: long }] };
+    };
+    const shown = await show({
+      lines: [told(step, 0, brief, "app"), said],
+      calls: { stepDetails },
+    });
+    await using screen = shown.screen;
+    await screen.getByRole("button", { name: line }).click();
+    const note = screen.getByText(/notifyAndSendAgain/);
+    await expect.element(note).toBeVisible();
+    const right = (of: Element) => {
+      const words = document.createRange();
+      words.selectNodeContents(of);
+      return words.getBoundingClientRect().right;
+    };
+    expect(right(note.element())).toBeLessThan(
+      screen.container.firstElementChild!.getBoundingClientRect().right,
+    );
+  });
+
   it("stays where it is when a click opens it above a long chat", async () => {
     const talk = Array.from({ length: 12 }, (_, at) => says(step, at + 1, `Part ${at} is done.`));
     const shown = await show({ lines: [told(step, 0, brief, "app"), ...talk, said] });

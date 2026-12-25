@@ -4,10 +4,17 @@ import "./stepWork.css";
 
 import { createContext, use, useState } from "react";
 
+import {
+  type TimelineRow,
+  TimelineRowCtx,
+  WorkGroupViewCtx,
+} from "../components/chat/timelineRowContext";
 import type { WorkLogEntry } from "../session-logic";
 import { commandFailed } from "./chatProblems";
-import { ItemFacts } from "./ItemFacts";
-import { isKeptOpen, keepOpen } from "./openWork";
+import { factsInWords, ItemFacts } from "./ItemFacts";
+import { isKeptOpen, keepAlone, keepOpen } from "./openWork";
+
+type LiveRow = Extract<TimelineRow, { kind: "work-live" }>;
 
 /** Whether the timeline below shows the chat of a step. */
 export const StepWorkContext = createContext(false);
@@ -18,14 +25,37 @@ export const StepWorkContext = createContext(false);
  */
 export function useStepRow(entry: WorkLogEntry, kept: Set<string>) {
   const inStep = use(StepWorkContext);
+  const isAlone = use(WorkGroupViewCtx) === null;
   const item = entry.projectedItem?.item;
   const isFailed = inStep && item?.type === "command_execution" && commandFailed(item);
   const [chosen, setChosen] = useState(() => isKeptOpen(kept, entry.id));
   const setExpanded = (isOpen: boolean) => {
     keepOpen(kept, entry.id, isOpen);
+    if (isAlone) keepAlone(kept, entry.id);
     setChosen(isOpen);
   };
   return { inStep, commandFailed: isFailed, expanded: chosen ?? isFailed, setExpanded };
+}
+
+/**
+ * For the line of what an agent does now. The person opens or closes it, and when the next command
+ * begins it is a line of its own, as open as they left it.
+ */
+export function useLiveRow({ groupedEntries, expanded }: LiveRow): () => void {
+  const inStep = use(StepWorkContext);
+  const kept = use(TimelineRowCtx).workGroupViewState.expandedEntries;
+  const [entry, ...others] = groupedEntries;
+  return () => {
+    if (!inStep || entry === undefined || others.length > 0) return;
+    keepOpen(kept, entry.id, !expanded);
+    keepAlone(kept, entry.id);
+  };
+}
+
+/** The label of a line in a step's chat: `label`, and what stands beside it. */
+export function stepLabel(label: string, entry: WorkLogEntry): string {
+  const item = entry.projectedItem?.item;
+  return [label, item ? factsInWords(item) : ""].filter(Boolean).join(", ");
 }
 
 /** How a command ended or what an edit changed, beside its line. An open edit says it itself. */

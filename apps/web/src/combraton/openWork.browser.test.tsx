@@ -3,17 +3,20 @@ import "../index.css";
 
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { EnvironmentId, RunId, ThreadId } from "@combraton-base/contracts";
+import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { render } from "../../test/render";
 import { ReadOnlyThreadTimeline } from "../components/chat/ReadOnlyThreadTimeline";
 import { makeThreadProjectionFixture } from "../test-fixtures";
+import { callsFor } from "./calls";
 import { KnownChat } from "./knownChat";
 import { item, runs, says, told } from "./runLog/fixtures/logExamples";
 import { StepChat } from "./StepChat";
 import { StepWorkContext } from "./StepWork";
 
 const here = EnvironmentId.make("here");
+Object.assign(callsFor(here), callsOf("agent-failed"));
 const turn = RunId.make("turn");
 const wrong = "error TS2304: Cannot find name 'outgoing'.";
 const typecheck = item("chat", 10, {
@@ -62,7 +65,7 @@ const timeline = (threadKey: string, isStep: boolean, lines = visibleTurnItems) 
 
 describe("the chat of a step", () => {
   it("shows the finished work, and the output of the command that failed", async () => {
-    await using screen = await stepChat("open");
+    await using screen = await stepChat("agent-failed-chat-build");
     await expect.element(screen.getByText("exit 2").first()).toBeVisible();
     await expect.element(screen.getByText(wrong)).toBeVisible();
     await expect.element(screen.getByText("exit 0")).toBeVisible();
@@ -83,12 +86,31 @@ describe("the chat of a step", () => {
     await expect.element(screen.getByText(wrong)).not.toBeInTheDocument();
   });
 
+  it("says to a screen reader what stands beside each line", async () => {
+    const edit = { type: "file_change", fileName: "src/queue.ts", additions: 58, deletions: 0 };
+    const lines = [item("chat", 5, edit as never), typecheck, runs("chat", 20, "npm test")];
+    await using screen = await timeline("spoken", true, inTurn(lines));
+    for (const name of [
+      "Changed 1 file, src/queue.ts, 58 lines added, 0 removed",
+      "npm run typecheck, tool call failed, exit 2, 2s",
+      "npm test, exit 0, 2s",
+    ]) {
+      await expect.element(screen.getByRole("button", { name, exact: true })).toBeVisible();
+    }
+  });
+
   it("draws only what is in sight of 500 commands", async () => {
     const many = Array.from({ length: 500 }, (_, at) => runs("chat", at, `npm test ${at}`, at % 2));
     await using screen = await timeline("many", true, inTurn(many));
     await expect.element(screen.getByText("npm test 499").first()).toBeVisible();
     expect(screen.container.querySelectorAll("[data-work-entry-id]").length).toBeLessThan(120);
   });
+});
+
+it("stays folded in the person's own chat, also in the panel beside a drawing", async () => {
+  await using screen = await stepChat("their own");
+  await expect.element(screen.getByText(/2 commands/)).toBeVisible();
+  await expect.element(screen.getByText(wrong)).not.toBeInTheDocument();
 });
 
 it("stays folded in a chat that belongs to no step", async () => {

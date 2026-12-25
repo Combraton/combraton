@@ -3,6 +3,7 @@ import { toolGroupAction } from "@combraton-base/client-runtime/work-log/present
 
 import type { TimelineEntry } from "../session-logic";
 import { commandFailed } from "./chatProblems";
+import { isKeptAlone } from "./openWork";
 
 const together = 3;
 const small = ["read", "code-search", "file-search", "search"];
@@ -16,12 +17,18 @@ function isSmall(entry: TimelineEntry): boolean {
   return small.includes(toolGroupAction(entry.entry));
 }
 
-/** The lines as they stand: small actions that follow each other together, and all else alone. */
-export function grouped(entries: readonly TimelineEntry[]): readonly TimelineEntry[][] {
+/**
+ * The lines as they stand: small actions that follow each other together, and all else alone. `kept`
+ * knows which lines the person opened, and those stay where they are.
+ */
+export function grouped(
+  entries: readonly TimelineEntry[],
+  kept?: ReadonlySet<string>,
+): readonly TimelineEntry[][] {
   const groups: { readonly isSmall: boolean; readonly entries: TimelineEntry[] }[] = [];
   for (const entry of entries) {
     const last = groups.at(-1);
-    const isOne = isSmall(entry);
+    const isOne = isSmall(entry) && !isKeptAlone(kept, entry.id);
     if (isOne && last?.isSmall) last.entries.push(entry);
     else groups.push({ isSmall: isOne, entries: [entry] });
   }
@@ -31,5 +38,8 @@ export function grouped(entries: readonly TimelineEntry[]): readonly TimelineEnt
 }
 
 /** The ids of the lines that stand alone. */
-export const idsAlone = (entries: readonly TimelineEntry[]): readonly string[] =>
-  grouped(entries).flatMap((group) => (group.length === 1 ? group.map(({ id }) => id) : []));
+export const idsAlone = (
+  entries: readonly TimelineEntry[],
+  kept?: ReadonlySet<string>,
+): readonly string[] =>
+  grouped(entries, kept).flatMap((group) => (group.length === 1 ? group.map(({ id }) => id) : []));

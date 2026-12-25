@@ -26,7 +26,13 @@ export {
   type WorkPlace,
 } from "./host.ts";
 export { DayLine, dayOf } from "./log/day-line.tsx";
-export { HowItEnded, LinesChanged, NeverEnded } from "./log/how-it-ended.tsx";
+export {
+  editInWords,
+  endInWords,
+  HowItEnded,
+  LinesChanged,
+  NeverEnded,
+} from "./log/how-it-ended.tsx";
 export { LogRow } from "./log/log-row.tsx";
 export { LinesHeldBack, NoLinesYet } from "./log/missing-lines.tsx";
 export { StepRowOfChat } from "./log/step-row.tsx";

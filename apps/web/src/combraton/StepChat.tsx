@@ -17,6 +17,7 @@ import { historyControlsOf, isWhole } from "./chatHistory";
 import { problemsOf } from "./chatProblems";
 import { type ChatFilter, ChatFilterContext, FoundLines, showsAll } from "./FoundLines";
 import { RoundsOfChat } from "./RoundLine";
+import { useIsStepChat } from "./stepBox";
 import { StepWorkContext } from "./StepWork";
 
 // The chat brings a lot of code, and most of our screens show none.
@@ -50,17 +51,13 @@ function LinesToRead({
     reportFailure: false,
   });
   const [image, setImage] = useState<ExpandedImagePreview | null>(null);
+  const isStep = useIsStepChat(environmentId, threadId);
   if (!projection) return null;
-  const { visibleTurnItems: items } = projection;
+  const items = projection.visibleTurnItems;
   return (
-    <StepWorkContext value>
+    <StepWorkContext value={isStep}>
       <RoundsOfChat threadRef={threadRef} isWhole={showsAll(filter)}>
-        <FoundLines
-          threadRef={threadRef}
-          items={items}
-          whole={isWhole(history, items)}
-          filter={filter}
-        >
+        <FoundLines {...{ threadRef, items, filter }} whole={isWhole(history, items)}>
           {(visibleTurnItems, key) => (
             <Lines
               key={key}

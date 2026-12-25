@@ -3,6 +3,7 @@
 import { RunId } from "@combraton-base/contracts";
 
 const closed = (id: string) => `closed ${id}`;
+const alone = (id: string) => `alone ${id}`;
 
 /** What the person chose for `id`, or `null` when they left it as it was. */
 export function isKeptOpen(kept: ReadonlySet<string> | undefined, id: string): boolean | null {
@@ -15,6 +16,13 @@ export function keepOpen(kept: Set<string>, id: string, isOpen: boolean) {
   kept.delete(isOpen ? closed(id) : id);
   kept.add(isOpen ? id : closed(id));
 }
+
+/** Writes down that the person touched a line that stands by itself: it goes into no group later. */
+export const keepAlone = (kept: Set<string>, id: string) => void kept.add(alone(id));
+
+/** Whether the line `id` stays by itself. */
+export const isKeptAlone = (kept: ReadonlySet<string> | undefined, id: string): boolean =>
+  kept?.has(alone(id)) ?? false;
 
 /** The turns that are open after a click on `runId`. `standsOpen` says how a turn is at first. */
 export function toggled(

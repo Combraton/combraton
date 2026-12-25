@@ -56,7 +56,7 @@ import {
 } from "lucide-react";
 import type { SideThreadOpenIntent } from "@combraton-base/client-runtime/side-thread";
 import { Button, InlineButton } from "../ui/button";
-import { StepFacts, useStepRow } from "../../combraton/StepWork";
+import { StepFacts, stepLabel, useStepRow } from "../../combraton/StepWork";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useAssetUrls } from "../../assets/assetUrls";
 import { observeResize } from "../../lib/observeResize";
@@ -713,7 +713,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     ? {
         role: "button" as const,
         tabIndex: 0 as const,
-        "aria-label": accessibleDisplayText,
+        "aria-label": inStep ? stepLabel(accessibleDisplayText, workEntry) : accessibleDisplayText,
         "aria-expanded": expanded,
         onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
           if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
