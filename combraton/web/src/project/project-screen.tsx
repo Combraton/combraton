@@ -1,20 +1,25 @@
-import { type ProjectPage, useHost } from "../host.ts";
+import { type ProjectPage, type TemplatePlace, useHost } from "../host.ts";
 import { MemoryPage } from "../memory/memory-page.tsx";
 import { Button, Choice } from "../parts/index.ts";
 import { PageGround } from "../parts/page.tsx";
 import { SetupPage } from "../setup/setup-page.tsx";
+import { EditTemplate } from "../template-edit/edit-template.tsx";
 import { DrawingRulesPage } from "../templates/drawing-rules-page.tsx";
 import { TemplatesPage } from "../templates/templates-page.tsx";
 
-/** The pages of a project: its memory, its templates, the rules for its drawings and its new copies. */
-export function ProjectScreen({
-  projectId,
-  page,
-}: {
+interface ScreenProps {
   readonly projectId: string;
   readonly page: ProjectPage;
-}) {
+  /** The template that is being changed, on the page of templates. */
+  readonly template?: TemplatePlace | null;
+}
+
+/** The pages of a project: its memory, its templates, the rules for its drawings and its new copies. */
+export function ProjectScreen({ projectId, page, template = null }: ScreenProps) {
   const { PageHeader, projectName, openProject, back } = useHost();
+  if (page === "templates" && template) {
+    return <EditTemplate projectId={projectId} place={template} />;
+  }
   return (
     <div className="@container flex min-h-0 flex-1 flex-col bg-background text-foreground">
       <PageHeader>

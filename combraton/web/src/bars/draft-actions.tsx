@@ -5,6 +5,7 @@ import { useState } from "react";
 import { filled } from "../drawing/words.ts";
 import type { Drawing, DrawingStore, Edits } from "../edit/drawing-store.ts";
 import { DrawingWords } from "../edit/drawing-words.tsx";
+import { Notices } from "../edit/notices.tsx";
 import { Button } from "../parts/button.tsx";
 import { ChangeGoal } from "./change-goal.tsx";
 import { ReadGoal } from "./goal-line.tsx";
@@ -44,7 +45,12 @@ export function DraftActions({
         </div>
       </div>
       {naming ? (
-        <DrawingWords drawing={drawing} edits={edits} onClose={() => setNaming(false)} />
+        <DrawingWords
+          drawing={drawing}
+          store={edits.store}
+          notices={<Notices edits={edits} />}
+          onClose={() => setNaming(false)}
+        />
       ) : null}
     </div>
   );

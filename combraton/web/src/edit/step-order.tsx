@@ -4,7 +4,8 @@ import { filled } from "../drawing/words.ts";
 import { useHost } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { fieldName } from "../parts/field.tsx";
-import type { Drawing, DrawingStore } from "./drawing-store.ts";
+import type { Drawing } from "./drawing-store.ts";
+import type { Changes } from "./store-state.ts";
 import { LoopFields } from "./loop-fields.tsx";
 import {
   addStepAfter,
@@ -25,7 +26,7 @@ const kinds: readonly (readonly [StepKind, string])[] = [
 interface OrderProps {
   readonly step: Step;
   readonly drawing: Drawing;
-  readonly store: DrawingStore;
+  readonly store: Changes;
 }
 
 function ComesAfter({ step, drawing, store }: OrderProps) {

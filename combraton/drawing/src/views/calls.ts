@@ -175,7 +175,17 @@ export const calls = {
     }),
   ),
   saveTemplate: operate(
-    { projectId: text, workflow: Workflow, share: Schema.Boolean, replaces: textOrNull },
+    {
+      projectId: text,
+      workflow: Workflow,
+      share: Schema.Boolean,
+      replaces: textOrNull,
+      /**
+       * The replaced template as the page showed it. When it is another one by now, nothing is
+       * saved. Left out, the new one goes over whatever is there.
+       */
+      seen: Schema.optionalKey(Workflow),
+    },
     Schema.Struct({ template: Schema.NullOr(Template), problems: Schema.Array(Problem) }),
   ),
   removeTemplate: operate({ projectId: text, templateId: text }, nothing),

@@ -211,7 +211,8 @@ that project are given the notes that fit their work, whichever agent wrote them
 A template is a drawing you can use again. It asks you for what is different each time. **Templates**, at the
 top of a drawing, lists them. **New template** makes one from your description, from one of your workflows or from
 a file, and **Use your own agent** lets any other agent write one. From a workflow, you tick the names, files, versions and commands that it should ask for.
-You can share it with the project as a file in the project's folder. Under **Drawing rules** you write what
+**Edit** opens one on the canvas, where you change it like a draft and then press **Save template**; one that comes
+with Combraton is saved as your own copy. You can share it with the project as a file in the project's folder. Under **Drawing rules** you write what
 every agent that draws in this project should follow.
 
 ## MiniMax and Gemini

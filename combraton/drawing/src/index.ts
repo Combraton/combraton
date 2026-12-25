@@ -1,5 +1,5 @@
 export * from "./author-prompt.ts";
-export { emptyBlanks, fillBlanks, fillText } from "./blanks.ts";
+export { changeStepTexts, emptyBlanks, fillBlanks, fillText } from "./blanks.ts";
 export * from "./change.ts";
 export * from "./chat-card.ts";
 export * from "./check.ts";

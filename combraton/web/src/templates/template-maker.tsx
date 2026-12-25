@@ -1,9 +1,12 @@
 import type { CheckResult } from "@combraton/drawing";
 import { FileIcon, PencilIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Button, Dialog, DrawingIcon } from "../parts/index.ts";
+import { useHost } from "../host.ts";
+import { openNewTemplate } from "../template-edit/open-templates.ts";
 import { DescribeWay } from "./describe-way.tsx";
+import { FileFaults } from "./file-faults.tsx";
 import { FileWay, OwnAgentWay } from "./file-way.tsx";
 import { wayTexts, wayTicks } from "./kept.ts";
 import { ReviewTemplate } from "./review-template.tsx";
@@ -23,7 +26,7 @@ const titles: Readonly<Record<Way, string>> = {
 const rows: readonly { readonly way: Way; readonly says: string; readonly icon: ReactNode }[] = [
   {
     way: "describe",
-    says: "An agent writes it. You read it, then save.",
+    says: "An agent draws it. You change it, then save.",
     icon: <PencilIcon aria-hidden />,
   },
   { way: "work", says: "Keep a drawing that worked.", icon: <DrawingIcon /> },
@@ -103,23 +106,50 @@ function Foot({
   );
 }
 
-/** The ways to a new template. Each ends in the same look at it before it is saved. */
-export function TemplateMaker({
-  projectId,
-  startAt,
-  onClose,
-  onSaved,
-}: {
+// What an agent or a file brought is changed on the canvas. Without a drawing in it, it stays here.
+function useOpensOnCanvas(projectId: string, onNothing: (made: CheckResult) => void) {
+  const { openProject } = useHost();
+  // An agent can be done after the person closed this. Then nothing takes them away from their page.
+  const isHere = useRef(false);
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+    };
+  }, []);
+  return (made: CheckResult) => {
+    if (!isHere.current) return;
+    if (!made.workflow) return onNothing(made);
+    const id = openNewTemplate(projectId, made, made.workflow);
+    openProject(projectId, "templates", { id, stepId: null });
+  };
+}
+
+interface MakerProps {
   readonly projectId: string;
   /** Opens one way at once, or `null` for the list of them. */
   readonly startAt: Way | null;
   readonly onClose: () => void;
   readonly onSaved: (name: string) => void;
-}) {
+}
+
+/** The ways to a new template. Each ends on the canvas, or in a look at it before it is saved. */
+export function TemplateMaker({ projectId, startAt, onClose, onSaved }: MakerProps) {
   const [way, setWay] = useState(startAt);
   const [found, setFound] = useState<CheckResult | null>(null);
   const [writing, setWriting] = useState(false);
+  const openIt = useOpensOnCanvas(projectId, setFound);
+  const show = (made: CheckResult) => {
+    const isForCanvas = way === "describe" || (way === "file" && made.canRun);
+    return isForCanvas ? openIt(made) : setFound(made);
+  };
+  const startOver = () => setFound(null);
   const back = startAt === null && !found ? () => setWay(null) : undefined;
+  const saved = (name: string) => {
+    wayTexts.forget(`${projectId} `);
+    wayTicks.forget(`${projectId} `);
+    onSaved(name);
+  };
   return (
     <Dialog
       title={way === null || found ? "New template" : titles[way]}
@@ -132,19 +162,12 @@ export function TemplateMaker({
     >
       {way === null ? (
         <WayRows onPick={setWay} />
-      ) : found ? (
-        <ReviewTemplate
-          projectId={projectId}
-          found={found}
-          onBack={() => setFound(null)}
-          onSaved={(name) => {
-            wayTexts.forget(`${projectId} `);
-            wayTicks.forget(`${projectId} `);
-            onSaved(name);
-          }}
-        />
+      ) : found === null ? (
+        <WayForm way={way} projectId={projectId} onFound={show} onWriting={setWriting} />
+      ) : way === "file" ? (
+        <FileFaults found={found} onOpen={openIt} onBack={startOver} />
       ) : (
-        <WayForm way={way} projectId={projectId} onFound={setFound} onWriting={setWriting} />
+        <ReviewTemplate {...{ projectId, found }} onBack={startOver} onSaved={saved} />
       )}
       {way === null ? null : <Foot writing={writing} onOther={back} onClose={onClose} />}
     </Dialog>

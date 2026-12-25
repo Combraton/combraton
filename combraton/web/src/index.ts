@@ -17,6 +17,7 @@ export {
   type OldDraft,
   type ProjectPage,
   type ReadyAgent,
+  type TemplatePlace,
   useHost,
   type WorkPlace,
 } from "./host.ts";
@@ -66,5 +67,6 @@ export { ChatTools } from "./step/chat-tools.tsx";
 export { LinesFound, type NotSearched } from "./step/lines-found.tsx";
 export { type RoundBegins, RoundDivider } from "./step/round-divider.tsx";
 export { allWorkStore } from "./use-all-work.ts";
+export { LeaveQuestion } from "./template-edit/leave-question.tsx";
 export type { Watched, WatchedStore } from "./watched.ts";
 export { plainDrawing } from "./work/reading.ts";

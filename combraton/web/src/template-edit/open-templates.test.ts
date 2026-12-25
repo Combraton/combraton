@@ -1,0 +1,116 @@
+import { builtInTemplates, type Template, type Workflow } from "@combraton/drawing";
+import { describe, expect, it } from "@effect/vitest";
+
+import type { TemplateStore } from "./template-store.ts";
+import {
+  changesOf,
+  closeTemplate,
+  isNewId,
+  openNewTemplate,
+  openTemplate,
+} from "./open-templates.ts";
+
+const [builtIn] = builtInTemplates;
+if (!builtIn) throw new Error("There is no built-in template.");
+const mine: Template = { ...builtIn, templateId: "mine", from: "yours" };
+const others: Workflow = { ...mine.workflow, useWhen: "Somebody else wrote this." };
+
+const rename = (store: TemplateStore, name: string, key?: string) =>
+  store.change(
+    (now) => ({ ...now, workflow: { ...now.workflow, name } }),
+    key === undefined ? {} : { key },
+  );
+const nameIn = (store: TemplateStore) => store.read().mine.workflow.name;
+
+let last = 0;
+// Each test has a project of its own, because a window keeps what is changed.
+function open(template: Template = mine) {
+  last += 1;
+  const projectId = `project-${last}`;
+  return { projectId, store: openTemplate(projectId, template) };
+}
+
+describe("a template that is being changed", () => {
+  it("holds a change until it is taken back, saved or dropped", () => {
+    const { projectId, store } = open();
+    expect(changesOf(projectId, "mine")).toBeNull();
+    rename(store, "Another");
+    expect(changesOf(projectId, "mine")).toBe(store);
+    store.undo();
+    expect(changesOf(projectId, "mine")).toBeNull();
+    store.redo();
+    expect(nameIn(store)).toBe("Another");
+    closeTemplate(projectId, "mine");
+    expect(changesOf(projectId, "mine")).toBeNull();
+    expect(nameIn(openTemplate(projectId, mine))).toBe(mine.workflow.name);
+  });
+
+  it("takes back the letters of one field together, and those typed later alone", () => {
+    const { store } = open();
+    for (const name of ["A", "An", "Ano"]) rename(store, name, "name");
+    store.leaveField();
+    rename(store, "Anot", "name");
+    store.undo();
+    expect(nameIn(store)).toBe("Ano");
+    store.undo();
+    expect(nameIn(store)).toBe(mine.workflow.name);
+    expect(store.read().past).toEqual([]);
+  });
+
+  it("is a copy with its own name when it comes with the app", () => {
+    const { projectId, store } = open(builtIn);
+    expect(nameIn(store)).toBe(`${builtIn.workflow.name} (yours)`);
+    expect(changesOf(projectId, builtIn.templateId)).toBeNull();
+    // The app can bring another one with an update. The copy has nothing to lose by that.
+    store.compare({ ...builtIn, workflow: others });
+    expect(store.read().elsewhere).toBeNull();
+  });
+
+  it("is not lost before it was ever saved, even without a change", () => {
+    const projectId = "project-new";
+    const id = openNewTemplate(projectId, { workflow: others, problems: [], canRun: true }, others);
+    expect([isNewId(id), isNewId("mine")]).toEqual([true, false]);
+    expect(changesOf(projectId, id)?.read().mine.workflow).toEqual(others);
+    closeTemplate(projectId, id);
+    expect(changesOf(projectId, id)).toBeNull();
+  });
+});
+
+describe("a template that somebody else changed meanwhile", () => {
+  const changed: Template = { ...mine, workflow: others };
+
+  it("is said, and the person's own can go over it", () => {
+    const { store } = open();
+    rename(store, "Another");
+    store.compare(mine);
+    expect(store.read().elsewhere).toBeNull();
+    store.compare(changed);
+    expect(store.read().elsewhere).toEqual({ is: "changed", template: changed });
+    store.keepMine();
+    expect(store.read()).toMatchObject({ saved: changed, elsewhere: null });
+    expect(nameIn(store)).toBe("Another");
+  });
+
+  it("can take the place of the person's own, and one step back brings that again", () => {
+    const { projectId, store } = open();
+    rename(store, "Another");
+    store.compare(changed);
+    store.takeTheirs();
+    expect(store.read().mine.workflow).toEqual(others);
+    expect(changesOf(projectId, "mine")).toBeNull();
+    store.undo();
+    expect(nameIn(store)).toBe("Another");
+    expect(store.read().saved).toEqual(changed);
+    expect(changesOf(projectId, "mine")).toBe(store);
+  });
+
+  it("becomes a new one when it was removed", () => {
+    const { store } = open();
+    store.compare(null);
+    expect(store.read().elsewhere).toEqual({ is: "gone" });
+    store.keepMine();
+    expect(store.read()).toMatchObject({ from: "new", saved: null, elsewhere: null });
+    store.compare(null);
+    expect(store.read().elsewhere).toBeNull();
+  });
+});

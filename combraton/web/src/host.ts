@@ -38,6 +38,12 @@ export interface ChatProblem {
   readonly resetsAt: string | null;
 }
 
+/** A template that is being changed: its name in the address, and the step that is open. */
+export interface TemplatePlace {
+  readonly id: string;
+  readonly stepId: string | null;
+}
+
 /** A draft for which the person wants to say another goal. A new drawing takes its place. */
 export interface OldDraft {
   readonly workId: string;
@@ -62,7 +68,16 @@ export interface Host {
   readonly openChat: (chatId: string) => void;
   /** Without a place, or with a part of one, the rest is the plain drawing. */
   readonly openWork: (workId: string, place?: Partial<WorkPlace>) => void;
-  readonly openProject: (projectId: string, page: ProjectPage) => void;
+  /** With `template` it opens that one of the templates, to change it. */
+  readonly openProject: (projectId: string, page: ProjectPage, template?: TemplatePlace) => void;
+  /**
+   * While it is on the page, asks once before the person leaves with something that is not saved.
+   * Another step of the same template is no leaving. `onLeave` drops what was not saved.
+   */
+  readonly LeaveGuard: ComponentType<{
+    readonly isUnsaved: () => boolean;
+    readonly onLeave: () => void;
+  }>;
   /** Opens the start of a workflow in the same project, with the old goal in the message box. */
   readonly changeGoal: (old: OldDraft) => void;
   /** Where the person signs in to an agent. */

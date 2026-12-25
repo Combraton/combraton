@@ -11,6 +11,7 @@ import type { CallInput } from "@combraton/drawing/views";
 import { type StepHandle, StepRunner } from "@combraton/runner";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -19,7 +20,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import { askToDraw } from "./ask-to-draw.ts";
 import { wordsForAgent } from "./draw.ts";
 import { makeCopy, putBack, removeCopy } from "./drawing-copy.ts";
-import { broken, notFound, wrongInput } from "./errors.ts";
+import { broken, notFound, notNow, wrongInput } from "./errors.ts";
 import { modelProblems } from "./models.ts";
 import { folderToRunIn, projectFolderOf } from "./project-setup.ts";
 import type { DrawingCopy } from "./records.ts";
@@ -133,6 +134,13 @@ export const saveTemplate = Effect.fn("saveTemplate")(function* (input: CallInpu
     return yield* wrongInput(
       "This template comes with Combraton and stays as it is.",
       "Save yours as a new one.",
+    );
+  }
+  // Somebody can have changed it in another window, or a shared file in the project.
+  if (old && input.seen && !Equal.equals(old.workflow, input.seen)) {
+    return yield* notNow(
+      "This template was changed in the meantime.",
+      "Look at it again, or save yours over it.",
     );
   }
   if (share) {
