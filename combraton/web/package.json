@@ -5,7 +5,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./chat-done": "./src/work/chat-done.tsx",
+    "./files-card": "./src/work/files-card.tsx",
     "./examples/*": "./examples/*",
+    "./needs-you": "./src/needs-you/on-chat.tsx",
     "./old-folders": "./src/folders/old-folders.tsx",
     "./open-project": "./src/start/open-project.tsx",
     "./plain-chat": "./src/work/plain-chat-screen.tsx",

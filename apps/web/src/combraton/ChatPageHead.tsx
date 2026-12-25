@@ -2,7 +2,7 @@
 // and why the step failed.
 // In our panel the panel says both.
 import type { ScopedThreadRef } from "@combraton-base/contracts";
-import { ChatFailure, ChatTools, StepRowOfChat, workOfChat } from "@combraton/web";
+import { ChatFailure, ChatReport, ChatTools, StepRowOfChat, workOfChat } from "@combraton/web";
 
 import { useWorkRows } from "./allWork";
 import type { ChatFilter } from "./FoundLines";
@@ -60,7 +60,13 @@ export function ChatPageHead({ threadRef, filter, onFilter }: HeadProps) {
               query={filter.query}
               onShow={(show) => onFilter({ ...filter, show })}
               onQuery={(query) => onFilter({ ...filter, query })}
-            />
+            >
+              <ChatProblems environmentId={environmentId} chatId={threadId}>
+                {(problems, whole) => (
+                  <ChatReport {...{ workId, chatId: threadId, problems, whole }} />
+                )}
+              </ChatProblems>
+            </ChatTools>
             {work?.state === "failed" ? <Failure {...{ threadRef, workId }} onGo={goToIt} /> : null}
           </div>
         </div>

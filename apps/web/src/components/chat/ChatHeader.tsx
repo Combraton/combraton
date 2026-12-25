@@ -33,7 +33,6 @@ import { toastManager } from "../ui/toast";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
 import { readLocalApi } from "~/localApi";
 import { useProjects } from "../../state/entities";
-import { useProjectIconFallbacks } from "../../state/projects";
 import { threadEnvironment } from "../../state/threads";
 import { canShareWithGuestAtom } from "./guestShareAvailability";
 import { shortcutLabelForCommand } from "../../keybindings";
@@ -41,7 +40,6 @@ import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useAtomValue } from "@effect/atom-react";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
-import { ProjectFavicon } from "../ProjectFavicon";
 import {
   WorkspaceBreadcrumb,
   WorkspaceBreadcrumbItem,
@@ -52,7 +50,7 @@ import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { useClientSettings } from "../../hooks/useSettings";
-import { ChatDrawingSwitch } from "../../combraton/ChatDrawingSwitch";
+import { ChatDrawingSwitch, nameWidth, useWorkName } from "../../combraton/ChatDrawingSwitch";
 import { GuestShareIndicator } from "./GuestShareControls";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -99,7 +97,6 @@ export const ChatHeader = memo(function ChatHeader({
   const gt = useGT();
   const projects = useProjects();
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
-  const iconFallbacks = useProjectIconFallbacks(activeProject, projectGroupingSettings);
   const activeProjectName = activeProject
     ? activeProject.isScratch
       ? gt`No project`
@@ -110,6 +107,7 @@ export const ChatHeader = memo(function ChatHeader({
   const breadcrumbContainerRef = useRef<HTMLDivElement>(null);
   const [collapseParentTitle, setCollapseParentTitle] = useState(false);
   const activeThreadRef = scopeThreadRef(activeThreadEnvironmentId, activeThreadId);
+  const workName = useWorkName(activeThreadRef);
   const canOperateThread = useEnvironmentScope(
     activeThreadEnvironmentId,
     AuthOrchestrationOperateScope,
@@ -227,7 +225,7 @@ export const ChatHeader = memo(function ChatHeader({
   const { openMenu, closeMenu } = useThreadActionMenu({
     threadRef: isServerThread ? activeThreadRef : null,
     projectCwd: activeProjectCwd,
-    onStartRename: startRename,
+    onStartRename: workName === null ? startRename : undefined,
     onFind: onFindInThread,
     canShareWithGuest,
     shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command),
@@ -278,19 +276,12 @@ export const ChatHeader = memo(function ChatHeader({
     }
   };
   const projectLabel = activeProject ? (
-    <>
-      <ProjectFavicon
-        project={activeProject}
-        fallbackProjects={iconFallbacks}
-        className="size-3.5"
-      />
-      <MiddleTruncate
-        data-slot="workspace-breadcrumb-text"
-        value={activeProjectName ?? ""}
-        showTitle={false}
-        variant="cap-aligned"
-      />
-    </>
+    <MiddleTruncate
+      data-slot="workspace-breadcrumb-text"
+      value={activeProjectName ?? ""}
+      showTitle={false}
+      variant="cap-aligned"
+    />
   ) : null;
   return (
     <div
@@ -303,11 +294,11 @@ export const ChatHeader = memo(function ChatHeader({
     >
       <WorkspaceBreadcrumb
         ariaLabel={gt`Thread breadcrumb`}
-        className="flex-1 overflow-clip [overflow-clip-margin:2px]"
+        className="flex-1 overflow-clip [overflow-clip-margin:2px] [&>ol]:gap-2.25"
       >
         {activeProject ? (
           <>
-            <WorkspaceBreadcrumbItem className="shrink">
+            <WorkspaceBreadcrumbItem className="shrink font-normal">
               {onNewThreadInProject === undefined ? (
                 <SharedTooltipTrigger
                   render={
@@ -339,7 +330,7 @@ export const ChatHeader = memo(function ChatHeader({
                 </SharedTooltipTrigger>
               )}
             </WorkspaceBreadcrumbItem>
-            <WorkspaceBreadcrumbSeparator>
+            <WorkspaceBreadcrumbSeparator className="text-line-strong">
               <WorkspaceBreadcrumbText>/</WorkspaceBreadcrumbText>
             </WorkspaceBreadcrumbSeparator>
           </>
@@ -376,7 +367,7 @@ export const ChatHeader = memo(function ChatHeader({
             </WorkspaceBreadcrumbSeparator>
           </>
         ) : null}
-        <WorkspaceBreadcrumbItem current className="min-w-10 flex-1">
+        <WorkspaceBreadcrumbItem current className="min-w-10 flex-1 font-bold">
           {renamingTitle !== null ? (
             <input
               autoFocus
@@ -398,6 +389,15 @@ export const ChatHeader = memo(function ChatHeader({
               onFocus={(event) => event.currentTarget.select()}
               onKeyDown={handleRenameKeyDown}
             />
+          ) : workName !== null ? (
+            <SharedTooltipTrigger
+              render={
+                <h2 className={cn("me-4.5 min-w-0", nameWidth)} dir={textDirection(workName)} />
+              }
+              label={<div dir={textDirection(workName)}>{workName}</div>}
+            >
+              <WorkspaceBreadcrumbText>{workName}</WorkspaceBreadcrumbText>
+            </SharedTooltipTrigger>
           ) : isServerThread ? (
             <SharedTooltipTrigger
               render={
@@ -413,7 +413,7 @@ export const ChatHeader = memo(function ChatHeader({
               }
               label={<div dir={textDirection(activeThreadTitle)}>{activeThreadTitle}</div>}
             >
-              <h2 className="min-w-0" dir={textDirection(activeThreadTitle)}>
+              <h2 className={cn("min-w-0", nameWidth)} dir={textDirection(activeThreadTitle)}>
                 <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
               </h2>
               <ChevronDownIcon

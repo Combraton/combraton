@@ -237,6 +237,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
       <AgentQuestion
         step={askingStep}
         question={activeQuestion}
+        numbers={shortcutOptionCount}
         keys={shortcutBadgePrefix}
         off={responseDisabled}
         isPutOff={isCollapsed}

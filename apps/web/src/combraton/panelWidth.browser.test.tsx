@@ -12,7 +12,24 @@ const widths = async (page: number) => {
   return { panel: width, drawing };
 };
 
+const largeWidths = async (page: number, letters: string) => {
+  const { style } = document.documentElement;
+  style.setProperty("font-size", letters, "important");
+  try {
+    return await widths(page);
+  } finally {
+    style.removeProperty("font-size");
+  }
+};
+
 describe("the panel beside the drawing", () => {
+  it("needs more room for both with large letters, and never leaves the page", async () => {
+    expect(await largeWidths(1290, "150%")).toEqual({ panel: 750, drawing: 540 });
+    expect(await largeWidths(1184, "150%")).toEqual({ panel: 750, drawing: 1184 });
+    expect(await largeWidths(1184, "200%")).toEqual({ panel: 1000, drawing: 1184 });
+    expect(await largeWidths(800, "200%")).toEqual({ panel: 800, drawing: 800 });
+  });
+
   it("leaves the open card in sight wherever the page has room for both", async () => {
     expect(await widths(1144)).toEqual({ panel: 560, drawing: 584 });
     expect(await widths(1143)).toEqual({ panel: 500, drawing: 643 });

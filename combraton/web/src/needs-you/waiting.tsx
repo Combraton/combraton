@@ -1,5 +1,5 @@
 // What waits for the person, from this work and all other work, in an order that stays.
-import type { OpenRequest, RunView, WorkView } from "@combraton/drawing/views";
+import type { CallError, OpenRequest, RunView, WorkView } from "@combraton/drawing/views";
 import { useCallback, useEffect, useState } from "react";
 
 import { useWork } from "../use-work.ts";
@@ -22,14 +22,19 @@ const waitingIn = (work: WorkView): readonly Waiting[] =>
     })),
   );
 
-type Keep = (workId: string, work: WorkView | null) => void;
+interface Followed {
+  /** `null` until the server has sent it. */
+  readonly work: WorkView | null;
+  readonly problem: CallError | null;
+  readonly again: () => void;
+}
 
-/** Follows one piece of work for as long as the list is open, and tells `onWork` what it is. */
+type Keep = (workId: string, followed: Followed | null) => void;
+
+/** Follows one piece of work for as long as the list is open, and tells `onWork` how it is. */
 export function Follow({ workId, onWork }: { readonly workId: string; readonly onWork: Keep }) {
-  const { state: work } = useWork(workId);
-  useEffect(() => {
-    if (work !== null) onWork(workId, work);
-  }, [work, workId, onWork]);
+  const { state: work, problem, again } = useWork(workId);
+  useEffect(() => onWork(workId, { work, problem, again }), [work, problem, again, workId, onWork]);
   useEffect(() => () => onWork(workId, null), [workId, onWork]);
   return null;
 }
@@ -53,21 +58,28 @@ function useFirstSeen(waiting: readonly Waiting[], runId: string | null): readon
 }
 
 /**
- * The requests of `own` and of the works in `others`, which each need a `Follow` with `onWork`. Those
- * of `runId` stand first.
+ * The requests of `own`, if there is one, and of the works in `others`, which each need a `Follow`
+ * with `onWork`. Those of `runId` stand first. `isWhole` says that all of the works are here, and
+ * `broken` are those that cannot be read now.
  */
-export function useWaiting(own: WorkView, others: readonly string[], runId: string | null) {
-  const [followed, setFollowed] = useState<ReadonlyMap<string, WorkView>>(new Map());
+export function useWaiting(own: WorkView | null, others: readonly string[], runId: string | null) {
+  const [followed, setFollowed] = useState<ReadonlyMap<string, Followed>>(new Map());
   const onWork = useCallback<Keep>(
-    (workId, work) =>
+    (workId, one) =>
       setFollowed((before) => {
         const next = new Map(before);
-        if (work === null) next.delete(workId);
-        else next.set(workId, work);
+        if (one === null) next.delete(workId);
+        else next.set(workId, one);
         return next;
       }),
     [],
   );
-  const waiting = [own, ...others.flatMap((workId) => followed.get(workId) ?? [])];
-  return { waiting: useFirstSeen(waiting.flatMap(waitingIn), runId), onWork };
+  const here = others.flatMap((workId) => followed.get(workId) ?? []);
+  const works = [own, ...here.map(({ work }) => work)].filter((work) => work !== null);
+  return {
+    waiting: useFirstSeen(works.flatMap(waitingIn), runId),
+    isWhole: others.every((workId) => followed.get(workId)?.work),
+    broken: here.filter(({ problem }) => problem !== null),
+    onWork,
+  };
 }

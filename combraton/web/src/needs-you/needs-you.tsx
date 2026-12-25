@@ -1,11 +1,13 @@
-import type { OpenRequest, WorkView } from "@combraton/drawing/views";
-import { useEffect, useRef } from "react";
+import type { CallError, OpenRequest, RunView, WorkView } from "@combraton/drawing/views";
+import { useEffect, useRef, useState } from "react";
 
 import { drawnPaths } from "../drawing/two-paths.ts";
 import { useHost, type WorkPlace } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
+import { Button } from "../parts/button.tsx";
+import { ProblemNote } from "../parts/problem-note.tsx";
 import { shownRows } from "../sidebar/rows.ts";
-import { useAllWork } from "../use-all-work.ts";
+import { notHereYet, useAllWork } from "../use-all-work.ts";
 import { shownRun, stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
 import { askFrame, AskTag } from "./answer-buttons.tsx";
@@ -17,7 +19,7 @@ import { Follow, useWaiting, type Waiting } from "./waiting.tsx";
 // The keys work at once, without a click first: the first request that is there on opening gets
 // the keyboard, and again when the person turns to the other path. One that comes later never
 // takes it. `runId` is the run that the page names, if it names one.
-function useKeyboardOnOpen({ runs }: WorkView, runId: string | null, nothingWaits: boolean) {
+function useKeyboardOnOpen(runs: readonly RunView[], runId: string | null, nothingWaits: boolean) {
   const list = useRef<HTMLDivElement>(null);
   const turned = useRef<string | null>(undefined);
   const placed = useRef<string | null>(undefined);
@@ -88,15 +90,83 @@ function Asked({
   );
 }
 
+// To the step that asks, on this page when it is of the work here.
+function useOpenStep(work: WorkView | null, onPlace: (place: Partial<WorkPlace>) => void) {
+  const { openWork } = useHost();
+  return ({ work: from, run }: Waiting, stepId: string) => {
+    if (from.workId === work?.workId) onPlace({ runId: run.runId, stepId });
+    else openWork(from.workId, { runId: run.runId, stepId });
+  };
+}
+
+// What is wrong while the list has no news. The keyboard stays in the list when the button goes.
+const ListProblem = ({
+  problem,
+  again,
+}: {
+  readonly problem: CallError;
+  readonly again: () => void;
+}) => (
+  <ProblemNote problem={problem}>
+    <Button
+      size="small"
+      onClick={({ currentTarget }) => {
+        currentTarget.closest<HTMLElement>("[data-answers]")?.focus();
+        again();
+      }}
+    >
+      Try again
+    </Button>
+  </ProblemNote>
+);
+
+// The line below the title says that this is all only while that is known.
+function About({ isKnown, nothing }: { readonly isKnown: boolean; readonly nothing: boolean }) {
+  if (!isKnown) return <p>Loading…</p>;
+  return <p>{nothing ? "Nothing is waiting." : "Everything waiting for you, in all projects."}</p>;
+}
+
 // The other work in which something waits.
-const othersThatWait = (rows: Parameters<typeof shownRows>[0], workId: string) =>
+const othersThatWait = (rows: Parameters<typeof shownRows>[0], workId: string | null) =>
   shownRows(rows)
     .filter((row) => row.requests > 0 && row.workId !== workId)
     .map((row) => row.workId);
 
+// All that waits, and whether that is all. `again` asks for the list and for each work that failed.
+function useEverything(work: WorkView | null, runId: string | null) {
+  const all = useAllWork();
+  const rows = all.state;
+  // The rows from before "Try again". They stay, but until the server answers they may be old.
+  const [old, setOld] = useState<typeof rows | null>(null);
+  const others = othersThatWait(rows, work?.workId ?? null);
+  const shownId = work && (shownRun(work, runId)?.runId ?? null);
+  const { waiting, isWhole, broken, onWork } = useWaiting(work, others, shownId);
+  const problem = all.problem ?? broken[0]?.problem ?? null;
+  const isKnown = problem === null && rows !== notHereYet && rows !== old && isWhole;
+  const again = () => {
+    if (all.problem) {
+      setOld(rows);
+      all.again();
+    }
+    for (const one of broken) one.again();
+  };
+  const nothing = isKnown && waiting.length === 0 && others.length === 0;
+  return {
+    others,
+    waiting,
+    onWork,
+    isKnown,
+    nothing,
+    isEmpty: nothing && rows.length > 0,
+    problem,
+    again,
+  };
+}
+
 /**
  * Every open question and permission, of the path on the page first, then of this work and of all
- * other work, with the answers. The keys 1 to 9 answer only the one that has the keyboard.
+ * other work, with the answers. The keys 1 to 9 answer only the one that has the keyboard. `work` is
+ * `null` over a chat that belongs to none, and `runId` is the run that the page names.
  */
 export function NeedsYou({
   work,
@@ -104,32 +174,31 @@ export function NeedsYou({
   onPlace,
   onClose,
 }: {
-  readonly work: WorkView;
-  /** The run that the page names. */
+  readonly work: WorkView | null;
   readonly runId: string | null;
   /** Goes to the step that asks. */
   readonly onPlace: (place: Partial<WorkPlace>) => void;
   readonly onClose: () => void;
 }) {
-  const { openWork } = useHost();
-  const rows = useAllWork().state;
-  const others = othersThatWait(rows, work.workId);
-  const { waiting, onWork } = useWaiting(work, others, shownRun(work, runId)?.runId ?? null);
-  const nothing = waiting.length === 0 && others.length === 0;
-  const list = useKeyboardOnOpen(work, runId, nothing && rows.length > 0);
-  const openStep = ({ work: from, run }: Waiting, stepId: string) => {
-    if (from.workId === work.workId) onPlace({ runId: run.runId, stepId });
-    else openWork(from.workId, { runId: run.runId, stepId });
-  };
-  const about = nothing ? "Nothing is waiting." : "Everything waiting for you, in all projects.";
+  const openStep = useOpenStep(work, onPlace);
+  const runs = work?.runs ?? [];
+  const all = useEverything(work, runId);
+  const { others, waiting, onWork, isKnown, nothing, problem } = all;
+  const list = useKeyboardOnOpen(runs, runId, all.isEmpty);
   return (
-    <SidePanel title="Needs you" about={<p>{about}</p>} onClose={onClose}>
+    <SidePanel
+      isNarrow
+      title="Needs you"
+      about={problem ? null : <About {...{ isKnown, nothing }} />}
+      onClose={onClose}
+    >
       <div
         ref={list}
         tabIndex={-1}
         {...answering("list")}
         className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-4 pt-3 pb-5 outline-none"
       >
+        {problem ? <ListProblem problem={problem} again={all.again} /> : null}
         <ul className="flex flex-col gap-4 empty:hidden">
           {waiting.map((one) => (
             <Asked key={one.key} waiting={one} onOpenStep={(stepId) => openStep(one, stepId)} />
@@ -138,8 +207,8 @@ export function NeedsYou({
         {others.map((workId) => (
           <Follow key={workId} workId={workId} onWork={onWork} />
         ))}
-        {nothing ? <NothingWaits work={work} /> : null}
-        <Answered work={work} />
+        {nothing ? <NothingWaits runs={runs} /> : null}
+        <Answered runs={runs} />
       </div>
     </SidePanel>
   );

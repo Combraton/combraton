@@ -66,7 +66,7 @@ interface BarProps {
 export function TemplateBar({ edits, store, problems, saving, tools, said, isStepOpen }: BarProps) {
   const back = (
     // A panel that lies over the bar has them itself.
-    <div key="back" className={isStepOpen ? "@max-[860px]/work:hidden" : undefined}>
+    <div key="back" className={isStepOpen ? "@max-beside/work:hidden" : undefined}>
       <History edits={{ ...edits, store }} />
     </div>
   );

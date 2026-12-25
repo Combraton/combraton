@@ -1,6 +1,6 @@
 // What our screens need from the app around them, filled from the app.
-import { scopeProjectRef, scopeThreadRef } from "@combraton-base/client-runtime/environment";
-import { type EnvironmentId, ProjectId, ThreadId } from "@combraton-base/contracts";
+import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
+import { type EnvironmentId, ThreadId } from "@combraton-base/contracts";
 import type { AgentId } from "@combraton/drawing";
 import {
   CallsContext,
@@ -18,7 +18,7 @@ import { createContext, lazy, type ReactNode, Suspense, use } from "react";
 import { ProviderInstanceIcon } from "../components/chat/ProviderInstanceIcon";
 import { MiniMaxMark } from "../components/settings/MiniMaxMark";
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
-import { readProject, useServerConfigs } from "../state/entities";
+import { useServerConfigs } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { driverOfAgent, useReadyAgents, useUsualModel, useVersions } from "./agents";
@@ -28,6 +28,7 @@ import { nameTip } from "./NameTip";
 import { PageHeader } from "./PageHeader";
 import { ChatProblems, StepChat } from "./StepChat";
 import { useChangeGoal } from "./changeGoal";
+import { useProjectName } from "./projectName";
 import { templateSearchOf } from "./templateAddress";
 import { searchOf } from "./workAddress";
 
@@ -97,12 +98,12 @@ function useAppHost(environmentId: EnvironmentId): Host {
   const versions = useVersions(environmentId);
   const changeGoal = useChangeGoal(environmentId);
   const usualModel = useUsualModel(environmentId);
+  const projectName = useProjectName(environmentId);
   const homeFolder = useServerConfigs().get(environmentId)?.homeDirectory ?? null;
   return {
     agents,
     usualModel,
-    projectName: (projectId) =>
-      readProject(scopeProjectRef(environmentId, ProjectId.make(projectId)))?.title ?? "",
+    projectName,
     openChat: (chatId) =>
       void navigate({
         to: "/$environmentId/$threadId",

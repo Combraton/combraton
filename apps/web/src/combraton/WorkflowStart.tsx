@@ -9,6 +9,7 @@ import { callsFor } from "./calls";
 import { CombratonScreens, useOpenWork } from "./host";
 import { leftAsItIs, type MessageBox, sendGoal } from "./sendGoal";
 import { type BoxState, useBox } from "./startBoxes";
+import { useIsStepChat } from "./stepBox";
 import { workflowBoxClass } from "./workflowBox";
 
 const StartPanel = lazy(() =>
@@ -101,6 +102,7 @@ export function useWorkflowStart(place: WorkflowPlace): WorkflowStart {
   // In another project it takes the place of nothing.
   const replaces = old?.projectId === projectId ? old : null;
   const isClosed = useIsClosedChat(environmentId, chatId);
+  const isStep = useIsStepChat(environmentId, chatId);
   const agents = useReadyAgents(environmentId);
   const openWork = useOpenWork(environmentId);
   const { createWork } = callsFor(environmentId);
@@ -109,9 +111,13 @@ export function useWorkflowStart(place: WorkflowPlace): WorkflowStart {
   const boxClass = workflowBoxClass(false);
   const asAlways = { panel: note, send: null, sendOff: null, hidesBox: false, boxClass };
   if (isClosed) return { choice: null, ...asAlways, panel: <ClosedChatNote />, hidesBox: true };
-  if (!offered || projectId === null) return { choice: null, ...asAlways };
+  // The chat of a step belongs to a drawing already.
+  if (!offered || isStep || projectId === null) return { choice: null, ...asAlways };
   const choice = (
-    <KindChoice kind={kind} onChange={(next) => change({ kind: next, replaces: null })} />
+    // In a narrow box, as beside a list or a panel, only its icons, so that the model keeps its room.
+    <div className="@max-[30rem]/composer-surface:[&_button>span]:sr-only">
+      <KindChoice kind={kind} onChange={(next) => change({ kind: next, replaces: null })} />
+    </div>
   );
   if (kind === "agent") return { choice, ...asAlways };
   const hidesBox = start.from?.kind === "template";

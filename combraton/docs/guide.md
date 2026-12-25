@@ -118,7 +118,8 @@ commands and what they printed, and names of files. It works together with **Eve
 
 An answer puts nothing into your folder, also not **Keep it**. Only a merge does.
 
-What waits for you is in **Needs you** at the top, with the number, and under **Waiting for you** in the
+What waits for you is in **Needs you** at the top of every drawing and every chat, with the number. It opens
+beside the chat and closes with Escape, and what you were writing stays. It is also under **Waiting for you** in the
 sidebar. That part of the sidebar is there only while something waits, and a row in it opens the drawing, at the
 card that waits. During a run, **Answer** at the bottom leads to **Needs you** too. With two paths each row says which one
 asks, and what the path on your screen asks stands first. A question has numbered

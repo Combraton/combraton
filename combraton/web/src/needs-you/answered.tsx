@@ -1,6 +1,6 @@
 // What stands in "Needs you" below what waits: the answers so far, or that nothing waits.
 import { oneLine, showCommand } from "@combraton/drawing";
-import type { RunView, WorkView } from "@combraton/drawing/views";
+import type { RunView } from "@combraton/drawing/views";
 
 /** One thing that was asked, with the answer of the person. */
 export interface GivenAnswer {
@@ -28,13 +28,17 @@ const answersOf = ({ runId, workflow, steps, answered = [] }: RunView): readonly
     return [...byAgent, own];
   });
 
+interface OfRuns {
+  /** Those of the work on the page. None over a chat that belongs to no work. */
+  readonly runs: readonly RunView[];
+}
+
 /** What the person has answered in a piece of work, in the order of its steps. */
-export const givenAnswers = ({ runs }: Pick<WorkView, "runs">): readonly GivenAnswer[] =>
-  runs.flatMap(answersOf);
+export const givenAnswers = ({ runs }: OfRuns): readonly GivenAnswer[] => runs.flatMap(answersOf);
 
 /** What the person has answered in this work, so that they can look it up again. */
-export function Answered({ work }: { readonly work: WorkView }) {
-  const answers = givenAnswers(work);
+export function Answered({ runs }: OfRuns) {
+  const answers = givenAnswers({ runs });
   if (answers.length === 0) return null;
   return (
     <section className="text-[0.8125rem]">
@@ -55,8 +59,8 @@ export function Answered({ work }: { readonly work: WorkView }) {
 }
 
 /** Says where a question will show up, while there is none. */
-export function NothingWaits({ work }: { readonly work: WorkView }) {
-  const isRunning = work.runs.some(({ state }) => state === "running");
+export function NothingWaits({ runs }: OfRuns) {
+  const isRunning = runs.some(({ state }) => state === "running");
   return (
     <div className="px-1.5 py-6.5 text-center text-[0.84375rem] text-muted-foreground">
       <p className="mb-1 text-[0.9375rem] font-bold text-foreground">Nothing needs you</p>

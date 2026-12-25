@@ -63,7 +63,7 @@ const Back = ({
   edits,
   isStepOpen,
 }: ComponentProps<typeof History> & { readonly isStepOpen: boolean }) => (
-  <div className={isStepOpen ? "@max-[860px]/work:hidden" : undefined}>
+  <div className={isStepOpen ? "@max-beside/work:hidden" : undefined}>
     <History edits={edits} />
   </div>
 );

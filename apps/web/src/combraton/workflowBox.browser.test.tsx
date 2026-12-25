@@ -242,7 +242,7 @@ describe("the message box while Workflow is chosen", () => {
     await expect.element(screen.getByText("as always")).toBeVisible();
     // Both places of upstream's box that show it: the box itself, and its one line on a phone.
     expect(composer).toMatch(/goalWords \?\?\s+offeredPromptSuggestion \?\?/);
-    expect(composer).toContain("(goalWords ?? gt`Ask anything...`)");
+    expect(composer).toContain("(goalWords ?? stepWords ?? gt`Ask anything...`)");
   });
 
   // A release that renames them would bring the controls back without a word.

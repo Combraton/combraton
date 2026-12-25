@@ -47,6 +47,15 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/*
+ * From this width of a page on, a panel at its right stands beside it and no longer lies over it,
+ * and from the second one on it may be wide. Both grow with the letters.
+ */
+@theme static {
+  --container-beside: 53.75rem;
+  --container-beside-wide: 71.5rem;
+}
+
 @theme inline {
   /* The ground of a drawing with its dots. */
   --color-ground: var(--ground);
