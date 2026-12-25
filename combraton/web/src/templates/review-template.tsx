@@ -65,7 +65,9 @@ export function ReviewTemplate({
   readonly onSaved: (name: string) => void;
 }) {
   const [workflow, setWorkflow] = useState(found.workflow);
-  const problems = workflow ? checkWorkflow(workflow, "person").problems : found.problems;
+  // What was found is told as it came: the server also knows which models belong to which agent.
+  const isAsFound = workflow === null || workflow === found.workflow;
+  const problems = isAsFound ? found.problems : checkWorkflow(workflow, "person").problems;
   const mustFix = problems.filter(({ level }) => level === "mustFix");
   return (
     <div className="flex flex-col gap-3">

@@ -1,4 +1,6 @@
 import { checkWorkflow, type Problem, problemsWithValues } from "@combraton/drawing";
+import type { WorkView } from "@combraton/drawing/views";
+import * as Equal from "effect/Equal";
 
 import type { Drawing, Edits } from "./drawing-store.ts";
 import { whyNotSent } from "./saving-words.ts";
@@ -17,6 +19,17 @@ export function problemsBeforeRun({ workflow, values }: Drawing): readonly Probl
   ];
   // The check with the answers finds much of what the check without them found.
   return [...new Map(all.map((one) => [problemKey(one), one])).values()];
+}
+
+/**
+ * The same with what only the server can find, such as a model that belongs to another agent. That
+ * was said about the drawing that it has, so it counts only until the person changes something.
+ */
+export function everyProblem(work: WorkView, drawing: Drawing): readonly Problem[] {
+  const own = problemsBeforeRun(drawing);
+  if (!Equal.equals(work.workflow, drawing.workflow)) return own;
+  const known = new Set(own.map(problemKey));
+  return [...own, ...work.problems.filter((one) => !known.has(problemKey(one)))];
 }
 
 const answerMissing = ({ workflow, values }: Drawing) =>

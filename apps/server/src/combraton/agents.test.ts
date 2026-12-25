@@ -141,16 +141,38 @@ describe("a model", () => {
         models: [{ slug, name: slug, isCustom: false, capabilities: null, aliases }],
       });
       const codex = has("codex", "gpt-6-luna", "luna");
-      const isMixedUp = (model: string, claude = has("claudeAgent", "claude-haiku-5-5", "haiku")) =>
-        isModelOfAnother("claude", model).pipe(
-          inApp([claude, codex], () => Effect.succeed([claude, codex])),
-        );
+      const usual = has("claudeAgent", "claude-haiku-5-5", "haiku");
+      const isMixedUp = (model: string, claude: ServerProvider | null = usual) => {
+        const known = claude === null ? [codex] : [claude, codex];
+        return isModelOfAnother("claude", model).pipe(inApp(known, () => Effect.succeed(known)));
+      };
       expect(yield* isMixedUp("gpt-6-luna")).toBe(true);
       expect(yield* isMixedUp("luna")).toBe(true);
       expect(yield* isMixedUp("haiku")).toBe(false);
       // Nobody has it in a list. It can be newer than the list, so the agent may try.
       expect(yield* isMixedUp("claude-haiku-9")).toBe(false);
       expect(yield* isMixedUp("gpt-6-luna", has("claudeAgent", "gpt-6-luna"))).toBe(false);
+      // Nobody can say so without the whole list of the agent itself, and it may only need a login.
+      expect(yield* isMixedUp("gpt-6-luna", { ...usual, models: [] })).toBe(false);
+      expect(yield* isMixedUp("gpt-6-luna", { ...usual, modelsIncomplete: true })).toBe(false);
+      expect(yield* isMixedUp("gpt-6-luna", { ...usual, enabled: false })).toBe(false);
+      expect(yield* isMixedUp("gpt-6-luna", null)).toBe(false);
+    }),
+  );
+
+  it.effect("is mixed up too when the list has only its long version", () =>
+    Effect.gen(function* () {
+      const has = (instanceId: string, slug: string): ServerProvider => ({
+        ...ready,
+        instanceId: ProviderInstanceId.make(instanceId),
+        auth: { status: "authenticated", endpoint: "https://api.minimax.io/anthropic" },
+        models: [{ slug, name: slug, isCustom: false, capabilities: null }],
+      });
+      const known = [has("claudeAgent", "claude-haiku-5-5"), has("minimax", "MiniMax-M4[1m]")];
+      const isMixedUp = (agent: "claude" | "minimax") =>
+        isModelOfAnother(agent, "MiniMax-M4").pipe(inApp(known, () => Effect.succeed(known)));
+      expect(yield* isMixedUp("claude")).toBe(true);
+      expect(yield* isMixedUp("minimax")).toBe(false);
     }),
   );
 });

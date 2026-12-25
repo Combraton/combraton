@@ -9,7 +9,7 @@ import { StepPanel } from "../step/step-panel.tsx";
 import { stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
 import { BlankAnswers } from "./blank-answers.tsx";
-import { problemKey, problemsBeforeRun } from "./checks.ts";
+import { everyProblem, problemKey } from "./checks.ts";
 import type { Drawing, DrawingStore, Edits } from "./drawing-store.ts";
 import { History } from "./history.tsx";
 import { Notices } from "./notices.tsx";
@@ -21,15 +21,17 @@ import { useDrawingEdits } from "./use-drawing-edits.ts";
 
 // What is wrong with this step, at the top where it is seen first.
 function StepProblems({
+  work,
   drawing,
   stepId,
   store,
 }: {
+  readonly work: WorkView;
   readonly drawing: Drawing;
   readonly stepId: string;
   readonly store: DrawingStore;
 }) {
-  const here = problemsBeforeRun(drawing)
+  const here = everyProblem(work, drawing)
     .filter((problem) => problem.stepId === stepId)
     .toSorted((one, other) => other.level.localeCompare(one.level));
   return here.map((problem) => (
@@ -61,7 +63,7 @@ function Saved({ edits }: { readonly edits: Edits & { readonly store: DrawingSto
 
 // The fields of the step that is open, and where it stands.
 function OpenStep({
-  projectId,
+  work,
   step,
   drawing,
   store,
@@ -69,7 +71,7 @@ function OpenStep({
   onAdded,
   onRemoved,
 }: {
-  readonly projectId: string;
+  readonly work: WorkView;
   readonly step: Step;
   readonly drawing: Drawing;
   readonly store: DrawingStore;
@@ -78,8 +80,8 @@ function OpenStep({
   readonly onRemoved: () => void;
 }) {
   return (
-    <ProjectContext value={projectId}>
-      <StepProblems drawing={drawing} stepId={step.id} store={store} />
+    <ProjectContext value={work.projectId}>
+      <StepProblems work={work} drawing={drawing} stepId={step.id} store={store} />
       <StepFields key={step.id} step={step} drawing={drawing} store={store} added={added} />
       <BlankAnswers drawing={drawing} store={store} stepId={step.id} />
       <StepOrder
@@ -129,7 +131,7 @@ export function StepEditor({
         <Saved edits={edits} />
         {step ? (
           <OpenStep
-            projectId={work.projectId}
+            work={work}
             step={step}
             drawing={drawing}
             store={store}

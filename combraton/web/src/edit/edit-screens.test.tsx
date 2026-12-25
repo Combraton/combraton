@@ -52,6 +52,14 @@ describe("over a drawing that has not run", () => {
     expect(count(page, ">Open the step<")).toBe(3);
   });
 
+  it("shows what only the server can find, on top and in the step", () => {
+    const told = "Worth a look: &quot;Review the change&quot; has the model";
+    expect(bar("edit-model")).toContain(told);
+    expect(bar("edit-model")).not.toContain("to fix before it can run");
+    expect(panel("edit-model", "review")).toContain("has the model");
+    expect(panel("edit-model", "build")).not.toContain("has the model");
+  });
+
   it("asks for the answers, and shows every command whole", () => {
     const page = bar("edit-blanks");
     expect(page).toContain("This still needs your answer: What should be built?");

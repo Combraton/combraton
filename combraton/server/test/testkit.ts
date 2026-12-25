@@ -103,7 +103,7 @@ export interface TestAgents {
   answer: FakeAgent;
   ready: readonly AgentId[];
   goneModel?: string; // It was in the list of its agent, and is not any more.
-  mixedUpModel?: string; // It belongs to another agent than the one of its step.
+  mixedUpModel?: string; // It belongs to Codex.
   /** Everything that agents were asked, the first one first. */
   readonly asked: StartStep[];
   /** The chats in which an agent works on something else, and those in which a person wrote. */

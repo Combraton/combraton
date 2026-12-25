@@ -48,7 +48,6 @@ const workflowToRun = Effect.fnUntraced(function* ({ workflow, values }: WorkRec
     ({ level }) => level === "mustFix",
   );
   if (problem) return yield* cannotRun(problem.text, "Mend this in the drawing, then press Run.");
-  yield* checkModels({ workflow, reused: [] });
   return fillBlanks(workflow, values);
 });
 
@@ -116,7 +115,7 @@ export const startRun = Effect.fn("startRun")(function* (input: CallInput<"start
     }
     const { projectId } = work;
     const projectFolder = yield* checkProject(projectId);
-    const begun = yield* fromChat(work, workflow);
+    const begun = yield* Effect.tap(fromChat(work, workflow), (plan) => checkModels(plan));
     const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
     const about = { runId, projectId, projectFolder, goal: goalOf(work), note: null };
     const wrote = work.written && { wroteBefore: work.written };

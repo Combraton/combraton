@@ -288,7 +288,7 @@ export const branchFrom = Effect.fn("branchFrom")(function* (input: Input) {
     };
     const { stepId, kind } = input;
     const branchedFrom = { runId: run.runId, stepId, kind, note: input.note.trim() };
-    yield* checkModels(plan);
+    yield* checkModels(plan, kind === "redo" ? stepId : null);
     yield* store.addRun(yield* newRun({ workId, path: "second", branchedFrom, plan }));
     yield* following.launch(runId);
     yield* (yield* Live).refresh(workId);

@@ -157,18 +157,21 @@ function checkAnswer(answer: { readonly said: string; readonly result: string })
   return { workflow: null, problems: problem, canRun: false };
 }
 
-/** The same with the models that an agent mixed up. A person is told of those when they press Run. */
-const withModels = Effect.fnUntraced(function* (check: CheckResult) {
+/** The same with the models that an agent mixed up. `help` stands behind each of them. */
+const withModels = Effect.fnUntraced(function* (check: CheckResult, help = "") {
   const wrong = yield* modelProblems(check.workflow?.steps ?? []);
   if (wrong.length === 0) return check;
-  const help = 'Leave "model" out there, and the agent takes its usual one.';
-  const told = wrong.map((problem) => ({ ...problem, text: `${problem.text} ${help}` }));
+  const told = wrong.map((problem) => ({ ...problem, text: `${problem.text}${help}` }));
   return { ...check, problems: [...check.problems, ...told], canRun: false };
 });
 
+const FOR_AGENT = ' Leave "model" out there, and the agent takes its usual one.';
+
 /** What a person may do with it. For them, the reading rules are only hints. */
-const forPerson = (check: CheckResult): CheckResult =>
-  check.workflow === null ? check : checkWorkflow(check.workflow, "person");
+const forPerson = (check: CheckResult) =>
+  check.workflow === null
+    ? Effect.succeed(check)
+    : withModels(checkWorkflow(check.workflow, "person"));
 
 /** The newer drawing, unless there is none or the person could only run the older one. */
 const betterOf = (older: CheckResult, newer: CheckResult): CheckResult => {
@@ -210,17 +213,17 @@ export const askToDraw = Effect.fn("askToDraw")(function* <R>(
   const answerTo = Effect.fnUntraced(function* (handle: StepHandle) {
     const answer = yield* answerOf(agent, handle);
     yield* putBack({ ...copy, chatId: handle.chatId });
-    return yield* withModels(checkAnswer(answer));
+    return yield* withModels(checkAnswer(answer), FOR_AGENT);
   });
 
   let handle = yield* ask(0, task.prompt);
   let last = yield* answerTo(handle);
-  let best = forPerson(last);
+  let best = yield* forPerson(last);
   for (let times = 1; times <= MOST_SENT_BACK && !last.canRun; times += 1) {
     yield* news.sentBack(times);
     handle = yield* ask(times, correctionPrompt(last.problems), handle.chatId);
     last = yield* answerTo(handle);
-    best = betterOf(best, forPerson(last));
+    best = betterOf(best, yield* forPerson(last));
   }
   return best;
 });

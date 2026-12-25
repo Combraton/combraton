@@ -5,7 +5,7 @@ import type { WorkPlace } from "../host.ts";
 import { CommandList } from "../parts/command-list.tsx";
 import { BlankAnswers } from "./blank-answers.tsx";
 import { ChangeInWords } from "./change-in-words.tsx";
-import { problemsBeforeRun, whyNotAsk } from "./checks.ts";
+import { everyProblem, whyNotAsk } from "./checks.ts";
 import type { Drawing, DrawingStore } from "./drawing-store.ts";
 import { DrawingWords } from "./drawing-words.tsx";
 import { History } from "./history.tsx";
@@ -30,15 +30,17 @@ function useFirstProblemFocused() {
 
 // What keeps the drawing from running, and what is worth a look.
 function ToFix({
+  work,
   drawing,
   store,
   onPlace,
 }: {
+  readonly work: WorkView;
   readonly drawing: Drawing;
   readonly store: DrawingStore;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
 }) {
-  const problems = problemsBeforeRun(drawing);
+  const problems = everyProblem(work, drawing);
   const broken = problems.filter(({ level }) => level === "mustFix").length;
   return (
     <>
@@ -102,7 +104,7 @@ export function DraftBar({
         </p>
         <DrawingWords drawing={drawing} store={store} />
       </div>
-      <ToFix drawing={drawing} store={store} onPlace={onPlace} />
+      <ToFix work={work} drawing={drawing} store={store} onPlace={onPlace} />
       <BlankAnswers drawing={drawing} store={store} />
     </section>
   );
