@@ -15,7 +15,8 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import { goalOfChat, lastRead, typedFor } from "./chat-goal.ts";
-import type { Chats } from "./chats.ts";
+import { Chats } from "./chats.ts";
+import { makeDoing } from "./doing.ts";
 import { notFound } from "./errors.ts";
 import { modelHints, stepsToDo } from "./models.ts";
 import { unmarkWholeFolders } from "./old-folders.ts";
@@ -115,6 +116,27 @@ const readAll = Effect.gen(function* () {
   return shown;
 });
 
+/** The same with one work read again. A new one stands first in the sidebar. */
+function withOne(
+  { works, rows }: Shown,
+  { view, row }: Effect.Success<ReturnType<typeof readOne>>,
+) {
+  const { workId } = view;
+  const isNew = !rows.has(workId);
+  return {
+    works: new Map(works).set(workId, view),
+    rows: new Map(isNew ? [[workId, row], ...rows] : [...rows, [workId, row]]),
+  };
+}
+
+// What agents do now is laid over what a page is sent. The rows and what is kept are made without it.
+const listenTo = Effect.fnUntraced(function* ({ works }: Shown, news: PubSub.PubSub<void>) {
+  const { doing } = yield* Chats;
+  const now = yield* makeDoing({ doing, tell: PubSub.publish(news, undefined) });
+  yield* Effect.forEach(works.values(), now.follow, { discard: true });
+  return now;
+});
+
 /**
  * What one page is sent. `news` says only that something is new. Each page is compared with what it
  * was sent last, so a slow one gets all it missed at once, and nobody ever waits for a page.
@@ -165,6 +187,7 @@ const make = Effect.gen(function* () {
   yield* unmarkWholeFolders().pipe(Effect.ignore({ log: true }));
   let shown = yield* readAll;
   const news = yield* PubSub.sliding<void>(1);
+  const now = yield* listenTo(shown, news);
   const merges = makeMerges();
 
   const work = Effect.fnUntraced(function* (workId: string) {
@@ -174,12 +197,9 @@ const make = Effect.gen(function* () {
   const refresh = Effect.fn("Live.refresh")(
     function* (workId: string) {
       const before = shown.works.get(workId);
-      const { view, row } = yield* readOne(workId, { before, seen: merges.hide });
-      const isNew = !shown.rows.has(workId);
-      shown = {
-        works: new Map(shown.works).set(workId, view),
-        rows: new Map(isNew ? [[workId, row], ...shown.rows] : [...shown.rows, [workId, row]]),
-      };
+      const read = yield* readOne(workId, { before, seen: merges.hide });
+      shown = withOne(shown, read);
+      yield* now.follow(read.view);
       yield* PubSub.publish(news, undefined);
     },
     one.withPermit,
@@ -200,7 +220,9 @@ const make = Effect.gen(function* () {
       Stream.unwrap(
         work(workId).pipe(
           Effect.tap((view) => (canHaveNewGoal(view) ? tryRefresh(workId) : Effect.void)),
-          Effect.map((first) => follow(news, () => shown.works.get(workId) ?? first, workUpdates)),
+          Effect.map((first) =>
+            follow(news, () => now.over(shown.works.get(workId) ?? first), workUpdates),
+          ),
         ),
       ),
   });

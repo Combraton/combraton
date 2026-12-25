@@ -89,6 +89,7 @@
   },
   "devDependencies": {
     "@combraton-base/audio-cpp": "workspace:*",
+    "@combraton-base/client-runtime": "workspace:*",
     "@combraton-base/contracts": "workspace:*",
     "@combraton-base/provider-testing": "workspace:*",
     "@combraton-base/secret-provider-core": "workspace:*",

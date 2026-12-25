@@ -32,6 +32,6 @@ journey("the server is cut off in a run, and the page finds back", play, async (
   // Nobody loads the page again or presses anything: the run goes on by itself.
   await see(page, '"Run the tests" passed.');
   await expect(page.getByText("The connection is lost.")).toBeHidden();
-  await card(page, "Add the bird. Claude Code. Finished.").click();
+  await card(page, "Add the bird. Claude Code. Its check passed.").click();
   await see(panel(page, "Add the bird"), "The owl is in the list now.");
 });

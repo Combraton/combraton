@@ -32,6 +32,10 @@ export const StepView = Schema.Struct({
   cost: Schema.NullOr(Schema.Finite),
   /** Its result was taken over from the first path, so it did not run here. */
   reused: Schema.Boolean,
+  /** What its agent does at this moment, such as "Editing messages.tsx". Never saved. */
+  doing: Schema.optionalKey(Schema.String),
+  /** How many files it changed in this round, once it ended or asks something. Missing: none, or not known. */
+  changedFiles: Schema.optionalKey(Schema.Int),
 });
 export type StepView = typeof StepView.Type;
 

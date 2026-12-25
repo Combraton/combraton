@@ -104,6 +104,7 @@ function DrawingWithPanel(props: WorkScreenProps & { readonly paths: PathsOnScre
           // the same step of the other path.
           key={`${run?.runId} ${place.stepId}`}
           {...{ work, run, plainChat, onPlace }}
+          isBoth={props.paths.isBoth}
           stepId={place.stepId}
           onClose={close}
         />

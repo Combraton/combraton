@@ -45,7 +45,7 @@ describe("watchedStore", () => {
   it("has nothing until the server sends the whole, and then follows each change", () => {
     const { store, send } = watchedWork();
     store.subscribe(() => undefined);
-    expect(store.read()).toEqual({ state: null, problem: null });
+    expect(store.read()).toEqual({ state: null, problem: null, isAskedAgain: false });
 
     const work = example("running");
     send({ type: "whole", work });

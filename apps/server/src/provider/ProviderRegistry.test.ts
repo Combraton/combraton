@@ -672,7 +672,7 @@ it.layer(
           },
           {
             name: "feedback",
-            description: "Send this thread and Codex logs to OpenAI",
+            description: "Send this chat and Codex logs to OpenAI",
             input: { hint: "Describe the issue (optional)" },
           },
         ]);

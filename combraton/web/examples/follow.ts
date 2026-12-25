@@ -14,15 +14,15 @@ import { couldNotPrepare, failed, otherTroubles, stopped } from "./stuck.ts";
 
 /** Both agents of the start read side by side. */
 const running = runAt("Claude Code and Codex read at the same time.", [
-  step("read", "working", { line: "Reading send.ts" }),
-  step("errors", "working", { line: "Counting the failures by reason" }),
+  step("read", "working", { line: "Working", doing: "Reading send.ts" }),
+  step("errors", "working", { line: "Working", doing: "Searching timeout in logs" }),
 ]);
 
 /** The tests failed once, so the build works on it again: round 2 of 3. */
 const secondRound = runAt(
   "The tests failed. Codex fixes it, round 2 of 3.",
   [
-    step("build", "working", { round: 2, line: "Saving the key before the send" }),
+    step("build", "working", { round: 2, line: "Working again", doing: "Editing queue.ts" }),
     step("review", "waiting"),
     step("tests", "failed", { line: "1 of 38 tests failed: the same message was sent twice." }),
   ],

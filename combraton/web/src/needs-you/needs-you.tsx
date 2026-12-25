@@ -1,5 +1,5 @@
 import type { CallError, OpenRequest, RunView, WorkView } from "@combraton/drawing/views";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { drawnPaths } from "../drawing/two-paths.ts";
 import { useHost, type WorkPlace } from "../host.ts";
@@ -99,26 +99,31 @@ function useOpenStep(work: WorkView | null, onPlace: (place: Partial<WorkPlace>)
   };
 }
 
-// What is wrong while the list has no news. The keyboard stays in the list when the button goes.
-const ListProblem = ({
+// What is wrong while the list has no news. The keyboard stays in the list when the button goes,
+// after a press and also when the connection comes back by itself.
+function ListProblem({
   problem,
   again,
 }: {
   readonly problem: CallError;
   readonly again: () => void;
-}) => (
-  <ProblemNote problem={problem}>
-    <Button
-      size="small"
-      onClick={({ currentTarget }) => {
-        currentTarget.closest<HTMLElement>("[data-answers]")?.focus();
-        again();
-      }}
-    >
-      Try again
-    </Button>
-  </ProblemNote>
-);
+}) {
+  const button = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const own = button.current;
+    return () => {
+      if (own?.contains(document.activeElement))
+        own.closest<HTMLElement>("[data-answers]")?.focus();
+    };
+  }, []);
+  return (
+    <ProblemNote problem={problem}>
+      <Button size="small" ref={button} onClick={again}>
+        Try again
+      </Button>
+    </ProblemNote>
+  );
+}
 
 // The line below the title says that this is all only while that is known.
 function About({ isKnown, nothing }: { readonly isKnown: boolean; readonly nothing: boolean }) {
@@ -136,18 +141,13 @@ const othersThatWait = (rows: Parameters<typeof shownRows>[0], workId: string | 
 function useEverything(work: WorkView | null, runId: string | null) {
   const all = useAllWork();
   const rows = all.state;
-  // The rows from before "Try again". They stay, but until the server answers they may be old.
-  const [old, setOld] = useState<typeof rows | null>(null);
   const others = othersThatWait(rows, work?.workId ?? null);
   const shownId = work && (shownRun(work, runId)?.runId ?? null);
   const { waiting, isWhole, broken, onWork } = useWaiting(work, others, shownId);
   const problem = all.problem ?? broken[0]?.problem ?? null;
-  const isKnown = problem === null && rows !== notHereYet && rows !== old && isWhole;
+  const isKnown = problem === null && rows !== notHereYet && !all.isAskedAgain && isWhole;
   const again = () => {
-    if (all.problem) {
-      setOld(rows);
-      all.again();
-    }
+    if (all.problem) all.again();
     for (const one of broken) one.again();
   };
   const nothing = isKnown && waiting.length === 0 && others.length === 0;

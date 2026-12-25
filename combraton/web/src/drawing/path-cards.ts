@@ -57,6 +57,7 @@ function sharedCard(card: CardModel, second: RunView): CardModel {
       says: told ? `${word}. ${told}` : word,
       during: null,
       command: null,
+      showsCommand: false,
       line: `${told ? `${asSentence(told)} ` : ""}It did not run on the new path`,
     };
   }
@@ -89,7 +90,8 @@ export function bothPaths(
   const { values, problems, startedFromChat } = work;
   const of = (run: RunView) => {
     const { workflow } = run;
-    const cards = cardsOf({ workflow, run, values, problems, plainChat: null, startedFromChat });
+    const about = { values, problems, plainChat: null, startedFromChat };
+    const cards = cardsOf({ workflow, run, shared, ...about });
     return cards.map((card): PathCard => {
       const whose = shared.has(card.step.id) ? "both" : run.path;
       const own = whose === "both" ? sharedCard(card, second) : card;

@@ -30,7 +30,7 @@ journey(
     await letAgentDraw(page);
     await runFirst(page);
     await see(page, '"Run the tests" passed.');
-    await card(page, "Add the bird. Claude Code. Finished.").click();
+    await card(page, "Add the bird. Claude Code. Its check passed.").click();
     await press(panel(page, "Add the bird"), "Redo this step");
     const form = page.getByRole("form", { name: "Redo this step" });
     await form.getByLabel("What should be different this time?").fill(NOTE);
@@ -66,7 +66,7 @@ journey(
     await runFirst(page);
     await press(page, "Keep it");
     await see(page, '"Prove that it works" passed.');
-    await card(page, "Build it. Claude Code. Finished.").click();
+    await card(page, "Build it. Claude Code. Its check passed.").click();
     await press(panel(page, "Build it"), "Branch from here");
     const form = page.getByRole("form", { name: "Branch from here" });
     await form.getByLabel("What should be different this time?").fill("Look twice.");
@@ -102,7 +102,7 @@ journey(
     await letAgentDraw(page);
     await runFirst(page);
     await see(page, '"Run the tests" passed.');
-    await card(page, "Add the bird. Claude Code. Finished.").click();
+    await card(page, "Add the bird. Claude Code. Its check passed.").click();
     const step = panel(page, "Add the bird");
     await step.getByText("Given", { exact: true }).click();
     await step.getByRole("button", { name: "Edit: Written for this step" }).click();
@@ -116,7 +116,7 @@ journey(
     await press(dialog, "Start the new path");
     await see(page, STARTED);
 
-    await card(page, "New path. Add the bird. Claude Code. Finished.").click();
+    await card(page, "New path. Add the bird. Claude Code. Its check passed.").click();
     await step.getByText("Given", { exact: true }).click();
     await see(step, "You changed this for this path.");
     await see(step, "You left this out.");

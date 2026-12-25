@@ -2,7 +2,9 @@ import type { Step } from "@combraton/drawing";
 import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
 
 import { type ChatProblem, useHost, type WorkPlace } from "../host.ts";
-import { ranLook } from "../drawing/cards.ts";
+import { checkedLook, ranLook } from "../drawing/looks.ts";
+import { twoRuns } from "../drawing/path-cards.ts";
+import { sharedSteps } from "../drawing/two-paths.ts";
 import { answering } from "../needs-you/answer-key.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
 import { goalOfRun, stepName, takenFrom } from "../work/reading.ts";
@@ -19,13 +21,20 @@ export interface StepOfRun {
   readonly step: Step | undefined;
   /** The agent's name, or `null` for a command and a question. */
   readonly who: string | null;
+  /** Whether the drawing shows both paths. */
+  readonly isBoth?: boolean;
 }
 
 /** What stands under the name of a step: its state, time and cost in one line, and its result. */
-export function StepAbout({ work, run, view, step, who }: StepOfRun) {
+export function StepAbout({ work, run, view, step, who, isBoth = false }: StepOfRun) {
+  const runs = isBoth ? twoRuns(work) : null;
+  // The one card of a shared step says the same: what a check of one path says is not for both.
+  const isShared = runs !== null && sharedSteps(runs.first, runs.second).has(view.stepId);
+  const checked = isShared ? null : checkedLook(step, view, run);
+  const state = checked ?? ranLook(step, view, takenFrom(work, run, view));
   return (
     <>
-      <Facts view={view} who={who} state={ranLook(step, view, takenFrom(work, run, view))} />
+      <Facts view={view} who={who} state={state} />
       {/* Why an agent's step failed is said in the red box, and only there. */}
       {who !== null && isToldAsFailure(view) ? null : <Result view={view} />}
     </>
