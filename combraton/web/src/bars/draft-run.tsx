@@ -10,6 +10,7 @@ import { useHost } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { Bar, barLine, barTitle } from "./bar.tsx";
+import { CommandsToRead } from "./commands-to-read.tsx";
 import { countsOf } from "./run-words.ts";
 import { StepRemoved } from "./step-removed.tsx";
 
@@ -81,6 +82,7 @@ export function DraftRun({
       above={canChange ? <StepRemoved edits={edits} /> : null}
       words={<Words work={work} workflow={workflow} off={off} />}
     >
+      {canChange ? <CommandsToRead /> : null}
       {/* While starting it stays switched on, so that it keeps the keyboard for afterwards. */}
       <Button
         look="main"

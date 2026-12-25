@@ -2,11 +2,11 @@ import type { WorkView } from "@combraton/drawing/views";
 import { useEffect, useRef } from "react";
 
 import { DraftActions } from "../bars/draft-actions.tsx";
-import { DraftRules } from "../bars/draft-rules.tsx";
+import { StripCommands } from "../bars/commands-to-read.tsx";
+import { DraftRules, HintsInFull } from "../bars/draft-rules.tsx";
 import { sortProblems, toFixWords } from "../bars/rule-list.ts";
 import { Strip, stripRow } from "../bars/strip.tsx";
 import type { WorkPlace } from "../host.ts";
-import { CommandList } from "../parts/command-list.tsx";
 import { BlankAnswers } from "./blank-answers.tsx";
 import { ChangeInWords } from "./change-in-words.tsx";
 import { everyProblem, whyNotAsk } from "./checks.ts";
@@ -68,6 +68,11 @@ export function DraftBar({ work, openId, onPlace }: DraftBarProps) {
             held={whyNotAsk(edits, drawing)}
           />
         </div>
+        {/* What will run comes before everything else that there is to say. */}
+        <StripCommands workflow={drawing.workflow} values={drawing.values} />
+        <div className="py-1.5 empty:hidden">
+          <HintsInFull problems={problems} />
+        </div>
         {broken.length > 1 ? <ProblemList {...list} /> : null}
         <div className="py-1.5 empty:hidden">{alone ? <Notices edits={edits} /> : null}</div>
         {drawing.workflow.blanks.length === 0 ? null : (
@@ -79,11 +84,8 @@ export function DraftBar({ work, openId, onPlace }: DraftBarProps) {
             <BlankAnswers drawing={drawing} store={store} onOpen={open} />
           </div>
         )}
-        <div className="py-1.5 empty:hidden">
-          <CommandList workflow={drawing.workflow} values={drawing.values} unseenOnly />
-        </div>
       </Strip>
-      <DraftActions work={work} drawing={drawing} store={store} />
+      <DraftActions work={work} drawing={drawing} edits={edits} />
     </section>
   );
 }

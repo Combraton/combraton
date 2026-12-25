@@ -24,6 +24,10 @@ describe("the strip over a draft", () => {
     await expect.element(dialog).toBeVisible();
     expect(dialog.getByRole("listitem").elements()).toHaveLength(rules.length);
     await expect.element(dialog.getByText(/cannot prove that it is a good plan/)).toBeVisible();
+    await expect.element(dialog.getByText(/can miss a step that publishes, deploys/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect.element(dialog).not.toBeInTheDocument();
+    await said.click();
     await userEvent.keyboard("{Escape}");
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(said).toHaveFocus();
@@ -47,6 +51,15 @@ describe("the strip over a draft", () => {
     await button("Read the goal").click();
     const goal = page.getByRole("dialog", { name: "The goal" });
     await expect.element(goal.getByText("Claude builds it, and Codex reads it.")).toBeVisible();
+  });
+
+  it("says in the window of the name that it is not saved", async () => {
+    await using _screen = await liveExample("edit-failed").show();
+    await button("Name and summary").click();
+    const window = page.getByRole("dialog");
+    await window.getByRole("textbox", { name: "Name of the drawing" }).fill("Another name");
+    await expect.element(window.getByText("Not saved yet.")).toBeVisible();
+    await expect.element(window.getByRole("button", { name: "Try again" })).toBeVisible();
   });
 
   it("keeps the drawing as a template", async () => {
@@ -100,6 +113,50 @@ describe("the bar under a drawing", () => {
     await button("Undo").click();
     await expect.element(button(/^Review the change\./)).toBeVisible();
     await expect.element(button("Redo")).toBeEnabled();
+  });
+
+  it("speaks of a removed step only when it was just removed", async () => {
+    using _time = fakeTimers({ shouldAdvanceTime: true });
+    await using _screen = await changing("edit").show({ stepId: "review" });
+    const note = page.getByText("Step removed");
+    await button("Remove this step").click();
+    await expect.element(note).toBeVisible();
+    await button("Name and summary").click();
+    await page.getByRole("textbox", { name: "Name of the drawing" }).fill("Another name");
+    await button("Close").click();
+    await expect.element(note).not.toBeInTheDocument();
+    // The name goes back, and the step was removed long ago.
+    await button("Undo").click();
+    await expect.element(page.getByText(/^Undone\./)).toBeVisible();
+    expect(note.elements()).toHaveLength(0);
+    await button("Undo").click();
+    await expect.element(button(/^Review the change\./)).toBeVisible();
+  });
+
+  it("takes the note away by itself also after its own Undo", async () => {
+    using _time = fakeTimers({ shouldAdvanceTime: true });
+    await using screen = await changing("edit").show({ stepId: "review" });
+    const note = page.getByText("Step removed");
+    await button("Remove this step").click();
+    await button("Undo: put the step back").click();
+    await expect.element(note).not.toBeInTheDocument();
+    await screen.getByRole("heading", { level: 1 }).hover();
+    await button("Redo").click();
+    await expect.element(note).toBeVisible();
+    await screen.getByRole("heading", { level: 1 }).hover();
+    vi.advanceTimersByTime(7000);
+    await expect.element(note).not.toBeInTheDocument();
+  });
+
+  it("goes on saying what was proved after the merge", async () => {
+    await using _screen = await liveExample("done").show();
+    const proof = page.getByText("The notification tests passed.", { exact: true });
+    await expect.element(proof).toBeVisible();
+    await button("Merge into your folder").click();
+    await page.getByRole("dialog").getByRole("button", { name: "Merge into your folder" }).click();
+    await expect.element(page.getByText(/merged into your folder/).first()).toBeVisible();
+    await expect.element(button("Merge into your folder")).not.toBeInTheDocument();
+    await expect.element(proof).toBeVisible();
   });
 
   it("leads from Answer to what waits, and says the run's own sentence", async () => {
@@ -171,6 +228,15 @@ describe("with little room", () => {
     await expect.poll(covered).toEqual([]);
     expect(tooWide()).toEqual([]);
     expect(freeShare()).toBeGreaterThan(0.2);
+  });
+
+  it("keeps Run whole on a low phone with large letters: only the words beside it scroll", async () => {
+    using _letters = largeLetters();
+    await using _screen = await liveExample("draft").show({}, 360, 800);
+    const run = button("Run").element();
+    const scrolls = run.closest(".overflow-auto")!;
+    await expect.poll(() => scrolls.scrollHeight - scrolls.clientHeight).toBeLessThan(2);
+    expect(scrolls.parentElement!.querySelectorAll(":scope > [data-more]")).toHaveLength(0);
   });
 
   it.each(names)("leaves room for the drawing of %s in a small window", async (name) => {

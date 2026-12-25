@@ -1,20 +1,21 @@
 import { Button } from "../parts/button.tsx";
 import { Dialog } from "../parts/dialog.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
-import type { Drawing, DrawingStore } from "./drawing-store.ts";
+import type { Drawing, DrawingStore, Edits } from "./drawing-store.ts";
+import { Notices } from "./notices.tsx";
 
 /** The drawing's own name and what it says about itself. Each letter is saved like any other edit. */
 export function DrawingWords({
   drawing,
-  store,
+  edits,
   onClose,
 }: {
   readonly drawing: Drawing;
-  readonly store: DrawingStore;
+  readonly edits: Edits & { readonly store: DrawingStore };
   readonly onClose: () => void;
 }) {
   const type = (field: "name" | "summary", text: string) =>
-    store.change((now) => ({ ...now, workflow: { ...now.workflow, [field]: text } }), {
+    edits.store.change((now) => ({ ...now, workflow: { ...now.workflow, [field]: text } }), {
       key: `drawing ${field}`,
     });
   return (
@@ -34,6 +35,8 @@ export function DrawingWords({
           className={`${fieldLook} field-sizing-content max-h-40`}
         />
       </Field>
+      {/* The strip says it too, but stands behind this window. */}
+      <Notices edits={edits} />
       <div className="flex justify-end">
         <Button onClick={onClose}>Close</Button>
       </div>

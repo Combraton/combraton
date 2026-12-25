@@ -44,12 +44,13 @@ Nothing runs until you press **Run**. If the chat already had messages, it is th
   question to you. The two arrows at the bottom, **Undo** and **Redo**, take edits back and forth.
 - **Name and summary** changes how the drawing is called. **Save as template** keeps it for the next work.
 - The strip at the top says how many rules were checked. Click it to read every rule. They show that the
-  drawing is well formed, not that it is a good plan.
+  drawing is well formed, not that it is a good plan. The checker can also miss a step that publishes,
+  deploys or deletes.
 
 You can change a drawing only before its first run. For another try, use a second path or start a new
 workflow. Anything listed to fix stops the run until you mend it. A line with **Worth a look** does not. Read
 the command on each **Proof** card before you press **Run**. Long ones are whole under **Commands it runs on
-your computer**. What agents run themselves is not listed.
+your computer**. Where a small window cuts one off, **1 command to read** beside **Run** leads to it. What agents run themselves is not listed.
 
 The first run in a project shows **Before the first run**. Each run works in a fresh copy of your project. Say
 which command installs what the project needs, such as `npm install`. On Windows, `python` can be only a link

@@ -149,6 +149,33 @@ describe("time and cost", () => {
     expect(spentWords(run, now)).toBe("At least 40s of agent time, at least $0.25");
   });
 
+  it("never leaves out what was paid before the work was sent back", () => {
+    const before = [ended("read", 0, 60), ended("errors", 0, 30)];
+    expect(spentWords(withSteps(before), now)).toBe("1m 30s of agent time, $0.50");
+    // As the server leaves a step that waits to be done again: its times are gone, its cost stays.
+    const waits = { state: "waiting", startedAt: null, endedAt: null } as const;
+    const [read, errors] = before.map((one) => ({ ...one, round: 1 }));
+    if (!read || !errors) throw new Error("There are no steps.");
+    const back = withSteps([{ ...read, ...waits }, errors]);
+    expect(spentWords(back, now)).toBe("At least 30s of agent time, $0.50");
+    const all = withSteps([
+      { ...read, ...waits },
+      { ...errors, ...waits },
+    ]);
+    expect(spentWords(all, now)).toBe("$0.50 for the agents");
+    // In its second round, what it costs now is not told yet.
+    const again = {
+      ...read,
+      state: "working",
+      round: 2,
+      startedAt: at(90),
+      endedAt: null,
+    } as const;
+    expect(spentWords(withSteps([again, errors]), now)).toBe(
+      "At least 40s of agent time, at least $0.50",
+    );
+  });
+
   it("counts nothing that was taken over, and says nothing before an agent began", () => {
     expect(spentWords(withSteps([ended("read", 0, 40, { reused: true })]), now)).toBeNull();
     expect(spentWords(withSteps([step("read", "waiting")]), now)).toBeNull();

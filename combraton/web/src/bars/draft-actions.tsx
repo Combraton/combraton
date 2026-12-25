@@ -2,7 +2,7 @@
 import type { WorkView } from "@combraton/drawing/views";
 import { useState } from "react";
 
-import type { Drawing, DrawingStore } from "../edit/drawing-store.ts";
+import type { Drawing, DrawingStore, Edits } from "../edit/drawing-store.ts";
 import { DrawingWords } from "../edit/drawing-words.tsx";
 import { Button } from "../parts/button.tsx";
 import { SaveAsTemplate } from "./save-as-template.tsx";
@@ -11,11 +11,11 @@ import { SaveAsTemplate } from "./save-as-template.tsx";
 export function DraftActions({
   work,
   drawing,
-  store,
+  edits,
 }: {
   readonly work: WorkView;
   readonly drawing: Drawing;
-  readonly store: DrawingStore;
+  readonly edits: Edits & { readonly store: DrawingStore };
 }) {
   const [naming, setNaming] = useState(false);
   return (
@@ -25,7 +25,7 @@ export function DraftActions({
       </Button>
       <SaveAsTemplate projectId={work.projectId} workflow={drawing.workflow} />
       {naming ? (
-        <DrawingWords drawing={drawing} store={store} onClose={() => setNaming(false)} />
+        <DrawingWords drawing={drawing} edits={edits} onClose={() => setNaming(false)} />
       ) : null}
     </div>
   );

@@ -10,14 +10,12 @@ import { RulesLine } from "./rules-line.tsx";
 import { drawnBy } from "./run-words.ts";
 
 // A hint about what will run is more than a hint about words, so it stands in the strip itself.
-const HintsInFull = ({ problems }: { readonly problems: readonly Problem[] }) =>
+/** The hints about what will run, each whole. */
+export const HintsInFull = ({ problems }: { readonly problems: readonly Problem[] }) =>
   problems
-    .filter((problem) => !isReading(problem))
+    .filter((problem) => problem.level === "look" && !isReading(problem))
     .map((problem) => (
-      <p
-        key={problemKey(problem)}
-        className="order-last basis-full ps-7 wrap-anywhere text-muted-foreground"
-      >
+      <p key={problemKey(problem)} className="ps-7 wrap-anywhere text-muted-foreground">
         Worth a look: {problem.text}
       </p>
     ));
@@ -72,7 +70,6 @@ export function DraftRules({
           ) : null}
         </div>
       </div>
-      <HintsInFull problems={looks} />
     </>
   );
 }

@@ -32,6 +32,18 @@ describe("the list of rules", () => {
     expect(look.map(({ number }) => number)).toEqual([14, 15, 16, 17]);
   });
 
+  it("promises no more than a rule looks at", () => {
+    const { must, look } = resultsOf([]);
+    const said = (rule: number) =>
+      [...must, ...look].find(({ number }) => number === rule)?.sentence ?? "";
+    // The checker knows words and commands, and a step can publish or delete in other words.
+    expect(said(13)).toMatch(/^Where the checker sees that .* It can miss one\.$/);
+    expect(said(10)).toMatch(/unless it is the last step/);
+    expect(said(12)).toMatch(/without your chat/);
+    expect(said(14)).toBe("There is a summary, with at most 40 words.");
+    expect(said(18)).toMatch(/no signs that could hide something/);
+  });
+
   it("puts what was found at its rule", () => {
     const { must } = resultsOf(found("edit-broken").problems);
     expect(must.flatMap(({ number, problems }) => (problems.length > 0 ? [number] : []))).toEqual([

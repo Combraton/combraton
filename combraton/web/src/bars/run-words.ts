@@ -59,30 +59,43 @@ export function workingWords(run: RunView): string | null {
 const dollars = (cost: number) =>
   cost > 0 && cost < 0.01 ? "less than $0.01" : `$${cost.toFixed(2)}`;
 
+type Step = RunView["steps"][number];
+const isAtWork = ({ state }: Step) => state === "working" || state === "needsYou";
+
+// The time of the steps whose clock is known. A step that was cut off can lack its end, and must not
+// go on counting for ever. One that waits to be done again has lost its times.
+function timeOf(steps: readonly Step[], now: number): string | null {
+  const timed = steps.flatMap((step) => {
+    const { startedAt, endedAt } = step;
+    if (startedAt === null || (endedAt === null && !isAtWork(step))) return [];
+    return Math.max(0, (endedAt === null ? now : Date.parse(endedAt)) - Date.parse(startedAt));
+  });
+  if (timed.length === 0) return null;
+  const isMore = timed.length < steps.length || steps.some(({ round }) => round > 1);
+  return `${isMore ? "At least " : ""}${duration(timed.reduce((sum, one) => sum + one, 0))}`;
+}
+
+// What the steps cost, all their rounds together. One at work tells it only at its end.
+function costOf(steps: readonly Step[]): string | null {
+  const costs = steps.flatMap(({ cost }) => cost ?? []);
+  if (costs.length === 0) return null;
+  const isMore = costs.length < steps.length || steps.some(isAtWork);
+  return `${isMore ? "at least " : ""}${dollars(costs.reduce((sum, one) => sum + one, 0))}`;
+}
+
 /**
- * How long the agents worked, added up, and what they cost. "At least" wherever something is not
- * known: a step tells the times of its last round only, and not every agent tells its cost.
+ * How long the agents worked, added up, and what they cost, or `null` before one began. "At least"
+ * wherever something is not known: a step tells only the times of its last round.
  */
 export function spentWords(run: RunView, now: number): string | null {
   const agents = new Set(run.workflow.steps.filter(isAgent).map(({ id }) => id));
   const begun = run.steps.filter(
-    ({ stepId, reused, startedAt }) => agents.has(stepId) && !reused && startedAt !== null,
+    ({ stepId, reused, startedAt, cost, round }) =>
+      agents.has(stepId) && !reused && (startedAt !== null || cost !== null || round > 0),
   );
-  const isAtWork = ({ state }: RunView["steps"][number]) =>
-    state === "working" || state === "needsYou";
-  // A step that was cut off can lack its end. It must not go on counting for ever.
-  const timed = begun.filter((step) => step.endedAt !== null || isAtWork(step));
-  if (timed.length === 0) return null;
-  const milliseconds = timed.reduce((sum, { startedAt, endedAt }) => {
-    const end = endedAt === null ? now : Date.parse(endedAt);
-    return sum + Math.max(0, end - Date.parse(startedAt ?? ""));
-  }, 0);
-  const isMore = timed.length < begun.length || begun.some(({ round }) => round > 1);
-  const time = `${isMore ? "At least " : ""}${duration(milliseconds)} of agent time`;
-  const costs = begun.flatMap(({ cost }) => cost ?? []);
-  if (costs.length === 0) return time;
-  const cost = dollars(costs.reduce((sum, one) => sum + one, 0));
-  return `${time}, ${costs.length < begun.length ? "at least " : ""}${cost}`;
+  const [time, cost] = [timeOf(begun, now), costOf(begun)];
+  if (time !== null) return `${time} of agent time${cost === null ? "" : `, ${cost}`}`;
+  return cost === null ? null : `${cost.replace(/^at/, "At")} for the agents`;
 }
 
 /** Whether the last change took one step out of the drawing, and did nothing else to its steps. */

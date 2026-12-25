@@ -2,7 +2,6 @@ import type { Problem } from "@combraton/drawing";
 import { CheckIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 
 import { problemKey } from "../edit/checks.ts";
-import { Button } from "../parts/button.tsx";
 import { Dialog } from "../parts/dialog.tsx";
 import { resultsOf, type RuleResult } from "./rule-list.ts";
 
@@ -61,17 +60,15 @@ export function RulesDialog({
 }) {
   const { must, look } = resultsOf(problems);
   return (
-    <Dialog title="What the checker proves" wide focusTitle={0} onClose={onClose}>
+    <Dialog title="What the checker proves" wide cross focusTitle={0} onClose={onClose}>
       <div className="flex min-h-0 flex-col gap-3 overflow-auto">
         <Group title="Must be right before it runs" results={must} />
         <Group title="Worth a look" results={look} />
         <p className="text-[0.8125rem] text-muted-foreground">
           The checker proves that the drawing is well formed. It cannot prove that it is a good plan
-          for your goal. Read it before anything runs.
+          for your goal, and it can miss a step that publishes, deploys or deletes. Read the drawing
+          before anything runs.
         </p>
-      </div>
-      <div className="flex justify-end">
-        <Button onClick={onClose}>Close</Button>
       </div>
     </Dialog>
   );

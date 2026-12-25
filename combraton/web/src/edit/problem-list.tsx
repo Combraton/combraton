@@ -3,6 +3,7 @@ import { TriangleAlertIcon } from "lucide-react";
 
 import { filled } from "../drawing/words.ts";
 import { Button } from "../parts/button.tsx";
+import { SoftScroll } from "../parts/soft-scroll.tsx";
 import { problemKey } from "./checks.ts";
 import type { Drawing, DrawingStore } from "./drawing-store.ts";
 
@@ -85,14 +86,15 @@ export function ProblemList({
   readonly onOpen: (stepId: string) => void;
 }) {
   const isOnly = problems.length === 1;
-  return (
+  const list = (
     <ul
       aria-label="To fix before it can run"
-      className={`flex flex-col gap-1.5 ${isOnly ? "" : `py-1.25 ${problems.length > 3 ? "max-h-34 overflow-auto" : ""}`}`}
+      className={`flex flex-col gap-1.5 ${isOnly ? "" : "py-1.25"}`}
     >
       {problems.map((problem) => (
         <MustFix key={problemKey(problem)} {...{ drawing, problem, store, isOnly, onOpen }} />
       ))}
     </ul>
   );
+  return problems.length > 3 ? <SoftScroll inner="max-h-34">{list}</SoftScroll> : list;
 }

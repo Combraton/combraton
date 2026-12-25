@@ -14,7 +14,16 @@ import { useReceipt } from "../receipt/use-receipt.ts";
 import { folderSentence, notInFolder, proofWords } from "./run-end-words.ts";
 
 // What the end says: about the folder, about the proof, and what the agents took.
-function Words({ run, sentence }: { readonly run: RunView; readonly sentence: string | null }) {
+function Words({
+  run,
+  sentence,
+  isSaid,
+}: {
+  readonly run: RunView;
+  readonly sentence: string | null;
+  /** The note over the bar says it already. */
+  readonly isSaid: boolean;
+}) {
   // What the run says holds names that an agent wrote.
   const now = showSentence(run.now);
   const proof = sentence ? proofWords(now) : "";
@@ -23,7 +32,7 @@ function Words({ run, sentence }: { readonly run: RunView; readonly sentence: st
       {sentence === null ? <p className={barTitle}>{now}</p> : null}
       {/* There before its words are, so that they are read aloud when they come. */}
       <p role="status" className={barTitle}>
-        {sentence}
+        {isSaid ? null : sentence}
       </p>
       {proof === "" ? null : <p className={barLine}>{proof}</p>}
       <Spent run={run} />
@@ -53,7 +62,7 @@ export function RunEnd({ work, run }: { readonly work: WorkView; readonly run: R
   ) : null;
   return (
     // The note says itself what the merge did.
-    <Bar above={above} words={<Words run={run} sentence={result ? "" : sentence} />}>
+    <Bar above={above} words={<Words run={run} sentence={sentence} isSaid={result !== null} />}>
       {sentence === notInFolder && !result ? (
         <TakePath key={runId} run={run} paths={paths} look="normal" onTaken={setResult} />
       ) : null}

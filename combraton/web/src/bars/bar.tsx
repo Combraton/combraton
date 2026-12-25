@@ -2,14 +2,8 @@ import type { ReactNode } from "react";
 
 import { breakButtons } from "../parts/button.tsx";
 import { keepKeyboard } from "../parts/keep-keyboard.ts";
-
-// Never more than this much of the drawing. The words scroll first, so that the buttons stay.
-const card = [
-  "flex max-h-[max(6rem,(100dvh-5.5rem)*0.35)] min-h-16 max-w-full items-center gap-x-3.5 gap-y-2",
-  "overflow-auto rounded-2xl border bg-card py-2.25 ps-3.5 pe-2.5 text-card-foreground shadow-raised",
-  "@max-lg:w-full @max-lg:flex-col @max-lg:items-stretch",
-  breakButtons,
-].join(" ");
+import { SoftScroll } from "../parts/soft-scroll.tsx";
+import { barRoom } from "./room.ts";
 
 /**
  * The bar under a drawing: tools on the left, two lines about now, and the buttons. It is as wide as
@@ -37,21 +31,28 @@ export function Bar({
       className="relative flex max-w-full flex-col items-center gap-2 outline-none @max-lg:w-full"
     >
       {above}
-      <div className={card}>
-        <div className="flex min-h-10 min-w-40 flex-auto @max-lg:min-w-0 flex-wrap items-center gap-x-3.5 gap-y-2 overflow-auto">
+      <SoftScroll
+        className={`max-w-full overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-raised @max-lg:w-full ${breakButtons}`}
+        inner={`flex min-h-16 items-center gap-x-3.5 gap-y-2 py-2.25 ps-3.5 pe-2.5 @max-lg:flex-col @max-lg:items-stretch ${barRoom}`}
+      >
+        {/* The words scroll first, so that the buttons stay. */}
+        <SoftScroll
+          className="flex min-h-9 min-w-40 flex-auto flex-col justify-center @max-lg:min-w-0"
+          inner="flex min-h-0 flex-wrap items-center gap-x-3.5 gap-y-2"
+        >
           {tools ? (
             <div className="flex items-center gap-1.5 self-stretch border-e pe-3.5">{tools}</div>
           ) : null}
           <div className="flex min-w-0 flex-auto flex-col text-[0.8125rem] wrap-anywhere *:max-w-[34rem] @max-lg:basis-48">
             {words}
           </div>
-        </div>
+        </SoftScroll>
         {children ? (
           <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden @max-lg:shrink-0">
             {children}
           </div>
         ) : null}
-      </div>
+      </SoftScroll>
     </div>
   );
 }

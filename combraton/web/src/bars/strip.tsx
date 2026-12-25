@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
 
 import { breakButtons } from "../parts/button.tsx";
-
-// The strip never hides more than this much of the drawing: then it scrolls inside. What is taken
-// off is the part of the window that the top line has.
-const room = "max-h-[max(6rem,(100dvh-5.5rem)*0.4-5rem)] overflow-auto";
+import { SoftScroll } from "../parts/soft-scroll.tsx";
+import { stripRoom } from "./room.ts";
 
 const edges = {
   quiet: "border-line-strong",
@@ -22,11 +20,12 @@ export function Strip({
   readonly children: ReactNode;
 }) {
   return (
-    <div
-      className={`min-w-0 flex-[1_1_30rem] rounded-[10px] border bg-card text-[0.8125rem] text-card-foreground shadow-card *:px-2 *:not-first:border-t ${room} ${breakButtons} ${edges[edge]}`}
+    <SoftScroll
+      className={`min-w-0 flex-[1_1_30rem] overflow-hidden rounded-[10px] border bg-card text-[0.8125rem] text-card-foreground shadow-card ${breakButtons} ${edges[edge]}`}
+      inner={`*:px-2 *:not-first:border-t ${stripRoom}`}
     >
       {children}
-    </div>
+    </SoftScroll>
   );
 }
 

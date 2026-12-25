@@ -3,6 +3,7 @@ import type { RunView } from "@combraton/drawing/views";
 import type { ReactNode } from "react";
 
 import { GoalLine } from "../bars/goal-line.tsx";
+import { topRoom } from "../bars/room.ts";
 import { SaveAsTemplate } from "../bars/save-as-template.tsx";
 import { problemsBeforeRun } from "../edit/checks.ts";
 import { setLoop } from "../edit/step-edits.ts";
@@ -11,6 +12,7 @@ import { TroubleNote } from "../errors/trouble-note.tsx";
 import { RequestButtons } from "../needs-you/request.tsx";
 import { Button } from "../parts/button.tsx";
 import { EmptyPlace } from "../parts/empty-place.tsx";
+import { SoftScroll } from "../parts/soft-scroll.tsx";
 import { changersOf } from "../step/run-changes.tsx";
 import { shownRun, shownWorkflow, withEdits } from "../work/reading.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
@@ -105,20 +107,22 @@ function Over({ above, work, run, workflow, values, plainChat, onPlace }: Drawin
   const hints = [canChange ? howToChange : null, inTurn].filter((hint) => hint !== null);
   return (
     // In a small window, or with large letters, all of it scrolls: the drawing keeps its place.
-    <div
-      data-covers
-      className="pointer-events-none! -mx-3 -mt-2.5 flex max-h-[max(7rem,(100dvh-5.5rem)*0.4)] flex-col gap-1.5 overflow-y-auto px-3 pt-2.5 pb-2 *:pointer-events-auto"
-    >
-      {above}
-      {run?.pause && plainChat === null ? (
-        <TroubleNote run={run} pause={run.pause} projectId={projectId} />
-      ) : null}
-      {run && work.runs.length > 1 ? <PathLine work={work} run={run} onPlace={onPlace} /> : null}
-      <GoalLine goal={goal} summary={filled(workflow.summary, workflow, values)} hints={hints}>
-        {run && plainChat === null ? (
-          <SaveAsTemplate projectId={projectId} workflow={work.workflow ?? workflow} />
+    <div data-covers className="pointer-events-none! -mx-3 -mt-2.5">
+      <SoftScroll
+        ground="ground"
+        inner={`flex flex-col gap-1.5 px-3 pt-2.5 pb-2 *:pointer-events-auto ${topRoom}`}
+      >
+        {above}
+        {run?.pause && plainChat === null ? (
+          <TroubleNote run={run} pause={run.pause} projectId={projectId} />
         ) : null}
-      </GoalLine>
+        {run && work.runs.length > 1 ? <PathLine work={work} run={run} onPlace={onPlace} /> : null}
+        <GoalLine goal={goal} summary={filled(workflow.summary, workflow, values)} hints={hints}>
+          {run && plainChat === null ? (
+            <SaveAsTemplate projectId={projectId} workflow={work.workflow ?? workflow} />
+          ) : null}
+        </GoalLine>
+      </SoftScroll>
     </div>
   );
 }
