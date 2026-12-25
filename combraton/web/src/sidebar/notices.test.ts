@@ -2,7 +2,7 @@ import type { WorkRow } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { rows } from "../../examples/works.ts";
-import { noticeFor, seenOf, stillHolds, wordsInApp } from "./notices.ts";
+import { noticeFor, seenOf, stillHolds, wordsForMany, wordsInApp } from "./notices.ts";
 
 const row = (change: Partial<WorkRow> = {}): WorkRow => {
   const [first] = rows;
@@ -12,6 +12,7 @@ const row = (change: Partial<WorkRow> = {}): WorkRow => {
   return { ...quiet, now: "Codex builds.", ...change };
 };
 
+const at = (time: string) => `2026-12-24T${time}.000Z`;
 const before = seenOf(row());
 const waiting = { state: "needsYou", requests: 1, requestIds: ["request-1"] } as const;
 const asks = row({ ...waiting, now: "Codex asks to run rm -rf build." });
@@ -53,7 +54,10 @@ describe("telling how a drawing ended", () => {
     });
     const noChat = { chats: [] };
     const before = row({ ...noChat, state: "drawing" });
-    expect(about(before, row({ ...noChat, state: "couldNotDraw" }))?.about).toBe("notDrawn");
+    const none = row({ ...noChat, state: "couldNotDraw" });
+    // The person may have stopped it so early, so it does not say that nobody could.
+    expect(about(before, none)?.title).toBe("fernpost: a workflow was not drawn");
+    expect(wordsInApp("notDrawn", none).title).toBe("“Retry messages” was not drawn.");
     expect(wordsInApp("notDrawn", failed)).toEqual({
       title: "“Retry messages” could not be drawn.",
       button: "Open it",
@@ -71,6 +75,15 @@ describe("telling how a drawing ended", () => {
     expect(about(drawing, drawn("stopped"))).toBeNull();
     const during = drawn("working", "running");
     expect(about(during, drawn("done", "running"))).toBeNull();
+  });
+
+  it("tells the end of a run that came while its drawing was made anew, and none twice", () => {
+    const during = seenOf(drawn("working"), seenOf(row()));
+    expect(noticeFor(during, drawn("done", "done"), null)?.about).toBe("finished");
+    const hidden = seenOf(drawn("working", "drawing"), seenOf(row()));
+    expect(noticeFor(hidden, drawn("done", "done"), null)?.about).toBe("finished");
+    const over = seenOf(drawn("working", "drawing"), seenOf(done));
+    expect(noticeFor(over, drawn("done", "done"), null)).toBeNull();
   });
 });
 
@@ -111,21 +124,41 @@ describe("telling a person who looks elsewhere", () => {
 
   it("says nothing about an end that the person's own answer brought", () => {
     // A question of the drawing waits: no agent asks in its chat.
-    const question = row({ ...waiting, stepsDone: 4, chats: [] });
-    const asked = seenOf(question, before);
-    const ended = { ...done, stepsDone: 5 };
+    const asked = seenOf(row({ ...waiting, chats: [], updatedAt: at("10:00:00") }), before);
+    const ended = { ...done, updatedAt: at("10:10:00") };
     expect(noticeFor(asked, ended, "fernpost")).toBeNull();
     // The row may say for a moment that the run goes on.
-    const between = seenOf(row({ stepsDone: 5 }), asked);
+    const between = seenOf(row({ updatedAt: at("10:09:59") }), asked);
     expect(noticeFor(between, ended, "fernpost")).toBeNull();
-    // More was done after the answer, so this end is news.
-    expect(noticeFor(between, { ...done, stepsDone: 7 }, "fernpost")?.about).toBe("finished");
+    // Something worked on after the answer, so this end is news.
+    const later = { ...done, updatedAt: at("10:11:00") };
+    expect(noticeFor(between, later, "fernpost")?.about).toBe("finished");
+  });
+
+  it("tells the end of a path that worked on after the answer, whichever path was asked", () => {
+    const chat = { stepId: "build", name: "Build", chatId: "chat-1" };
+    // The second path is done, and the first asks. Its steps are not in the count of the row.
+    const asked = seenOf(row({ ...waiting, stepsDone: 5, updatedAt: at("10:00:00") }), before);
+    const working = row({
+      stepsDone: 5,
+      updatedAt: at("10:01:00"),
+      chats: [{ ...chat, state: "working", endedAt: null }],
+    });
+    const ended = {
+      ...done,
+      stepsDone: 5,
+      updatedAt: at("11:00:00"),
+      chats: [{ ...chat, state: "done" as const, endedAt: at("11:00:00") }],
+    };
+    expect(noticeFor(seenOf(working, asked), ended, null)?.about).toBe("finished");
+    // Also when nothing was heard in between, as after a lost connection.
+    expect(noticeFor(asked, ended, null)?.about).toBe("finished");
   });
 
   it("tells the end of a run whose agent asked last, because it went on to work", () => {
     const chat = { stepId: "build", name: "Build", chatId: "chat-1", endedAt: null };
-    const asking = row({ ...waiting, stepsDone: 4, chats: [{ ...chat, state: "needsYou" }] });
-    const ended = { ...done, stepsDone: 5 };
+    const asking = row({ ...waiting, chats: [{ ...chat, state: "needsYou" }] });
+    const ended = { ...done, updatedAt: asking.updatedAt };
     expect(noticeFor(seenOf(asking, before), ended, "fernpost")?.about).toBe("finished");
   });
 
@@ -142,6 +175,15 @@ describe("telling a person who looks elsewhere", () => {
       title: "“a<U+202E>b” needs you.",
       button: "Open it",
     });
+  });
+
+  it("says many ends in one, with the names of the newest three", () => {
+    const many = ["a", "b", "c", "d", "e"].map((title) => ({ ...done, title }));
+    expect(wordsForMany("finished", many)).toEqual({
+      title: "5 workflows finished.",
+      names: "“e”, “d”, “c” and 2 more",
+    });
+    expect(wordsForMany("asks", many).title).toBe("5 workflows need you.");
   });
 
   it("takes a notice back once what it said is no longer so", () => {

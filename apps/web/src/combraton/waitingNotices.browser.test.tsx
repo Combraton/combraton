@@ -1,0 +1,124 @@
+// The app's small messages about a workflow, in the whole app, on another page than that of the work.
+import type { DEFAULT_CLIENT_SETTINGS } from "@combraton-base/contracts/settings";
+import type { WorkRow } from "@combraton/drawing/views";
+import type * as Context from "effect/Context";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
+
+// Both pages load late, and their first transform takes longer than a test may.
+import "../components/ChatView";
+import "./pages";
+import type { FakeDriver } from "../../test/fakeEnvironment";
+import { ENVIRONMENT_ID, threadWithHistory } from "../../test/fakeEnvironment";
+import { appAtomRegistry } from "../rpc/atomRegistry";
+import { aMoment } from "./liveExample";
+import { startWaitingNotices } from "./waitingNotices";
+import { addressOf, wholeApp } from "./wholeAppExample";
+
+// oxlint-disable-next-line combraton/no-mock-soup-in-tests -- the socket is the only thing replaced, as in the tests of ChatView; the messages are the real app's
+vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (importOriginal) => {
+  const [actual, { fakeDriver }, Layer] = await Promise.all([
+    importOriginal<{ readonly ConnectionDriver: Context.Key<unknown, FakeDriver> }>(),
+    import("../../test/fakeEnvironment"),
+    import("effect/Layer"),
+  ]);
+  return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
+});
+
+type Settings = Partial<typeof DEFAULT_CLIENT_SETTINGS>;
+
+const atWork = {
+  state: "running",
+  pausedRunIds: [],
+  updatedAt: "2026-12-24T10:00:00.000Z",
+} as const;
+const paused = { state: "paused", pausedRunIds: ["signed-out-run-1"] } as const;
+
+/** The app on a chat, with the messages started, while the work `name` shows `row` in the list. */
+async function onAnotherPage(name: string, row: Partial<WorkRow>, settings: Settings = {}) {
+  const screen = await wholeApp(addressOf.chat("plain"), {
+    threads: [threadWithHistory("plain", 2)],
+    works: [name],
+    title: "Retry messages",
+    row,
+    settings,
+  });
+  const stop = startWaitingNotices(appAtomRegistry, screen.router);
+  await expect.element(screen.getByText("Retry messages").first()).toBeVisible();
+  const close = screen[Symbol.asyncDispose].bind(screen);
+  return Object.assign(screen, {
+    [Symbol.asyncDispose]: async () => {
+      stop();
+      await close();
+    },
+  });
+}
+
+// A message stands beside the app, not in it.
+const says = (words: string) => page.getByText(words, { exact: true });
+const openIt = page.getByRole("button", { name: "Open it" });
+const stopped = says("“Retry messages” stopped and waits for you.");
+
+/** Another window is in front, until `back`. */
+function lookAway() {
+  document.hasFocus = () => false;
+  const end = () => void Reflect.deleteProperty(document, "hasFocus");
+  const back = () => {
+    end();
+    window.dispatchEvent(new Event("focus"));
+  };
+  return { back, [Symbol.dispose]: end };
+}
+
+describe("a small message", () => {
+  it("says that a run stopped by itself, and leads to the step where it stands", async () => {
+    await using screen = await onAnotherPage("signed-out", atWork);
+    await screen.changeRows(paused);
+    await expect.element(stopped).toBeVisible();
+    await openIt.click();
+    await expect.element(stopped).not.toBeInTheDocument();
+    expect(screen.router.state.location.href).toBe(
+      `${addressOf.work("signed-out")}?run=signed-out-run-1`,
+    );
+  });
+
+  it("says that a drawing failed, and leads to why", async () => {
+    const drew = { stepId: null, name: "The drawing", chatId: "drew", endedAt: null } as const;
+    const chats = [{ ...drew, state: "working" as const }];
+    await using screen = await onAnotherPage("could-not-draw", { state: "drawing", chats });
+    await screen.changeRows({ state: "couldNotDraw", chats: [{ ...drew, state: "failed" }] });
+    const message = says("“Retry messages” could not be drawn.");
+    await expect.element(message).toBeVisible();
+    await openIt.click();
+    await expect.element(screen.getByText(/gave no answer for 10 minutes/).first()).toBeVisible();
+  });
+
+  it("waits until the person is back, where the system shows none", async () => {
+    await using screen = await onAnotherPage("signed-out", atWork);
+    using away = lookAway();
+    await screen.changeRows(paused);
+    await aMoment();
+    await expect.element(stopped).not.toBeInTheDocument();
+    away.back();
+    await expect.element(stopped).toBeVisible();
+  });
+
+  it("goes when another window has shown the work", async () => {
+    await using screen = await onAnotherPage("signed-out", atWork);
+    await screen.changeRows(paused);
+    await expect.element(stopped).toBeVisible();
+    const other = new BroadcastChannel("combraton:opened-work");
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- BroadcastChannel is scoped to the origin
+    other.postMessage({ environmentId: ENVIRONMENT_ID, workId: "signed-out", ...atWork });
+    other.close();
+    await expect.element(stopped).not.toBeInTheDocument();
+  });
+
+  it("does not come to a person who turned it off", async () => {
+    const off = { inAppNotificationsEnabled: false };
+    await using screen = await onAnotherPage("signed-out", atWork, off);
+    await screen.changeRows(paused);
+    await aMoment();
+    await expect.element(stopped).not.toBeInTheDocument();
+  });
+});

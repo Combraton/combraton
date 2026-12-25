@@ -1,7 +1,7 @@
 // A message about a workflow: the system's for a person whose window is not in front, the app's
 // small one for a person on another page. It speaks for the run, so the app's own messages for
 // chats say nothing about the chats of its steps that are at work.
-import { type About, watchUnsaved, wordsInApp } from "@combraton/web";
+import { type About, watchUnsaved, wordsForMany, wordsInApp } from "@combraton/web";
 import { Atom, type AtomRegistry } from "effect/reactivity";
 
 import { toastManager } from "../components/ui/toast";
@@ -17,7 +17,7 @@ import {
 } from "../threadNotifications";
 import { useThreadPopoutStore } from "../threadPopoutStore";
 import { placedRowsAtom } from "./allWork";
-import { noticeBoard, reachOf, type Words } from "./noticeBoard";
+import { type NoticeBoard, noticeBoard, type OpenedWork, type Words } from "./noticeBoard";
 import type { PlacedRow } from "./sidebarRows";
 import { countReporter, unsavedReporter, workCounts } from "./waitingNoticesCounts";
 import { whereThePersonIs } from "./waitingNoticesWhere";
@@ -72,14 +72,19 @@ function showSystem(router: AppRouter, placed: PlacedRow, { about, title, body, 
   }
 }
 
+// Its time runs only while the window is in front, so that nobody misses it.
+const goesByItself = { timeout: 0, data: { hideCopyButton: true, dismissAfterVisibleMs: 5000 } };
+
+// Not green: only a check that passed is, and the end says nothing of that.
+const typeOf = (about: About) => (about === "finished" || about === "drawn" ? "info" : "warning");
+
 function showInApp(router: AppRouter, placed: PlacedRow, { about }: Words) {
   if (!getClientSettings().inAppNotificationsEnabled) return null;
   const { title, button } = wordsInApp(about, placed.row);
   const id: ReturnType<typeof toastManager.add> = toastManager.add({
-    // Not green: only a check that passed is, and the end says nothing of that.
-    type: about === "finished" || about === "drawn" ? "info" : "warning",
+    ...goesByItself,
+    type: typeOf(about),
     title,
-    data: { hideCopyButton: true },
     actionProps: {
       children: button,
       onClick: () => {
@@ -91,6 +96,27 @@ function showInApp(router: AppRouter, placed: PlacedRow, { about }: Words) {
   return { close: () => toastManager.close(id) };
 }
 
+function showMany(about: About, rows: readonly PlacedRow["row"][]) {
+  if (!getClientSettings().inAppNotificationsEnabled) return;
+  const { title, names } = wordsForMany(about, rows);
+  toastManager.add({ ...goesByItself, type: typeOf(about), title, description: names });
+}
+
+// What one window has shown to the person takes the messages about it out of the others.
+function otherWindows() {
+  const channel = new BroadcastChannel("combraton:opened-work");
+  return {
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- BroadcastChannel is scoped to the origin
+    opened: (work: OpenedWork) => channel.postMessage(work),
+    follow: ({ openedElsewhere }: NoticeBoard) => {
+      channel.addEventListener("message", ({ data }: MessageEvent<OpenedWork>) =>
+        openedElsewhere(data),
+      );
+    },
+    stop: () => channel.close(),
+  };
+}
+
 /** Watches all work and tells the person what newly came about, where they are. */
 export function startWaitingNotices(
   registry: AtomRegistry.AtomRegistry,
@@ -100,32 +126,34 @@ export function startWaitingNotices(
     const page = router.state.matches.at(-1)?.params ?? {};
     return whereThePersonIs(document, page, useThreadPopoutStore.getState().popouts);
   };
-  const board = noticeBoard(
-    (placed, words) => {
-      const reach = reachOf(words.about, placed, where());
-      if (reach === null) return null;
-      sound();
-      return (reach === "system" ? showSystem : showInApp)(router, placed, words);
-    },
-    ({ environmentId, row }) =>
+  const others = otherWindows();
+  const board = noticeBoard({
+    where,
+    system: (placed, words) => showSystem(router, placed, words),
+    app: (placed, words) => showInApp(router, placed, words),
+    many: showMany,
+    sound,
+    opened: others.opened,
+    projectName: ({ environmentId, row }) =>
       registry
         .get(environmentProjects.projectsAtom)
         .find((one) => one.environmentId === environmentId && one.id === row.projectId)?.title ??
       null,
-  );
+  });
+  others.follow(board);
   const stopRows = registry.subscribe(placedRowsAtom, (rows) => rows.forEach(board.look), {
     immediate: true,
   });
-  const arrive = () => board.arrive(where());
-  const stopRoute = router.subscribe("onResolved", arrive);
-  window.addEventListener("focus", arrive);
+  const stopRoute = router.subscribe("onResolved", board.arrive);
+  window.addEventListener("focus", board.arrive);
   const report = countReporter(window.combratonDesktop);
   const stopCounts = registry.subscribe(countsAtom, report, { immediate: true });
   const stopUnsaved = watchUnsaved(unsavedReporter(window.combratonDesktop));
   return () => {
     stopRows();
     stopRoute();
-    window.removeEventListener("focus", arrive);
+    window.removeEventListener("focus", board.arrive);
+    others.stop();
     stopCounts();
     stopUnsaved();
   };

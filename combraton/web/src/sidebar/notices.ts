@@ -1,5 +1,5 @@
 // When to tell a person who looks elsewhere about a piece of work, and when to take it back.
-import { showSentence } from "@combraton/drawing";
+import { listed, showSentence } from "@combraton/drawing";
 import type { WorkRow } from "@combraton/drawing/views";
 
 /** What a notice says about a piece of work. */
@@ -9,9 +9,11 @@ export type About = "asks" | "paused" | "finished" | "drawn" | "notDrawn";
 export interface Seen {
   readonly requestIds: readonly string[];
   readonly pausedRunIds: readonly string[];
+  /** While an agent draws anew, that of the runs before. */
   readonly state: WorkRow["state"];
-  /** How many steps were done when a question of the drawing itself waited last. */
-  readonly doneWhenAsked: number | null;
+  /** When a question of the drawing itself was last seen waiting, and when it was first seen gone. */
+  readonly askedAt: string | null;
+  readonly answeredAt: string | null;
   /** Whether an agent was drawing. */
   readonly beingDrawn: boolean;
 }
@@ -26,10 +28,12 @@ const what: Readonly<Record<About, string>> = {
 
 // The project's name and our own words. The name of a work may be an agent's words, and what a
 // row says may quote a command or a path: neither may stand on a locked screen.
-const titleFor = (about: About, project: string | null) =>
-  project === null
-    ? `${what[about].charAt(0).toUpperCase()}${what[about].slice(1)}`
-    : `${project}: ${what[about]}`;
+function titleFor(about: About, row: WorkRow, project: string | null): string {
+  const says = isUndrawn(about, row) ? "a workflow was not drawn" : what[about];
+  return project === null
+    ? `${says.charAt(0).toUpperCase()}${says.slice(1)}`
+    : `${project}: ${says}`;
+}
 
 const small: Readonly<Record<About, { readonly says: string; readonly button: string }>> = {
   asks: { says: "needs you.", button: "Open it" },
@@ -39,17 +43,45 @@ const small: Readonly<Record<About, { readonly says: string; readonly button: st
   notDrawn: { says: "could not be drawn.", button: "Open it" },
 };
 
+const nameOf = ({ title }: WorkRow) => `“${showSentence(title)}”`;
+
 /** What the app's small message says and what is on its button. Only there the work is named. */
-export function wordsInApp(about: About, { title }: WorkRow) {
+export function wordsInApp(about: About, row: WorkRow) {
   const { says, button } = small[about];
-  return { title: `“${showSentence(title)}” ${says}`, button };
+  return { title: `${nameOf(row)} ${isUndrawn(about, row) ? "was not drawn." : says}`, button };
 }
 
-// The last thing that happened was the answer of the person: only the question was done since.
-const endedByAnswer = ({ doneWhenAsked }: Seen, { stepsDone }: WorkRow) =>
-  doneWhenAsked !== null && stepsDone <= doneWhenAsked + 1;
+const many: Readonly<Record<About, string>> = {
+  asks: "need you",
+  paused: "stopped and wait for you",
+  finished: "finished",
+  drawn: "are drawn",
+  notDrawn: "were not drawn",
+};
+
+/** One small message for all of these, the newest last: how many, and the names of the newest. */
+export function wordsForMany(about: About, rows: readonly WorkRow[]) {
+  const newest = rows.slice(-3).toReversed().map(nameOf);
+  const others = rows.length - newest.length;
+  const names = listed(others > 0 ? [...newest, `${others} more`] : newest);
+  return { title: `${rows.length} workflows ${many[about]}.`, names };
+}
+
+// So much time may lie between an answer that ends a run and its end.
+const MOMENT = 5000;
+
+// The answer of the person was the last thing that happened. The row counts the steps of one path
+// only, so it is told by the time: nothing worked on after it, on either path.
+function endedByAnswer({ askedAt, answeredAt }: Seen, { chats, updatedAt }: WorkRow): boolean {
+  if (askedAt === null) return false;
+  if (chats.some(({ endedAt }) => endedAt !== null && endedAt > askedAt)) return false;
+  return Date.parse(updatedAt) - Date.parse(answeredAt ?? updatedAt) < MOMENT;
+}
 
 const chatThatDrew = ({ chats }: WorkRow) => chats.find(({ stepId }) => stepId === null);
+// It ended before its agent had a chat. The person may have stopped it, and no row tells that.
+const isUndrawn = (about: About, row: WorkRow) =>
+  about === "notDrawn" && chatThatDrew(row) === undefined;
 const isBeingDrawn = (row: WorkRow) =>
   row.state === "drawing" || chatThatDrew(row)?.state === "working";
 
@@ -66,7 +98,8 @@ function newsIn(before: Seen, row: WorkRow): About | null {
   if (row.requestIds.some((id) => !before.requestIds.includes(id))) return "asks";
   // By run, for the same reason: with two paths one can pause while the other is paused.
   if (row.pausedRunIds.some((id) => !before.pausedRunIds.includes(id))) return "paused";
-  if (before.beingDrawn && !isBeingDrawn(row)) return drawingEnd(row);
+  const drawing = before.beingDrawn ? drawingEnd(row) : null;
+  if (drawing !== null) return drawing;
   if (row.state !== "done" || before.state === "done") return null;
   return endedByAnswer(before, row) ? null : "finished";
 }
@@ -80,7 +113,7 @@ export function noticeFor(
   // A row seen for the first time says nothing: it may have waited for days.
   if (before === undefined || row.archived) return null;
   const about = newsIn(before, row);
-  return about === null ? null : { about, title: titleFor(about, project), body: "" };
+  return about === null ? null : { about, title: titleFor(about, row, project), body: "" };
 }
 
 /** Whether what a notice said is still so. A request answered elsewhere no longer waits. */
@@ -93,10 +126,14 @@ export function stillHolds(about: About, row: WorkRow): boolean {
 
 /** What to remember of a row for the next time, after what was seen `before`. */
 export function seenOf(row: WorkRow, before?: Seen): Seen {
-  const { requestIds, pausedRunIds, state, stepsDone, chats } = row;
-  // An agent that asked goes on to work after the answer, so the end is not the person's doing.
-  const agentAsks = chats.some((chat) => chat.state === "needsYou");
-  const waits = agentAsks ? null : stepsDone;
-  const doneWhenAsked = requestIds.length > 0 ? waits : (before?.doneWhenAsked ?? null);
-  return { requestIds, pausedRunIds, state, doneWhenAsked, beingDrawn: isBeingDrawn(row) };
+  const { requestIds, pausedRunIds, chats, updatedAt } = row;
+  const state = row.state === "drawing" && before ? before.state : row.state;
+  const now = { requestIds, pausedRunIds, state, beingDrawn: isBeingDrawn(row) };
+  if (requestIds.length > 0) {
+    // An agent that asked goes on to work after the answer, so the end is not the person's doing.
+    const agentAsks = chats.some((chat) => chat.state === "needsYou");
+    return { ...now, askedAt: agentAsks ? null : updatedAt, answeredAt: null };
+  }
+  const { askedAt = null, answeredAt = null } = before ?? {};
+  return { ...now, askedAt, answeredAt: askedAt === null ? null : (answeredAt ?? updatedAt) };
 }

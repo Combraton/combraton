@@ -3,7 +3,7 @@ import { describe, expect, it } from "@effect/vitest";
 
 import type { About } from "@combraton/web";
 
-import { noticeBoard, reachOf, type Words } from "./noticeBoard";
+import { noticeBoard, type OpenedWork, reachOf, type Where, type Words } from "./noticeBoard";
 import type { PlacedRow } from "./sidebarRows";
 
 const row = (change: Partial<WorkRow>): PlacedRow =>
@@ -19,25 +19,43 @@ const row = (change: Partial<WorkRow>): PlacedRow =>
       archived: false,
       startedFromChat: null,
       now: "Codex builds.",
+      updatedAt: "2026-12-24T10:00:00.000Z",
       chats: [],
       heldChatIds: [],
       ...change,
     },
   }) as PlacedRow;
 
-// A board whose messages are written down, and a way to say what a row shows next.
-function watching() {
-  const shown: (Words & { closed: boolean })[] = [];
-  const { look, arrive } = noticeBoard(
-    (_placed, words) => {
-      const message = { ...words, closed: false };
-      shown.push(message);
-      return { close: () => void (message.closed = true) };
-    },
-    () => "fernpost",
-  );
-  const see = (change: Partial<WorkRow>) => look(row(change));
-  return { see, shown, arrive };
+const onIt = { environmentId: "server-1", workId: "work-1" };
+const elsewhere = { environmentId: "server-1", workId: "another" };
+
+// A board whose messages are written down, and a way to say what a row shows next and where the
+// person is. The system shows messages only where `system` says so.
+function watching(start: Where = { inFront: true, page: {} }, system = true) {
+  const shown: (Words & { closed: boolean; by: string })[] = [];
+  const many: string[][] = [];
+  const opened: OpenedWork[] = [];
+  let now = start;
+  const show = (by: string) => (_placed: PlacedRow, words: Words) => {
+    const message = { ...words, closed: false, by };
+    shown.push(message);
+    return { close: () => void (message.closed = true) };
+  };
+  const board = noticeBoard({
+    where: () => now,
+    system: system ? show("system") : () => null,
+    app: show("app"),
+    many: (about, rows) => void many.push([about, ...rows.map(({ title }) => title)]),
+    sound: () => undefined,
+    opened: (work) => void opened.push(work),
+    projectName: () => "fernpost",
+  });
+  const goTo = (next: Where) => {
+    now = next;
+    board.arrive();
+  };
+  const see = (change: Partial<WorkRow>) => board.look(row(change));
+  return { ...board, see, shown, many, opened, goTo };
 }
 
 const asking = { state: "needsYou", requests: 1, requestIds: ["first"] } as const;
@@ -73,14 +91,13 @@ describe("the system messages about a workflow", () => {
   });
 
   it("go when the person opens the page of that work, and stay on any other", () => {
-    const { see, shown, arrive } = watching();
-    const page = { environmentId: "server-1", workId: "work-1" };
+    const { see, shown, goTo } = watching();
     see({ state: "drawing" });
     see({ state: "draft" });
-    arrive({ inFront: true, page: { ...page, workId: "another" } });
-    arrive({ inFront: false, page });
+    goTo({ inFront: true, page: elsewhere });
+    goTo({ inFront: false, page: onIt });
     expect(shown.map(({ about, closed }) => [about, closed])).toEqual([["drawn", false]]);
-    arrive({ inFront: true, page });
+    goTo({ inFront: true, page: onIt });
     expect(shown.map(({ closed }) => closed)).toEqual([true]);
   });
 
@@ -91,6 +108,101 @@ describe("the system messages about a workflow", () => {
     see(paused);
     expect(shown.map(({ closed }) => closed)).toEqual([true, false]);
     expect(new Set(shown.map(({ tag }) => tag)).size).toBe(2);
+  });
+});
+
+describe("news that nobody could be told of while the window was not in front", () => {
+  const away: Where = { inFront: false, page: {} };
+  const back: Where = { inFront: true, page: elsewhere };
+  const done = { state: "done" } as const;
+  const works = (count: number) => Array.from({ length: count }, (_, index) => `work-${index}`);
+
+  it("is told by the app when the person is back, and only once", () => {
+    const { see, shown, goTo } = watching(away, false);
+    see({});
+    see(asking);
+    expect(shown).toEqual([]);
+    goTo(back);
+    goTo(back);
+    expect(shown.map(({ about, by }) => [about, by])).toEqual([["asks", "app"]]);
+  });
+
+  it("is not told again where the system showed it", () => {
+    const { see, shown, goTo } = watching(away);
+    see({});
+    see(done);
+    goTo(back);
+    expect(shown.map(({ by, closed }) => [by, closed])).toEqual([["system", false]]);
+  });
+
+  it("is not told when it is no longer so, or when the page shows that work", () => {
+    const { see, shown, goTo } = watching(away, false);
+    see({});
+    see(asking);
+    see({});
+    goTo(back);
+    goTo(away);
+    see(done);
+    goTo({ inFront: true, page: onIt });
+    goTo(back);
+    expect(shown).toEqual([]);
+  });
+
+  it("stands as one message for each work up to three, and else as one for all of a kind", () => {
+    const three = watching(away, false);
+    const five = watching(away, false);
+    for (const workId of works(3)) three.see({ workId });
+    for (const workId of works(3)) three.see({ workId, ...done });
+    for (const workId of works(5)) five.see({ workId });
+    for (const workId of works(4)) five.see({ workId, title: workId, ...done });
+    five.see({ workId: "work-4", ...asking });
+    three.goTo(back);
+    five.goTo(back);
+    expect(three.shown.map(({ about }) => about)).toEqual(["finished", "finished", "finished"]);
+    expect(three.many).toEqual([]);
+    expect(five.shown.map(({ about }) => about)).toEqual(["asks"]);
+    expect(five.many).toEqual([["finished", ...works(4)]]);
+  });
+});
+
+describe("a work that was opened in another window", () => {
+  const later = { updatedAt: "2026-12-24T11:00:00.000Z" } as const;
+
+  it("is told to the others, also when it changes while the person looks at it", () => {
+    const { see, opened, goTo } = watching();
+    see({});
+    goTo({ inFront: true, page: elsewhere });
+    expect(opened).toEqual([]);
+    goTo({ inFront: true, page: onIt });
+    see({ ...later, state: "done" });
+    expect(opened.map(({ updatedAt }) => updatedAt)).toEqual([
+      row({}).row.updatedAt,
+      later.updatedAt,
+    ]);
+  });
+
+  it("takes the message here back, and what was kept for later", () => {
+    const { see, shown, openedElsewhere } = watching();
+    see({});
+    see(asking);
+    openedElsewhere({ ...onIt, updatedAt: row({}).row.updatedAt });
+    expect(shown.map(({ closed }) => closed)).toEqual([true]);
+    const kept = watching({ inFront: false, page: {} }, false);
+    kept.see({});
+    kept.see(asking);
+    kept.openedElsewhere({ ...onIt, updatedAt: row({}).row.updatedAt });
+    kept.goTo({ inFront: true, page: {} });
+    expect(kept.shown).toEqual([]);
+  });
+
+  it("says nothing here of what was seen there, also when the row comes later, but all that is newer", () => {
+    const { see, shown, openedElsewhere } = watching();
+    see({});
+    openedElsewhere({ ...onIt, updatedAt: row({}).row.updatedAt });
+    see(paused);
+    expect(shown).toEqual([]);
+    see({ ...later, state: "done" });
+    expect(shown.map(({ about }) => about)).toEqual(["finished"]);
   });
 });
 

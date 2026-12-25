@@ -45,6 +45,7 @@ export {
   type Seen,
   seenOf,
   stillHolds,
+  wordsForMany,
   wordsInApp,
 } from "./sidebar/notices.ts";
 export { chatInWork } from "./sidebar/chat-in-work.ts";

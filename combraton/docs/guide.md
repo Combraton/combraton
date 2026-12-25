@@ -126,10 +126,11 @@ about a step that changed files opens its **Changes**. The other lines open its 
 **Chat** at the top opens the chat of the agent that asks you something. When none asks, it is the one that
 works, and after that the last one that finished.
 
-With **In-app notifications** on in **Settings**, a small message says when a workflow finished while you are on
-another page of the app, and leads to the receipt. One that stopped and waits for you leads to its drawing.
-A drawing that is there, or that could not be drawn, says so too. There is no message for what you ended or
-stopped yourself. The switch is off at first.
+A small message says when a workflow finished while you are on another page of the app, and leads to the receipt.
+One that needs you, or that stopped by itself, leads to its drawing. A drawing that is there, or that could not
+be drawn, says so too. When you look at another program, the message waits until you are back. If more than three
+wait, those of one kind become one, such as "10 workflows finished." There is no message for what you ended or
+stopped yourself. To have none, turn off **In-app notifications** in **Settings**.
 
 ## Answer a question
 
@@ -213,7 +214,7 @@ since. The app names the time of a usage limit if it knows it.
 Open a step that is finished, failed or stopped, and press **Redo this step** to run it again. On a finished
 step with steps after it, **Branch from here** keeps it and runs only what comes after. Say what should be
 different, or leave it empty. **Try another plan** at the end of **All steps** asks the same at once: it keeps
-the last step before the work was built, and you can choose another one. When you redo an agent or a review, you can choose who does it. The new path
+the last step before the work was built, and you can choose another one. What you write there stays when you close it. When you redo an agent or a review, you can choose who does it. The new path
 has a folder of its own, and the first one stays as it is. There is room for one new path.
 
 The drawing then shows both: the steps they share on top, and below them the first path in grey beside the
