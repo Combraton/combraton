@@ -5,18 +5,23 @@ import { warnBeforeClose } from "./warn-before-close.ts";
  * Whatever is in it holds back a close of the page, so take out what is saved or as it was.
  */
 export class KeptUnsaved<Value> extends Map<string, Value> {
-  readonly #letGo = new Map<string, () => void>();
+  readonly #held = new Map<string, { readonly place: string; readonly letGo: () => void }>();
   readonly #saves = new Map<string, Promise<void>>();
 
-  /** `place` says where it stands, in the words of the screen. It is taken when the first letter comes. */
-  override set(key: string, value: Value, place?: string): this {
-    if (!this.#letGo.has(key)) this.#letGo.set(key, warnBeforeClose(place));
+  /** `place` says where it stands, in the words of the screen now. */
+  override set(key: string, value: Value, place = ""): this {
+    const before = this.#held.get(key);
+    if (before?.place !== place) {
+      // The new one holds before the old one lets go.
+      this.#held.set(key, { place, letGo: warnBeforeClose(place) });
+      before?.letGo();
+    }
     return super.set(key, value);
   }
 
   override delete(key: string): boolean {
-    this.#letGo.get(key)?.();
-    this.#letGo.delete(key);
+    this.#held.get(key)?.letGo();
+    this.#held.delete(key);
     return super.delete(key);
   }
 

@@ -1,6 +1,7 @@
 import { builtInTemplates, type Template, type Workflow } from "@combraton/drawing";
-import { describe, expect, it } from "@effect/vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "@effect/vitest";
 
+import { watchUnsaved } from "../parts/warn-before-close.ts";
 import type { TemplateStore } from "./template-store.ts";
 import {
   changesOf,
@@ -26,6 +27,12 @@ const listOf = (...templates: Template[]) => ({ templates, broken: [] });
 
 // Sends what is there now, as "Save template" does. `there` is what the server had before.
 const send = (store: TemplateStore, ...there: Template[]) => store.send(listOf(...there));
+
+const places = () => {
+  let now: readonly string[] = [];
+  watchUnsaved((next) => (now = next))();
+  return now;
+};
 
 let last = 0;
 // Each test has a project of its own, because a window keeps what is changed.
@@ -215,5 +222,42 @@ describe("a template that was sent to be saved", () => {
       expect(store.read()).toMatchObject({ share: !isShared, wentOn: true });
       expect(changesOf(projectId, builtIn.templateId)).toBe(store);
     }
+  });
+});
+
+describe("what holds back a close of the app", () => {
+  beforeEach(() => vi.stubGlobal("window", new EventTarget()));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is a template that was never saved, by its name, until it is dropped", () => {
+    const id = openNewTemplate("new", { workflow: null, problems: [], canRun: false }, others);
+    expect(places()).toEqual([`The template “${others.name}”`]);
+    closeTemplate("new", id);
+    expect(places()).toEqual([]);
+  });
+
+  it("is half a key of a blank, and a save without an answer", () => {
+    const { store } = open();
+    store.typeHalf(true);
+    expect(places()).toEqual([`The template “${mine.workflow.name}”`]);
+    store.typeHalf(false);
+    expect(places()).toEqual([]);
+    rename(store, "Another");
+    send(store);
+    store.undo();
+    expect(places()).toEqual([`The template “${mine.workflow.name}”`]);
+    store.notSaved();
+    expect(places()).toEqual([]);
+  });
+
+  it("is over once it is saved, also when the server answers after the person left", () => {
+    const { projectId, store } = open();
+    rename(store, "Another");
+    send(store);
+    closeTemplate(projectId, "mine");
+    expect(places()).toEqual([]);
+    store.savedAs({ ...mine, workflow: store.read().mine.workflow });
+    rename(store, "Late");
+    expect(places()).toEqual([]);
   });
 });

@@ -2,7 +2,7 @@
 import "../index.css";
 
 import type { ProjectView } from "@combraton/drawing/views";
-import { type Calls, CallsContext, HostContext, watchUnsaved } from "@combraton/web";
+import { type Calls, CallsContext, HostContext } from "@combraton/web";
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { ProjectScreen } from "@combraton/web/project-screen";
@@ -12,6 +12,7 @@ import { page } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 import { aMoment, liveExample } from "./liveExample";
+import { isHeldBack, places } from "./unsavedPlaces";
 
 const open = async (at: "setup" | "rules" | "memory", calls = callsOf(at)) => {
   await page.viewport(900, 900);
@@ -23,14 +24,6 @@ const open = async (at: "setup" | "rules" | "memory", calls = callsOf(at)) => {
     </HostContext>,
   );
 };
-
-const places = () => {
-  let now: readonly string[] = [];
-  watchUnsaved((next) => (now = next))();
-  return now;
-};
-
-const isHeldBack = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
 
 const notes = { name: /^notes\.local\.md/ };
 
