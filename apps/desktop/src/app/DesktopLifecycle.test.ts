@@ -359,15 +359,29 @@ describe("DesktopLifecycle", () => {
   it.effect.each([
     {
       atWork: 1,
+      unsaved: false,
       question:
         "1 run is at work. Quitting stops it. When you open Combraton again, it goes on or asks you to continue.",
     },
     {
       atWork: 2,
+      unsaved: false,
       question:
         "2 runs are at work. Quitting stops them. When you open Combraton again, they go on or ask you to continue.",
     },
-  ])("asks one question before a quit with $atWork at work", ({ atWork, question }) =>
+    {
+      atWork: 0,
+      unsaved: true,
+      question: "Your last changes in Combraton are not saved.",
+    },
+    {
+      atWork: 1,
+      unsaved: true,
+      question: "Your last changes in Combraton are not saved.",
+      detail:
+        "1 run is at work. Quitting stops it. When you open Combraton again, it goes on or asks you to continue.",
+    },
+  ])("asks one question before a quit with $atWork at work, unsaved $unsaved", (told) =>
     Effect.gen(function* () {
       const appListeners = new Map<string, (...args: readonly unknown[]) => void>();
       const asked: Electron.MessageBoxOptions[] = [];
@@ -415,7 +429,8 @@ describe("DesktopLifecycle", () => {
         Effect.gen(function* () {
           yield* (yield* DesktopLifecycle.DesktopLifecycle).register;
           const state = yield* DesktopState.DesktopState;
-          yield* Ref.set(state.workCounts, { atWork, waiting: 0 });
+          yield* Ref.set(state.workCounts, { atWork: told.atWork, waiting: 0 });
+          yield* Ref.set(state.unsaved, told.unsaved);
           let held = 0;
           const quit = () =>
             appListeners.get("before-quit")?.({ preventDefault: () => void (held += 1) });
@@ -427,9 +442,18 @@ describe("DesktopLifecycle", () => {
           // The quit shortcut had made the window invisible, so it shows again with the question.
           assert.deepEqual(opacities, [1]);
           assert.deepEqual(
-            asked.map(({ message, buttons }) => [message, buttons]),
-            [[question, ["Quit", "Cancel"]]],
+            asked.map(({ message, detail, buttons }) => [message, detail, buttons]),
+            [
+              [
+                told.question,
+                told.detail,
+                [told.unsaved ? "Quit without saving" : "Quit", "Cancel"],
+              ],
+            ],
           );
+          // Enter quits, but not when words would be lost.
+          assert.equal(asked[0]?.defaultId, told.unsaved ? 1 : 0);
+          assert.equal(asked[0]?.cancelId, 1);
           yield* Queue.offer(answers, 1);
           yield* settle;
           assert.equal(quits, 0);
@@ -493,6 +517,7 @@ describe("DesktopLifecycle", () => {
             yield* (yield* DesktopLifecycle.DesktopLifecycle).register;
             const state = yield* DesktopState.DesktopState;
             yield* Ref.set(state.workCounts, { atWork: 1, waiting: 0 });
+            yield* Ref.set(state.unsaved, true);
             const settle = Effect.repeat(Effect.yieldNow, { times: 10 });
             yield* settle;
 

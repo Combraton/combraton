@@ -24,7 +24,7 @@ import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopState from "./DesktopState.ts";
 import * as DesktopWindow from "../window/DesktopWindow.ts";
-import { quitWithRunsAtWork } from "./runsAtWork.ts";
+import { quitQuestion } from "./unsavedChanges.ts";
 
 export class DesktopLifecycleRelaunchError extends Schema.TaggedError<DesktopLifecycleRelaunchError>()(
   "DesktopLifecycleRelaunchError",
@@ -117,8 +117,8 @@ const requestDesktopShutdownAndWait = Effect.fn("desktop.lifecycle.requestShutdo
 interface QuitState {
   phase: "running" | "waiting" | "allowed";
   waitingSinceNanos: bigint;
-  /** The question about runs at work is open, or was answered with "Quit". */
-  runs: "notAsked" | "asking" | "agreed";
+  /** The question before a quit is open, or was answered with "Quit". */
+  question: "notAsked" | "asking" | "agreed";
   /** How many times in the last minute the Mac said that it logs out or shuts down. */
   systemEnds: number;
 }
@@ -163,29 +163,27 @@ const noteSystemEnd = Effect.fnUntraced(function* (quit: QuitState) {
 });
 
 const needsQuestion = (quit: QuitState, state: DesktopState.DesktopState["Service"]) =>
-  quit.systemEnds === 0 && quit.runs !== "agreed" && Ref.getUnsafe(state.workCounts).atWork > 0;
+  quit.systemEnds === 0 &&
+  quit.question !== "agreed" &&
+  (Ref.getUnsafe(state.workCounts).atWork > 0 || Ref.getUnsafe(state.unsaved));
 
-/** Asks whether to quit on runs at work. A yes quits again, and that one goes through. */
+/** Asks whether to quit on runs at work and unsaved changes. A yes quits again, and that one goes through. */
 const askBeforeQuit = Effect.fn("desktop.lifecycle.askBeforeQuit")(function* (quit: QuitState) {
   const electronDialog = yield* ElectronDialog.ElectronDialog;
   const state = yield* DesktopState.DesktopState;
-  quit.runs = "asking";
+  quit.question = "asking";
   // The quit shortcut made the windows invisible before it asked the app to quit.
   const electronWindow = yield* ElectronWindow.ElectronWindow;
   yield* electronWindow.syncAllAppearance((window) => Effect.sync(() => window.setOpacity(1)));
   const { response } = yield* (
     electronDialog
-      .showMessageBox({
-        type: "question",
-        message: quitWithRunsAtWork((yield* Ref.get(state.workCounts)).atWork),
-        buttons: ["Quit", "Cancel"],
-        defaultId: 0,
-        cancelId: 1,
-      })
+      .showMessageBox(
+        quitQuestion((yield* Ref.get(state.workCounts)).atWork, yield* Ref.get(state.unsaved)),
+      )
       // A question that cannot be shown must not keep the app from quitting.
       .pipe(Effect.orElseSucceed(() => ({ response: 0 })))
   );
-  quit.runs = response === 0 ? "agreed" : "notAsked";
+  quit.question = response === 0 ? "agreed" : "notAsked";
   if (response === 0) yield* (yield* ElectronApp.ElectronApp).quit;
 });
 
@@ -214,7 +212,7 @@ function handleBeforeQuit(
     return;
   }
   if (needsQuestion(quit, state)) {
-    if (quit.runs === "notAsked") void runEffect(askBeforeQuit(quit));
+    if (quit.question === "notAsked") void runEffect(askBeforeQuit(quit));
     return;
   }
   void runEffect(
@@ -324,7 +322,7 @@ export const make = DesktopLifecycle.of({
     const quit: QuitState = {
       phase: "running",
       waitingSinceNanos: 0n,
-      runs: "notAsked",
+      question: "notAsked",
       systemEnds: 0,
     };
     yield* electronTheme.onUpdated(() => {

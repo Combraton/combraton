@@ -3,7 +3,7 @@ import type { WorkState } from "@combraton/drawing/views";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { PlacedRow } from "./sidebarRows";
-import { countReporter, type Servers, workCounts } from "./waitingNoticesCounts";
+import { countReporter, type Servers, unsavedReporter, workCounts } from "./waitingNoticesCounts";
 
 const here = EnvironmentId.make("here");
 const far = EnvironmentId.make("far");
@@ -42,6 +42,10 @@ function app() {
     told,
     setWorkCounts: (counts: unknown) => {
       told.push(counts);
+      return Promise.resolve();
+    },
+    setUnsaved: (unsaved: boolean) => {
+      told.push(unsaved);
       return Promise.resolve();
     },
   };
@@ -93,7 +97,14 @@ describe("what the desktop app is told", () => {
     ]);
   });
 
+  it("is told whether something is unsaved", () => {
+    const desktop = app();
+    unsavedReporter(desktop)(true);
+    expect(desktop.told).toEqual([true]);
+  });
+
   it("is nothing in a browser", () => {
+    expect(() => unsavedReporter(undefined)(true)).not.toThrow();
     expect(() => countReporter(undefined)({ atWork: 1, waiting: 0 })).not.toThrow();
   });
 });

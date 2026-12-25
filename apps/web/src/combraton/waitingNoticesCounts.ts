@@ -1,5 +1,6 @@
 // How much work is under way and how much waits for the person, as the desktop app wants to know
-// it: for the number on its Dock icon, and for its question before it quits.
+// it: for the number on its Dock icon, and for its question before it quits. For that question it
+// is also told whether something is unsaved.
 import type { EnvironmentId } from "@combraton-base/contracts";
 import { waitingForYou } from "@combraton/web";
 
@@ -14,6 +15,7 @@ export interface WorkCounts {
 /** What the desktop app offers the page for this. A browser has nothing of the sort. */
 export interface DesktopCounts {
   readonly setWorkCounts: (counts: WorkCounts) => Promise<void>;
+  readonly setUnsaved: (unsaved: boolean) => Promise<void>;
 }
 
 declare global {
@@ -54,3 +56,7 @@ export function countReporter(app: DesktopCounts | undefined): (counts: WorkCoun
     void app.setWorkCounts(counts).catch(() => undefined);
   };
 }
+
+/** Tells the app whether a page holds something of the person's that is not saved. */
+export const unsavedReporter = (app: DesktopCounts | undefined) => (unsaved: boolean) =>
+  void app?.setUnsaved(unsaved).catch(() => undefined);

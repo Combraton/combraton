@@ -183,10 +183,11 @@ const layerDesktopClientSettings = Layer.mock(DesktopClientSettings.DesktopClien
   get: Effect.succeedNone,
 });
 
-const layerElectronApp = Layer.mock(ElectronApp.ElectronApp)({
-  quit: Effect.void,
-  preferredSystemLanguages: Effect.succeed(["en-US"]),
-});
+const layerElectronAppFor = (quit: Effect.Effect<void> = Effect.void) =>
+  Layer.mock(ElectronApp.ElectronApp)({
+    quit,
+    preferredSystemLanguages: Effect.succeed(["en-US"]),
+  });
 
 const layerDesktopAssets = Layer.succeed(DesktopAssets.DesktopAssets, {
   iconPaths: Effect.succeed({
@@ -269,6 +270,8 @@ function layerTest(input: {
     options: Electron.MessageBoxOptions,
     owner?: Electron.BrowserWindow,
   ) => Effect.Effect<void>;
+  readonly answerAtOnce?: (options: Electron.MessageBoxSyncOptions) => number;
+  readonly quit?: Effect.Effect<void>;
 }) {
   let desktopSettings = input.desktopSettings ?? DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS;
   const layerDesktopAppSettings = Layer.succeed(DesktopAppSettings.DesktopAppSettings, {
@@ -355,7 +358,7 @@ function layerTest(input: {
         layerDesktopClientSettings,
         layerDesktopServerExposure,
         DesktopState.layer,
-        layerElectronApp,
+        layerElectronAppFor(input.quit),
         Layer.mock(ElectronPowerMonitor.ElectronPowerMonitor)({ onSimpleEvent: () => Effect.void }),
         Layer.succeed(ElectronMenu.ElectronMenu, {
           pasteAndMatchStyle: Effect.void,
@@ -380,6 +383,8 @@ function layerTest(input: {
             (input.onMessageBox?.(options, owner) ?? Effect.void).pipe(
               Effect.as({ response: 0, checkboxChecked: false }),
             ),
+          showMessageBoxSync: (options) =>
+            Effect.sync(() => input.answerAtOnce?.(options) ?? assert.fail("unexpected question")),
         }),
         Layer.succeed(DesktopPrimaryPaste.DesktopPrimaryPaste, {
           enabled: input.primaryPasteEnabled ?? true,
@@ -768,6 +773,83 @@ describe("DesktopWindow", () => {
   );
 
   it.effect.each([
+    { platform: "linux" as const, unsaved: true, quits: 1 },
+    { platform: "win32" as const, unsaved: true, quits: 1 },
+    { platform: "linux" as const, unsaved: false, quits: 0 },
+    { platform: "darwin" as const, unsaved: true, quits: 0 },
+  ])(
+    "on $platform turns the close of the window into $quits quits while unsaved is $unsaved",
+    ({ platform, unsaved, quits }) =>
+      Effect.gen(function* () {
+        const fake = makeFakeBrowserWindow();
+        const createCount = yield* Ref.make(0);
+        const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+        let asked = 0;
+        const quit = Effect.sync(() => void (asked += 1));
+        yield* Effect.gen(function* () {
+          const windows = yield* DesktopWindow.DesktopWindow;
+          const state = yield* DesktopState.DesktopState;
+          yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
+          yield* Ref.set(state.unsaved, unsaved);
+
+          // The quit asks. Until it is answered the window stays.
+          assert.equal(close(fake), quits === 1 || platform === "darwin");
+          yield* Effect.yieldNow;
+          assert.equal(asked, quits);
+          assert.equal(fake.hide.mock.calls.length, platform === "darwin" ? 1 : 0);
+        }).pipe(
+          Effect.provide(
+            layerTest({ window: fake.window, createCount, mainWindow, platform, quit }),
+          ),
+        );
+      }),
+  );
+
+  it.effect("asks before a page with unsaved changes goes, but not once the app quits", () =>
+    Effect.gen(function* () {
+      const fake = makeFakeBrowserWindow();
+      const createCount = yield* Ref.make(0);
+      const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+      const asked: Electron.MessageBoxSyncOptions[] = [];
+      let answer = 1;
+      const answerAtOnce = (options: Electron.MessageBoxSyncOptions) => {
+        asked.push(options);
+        return answer;
+      };
+      // Electron keeps the page unless the listener prevents the default before it returns.
+      const goes = () => {
+        let isLetGo = false;
+        fake.webContentsListeners.get("will-prevent-unload")!({
+          preventDefault: () => (isLetGo = true),
+        });
+        return isLetGo;
+      };
+      yield* Effect.gen(function* () {
+        const windows = yield* DesktopWindow.DesktopWindow;
+        const state = yield* DesktopState.DesktopState;
+        yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
+
+        assert.isFalse(goes());
+        answer = 0;
+        assert.isTrue(goes());
+        assert.equal(asked.length, 2);
+        assert.deepInclude(asked[0], {
+          message: "Your last changes on this page are not saved.",
+          buttons: ["Leave without saving", "Stay"],
+          defaultId: 1,
+          cancelId: 1,
+        });
+
+        yield* Ref.set(state.quitting, true);
+        assert.isTrue(goes());
+        assert.equal(asked.length, 2);
+      }).pipe(
+        Effect.provide(layerTest({ window: fake.window, createCount, mainWindow, answerAtOnce })),
+      );
+    }),
+  );
+
+  it.effect.each([
     { event: "did-navigate", args: [] },
     { event: "render-process-gone", args: [{}, { reason: "oom", exitCode: 1 }] },
   ])("forgets what the page said of all work on $event", ({ event, args }) =>
@@ -780,11 +862,13 @@ describe("DesktopWindow", () => {
         const state = yield* DesktopState.DesktopState;
         yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
         yield* Ref.set(state.workCounts, { atWork: 2, waiting: 1 });
+        yield* Ref.set(state.unsaved, true);
 
         fake.webContentsListeners.get(event)!(...args);
         yield* Effect.yieldNow;
 
         assert.deepEqual(yield* Ref.get(state.workCounts), { atWork: 0, waiting: 0 });
+        assert.isFalse(yield* Ref.get(state.unsaved));
       }).pipe(Effect.provide(layerTest({ window: fake.window, createCount, mainWindow })));
     }),
   );

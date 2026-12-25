@@ -116,6 +116,8 @@ it.effect("keeps the number of things that wait on the icon, also after a look a
       atWork: 2,
       waiting: 3,
     });
+    yield* send("desktop:set-unsaved", true);
+    expect(yield* Ref.get((yield* DesktopState.DesktopState).unsaved)).toBe(true);
     // Two chats with news come on top, and a look at the app takes only those away.
     yield* send("desktop:set-notification-badge", badge);
     expect(native.setBadgeCount).toHaveBeenLastCalledWith(5);

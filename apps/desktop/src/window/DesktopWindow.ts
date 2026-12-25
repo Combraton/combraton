@@ -29,6 +29,7 @@ import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import { getDesktopOrigin, getDesktopUrl } from "../electron/ElectronProtocol.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import { closedWithRunsAtWork } from "../app/runsAtWork.ts";
+import { leaveQuestion } from "../app/unsavedChanges.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
@@ -980,6 +981,25 @@ export const make = Effect.gen(function* () {
       closeThreadPopouts();
       runFork(forgetWorkCounts());
     });
+    // The page holds back a reload or a close. Electron then drops it without a word, unless this
+    // prevents the default before it returns, so the box is synchronous. A quit has asked already.
+    window.webContents.on("will-prevent-unload", (event) => {
+      const leaves =
+        Ref.getUnsafe(desktopState.quitting) ||
+        Effect.runSyncWith(context)(
+          electronDialog
+            // A box owned by the window took no mouse input on Windows.
+            .showMessageBoxSync(
+              leaveQuestion,
+              environment.platform === "win32" ? undefined : window,
+            )
+            .pipe(
+              Effect.map((response) => response === 0),
+              Effect.orElseSucceed(() => false),
+            ),
+        );
+      if (leaves) event.preventDefault();
+    });
     const altMenuTap =
       environment.platform === "darwin"
         ? undefined
@@ -1060,8 +1080,15 @@ export const make = Effect.gen(function* () {
     window.on("unmaximize", scheduleBoundsPersist);
     window.on("close", (event) => {
       runFork(flushBoundsPersist);
+      if (Ref.getUnsafe(desktopState.quitting)) return;
+      if (environment.platform !== "darwin") {
+        // Here a close ends the app, so the one question of a quit comes before the window goes.
+        if (!Ref.getUnsafe(desktopState.unsaved)) return;
+        event.preventDefault();
+        void runPromise(electronApp.quit);
+        return;
+      }
       // On a Mac a closed window is only hidden: its page lives on and tells of questions.
-      if (environment.platform !== "darwin" || Ref.getUnsafe(desktopState.quitting)) return;
       event.preventDefault();
       runFork(sayRunsGoOn(window).pipe(Effect.andThen(Effect.sync(() => hideWindow(window)))));
     });
