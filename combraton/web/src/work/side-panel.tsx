@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 
 import { Button } from "../parts/index.ts";
 
-/** The panel on the right of a drawing. On a narrow window it lies over the drawing. */
+/**
+ * The panel on the right of a drawing. It stands beside the drawing while the page has room for both,
+ * lies over it on a narrow page, and takes all of a phone.
+ */
 export function SidePanel({
   mark,
   title,
@@ -22,7 +25,7 @@ export function SidePanel({
   readonly children: ReactNode;
 }) {
   return (
-    <aside className="absolute inset-y-0 right-0 z-10 flex w-full max-w-125 min-w-0 flex-col border-l bg-card max-xl:shadow-xl min-[1400px]:max-w-140 xl:static xl:shrink-0">
+    <aside className="absolute inset-y-0 right-0 z-10 flex w-full min-w-0 flex-col border-l bg-card @max-[860px]:shadow-xl @min-[640px]:w-125 @min-[860px]:static @min-[860px]:shrink-0 @min-[1144px]:w-140">
       <header className="flex shrink-0 items-start gap-2.5 py-3 ps-4 pe-3.5">
         {mark ? <span className="mt-0.5 flex shrink-0">{mark}</span> : null}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-[0.8125rem] leading-5 text-muted-foreground">
