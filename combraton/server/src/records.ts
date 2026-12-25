@@ -2,6 +2,7 @@
 import { AgentId, Workflow } from "@combraton/drawing";
 import {
   BranchedFrom,
+  FileChange,
   Origin,
   PathName,
   ProjectSetup,
@@ -132,6 +133,11 @@ export type Seen = typeof Seen.Type;
 /** A run at its start. */
 export const nothingSeen: Seen = { now: null, chatAsText: [], merging: false, merged: null };
 
+/** What a run had changed when its folder was removed, so that it can still be read. */
+export const KeptChanges = json(
+  Schema.Struct({ state: Schema.String, files: Schema.Array(FileChange) }),
+);
+
 /** A run as it is saved. */
 export const RunRecord = Schema.Struct({
   runId: Schema.String,
@@ -141,6 +147,8 @@ export const RunRecord = Schema.Struct({
   plan: json(RunPlan),
   /** `null` until it is ready to work in. Before that the runner knows nothing of this run. */
   folder: textOrNull,
+  /** The person removed the folder: all of it, or a try "begun" and left a part. `null`: it is there. */
+  folderRemoved: Schema.NullOr(Schema.Literals(["begun", "done"])),
   trouble: Schema.NullOr(json(ServerTrouble)),
   startedAt: Schema.String,
   endedAt: textOrNull,
@@ -157,6 +165,7 @@ export const RunRecord = Schema.Struct({
     workId: "work_id",
     branchedFrom: "branched_from_json",
     plan: "input_json",
+    folderRemoved: "folder_removed",
     trouble: "trouble_json",
     startedAt: "started_at",
     endedAt: "ended_at",
@@ -168,6 +177,10 @@ export const RunRecord = Schema.Struct({
   }),
 );
 export type RunRecord = typeof RunRecord.Type;
+
+/** The folder in which the files of a run are, or `null` when it never had one or has none any more. */
+export const folderNow = ({ folder, folderRemoved }: Pick<RunRecord, "folder" | "folderRemoved">) =>
+  folderRemoved === null ? folder : null;
 
 /** What the person said about preparing the folders of a project. */
 export const SetupRecord = Schema.Struct({

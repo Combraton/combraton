@@ -57,8 +57,8 @@ function Ways({
   );
 }
 
-// Once the first path is in the folder, the server turns down another one: both ways are off.
-function Closed({ kinds }: { readonly kinds: readonly BranchKind[] }) {
+// The server would turn both ways down, so they are off.
+function Closed({ kinds, why }: { readonly kinds: readonly BranchKind[]; readonly why: string }) {
   return (
     <div className="flex flex-col gap-2 px-3 py-2">
       <div className="flex flex-wrap gap-2">
@@ -68,12 +68,19 @@ function Closed({ kinds }: { readonly kinds: readonly BranchKind[] }) {
           </Button>
         ))}
       </div>
-      <p className="text-sm text-muted-foreground">
-        The first path is in your folder already, so another one could never go there.
-      </p>
+      <p className="text-sm text-muted-foreground">{why}</p>
     </div>
   );
 }
+
+const whyClosed = ({ mergedAt, folderRemoved }: RunView): string | null => {
+  if (mergedAt !== null) {
+    return "The first path is in your folder already, so another one could never go there.";
+  }
+  return folderRemoved
+    ? "You removed the folder of this run, so nothing can start from it. Start a new run."
+    : null;
+};
 
 /**
  * For the panel of a step: try another way from here. Nothing shows until the step has ended, and
@@ -105,7 +112,8 @@ export function SecondPath({
   }
   const hasNext = run.workflow.steps.some((one) => one.after.includes(stepId));
   const kinds: readonly BranchKind[] = state === "done" && hasNext ? ["branch", "redo"] : ["redo"];
-  if (run.mergedAt !== null) return <Closed kinds={kinds} />;
+  const why = whyClosed(run);
+  if (why !== null) return <Closed kinds={kinds} why={why} />;
   return (
     <ProjectContext value={work.projectId}>
       <Ways

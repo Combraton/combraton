@@ -1,4 +1,5 @@
 import type { CallError } from "@combraton/drawing/views";
+import type { FolderChanges } from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
@@ -7,7 +8,7 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import { broken, notFound } from "./errors.ts";
-import { RunRecord, WorkRecord } from "./records.ts";
+import { KeptChanges, RunRecord, WorkRecord } from "./records.ts";
 
 type Answer<A> = Effect.Effect<A, CallError>;
 
@@ -40,6 +41,10 @@ export class Store extends Context.Service<
     readonly runsWithChat: (chatId: string) => Answer<readonly RunRecord[]>;
     readonly addRun: (run: RunRecord) => Answer<void>;
     readonly changeRun: (runId: string, change: (run: RunRecord) => RunRecord) => Answer<void>;
+    /** Keeps what a run changed, for when its folder is gone. */
+    readonly keepChanges: (runId: string, changes: FolderChanges) => Answer<void>;
+    /** What was kept, or `null` when nobody could read it before the folder went. */
+    readonly keptChanges: (runId: string) => Answer<FolderChanges | null>;
     /** Every chat that was started for a work, the oldest first. */
     readonly chatsOf: (workId: string) => Answer<readonly string[]>;
     /** Remembers chats that were started for a work. One that is known already stays as it is. */
@@ -51,6 +56,9 @@ const readWork = Schema.decodeUnknownEffect(WorkRecord);
 const writeWork = Schema.encodeEffect(WorkRecord);
 const readRun = Schema.decodeUnknownEffect(RunRecord);
 const writeRun = Schema.encodeEffect(RunRecord);
+
+const readChanges = Schema.decodeUnknownEffect(KeptChanges);
+const writeChanges = Schema.encodeEffect(KeptChanges);
 
 const cannotRead = broken("Combraton could not read its own data.");
 const cannotSave = broken("Combraton could not save its own data.");
@@ -160,6 +168,19 @@ const storeRuns = (sql: SqlClient.SqlClient) => {
   };
 };
 
+const storeChanges = (sql: SqlClient.SqlClient) => ({
+  keepChanges: Effect.fn("Store.keepChanges")(function* (runId: string, changes: FolderChanges) {
+    const row = { run_id: runId, changes_json: yield* writeChanges(changes) };
+    yield* sql`INSERT OR REPLACE INTO kept_changes ${sql.insert(row)}`;
+  }, Effect.catch(cannotSave)),
+  keptChanges: Effect.fn("Store.keptChanges")(function* (runId: string) {
+    const [row] = yield* sql<{ readonly changes_json: string }>`
+      SELECT changes_json FROM kept_changes WHERE run_id = ${runId}
+    `;
+    return row === undefined ? null : yield* readChanges(row.changes_json);
+  }, Effect.catch(cannotRead)),
+});
+
 const storeChats = (sql: SqlClient.SqlClient) => ({
   chatsOf: Effect.fn("Store.chatsOf")(function* (workId: string) {
     const rows = yield* sql<{ readonly chat_id: string }>`
@@ -181,6 +202,7 @@ export const layerStore = Layer.effect(
   Effect.map(SqlClient.SqlClient, (sql) => ({
     ...storeWorks(sql),
     ...storeRuns(sql),
+    ...storeChanges(sql),
     ...storeChats(sql),
   })),
 );

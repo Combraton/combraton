@@ -3,7 +3,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 
 import type { PlacedRow } from "./sidebarRows";
-import { drawingWaits, isStepChat } from "./stepChats";
+import { drawingWaits, isClosedChat, isStepChat } from "./stepChats";
 
 const here = EnvironmentId.make("server-1");
 const atWork = { state: "working", endedAt: null };
@@ -53,6 +53,19 @@ describe("a chat the app's own notices leave out", () => {
     expect(of("chat-of-step", "system", { environmentId: EnvironmentId.make("server-2") })).toBe(
       false,
     );
+  });
+});
+
+describe("a chat that cannot go on", () => {
+  it("is one whose folder the person removed, on that server only", () => {
+    const closed = (row: object, chatId: string, server = here) =>
+      isClosedChat([{ environmentId: here, row }] as unknown as PlacedRow[], server, chatId);
+    const row = { closedChatIds: ["chat-of-step"] };
+    expect(closed(row, "chat-of-step")).toBe(true);
+    expect(closed(row, "chat-that-drew")).toBe(false);
+    expect(closed(row, "chat-of-step", EnvironmentId.make("server-2"))).toBe(false);
+    // An older server does not say it.
+    expect(closed({}, "chat-of-step")).toBe(false);
   });
 });
 

@@ -57,12 +57,17 @@ const withCutOffMerge = (view: RunView, { seen, path }: RunRecord): RunView => {
   return { ...view, now, pause: view.pause && { ...view.pause, text: now, actions: ["end"] } };
 };
 
+const withoutFolder = (view: RunView, { folderRemoved }: RunRecord): RunView =>
+  folderRemoved === null ? view : { ...view, folderRemoved: true };
+
 /** Everything the drawing screen shows of a piece of work. `runs` are all of its runs. */
 export function workView(work: WorkRecord, runs: readonly RunRecord[]): WorkView {
   const { startedFromChat: chatId, startedFromStep: stepId, workflow } = work;
   // Checked each time, so that a better checker is also there for work that was saved before.
   const problems = problemsOf(work);
-  const views = shownRuns(runs).map((run) => withCutOffMerge(run.view ?? runView(run, []), run));
+  const views = shownRuns(runs).map((run) =>
+    withoutFolder(withCutOffMerge(run.view ?? runView(run, []), run), run),
+  );
   return {
     workId: work.workId,
     projectId: work.projectId,
@@ -139,8 +144,18 @@ const pausedRunIds = ({ runs }: WorkView) =>
     .filter(({ state, pause }) => state === "paused" && pause?.why !== "youStopped")
     .map(({ runId }) => runId);
 
-/** The same piece of work as a row of the sidebar. `kept` are all chats ever started for it. */
-export function workRow(work: WorkRecord, view: WorkView, kept: readonly string[] = []): WorkRow {
+/** Every chat that was ever started for a work, and those of runs whose folder is removed. */
+export interface ChatsOfWork {
+  readonly kept: readonly string[];
+  readonly closed: readonly string[];
+}
+
+/** The same piece of work as a row of the sidebar. */
+export function workRow(
+  work: WorkRecord,
+  view: WorkView,
+  { kept, closed }: ChatsOfWork = { kept: [], closed: [] },
+): WorkRow {
   const run = view.runs.at(-1);
   const steps = (run?.workflow ?? view.workflow)?.steps ?? [];
   const requests = view.runs.flatMap((one) => one.requests);
@@ -163,5 +178,6 @@ export function workRow(work: WorkRecord, view: WorkView, kept: readonly string[
     archived: work.archived,
     chats,
     heldChatIds: [...held],
+    closedChatIds: closed.filter((chatId) => chatId !== work.startedFromChat),
   };
 }
