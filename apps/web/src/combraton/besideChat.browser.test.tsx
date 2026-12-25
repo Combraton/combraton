@@ -85,11 +85,8 @@ describe("Needs you", () => {
     await expect.element(screen.getByText(/their questions show up here/)).toBeVisible();
   });
 
-  it.each([
-    { width: 1440, beside: true },
-    { width: 1184, beside: true },
-    { width: 1024, beside: false },
-  ])("is as wide on a drawing at $width px, beside it: $beside", async ({ width, beside }) => {
+  // The sidebar folds there, so that the drawing keeps its place beside the list.
+  it.each([1440, 1184, 1024])("is as wide on a drawing at %i px, and beside it", async (width) => {
     await using screen = await wholeApp(addressOf.chat(ofStep.id), { ...given, width });
     await screen.getByRole("button", { name: "Drawing", exact: true }).click();
     await needsYou(screen).click();
@@ -97,7 +94,7 @@ describe("Needs you", () => {
     const panel = boxOf(list(screen).element());
     expect([panel.width, panel.right]).toEqual([440, width]);
     const drawing = [...document.querySelectorAll("main")].at(-1)!;
-    expect(boxOf(drawing).right).toBe(beside ? panel.left : width);
+    await expect.poll(() => boxOf(drawing).right).toBe(panel.left);
   });
 
   it("leaves the chat as it is: the same page, words, place of the cursor and of reading", async () => {
