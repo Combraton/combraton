@@ -59,6 +59,11 @@ export function givenParts(input: RunInput, step: Step, history: RunHistory): re
     ...handOffs(input, step, history)
       .map((one) => withChange(handedOn(one), now.handOff(one.step.id)))
       .filter(({ text }) => text !== ""),
+    ...(history.steps.get(step.id)?.mustChange ?? []).map(({ from, text }): GivenPart => ({
+      part: "sentBack",
+      from,
+      text,
+    })),
     ...words.filter(({ part }) => part === "said"),
   ];
 }

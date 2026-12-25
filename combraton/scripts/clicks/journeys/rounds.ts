@@ -33,7 +33,8 @@ journey(
       "Round 2, sent back by the review: Add the owl, not the crow.",
     );
     await page.getByText("Given", { exact: true }).click();
-    await see(page, "Add the owl, not the crow.");
+    const why = panel(page, "Build it").getByRole("region", { name: "Why it was sent back" });
+    await see(why, "Add the owl, not the crow.");
   },
 );
 
@@ -54,6 +55,7 @@ journey(
     await see(page, '"Run the tests" passed.');
     await card(page, "Add the bird. Claude Code. Finished.").click();
     await page.getByText("Given", { exact: true }).click();
-    await see(page, "The person said to your step: The owl, not the crow.");
+    const said = panel(page, "Add the bird").getByRole("region", { name: "What you said" });
+    await see(said, "The owl, not the crow.");
   },
 );

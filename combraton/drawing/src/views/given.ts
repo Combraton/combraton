@@ -21,11 +21,12 @@ export type GivenChange = typeof GivenChange.Type;
 
 /**
  * One part of what a step was told in one round. "note" is what the person said to this step when the
- * path began, and "said" are all their other words. What the app tells every agent is not here.
+ * path began, and "said" are all their other words. "sentBack" is what a later step found wrong. What
+ * the app tells every agent is not here.
  */
 export const GivenPart = Schema.Struct({
-  part: Schema.Literals(["brief", "goal", "note", "handOff", "said"]),
-  /** The step that handed it on. */
+  part: Schema.Literals(["brief", "goal", "note", "handOff", "sentBack", "said"]),
+  /** The step that handed it on or sent the work back. */
   from: Schema.optionalKey(Schema.String),
   /** The question that these words answered. */
   asked: Schema.optionalKey(Schema.String),

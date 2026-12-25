@@ -25,13 +25,14 @@ const wayWords: Readonly<Record<BranchKind, string>> = {
 const field =
   "rounded-lg border border-input bg-popover px-2 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-interface Who {
+/** Who does a step again. */
+export interface Who {
   readonly agent: AgentId;
   readonly model: string | null;
 }
 
-// Every agent that is ready, with its usual model and each other one. `null` is "as before".
-function WhoField({ onChange }: { readonly onChange: (by: Who | null) => void }) {
+/** Every agent that is ready, with its usual model and each other one. `null` is "as before". */
+export function WhoField({ onChange }: { readonly onChange: (by: Who | null) => void }) {
   const { agents, usualModel } = useHost();
   const projectId = use(ProjectContext);
   const usualOf = (agent: AgentId) => {

@@ -40,6 +40,13 @@ const partsOf = (input: RunInput, stepId = "build") => {
   return givenParts(input, step, readHistory(input, []));
 };
 
+const back = {
+  type: "sentBack",
+  from: "look",
+  to: "build",
+  round: 2,
+  note: "Twice!",
+} as const;
 const text = "  Use an outbox.\nNo new table.  ";
 
 describe("a brief with changes of the person", () => {
@@ -113,6 +120,17 @@ describe("the parts of what a step is given", () => {
       { part: "handOff", from: "plan", text: "One key per parcel.\nWait 5 minutes." },
       { part: "handOff", from: "lint", text: 'The command "npm run lint" passed.\n0 faults' },
     ]);
+  });
+
+  it("hold why the work was sent back, and forget it when that round is done", () => {
+    const step = agent("build", ["lint"]);
+    const events = [...did("build"), back];
+    const parts = (told: readonly RunEvent[]) =>
+      givenParts(plain, step, readHistory(plain, numbered(told)));
+    expect(parts(events)).toContainEqual({ part: "sentBack", from: "look", text: "Twice!" });
+    expect(parts([...events, ...did("build", 2)]).map(({ part }) => part)).not.toContain(
+      "sentBack",
+    );
   });
 
   it("say what the person changed, and still know what was left out", () => {
