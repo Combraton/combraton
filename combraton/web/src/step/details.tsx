@@ -38,7 +38,7 @@ function Names({ files }: { readonly files: StepDetails["changedFiles"] }) {
       </p>
       <ul className="flex flex-col gap-1">
         {files.map((file) => (
-          <li key={file.path} className="font-mono text-xs break-all">
+          <li key={file.path} className="font-mono text-xs wrap-anywhere">
             {file.path}
           </li>
         ))}
@@ -62,7 +62,7 @@ export function Changes({
   }
   return files.map((file) => (
     <section key={file.path} className="flex flex-col gap-1">
-      <h3 className="font-mono text-xs break-all">
+      <h3 className="font-mono text-xs wrap-anywhere">
         {file.path}, {file.how}
       </h3>
       {file.patch === null ? (
