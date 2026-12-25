@@ -77,7 +77,8 @@ const moved = ({ left, top, right, bottom }: Box, { x, y }: Point): Box => ({
   bottom: bottom + y,
 });
 
-const movedAll = (places: ReadonlyMap<string, Box>, by: Point) =>
+/** All places, moved by the same way. */
+export const movedAll = (places: ReadonlyMap<string, Box>, by: Point) =>
   new Map([...places].map(([id, box]) => [id, moved(box, by)] as const));
 
 function cardPlaces(

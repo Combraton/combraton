@@ -119,12 +119,14 @@ export function loopLineOf(
   loop: Loop,
   places: ReadonlyMap<string, Box>,
   lane: number,
+  /** Where it has to swing out. Without it, where no card stands. */
+  wanted?: "left" | "right",
 ): LoopLine | null {
   const [from, to] = [places.get(loop.from), places.get(loop.backTo)];
   if (!from || !to) return null;
   const all = [...places.values()];
   const taken = (side: "left" | "right") => isBeside(from, side, all) || isBeside(to, side, all);
-  const side = taken("right") && !taken("left") ? "left" : "right";
+  const side = wanted ?? (taken("right") && !taken("left") ? "left" : "right");
   const sign = side === "right" ? 1 : -1;
   const edge = (box: Box) => (side === "right" ? box.right : box.left);
   const beside = all.filter((box) => box.top < from.bottom && box.bottom > to.top);
