@@ -132,8 +132,14 @@ const search = (screen: Screen, words: string) =>
   userEvent.fill(screen.getByRole("searchbox", { name: "Search this chat" }), words);
 const says = (screen: Screen, words: string) =>
   expect.element(screen.getByRole("status")).toHaveTextContent(words);
-const marked = () =>
-  [...(CSS.highlights.get("combraton-chat-search") ?? [])].map((range) => range.toString());
+const marks = () => [...(CSS.highlights.get("combraton-chat-search") ?? [])] as Range[];
+const marked = () => marks().map((range) => range.toString());
+/** Whether a person sees the end of what is marked, and nothing cuts it off. */
+const isInView = (range: Range) => {
+  const { right, top, height } = range.getBoundingClientRect();
+  const seen = document.elementFromPoint(right - 2, top + height / 2);
+  return seen !== null && seen.contains(range.endContainer);
+};
 
 const told = (id: string, text: string): Line => ({
   ...base(id),
@@ -195,6 +201,19 @@ describe("searching the chat of a step", () => {
       await says(screen, gapWords[gap]);
     },
   );
+
+  it.each([
+    [
+      "under Show more",
+      Array.from({ length: 12 }, (_, at) => `echo ${at}${at === 9 ? " needle" : ""}`),
+    ],
+    ["at the cut end of a label", [`echo ${"a long word ".repeat(20)} needle`]],
+  ])("brings a word into view that stands %s of a command", async (_where, input) => {
+    await using screen = await show([command("long", input.join("\n"), { output: "ok" })]);
+    await search(screen, "needle");
+    await says(screen, '1 line with "needle".');
+    await expect.poll(() => marks().some(isInView)).toBe(true);
+  });
 
   it("searches only in the lines that are chosen", async () => {
     await using screen = await show(lines);

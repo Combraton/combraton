@@ -13,7 +13,7 @@ const name = "combraton-chat-search";
 const lineOf = "[data-timeline-row-id]";
 const entryOf = "[data-work-entry-id]";
 // A menu says whether it is open in the same way, but nothing of the chat is folded in it.
-const folded = '[aria-expanded="false"]:not([aria-haspopup])';
+const folds = "[aria-expanded]:not([aria-haspopup])";
 
 // An output of thousands of lines can hold a short word on each. Nobody looks at so many marks.
 const mostMarks = 3000;
@@ -44,18 +44,46 @@ function scrollInside(entry: Element, range: Range) {
   }
 }
 
+/**
+ * Whether a hit is in the page and yet not to be seen, because a label shows only its first words or a
+ * command its first lines. What a box scrolls can be reached, so that is not cut off.
+ */
+function isCutOff(range: Range, line: Element): boolean {
+  let hit = range.getBoundingClientRect();
+  for (let box = range.endContainer.parentElement; box !== null && box !== line;) {
+    const { overflowX, overflowY, textOverflow, fontSize } = getComputedStyle(box);
+    const edge = box.getBoundingClientRect();
+    if (/auto|scroll/.test(`${overflowX} ${overflowY}`)) hit = edge;
+    else if (/hidden|clip/.test(`${overflowX} ${overflowY}`)) {
+      // Three dots stand over the last letters that would still have room.
+      const dots = textOverflow === "ellipsis" && box.scrollWidth > box.clientWidth;
+      const end = edge.right - (dots ? Number.parseFloat(fontSize) : 0);
+      const middle = hit.top + hit.height / 2;
+      if (hit.right > end + 1 || middle < edge.top || middle > edge.bottom) return true;
+    }
+    box = box.parentElement;
+  }
+  return false;
+}
+
 // The line of the chat, or the command in a group of them, that something belongs to.
 const placeOf = (element: Element | null) => element?.closest(entryOf) ?? element?.closest(lineOf);
 const idOf = (place: Element) =>
   place.getAttribute("data-work-entry-id") ?? place.getAttribute("data-timeline-row-id") ?? "";
 
-// Opens each fold of a line that hides a hit, once: what the person closes stays closed.
-function openFolds(line: Element, ranges: readonly Range[], opened: Set<string>) {
-  for (const fold of line.querySelectorAll<HTMLElement>(folded)) {
+// Opens each fold of a line that hides a hit, once: what the person closes stays closed. In a fold
+// there can be another one, such as the rest of a long command.
+function openFolds(line: Element, seen: readonly Range[], opened: Set<string>) {
+  const count = new Map<Element, number>();
+  for (const fold of line.querySelectorAll<HTMLElement>(folds)) {
     const place = placeOf(fold);
-    if (!place || opened.has(idOf(place))) continue;
-    if (ranges.some((range) => place.contains(range.startContainer))) continue;
-    opened.add(idOf(place));
+    if (!place) continue;
+    const at = count.get(place) ?? 0;
+    count.set(place, at + 1);
+    const id = `${idOf(place)} ${at}`;
+    if (fold.ariaExpanded === "true" || opened.has(id)) continue;
+    if (seen.some((range) => place.contains(range.startContainer))) continue;
+    opened.add(id);
     fold.click();
   }
 }
@@ -70,8 +98,8 @@ function showHit(range: Range, container: HTMLElement, shown: Set<string>) {
 }
 
 /**
- * Marks `query` in every line of `container`, also in lines that come later. A line that shows no
- * hit is opened once, because the hit is folded away in it. One that the person closes stays closed.
+ * Marks `query` in every line of `container`, also in lines that come later. Where no hit can be seen,
+ * each fold is opened once, because the hit is in it. One that the person closes stays closed.
  */
 export function markWords(container: HTMLElement, query: string): () => void {
   const marks = new Highlight();
@@ -84,11 +112,10 @@ export function markWords(container: HTMLElement, query: string): () => void {
     marks.clear();
     for (const line of container.querySelectorAll(lineOf)) {
       const ranges = query === "" ? [] : rangesIn(line, query);
-      for (const range of ranges) {
-        if (marks.size < mostMarks) marks.add(range);
-        showHit(range, container, shown);
-      }
-      openFolds(line, ranges, opened);
+      for (const range of ranges) if (marks.size < mostMarks) marks.add(range);
+      const seen = ranges.filter((range) => !isCutOff(range, line));
+      for (const range of seen) showHit(range, container, shown);
+      openFolds(line, seen, opened);
     }
   };
   const observer = new MutationObserver(() => {
@@ -99,7 +126,7 @@ export function markWords(container: HTMLElement, query: string): () => void {
     childList: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ["hidden", "data-timeline-row-id"],
+    attributeFilter: ["hidden", "aria-expanded", "data-timeline-row-id"],
   });
   paint();
   return () => {
