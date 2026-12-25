@@ -5,6 +5,8 @@ import type { CallError } from "@combraton/drawing/views";
 export interface Watched<State> {
   readonly state: State;
   readonly problem: CallError | null;
+  /** The person asked again, and the server has not answered yet: the state may be old. */
+  readonly isAskedAgain: boolean;
 }
 
 /** A state that React can follow with `useSyncExternalStore`. */
@@ -27,7 +29,7 @@ export function watchedStore<State, Update>(
     onProblem: (problem: CallError) => void,
   ) => () => void,
 ): WatchedStore<State> {
-  let now: Watched<State> = { state: start, problem: null };
+  let now: Watched<State> = { state: start, problem: null, isAskedAgain: false };
   let stop: (() => void) | null = null;
   const listeners = new Set<() => void>();
   const change = (next: Watched<State>) => {
@@ -36,15 +38,15 @@ export function watchedStore<State, Update>(
   };
   const begin = () =>
     watch(
-      (update) => change({ state: apply(now.state, update), problem: null }),
-      (problem) => change({ state: now.state, problem }),
+      (update) => change({ state: apply(now.state, update), problem: null, isAskedAgain: false }),
+      (problem) => change({ state: now.state, problem, isAskedAgain: false }),
     );
   return {
     read: () => now,
     again: () => {
       if (stop === null) return;
       stop();
-      change({ state: now.state, problem: null });
+      change({ state: now.state, problem: null, isAskedAgain: true });
       stop = begin();
     },
     subscribe: (onChange) => {

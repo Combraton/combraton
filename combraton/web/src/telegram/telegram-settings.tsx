@@ -72,7 +72,10 @@ function Connection({ view }: { readonly view: TelegramView }) {
 }
 
 /** What the Telegram page shows for one state of the connection. */
-export function TelegramScreen({ state: view, problem }: Watched<TelegramView | null>) {
+export function TelegramScreen({
+  state: view,
+  problem,
+}: Pick<Watched<TelegramView | null>, "state" | "problem">) {
   return (
     <section className="space-y-5 text-sm text-foreground">
       <header className="space-y-1">

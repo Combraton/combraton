@@ -89,37 +89,57 @@ it("loads again after a lost connection, and does not call the old list everythi
   await expect.element(list.getByText(everything)).not.toBeInTheDocument();
   // What was known stays on the screen.
   await expect.element(list.getByRole("button", { name: "24 hours" })).toBeVisible();
-  asked.at(-1)!.says([...waits]);
+  asked.at(-1)!.says(waits);
   await expect.element(list.getByText(everything)).toBeVisible();
+});
+
+it("keeps the keyboard in the list when the connection comes back by itself", async () => {
+  const { asked, watchAllWork } = silentServer();
+  await using _screen = await liveExample("done", () => ({ watchAllWork })).show({
+    page: "needsYou",
+  });
+  asked.at(-1)!.says(waits);
+  asked.at(-1)!.fails(connectionLost());
+  const again = list.getByRole("button", { name: "Try again" });
+  await expect.element(again).toBeVisible();
+  (again.element() as HTMLElement).focus();
+  asked.at(-1)!.says(waits);
+  await expect.element(again).not.toBeInTheDocument();
+  expect(list.element().contains(document.activeElement)).toBe(true);
 });
 
 it("says what is wrong when one of the works cannot be read, and reads it again", async () => {
   const { asked, watchAllWork } = silentServer();
-  let isBroken = true;
+  const answers: (() => void)[] = [];
+  let fails: (problem: CallError) => void = () => undefined;
   const live = liveExample("done", (base) => ({
     watchAllWork,
     watchWork: (input, onUpdate, onProblem) => {
-      if (input.workId !== "agent-offers" || !isBroken) {
-        return base.watchWork(input, onUpdate, onProblem);
-      }
-      onProblem(
-        new CallError({
-          reason: "failed",
-          message: "This work cannot be read.",
-          nextAction: "Try again.",
-        }),
-      );
+      if (input.workId !== "agent-offers") return base.watchWork(input, onUpdate, onProblem);
+      answers.push(() => base.watchWork(input, onUpdate, onProblem));
+      fails = onProblem;
       return () => undefined;
     },
   }));
+  const problem = new CallError({
+    reason: "failed",
+    message: "This work cannot be read.",
+    nextAction: "Try again.",
+  });
+  // Once before the work is known, and once when it is.
   await using _screen = await live.show({ page: "needsYou" });
   asked.at(-1)!.says(waits);
-  await expect
-    .element(list.getByRole("alert").getByText("This work cannot be read."))
-    .toBeVisible();
-  expect(list.element().textContent).not.toMatch(/Loading|Everything waiting|Nothing/);
-  isBroken = false;
-  await list.getByRole("button", { name: "Try again" }).click();
-  await expect.element(list.getByRole("button", { name: "24 hours" })).toBeVisible();
-  await expect.element(list.getByText(everything)).toBeVisible();
+  await expect.element(list.getByText("Loading…")).toBeVisible();
+  for (const _time of ["first", "second"]) {
+    fails(problem);
+    await expect.element(list.getByRole("alert").getByText(problem.message)).toBeVisible();
+    expect(list.element().textContent).not.toMatch(/Loading|Everything waiting|Nothing/);
+    const before = answers.length;
+    await list.getByRole("button", { name: "Try again" }).click();
+    expect(answers.length).toBe(before + 1);
+    await expect.element(list.getByText("Loading…")).toBeVisible();
+    answers.at(-1)!();
+    await expect.element(list.getByRole("button", { name: "24 hours" })).toBeVisible();
+    await expect.element(list.getByText(everything)).toBeVisible();
+  }
 });
