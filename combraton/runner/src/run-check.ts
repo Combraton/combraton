@@ -1,6 +1,8 @@
+import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import type { PlatformError } from "effect/PlatformError";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
@@ -27,6 +29,33 @@ const MOST_OUTPUT = 20_000;
 const keepEnd = (text: string) => (text.length <= MOST_OUTPUT ? text : text.slice(-MOST_OUTPUT));
 
 /**
+ * Waits in the group of the command until the app closes its end of a pipe, which also happens when
+ * the app is killed. Then it stops the whole group: politely, and a second later for good.
+ */
+const WATCHER = 'read -r line; trap "" TERM; kill -TERM 0; /bin/sleep 1; kill -KILL 0';
+
+/**
+ * Starts the watcher, then becomes the shell of the command. The watcher is no child of that shell,
+ * so `wait` does not see it, and nothing of the command gets the pipe.
+ */
+const WATCHED = `(/bin/sh -c '${WATCHER}' <&3 >/dev/null 2>&1 &)
+exec 3<&-
+exec /bin/sh -c "$1"`;
+
+/** The command in a shell that ends with the app. On Windows it can outlive an app that is killed. */
+const inShell = (command: string, options: ChildProcess.CommandOptions, isWindows: boolean) =>
+  isWindows
+    ? ChildProcess.make(command, [], { ...options, shell: true })
+    : ChildProcess.make("/bin/sh", ["-c", WATCHED, "/bin/sh", command], {
+        ...options,
+        additionalFds: { fd3: { type: "input" } },
+      });
+
+/** Why nothing started. It names the command of the person, and not the shell text around it. */
+const whyNot = (command: string, { message }: PlatformError) =>
+  message.replace(/(ChildProcess\.spawn) .*/s, (_all, where: string) => `${where} (${command})`);
+
+/**
  * Runs the command of a check with the shell in a run's folder. It gets no input, so a question of
  * the command ends it. The check ends with the command: what it left running is stopped then, and
  * also when the effect is interrupted.
@@ -34,15 +63,8 @@ const keepEnd = (text: string) => (text.length <= MOST_OUTPUT ? text : text.slic
 export const runCommand = Effect.fn("runCommand")(
   function* (command: string, folder: string, env: Environment) {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const running = yield* spawner.spawn(
-      ChildProcess.make(command, [], {
-        cwd: folder,
-        env,
-        shell: true,
-        stdin: "ignore",
-        forceKillAfter: "3 seconds",
-      }),
-    );
+    const options = { cwd: folder, env, stdin: "ignore", forceKillAfter: "3 seconds" } as const;
+    const running = yield* spawner.spawn(inShell(command, options, yield* HostProcess.isWindows));
     const output = yield* Ref.make("");
     const reading = yield* running.all.pipe(
       Stream.decodeText,
@@ -60,10 +82,11 @@ export const runCommand = Effect.fn("runCommand")(
     return { exitCode: null, output: `${said}${why}` } satisfies CommandEnd;
   },
   Effect.scoped,
-  Effect.catch((error) =>
-    Effect.succeed<CommandEnd>({
-      exitCode: null,
-      output: `The command could not run. ${error.message}`,
-    }),
-  ),
+  (running, command) =>
+    Effect.catch(running, (error) =>
+      Effect.succeed<CommandEnd>({
+        exitCode: null,
+        output: `The command could not run. ${whyNot(command, error)}`,
+      }),
+    ),
 );
