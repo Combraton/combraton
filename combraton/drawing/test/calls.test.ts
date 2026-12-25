@@ -24,6 +24,20 @@ const run = { runId: "run-1" };
 const step = { runId: "run-1", stepId: "fix" };
 const inProject = { projectId: "project-1" };
 
+const inBranch = {
+  state: "state-1",
+  branch: "combraton/mend-it",
+  isKept: false,
+  files: [{ path: "a.ts", how: "changed", patch: null }],
+  notProved: [],
+  uncommitted: ["a.ts"],
+  leftOut: true,
+  after: "First",
+  by: "A Person <person@example.com>",
+  message: null,
+  hide: { folders: ["/Users/a-person"], chats: ["Login"] },
+} as const;
+
 const examples: Examples = {
   watchAllWork: { input: {}, answer: { type: "whole", rows: [example.row] } },
   watchWork: { input: { workId: "work-1" }, answer: { type: "whole", work: example.work } },
@@ -71,6 +85,7 @@ const examples: Examples = {
       ],
     },
   },
+  branchPlaces: { input: run, answer: { places: [{ stepId: "plan", kept: ["plan"] }] } },
   branchFrom: {
     input: { ...step, kind: "redo", note: "No cache", by: { agent: "codex", model: null } },
     answer: { runId: "run-2" },
@@ -89,6 +104,33 @@ const examples: Examples = {
     answer: { result: "clash", files: ["a.ts"] },
   },
   receipt: { input: run, answer: example.receipt },
+  toBranch: { input: run, answer: inBranch },
+  keepBranch: {
+    input: { ...run, seen: "state-1", branch: "combraton/mend-it", message: "Mend it" },
+    answer: { result: "kept", branch: "combraton/mend-it" },
+  },
+  toPullRequest: {
+    input: run,
+    answer: {
+      ...inBranch,
+      repository: "github.com/a-person/shop",
+      pushedTo: null,
+      into: "main",
+      account: "a-person",
+      commits: [{ title: "Tidy up", by: "A Person" }],
+      moreCommits: 0,
+      hooks: { run: true, files: ["pre-push"], commands: [{ name: "lint", command: "npm test" }] },
+      existing: null,
+    },
+  },
+  openPullRequest: {
+    input: { ...run, seen: "state-1", title: "Mend it", body: "It does", uncommittedToo: false },
+    answer: {
+      result: "opened",
+      pullRequest: { url: "https://github.com/a-person/shop/pull/7", number: 7 },
+      isNew: true,
+    },
+  },
   listOldFolders: {
     input: {},
     answer: {
@@ -183,9 +225,12 @@ describe("the list of calls", () => {
       "watchTelegram",
       "stepDetails",
       "chatRounds",
+      "branchPlaces",
       "compare",
       "toMerge",
       "receipt",
+      "toBranch",
+      "toPullRequest",
       "listOldFolders",
       "getProject",
       "listTemplates",

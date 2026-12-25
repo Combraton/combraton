@@ -8,6 +8,7 @@ import { layerDrawingRunsOfApp } from "./drawingRuns.ts";
 import { layerRunFolders } from "./folders.ts";
 import { layerProjectFolders } from "./projectFolders.ts";
 import { layerReadyAgents } from "./readyAgents.ts";
+import { layerRunBranches } from "./runBranches.ts";
 import { layerTelegram } from "./telegram.ts";
 
 /** Everything of ours that runs in the app's server, put together once for all connections. */
@@ -18,6 +19,7 @@ export const layerCombraton = layerTelegram.pipe(
   Layer.provide(layerDrawingRunsOfApp),
   Layer.provideMerge(layerMemory),
   Layer.provide(layerRunFolders),
+  Layer.provide(layerRunBranches),
   Layer.provide(layerReadyAgents),
   Layer.provide(layerChats),
   Layer.provide(layerDatabase),

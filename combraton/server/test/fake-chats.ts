@@ -8,7 +8,7 @@ import type { TestAgents, TestPlace } from "./testkit.ts";
 
 /** Answers from these sets, which a test changes while the server is open. */
 export const layerChats = (
-  { chatsAtWork, chatsWithPerson, personSaid }: TestAgents,
+  { chatsAtWork, chatsWithPerson, chatNames, personSaid }: TestAgents,
   chats: TestPlace["chats"],
   asText: TestPlace["asText"],
 ) =>
@@ -23,6 +23,7 @@ export const layerChats = (
         return chat ? Effect.succeed(chat) : Effect.fail(gone);
       });
     },
+    nameOf: (chatId) => Effect.sync(() => chatNames.get(chatId) ?? null),
     messageOf: (key) => Effect.succeed(`message of ${key}`),
     cameAsText: (chatId) => Effect.sync(() => asText.has(chatId)),
   });

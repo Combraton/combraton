@@ -1,0 +1,133 @@
+// "Keep as a branch": what one path changed, as a branch of the person. Only a click asks for it.
+import type { BranchResult, ToBranch } from "@combraton/drawing/views";
+import * as Effect from "effect/Effect";
+
+import { Chats } from "./chats.ts";
+import { fromRunner, notNow, wrongInput } from "./errors.ts";
+import { Following } from "./following.ts";
+import { refuseAtWork, refuseOpen } from "./merge.ts";
+import { inSubmodules } from "./merge-risks.ts";
+import { projectFolderOf } from "./project-setup.ts";
+import { lookAndKeep, namesIn, olderIn, receiptOf } from "./receipt.ts";
+import type { RunRecord } from "./records.ts";
+import { RunBranches } from "./run-branches.ts";
+import { chatsIn } from "./run-past.ts";
+import { Store } from "./store.ts";
+
+const MOST_LETTERS = 60_000;
+
+const withoutFolder =
+  "You removed the folder of this path, so nothing can be made of its changes any more.";
+
+/** The folder of a path in which nobody works now. It does not matter whether it was merged. */
+const restingFolder = Effect.fnUntraced(function* (run: RunRecord) {
+  if (run.endedAt === null) yield* refuseOpen(run);
+  if (run.folderRemoved !== null) return yield* notNow(withoutFolder, "Start a new run.");
+  if (run.folder === null) {
+    return yield* notNow(
+      "This path never got a folder, so it changed nothing.",
+      "Start a new run.",
+    );
+  }
+  yield* refuseAtWork(run);
+  return run.folder;
+});
+
+/** What the chats of a run are called, and the one that its work began in. */
+const chatNames = Effect.fnUntraced(function* (run: RunRecord, chatIds: readonly string[]) {
+  const { startedFromChat } = yield* (yield* Store).work(run.workId);
+  const chats = yield* Chats;
+  const ids = new Set([...(startedFromChat === null ? [] : [startedFromChat]), ...chatIds]);
+  const names = yield* Effect.forEach(ids, chats.nameOf).pipe(Effect.catch(fromRunner));
+  // Some chats are called like their step, and the name of a step is no secret of a chat.
+  const steps = new Set(run.plan.workflow.steps.map(({ name }) => name));
+  return names
+    .filter((name) => name !== null)
+    .filter((name) => name.trim() !== "" && !steps.has(name));
+});
+
+/** One name for all that a question shows. When any of it is different, it is another one. */
+export const nameOfAll = (parts: readonly unknown[]): string => JSON.stringify(parts);
+
+/** Everything about the branch of a path as it is now. */
+export const lookAtBranch = Effect.fn("lookAtBranch")(function* (run: RunRecord) {
+  const folder = yield* restingFolder(run);
+  const projectFolder = yield* projectFolderOf(run.plan.projectId);
+  const look = yield* lookAndKeep(run, folder);
+  const { changes, events } = look;
+  const chats = yield* chatNames(run, chatsIn(events));
+  // Everybody who gets the branch reads its name.
+  const words = chats.reduce((text, name) => text.replaceAll(name, " "), run.plan.goal);
+  const branches = yield* RunBranches;
+  const found = yield* branches
+    .look({ folder, projectFolder, words })
+    .pipe(Effect.catchTags({ RunnerError: fromRunner }));
+  if (found.files.length === 0) {
+    return yield* notNow(
+      "This path changed no file, so there is nothing to put into a branch.",
+      "Look at its receipt.",
+    );
+  }
+  const endedAt = run.endedAt ?? events.at(-1)?.at ?? run.startedAt;
+  const { notProved } = receiptOf({ ...look.run, endedAt }, events, namesIn(look), olderIn(look));
+  const { leftOut, uncommitted } = found;
+  const all = [
+    ...notProved,
+    ...inSubmodules(changes.submodulesChanged ?? [], "That is not in the branch."),
+    ...(leftOut || uncommitted.length > 0
+      ? [
+          "The run began with changes that were not committed. No command ran on the files as they are in the branch.",
+        ]
+      : []),
+  ];
+  const { state, ...rest } = found;
+  const { branch, message } = found;
+  const view: ToBranch = {
+    ...rest,
+    state: nameOfAll([state, branch, message, all]),
+    notProved: all,
+    hide: { folders: [...new Set([folder, projectFolder])], chats },
+  };
+  return { folder, projectFolder, view, seen: state };
+});
+
+/** What "Keep as a branch" would make now. */
+export const toBranch = Effect.fn("toBranch")(function* ({ runId }: { readonly runId: string }) {
+  return (yield* lookAtBranch(yield* (yield* Store).run(runId))).view;
+});
+
+/** Refuses words that are missing, or more than git and a service take. */
+export const refuseText = Effect.fnUntraced(function* (what: string, text: string) {
+  if (text.trim() !== "" && text.length <= MOST_LETTERS && !text.includes("\0")) return;
+  return yield* wrongInput(
+    text.trim() === "" ? `There is no ${what} yet.` : `This ${what} is too long.`,
+    `Write a ${what} of at most ${MOST_LETTERS} letters.`,
+  );
+});
+
+/** Makes the branch when it would still hold what the person saw. */
+export const keepBranch = Effect.fn("keepBranch")(function* (input: {
+  readonly runId: string;
+  readonly seen: string;
+  readonly branch: string;
+  readonly message: string;
+}) {
+  const store = yield* Store;
+  const { workId } = yield* store.run(input.runId);
+  yield* refuseText("message", input.message);
+  const one = Effect.gen(function* () {
+    const found = yield* lookAtBranch(yield* store.run(input.runId));
+    const { folder, projectFolder, seen, view } = found;
+    // A second click finds the branch of the first one.
+    if (view.isKept && view.branch === input.branch) {
+      return { result: "kept", branch: view.branch } as const;
+    }
+    if (view.state !== input.seen) return { result: "notSeen" } as const;
+    const { branch, message } = input;
+    return yield* (yield* RunBranches)
+      .keep({ folder, projectFolder, seen, branch, message })
+      .pipe(Effect.catchTags({ RunnerError: fromRunner }));
+  });
+  const result: BranchResult = yield* (yield* Following).oneByOne(workId)(one);
+  return result;
+});

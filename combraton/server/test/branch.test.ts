@@ -192,6 +192,30 @@ describe("the second path", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.live("offers every step that something can go on from, until there is one", () =>
+    Effect.gen(function* () {
+      const place = yield* makeTestPlace;
+      yield* place.whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const { runId } = yield* finish(place, server);
+          // Nothing comes after the question, so nothing can go on from it.
+          expect(yield* server.branchPlaces({ runId })).toEqual({
+            places: [
+              { stepId: "build", kept: ["build"] },
+              { stepId: "review", kept: ["build", "review"] },
+              { stepId: "tests", kept: ["build", "review", "tests"] },
+            ],
+          });
+          const input = { runId, stepId: "build", kind: "branch", note: "", by: null } as const;
+          yield* lastStart(place, (yield* server.branchFrom(input)).runId);
+          expect(yield* Effect.flip(server.branchPlaces({ runId }))).toMatchObject({
+            message: "There is a second path already.",
+          });
+        }),
+      );
+    }).pipe(Effect.scoped),
+  );
+
   it.live("without a folder says what helps when another one is wanted", () =>
     Effect.gen(function* () {
       const place = yield* makeTestPlace;

@@ -20,7 +20,7 @@ import { Store } from "./store.ts";
 import { runView } from "./view.ts";
 
 /** A path that may still change its files by itself has nothing to take yet. */
-const refuseOpen = Effect.fnUntraced(function* ({ view }: RunRecord) {
+export const refuseOpen = Effect.fnUntraced(function* ({ view }: RunRecord) {
   if (view?.state === "needsYou") {
     return yield* notNow("This path waits for your answer.", "Answer it, or end the run first.");
   }

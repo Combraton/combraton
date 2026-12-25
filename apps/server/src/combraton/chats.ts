@@ -80,6 +80,16 @@ export const layerChats = Layer.effect(
       ),
       personSaid: flow(personSaidInChat, here),
       look: flow(look, here),
+      nameOf: Effect.fn("combraton.chats.nameOf")(
+        function* (chatId) {
+          return (yield* chatOf(chatId)).title;
+        },
+        Effect.catchIf(
+          ({ why }) => why === "notFound",
+          () => Effect.succeed(null),
+        ),
+        Effect.provideService(ThreadManagement.ThreadManagementService, threads),
+      ),
       messageOf: Effect.fn("combraton.chats.messageOf")(
         function* (key) {
           return (yield* namesOf(key)).messageId;

@@ -48,6 +48,7 @@ import {
   type SaidInChat,
 } from "../src/index.ts";
 import { sameFiles, workflow } from "./examples.ts";
+import { type FakeBranches, layerFakeBranches, makeBranches } from "./fake-branches.ts";
 import { layerChats } from "./fake-chats.ts";
 import { layerReadyOf } from "./fake-ready.ts";
 import { makeAsked } from "./note-asked.ts";
@@ -109,6 +110,7 @@ export interface TestAgents {
   /** The chats in which an agent works on something else, and those in which a person wrote. */
   readonly chatsAtWork: Set<string>;
   readonly chatsWithPerson: Set<string>;
+  readonly chatNames: Map<string, string>;
   readonly personSaid: Map<string, readonly SaidInChat[]>;
 }
 
@@ -122,9 +124,10 @@ export interface TestPlace {
   readonly folders: Context.Service.Shape<typeof RunFolders>;
   readonly agents: TestAgents;
   readonly steps: Context.Service.Shape<typeof StepRunner>;
-  /** The chats of the app. A test adds the ones it needs, and those that came only as a text. */
+  /** The chats of the app, and those that came only as a text. */
   readonly chats: Map<string, ChatNow>;
   readonly asText: Set<string>;
+  readonly branches: FakeBranches;
   /** Opens the server, does the work and closes it, as one start and stop of the app. */
   readonly whileOpen: <A, E, R>(
     work: (server: Handlers) => Effect.Effect<A, E, R>,
@@ -137,6 +140,7 @@ const makeAgents = (): TestAgents => ({
   asked: [],
   chatsAtWork: new Set(),
   chatsWithPerson: new Set(),
+  chatNames: new Map(),
   personSaid: new Map(),
 });
 
@@ -158,6 +162,21 @@ const endWithTest = Effect.fnUntraced(function* (folders: TestPlace["folders"]) 
   yield* Effect.addFinalizer(() => open.take(MOST_AT_ONCE));
 });
 
+/** All that the server needs from the app, made up. */
+const layerOutside = (
+  project: string,
+  { agents, chats, asText, branches }: Pick<TestPlace, "agents" | "chats" | "asText" | "branches">,
+  agent: FakeAgent,
+) =>
+  Layer.mergeAll(
+    layerFakeDrawingRuns,
+    layerFakeBranches(branches).pipe(Layer.provideMerge(layerFakeRunFolders)),
+    layerProjects(project),
+    layerReadyOf(agents),
+    layerChats(agents, chats, asText),
+    layerFakeStepRunner(agent),
+  );
+
 /**
  * Makes a place for a server. The runner stays when the server closes, as the events of the real
  * one do, and sends all of them again from the start.
@@ -167,17 +186,10 @@ export const makeTestPlace = Effect.gen(function* () {
   const chats = new Map<string, ChatNow>();
   const asText = new Set<string>();
   const agents = makeAgents();
+  const branches = makeBranches();
   const asked = makeAsked(agents);
-  const outside = yield* Layer.build(
-    Layer.mergeAll(
-      layerFakeDrawingRuns,
-      layerFakeRunFolders,
-      layerProjects(project),
-      layerReadyOf(agents),
-      layerChats(agents, chats, asText),
-      layerFakeStepRunner(asked.agent),
-    ),
-  );
+  const madeUp = { agents, chats, asText, branches };
+  const outside = yield* Layer.build(layerOutside(project, madeUp, asked.agent));
   const steps = Context.get(outside, StepRunner);
   asked.noteIn(steps);
   yield* endWithTest(Context.get(outside, RunFolders));
@@ -188,10 +200,8 @@ export const makeTestPlace = Effect.gen(function* () {
     runner: Context.get(outside, FakeDrawingRuns),
     runs: Context.get(outside, DrawingRuns),
     folders: Context.get(outside, RunFolders),
-    agents,
+    ...madeUp,
     steps,
-    chats,
-    asText,
     whileOpen: (work) =>
       Effect.scoped(
         Effect.gen(function* () {
@@ -252,15 +262,13 @@ export const untilAtWork = (server: Handlers) =>
 export const goal = "The login fails on Sundays.";
 /** A yes to the command and to one ignored file. */
 export const setup = { prepareCommand: "npm ci", copyFiles: [".env"] };
-
 /** Makes a work from the small drawing. */
 export const createWork = (server: Handlers) =>
   server.createWork({ projectId, goal, from: { kind: "workflow", workflow }, chatId: null });
-
-/** Says whether the work and its run are shown in this state. */
+/** For `watchUntil`: the work and its first run are in one state. */
 export const runStateIs = (state: string) => (work: WorkView) =>
   work.state === state && work.runs[0]?.state === state;
-/** Says whether the sentence of the run has these words. */
+/** The same for the sentence at the top of the screen. */
 export const nowHas = (text: string) => (work: WorkView) =>
   work.runs[0]?.now.includes(text) ?? false;
 

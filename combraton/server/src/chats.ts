@@ -40,6 +40,8 @@ export class Chats extends Context.Service<
     readonly isAtWork: (chatId: string) => Effect.Effect<boolean>;
     /** Fails with "notFound" when the chat was deleted. */
     readonly look: (chatId: string) => Effect.Effect<ChatNow, RunnerError>;
+    /** What this chat is called now. `null` when it was deleted. */
+    readonly nameOf: (chatId: string) => Effect.Effect<string | null, RunnerError>;
     /** The id of the message with which the work of this key began, by `keyOf` of the runner. */
     readonly messageOf: (key: string) => Effect.Effect<string, RunnerError>;
     /** Whether a copied chat could not be copied, and its agent got a text about it instead. */
