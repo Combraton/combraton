@@ -27,6 +27,21 @@ describe("an arrow", () => {
   });
 });
 
+describe("an arrow beside a high card", () => {
+  // Three steps start together, and the middle one is high, because it asks something.
+  const [left, high, right] = [box(0, 0), { ...box(126, 0), bottom: 110 }, box(252, 0)];
+  const later = box(126, 140);
+
+  it("comes down between the cards, and is a line that can be drawn", () => {
+    for (const from of [left, right]) {
+      const line = arrowOf(from, later, [left, high, right, later]);
+      expect(line.path).not.toMatch(/NaN|Infinity/);
+      expect(Number.isFinite(line.words.x) && Number.isFinite(line.words.y)).toBe(true);
+    }
+    expect(arrowOf(left, later, [left, high, right, later]).path).toContain("113 74 V 110 C");
+  });
+});
+
 describe("the line of a loop", () => {
   const loop = { from: "review", backTo: "build", max: 2 };
   const [build, review] = [box(0, 0), box(0, 100)];

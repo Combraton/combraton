@@ -47,6 +47,7 @@ export function Lines({ layout, run }: { readonly layout: Layout; readonly run: 
           <path
             key={`${edge.from} ${edge.to}`}
             d={edge.path}
+            data-way={wayOf(edge, run)}
             strokeWidth="2"
             className={looks[wayOf(edge, run)]}
           />

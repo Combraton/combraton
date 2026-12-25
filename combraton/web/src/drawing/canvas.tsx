@@ -1,6 +1,7 @@
 import type { Loop, Workflow } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 import {
+  type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
@@ -15,7 +16,7 @@ import { middle } from "./geometry.ts";
 import { Lines } from "./lines.tsx";
 import { LoopWords } from "./loop-words.tsx";
 import { type Layout, layoutOf } from "./places.ts";
-import type { Covered } from "./stage.tsx";
+import { type Covered, groundDots } from "./stage.tsx";
 import { useHeights } from "./use-heights.ts";
 import { useRoving } from "./use-roving.ts";
 import { useView } from "./use-view.ts";
@@ -40,27 +41,31 @@ function pointToShow({ cards, openId }: CanvasProps, { cards: places }: Layout) 
   return place ? { x: middle(place), y: (place.top + place.bottom) / 2 } : null;
 }
 
-const dots =
-  "bg-[radial-gradient(var(--color-ground-dot)_1px,transparent_1.2px)] bg-size-[24px_24px]";
-
 /** The ground with the drawing on it. It can be moved and zoomed, and the arrow keys go from card to card. */
 export function Canvas(props: CanvasProps) {
   const { workflow, run, covered, openId, onMax } = props;
   const ground = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const heights = useHeights(root, workflow.steps.map(({ id }) => id).join(" "));
-  const layout = useMemo(() => layoutOf(workflow, heights), [workflow, heights]);
+  const { heights, text } = useHeights(root, workflow.steps.map(({ id }) => id).join(" "));
+  const layout = useMemo(() => layoutOf(workflow, heights, text), [workflow, heights, text]);
   const seen = useView(ground, layout, covered, pointToShow(props, layout));
-  useOpenInSight(root, openId);
+  useOpenInSight(root, openId, seen.screen.width);
+  const zoomByKey = (event: KeyboardEvent) => {
+    if ((event.target as Element).matches("input, textarea, select")) return;
+    const asked = zoomKey(event);
+    if (asked === "fit") seen.fit();
+    else if (asked !== null) seen.zoom(asked);
+  };
   return (
-    <>
+    // It takes the keyboard when the empty ground is clicked, so that the keys work there too.
+    <div tabIndex={-1} onKeyDown={zoomByKey} className="absolute inset-0 outline-none">
       <Ground {...{ ground, root, layout, seen, covered }}>
         <Lines layout={layout} run={run} />
         <LoopWords layout={layout} workflow={workflow} run={run} onMax={onMax} />
         <Cards {...props} layout={layout} root={root} />
       </Ground>
       <Zoom bottom={covered.bottom + 14} onZoom={seen.zoom} onFit={seen.fit} />
-    </>
+    </div>
   );
 }
 
@@ -69,7 +74,7 @@ function Ground({
   ground,
   root,
   layout,
-  seen: { view, around, zoom, fit, drag },
+  seen: { view, around, keep, drag },
   covered,
   children,
 }: {
@@ -80,11 +85,9 @@ function Ground({
   readonly covered: Covered;
   readonly children: ReactNode;
 }) {
-  const zoomByKey = (event: KeyboardEvent) => {
-    if ((event.target as Element).matches("input, textarea, select")) return;
-    const asked = zoomKey(event);
-    if (asked === "fit") fit();
-    else if (asked !== null) zoom(asked);
+  // While a note is written on a card, the card may grow, but nothing moves under the hand.
+  const holdStill = (event: FocusEvent) => {
+    if ((event.target as Element).matches("input, textarea")) keep();
   };
   const { width, height } = layout;
   const size = {
@@ -96,11 +99,11 @@ function Ground({
     <div
       ref={ground}
       {...drag}
-      onKeyDown={zoomByKey}
+      onFocus={holdStill}
       style={{ scrollPadding: `${covered.top + 12}px 16px ${covered.bottom + 12}px` }}
       className="absolute inset-0 cursor-grab overflow-auto overscroll-none [scrollbar-width:none] data-moving:cursor-grabbing"
     >
-      <div className={`relative select-none ${dots}`} style={size}>
+      <div className={`relative select-none ${groundDots}`} style={size}>
         <div
           ref={root}
           role="group"
@@ -116,12 +119,17 @@ function Ground({
 }
 
 // A card that is opened comes into sight beside its panel.
-function useOpenInSight(root: RefObject<HTMLElement | null>, openId: string | null) {
+function useOpenInSight(
+  root: RefObject<HTMLElement | null>,
+  openId: string | null,
+  /** The panel takes some of it, a moment after the card was opened. */
+  width: number,
+) {
   useLayoutEffect(() => {
-    if (openId === null) return;
+    if (openId === null || width === 0) return;
     const card = root.current?.querySelector(`[data-step="${CSS.escape(openId)}"]`);
     card?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [root, openId]);
+  }, [root, openId, width]);
 }
 
 function Cards({
