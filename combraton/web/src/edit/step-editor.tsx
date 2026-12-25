@@ -55,9 +55,13 @@ function StepProblems({
 function Saved({ edits }: { readonly edits: Edits & { readonly store: DrawingStore } }) {
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Without a word and without the two buttons, the row leaves no gap. */}
+      <div className="flex flex-wrap items-center gap-2 @min-[860px]/work:has-[p:empty]:-mb-4">
         <SaveLine edits={edits} className="min-w-32 flex-1 text-sm" />
-        <History edits={edits} />
+        {/* Beside the drawing the bar has them. */}
+        <div className="@min-[860px]/work:hidden">
+          <History edits={edits} />
+        </div>
       </div>
       <Notices edits={edits} />
     </>

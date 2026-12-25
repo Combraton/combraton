@@ -1,35 +1,11 @@
-// Which rows the sidebar shows, when work and chats of several servers stand in one list.
+// Work with its server, and the chats that belong to it.
 import type { EnvironmentId } from "@combraton-base/contracts";
 import type { WorkRow } from "@combraton/drawing/views";
-import { splitRows } from "@combraton/web";
 
 /** A piece of work and the server it is on. */
 export interface PlacedRow {
   readonly environmentId: EnvironmentId;
   readonly row: WorkRow;
-}
-
-/**
- * The work of some projects, named as `server:project`, split into what is shown at once and the
- * earlier work. `null` means every project.
- */
-export function placedWork(
-  placed: readonly PlacedRow[],
-  projectKeys: ReadonlySet<string> | null,
-  openWorkId: string | null,
-) {
-  const inView = placed.filter(
-    ({ environmentId, row }) =>
-      projectKeys === null || projectKeys.has(`${environmentId}:${row.projectId}`),
-  );
-  const servers = new Map(inView.map(({ environmentId, row }) => [row, environmentId]));
-  const { recent, earlier } = splitRows([...servers.keys()], openWorkId);
-  const place = (rows: readonly WorkRow[]): readonly PlacedRow[] =>
-    rows.flatMap((row) => {
-      const environmentId = servers.get(row);
-      return environmentId === undefined ? [] : [{ environmentId, row }];
-    });
-  return { recent: place(recent), earlier: place(earlier) };
 }
 
 /**

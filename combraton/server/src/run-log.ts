@@ -32,11 +32,11 @@ function roundOf(event: EventOf<"stepStarted">, { run, before }: Place): RunLogE
   const { stepId, round } = event;
   if (round < 2) return null;
   const events = before.map((one) => one.event);
-  const reason = whyRound(run, events, event);
-  if (reason !== null) return { type: "round", stepId, round, ...reason };
+  const reasons = whyRound(run, events, event);
+  if (reasons.length > 0) return { type: "round", stepId, round, reasons };
   const since = events.slice(before.findLastIndex(isStartOf(stepId)) + 1);
   const isAfterFix = since.some(({ type }) => type === "sentBack");
-  return isAfterFix ? { type: "round", stepId, round, by: "fix", why: "" } : null;
+  return isAfterFix ? { type: "round", stepId, round, reasons } : null;
 }
 
 function checkOf(event: EventOf<"checkEnded">, { at, before }: Place): RunLogEvent {

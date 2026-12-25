@@ -2,6 +2,8 @@
 import { agentNames, type Step, stepsAfter, type Workflow } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
+import { pathOfStep } from "../drawing/path-word.tsx";
+
 /** One step in the list over a chat. */
 export interface StepOption {
   readonly stepId: string;
@@ -17,12 +19,20 @@ export function whoDoes(step: Step): string {
   return step.kind === "question" ? "you" : agentNames[step.agent];
 }
 
+/** The path of a step that both paths have. `null` where its name alone says enough. */
+export function pathWhereBoth(work: Pick<WorkView, "runs">, run: RunView, stepId: string) {
+  const isInAll = work.runs.every(({ workflow }) => workflow.steps.some(({ id }) => id === stepId));
+  return isInAll ? pathOfStep({ work, run, stepId }) : null;
+}
+
 /** Every step of a run in its order. */
-export const stepOptions = ({ workflow, steps }: RunView): readonly StepOption[] =>
-  workflow.steps.map((step) => {
-    const chatId = steps.find(({ stepId }) => stepId === step.id)?.chatId ?? null;
+export const stepOptions = (work: Pick<WorkView, "runs">, run: RunView): readonly StepOption[] =>
+  run.workflow.steps.map((step) => {
+    const chatId = run.steps.find(({ stepId }) => stepId === step.id)?.chatId ?? null;
     const none = step.kind === "check" || step.kind === "question" ? ", no chat" : ", no chat yet";
-    const label = `${step.name} · ${whoDoes(step)}${chatId === null ? none : ""}`;
+    const path = pathWhereBoth(work, run, step.id);
+    const ofPath = path === null ? "" : ` · ${path}`;
+    const label = `${step.name} · ${whoDoes(step)}${chatId === null ? none : ""}${ofPath}`;
     return { stepId: step.id, label, chatId };
   });
 

@@ -7,7 +7,7 @@ import { asCallError } from "../problems.ts";
 export function useDoing() {
   const [doing, setDoing] = useState(false);
   const [problem, setProblem] = useState<CallError | null>(null);
-  const run = (call: () => Promise<unknown>, onDone?: () => void) => {
+  const run = <Answer>(call: () => Promise<Answer>, onDone?: (answer: Answer) => void) => {
     setDoing(true);
     setProblem(null);
     void call()

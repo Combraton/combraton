@@ -3,6 +3,7 @@ import { TriangleAlertIcon } from "lucide-react";
 
 import { filled } from "../drawing/words.ts";
 import { Button } from "../parts/button.tsx";
+import { SoftScroll } from "../parts/soft-scroll.tsx";
 import { problemKey } from "./checks.ts";
 import type { Drawing, DrawingStore } from "./drawing-store.ts";
 
@@ -11,10 +12,13 @@ export function FixButton({
   drawing,
   problem,
   store,
+  look = "normal",
 }: {
   readonly drawing: Drawing;
   readonly problem: Problem;
   readonly store: DrawingStore;
+  /** "main" where it is the only thing to mend. */
+  readonly look?: "main" | "normal";
 }) {
   if (fixProblem(drawing.workflow, problem) === null) return null;
   const mend = () =>
@@ -23,7 +27,7 @@ export function FixButton({
       workflow: fixProblem(now.workflow, problem) ?? now.workflow,
     }));
   return (
-    <Button size="small" onClick={mend}>
+    <Button size="small" look={look} onClick={mend}>
       Fix it
     </Button>
   );
@@ -33,21 +37,33 @@ function MustFix({
   drawing,
   problem,
   store,
+  isOnly,
   onOpen,
 }: {
   readonly drawing: Drawing;
   readonly problem: Problem;
   readonly store: DrawingStore;
+  readonly isOnly: boolean;
   readonly onOpen: (stepId: string) => void;
 }) {
   const { stepId } = problem;
   const step = drawing.workflow.steps.find(({ id }) => id === stepId);
   const name = filled(step?.name ?? "without a name", drawing.workflow, drawing.values);
   return (
-    <li className="flex flex-wrap items-center gap-2 text-sm">
-      <TriangleAlertIcon aria-hidden className="size-4 shrink-0 text-error" />
-      <span className="min-w-0 flex-1 basis-60 wrap-anywhere">{problem.text}</span>
-      <FixButton drawing={drawing} problem={problem} store={store} />
+    <li className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+      {/* The strip says the only one in its first words, right before these buttons. */}
+      {isOnly ? null : (
+        <>
+          <TriangleAlertIcon aria-hidden className="mx-0.5 size-4 shrink-0 text-error" />
+          <span className="min-w-0 flex-1 basis-60 wrap-anywhere">{problem.text}</span>
+        </>
+      )}
+      <FixButton
+        drawing={drawing}
+        problem={problem}
+        store={store}
+        look={isOnly ? "main" : "normal"}
+      />
       {stepId === null || !step ? null : (
         <Button size="small" aria-label={`Open the step ${name}`} onClick={() => onOpen(stepId)}>
           Open the step
@@ -57,25 +73,7 @@ function MustFix({
   );
 }
 
-// Quiet hints. Many of them are folded away, so that they never hide what must be done.
-function Looks({ problems }: { readonly problems: readonly Problem[] }) {
-  const lines = problems.map((problem) => (
-    <p key={problemKey(problem)} className="text-xs text-muted-foreground wrap-anywhere">
-      Worth a look: {problem.text}
-    </p>
-  ));
-  if (problems.length <= 2) return lines;
-  return (
-    <details className="flex flex-col gap-1">
-      <summary className="cursor-pointer text-xs text-muted-foreground">
-        {problems.length} things worth a look
-      </summary>
-      {lines}
-    </details>
-  );
-}
-
-/** What is wrong with the drawing, first what must be fixed, then quietly what is worth a look. */
+/** What must be mended before a run, each with the way to mend it. Many of them scroll. */
 export function ProblemList({
   drawing,
   problems,
@@ -87,24 +85,16 @@ export function ProblemList({
   readonly store: DrawingStore;
   readonly onOpen: (stepId: string) => void;
 }) {
-  const must = problems.filter(({ level }) => level === "mustFix");
-  const looks = problems.filter(({ level }) => level === "look");
-  return (
-    <>
-      {must.length > 0 ? (
-        <ul aria-label="To fix before it can run" className="flex flex-col gap-1.5">
-          {must.map((problem) => (
-            <MustFix
-              key={problemKey(problem)}
-              drawing={drawing}
-              problem={problem}
-              store={store}
-              onOpen={onOpen}
-            />
-          ))}
-        </ul>
-      ) : null}
-      {looks.length > 0 ? <Looks problems={looks} /> : null}
-    </>
+  const isOnly = problems.length === 1;
+  const list = (
+    <ul
+      aria-label="To fix before it can run"
+      className={`flex flex-col gap-1.5 ${isOnly ? "" : "py-1.25"}`}
+    >
+      {problems.map((problem) => (
+        <MustFix key={problemKey(problem)} {...{ drawing, problem, store, isOnly, onOpen }} />
+      ))}
+    </ul>
   );
+  return problems.length > 3 ? <SoftScroll inner="max-h-34">{list}</SoftScroll> : list;
 }

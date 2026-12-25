@@ -23,13 +23,13 @@ const fromChat = {
 };
 
 describe("what the receipt says of decisions and of what was taken over", () => {
-  it("has the note of a second path under the decisions, after the answer it may overrule", () => {
+  it("has the note of the new path under the decisions, after the answer it may overrule", () => {
     const html = sections(secondReceipt, secondRun());
     const decisions = html.slice(html.indexOf(">Decisions<"), html.indexOf(">Notes from"));
     expect(decisions.indexOf(noted)).toBeGreaterThan(decisions.indexOf("You chose"));
     const copy = textToCopy(secondReceipt, { run: secondRun(), paths: 2, decided: new Map() });
-    expect(copy).toContain(`- Decided: Your note for the second path: "${noted}"`);
-    expect(sections()).not.toContain("Your note for the second path");
+    expect(copy).toContain(`- Decided: Your note for the new path: "${noted}"`);
+    expect(sections()).not.toContain("Your note for the new path");
   });
 
   it("says on a first path that the step came from your chat", () => {

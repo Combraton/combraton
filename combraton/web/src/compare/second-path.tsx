@@ -38,7 +38,6 @@ function Ways({ run, step, kinds, beside, onStarted }: WaysProps) {
     <Button
       key={kind}
       size="small"
-      wraps
       ref={(button) => {
         if (button) openers.current.set(kind, button);
       }}
@@ -75,7 +74,7 @@ const whyClosed = ({ mergedAt, folderRemoved }: RunView): string | null => {
 // The server would turn every way down, so they are off, and a sentence says why.
 function Closed({ kinds, beside, why }: Pick<WaysProps, "kinds" | "beside"> & { why: string }) {
   const ways = kinds.map((kind) => (
-    <Button key={kind} size="small" wraps disabled>
+    <Button key={kind} size="small" disabled>
       {icons[kind]}
       {wayNames[kind]}
     </Button>
@@ -90,13 +89,13 @@ function Closed({ kinds, beside, why }: Pick<WaysProps, "kinds" | "beside"> & { 
 // There can be only two paths. The second one leads to the comparison.
 function BothPaths({ beside, onCompare }: { beside: Beside; onCompare: () => void }) {
   const compare = (
-    <Button size="small" wraps onClick={onCompare}>
+    <Button size="small" onClick={onCompare}>
       Compare the two paths
     </Button>
   );
   return (
     <PanelRow {...beside} ways={compare}>
-      <p className="text-muted-foreground">This work has its second path already.</p>
+      <p className="text-muted-foreground">This work has its new path already.</p>
     </PanelRow>
   );
 }

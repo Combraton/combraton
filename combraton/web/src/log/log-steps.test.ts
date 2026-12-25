@@ -6,7 +6,8 @@ import { placeOfChat, stepOptions, stepToTryAgain } from "./log-steps.ts";
 
 describe("the list of steps over a chat", () => {
   it("names each step with who does it, and says which have no chat", () => {
-    const labels = stepOptions(runAt("", [step("read", "working")])).map(({ label }) => label);
+    const run = runAt("", [step("read", "working")]);
+    const labels = stepOptions({ runs: [run] }, run).map(({ label }) => label);
     expect(labels[0]).toMatch(/^.+ · Claude$/);
     expect(labels.find((label) => label.includes("Notification tests"))).toMatch(
       / · check, no chat$/,

@@ -4,13 +4,14 @@ import type { ReactNode } from "react";
 
 import { pathNames } from "../receipt/words.ts";
 
-const rowLook = "@max-2xl:block @max-2xl:border-t @max-2xl:py-2";
+const rowLook = "@max-2xl/page:block @max-2xl/page:border-t @max-2xl/page:py-2.5";
 const headLook =
-  "border-t py-2 pr-3 text-left align-top font-semibold @max-2xl:block @max-2xl:border-0 @max-2xl:py-1";
+  "border-t px-3.5 py-3 text-left align-top text-[0.8125rem] font-semibold text-muted-foreground @max-2xl/page:block @max-2xl/page:border-0 @max-2xl/page:py-1";
 const cellLook =
-  "border-t px-3 py-2 align-top break-words @max-2xl:block @max-2xl:border-0 @max-2xl:px-0 @max-2xl:py-1";
+  "border-t px-3.5 py-3 align-top break-words @max-2xl/page:block @max-2xl/page:border-0 @max-2xl/page:py-1";
 
-const headCell = "px-3 pb-2 text-left align-top font-normal @max-2xl:block @max-2xl:px-0";
+const headCell =
+  "px-3.5 py-3 text-left align-top text-[0.8125rem] font-semibold text-muted-foreground @max-2xl/page:block @max-2xl/page:py-1";
 
 /** The table itself, with the headings of its two columns. */
 export function PathTable({
@@ -25,16 +26,16 @@ export function PathTable({
   readonly children: ReactNode;
 }) {
   return (
-    <table className="w-full table-fixed border-separate border-spacing-0 text-sm @max-2xl:block">
+    <table className="w-full table-fixed border-separate border-spacing-0 overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-card @max-2xl/page:block">
       <caption className="sr-only">{caption}</caption>
       <colgroup>
-        <col className="w-40" />
+        <col className="w-[21%]" />
         <col />
         <col />
       </colgroup>
-      <thead className="@max-2xl:block">
-        <tr className="@max-2xl:block">
-          <td className="@max-2xl:hidden" />
+      <thead className="bg-background @max-2xl/page:block @max-2xl/page:py-2">
+        <tr className="@max-2xl/page:block">
+          <td className="@max-2xl/page:hidden" />
           <th scope="col" className={headCell}>
             {first}
           </th>
@@ -43,7 +44,7 @@ export function PathTable({
           </th>
         </tr>
       </thead>
-      <tbody className="@max-2xl:block">{children}</tbody>
+      <tbody className="@max-2xl/page:block">{children}</tbody>
     </table>
   );
 }
@@ -51,7 +52,7 @@ export function PathTable({
 function Cell({ path, children }: { readonly path: PathName; readonly children: ReactNode }) {
   return (
     <td className={cellLook}>
-      <span aria-hidden className="block text-xs text-muted-foreground @2xl:hidden">
+      <span aria-hidden className="block text-xs text-muted-foreground @2xl/page:hidden">
         {pathNames[path]}
       </span>
       {children}

@@ -159,7 +159,7 @@ describe("starting and changing a drawing", () => {
     expect(other.summary()).toBe("Their summary");
   });
 
-  it("holds Run and Change it while a change is not saved, and asks before leaving", async () => {
+  it("holds Run and Send while a change is not saved, and asks before leaving", async () => {
     await using screen = await changing("edit-failed").show({ stepId: "build" });
     await userEvent.type(screen.getByRole("textbox", { name: "Name", exact: true }), "x");
     await expect.element(screen.getByText("Not saved yet.").first()).toBeVisible();
@@ -168,7 +168,7 @@ describe("starting and changing a drawing", () => {
       .element(screen.getByText(/Your last change is not saved yet/).first())
       .toBeVisible();
     await screen.getByRole("textbox", { name: "What should be different?" }).fill("Shorter");
-    await expect.element(screen.getByRole("button", { name: "Change it" })).toBeDisabled();
+    await expect.element(screen.getByRole("button", { name: "Send" })).toBeDisabled();
     const leaving = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(leaving);
     expect(leaving.defaultPrevented).toBe(true);

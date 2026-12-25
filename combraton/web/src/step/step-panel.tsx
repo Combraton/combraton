@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 
 import { type ChatProblem, useHost, type WorkPlace } from "../host.ts";
 import { SecondPath } from "../compare/second-path.tsx";
+import { PathWord } from "../drawing/path-word.tsx";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { StepMark } from "../parts/step-mark.tsx";
@@ -209,11 +210,14 @@ export function StepPanel(props: PanelProps) {
       mark={step ? <StepMark agent={agent} kind={step.kind} /> : null}
       title={stepName(workflow, stepId)}
       about={
-        of ? (
-          <StepAbout {...of} />
-        ) : step ? (
-          <p>{chatId === null ? notStartedWords(step) : "Done in your chat"}</p>
-        ) : null
+        <>
+          <PathWord work={work} run={run} stepId={stepId} />
+          {of ? (
+            <StepAbout {...of} />
+          ) : step ? (
+            <p>{chatId === null ? notStartedWords(step) : "Done in your chat"}</p>
+          ) : null}
+        </>
       }
       actions={full}
       onClose={onClose}

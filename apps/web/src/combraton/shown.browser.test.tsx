@@ -79,8 +79,8 @@ describe("before an answer", () => {
         steps: run.workflow.steps.map((one) => (one.id === "read" ? { ...one, name } : one)),
       },
     }));
-    await using screen = await live.show();
-    await expect.element(screen.getByText(name, { exact: true })).toBeVisible();
+    await using _screen = await live.show();
+    await expect.poll(() => find("[data-step='read']")()?.textContent).toContain(name);
     const card = find("[data-step='read']")();
     expect(card === null ? null : card.scrollWidth - card.clientWidth).toBeLessThanOrEqual(0);
   });
@@ -204,17 +204,14 @@ describe("a name that is cut", () => {
 
   it("is whole in a tooltip in the sidebar", async () => {
     if (!row) throw new Error("The example with the long name is missing.");
+    const nothing = () => undefined;
     await using screen = await render(
       <NameTipContext value={nameTip}>
         <ul className="w-60">
           <WorkItem
             row={row}
-            projectName={null}
-            open={false}
-            openChatId={null}
-            onOpenWork={() => undefined}
-            onOpenChat={() => undefined}
-            onArchive={() => undefined}
+            {...{ time: "now", places: [], open: false, openChatId: null, unfolded: null }}
+            {...{ onOpenWork: nothing, onOpenChat: nothing, onArchive: nothing, onUnfold: nothing }}
           />
         </ul>
       </NameTipContext>,
@@ -255,7 +252,7 @@ describe("what was typed or changed", () => {
     await screen.getByText("Build, then review").click();
     const what = screen.getByRole("textbox", { name: "What should be built?" });
     await what.fill("a switch");
-    await screen.getByText("An agent draws it").click();
+    await screen.getByText("Draw it for me").click();
     await expect.element(what).not.toBeInTheDocument();
     await screen.getByText("Build, then review").click();
     await expect.element(what).toHaveValue("a switch");

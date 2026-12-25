@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { useHost } from "../host.ts";
 import { Button } from "../parts/button.tsx";
+import { PageButtons, PageColumn, PageGround } from "../parts/page.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useStateFor } from "../use-state-for.ts";
 import { PathSwitch } from "../work/path-switch.tsx";
@@ -52,27 +53,22 @@ function CopyText({ text }: { readonly text: () => string }) {
   );
 }
 
-function Toolbar({
+// Above the sheet: what it is, for which path, and the way to take it along.
+function Above({
   work,
   run,
   receipt,
   decided,
-  isTaken,
   onPlace,
-  onTaken,
 }: WorkScreenProps & {
   readonly run: RunView;
   readonly receipt: Receipt | null;
-  /** A merge was answered here, whether or not the run already says so. */
-  readonly isTaken: boolean;
   readonly decided: Decided;
-  readonly onTaken: (result: Merged) => void;
 }) {
   const paths = work.runs.length;
-  const isMerged = isTaken || work.runs.some((one) => one.mergedAt !== null);
   return (
-    <div className="flex flex-wrap items-start gap-2">
-      <h2 className="mr-auto text-lg font-semibold">Receipt</h2>
+    <div className="flex flex-wrap items-center gap-2">
+      <h2 className="me-auto text-sm font-semibold text-muted-foreground">Receipt</h2>
       {paths > 1 ? (
         <PathSwitch
           label="Which path this receipt is for"
@@ -88,15 +84,36 @@ function Toolbar({
           text={() => textToCopy(receipt, { run, paths, decided })}
         />
       ) : null}
-      {paths > 1 ? (
-        <Button size="small" onClick={() => onPlace({ page: "compare" })}>
-          Compare the two paths
-        </Button>
-      ) : null}
-      {isMerged || (paths === 1 && receipt?.files.length === 0) ? null : (
-        <TakePath key={run.runId} run={run} paths={paths} onTaken={onTaken} />
-      )}
     </div>
+  );
+}
+
+// What can be done with the receipt that was just read.
+function Below({
+  work,
+  run,
+  receipt,
+  isTaken,
+  onPlace,
+  onTaken,
+}: WorkScreenProps & {
+  readonly run: RunView;
+  readonly receipt: Receipt | null;
+  /** A merge was answered here, whether or not the run already says so. */
+  readonly isTaken: boolean;
+  readonly onTaken: (result: Merged) => void;
+}) {
+  const paths = work.runs.length;
+  const isMerged = isTaken || work.runs.some((one) => one.mergedAt !== null);
+  const canTake = !isMerged && (paths > 1 || receipt?.files.length !== 0);
+  if (!canTake && paths === 1) return null;
+  return (
+    <PageButtons>
+      {canTake ? <TakePath key={run.runId} run={run} paths={paths} onTaken={onTaken} /> : null}
+      {paths > 1 ? (
+        <Button onClick={() => onPlace({ page: "compare" })}>Compare the two paths</Button>
+      ) : null}
+    </PageButtons>
   );
 }
 
@@ -116,18 +133,51 @@ function Merging({
   if (result === null && !merged) return null;
   if (merged && merged.runId !== run.runId) {
     return (
-      <p className="rounded-xl border bg-card px-4 py-3 text-sm">
+      <p className="rounded-xl border bg-background px-4 py-3 text-sm">
         You took {thePath[merged.path]}, so this one can no longer be merged. It stays and can be
         read.
       </p>
     );
   }
   return (
-    <MergedNote path={run.path} paths={work.runs.length} result={result} takeFocus={!wasMerged} />
+    <div className="pb-4">
+      <MergedNote path={run.path} paths={work.runs.length} result={result} takeFocus={!wasMerged} />
+    </div>
   );
 }
 
-/** The short account at the end of a run, on one page, and the way to take it or copy it. */
+// The title of the work and how its run stands. The dot is amber as long as no command proves it.
+function Title({
+  title,
+  run,
+  proved,
+}: {
+  readonly title: string;
+  readonly run: RunView;
+  readonly proved: boolean;
+}) {
+  return (
+    <header className="flex flex-col gap-1.5 pb-4">
+      <p className="text-[1.4375rem] leading-tight font-bold tracking-[-0.025em] wrap-anywhere">
+        {showSentence(title)}
+      </p>
+      <p className="flex items-baseline gap-2 text-sm font-semibold">
+        <span
+          aria-hidden
+          className={`size-2.25 shrink-0 rounded-full border-2 ${proved ? "border-line-loud" : "border-warning bg-warning"}`}
+        />
+        <span className="min-w-0 wrap-anywhere">{showSentence(run.now)}</span>
+      </p>
+      {run.state === "done" || run.state === "ended" ? null : (
+        <p className="text-sm text-muted-foreground">
+          This run is not over, so the receipt may still change.
+        </p>
+      )}
+    </header>
+  );
+}
+
+/** The short account at the end of a run, on one sheet, and the way to take it or copy it. */
 export function ReceiptPage(props: WorkScreenProps & { readonly run: RunView }) {
   const { work, run } = props;
   const { value: receipt, problem, again } = useReceipt(run);
@@ -136,44 +186,36 @@ export function ReceiptPage(props: WorkScreenProps & { readonly run: RunView }) 
     result: null,
   });
   const [decided, setDecided] = useState<Decided>(new Map());
+  const shown = { ...props, receipt };
+  const decide = (ids: readonly string[], keep: boolean) =>
+    setDecided((before) => new Map([...before, ...ids.map((id) => [id, keep] as const)]));
   return (
-    <div className="scrollbar-gutter-both @container min-h-0 flex-1 overflow-auto">
-      <div className="mx-auto flex max-w-3xl flex-col gap-3 p-5">
-        <Toolbar
-          {...props}
-          receipt={receipt}
-          decided={decided}
+    <PageGround>
+      <PageColumn narrow>
+        <Above {...shown} decided={decided} />
+        <article className="flex flex-col rounded-md border bg-card px-4 pt-6.5 pb-5 text-card-foreground shadow-raised @2xl/page:px-8">
+          <Title title={work.title} run={run} proved={receipt?.proved.length !== 0} />
+          <Merging work={work} run={run} result={result} />
+          {problem ? (
+            <ProblemNote problem={problem}>
+              <Button size="small" onClick={again}>
+                Try again
+              </Button>
+            </ProblemNote>
+          ) : receipt === null ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Reading the receipt.
+            </p>
+          ) : (
+            <Sections {...{ receipt, run, decided }} onDecided={decide} />
+          )}
+        </article>
+        <Below
+          {...shown}
           isTaken={result !== null}
           onTaken={(next) => changeResult({ result: next })}
         />
-        <p className="text-base font-medium">{showSentence(run.now)}</p>
-        {run.state === "done" || run.state === "ended" ? null : (
-          <p className="text-sm text-muted-foreground">
-            This run is not over, so the receipt may still change.
-          </p>
-        )}
-        <Merging work={work} run={run} result={result} />
-        {problem ? (
-          <ProblemNote problem={problem}>
-            <Button size="small" onClick={again}>
-              Try again
-            </Button>
-          </ProblemNote>
-        ) : receipt === null ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            Reading the receipt.
-          </p>
-        ) : (
-          <Sections
-            receipt={receipt}
-            run={run}
-            decided={decided}
-            onDecided={(ids, keep) =>
-              setDecided((before) => new Map([...before, ...ids.map((id) => [id, keep] as const)]))
-            }
-          />
-        )}
-      </div>
-    </div>
+      </PageColumn>
+    </PageGround>
   );
 }

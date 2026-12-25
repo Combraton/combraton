@@ -69,13 +69,14 @@ const check = (round: number, exitCode: number, output: string): RunLogEvent => 
   output,
 });
 
+const sentBack = { by: "check", name: "Notification tests", why: "npm test -- notify" } as const;
 const events: readonly (readonly [number, RunLogEvent])[] = [
   [100, { type: "asked", stepId: "window", text: "How long should we keep trying?" }],
   [115, { type: "answered", stepId: "window", text: "6 hours" }],
   [260, check(1, 1, "× does not send twice\nTests  1 failed, 37 passed (38)")],
-  [261, { type: "round", stepId: "build", round: 2, by: "check", why: "npm test -- notify" }],
+  [261, { type: "round", stepId: "build", round: 2, reasons: [sentBack] }],
   [290, { type: "note", stepId: "build", text: 'Mark a message as "sending" before the send.' }],
-  [300, { type: "round", stepId: "tests", round: 2, by: "fix", why: "" }],
+  [300, { type: "round", stepId: "tests", round: 2, reasons: [] }],
   [330, check(2, 0, "Tests  38 passed (38)")],
 ];
 

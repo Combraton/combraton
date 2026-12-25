@@ -157,7 +157,8 @@ const told = (id: string, text: string, createdBy: "system" | "user" = "system")
 it("says where a later round begins, and never above what the person wrote", async () => {
   const words = "You do one step of a larger piece of work.\n\nYour work was sent back.";
   const why = "The expiry message still sends.";
-  const begins = { messageId: "message two", round: 2, by: "review", why } as const;
+  const reasons = [{ by: "review", name: "Review the change", why }];
+  const begins = { messageId: "message two", round: 2, reasons };
   const ofWork = rows.slice(0, 1).map((row) => ({ ...row, heldChatIds: [threadId] }));
   Object.assign(callsFor(environmentId), {
     watchAllWork: (_input: object, onUpdate: (update: object) => void) => {

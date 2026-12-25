@@ -44,24 +44,43 @@ function scrollInside(entry: Element, range: Range) {
   }
 }
 
+/** What a box does to the words in it that have no room. */
+interface Box {
+  readonly edge: DOMRect;
+  readonly scrolls: boolean;
+  readonly cuts: boolean;
+  /** Where its words end. Three dots stand over the last letters that would still have room. */
+  readonly end: number;
+}
+
+function boxOf(element: Element): Box {
+  const { overflowX, overflowY, textOverflow, fontSize } = getComputedStyle(element);
+  const overflow = `${overflowX} ${overflowY}`;
+  const edge = element.getBoundingClientRect();
+  const dots = textOverflow === "ellipsis" && element.scrollWidth > element.clientWidth;
+  return {
+    edge,
+    scrolls: /auto|scroll/.test(overflow),
+    cuts: /hidden|clip/.test(overflow),
+    end: edge.right - (dots ? Number.parseFloat(fontSize) : 0),
+  };
+}
+
 /**
  * Whether a hit is in the page and yet not to be seen, because a label shows only its first words or a
  * command its first lines. What a box scrolls can be reached, so that is not cut off.
  */
-function isCutOff(range: Range, line: Element): boolean {
+function isCutOff(range: Range, line: Element, boxes: Map<Element, Box>): boolean {
   let hit = range.getBoundingClientRect();
-  for (let box = range.endContainer.parentElement; box !== null && box !== line;) {
-    const { overflowX, overflowY, textOverflow, fontSize } = getComputedStyle(box);
-    const edge = box.getBoundingClientRect();
-    if (/auto|scroll/.test(`${overflowX} ${overflowY}`)) hit = edge;
-    else if (/hidden|clip/.test(`${overflowX} ${overflowY}`)) {
-      // Three dots stand over the last letters that would still have room.
-      const dots = textOverflow === "ellipsis" && box.scrollWidth > box.clientWidth;
-      const end = edge.right - (dots ? Number.parseFloat(fontSize) : 0);
-      const middle = hit.top + hit.height / 2;
-      if (hit.right > end + 1 || middle < edge.top || middle > edge.bottom) return true;
-    }
-    box = box.parentElement;
+  let element = range.endContainer.parentElement;
+  for (; element !== null && element !== line; element = element.parentElement) {
+    const box = boxes.get(element) ?? boxOf(element);
+    boxes.set(element, box);
+    const { edge, end } = box;
+    const middle = hit.top + hit.height / 2;
+    if (box.scrolls) hit = edge;
+    else if (box.cuts && (hit.right > end + 1 || middle < edge.top || middle > edge.bottom))
+      return true;
   }
   return false;
 }
@@ -71,9 +90,26 @@ const placeOf = (element: Element | null) => element?.closest(entryOf) ?? elemen
 const idOf = (place: Element) =>
   place.getAttribute("data-work-entry-id") ?? place.getAttribute("data-timeline-row-id") ?? "";
 
+// The first hit in view of each place in a line. An output can hold thousands, so the rest is not
+// looked at, and each box around them only once.
+function firstInView(line: Element, ranges: readonly Range[]): ReadonlyMap<Element, Range> {
+  const boxes = new Map<Element, Box>();
+  const seen = new Map<Element, Range>();
+  let parent: Element | null = null;
+  let place = line;
+  for (const range of ranges) {
+    if (range.startContainer.parentElement !== parent) {
+      parent = range.startContainer.parentElement;
+      place = placeOf(parent) ?? line;
+    }
+    if (!seen.has(place) && !isCutOff(range, line, boxes)) seen.set(place, range);
+  }
+  return seen;
+}
+
 // Opens each fold of a line that hides a hit, once: what the person closes stays closed. In a fold
 // there can be another one, such as the rest of a long command.
-function openFolds(line: Element, seen: readonly Range[], opened: Set<string>) {
+function openFolds(line: Element, seen: readonly Element[], opened: Set<string>) {
   const count = new Map<Element, number>();
   for (const fold of line.querySelectorAll<HTMLElement>(folds)) {
     const place = placeOf(fold);
@@ -82,16 +118,15 @@ function openFolds(line: Element, seen: readonly Range[], opened: Set<string>) {
     count.set(place, at + 1);
     const id = `${idOf(place)} ${at}`;
     if (fold.ariaExpanded === "true" || opened.has(id)) continue;
-    if (seen.some((range) => place.contains(range.startContainer))) continue;
+    if (seen.some((one) => place.contains(one))) continue;
     opened.add(id);
     fold.click();
   }
 }
 
-// Brings the first hit of a line into view inside that line, once.
-function showHit(range: Range, container: HTMLElement, shown: Set<string>) {
-  const place = placeOf(range.startContainer.parentElement);
-  if (!place || shown.has(idOf(place))) return;
+// Brings the first hit of a place into view inside that place, once.
+function showHit(range: Range, place: Element, container: HTMLElement, shown: Set<string>) {
+  if (shown.has(idOf(place))) return;
   const wasHidden = revealFolded(range, container);
   if (place.matches(entryOf)) scrollInside(place, range);
   if (!wasHidden) shown.add(idOf(place));
@@ -113,9 +148,9 @@ export function markWords(container: HTMLElement, query: string): () => void {
     for (const line of container.querySelectorAll(lineOf)) {
       const ranges = query === "" ? [] : rangesIn(line, query);
       for (const range of ranges) if (marks.size < mostMarks) marks.add(range);
-      const seen = ranges.filter((range) => !isCutOff(range, line));
-      for (const range of seen) showHit(range, container, shown);
-      openFolds(line, seen, opened);
+      const seen = firstInView(line, ranges);
+      for (const [place, range] of seen) showHit(range, place, container, shown);
+      openFolds(line, [...seen.keys()], opened);
     }
   };
   const observer = new MutationObserver(() => {

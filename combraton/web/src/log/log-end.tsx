@@ -3,10 +3,11 @@ import { showSentence } from "@combraton/drawing";
 import type { Receipt, RunView, WorkView } from "@combraton/drawing/views";
 import type { ReactNode } from "react";
 
+import { drawnPaths } from "../drawing/two-paths.ts";
 import type { WorkPlace } from "../host.ts";
 import { answering } from "../needs-you/answer-key.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
-import { Button } from "../parts/button.tsx";
+import { breakButtons, Button } from "../parts/button.tsx";
 import { useReceipt } from "../receipt/use-receipt.ts";
 import { LogRow } from "./log-row.tsx";
 import { stepToTryAgain } from "./log-steps.ts";
@@ -31,12 +32,16 @@ function Live({ run }: { readonly run: RunView }) {
 }
 
 function Asks({
+  work,
   run,
   onOpenStep,
 }: {
+  readonly work: WorkView;
   readonly run: RunView;
   readonly onOpenStep: (stepId: string) => void;
 }) {
+  // Two paths can ask the same at the same step.
+  const path = work.runs.length > 1 ? drawnPaths[run.path] : undefined;
   return run.requests.map((request) => (
     <section
       key={request.requestId}
@@ -44,8 +49,17 @@ function Asks({
       {...answering("list")}
       className="mt-2 flex flex-col gap-2 rounded-xl border border-warning bg-card px-3 pt-2.5 pb-3.5"
     >
-      <Who stepId={request.stepId} />
-      <RequestButtons runId={run.runId} request={request} titled onOpenChat={onOpenStep} />
+      <div className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
+        <Who stepId={request.stepId} />
+        {path ? <b>{path}</b> : null}
+      </div>
+      <RequestButtons
+        runId={run.runId}
+        request={request}
+        path={path}
+        titled
+        onOpenChat={onOpenStep}
+      />
     </section>
   ));
 }
@@ -98,16 +112,16 @@ function NextWays({ work, run, onPlace }: EndProps) {
   const stepId = stepToTryAgain(run.workflow);
   const isClosed = run.mergedAt !== null || run.folderRemoved === true || stepId === null;
   return (
-    <div className="flex flex-wrap gap-2 pt-1">
-      <Button look="main" size="small" wraps onClick={() => onPlace({ page: "receipt", runId })}>
+    <div className={`flex flex-wrap gap-2 pt-1 ${breakButtons}`}>
+      <Button look="main" size="small" onClick={() => onPlace({ page: "receipt", runId })}>
         See the receipt
       </Button>
       {work.runs.length > 1 ? (
-        <Button size="small" wraps onClick={() => onPlace({ page: "compare", runId })}>
+        <Button size="small" onClick={() => onPlace({ page: "compare", runId })}>
           Compare paths
         </Button>
       ) : isClosed ? null : (
-        <Button size="small" wraps onClick={() => onPlace({ runId, stepId })}>
+        <Button size="small" onClick={() => onPlace({ runId, stepId })}>
           Try another plan
         </Button>
       )}
@@ -143,8 +157,8 @@ function Over(props: EndProps) {
     const { stepId } = run.pause;
     return (
       <Card label="Paused" title="Nothing goes on until you say how.">
-        <div className="pt-1">
-          <Button size="small" wraps onClick={() => onPlace({ runId: run.runId, stepId })}>
+        <div className={`pt-1 ${breakButtons}`}>
+          <Button size="small" onClick={() => onPlace({ runId: run.runId, stepId })}>
             Decide in the drawing
           </Button>
         </div>
@@ -170,7 +184,7 @@ export function LogEnd({
   return (
     <>
       <Live run={props.run} />
-      <Asks run={props.run} onOpenStep={onOpenStep} />
+      <Asks work={props.work} run={props.run} onOpenStep={onOpenStep} />
       <Over {...props} />
     </>
   );

@@ -1,13 +1,17 @@
 import { type RefObject, useLayoutEffect, useState } from "react";
 
 /** The cards as they are on the screen. */
-interface Measured {
+export interface Measured {
   readonly heights: ReadonlyMap<string, number>;
   /** How large the person has made the text: 2 for twice the usual size. */
   readonly text: number;
 }
 
 const nothing: Measured = { heights: new Map(), text: 1 };
+
+/** How large the person has made the text: 2 for twice the usual size. */
+export const textSize = (): number =>
+  Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
 
 /** How high each card is, measured again whenever its words change. Zoom does not matter here. */
 export function useHeights(
@@ -24,7 +28,7 @@ export function useHeights(
       .flatMap((id) => element.querySelector<HTMLElement>(`[data-step="${CSS.escape(id)}"]`) ?? []);
     const measure = () => {
       const heights = new Map(all.map((card) => [card.dataset.step ?? "", card.offsetHeight]));
-      const text = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+      const text = textSize();
       setMeasured((now) => {
         const same =
           now.text === text &&

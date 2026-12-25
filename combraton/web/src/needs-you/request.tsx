@@ -3,7 +3,7 @@ import { givesUp } from "@combraton/drawing";
 import { useRef, useState } from "react";
 
 import { useCalls } from "../calls.ts";
-import { Button } from "../parts/button.tsx";
+import { breakButtons, Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { type Sending, useSend } from "../use-send.ts";
 import { leaveRequest } from "./answer-key.ts";
@@ -33,7 +33,7 @@ function SendBack({
   const [note, setNote] = useState<string | null>(null);
   if (note === null) {
     return (
-      <Button look="quiet" size="small" wraps disabled={sending.off} onClick={() => setNote("")}>
+      <Button look="quiet" size="small" disabled={sending.off} onClick={() => setNote("")}>
         Send it back with a note
       </Button>
     );
@@ -82,7 +82,6 @@ function QuestionButtons({
         <Button
           key={one.say}
           size="small"
-          wraps
           data-answer={index + 1}
           aria-keyshortcuts={String(index + 1)}
           disabled={sending.off}
@@ -141,7 +140,7 @@ function PermissionButtons({
 function ChatButton({ onOpen }: { readonly onOpen: () => void }) {
   return (
     <div>
-      <Button size="small" wraps data-answer="1" aria-keyshortcuts="1" onClick={onOpen}>
+      <Button size="small" data-answer="1" aria-keyshortcuts="1" onClick={onOpen}>
         <Numbered number={1} />
         Answer in the chat
       </Button>
@@ -153,11 +152,14 @@ function ChatButton({ onOpen }: { readonly onOpen: () => void }) {
 export function RequestButtons({
   runId,
   request,
+  path,
   titled,
   onOpenChat,
 }: {
   readonly runId: string;
   readonly request: OpenRequest;
+  /** The name of the path that asks, where another one can ask the same. */
+  readonly path?: string | undefined;
   /** Says what is asked above the buttons. A card with one request says it in its own line. */
   readonly titled: boolean;
   readonly onOpenChat: (stepId: string) => void;
@@ -175,9 +177,9 @@ export function RequestButtons({
       ref={box}
       data-request={request.requestId}
       role="group"
-      aria-label={request.title}
+      aria-label={path ? `${path}. ${request.title}` : request.title}
       tabIndex={-1}
-      className="flex flex-col gap-2 rounded-lg outline-offset-4 outline-ring focus-within:outline-2"
+      className={`flex flex-col gap-2 rounded-lg outline-offset-4 outline-ring focus-within:outline-2 ${breakButtons} [&_button]:text-left`}
     >
       {titled ? (
         <p className="text-[0.9375rem] leading-5.5 font-bold wrap-anywhere">{request.title}</p>

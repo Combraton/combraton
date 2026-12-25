@@ -49,9 +49,10 @@ describe("the log of a run", () => {
 
   it("tells why a later round of an agent began, and that a check runs again after it", () => {
     const again = [...failedOnce, sentBack("tests", 2), started("build", 2), ended("build", {}, 2)];
+    const reason = { by: "check", name: "Login tests", why: "npm test" };
     expect(told(...again, started("tests", 2)).filter(({ type }) => type === "round")).toEqual([
-      { type: "round", stepId: "build", round: 2, by: "check", why: "npm test" },
-      { type: "round", stepId: "tests", round: 2, by: "fix", why: "" },
+      { type: "round", stepId: "build", round: 2, reasons: [reason] },
+      { type: "round", stepId: "tests", round: 2, reasons: [] },
     ]);
   });
 

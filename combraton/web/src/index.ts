@@ -29,10 +29,11 @@ export { StepRowOfChat } from "./log/step-row.tsx";
 export { Who } from "./log/who.tsx";
 export { saveToMemory } from "./memory/memory-words.ts";
 export { ProblemNote } from "./parts/problem-note.tsx";
+export { type StateLook, StateWord, workLook } from "./parts/state-word.tsx";
 export { ViewSwitch } from "./parts/view-switch.tsx";
 export { type NameTip, NameTipContext } from "./parts/whole-name.tsx";
 export { asCallError, connectionLost, noServer, outcomeUnknown } from "./problems.ts";
-export { EarlierWork } from "./sidebar/earlier-work.tsx";
+export { EarlierRows } from "./sidebar/earlier-rows.tsx";
 export {
   type About,
   noticeFor,
@@ -41,10 +42,29 @@ export {
   seenOf,
   stillHolds,
 } from "./sidebar/notices.ts";
-export { canArchive, shownRows, splitRows, waitingForYou, workOfChat } from "./sidebar/rows.ts";
-export { WaitingItem } from "./sidebar/waiting-item.tsx";
+export {
+  canArchive,
+  isOver,
+  type ListedRow,
+  newestFirst,
+  shownRows,
+  splitRows,
+  waitingForYou,
+  waitsForPerson,
+  workOfChat,
+} from "./sidebar/rows.ts";
+export {
+  FinishedWord,
+  SideHeading,
+  SideLine,
+  sideNameLook,
+  sideRowLook,
+} from "./sidebar/side-line.tsx";
+export { timeWords } from "./sidebar/time-words.ts";
 export { WorkItem } from "./sidebar/work-item.tsx";
+export { WorkOption } from "./sidebar/work-option.tsx";
 export { KindChoice, type StartKind } from "./start/kind-choice.tsx";
+export { StartHead } from "./start/start-head.tsx";
 export { ClosedChatNote, StartedNote } from "./start/started-note.tsx";
 export { type Start, useStart } from "./start/use-start.ts";
 export type { Goal } from "./start/why-not-draw.ts";

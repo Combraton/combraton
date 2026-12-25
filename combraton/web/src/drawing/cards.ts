@@ -115,8 +115,12 @@ function urgency(card: CardModel, view: StepView | undefined, run: RunView | nul
   return tone && rank[tone] ? tone : null;
 }
 
-// An answer of the first path that the person has written a note after, which may say otherwise.
-const isOlderAnswer = (step: Step, view: StepView | undefined, run: RunView | null): boolean =>
+/** Whether it is an answer of the first path, and the person has written a note after it that may say otherwise. */
+export const isOlderAnswer = (
+  step: Step,
+  view: StepView | undefined,
+  run: RunView | null,
+): boolean =>
   step.kind === "question" && view?.reused === true && Boolean(run?.branchedFrom?.note.trim());
 
 function resultOf(step: Step, view: StepView | undefined, run: RunView | null): string {

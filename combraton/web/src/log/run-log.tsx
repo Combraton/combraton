@@ -113,7 +113,7 @@ export function RunLogView({ work, run, onPlace }: LogViewProps) {
   const openStep = useOpenStep(run, onPlace);
   const { chats, lines } = value ?? nothing;
   return (
-    <LoggedRunContext value={{ run, onOpen: openStep }}>
+    <LoggedRunContext value={{ work, run, onOpen: openStep }}>
       <section aria-label="Log" className="@container relative flex min-h-fit flex-1 flex-col">
         {/* The list keeps room for its bar at both sides, and so does this. */}
         <div className="scrollbar-gutter-both shrink-0 overflow-hidden">

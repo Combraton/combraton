@@ -10,12 +10,14 @@ export interface ReadyAgent {
   readonly modelsIncomplete?: true;
 }
 
-/** What a work's page shows. `runId` picks a path and `stepId` the step in the side panel. */
+/** What a work's page shows. `stepId` is the step in the side panel, and `runId` the path it is of. */
 export interface WorkPlace {
   readonly page: "drawing" | "steps" | "needsYou" | "compare" | "receipt";
   /** `null` means the newest run. */
   readonly runId: string | null;
   readonly stepId: string | null;
+  /** Whether the drawing shows both paths or only that of `runId`, once the person has chosen. */
+  readonly paths?: "both" | "one";
 }
 
 /** What of a step's chat is shown: all of it, only what went wrong, or only what was said. */

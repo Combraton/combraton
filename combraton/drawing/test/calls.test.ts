@@ -65,7 +65,11 @@ const examples: Examples = {
   stepDetails: { input: { ...step, round: null }, answer: example.stepDetails },
   chatRounds: {
     input: { chatId: "chat-1" },
-    answer: { rounds: [{ messageId: "m-1", round: 2, by: "check", why: "npm test" }] },
+    answer: {
+      rounds: [
+        { messageId: "m-1", round: 2, reasons: [{ by: "check", name: "Tests", why: "npm test" }] },
+      ],
+    },
   },
   runLog: {
     input: run,
@@ -75,7 +79,12 @@ const examples: Examples = {
         {
           number: 4,
           at: "2026-12-24T10:03:00.000Z",
-          event: { type: "round", stepId: "fix", round: 2, by: "check", why: "npm test" },
+          event: {
+            type: "round",
+            stepId: "fix",
+            round: 2,
+            reasons: [{ by: "check", name: "Tests", why: "npm test" }],
+          },
         },
         { number: 9, at: "2026-12-24T10:08:00.000Z", event: { type: "ended" } },
       ],

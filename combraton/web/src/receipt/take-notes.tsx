@@ -63,13 +63,13 @@ export function MergedNote({
   useEffect(() => {
     if (takeFocus) box.current?.focus();
   }, [takeFocus]);
-  const what = paths > 1 ? `The ${path} path` : "This work";
+  const what = paths > 1 ? capital(thePath[path]) : "This work";
   return (
     <section
       ref={box}
       tabIndex={-1}
       aria-label="Merged"
-      className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-card-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <p className="flex items-center gap-2 font-medium">
         <CheckIcon aria-hidden className="size-4 shrink-0" />

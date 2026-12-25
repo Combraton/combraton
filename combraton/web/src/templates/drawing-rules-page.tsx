@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 import { useCalls } from "../calls.ts";
 import { asCallError } from "../problems.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
-import { keepKeyboard } from "../parts/keep-keyboard.ts";
+import { PageColumn, PageTop, pageCard } from "../parts/page.tsx";
 import { fieldLook } from "../parts/field.tsx";
 import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { useAnswer } from "../use-answer.ts";
@@ -139,7 +139,11 @@ function Loaded({
       </p>
     );
   }
-  return <RulesEditor key={projectId} projectId={projectId} rules={value.drawingRules} />;
+  return (
+    <div className={`max-w-2xl ${pageCard}`}>
+      <RulesEditor key={projectId} projectId={projectId} rules={value.drawingRules} />
+    </div>
+  );
 }
 
 function Failed({
@@ -162,19 +166,16 @@ function Failed({
 export function DrawingRulesPage({ projectId }: { readonly projectId: string }) {
   const [changes, setChanges] = useState(0);
   return (
-    <div
-      ref={keepKeyboard}
-      tabIndex={-1}
-      className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 outline-none"
-    >
-      <p className="text-sm text-muted-foreground">
-        What you write here goes to every agent that draws a workflow in this project.
-      </p>
+    <PageColumn>
+      <PageTop
+        title="Drawing rules"
+        sentence="What you write here goes to every agent that draws a workflow in this project."
+      />
       <Loaded
         projectId={projectId}
         changes={changes}
         onAgain={() => setChanges((now) => now + 1)}
       />
-    </div>
+    </PageColumn>
   );
 }

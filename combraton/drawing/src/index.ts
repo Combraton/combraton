@@ -1,5 +1,5 @@
 export * from "./author-prompt.ts";
-export { fillBlanks, fillText } from "./blanks.ts";
+export { emptyBlanks, fillBlanks, fillText } from "./blanks.ts";
 export * from "./change.ts";
 export * from "./chat-card.ts";
 export * from "./check.ts";
@@ -10,6 +10,7 @@ export * from "./read-text.ts";
 export * from "./receipt-text.ts";
 export { riskyCommand } from "./risky-command.ts";
 export { rowsOf } from "./rows.ts";
+export { rules } from "./rules.ts";
 export { linesOf, oneLine, showCommand, showSentence, showSigns } from "./signs.ts";
 export * from "./templates.ts";
 export { cleanAnswers, cleanLine, cleanText, replaceUnseen } from "./unseen.ts";

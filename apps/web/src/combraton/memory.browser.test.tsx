@@ -271,7 +271,7 @@ describe("saving to the memory", () => {
       <SaveNote projectId="shop" chatId="chat-1" text="Cash only." onClose={vi.fn()} />
     );
     await using screen = await show(dialog, calls);
-    await screen.getByRole("button", { name: "Rejected idea" }).click();
+    await screen.getByRole("button", { name: "Rejected" }).click();
     await screen.getByLabelText("Files it is about").fill("src/pay.ts\n\n src/pay.ts \nREADME.md");
     await screen.getByRole("button", { name: "Save" }).click();
     expect(calls.saveMemory).toHaveBeenCalledWith({

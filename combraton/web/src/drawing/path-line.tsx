@@ -1,36 +1,54 @@
-// Above a drawing with two paths: which one it shows, and how the second one came.
-import type { RunView, WorkView } from "@combraton/drawing/views";
+// Above a drawing with two paths: which of them it shows, and how the second one came.
+import type { PathName, RunView } from "@combraton/drawing/views";
+import type { ReactNode } from "react";
 
+import { Choice } from "../parts/choice.tsx";
 import { shownRun } from "../receipt/shown.ts";
 import { branchWords } from "../receipt/words.ts";
-import { PathSwitch } from "../work/path-switch.tsx";
-import type { WorkScreenProps } from "../work/work-screen-props.ts";
+import { drawnPaths } from "./two-paths.ts";
 
-/** The switch between the paths, with the person's note on the path that was tried beside the first. */
+/** What a drawing with two paths can show: both of them, or one alone. */
+export type ShownPaths = "both" | PathName;
+
+const options = [
+  { value: "both", label: "Both" },
+  { value: "first", label: drawnPaths.first },
+  { value: "second", label: drawnPaths.second },
+] as const;
+
+/**
+ * The switch between the paths, what the drawing is for beside it, and below them the person's note on
+ * the path that was tried beside the first.
+ */
 export function PathLine({
-  work,
-  run,
-  onPlace,
+  shown,
+  second,
+  onShow,
+  children,
 }: {
-  readonly work: WorkView;
-  readonly run: RunView;
-  readonly onPlace: WorkScreenProps["onPlace"];
+  readonly shown: ShownPaths;
+  readonly second: RunView;
+  readonly onShow: (shown: ShownPaths) => void;
+  readonly children?: ReactNode;
 }) {
   // The note is shown as on the receipt, with no sign in it that hides or turns letters.
-  const { branchedFrom, workflow } = shownRun(run);
+  const { branchedFrom, workflow } = shownRun(second);
   return (
-    <div className="flex flex-col gap-1 text-sm">
-      <div className="flex">
-        <PathSwitch
+    <div className="pointer-events-none! flex max-w-full flex-col gap-1 text-[0.8125rem] *:pointer-events-auto">
+      <div className="pointer-events-none! flex flex-wrap items-center gap-x-2 gap-y-1 *:pointer-events-auto">
+        <Choice
           label="Which path this drawing shows"
-          runs={work.runs}
-          run={run}
-          page="drawing"
-          onPlace={onPlace}
+          options={options}
+          value={shown}
+          onChange={onShow}
         />
+        {/* In the middle beside the switch, or below it where there is no room. */}
+        <div className="flex max-w-full min-w-0">{children}</div>
       </div>
-      {branchedFrom ? (
-        <p className="text-muted-foreground">{branchWords(branchedFrom, workflow)}</p>
+      {branchedFrom && shown !== "first" ? (
+        <p className="self-start rounded-md bg-ground px-1.5 wrap-anywhere text-muted-foreground">
+          {branchWords(branchedFrom, workflow)}
+        </p>
       ) : null}
     </div>
   );

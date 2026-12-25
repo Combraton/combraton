@@ -1,20 +1,21 @@
 // What happened in a run that the chats of its agents do not tell, for the log of all steps.
 import * as Schema from "effect/Schema";
 
+import { ChatRound } from "./step-details.ts";
+
 const inStep = { stepId: Schema.String, round: Schema.Int };
 const stepOrNull = Schema.NullOr(Schema.String);
 
 /** One thing that happened. The words of an agent are not here, because they stand in its chat. */
 export const RunLogEvent = Schema.Union([
   /**
-   * A later round of a step begins. "fix" is a step that looks again at work that was sent back.
-   * `why` is what the review wants changed, or the command that failed.
+   * A later round of a step begins. Without a reason the step looks again at work that was sent back
+   * to another one.
    */
   Schema.Struct({
     type: Schema.Literal("round"),
     ...inStep,
-    by: Schema.Literals(["review", "check", "you", "fix"]),
-    why: Schema.String,
+    reasons: ChatRound.fields.reasons,
   }),
   /** The command of a check ended. `exitCode` is `null` when it did not run to its end. */
   Schema.Struct({

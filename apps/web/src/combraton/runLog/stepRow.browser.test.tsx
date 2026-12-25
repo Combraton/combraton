@@ -85,6 +85,35 @@ describe("over the page of a chat", () => {
   });
 });
 
+describe("with two paths", () => {
+  it("names the path of a step that both have, in the list and beside what waits", async () => {
+    await using screen = await logPage("two-paths").show({ page: "steps" });
+    const path = screen.getByRole("group", { name: "Which path these steps are of" });
+    await expect
+      .element(path.getByRole("button", { name: "New path" }))
+      .toHaveAttribute("aria-pressed", "true");
+    const names = () => screen.getByRole("combobox", list).element().textContent;
+    await expect.poll(names).toContain("Build the retry queue · Codex · New path");
+    await expect
+      .element(
+        screen
+          .getByRole("button", { name: "Build the retry queue. New path. Open its chat" })
+          .first(),
+      )
+      .toBeVisible();
+    await path.getByRole("button", { name: "First path" }).click();
+    await expect.poll(names).toContain("Build the retry queue · Codex · First path");
+  });
+
+  it("names no path while there is only one", async () => {
+    const { screen } = await overChat("done", "done-chat-build");
+    await using _ = screen;
+    const steps = screen.getByRole("combobox", list);
+    await expect.element(steps).toBeVisible();
+    expect(steps.element().textContent).not.toContain("path");
+  });
+});
+
 describe("the page of a chat in the app", () => {
   const environmentId = EnvironmentId.make("with-rows");
   const all = { show: "everything", query: "", asked: 0 } as const;

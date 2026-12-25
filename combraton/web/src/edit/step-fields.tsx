@@ -68,6 +68,7 @@ export function StepFields({
       <Field label="Name">
         <input
           ref={name}
+          data-step-name={step.id}
           value={step.name}
           onChange={(event) => {
             const name = event.target.value;

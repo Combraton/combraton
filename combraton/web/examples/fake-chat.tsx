@@ -61,7 +61,16 @@ const nextRound: readonly Line[] = [
   {
     kind: "person",
     text: "Your work was sent back. The files are as you left them.",
-    begins: { round: 2, by: "review", why: "the expiry message still sends directly" },
+    begins: {
+      round: 2,
+      reasons: [
+        {
+          by: "review",
+          name: "Review the change",
+          why: "the expiry message still sends directly",
+        },
+      ],
+    },
   },
   { kind: "agent", text: "The review is right: expiry.ts calls the provider itself." },
 ];

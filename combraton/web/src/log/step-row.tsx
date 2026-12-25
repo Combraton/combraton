@@ -5,7 +5,7 @@ import { ChevronLeftIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useHost, type WorkPlace } from "../host.ts";
-import { Button } from "../parts/button.tsx";
+import { breakButtons, Button } from "../parts/button.tsx";
 import { useWork } from "../use-work.ts";
 import { PathSwitch } from "../work/path-switch.tsx";
 import { placeOfChat, stepOptions } from "./log-steps.ts";
@@ -23,11 +23,13 @@ export function useOpenStep(run: RunView, onPlace: (place: Partial<WorkPlace>) =
 }
 
 function StepList({
+  work,
   run,
   stepId,
   onAll,
   onStep,
 }: {
+  readonly work: WorkView;
   readonly run: RunView;
   readonly stepId: string | null;
   readonly onAll: () => void;
@@ -41,7 +43,7 @@ function StepList({
       className="h-7.5 w-80 max-w-full min-w-32 shrink rounded-(--control-radius) border border-input bg-popover px-2 text-[0.8125rem] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:w-full"
     >
       <option value={allSteps}>All steps</option>
-      {stepOptions(run).map((option) => (
+      {stepOptions(work, run).map((option) => (
         <option key={option.stepId} value={option.stepId}>
           {option.label}
         </option>
@@ -67,7 +69,7 @@ function Paths({ work, run, stepId, onPlace }: RowProps) {
     if (same?.chatId) openChat(same.chatId);
     else onPlace(place);
   };
-  const label = "Which path this shows";
+  const label = "Which path these steps are of";
   return <PathSwitch {...{ label, run }} runs={work.runs} page="steps" onPlace={go} />;
 }
 
@@ -79,7 +81,7 @@ export function StepRow({
   /** What else can be chosen here, at the right. */
   readonly children?: ReactNode;
 }) {
-  const { run, stepId, onPlace } = props;
+  const { work, run, stepId, onPlace } = props;
   const openStep = useOpenStep(run, onPlace);
   const { runId } = run;
   const count = run.workflow.steps.length;
@@ -88,9 +90,9 @@ export function StepRow({
     <div
       role="group"
       aria-label="The steps of this work"
-      className="flex min-h-11.5 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b bg-card px-3.5 py-1.75"
+      className={`flex min-h-11.5 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b bg-card px-3.5 py-1.75 ${breakButtons}`}
     >
-      <Button size="small" wraps onClick={() => onPlace({ runId, stepId })}>
+      <Button size="small" onClick={() => onPlace({ runId, stepId })}>
         <ChevronLeftIcon aria-hidden />
         Back to the drawing
       </Button>
@@ -98,7 +100,7 @@ export function StepRow({
         {at > 0 ? `Step ${at} of ${count}` : count === 1 ? "1 step" : `${count} steps`}
       </span>
       <StepList
-        {...{ run, stepId }}
+        {...{ work, run, stepId }}
         onAll={() => onPlace({ page: "steps", runId })}
         onStep={openStep}
       />
@@ -106,7 +108,7 @@ export function StepRow({
       <span className="flex-1" />
       {children}
       {run.endedAt === null ? null : (
-        <Button size="small" wraps onClick={() => onPlace({ page: "receipt", runId })}>
+        <Button size="small" onClick={() => onPlace({ page: "receipt", runId })}>
           See the receipt
         </Button>
       )}

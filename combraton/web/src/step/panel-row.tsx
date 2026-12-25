@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { breakButtons } from "../parts/button.tsx";
+
 /** The row under the head of a step's panel: its parts, what can be done, and what that opens. */
 export function PanelRow({
   parts,
@@ -16,7 +18,9 @@ export function PanelRow({
   if (!parts && !buttons && !ways && !children) return null;
   return (
     <>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 pb-2">
+      <div
+        className={`flex shrink-0 flex-wrap items-center gap-2 border-b px-3 pb-2 ${breakButtons}`}
+      >
         {parts}
         <div className="ms-auto flex flex-wrap gap-1.5">
           {buttons}

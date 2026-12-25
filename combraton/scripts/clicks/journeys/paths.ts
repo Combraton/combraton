@@ -23,7 +23,7 @@ const buildSorted: readonly Move[] = [
 const changesIn = (folder: string): string => git(folder, "status", "--porcelain");
 
 journey(
-  "a step is done again, and the person takes the second path",
+  "a step is done again, and the person takes the new path",
   { drawing: [draw("claude")], "Add the bird": [buildOwl, buildSorted] },
   async ({ page, folder }) => {
     await letAgentDraw(page);
@@ -42,16 +42,16 @@ journey(
     await expect(page.getByRole("button", { name: "New owl.md" })).toBeVisible();
     expect(changesIn(folder)).toBe("");
 
-    await press(table, "Take this path: the second path");
+    await press(page, "Take the new path");
     await see(page.getByRole("dialog"), "2 files will change in your folder.");
     await press(page.getByRole("dialog"), "Merge into your folder");
-    await see(page, "The second path was merged into your folder.");
+    await see(page, "The new path was merged into your folder.");
     await see(table, "You took this path.");
     expect(changesIn(folder)).toBe(" M birds.mjs\n?? owl.md\n");
     expect(await NodeFSP.readFile(NodePath.join(folder, "birds.mjs"), "utf8")).toBe(SORTED);
 
     await press(page, "Receipt");
-    await see(page, "The second path was merged into your folder.");
+    await see(page, "The new path was merged into your folder.");
   },
 );
 
@@ -77,7 +77,7 @@ journey(
     const file = NodePath.join(folder, "birds.mjs");
     const own = `export const birds = ["robin", "wren", "my own bird"];\n`;
     await NodeFSP.writeFile(file, own);
-    await press(table, "Take this path: the second path");
+    await press(page, "Take the new path");
     await press(page.getByRole("dialog"), "Merge into your folder");
     const clash = page.getByRole("dialog");
     await see(clash, "Nothing was merged, and nothing in your folder was touched.");

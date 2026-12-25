@@ -18,7 +18,7 @@ export function CopyRun(facts: Pick<RunFacts, "work" | "run" | "lines">) {
   };
   return (
     <>
-      <Button size="small" wraps onClick={write}>
+      <Button size="small" onClick={write}>
         <CopyIcon aria-hidden />
         Copy for debugging
       </Button>

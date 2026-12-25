@@ -1,11 +1,13 @@
-import type { RunView } from "@combraton/drawing/views";
+import type { RunView, WorkView } from "@combraton/drawing/views";
 import { createContext, use } from "react";
 
 import { StepMark } from "../parts/step-mark.tsx";
 import { WholeName } from "../parts/whole-name.tsx";
+import { pathWhereBoth } from "./log-steps.ts";
 
 /** The run whose log is shown, and the way to a step of it. */
 export const LoggedRunContext = createContext<{
+  readonly work: WorkView;
   readonly run: RunView;
   readonly onOpen: (stepId: string) => void;
 } | null>(null);
@@ -16,7 +18,9 @@ export function Who({ stepId }: { readonly stepId: string | null }) {
   const step = log?.run.workflow.steps.find(({ id }) => id === stepId);
   if (log === null || step === undefined) return <span />;
   const hasChat = log.run.steps.some((one) => one.stepId === step.id && one.chatId !== null);
-  const leads = hasChat ? "Open its chat" : "Show it in the drawing";
+  // The row above the log shows the path. Read on its own, a name must say it too.
+  const path = pathWhereBoth(log.work, log.run, step.id);
+  const leads = `${path === null ? "" : `${path}. `}${hasChat ? "Open its chat" : "Show it in the drawing"}`;
   return (
     <WholeName name={`${step.name}. ${leads}`}>
       <button

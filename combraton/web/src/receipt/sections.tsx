@@ -11,20 +11,31 @@ import { type Decided, Notes } from "./notes.tsx";
 import { branchWords, costWords, counted } from "./words.ts";
 
 /** A title on the left and what it says on the right, one below the other in a narrow window. */
-function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+function Section({
+  title,
+  tone = "text-muted-foreground",
+  children,
+}: {
+  readonly title: string;
+  readonly tone?: string;
+  readonly children: ReactNode;
+}) {
   const id = useId();
   return (
     <section
       aria-labelledby={id}
-      className="grid gap-x-4 gap-y-1 border-t py-3 @xl:grid-cols-[10rem_1fr]"
+      className="grid gap-x-4 gap-y-1 border-t py-3.25 @2xl/page:grid-cols-[6.875rem_1fr]"
     >
-      <h3 id={id} className="font-semibold">
+      <h3 id={id} className={`text-[0.8125rem] font-semibold ${tone}`}>
         {title}
       </h3>
       <div className="flex min-w-0 flex-col gap-2">{children}</div>
     </section>
   );
 }
+
+// A list with dots before its lines.
+const points = "flex list-disc flex-col gap-0.75 ps-4.5";
 
 function Asked({ receipt, run }: { readonly receipt: Receipt; readonly run: RunView }) {
   return (
@@ -48,7 +59,7 @@ function Done({ told, as, receipt }: Told & { readonly receipt: Receipt }) {
   return (
     <Section title="Done">
       {lines.length === 0 ? <p>Nothing was finished.</p> : null}
-      <ul className="flex flex-col gap-1">
+      <ul className={points}>
         {lines.map(({ name, line, takenFrom }) => (
           <li key={name}>
             <span className="font-medium">{asSentence(name)}</span> {line}
@@ -76,17 +87,25 @@ function Done({ told, as, receipt }: Told & { readonly receipt: Receipt }) {
 
 function Proved({ receipt }: { readonly receipt: Receipt }) {
   return (
-    <Section title="Proved">
+    // Green says that a command passed, so the word is not green above "Nothing".
+    <Section
+      title="Proved"
+      tone={receipt.proved.length > 0 ? "text-success-foreground" : "text-muted-foreground"}
+    >
       {receipt.proved.length === 0 ? <p>Nothing. No command passed.</p> : null}
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-2 empty:hidden">
         {receipt.proved.map(({ name, command, line }) => (
           <li key={name} className="flex flex-col gap-0.5">
             <span className="flex flex-wrap items-center gap-2">
               <StateWord word="Passed" tone="proved" />
               <span className="font-medium">{name}</span>
             </span>
-            <code className="font-mono text-xs break-all whitespace-pre-wrap">{command}</code>
-            <span className="text-muted-foreground">{line}</span>
+            <div className="mt-1 rounded-lg bg-muted px-2.5 py-2 text-xs leading-4.5">
+              <code className="block font-mono break-all whitespace-pre-wrap before:content-['$_']">
+                {command}
+              </code>
+              <span>{line}</span>
+            </div>
           </li>
         ))}
       </ul>
@@ -102,9 +121,9 @@ function NotProved({ receipt }: { readonly receipt: Receipt }) {
   // A passed command is not all there is to know, so the list never reads as complete.
   const isProved = receipt.proved.length > 0;
   return (
-    <Section title="Not proved">
+    <Section title="Not proved" tone="text-warning-foreground">
       {items.length === 0 && !isProved ? <p>No command checked this work.</p> : null}
-      <ul className="flex flex-col gap-1">
+      <ul className={points}>
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -120,7 +139,7 @@ function Decisions({ told, as, receipt }: Told & { readonly receipt: Receipt }) 
   return (
     <Section title="Decisions">
       {answers.length + own.length === 0 ? <p>You made no decision on the way.</p> : null}
-      <ul className="flex flex-col gap-1">
+      <ul className={points}>
         {answers.map(({ name, line }) => (
           <li key={name}>
             <span className="font-medium">{asSentence(name)}</span> {line}

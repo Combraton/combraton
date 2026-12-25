@@ -53,12 +53,16 @@ journey(
     await see(page, "Waiting for your answer: Decide what happens.");
     await press(page, "New thread");
     await expect(page).not.toHaveURL(/\/work\//);
-    await page.getByRole("button", { name: /^Waiting for you/ }).click();
+    const threads = page.getByRole("navigation", { name: "Threads" });
+    await see(threads, "Waiting for you");
+    await threads.getByRole("button", { name: new RegExp(`^${GOAL}`) }).click();
+    await see(page, "Waiting for your answer: Decide what happens.");
+    await page.getByRole("button", { name: /^Needs you/ }).click();
     const list = panel(page, "Needs you");
     await see(list, GOAL);
     await press(list, "Keep it");
     await see(page, '"Prove that it works" passed.');
-    await expect(page.getByRole("button", { name: /^Waiting for you/ })).toBeHidden();
+    await expect(threads.getByText("Waiting for you", { exact: true })).toBeHidden();
   },
 );
 
