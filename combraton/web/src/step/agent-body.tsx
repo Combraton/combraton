@@ -187,12 +187,17 @@ export function Recorded({
   runId,
   view,
   tab,
+  readOnly,
+  onChat,
   copy,
   failure,
 }: {
   readonly runId: string;
   readonly view: StepView;
   readonly tab: "changes" | "given";
+  /** Its agent has no folder any more, so nothing can be said about the changes. */
+  readonly readOnly: boolean;
+  readonly onChat: () => void;
   /** The button that copies a report. */
   readonly copy?: ReactNode;
   /** What went wrong. */
@@ -203,6 +208,7 @@ export function Recorded({
   const news = `${view.round} ${view.state} ${tab}`;
   const answered = useStepDetails(runId, view.stepId, news, round);
   const details = answered.value;
+  const { chatId, reused } = view;
   return (
     <div className={bodyLook}>
       {failure}
@@ -213,7 +219,12 @@ export function Recorded({
       {details === null ? (
         <Waiting answered={answered} />
       ) : tab === "changes" ? (
-        <Changes files={details.changedFiles} earlier={round !== null} />
+        <Changes
+          files={details.changedFiles}
+          earlier={round !== null}
+          // A step taken over from the first path has its chat there.
+          comments={readOnly || reused || chatId === null ? null : { chatId, onChat }}
+        />
       ) : (
         <Given details={details} />
       )}

@@ -97,6 +97,17 @@ export interface LogProps {
   readonly children: ReactNode;
 }
 
+/** The changed files of a step on whose lines the person can comment. */
+export interface LineCommentsProps {
+  /** The chat whose next message takes the comments along. */
+  readonly chatId: string;
+  readonly files: readonly { readonly path: string; readonly patch: string }[];
+  /** Opens the chat with that message. */
+  readonly onChat: () => void;
+  /** Stands here instead when the chat is gone, so that no message can be sent. */
+  readonly children: ReactNode;
+}
+
 /** The pages that belong to a project and not to one piece of work. */
 export type ProjectPage = "memory" | "templates" | "rules" | "setup";
 
@@ -167,6 +178,8 @@ export interface Host {
   readonly versions: (agent: AgentId | null) => string;
   /** The difference of one or more files, with colours for its language. */
   readonly Patch: ComponentType<{ readonly patch: string }>;
+  /** The differences of these files, where a click on a line opens a field for a comment. */
+  readonly LineComments: ComponentType<LineCommentsProps>;
 }
 
 /** The project of the fields below it, for what depends on the project, such as the usual model. */

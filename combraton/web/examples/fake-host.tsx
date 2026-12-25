@@ -1,6 +1,6 @@
 import type { AgentId } from "@combraton/drawing";
 
-import type { Host } from "../src/index.ts";
+import type { Host, LineCommentsProps } from "../src/index.ts";
 import { guarded, LeaveGuard } from "./fake-guard.tsx";
 import { FakeChat, partlyLoaded, problemsOfChat } from "./fake-chat.tsx";
 import { addressOf, exampleFor } from "./place.ts";
@@ -13,6 +13,19 @@ const letters: Readonly<Record<AgentId, string>> = {
   minimax: "M",
   gemini: "G",
 };
+
+// The app draws the same changes with its own field for a comment.
+function FakeLineComments({ chatId, onChat, children }: LineCommentsProps) {
+  return (
+    <>
+      <p className="text-sm">The app takes comments for {chatId} here.</p>
+      <button type="button" onClick={onChat}>
+        Go to the message
+      </button>
+      {children}
+    </>
+  );
+}
 
 /** Stands in for the app. `go` changes the address of the examples page. */
 export function fakeHost(go: (address: string) => void): Host {
@@ -60,5 +73,6 @@ export function fakeHost(go: (address: string) => void): Host {
     Patch: ({ patch }) => (
       <pre className="overflow-auto rounded-lg border p-3 font-mono text-xs">{patch}</pre>
     ),
+    LineComments: FakeLineComments,
   };
 }

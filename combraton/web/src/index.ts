@@ -14,6 +14,7 @@ export {
   type ChatShow,
   type Host,
   HostContext,
+  type LineCommentsProps,
   type OldDraft,
   type LogChat,
   type LogLine,

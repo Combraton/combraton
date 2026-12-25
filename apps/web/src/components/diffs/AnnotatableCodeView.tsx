@@ -24,6 +24,7 @@ import {
   type ReviewCommentContext,
 } from "~/reviewCommentContext";
 
+import { rangeOfClick } from "../../combraton/lineClick";
 import { nextFileCommentId } from "../files/fileCommentAnnotations";
 import { DiffCommentAnnotation } from "./DiffCommentAnnotation";
 import { StyledDiffCodeView, type StyledDiffCodeViewOptions } from "./StyledDiffCodeView";
@@ -172,6 +173,8 @@ interface AnnotatableCodeViewProps {
   sectionId: string;
   sectionTitle: string;
   composerDraftTarget: ScopedThreadRef | DraftId;
+  /** A click on a line begins a comment too, not only the button beside it. */
+  commentOnLineClick?: boolean;
   options: StyledDiffCodeViewOptions<DiffCommentAnnotationGroup>;
   viewerRef?: Ref<AnnotatableCodeViewHandle>;
   onScroll?: CodeViewProps<DiffCommentAnnotationGroup, undefined>["onScroll"];
@@ -204,6 +207,7 @@ export function AnnotatableCodeView({
   sectionId,
   sectionTitle,
   composerDraftTarget,
+  commentOnLineClick = false,
   options,
   viewerRef,
   onScroll,
@@ -442,6 +446,16 @@ export function AnnotatableCodeView({
         enableGutterUtility: draft === null,
         enableLineSelection: draft === null,
         onGutterUtilityClick: beginComment,
+        ...(commentOnLineClick && draft === null
+          ? {
+              onLineClick: (line, context) => {
+                const range = rangeOfClick(line);
+                if (range === null) return;
+                setSelectedLines({ id: context.item.id, range });
+                beginComment(range, context);
+              },
+            }
+          : {}),
         onItemCollapsedChange: (_item, nextItem) =>
           onFileCollapsedChange(nextItem.id, nextItem.collapsed === true),
       }}

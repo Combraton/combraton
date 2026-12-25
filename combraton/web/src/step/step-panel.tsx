@@ -77,7 +77,15 @@ function Body(props: BodyProps) {
     }
     const tab = openTab(view, looking);
     if (step.kind !== "question" && tab !== "chat") {
-      return <Recorded key={step.id} runId={run.runId} {...{ view, tab, failure, copy }} />;
+      return (
+        <Recorded
+          key={step.id}
+          runId={run.runId}
+          {...{ view, tab, failure, copy }}
+          readOnly={folderRemoved}
+          onChat={() => onLook({ ...looking, tab: "chat", go: false })}
+        />
+      );
     }
   }
   // A normal chat, and the chat a piece of work started from, have nothing but their chat.

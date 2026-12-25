@@ -3,7 +3,7 @@ import type { StepDetails } from "@combraton/drawing/views";
 import { useCallback } from "react";
 
 import { useCalls } from "../calls.ts";
-import { useHost } from "../host.ts";
+import { type LineCommentsProps, useHost } from "../host.ts";
 import { YouSaid } from "../memory/you-said.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { type Answered, useAnswer } from "../use-answer.ts";
@@ -47,21 +47,10 @@ function Names({ files }: { readonly files: StepDetails["changedFiles"] }) {
   );
 }
 
-/** The files a step changed, each with its difference. Of an earlier round, their names only. */
-export function Changes({
-  files,
-  earlier = false,
-}: {
-  readonly files: StepDetails["changedFiles"];
-  readonly earlier?: boolean;
-}) {
+function Difference({ file }: { readonly file: StepDetails["changedFiles"][number] }) {
   const { Patch } = useHost();
-  if (earlier) return <Names files={files} />;
-  if (files.length === 0) {
-    return <p className="text-sm text-muted-foreground">This step changed no files.</p>;
-  }
-  return files.map((file) => (
-    <section key={file.path} className="flex flex-col gap-1">
+  return (
+    <section className="flex shrink-0 flex-col gap-1">
       <h3 className="font-mono text-xs wrap-anywhere">
         {file.path}, {file.how}
       </h3>
@@ -71,7 +60,37 @@ export function Changes({
         <Patch patch={file.patch} />
       )}
     </section>
-  ));
+  );
+}
+
+/** The files a step changed, each with its difference. Of an earlier round, their names only. */
+export function Changes({
+  files,
+  earlier = false,
+  comments = null,
+}: {
+  readonly files: StepDetails["changedFiles"];
+  readonly earlier?: boolean;
+  /** Where comments on a line go. `null` where no message can be sent. */
+  readonly comments?: Pick<LineCommentsProps, "chatId" | "onChat"> | null;
+}) {
+  const { LineComments } = useHost();
+  if (earlier) return <Names files={files} />;
+  if (files.length === 0) {
+    return <p className="text-sm text-muted-foreground">This step changed no files.</p>;
+  }
+  const all = files.map((file) => <Difference key={file.path} file={file} />);
+  if (comments === null) return all;
+  const texts = files.flatMap(({ path, patch }) => (patch === null ? [] : [{ path, patch }]));
+  if (texts.length === 0) return all;
+  return (
+    <>
+      <LineComments {...comments} files={texts}>
+        {all.filter((_one, index) => files[index]?.patch !== null)}
+      </LineComments>
+      {all.filter((_one, index) => files[index]?.patch === null)}
+    </>
+  );
 }
 
 /** What the step was given, its brief word for word, and what it wrote down itself. */
