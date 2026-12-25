@@ -3,7 +3,7 @@ import type { RunView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { firstRun } from "../../examples/compare-data.ts";
-import { costAgain, mayWorkAgain } from "./branch-lists.tsx";
+import { costAgain, firstChoice, mayWorkAgain } from "./branch-lists.tsx";
 
 const { workflow } = firstRun;
 const stepsOf = (...ids: readonly string[]) => workflow.steps.filter(({ id }) => ids.includes(id));
@@ -43,5 +43,25 @@ describe("what a new path does again", () => {
     expect(costAgain(without("review"), again)).toMatch(
       /cost: .+\. "Review the change" has not run yet, so its cost is not in it\.$/,
     );
+  });
+});
+
+describe("the place that is chosen at first", () => {
+  const places = ["read", "plan", "build"].map((stepId, at, ids) => ({
+    stepId,
+    kept: ids.slice(0, at + 1),
+  }));
+
+  it("is the last one where this run has built nothing, and a chat before it does not count", () => {
+    expect(firstChoice(places, firstRun)?.stepId).toBe("plan");
+    const steps = workflow.steps.map((step) =>
+      step.id === "read" && step.kind === "agent" ? { ...step, files: "changes" as const } : step,
+    );
+    const built = { ...firstRun, workflow: { ...workflow, steps } };
+    expect(firstChoice(places, built)?.stepId).toBe("read");
+    const reused = built.steps.map((step) =>
+      step.stepId === "read" ? { ...step, reused: true } : step,
+    );
+    expect(firstChoice(places, { ...built, steps: reused })?.stepId).toBe("plan");
   });
 });

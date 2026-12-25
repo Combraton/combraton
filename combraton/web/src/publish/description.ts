@@ -69,8 +69,15 @@ export function titleFrom(told: Told): string {
   return found === undefined ? `Change ${counted(told.files, "file")}` : cut(found);
 }
 
-const chatCards = (run: RunView): ReadonlySet<string> =>
-  new Set(run.workflow.steps.filter(isChatCard).map(({ name }) => name));
+/** The steps whose line says what was said in the person's own chat, by their names. */
+const chatLines = ({ steps, workflow }: RunView, { chatSteps }: Hide): ReadonlySet<string> => {
+  // One that a review sent back was done again in this run, and then its line tells of that.
+  const taken = new Set(steps.flatMap(({ stepId, reused }) => (reused ? [stepId] : [])));
+  const isChat = (id: string) => chatSteps.includes(id) && taken.has(id);
+  return new Set(
+    workflow.steps.filter((step) => isChatCard(step) || isChat(step.id)).map(({ name }) => name),
+  );
+};
 
 // Who reads this is not the person who ran it.
 const byAuthor = (sentence: string) => sentence.replace(/^You (?=[a-z])/, "The author ");
@@ -89,8 +96,7 @@ export function descriptionFrom(told: Told): string {
   const answers = answersGiven(receipt, run).map((one) =>
     one.name === noteName ? { ...one, name: "Asked for in the second try" } : one,
   );
-  const chats = chatCards(run);
-  // The line of the chat's card says what was said there.
+  const chats = chatLines(run, told.hide);
   const done = doneLines(receipt, run).filter(({ name }) => !chats.has(name));
   const goal = told.fromChat ? titleFrom(told) : receipt.asked;
   const asked = linesOf(goal).map((line) => `> ${words(line)}`.trimEnd());

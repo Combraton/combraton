@@ -82,7 +82,7 @@ function Look({
   const words = { branch, message: titleFrom(told), ...typed };
   return (
     <KeepQuestion
-      {...{ found, words, taken, asking, hasMoved }}
+      {...{ found, fromChat, words, taken, asking, hasMoved }}
       onWords={(change) => onTyped({ ...typed, ...change })}
       onKeep={() => onKeep(found, words)}
       onCancel={onClose}

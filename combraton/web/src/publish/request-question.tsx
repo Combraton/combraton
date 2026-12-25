@@ -103,6 +103,8 @@ function ReadIt({
 }
 
 interface RequestQuestionProps {
+  /** Whether the work grew from a chat. */
+  readonly fromChat: boolean;
   readonly found: ToPullRequest;
   readonly words: RequestWords;
   readonly asking: Asking;
@@ -115,6 +117,7 @@ interface RequestQuestionProps {
 /** Asks for one reading of what would be sent. */
 export function RequestQuestion({
   found,
+  fromChat,
   words,
   asking,
   hasMoved,
@@ -138,7 +141,7 @@ export function RequestQuestion({
         onYes={() => onOpen(isRead)}
         onCancel={onCancel}
       >
-        <UncommittedBox files={found.uncommitted}>
+        <UncommittedBox files={found.uncommitted} fromChat={fromChat}>
           <ReadIt isRead={isRead} onRead={setRead} />
         </UncommittedBox>
         <Commits found={found} />
@@ -154,7 +157,7 @@ export function RequestQuestion({
         <Unsigned unsigned={found.unsigned} />
         <Hooks hooks={found.hooks} />
         <FileChanges files={found.files} />
-        <LeftOut leftOut={found.leftOut} />
+        <LeftOut leftOut={found.leftOut} fromChat={fromChat} />
       </Question>
     </>
   );

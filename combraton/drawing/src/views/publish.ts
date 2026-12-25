@@ -28,7 +28,12 @@ const InBranch = {
   /** What its commit says, when it is there already. */
   message: Schema.NullOr(text),
   /** What no word that others read may hold: folders of this computer, and names of chats. */
-  hide: Schema.Struct({ folders: texts, chats: texts }),
+  hide: Schema.Struct({
+    folders: texts,
+    chats: texts,
+    /** The steps that are the person's own chat: the line of one tells what was said there. */
+    chatSteps: texts,
+  }),
 };
 
 /** What "Keep as a branch" would make now. The person sees this before they say yes. */

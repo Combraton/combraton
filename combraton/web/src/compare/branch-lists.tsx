@@ -2,6 +2,7 @@
 import {
   type AgentStep,
   costLine,
+  isWriter,
   listed,
   quoted,
   type ReviewStep,
@@ -10,12 +11,22 @@ import {
   stepsAfter,
   type Workflow,
 } from "@combraton/drawing";
-import type { RunView } from "@combraton/drawing/views";
+import type { BranchPlace, RunView } from "@combraton/drawing/views";
 import type { ReactNode } from "react";
 
 /** Whether an agent does this step, so that it costs something and reads a note. */
 export const isAgents = (step: Step): step is AgentStep | ReviewStep =>
   step.kind === "agent" || step.kind === "review";
+
+/**
+ * The place that is chosen at first: the last one where this run has built nothing yet, so that all of
+ * it is done another way. What a chat did before the run was not built in it.
+ */
+export function firstChoice(places: readonly BranchPlace[], { steps, workflow }: RunView) {
+  const taken = new Set(steps.flatMap(({ stepId, reused }) => (reused ? [stepId] : [])));
+  const built = workflow.steps.filter((step) => isWriter(step) && !taken.has(step.id));
+  return places.findLast(({ kept }) => !built.some(({ id }) => kept.includes(id))) ?? places[0];
+}
 
 /** What the steps that run again cost in this run, as one sentence. */
 export function costAgain(run: RunView, again: readonly Step[]): string {

@@ -68,6 +68,8 @@ function Above({ found }: { readonly found: ToBranch }) {
 }
 
 interface KeepQuestionProps {
+  /** Whether the work grew from a chat. */
+  readonly fromChat: boolean;
   readonly found: ToBranch;
   readonly words: BranchWords;
   /** The name that was turned down last. */
@@ -82,6 +84,7 @@ interface KeepQuestionProps {
 /** Asks for one reading of what the branch would hold. */
 export function KeepQuestion({
   found,
+  fromChat,
   words,
   taken,
   asking,
@@ -112,12 +115,12 @@ export function KeepQuestion({
             className={fieldLook}
           />
         </Field>
-        <UncommittedBox files={found.uncommitted}>
+        <UncommittedBox files={found.uncommitted} fromChat={fromChat}>
           <p>They will be in the commit of the branch.</p>
         </UncommittedBox>
         <NotProvedBox items={found.notProved.map(showSentence)} />
         <FileChanges files={found.files} />
-        <LeftOut leftOut={found.leftOut} />
+        <LeftOut leftOut={found.leftOut} fromChat={fromChat} />
         <Unsigned unsigned={found.unsigned} />
       </Question>
     </>

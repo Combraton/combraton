@@ -89,7 +89,7 @@ function Look({
   const words = { title: titleFrom(told), body: descriptionFrom(told), ...typed };
   return (
     <RequestQuestion
-      {...{ found, words, asking, hasMoved }}
+      {...{ found, fromChat, words, asking, hasMoved }}
       onWords={(change) => onTyped({ ...typed, ...change })}
       onOpen={(uncommittedToo) => onOpen(found, words, uncommittedToo)}
       onCancel={onClose}

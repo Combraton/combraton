@@ -15,11 +15,19 @@ export function Code({ children }: { readonly children: string }) {
   );
 }
 
+interface FromChat {
+  /** Whether the work grew from a chat, whose agent changed the person's own files before the run. */
+  readonly fromChat: boolean;
+}
+
+const countsAsYours = "What your chat changed before this run counts as yours here.";
+
 /** The files in which lines go along that the person had not committed, and what that means here. */
 export function UncommittedBox({
   files,
+  fromChat,
   children,
-}: {
+}: FromChat & {
   readonly files: ToBranch["uncommitted"];
   readonly children: ReactNode;
 }) {
@@ -29,7 +37,7 @@ export function UncommittedBox({
       <div className="mt-1 flex flex-col gap-2">
         <p>
           In {files.length === 1 ? "this file" : "these files"} they cannot be told apart from what
-          this run changed.
+          this run changed.{fromChat ? ` ${countsAsYours}` : ""}
         </p>
         <FileNames files={files} />
         {children}
@@ -42,13 +50,13 @@ export function UncommittedBox({
  * Says that other changes of the person are not in it, and no more than that: an agent can have copied
  * a part of them into its own files.
  */
-export function LeftOut({ leftOut }: Pick<ToBranch, "leftOut">) {
+export function LeftOut({ leftOut, fromChat }: Pick<ToBranch, "leftOut"> & FromChat) {
   if (!leftOut) return null;
   return (
     <p className="text-sm text-muted-foreground">
       Only these files are in it. Your other changes that are not committed are not. But when an
       agent copied something of them into these files, that goes along, and the app cannot always
-      notice it.
+      notice it.{fromChat ? ` ${countsAsYours}` : ""}
     </p>
   );
 }

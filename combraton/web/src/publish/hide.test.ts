@@ -2,7 +2,11 @@ import { describe, expect, it } from "@effect/vitest";
 
 import { hiderOf, leakingFiles, leaksIn } from "./hide.ts";
 
-const hide = { folders: ["/Users/mira/shop", "/Users/mira"], chats: ["test", "Pickup trouble"] };
+const hide = {
+  folders: ["/Users/mira/shop", "/Users/mira"],
+  chats: ["test", "Pickup trouble"],
+  chatSteps: [],
+};
 
 describe("what others may not read", () => {
   it.each([

@@ -1,6 +1,6 @@
 // "Branch from a step": a new path from the receipt. The person picks how far it goes back, and sees
 // what stays, what runs again and what that cost the last time.
-import { isWriter, showSentence, type Step } from "@combraton/drawing";
+import { showSentence, type Step } from "@combraton/drawing";
 import type { BranchPlace, RunView } from "@combraton/drawing/views";
 import { useCallback } from "react";
 
@@ -12,7 +12,7 @@ import { Question } from "../receipt/question-parts.tsx";
 import { Reading } from "../receipt/reading.tsx";
 import { noChoice } from "../receipt/typed.ts";
 import { type Asking, useAsking, useLook } from "../receipt/use-asking.ts";
-import { isAgents, KeptAndAgain } from "./branch-lists.tsx";
+import { firstChoice, isAgents, KeptAndAgain } from "./branch-lists.tsx";
 
 /** What the person picked and wrote. It stays when the places are read again. */
 export interface BranchChoice {
@@ -29,11 +29,6 @@ interface FormProps {
   readonly onStart: (stepId: string, note: string) => void;
   readonly onCancel: () => void;
 }
-
-// Before a choice: the last place where nothing was built yet, so that all of it is done another way.
-const firstChoice = (places: readonly BranchPlace[], { steps }: RunView["workflow"]) =>
-  places.findLast(({ kept }) => !steps.some((step) => kept.includes(step.id) && isWriter(step))) ??
-  places[0];
 
 function StepField({
   steps,
@@ -148,8 +143,7 @@ function Look(props: FormProps) {
     return <Reading words="Looking at what can be kept." problem={problem} {...again} />;
   }
   const { places } = value;
-  const place =
-    places.find(({ stepId }) => stepId === chosen.stepId) ?? firstChoice(places, run.workflow);
+  const place = places.find(({ stepId }) => stepId === chosen.stepId) ?? firstChoice(places, run);
   if (place === undefined) return <ProblemNote problem={noPlace} />;
   return <Form {...props} {...{ place, places }} isOld={hasMoved} />;
 }

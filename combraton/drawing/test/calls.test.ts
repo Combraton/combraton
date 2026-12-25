@@ -36,7 +36,7 @@ const inBranch = {
   after: "First",
   by: "A Person <person@example.com>",
   message: null,
-  hide: { folders: ["/Users/a-person"], chats: ["Login"] },
+  hide: { folders: ["/Users/a-person"], chats: ["Login"], chatSteps: [] },
 } as const;
 
 const examples: Examples = {

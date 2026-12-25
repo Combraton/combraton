@@ -5,12 +5,14 @@ import type { Receipt, RunView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { firstReceipt, firstRun, secondRun } from "../../examples/compare-data.ts";
+import { textToCopy } from "../receipt/account.ts";
 import { descriptionFrom, titleFrom, type Told } from "./description.ts";
 import { leaksIn } from "./hide.ts";
 
 const hide = {
   folders: ["/Users/mira/work/fern post", "/Volumes/Big Disk/runs/run-1", "/Users/mira"],
   chats: ["Pickup trouble", "Ask about parcels"],
+  chatSteps: [],
 };
 
 const toldOf = (receipt: Partial<Receipt> = {}, change: Partial<Told> = {}): Told => ({
@@ -131,6 +133,46 @@ $1.24, without Codex, which did not report it. It took 31 minutes.`);
     const named = toldOf({ asked }, { fromChat: true, title: "Pickup trouble" });
     expect(titleFrom(named)).toBe("Change 5 files");
     expect(descriptionFrom(named)).toContain("> Change 5 files\n");
+  });
+
+  it("leaves out the line of a chat that grew into the drawing, whose card is like any other", () => {
+    const [first, ...others] = firstRun.workflow.steps;
+    if (!first) throw new Error("There is no step.");
+    const name = "Parcels of Fernandez";
+    const workflow = { ...firstRun.workflow, name, steps: [{ ...first, name }, ...others] };
+    const steps = firstRun.steps.map((step) =>
+      step.stepId === first.id ? { ...step, reused: true } : step,
+    );
+    const line = "He called twice.";
+    const done = [{ name, line }, ...firstReceipt.done.slice(1)];
+    const grown = { ...hide, chats: [name], chatSteps: [first.id] };
+    const told = {
+      title: name,
+      fromChat: true,
+      run: { ...firstRun, workflow, steps },
+      hide: grown,
+    };
+    const text = descriptionFrom(toldOf({ asked: line, done }, told));
+    expect(text).not.toMatch(/Fernandez|called twice/);
+    expect(text).toContain("- Plan the retry rules: ");
+    // Work that a review sent back to it was done in this run, so it is told.
+    const again = { ...told, run: { ...firstRun, workflow } };
+    expect(descriptionFrom(toldOf({ done }, again))).toContain("- (hidden): He called twice.");
+  });
+
+  it("names no permission, which the copied receipt does", () => {
+    const command = "npm run db:migrate --force";
+    const allowed = { stepId: "build", command, folder: "packages/notify" };
+    const at = ["2026-12-24T10:41:00.000Z"];
+    const run: RunView = { ...firstRun, allowedByItself: [{ ...allowed, at }] };
+    const named = { ...allowed, name: "Build the retry queue", times: 1 };
+    const told = toldOf({ allowedByItself: [named] }, { run });
+    const copied = textToCopy(told.receipt, { run, paths: 1, decided: new Map() });
+    expect(copied).toContain("Permissions\n- Build the retry queue: Allowed by itself");
+    expect(copied).toContain(command);
+    for (const text of [descriptionFrom(told), titleFrom(told)]) {
+      expect(text).not.toMatch(/permission|allowed|migrate|packages/i);
+    }
   });
 
   it("keeps a line whose whole name is hidden, which Markdown would take for the address of a link", () => {

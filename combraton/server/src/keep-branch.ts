@@ -5,12 +5,12 @@ import * as Effect from "effect/Effect";
 import { Chats } from "./chats.ts";
 import { fromRunner, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
-import { titleOf } from "./goal.ts";
+import { cardOfChat, titleOf } from "./goal.ts";
 import { refuseAtWork, refuseOpen } from "./merge.ts";
 import { inSubmodules } from "./merge-risks.ts";
 import { projectFolderOf } from "./project-setup.ts";
 import { lookAndKeep, namesIn, olderIn, receiptOf } from "./receipt.ts";
-import type { RunRecord } from "./records.ts";
+import type { RunRecord, WorkRecord } from "./records.ts";
 import { RunBranches } from "./run-branches.ts";
 import { chatsIn } from "./run-past.ts";
 import { Store } from "./store.ts";
@@ -34,17 +34,37 @@ const restingFolder = Effect.fnUntraced(function* (run: RunRecord) {
   return run.folder;
 });
 
-/** What the chats of a run are called, and the one that its work began in. */
-const chatNames = Effect.fnUntraced(function* (run: RunRecord, chatIds: readonly string[]) {
-  const { startedFromChat } = yield* (yield* Store).work(run.workId);
+/** What others must not read of the chats of a run, and of the one that its work began in. */
+const ofChats = Effect.fnUntraced(function* (
+  { plan }: RunRecord,
+  work: WorkRecord,
+  chatIds: readonly string[],
+) {
+  const { startedFromChat, origin } = work;
+  const { workflow, reused } = plan;
   const chats = yield* Chats;
-  const ids = new Set([...(startedFromChat === null ? [] : [startedFromChat]), ...chatIds]);
-  const names = yield* Effect.forEach(ids, chats.nameOf).pipe(Effect.catch(fromRunner));
+  const namesOf = (ids: readonly string[]) =>
+    Effect.forEach(new Set(ids), chats.nameOf).pipe(Effect.catch(fromRunner));
+  // A drawing of a chat and its first card were called like it, and the chat can have another name now.
+  const card = cardOfChat(work, workflow);
+  const likeIt =
+    origin.kind === "chat"
+      ? [titleOf(work), workflow.name, workflow.steps.find(({ id }) => id === card)?.name ?? null]
+      : [];
+  const own = yield* namesOf(startedFromChat === null ? [] : [startedFromChat]);
   // Some chats are called like their step, and the name of a step is no secret of a chat.
-  const steps = new Set(run.plan.workflow.steps.map(({ name }) => name));
-  return names
-    .filter((name) => name !== null)
-    .filter((name) => name.trim() !== "" && !steps.has(name));
+  const steps = new Set<string | null>(workflow.steps.map(({ name }) => name));
+  const others = (yield* namesOf(chatIds)).filter((name) => !steps.has(name));
+  const names = [...likeIt, ...own, ...others].filter((name) => name !== null);
+  return {
+    // The longest first, because one can hold another.
+    chats: [...new Set(names.filter((name) => name.trim() !== ""))].toSorted(
+      (one, other) => other.length - one.length,
+    ),
+    chatSteps: reused
+      .filter(({ chatId }) => chatId !== null && chatId === startedFromChat)
+      .map(({ stepId }) => stepId),
+  };
 });
 
 /** One name for all that a question shows. When any of it is different, it is another one. */
@@ -56,9 +76,9 @@ export const lookAtBranch = Effect.fn("lookAtBranch")(function* (run: RunRecord)
   const projectFolder = yield* projectFolderOf(run.plan.projectId);
   const look = yield* lookAndKeep(run, folder);
   const { changes, events } = look;
-  const chats = yield* chatNames(run, chatsIn(events));
-  // Everybody who gets the branch reads its name.
   const work = yield* (yield* Store).work(run.workId);
+  const { chats, chatSteps } = yield* ofChats(run, work, chatsIn(events));
+  // Everybody who gets the branch reads its name.
   // The goal of a work that grew from a chat holds what was said there.
   const goal = work.startedFromChat === null ? run.plan.goal : titleOf(work);
   const words = chats.reduce((text, name) => text.replaceAll(name, " "), goal);
@@ -69,7 +89,9 @@ export const lookAtBranch = Effect.fn("lookAtBranch")(function* (run: RunRecord)
   if (found.files.length === 0) {
     return yield* notNow(
       "This path changed no file, so there is nothing to put into a branch.",
-      "Look at its receipt.",
+      work.startedFromChat === null
+        ? "Look at its receipt."
+        : "What the chat changed before is in your project already. Commit it there, or look at the receipt of this run.",
     );
   }
   const endedAt = run.endedAt ?? events.at(-1)?.at ?? run.startedAt;
@@ -90,7 +112,7 @@ export const lookAtBranch = Effect.fn("lookAtBranch")(function* (run: RunRecord)
     ...rest,
     state: nameOfAll([state, commit, branch, by, message, unsigned, all]),
     notProved: all,
-    hide: { folders: [...new Set([folder, projectFolder])], chats },
+    hide: { folders: [...new Set([folder, projectFolder])], chats, chatSteps },
   };
   return { folder, projectFolder, view, seen: state, commit };
 });

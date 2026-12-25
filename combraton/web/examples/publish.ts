@@ -28,7 +28,7 @@ const inBranch: ToBranch = {
   by: "Mira Sommer <mira@fernpost.example>",
   unsigned: false,
   message: null,
-  hide: { folders: ["/Users/mira/fernpost"], chats: ["Pickup trouble"] },
+  hide: { folders: ["/Users/mira/fernpost"], chats: ["Pickup trouble"], chatSteps: [] },
 };
 
 const request: ToPullRequest = {

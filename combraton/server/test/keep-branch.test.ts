@@ -6,10 +6,8 @@ import * as Effect from "effect/Effect";
 import type { Handlers } from "../src/index.ts";
 import { ended, started } from "./examples.ts";
 import {
-  createWork,
   goal,
   makeTestPlace,
-  nowHas,
   projectId,
   pushAll,
   runStateIs,
@@ -157,41 +155,4 @@ it.live("uncommitted lines of the person leave only when they said that they rea
       expect(place.branches.opened).toHaveLength(1);
     }),
   ),
-);
-
-it.live("neither the name of a branch nor a description may hold the name of a chat", () =>
-  Effect.gen(function* () {
-    const place = yield* makeTestPlace;
-    place.agents.chatNames.set("chat-1", "login fails");
-    place.chats.set("chat-1", {
-      agent: "claude",
-      said: "",
-      isInProject: true,
-      point: { chatId: "chat-1" },
-    });
-    yield* place.whileOpen(
-      Effect.fnUntraced(function* (server) {
-        yield* server.saveProjectSetup({
-          projectId,
-          setup: { prepareCommand: null, copyFiles: [] },
-        });
-        const { workId: plain } = yield* createWork(server);
-        const drawing = yield* watchUntil(server, plain, () => true);
-        const from = { kind: "workflow", workflow: drawing.workflow! } as const;
-        const { workId } = yield* server.createWork({ projectId, goal, from, chatId: "chat-1" });
-        const now = yield* watchUntil(server, workId, () => true);
-        const { runId } = yield* server.startRun({ workId, seen: now.version });
-        yield* watchUntil(server, workId, nowHas("The next step starts"));
-        yield* pushAll(place, runId, [started("build"), ended("build"), finished]);
-        yield* watchUntil(server, workId, runStateIs("done"));
-        place.branches.branch = { files: [change] };
-        const { hide } = yield* server.toPullRequest({ runId });
-        expect(hide).toEqual({ folders: ["/Users/a-person"], chats: ["login fails"] });
-        // Nor what was said there, which is the goal of such a work.
-        expect(goal).toContain("Sundays");
-        expect(place.branches.words).not.toContain("Sundays");
-        expect(place.branches.words).not.toBe("");
-      }),
-    );
-  }),
 );
