@@ -57,6 +57,7 @@ describe("over a drawing that has not run", () => {
     expect(bar("edit-model")).toContain(told);
     expect(bar("edit-model")).not.toContain("to fix before it can run");
     expect(panel("edit-model", "review")).toContain("has the model");
+    expect(panel("edit-model", "review")).toContain(">Fix it<");
     expect(panel("edit-model", "build")).not.toContain("has the model");
   });
 

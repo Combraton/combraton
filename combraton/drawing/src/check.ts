@@ -7,9 +7,9 @@ import { askBeforeRisk } from "./rules/risk.ts";
 import { quoted } from "./words.ts";
 import { Workflow } from "./workflow.ts";
 
-/** The number of a rule. 0: it can be read. 1 to 13: it is well formed. 14 to 17: easy to read. 18: nothing is hidden. */
+/** The number of a rule. 0: it can be read. 1 to 13: it is well formed. 14 to 17: easy to read. 18: nothing is hidden. 19: a model belongs to its agent, which only the server can find. */
 export const RuleId = Schema.Literals([
-  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
 ]);
 export type RuleId = typeof RuleId.Type;
 

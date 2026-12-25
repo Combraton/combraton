@@ -14,7 +14,7 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import { notFound } from "./errors.ts";
-import { modelHints } from "./models.ts";
+import { modelHints, stepsToDo } from "./models.ts";
 import { unmarkWholeFolders } from "./old-folders.ts";
 import type { ReadyAgents } from "./ready-agents.ts";
 import type { RunRecord, WorkRecord } from "./records.ts";
@@ -68,7 +68,7 @@ const chatsOf = Effect.fnUntraced(function* (workId: string, runs: readonly RunR
 });
 
 const viewOf = (work: WorkRecord, runs: readonly RunRecord[]) =>
-  Effect.map(modelHints(work.workflow?.steps ?? []), (hints) => workView(work, runs, hints));
+  Effect.map(modelHints(stepsToDo(work)), (hints) => workView(work, runs, hints));
 
 const readAll = Effect.gen(function* () {
   const store = yield* Store;

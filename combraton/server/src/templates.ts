@@ -193,7 +193,7 @@ export const describeTemplate = Effect.fn("describeTemplate")(function* (input: 
   let atWork: StepHandle | null = null;
   const drawIn = (copy: DrawingCopy) =>
     askToDraw(
-      { drawingId, projectId, copy, agent, model, title, prompt },
+      { drawingId, projectId, copy, agent, model, title, prompt, doneStep: null },
       {
         started: (handle) =>
           Effect.sync(() => {

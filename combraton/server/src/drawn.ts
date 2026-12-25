@@ -49,6 +49,15 @@ export const withTrouble = (
     work.workflow === null ? work.lastChange : `The drawing is as it was. ${message} ${nextAction}`,
 });
 
+/** Whether a step has the same agent and the same model in both drawings. */
+const hasSameStep = (one: Workflow | null, other: Workflow | null, stepId: string | null) => {
+  const [before, after] = [one, other].map((workflow) =>
+    workflow?.steps.find(({ id }) => id === stepId),
+  );
+  if (!before || !after || !("agent" in before) || !("agent" in after)) return false;
+  return before.agent === after.agent && before.model === after.model;
+};
+
 /**
  * What an agent drew, with the card of the chat that the work began in. The agent does not draw it.
  * `agent` is the one of that chat, or `null` when no drawing can use it.
@@ -76,9 +85,15 @@ export function withDrawing(
   const { workflow, problems, canRun } = given;
   const name = agentNames[agent];
   if (workflow === null || (work.workflow !== null && !canRun)) {
-    const wrong = problems.find(({ level }) => level === "mustFix")?.text ?? "";
-    const message = `${name} tried 3 times, but its drawing does not work. ${wrong}`.trim();
-    return withTrouble(work, { message, nextAction: "Say it in other words." });
+    const wrong = problems.find(({ level }) => level === "mustFix");
+    const message =
+      `${name} tried 3 times, but its drawing does not work. ${wrong?.text ?? ""}`.trim();
+    // Other words change nothing about a model that was there before.
+    const wasThere = wrong?.rule === 19 && hasSameStep(work.workflow, workflow, wrong.stepId);
+    const nextAction = wasThere
+      ? "Choose another model on its card, then ask again."
+      : "Say it in other words.";
+    return withTrouble(work, { message, nextAction });
   }
   const before = work.workflow;
   const said = before === null ? null : saidAboutChange(agent, before, workflow);

@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 
 import { cannotRun } from "./errors.ts";
 import { ReadyAgents } from "./ready-agents.ts";
-import type { RunPlan } from "./records.ts";
+import type { RunPlan, WorkRecord } from "./records.ts";
 
 const CHOOSE = "Choose another model on its card.";
 
@@ -20,9 +20,16 @@ export const modelProblems = Effect.fn("modelProblems")(function* (steps: readon
   return wrong.flatMap((step): readonly Problem[] => {
     if (!("agent" in step)) return [];
     const text = `"${step.name}" has the model "${step.model}", and ${agentNames[step.agent]} does not have that one.`;
-    return [{ rule: 1, level: "mustFix", stepId: step.id, text }];
+    return [{ rule: 19, level: "mustFix", stepId: step.id, text }];
   });
 });
+
+/** The steps of a work that somebody still has to do. What its chat did is done already. */
+export const stepsToDo = ({
+  workflow,
+  startedFromStep,
+}: Pick<WorkRecord, "workflow" | "startedFromStep">): readonly Step[] =>
+  workflow?.steps.filter(({ id }) => id !== startedFromStep) ?? [];
 
 /**
  * The same as a hint for the page. It does not switch Run off: a page can be older than the lists of

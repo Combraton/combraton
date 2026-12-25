@@ -1,6 +1,11 @@
-import { checkWorkflow, type Problem, problemsWithValues } from "@combraton/drawing";
+import {
+  type CheckResult,
+  checkWorkflow,
+  type Problem,
+  problemsWithValues,
+  type Workflow,
+} from "@combraton/drawing";
 import type { WorkView } from "@combraton/drawing/views";
-import * as Equal from "effect/Equal";
 
 import type { Drawing, Edits } from "./drawing-store.ts";
 import { whyNotSent } from "./saving-words.ts";
@@ -22,15 +27,28 @@ export function problemsBeforeRun({ workflow, values }: Drawing): readonly Probl
 }
 
 /**
- * The same with what only the server can find, such as a model that belongs to another agent. That
- * was said about the drawing that it has, so it counts only until the person changes something.
+ * The models of other agents that were found in a drawing, as long as their steps still have them.
+ * Only the server can find these.
  */
-export function everyProblem(work: WorkView, drawing: Drawing): readonly Problem[] {
-  const own = problemsBeforeRun(drawing);
-  if (!Equal.equals(work.workflow, drawing.workflow)) return own;
-  const known = new Set(own.map(problemKey));
-  return [...own, ...work.problems.filter((one) => !known.has(problemKey(one)))];
+export function wrongModels(
+  found: Pick<CheckResult, "workflow" | "problems">,
+  now: Workflow,
+): readonly Problem[] {
+  const modelIn = (workflow: Workflow | null, stepId: string | null) => {
+    const step = workflow?.steps.find(({ id }) => id === stepId);
+    return step && "agent" in step && step.model ? `${step.agent} ${step.model}` : null;
+  };
+  return found.problems.filter(({ rule, stepId }) => {
+    const model = rule === 19 ? modelIn(now, stepId) : null;
+    return model !== null && model === modelIn(found.workflow, stepId);
+  });
 }
+
+/** Everything that is wrong with a drawing, also what only the server can find. */
+export const everyProblem = (work: WorkView, drawing: Drawing): readonly Problem[] => [
+  ...problemsBeforeRun(drawing),
+  ...wrongModels(work, drawing.workflow),
+];
 
 const answerMissing = ({ workflow, values }: Drawing) =>
   problemsWithValues(workflow, values).length > 0;

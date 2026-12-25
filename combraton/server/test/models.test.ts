@@ -65,6 +65,11 @@ describe("a model of another agent", () => {
           expect((yield* watchUntil(server, workId, () => true)).runs).toEqual([]);
 
           const by = { workId, basedOn: work.version, values: {} };
+          place.agents.answer = answers(place, mixedUp, mixedUp, mixedUp);
+          yield* askAgain(server, workId);
+          expect((yield* watchUntil(server, workId, isDrawn)).lastChange).toContain(
+            `${trouble} Choose another model on its card, then ask again.`,
+          );
           yield* server.changeWorkflow({ ...by, workflow });
           const changed = yield* watchUntil(server, workId, ({ version }) => version > by.basedOn);
           yield* server.startRun({ workId, seen: changed.version });
@@ -87,7 +92,7 @@ describe("a model of another agent", () => {
           yield* askAgain(server, first.workId);
           const work = yield* watchUntil(server, first.workId, isDrawn);
           expect(work.workflow).toEqual(wordy);
-          expect(work.lastChange).toContain(trouble);
+          expect(work.lastChange).toContain(`${trouble} Say it in other words.`);
         }),
       );
     }).pipe(Effect.scoped),
@@ -111,7 +116,14 @@ describe("a model of another agent", () => {
           yield* server.saveProjectSetup({ projectId, setup });
           const from = { kind: "workflow", workflow: { ...workflow, steps } } as const;
           const { workId } = yield* server.createWork({ projectId, goal, from, chatId });
-          const { runId } = yield* server.startRun({ workId, seen: 1 });
+          expect((yield* watchUntil(server, workId, () => true)).problems).toEqual([]);
+          // Also not when an agent changes something else and leaves that step as it is.
+          const changed = { ...workflow, name: "Mend it", steps };
+          place.agents.answer = answers(place, says(JSON.stringify(changed)));
+          yield* askAgain(server, workId);
+          const work = yield* watchUntil(server, workId, isDrawn);
+          expect(work).toMatchObject({ workflow: { name: "Mend it" }, problems: [] });
+          const { runId } = yield* server.startRun({ workId, seen: work.version });
           const { reused } = yield* lastStart(place, runId);
           expect(reused.map(({ stepId }) => stepId)).toEqual(["build"]);
         }),
