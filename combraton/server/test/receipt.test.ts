@@ -173,7 +173,7 @@ it.live("shows a step word for word, round by round, and keeps the receipt of an
         } as const;
         const events: readonly RunEvent[] = [
           started("build"),
-          { type: "agentRestarted", stepId: "build", round: 1, chatId: "chat-2" },
+          { type: "agentRestarted", stepId: "build", round: 1, chatId: "chat-2", brief: "Again" },
           ended("build", { changedFiles: ["login.ts", "gone.ts"], notes: [note] }),
           started("tests"),
           checked(1, "It broke"),
@@ -188,7 +188,7 @@ it.live("shows a step word for word, round by round, and keeps the receipt of an
           server.stepDetails({ runId, stepId, round });
         expect(yield* details("build", null)).toMatchObject({
           round: 1,
-          brief: "The brief of build, word for word",
+          brief: "Again",
           command: null,
           changedFiles: [
             { path: "login.ts", how: "changed", patch: "-old\n+new" },

@@ -110,7 +110,13 @@ export const RunEvent = Schema.Union([
     /** What the person said of it. The note begins with these words, and the rest is by others. */
     personSays: Schema.optionalKey(Schema.String),
   }),
-  Schema.Struct({ type: Schema.Literal("agentRestarted"), ...inStep, chatId: Schema.String }),
+  /** `brief` is what the second agent was given. Runs from before this field do not have it. */
+  Schema.Struct({
+    type: Schema.Literal("agentRestarted"),
+    ...inStep,
+    chatId: Schema.String,
+    brief: Schema.optionalKey(Schema.String),
+  }),
   /** A step that only reads had changed these files, and they were put back. */
   Schema.Struct({
     type: Schema.Literal("changesUndone"),
