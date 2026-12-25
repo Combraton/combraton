@@ -29,6 +29,11 @@ type ChatProblemsProps = ComponentProps<Host["ChatProblems"]>;
 const noAttachments = () => new Map<string, string>();
 const nothing = () => null;
 
+// A row that is opened asks the thread's own server for the whole of its output.
+const sourceOf = (environmentId: EnvironmentId): TurnItemSource => ({
+  detail: (input) => orchestrationEnvironment.turnItem({ environmentId, input }),
+});
+
 function LinesToRead({
   threadRef,
   filter,
@@ -44,15 +49,16 @@ function LinesToRead({
     reportFailure: false,
   });
   const [image, setImage] = useState<ExpandedImagePreview | null>(null);
-  // A row that is opened asks the thread's own server for the whole of its output.
-  const source: TurnItemSource = {
-    detail: (input) => orchestrationEnvironment.turnItem({ environmentId, input }),
-  };
   if (!projection) return null;
   const { visibleTurnItems: items } = projection;
   return (
     <RoundsOfChat threadRef={threadRef}>
-      <FoundLines threadRef={threadRef} items={items} whole={isWhole(history)} filter={filter}>
+      <FoundLines
+        threadRef={threadRef}
+        items={items}
+        whole={isWhole(history, items)}
+        filter={filter}
+      >
         {(visibleTurnItems, key) => (
           <Lines
             key={key}
@@ -62,7 +68,7 @@ function LinesToRead({
             historyControls={historyControlsOf(history, threadId, (input) =>
               loadEarlier({ environmentId, input }),
             )}
-            turnItemSource={source}
+            turnItemSource={sourceOf(environmentId)}
             attachmentUrls={noAttachments}
             onImageExpand={setImage}
             onFileOpen={nothing}
@@ -108,9 +114,10 @@ function ProblemsOfChat({
   readonly threadRef: ScopedThreadRef;
   readonly children: ChatProblemsProps["children"];
 }) {
-  const whole = isWhole(useThreadHistory(threadRef));
-  const items = useThreadProjection(threadRef)?.projection.visibleTurnItems;
-  const found = problemsOf(items ?? []);
+  const history = useThreadHistory(threadRef);
+  const items = useThreadProjection(threadRef)?.projection.visibleTurnItems ?? [];
+  const whole = isWhole(history, items);
+  const found = problemsOf(items);
   const last = found.at(-1);
   // A long output is held back by the server, and the last one is the one we show.
   const held =

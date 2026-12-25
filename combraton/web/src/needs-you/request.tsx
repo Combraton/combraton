@@ -7,6 +7,7 @@ import { breakButtons, Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { type Sending, useSend } from "../use-send.ts";
 import { leaveRequest } from "./answer-key.ts";
+import { useKeptNote } from "./kept-notes.ts";
 
 type Question = Extract<OpenRequest, { readonly kind: "question" }>;
 
@@ -22,48 +23,69 @@ function Numbered({ number }: { readonly number: number }) {
   );
 }
 
-// A note for the step before the question. The person is the limit, so this is not a loop.
-function SendBack({
-  sending,
-  onSend,
-}: {
+interface NoteProps {
+  readonly requestId: string;
   readonly sending: Sending;
-  readonly onSend: (note: string) => void;
+  readonly answer: (answer: RequestAnswer) => Promise<boolean>;
+}
+
+function NoteForm({
+  note,
+  onNote,
+  isOpenedHere,
+  sending,
+  answer,
+}: Omit<NoteProps, "requestId"> & {
+  readonly note: string;
+  readonly onNote: (note: string | null) => void;
+  readonly isOpenedHere: boolean;
 }) {
-  const [note, setNote] = useState<string | null>(null);
-  if (note === null) {
-    return (
-      <Button look="quiet" size="small" disabled={sending.off} onClick={() => setNote("")}>
-        Send it back with a note
-      </Button>
-    );
-  }
+  const send = async () => {
+    if (await answer({ kind: "sendBack", note: note.trim() })) onNote(null);
+  };
   return (
     <form
       className="flex w-full flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        onSend(note.trim());
+        void send();
       }}
     >
       <textarea
-        autoFocus
+        // A note that was there before must not take the keyboard from where the person is.
+        autoFocus={isOpenedHere}
         aria-label="What should be different?"
         placeholder="What should be different?"
         rows={2}
         value={note}
-        onChange={(event) => setNote(event.target.value)}
+        onChange={(event) => onNote(event.target.value)}
         className="w-full rounded-lg border border-input bg-popover px-2 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="small" disabled={sending.off || note.trim() === ""}>
           Send back
         </Button>
-        <Button look="quiet" size="small" onClick={() => setNote(null)}>
+        <Button look="quiet" size="small" onClick={() => onNote(null)}>
           Cancel
         </Button>
       </div>
     </form>
+  );
+}
+
+// A note for the step before the question. The person is the limit, so this is not a loop.
+function SendBack({ requestId, ...props }: NoteProps) {
+  const [note, setNote] = useKeptNote(requestId);
+  const [isOpenedHere, setIsOpenedHere] = useState(false);
+  if (note !== null) return <NoteForm {...{ note, isOpenedHere, ...props }} onNote={setNote} />;
+  const open = () => {
+    setIsOpenedHere(true);
+    setNote("");
+  };
+  return (
+    <Button look="quiet" size="small" disabled={props.sending.off} onClick={open}>
+      Send it back with a note
+    </Button>
   );
 }
 
@@ -74,7 +96,7 @@ function QuestionButtons({
 }: {
   readonly request: Question;
   readonly sending: Sending;
-  readonly answer: (answer: RequestAnswer) => void;
+  readonly answer: (answer: RequestAnswer) => Promise<boolean>;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -85,7 +107,7 @@ function QuestionButtons({
           data-answer={index + 1}
           aria-keyshortcuts={String(index + 1)}
           disabled={sending.off}
-          onClick={() => answer({ kind: "choose", index })}
+          onClick={() => void answer({ kind: "choose", index })}
         >
           <Numbered number={index + 1} />
           <span>
@@ -97,7 +119,7 @@ function QuestionButtons({
         </Button>
       ))}
       {request.canSendBack ? (
-        <SendBack sending={sending} onSend={(note) => answer({ kind: "sendBack", note })} />
+        <SendBack requestId={request.requestId} sending={sending} answer={answer} />
       ) : null}
     </div>
   );
@@ -110,7 +132,7 @@ function PermissionButtons({
 }: {
   readonly detail: string;
   readonly sending: Sending;
-  readonly answer: (answer: RequestAnswer) => void;
+  readonly answer: (answer: RequestAnswer) => Promise<boolean>;
 }) {
   return (
     <div className="flex flex-col gap-2">
@@ -126,7 +148,7 @@ function PermissionButtons({
             data-answer={index + 1}
             aria-keyshortcuts={String(index + 1)}
             disabled={sending.off}
-            onClick={() => answer({ kind })}
+            onClick={() => void answer({ kind })}
           >
             <Numbered number={index + 1} />
             {kind === "allow" ? "Allow" : "Refuse"}
@@ -169,7 +191,7 @@ export function RequestButtons({
   const box = useRef<HTMLDivElement>(null);
   const answer = (given: RequestAnswer) => {
     if (box.current) leaveRequest(box.current);
-    void sending.send(() => calls.answer({ runId, requestId: request.requestId, answer: given }));
+    return sending.send(() => calls.answer({ runId, requestId: request.requestId, answer: given }));
   };
   return (
     // Its outline says which request the number keys answer.

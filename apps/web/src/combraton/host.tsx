@@ -7,6 +7,7 @@ import {
   ConnectedContext,
   type Host,
   HostContext,
+  type LogProps,
   NameTipContext,
   plainDrawing,
 } from "@combraton/web";
@@ -43,6 +44,18 @@ function ServerChatProblems(props: Omit<Parameters<typeof ChatProblems>[0], "env
     props.children([], true)
   ) : (
     <ChatProblems environmentId={environmentId} {...props} />
+  );
+}
+
+// The log draws the lines of a chat with the app's own timeline, which brings a lot of code.
+const RunLines = lazy(() => import("./runLog/RunLines"));
+
+function ServerRunLines(props: LogProps) {
+  const environmentId = use(ServerContext);
+  return environmentId === null ? null : (
+    <Suspense fallback={<div className="min-h-0 flex-1" />}>
+      <RunLines environmentId={environmentId} {...props} />
+    </Suspense>
   );
 }
 
@@ -107,6 +120,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
     AgentPicture,
     StepChat: ServerStepChat,
     ChatProblems: ServerChatProblems,
+    RunLines: ServerRunLines,
     versions,
     Patch,
   };
