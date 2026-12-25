@@ -121,12 +121,18 @@ export const personSaidInChat = Effect.fn("stepRunner.personSaidInChat")(functio
       .pipe(Effect.mapError(cannot("What the person wrote to the agent could not be read.")));
   const written = messages
     .filter((one) => isByPerson(one) && !isTakenBack(one, runs) && !isAnswerToAgent(one))
-    .map((one) => ({
-      at: one.createdAt,
-      text: isRolledBack(one, runs) ? null : one.text.trim() || null,
-    }));
+    .map((one) => {
+      const files = one.attachments.map(({ name }) => name);
+      return isRolledBack(one, runs)
+        ? { at: one.createdAt, text: null }
+        : {
+            at: one.createdAt,
+            text: one.text.trim() || null,
+            ...(files.length === 0 ? {} : { files }),
+          };
+    });
   const asked = runtimeRequests.filter(({ kind }) => kind === "user_input");
   return [...written, ...asked.map(({ createdAt }) => ({ at: createdAt, text: null }))].map(
-    ({ at, text }): SaidInChat => ({ at: DateTime.formatIso(at), text }),
+    ({ at, ...one }): SaidInChat => ({ ...one, at: DateTime.formatIso(at) }),
   );
 });

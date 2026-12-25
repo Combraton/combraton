@@ -2,6 +2,7 @@
 import { type PersonSaid, StepRunner } from "@combraton/runner";
 import { expect, it } from "@effect/vitest";
 import {
+  ChatAttachmentId,
   CommandId,
   GuestMessageId,
   GuestShareId,
@@ -51,6 +52,7 @@ const during = Effect.fnUntraced(function* (
   const goesOn = yield* Deferred.make<void>();
   let personSaid: readonly PersonSaid[] | undefined;
   let inChat: readonly (string | null)[] = [];
+  let files: readonly string[] = [];
   const works = (handBack: HandBack) => (turn: MadeUpTurn) =>
     Effect.gen(function* () {
       yield* Effect.forkChild(begin(turn), { startImmediately: true });
@@ -108,10 +110,12 @@ const during = Effect.fnUntraced(function* (
       // What comes after its end is not said in this step.
       yield* send({ text: "Too late." }, "queue");
       expect((yield* runner.waitForStep(handle)).personSaid).toEqual(personSaid);
-      inChat = (yield* personSaidInChat(chatId)).map(({ text }) => text);
+      const inWhole = yield* personSaidInChat(chatId);
+      inChat = inWhole.map(({ text }) => text);
+      files = inWhole.flatMap((one) => one.files ?? []);
     }),
   );
-  return { personSaid, inChat };
+  return { personSaid, inChat, files };
 });
 
 type During = Parameters<typeof during>;
@@ -222,6 +226,26 @@ it.live.each<[string, During[0], readonly PersonSaid[] | undefined, During[1]?]>
       const typed = expected?.filter(({ asked }) => asked === undefined) ?? [];
       const question = name.includes("answer") ? [null] : [];
       expect(inChat).toEqual([...typed.map(({ text }) => text), "Too late.", ...question]);
+    }),
+  slow,
+);
+
+it.live(
+  "names the files that came with the messages of a chat",
+  () =>
+    Effect.gen(function* () {
+      const picture = {
+        type: "image",
+        id: ChatAttachmentId.make("picture-1"),
+        name: "the page.png",
+        mimeType: "image/png",
+        sizeBytes: 4,
+      } as const;
+      const { inChat, files } = yield* during(({ send }) =>
+        send({ text: "", attachments: [picture] }),
+      );
+      expect(inChat).toEqual([null, "Too late."]);
+      expect(files).toEqual(["the page.png"]);
     }),
   slow,
 );

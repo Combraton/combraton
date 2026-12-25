@@ -12,6 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 
+import { goalOfChat } from "./chat-goal.ts";
 import { Drawings, newByAgent, wordsForAgent } from "./draw.ts";
 import { isBeingDrawn, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
@@ -63,15 +64,23 @@ const readable = Effect.fnUntraced(function* (workflow: Workflow) {
   );
 });
 
+/** The goal that the person typed. In a drawing of a chat it is what they asked there. */
+const askedGoal = ({ goal, from, chatId }: CallInput<"createWork">) => {
+  const typed = goal.trim();
+  const isOfChat = typed === "" && from.kind === "workflow" && chatId !== null;
+  return isOfChat ? goalOfChat(chatId) : Effect.succeed(typed);
+};
+
 /** Makes a new piece of work, with its drawing or with an agent that draws it. Nothing runs yet. */
 export const createWork = Effect.fn("createWork")(function* (input: CallInput<"createWork">) {
-  const { projectId, goal, chatId } = input;
+  const { projectId, chatId } = input;
   yield* projectFolderOf(projectId);
   const start = yield* startOf(input);
+  const goal = yield* askedGoal(input);
   const { workflow } = start;
   const workId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
   const now = DateTime.formatIso(yield* DateTime.now);
-  const asked = { goal: goal.trim(), ...start };
+  const asked = { goal, ...start };
   yield* (yield* Store).addWork({
     ...asked,
     workId,

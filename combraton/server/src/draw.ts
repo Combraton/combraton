@@ -27,7 +27,8 @@ import type { ReadyAgents } from "./ready-agents.ts";
 import type { ByAgent, WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
 
-const LONGEST_WORDS = 20_000;
+/** So many characters of what a person wrote are given to an agent at most. */
+export const LONGEST_WORDS = 20_000;
 const number = new Intl.NumberFormat("en-US");
 
 type Needs =
