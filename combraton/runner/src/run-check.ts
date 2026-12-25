@@ -8,7 +8,7 @@ import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import { asOneLine, NOT_ONE_LINE } from "./one-line.ts";
+import { asOneLine } from "./one-line.ts";
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -75,9 +75,9 @@ export const runCommand = Effect.fn("runCommand")(
     const options = { cwd: folder, env, stdin: "ignore", forceKillAfter: "3 seconds" } as const;
     const isWindows = yield* HostProcess.isWindows;
     const inner = isWindows ? turnedRound(command) : undefined;
-    const line = isWindows ? asOneLine(inner ?? command) : command;
-    if (line === null) return { exitCode: null, output: NOT_ONE_LINE } satisfies CommandEnd;
-    const running = yield* spawner.spawn(inShell(line, options, isWindows));
+    const read = isWindows ? asOneLine(inner ?? command) : { line: command };
+    if ("whyNot" in read) return { exitCode: null, output: read.whyNot } satisfies CommandEnd;
+    const running = yield* spawner.spawn(inShell(read.line, options, isWindows));
     const output = yield* Ref.make("");
     const reading = yield* running.all.pipe(
       Stream.decodeText,

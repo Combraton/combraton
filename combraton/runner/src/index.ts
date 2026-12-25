@@ -7,7 +7,7 @@ export * from "./folders.ts";
 export { saidIn } from "./history.ts";
 export { migrations } from "./migration.ts";
 export { CommandEnvironment } from "./run-check.ts";
-export { asOneLine, NOT_ONE_LINE } from "./one-line.ts";
+export { asOneLine, NOT_ONE_LINE, notKnown } from "./one-line.ts";
 export * from "./run-drawing.ts";
 export * from "./run-events.ts";
 export { layerRunLog, RunLog } from "./run-log.ts";

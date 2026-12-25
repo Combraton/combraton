@@ -1,5 +1,5 @@
 import * as HostProcess from "@combraton-base/shared/HostProcess";
-import { NOT_ONE_LINE } from "@combraton/runner";
+import { NOT_ONE_LINE, notKnown } from "@combraton/runner";
 import { onWindows } from "@combraton/runner/testing";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -60,6 +60,9 @@ it.live("runs each line of the command, and on Windows none of a block", () =>
     const block = prepareFolder(folder, "if true\nthen echo three\nfi");
     const said = yield* onWindows ? Effect.map(Effect.flip(block), ({ output }) => output) : block;
     expect(said).toBe(onWindows ? NOT_ONE_LINE : "three\n");
+    if (!onWindows) return;
+    const signs = yield* Effect.flip(prepareFolder(folder, "echo start; exit 3"));
+    expect(signs).toMatchObject({ why: "prepareFailed", output: notKnown(";") });
   }).pipe(Effect.scoped, Effect.provide(layerReal)),
 );
 
