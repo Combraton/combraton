@@ -34,6 +34,9 @@ interface CanvasProps {
   readonly onMax: ((loop: Loop, max: number) => void) | null;
 }
 
+// The column of the three zoom buttons with some room around it, at the usual size of the text.
+const zoomHeight = 130;
+
 // Where to look when the drawing does not fit: at the open card, or at the one that stands out.
 function cardToShow({ cards, openId }: CanvasProps, { cards: places }: Layout) {
   const place = places.get(openId ?? cards.find((card) => card.loud)?.step.id ?? "");
@@ -59,6 +62,7 @@ export function Canvas(props: CanvasProps) {
     if (asked === "fit") seen.fit();
     else if (asked !== null) seen.zoom(asked);
   };
+  const free = seen.screen.height - covered.top - covered.bottom;
   return (
     // It takes the keyboard when the empty ground is clicked, so that the keys work there too.
     <div tabIndex={-1} onKeyDown={zoomByKey} className="absolute inset-0 outline-none">
@@ -67,7 +71,12 @@ export function Canvas(props: CanvasProps) {
         <LoopWords layout={layout} workflow={workflow} run={run} onMax={onMax} />
         <Cards {...props} layout={layout} root={root} />
       </Ground>
-      <Zoom bottom={covered.bottom + 14} onZoom={seen.zoom} onFit={seen.fit} />
+      <Zoom
+        bottom={covered.bottom + 14}
+        flat={free < zoomHeight * text}
+        onZoom={seen.zoom}
+        onFit={seen.fit}
+      />
     </div>
   );
 }

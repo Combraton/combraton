@@ -34,7 +34,11 @@ describe("the ground of a drawing", () => {
     await using screen = await liveExample("running").show({}, 1100);
     await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
     ground().setPointerCapture = () => undefined;
-    const before = place("build");
+    const middle = () => {
+      const { left, right } = drawing().getBoundingClientRect();
+      return (left + right) / 2;
+    };
+    const [before, wasMiddle] = [place("build"), middle()];
     press("pointerdown", 400, 300);
     press("pointermove", 460, 340);
     press("pointerup", 460, 340);
@@ -42,8 +46,7 @@ describe("the ground of a drawing", () => {
     expect(Math.round(place("build").top - before.top)).toBe(40);
     await screen.getByRole("button", { name: "Fit" }).click();
     // Fit may make it smaller, but always puts it in the middle again.
-    const middle = ({ left, right }: DOMRect) => (left + right) / 2;
-    await expect.poll(() => Math.abs(middle(place("build")) - middle(before))).toBeLessThan(2);
+    await expect.poll(() => Math.abs(middle() - wasMiddle)).toBeLessThan(2);
   });
 
   it("zooms with the buttons and the keys, but not while something is written", async () => {
