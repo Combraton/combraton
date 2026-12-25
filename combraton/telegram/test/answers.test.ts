@@ -164,7 +164,7 @@ it.effect("does not take words where only buttons work, or words that are no rep
     const texts = telegram.calls("sendMessage").map(({ body }) => body.text);
     expect(texts.slice(1)).toEqual([
       "Words do not work here. Use the buttons under the message, or open Combraton.",
-      "I write to you when a workflow needs you, failed or is done. Reply to a question to send it back with a note.",
+      "I write to you when a workflow needs you, failed or is done. Reply to a question in your own words: the message says whether they are your answer or a note with which the work goes back.",
       "This message is old, and there may be a newer one. Open Combraton to see what waits for you.",
     ]);
   }).pipe(Effect.scoped),

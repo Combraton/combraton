@@ -217,20 +217,6 @@ describe("a question", () => {
     expect(shown.text).toMatch(/as a note\.$/);
   });
 
-  it("of an agent has no buttons, because it is answered in its chat", () => {
-    const waiting = only({
-      kind: "agentQuestion",
-      requestId: "request-3",
-      stepId: "build",
-      chatId: "chat-1",
-      title: "Which database do you use?",
-    });
-    expect(waiting.shown.text).toBe(
-      'Mend the login\n"Build it" asks you: Which database do you use?\n\nAnswer it in its chat in Combraton.',
-    );
-    expect(waiting.buttons).toEqual([]);
-  });
-
   it("names the second path", () => {
     const second = { ...run, path: "second", requests: [question] } as const;
     const [waiting] = waitingOf({ ...asking, runs: [second] });

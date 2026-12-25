@@ -1,5 +1,5 @@
 // What a piece of work has to tell the person right now, with the buttons that decide it.
-import { capital, forThisRun, goingOn, givesUp, inFolder } from "@combraton/drawing";
+import { capital, forThisRun, goingOn, inFolder, showCommand } from "@combraton/drawing";
 import type { CallInput, OpenRequest, Pause, RunView, WorkView } from "@combraton/drawing/views";
 
 import {
@@ -12,6 +12,7 @@ import {
   showHidden,
   write,
 } from "./message.ts";
+import { type AnyQuestion, offer, wordsMean } from "./offer.ts";
 
 /** One of the calls that the app itself makes when the person decides something. */
 export type Decision =
@@ -87,56 +88,40 @@ function saidBefore(run: RunView, stepId: string): string {
   return lines.length === 0 ? "" : `\n\nBefore this:\n${lines.join("\n")}`;
 }
 
-const longestLabel = 40;
-
-type Question = Extract<OpenRequest, { readonly kind: "question" }>;
 type Permission = Extract<OpenRequest, { readonly kind: "permission" }>;
 
-const tooLong = "The answers are too long for a message. Pick one in the app.";
-const withNote = "Or reply to this message, and your words go back with it as a note.";
+// The question itself. One of an agent says who asks, and its hidden signs are written out.
+const questionOf = (run: RunView, request: AnyQuestion) =>
+  request.kind === "question"
+    ? `${request.title.trim()}${saidBefore(run, request.stepId)}`
+    : `"${nameOf(run, request.stepId)}" asks you: ${showCommand(request.title).trim()}`;
 
-// What stands below the question, and the label of each answer. There are no labels when not every
-// answer fits, because nobody may pick a number whose words they cannot read.
-function offer({ answers, canSendBack }: Question) {
-  const full = answers.map((answer) => {
-    const { say } = answer;
-    const ends = givesUp(answers, answer) ? " (ends the work)" : "";
-    return { label: `${say}${ends}`, listed: `${clip(say, 300)}${ends}` };
-  });
-  const reply = canSendBack ? `\n\n${withNote}` : "";
-  // A phone cuts a long label without a word, so long answers stand in the text, with a number.
-  if (full.every(({ label }) => label.length <= longestLabel)) {
-    return { end: reply, labels: full.map(({ label }) => label) };
-  }
-  const list = full.map(({ listed }, index) => `${index + 1}. ${listed}`).join("\n");
-  return list.length > longestText / 2
-    ? { end: `\n\n${tooLong}${reply}`, labels: null }
-    : { end: `\n\n${list}${reply}`, labels: full.map((_one, index) => String(index + 1)) };
-}
-
-function askQuestion(work: WorkView, run: RunView, request: Question, event: string): Waiting {
+function askQuestion(work: WorkView, run: RunView, request: AnyQuestion, event: string): Waiting {
   const { runId } = run;
   const { requestId } = request;
-  const { end, labels } = offer(request);
+  const { end, buttons } = offer(request);
   const title = heading(work, run);
   const room = longestText - title.words.length - end.length - 1;
-  const body = cut(`${request.title.trim()}${saidBefore(run, request.stepId)}`, room);
+  const body = cut(questionOf(run, request), room);
   const answered = (answer: CallInput<"answer">["answer"], did: string): Choice => ({
     decision: { call: "answer", input: { runId, requestId, answer } },
     did,
   });
+  const means = wordsMean(request);
+  const withWords = {
+    note: (note: string) => answered({ kind: "sendBack", note }, `sent it back: "${note}"`),
+    answer: (text: string) => answered({ kind: "say", text }, `said "${text}"`),
+  };
   return waitingFor({
     runId,
     event,
     shown: write([title, `\n${body}${end}`]),
-    buttons: (labels ?? []).map((label, index) => ({
+    buttons: buttons.map(({ label, words }, index) => ({
       label,
       data: `choose:${index}`,
-      does: answered({ kind: "choose", index }, `chose "${request.answers[index]?.say ?? label}"`),
+      does: answered({ kind: "choose", index }, `chose "${words}"`),
     })),
-    withWords: request.canSendBack
-      ? (note) => answered({ kind: "sendBack", note }, `sent it back: "${note}"`)
-      : null,
+    withWords: means === null ? null : withWords[means],
   });
 }
 
@@ -207,12 +192,13 @@ function askPermission(work: WorkView, run: RunView, request: Permission, event:
 
 function askRequest(work: WorkView, run: RunView, request: OpenRequest): Waiting {
   const event = `request:${request.requestId}`;
-  if (request.kind === "question") return askQuestion(work, run, request, event);
   if (request.kind === "permission") return askPermission(work, run, request, event);
+  if (request.kind === "question" || request.answers !== undefined) {
+    return askQuestion(work, run, request, event);
+  }
   const title = heading(work, run);
   const end = "\n\nAnswer it in its chat in Combraton.";
-  const asks = `"${nameOf(run, request.stepId)}" asks you: ${request.title.trim()}`;
-  const body = cut(asks, longestText - title.words.length - end.length - 1);
+  const body = cut(questionOf(run, request), longestText - title.words.length - end.length - 1);
   return waitingFor({ event, runId: run.runId, shown: write([title, `\n${body}${end}`]) });
 }
 
