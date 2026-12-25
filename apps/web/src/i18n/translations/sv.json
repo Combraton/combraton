@@ -6641,10 +6641,9 @@
   "5fc39e81d8249875": "Miljöer",
   "a20baba0c6f9c47f": "Anslut en miljö",
   "5480cdeb9795f7a1": "Ingen ansluten miljö kan lägga till ett projekt",
-  "abd95723403df0ca": ["Ny tråd i ", ["project"]],
   "3294fb42cc7adf03": ["Ny chatt i ", ["project"]],
-  "7ad1ff3a368cfe88": "Ny tråd i...",
-  "571ffaa4bc0b1432": "Ny tråd utan projekt",
+  "e92e0563b3b0aadf": "Ny chatt i...",
+  "2bb777018c027fc2": "Ny chatt utan projekt",
   "f6386ab1adfc0f0a": "Sök i aktuell tråd",
   "0a11016604287688": "Sök på sidan i webbläsaren",
   "1e4799a24780496c": "Kopiera promptlänk",
@@ -6729,8 +6728,8 @@
   "265b5694c307f960": "Söker i trådmeddelanden…",
   "e51036642a853dac": "Kunde inte söka i trådmeddelanden.",
   "1fe6afb5ec4534b7": "Konfiguration krävs",
-  "f94fbc833a41a38e": [
-    "Ny tråd i",
+  "1e3a6158867f2762": [
+    "Ny chatt i",
     " ",
     {
       "t": "span",
@@ -7869,7 +7868,7 @@
   "985e9f1dac7c604e": "Sök projekt",
   "c5411f9b4e5753a8": "Sök projekt...",
   "a39800db88f2d5c6": ["Projektinställningar för ", ["project"]],
-  "67869bdb794465ef": "Sökresultat för trådar",
+  "68d8b1bec216fe5d": "Sökresultat för chattar",
   "234faf7d865dd9e7": "Kunde inte söka i trådmeddelanden",
   "783b07af89f80cc1": "Inga trådar hittades",
   "ca631f58b4dc43da": "Inga aktiva trådar i de här projekten",
