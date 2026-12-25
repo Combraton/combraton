@@ -1,5 +1,5 @@
 // What the end of a step tells of the person's words, and what must never pass for them.
-import { StepRunner } from "@combraton/runner";
+import { type PersonSaid, StepRunner } from "@combraton/runner";
 import { expect, it } from "@effect/vitest";
 import {
   CommandId,
@@ -19,6 +19,7 @@ import * as Stream from "effect/Stream";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import type { MadeUpTurn } from "./agentTestkit.ts";
 import { type HandBack, said, step, withTurns } from "./stepRunnerTestkit.ts";
+import { personSaidInChat } from "./stepWords.ts";
 
 type Send = Extract<OrchestrationV2Command, { type: "message.dispatch" }>;
 type Respond = Extract<OrchestrationV2Command, { type: "runtime-request.respond" }>;
@@ -48,7 +49,8 @@ const during = Effect.fnUntraced(function* (
 ) {
   const hasBegun = yield* Deferred.make<void>();
   const goesOn = yield* Deferred.make<void>();
-  let personSaid: unknown;
+  let personSaid: readonly PersonSaid[] | undefined;
+  let inChat: readonly (string | null)[] = [];
   const works = (handBack: HandBack) => (turn: MadeUpTurn) =>
     Effect.gen(function* () {
       yield* Effect.forkChild(begin(turn), { startImmediately: true });
@@ -106,14 +108,15 @@ const during = Effect.fnUntraced(function* (
       // What comes after its end is not said in this step.
       yield* send({ text: "Too late." }, "queue");
       expect((yield* runner.waitForStep(handle)).personSaid).toEqual(personSaid);
+      inChat = (yield* personSaidInChat(chatId)).map(({ text }) => text);
     }),
   );
-  return personSaid;
+  return { personSaid, inChat };
 });
 
 type During = Parameters<typeof during>;
 
-it.live.each<[string, During[0], unknown, During[1]?]>([
+it.live.each<[string, During[0], readonly PersonSaid[] | undefined, During[1]?]>([
   ["nothing, when only the app wrote", () => Effect.void, undefined],
   ["a message while the agent works", ({ send }) => send({}), [{ text: "Mind the owl." }]],
   [
@@ -211,9 +214,14 @@ it.live.each<[string, During[0], unknown, During[1]?]>([
   ],
 ])(
   "the end of a step tells %s",
-  ([, act, expected, begin]) =>
+  ([name, act, expected, begin]) =>
     Effect.gen(function* () {
-      expect(yield* during(act, begin)).toEqual(expected);
+      const { personSaid, inChat } = yield* during(act, begin);
+      expect(personSaid).toEqual(expected);
+      // The chat has the same texts, and what came later. Of each question it only says that it was.
+      const typed = expected?.filter(({ asked }) => asked === undefined) ?? [];
+      const question = name.includes("answer") ? [null] : [];
+      expect(inChat).toEqual([...typed.map(({ text }) => text), "Too late.", ...question]);
     }),
   slow,
 );

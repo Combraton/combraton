@@ -162,14 +162,22 @@ text** copies the receipt. An agent that reports no cost is named.
 A note is a short decision, finding or rejected idea about a project. Agents in that project are given the
 notes that fit their work, whichever agent wrote them.
 
-- Agents write notes when they finish a step, and in any chat of the project. On the receipt, **Keep** or
-  **Drop** them. What an agent notes reaches later agents before you confirm it.
+- Agents write notes when they finish a step, and in any chat of the project. An agent that draws writes none.
+  On the receipt, **Keep** or **Drop** them. What an agent notes reaches later agents before you confirm it.
 - Under an agent's answer in a chat, **Save to memory** keeps a marked part or the whole answer.
 - **Memory**, at the top of a drawing, opens the page of the project. There you can **Add a note**,
   **Confirm**, **Change** or **Drop** one, and search.
-- When a note rests on something you wrote yourself, it says **You said** with your own words. When that work is
-  done, later agents keep to those words without a click of yours, and what you write today counts more.
-- **Drop** or **Change** on such a note takes your words away from every note of the project.
+- When a note rests on something you wrote yourself, it says **You said** with all that you wrote for that work: your
+  goal, the blanks you filled, your changes in words, your messages to its agents, and what you chose at its
+  questions. When that work is done, later agents keep to those words without a click of yours, and what you
+  write today counts more.
+- You see these words only while the app is sure that it has all of them, in the order you wrote them. Otherwise the note
+  is a hint like any other. The common cases:
+  - The work began in a normal chat.
+  - You changed a text, a name, a step or an arrow by hand.
+  - An agent asked you something in its chat.
+  - Two runs of the work got different answers from you.
+- **Drop** or **Change** on such a note takes your words back from all notes of that work.
 - A text you paste into a goal counts as your own words, also in later work. If that is wrong, press **Drop** on the
   **Memory** page.
 - Any other note you have not confirmed is only a hint for the agents. A confirmed one counts like your own words.

@@ -7,14 +7,18 @@ import {
   type MemoryError,
   type Project,
   ProjectMemory,
+  type Said,
+  type WordsOfRun,
 } from "@combraton/memory";
 import type { NumberedRunEvent, StepEnd } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
-import { quoteFrom, wordsOfPerson } from "./persons-words.ts";
+import { isSettled } from "./other-paths.ts";
+import { quoteFrom } from "./persons-words.ts";
 import { folderNow, type RunRecord } from "./records.ts";
 import { agentOf, eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
+import { quotesNow, wordsNow } from "./words-now.ts";
 
 // A step that writes down more than this has not chosen what matters.
 const mostNotes = 20;
@@ -51,7 +55,7 @@ export const notesOf = (
   run: Planned,
   step: Step,
   { notes }: Pick<StepEnd, "notes">,
-  words: readonly string[] = [],
+  words: readonly Said[] = [],
 ): readonly NoteView[] => {
   const agent = agentOf(step);
   if (agent === null) return [];
@@ -81,13 +85,23 @@ const whereEnded = (run: RunRecord, before: readonly NumberedRunEvent[], stepId:
 
 /** Every note in these events of a run, with where it comes from and the person's words behind it. */
 const notesIn = Effect.fnUntraced(function* (run: RunRecord, events: readonly NumberedRunEvent[]) {
-  const words = yield* wordsOfPerson(run, events);
-  return events.flatMap(({ event }, place) => {
+  const words = (yield* wordsNow(run)) ?? [];
+  const notes = events.flatMap(({ event }, place) => {
     if (event.type !== "stepEnded") return [];
     const { step, chatId } = whereEnded(run, events.slice(0, place), event.stepId);
     if (!step) return [];
     const source = { workId: run.workId, runId: run.runId, stepId: step.id, chatId };
     return notesOf(run, step, event.end, words).map((note) => ({ ...note, source }));
+  });
+  // A step that writes a note again without the person's words does not take them from it.
+  const quotes = new Map(
+    notes.flatMap(({ memoryId, quote }) =>
+      quote === undefined ? [] : [[memoryId, quote] as const],
+    ),
+  );
+  return notes.map((note) => {
+    const quote = quotes.get(note.memoryId);
+    return quote === undefined ? note : { ...note, quote };
   });
 });
 
@@ -101,7 +115,12 @@ export const keepNotes = Effect.fn("keepNotes")(
     const run = yield* (yield* Store).run(runId);
     const notes = yield* notesIn(run, events);
     if (notes.length === 0) return;
-    yield* (yield* ProjectMemory).save({ project: projectOfRun(run), notes });
+    const { archived } = yield* (yield* Store).work(run.workId);
+    const { startedAt, branchedFrom } = run;
+    const doneRun = isSettled(run, archived)
+      ? { startedAt, branchedFrom: branchedFrom?.runId ?? null }
+      : null;
+    yield* (yield* ProjectMemory).save({ project: projectOfRun(run), notes, doneRun });
   },
   Effect.catch((error) => Effect.logWarning("The notes of a run are not saved", { error })),
 );
@@ -123,9 +142,19 @@ export const saveMissing = Effect.fn("saveMissing")(function* (ids: readonly str
   }
 });
 
+/** The runs of the notes in which an agent pointed at the person's words. */
+export const runsWithQuotes = (memories: readonly Memory[]): readonly string[] =>
+  memories.flatMap(({ quote, source }) => (quote && source.runId ? [source.runId] : []));
+
+/** What the person wrote for the run of such a note, as it is now. */
+export const quoteOf = (
+  { quote, source }: Memory,
+  quotes: ReadonlyMap<string, WordsOfRun>,
+): WordsOfRun | undefined => (quote ? quotes.get(source.runId ?? "") : undefined);
+
 // Where the person's own words count, they stand there as the person's.
-const asDecided = (note: NoteView, memory: Memory): NoteView => {
-  const { text, confirmed, quote } = memory;
+const asDecided = (note: NoteView, memory: Memory, quote: string | undefined): NoteView => {
+  const { text, confirmed } = memory;
   const known = { ...note, memoryId: memory.id, text, confirmed };
   const now = quote === undefined ? known : { ...known, quote };
   if (memory.by !== "person") return now;
@@ -148,10 +177,13 @@ export const notesNow = Effect.fn("notesNow")(function* (run: Planned, came: rea
         ),
       ),
     );
+  const quotes = yield* quotesNow(
+    runsWithQuotes([...found.values()].filter((one) => one !== null)),
+  );
   const notes = [...once].flatMap(([id, note]) => {
     const memory = found.get(id);
     if (memory === null) return [];
-    return [memory ? asDecided(note, memory) : note];
+    return [memory ? asDecided(note, memory, quoteOf(memory, quotes)?.text) : note];
   });
   // The person's words can take the place of two notes.
   const shown = [...new Map(notes.map((note) => [note.memoryId, note])).values()];

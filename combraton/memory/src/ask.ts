@@ -3,26 +3,37 @@ import * as Effect from "effect/Effect";
 import type { ProjectFiles } from "./files.ts";
 import { now, notFound, saying } from "./errors.ts";
 import type { FreshnessOf } from "./freshness.ts";
-import type { Memory, Project, ProjectMemory } from "./memory.ts";
+import { oneSpace } from "./marks.ts";
+import type { Memory, Project, ProjectMemory, WordsOfRun } from "./memory.ts";
 import { makePack, outsideText, packThatWasKept, packToKeep, turnedOff } from "./pack.ts";
 import { makeSearch, possiblePaths } from "./search.ts";
 import type { Store } from "./store.ts";
 import { mostWords } from "./words.ts";
 
 type Service = ProjectMemory["Service"];
+type Question = Parameters<Service["ask"]>[0];
 
-/** The notes without the quotes that are no older words: of a run that is not settled, or in the goal. */
-const withOlderQuotes = (
+/**
+ * Gives the notes with what the person wrote for their runs, as that is now. The saved quote only
+ * says that the agent pointed at it. Words that stand in the goal are no older ones.
+ */
+const withWordsNow = Effect.fnUntraced(function* (
   memories: readonly Memory[],
-  goal: string,
-  settledRuns: readonly string[],
-) => {
-  const now = goal.replace(/\s+/gu, " ");
-  return memories.map(({ quote, ...memory }) => {
-    if (quote === undefined || now.includes(quote)) return memory;
-    return settledRuns.includes(memory.source.runId ?? "") ? { ...memory, quote } : memory;
+  { goal, settledRuns = [], wordsNow }: Pick<Question, "goal" | "settledRuns" | "wordsNow">,
+) {
+  const inGoal = oneSpace(goal);
+  const runIdOf = ({ quote, source }: Memory) => (quote === undefined ? null : source.runId);
+  const asked = settledRuns.filter((id) => memories.some((one) => runIdOf(one) === id));
+  const none: ReadonlyMap<string, WordsOfRun> = new Map();
+  const words = wordsNow && asked.length > 0 ? yield* wordsNow(asked) : none;
+  return memories.map((one) => {
+    const { quote: _mark, ...memory } = one;
+    const { text: quote, at: savedAt } = words.get(runIdOf(one) ?? "") ?? {};
+    if (quote === undefined || savedAt === undefined || inGoal.includes(quote)) return memory;
+    // A confirmed note counts with its own text, and since the day on which it was saved.
+    return memory.confirmed ? { ...memory, quote } : { ...memory, quote, savedAt };
   });
-};
+});
 
 type Round = Parameters<Service["show"]>[0];
 
@@ -46,7 +57,7 @@ export const makeAsk = (
   const search = makeSearch(store);
 
   const answer = Effect.fn("combraton.memory.answer")(function* (
-    question: Omit<Parameters<Service["ask"]>[0], "givenTo">,
+    question: Omit<Question, "givenTo">,
   ) {
     const { project, goal, files: asked, otherPaths = [], settledRuns = [] } = question;
     const kept = yield* files.keptPaths(project.folder, asked);
@@ -57,7 +68,7 @@ export const makeAsk = (
     const { memories, leftOut, wordsLeftOut } = yield* search(where, goal, paths);
     const tooManyWords = `Only the first ${mostWords} different words of the goal were searched.`;
     return makePack({
-      found: yield* freshnessOf(project.folder, withOlderQuotes(memories, goal, settledRuns)),
+      found: yield* freshnessOf(project.folder, yield* withWordsNow(memories, question)),
       leftOut,
       notSearched: [
         ...(wordsLeftOut > 0 ? [tooManyWords] : []),

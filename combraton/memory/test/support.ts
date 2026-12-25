@@ -188,12 +188,25 @@ interface NotePart extends Partial<Omit<NewMemory, "text" | "source">> {
   readonly source?: Partial<NewMemory["source"]>;
 }
 
+/** The app's part of a question: the words of each run are those that its notes were saved with. */
+export const wordsAsSaved = Effect.fnUntraced(function* (project: Project) {
+  const all = yield* (yield* ProjectMemory).list({ project });
+  const words = new Map(
+    all.flatMap(({ memory: { quote, source, savedAt } }) =>
+      quote && source.runId ? [[source.runId, { text: quote, at: savedAt }] as const] : [],
+    ),
+  );
+  return { settledRuns: [...words.keys()], wordsNow: () => Effect.succeed(words) };
+});
+
 /** Memory with these notes in it, and a short way to ask it. */
 export const remember = Effect.fnUntraced(function* (...notes: readonly NewMemory[]) {
   const project = { id: "project-1", folder: yield* makeFolder };
   const memory = yield* ProjectMemory;
   yield* memory.save({ project, notes });
-  const ask = (goal: string, files: readonly string[] = []) =>
-    memory.ask({ project, goal, files, givenTo: null, settledRuns: ["run-1", "run-2"] });
+  const ask = Effect.fnUntraced(function* (goal: string, files: readonly string[] = []) {
+    const words = yield* wordsAsSaved(project).pipe(Effect.provideService(ProjectMemory, memory));
+    return yield* memory.ask({ project, goal, files, givenTo: null, ...words });
+  });
   return { project, memory, ask };
 });

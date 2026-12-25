@@ -1,10 +1,13 @@
 // Whose notes a step is not told, and whose quotes of the person count as the person's.
-import type { OtherPath } from "@combraton/memory";
+import type { OtherPath, WordsOfRun } from "@combraton/memory";
+import type { RunLog } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
+import type { Chats } from "./chats.ts";
 import { otherPathOf } from "./new-run.ts";
 import type { RunRecord } from "./records.ts";
 import { Store } from "./store.ts";
+import { quotesNow } from "./words-now.ts";
 
 /** The other path as `run` sees it. Of its steps, only those that were taken over had the files of here. */
 const seenFrom = (run: RunRecord, runs: readonly RunRecord[]): OtherPath | null => {
@@ -19,9 +22,18 @@ const seenFrom = (run: RunRecord, runs: readonly RunRecord[]): OtherPath | null 
 export interface WhatCounts {
   /** Whose notes are not told. */
   readonly otherPaths: readonly OtherPath[];
-  /** Whose quotes count as the person's: runs of other work, merged, or done and not put away. */
+  /**
+   * Whose quotes count as the person's: runs of other work, merged, or done and not put away. A run
+   * from before the app kept all that the person wrote is none of them.
+   */
   readonly settledRuns: readonly string[];
+  /** What the person wrote for each of these runs, as it is now. */
+  readonly wordsNow: (runIds: readonly string[]) => Effect.Effect<ReadonlyMap<string, WordsOfRun>>;
 }
+
+/** Whether a run came to a good end: merged, or done in a work that is not put away. */
+export const isSettled = ({ mergedAt, view }: RunRecord, isPutAway: boolean) =>
+  mergedAt !== null || (view?.state === "done" && !isPutAway);
 
 /**
  * What counts for this run, or for an agent that is in none. Left out are its own other path, and
@@ -34,15 +46,16 @@ export const whatCounts = Effect.fnUntraced(function* (projectId: string, run: R
   const notTaken = merged.map((one) => seenFrom(one, runs));
   const works = (yield* (yield* Store).works).filter(({ archived }) => archived);
   const putAway = new Set(works.map(({ workId }) => workId));
-  const isSettled = ({ mergedAt, view, workId }: RunRecord) =>
-    mergedAt !== null || (view?.state === "done" && !putAway.has(workId));
+  const here = Effect.provideContext(yield* Effect.context<Chats | RunLog | Store>());
   const counts: WhatCounts = {
     otherPaths: [own, ...notTaken]
       .filter((path) => path !== null)
       .filter(({ runId }) => runId !== run?.runId),
     settledRuns: runs
-      .filter((one) => one.workId !== run?.workId && isSettled(one))
+      .filter((one) => one.workId !== run?.workId && one.plan.wroteBefore !== undefined)
+      .filter((one) => isSettled(one, putAway.has(one.workId)))
       .map(({ runId }) => runId),
+    wordsNow: (runIds) => here(quotesNow(runIds)),
   };
   return counts;
 });

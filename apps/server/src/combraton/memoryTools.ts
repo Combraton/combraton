@@ -19,6 +19,8 @@ import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.t
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
+import { personWroteIn } from "./chats.ts";
+import { isOurChat } from "./stepChats.ts";
 
 const shared = {
   failure: OrchestratorMcpFailure,
@@ -186,6 +188,17 @@ const ask = Effect.fn("memoryTools.ask")(function* (params: {
 const handBack =
   'Not saved here: hand it back at the end of your step, under "notes". Only then is it kept.';
 
+const onlyDraws =
+  "Not saved: an agent that draws keeps no notes, because the steps of the drawing do that.";
+/**
+ * Whether an agent draws in this chat: we began it, but for no step. A note from there belongs to no
+ * run, so it could never have the person's words, and the steps would not write it again. Once the
+ * person writes there, it is a chat like any other.
+ */
+const isDrawing = Effect.fnUntraced(function* ({ chatId, step }: Caller) {
+  return step === null && isOurChat(chatId) && !(yield* personWroteIn(chatId));
+});
+
 const note = Effect.fn("memoryTools.note")(function* (params: {
   readonly kind: NoteKind;
   readonly text: string;
@@ -206,6 +219,7 @@ const note = Effect.fn("memoryTools.note")(function* (params: {
   }
   // What a step hands back at its end is kept. Kept here too, it would stand there twice.
   if (step?.isAtWork) return { saved: handBack };
+  if (yield* isDrawing(from)) return { saved: onlyDraws };
   const [saved] = yield* memory
     .save({ project, notes: [{ kind, text, files, by, source: placeOf(from) }] })
     .pipe(Effect.catch(unreachable));

@@ -15,6 +15,13 @@ export interface ChatNow {
   readonly point: ChatPoint;
 }
 
+/** Something that the person wrote in a chat. */
+export interface SaidInChat {
+  readonly at: string;
+  /** `null` when nobody can tell what counts: an agent asked something, or it was rolled back. */
+  readonly text: string | null;
+}
+
 /** The chats of the app, as far as only the app knows about them. The app's server provides it. */
 export class Chats extends Context.Service<
   Chats,
@@ -24,6 +31,8 @@ export class Chats extends Context.Service<
      * when nobody can tell, because what a person asked for there must stay.
      */
     readonly personWrote: (chatId: string) => Effect.Effect<boolean>;
+    /** All that the person wrote in this chat, also when it was deleted. */
+    readonly personSaid: (chatId: string) => Effect.Effect<readonly SaidInChat[], RunnerError>;
     /**
      * Whether an agent works in this chat now, or will in a moment. Not in one that was deleted. It
      * says yes when nobody can tell, because then the files of the chat must stay.

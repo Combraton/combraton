@@ -1,11 +1,18 @@
 // What an agent is given from the memory of its project before it starts.
 import type { CallError } from "@combraton/drawing/views";
 import { type MemoryError, ProjectMemory } from "@combraton/memory";
-import { nothingToTell, type Reminder, StepMemory, type StepToRemind } from "@combraton/runner";
+import {
+  nothingToTell,
+  type Reminder,
+  type RunLog,
+  StepMemory,
+  type StepToRemind,
+} from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 
+import type { Chats } from "./chats.ts";
 import { whatCounts } from "./other-paths.ts";
 import { layerStore, Store } from "./store.ts";
 
@@ -42,7 +49,9 @@ const textFor = Effect.fn("StepMemory.textFor")(function* (step: StepToRemind) {
 export const layerStepMemory = Layer.effect(
   StepMemory,
   Effect.gen(function* () {
-    const here = Effect.provideContext(yield* Effect.context<ProjectMemory | Store>());
+    const here = Effect.provideContext(
+      yield* Effect.context<Chats | ProjectMemory | RunLog | Store>(),
+    );
     return StepMemory.of({ textFor: flow(textFor, here) });
   }),
 ).pipe(Layer.provide(layerStore));

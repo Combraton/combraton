@@ -7,7 +7,7 @@ import { useCalls } from "../calls.ts";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useSend } from "../use-send.ts";
-import { youSaid } from "../memory/memory-words.ts";
+import { YouSaid } from "../memory/you-said.tsx";
 import { counted } from "./words.ts";
 
 const kinds = { decision: "Decided", finding: "Found out", rejected: "Turned down" };
@@ -44,7 +44,7 @@ type Deciding = ReturnType<typeof useDecide>;
 const held = "aria-disabled:cursor-default aria-disabled:opacity-64";
 
 const standing = (kept: boolean | undefined, quote: string | undefined): string => {
-  if (kept === undefined) return quote === undefined ? "Not confirmed." : youSaid(quote);
+  if (kept === undefined) return quote === undefined ? "Not confirmed." : "";
   return kept ? "You kept it." : "You dropped it.";
 };
 
@@ -85,6 +85,9 @@ function Note({
             {note.by === "person" ? "You" : agentNames[note.by]} wrote this.{" "}
             {standing(kept, note.quote)}
           </p>
+          {kept === undefined && note.quote !== undefined ? (
+            <YouSaid quote={note.quote} className="text-xs text-muted-foreground" />
+          ) : null}
         </div>
         {choice(true, "Keep")}
         {choice(false, "Drop")}

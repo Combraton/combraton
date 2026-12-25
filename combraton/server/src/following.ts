@@ -1,7 +1,7 @@
 // Brings runs to the runner and follows what happens in them, also after the app was started again.
 import { type CallError, Trouble } from "@combraton/drawing/views";
 import type { ProjectMemory } from "@combraton/memory";
-import { DrawingRuns, type NumberedRunEvent, RunFolders } from "@combraton/runner";
+import { DrawingRuns, type NumberedRunEvent, RunFolders, type RunLog } from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -30,6 +30,7 @@ type Needs =
   | Chats
   | DrawingRuns
   | RunFolders
+  | RunLog
   | Projects
   | ProjectMemory
   | SqlClient.SqlClient;
@@ -170,7 +171,7 @@ const carry = Effect.fn("Following.carry")(
     const run = yield* (yield* Store).run(runId);
     if (run.endedAt === null) {
       const folder = run.folder ?? (yield* prepare(run));
-      const { taken: _onlyOurs, ...plan } = run.plan;
+      const { taken: _taken, wroteBefore: _wrote, ...plan } = run.plan;
       yield* (yield* DrawingRuns).start({ ...plan, folder });
     }
     // Only now the page says that the folder is ready and the run goes on.

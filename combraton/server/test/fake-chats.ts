@@ -8,13 +8,14 @@ import type { TestAgents, TestPlace } from "./testkit.ts";
 
 /** Answers from these sets, which a test changes while the server is open. */
 export const layerChats = (
-  { chatsAtWork, chatsWithPerson }: TestAgents,
+  { chatsAtWork, chatsWithPerson, personSaid }: TestAgents,
   chats: TestPlace["chats"],
   asText: TestPlace["asText"],
 ) =>
   Layer.succeed(Chats, {
     isAtWork: (chatId) => Effect.sync(() => chatsAtWork.has(chatId)),
     personWrote: (chatId) => Effect.sync(() => chatsWithPerson.has(chatId)),
+    personSaid: (chatId) => Effect.sync(() => personSaid.get(chatId) ?? []),
     look: (chatId) => {
       const gone = new RunnerError({ why: "notFound", message: "This chat was deleted." });
       return Effect.suspend(() => {

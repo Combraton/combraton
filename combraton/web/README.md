@@ -32,7 +32,7 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 - `src/compare/`, `src/receipt/`: the other two pages of a piece of work.
 - `src/project/`: the frame of the pages of a project, from `src/memory/`, `src/templates/` and `src/setup/`.
 - `src/folders/`: the part of the storage settings for the folders of old runs. `words.ts` says what would be gone, and which work is ticked at first: only work that is merged.
-- `src/memory/`: the notes of a project. `memory-words.ts` holds what a note says about itself, and `save-note.tsx` is also the dialog behind "Save to memory" under an answer.
+- `src/memory/`: the notes of a project. `memory-words.ts` holds what a note says about itself, `you-said.tsx` shows the first lines of what the person wrote, and `save-note.tsx` is also the dialog behind "Save to memory" under an answer.
 - `src/templates/`: the templates page with the four ways to make one, and the drawing rules page.
 - `src/start/`: the panel above the message box, why a goal is not sent, and what stands over a drawing while an agent makes it. While a template is chosen the app hides the message box.
 - `src/sidebar/`: the rows in the sidebar with their archive button (the app does the archiving and offers Undo), and `notices.ts`, when a person who looks elsewhere is told.

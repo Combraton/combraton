@@ -131,6 +131,28 @@ describe("the memory page", () => {
     expect(calls.decideMemory).toHaveBeenCalledWith({ memoryIds: ["note-1"], keep: true });
   });
 
+  it("shows four lines of long words of the person, and all of them after a click", async () => {
+    const said = (quote: string) => server([{ ...note, quote }]);
+    const long = `Round down. ${"And one more thing about it. ".repeat(50)}`;
+    await using screen = await show(memoryPage, said(long));
+    const words = screen.getByText(/^You said: “Round down/);
+    await expect.element(words).toBeVisible();
+    const heightNow = () => words.element().getBoundingClientRect().height;
+    const cut = heightNow();
+    await screen.getByRole("button", { name: "Show all" }).click();
+    const less = screen.getByRole("button", { name: "Show less" });
+    await expect.element(less).toHaveAttribute("aria-expanded", "true");
+    expect(heightNow()).toBeGreaterThan(cut * 2);
+    // With the keyboard, one goes on from the same button.
+    (less.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(heightNow).toBe(cut);
+    await expect.element(screen.getByRole("button", { name: "Show all" })).toHaveFocus();
+    await using short = await show(memoryPage, said("We never round up."));
+    await expect.element(short.getByText("You said: “We never round up.”")).toBeVisible();
+    await expect.element(short.getByRole("button", { name: "Show all" })).not.toBeInTheDocument();
+  });
+
   it("asks before it drops a note", async () => {
     const calls = server([note]);
     await using screen = await show(memoryPage, calls);

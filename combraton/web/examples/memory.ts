@@ -79,6 +79,10 @@ const memories: readonly MemoryRow[] = [
   },
 ];
 
+/** What somebody dictates is long, and an answer that they chose stands in its place. */
+export const dictated =
+  "Okay, so the first thing is the message when a parcel is ready, it goes out twice at the moment and people are annoyed, please find out why. While you are at it, some background, because more work like this will come. We have four counters, and every counter has its own opening hours, so never write a time into a message that does not come from the counter itself. Every message to a customer goes out in English and in Hindi, first English, then Hindi, and both in one message, because two messages cost us twice. We had a long talk with the counters about it and they all want it that way. The names of the streets stay as they are, please do not translate them. Later there will be reminders too, but not now. [Asked: What should happen when a phone number is wrong? Chose: Tell the counter, and do not try again] [Later:] And no smileys, my brother put them in and I took them out again.";
+
 // What agents wrote in one busy week, for a look at a longer list.
 const many: readonly MemoryRow[] = Array.from({ length: 12 }, (_, at) => {
   const memory = memories[at % memories.length] ?? memories[0];
@@ -102,11 +106,21 @@ export const memory: Lane = {
     "memory-slow": "memory",
     "memory-empty": "memory",
     "memory-many": "memory",
+    "memory-dictated": "memory",
     "memory-fails": "memory",
   },
   answers: {
     "memory-slow": { listMemory: slowly({ isOn: true, memories }) },
     "memory-empty": { listMemory: () => Promise.resolve({ isOn: true, memories: [] }) },
+    "memory-dictated": {
+      listMemory: () =>
+        Promise.resolve({
+          isOn: true,
+          memories: memories
+            .map((one) => (one.quote ? { ...one, quote: dictated } : one))
+            .toReversed(),
+        }),
+    },
     "memory-many": { listMemory: () => Promise.resolve({ isOn: false, memories: many }) },
     "memory-fails": {
       listMemory: fails(

@@ -94,16 +94,9 @@ const replaced = Effect.gen(function* () {
 
 const quotes = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
-  // The person's own words behind a note of an agent. `NULL` for every note that has none.
+  // What the person had written when an agent pointed at it. `NULL` for a note that points at nothing.
+  // A folder from before the first release can also have `memory_words_taken_back`. Nothing reads it.
   yield* sql`ALTER TABLE memories ADD COLUMN quote TEXT`;
-  // Quotes of notes that the person dropped or changed. No note of the project gets them again.
-  yield* sql`
-    CREATE TABLE memory_words_taken_back (
-      project_id TEXT NOT NULL,
-      quote TEXT NOT NULL,
-      PRIMARY KEY (project_id, quote)
-    )
-  `;
 });
 
 /** The tables of memory, in the order they came. Never change one that was released: add one. */

@@ -45,6 +45,7 @@ import {
   layerStepMemory,
   migrations,
   Projects,
+  type SaidInChat,
 } from "../src/index.ts";
 import { sameFiles, workflow } from "./examples.ts";
 import { layerChats } from "./fake-chats.ts";
@@ -103,16 +104,15 @@ export interface TestAgents {
   goneModel?: string; // It was in the list of its agent, and is not any more.
   /** Everything that agents were asked, the first one first. */
   readonly asked: StartStep[];
-  /** The chats in which an agent works on something else than the drawing. */
+  /** The chats in which an agent works on something else, and those in which a person wrote. */
   readonly chatsAtWork: Set<string>;
-  /** The chats in which a person wrote. */
   readonly chatsWithPerson: Set<string>;
+  readonly personSaid: Map<string, readonly SaidInChat[]>;
 }
 
 /** What a test works with. */
 export interface TestPlace {
   readonly project: string;
-  /** The file that the server keeps everything in. */
   readonly database: string;
   readonly runner: Context.Service.Shape<typeof FakeDrawingRuns>;
   /** What the server uses. A test may put another function in, to make one of them slow or fail. */
@@ -135,6 +135,7 @@ const makeAgents = (): TestAgents => ({
   asked: [],
   chatsAtWork: new Set(),
   chatsWithPerson: new Set(),
+  personSaid: new Map(),
 });
 
 /** Notes each step at its start, before the chat is known. The agent itself begins a moment later. */
@@ -149,7 +150,6 @@ const noteAsked = (steps: TestPlace["steps"], { asked }: TestAgents) => {
 };
 
 const MOST_AT_ONCE = 1000;
-
 /**
  * Waits at the end of a test for the calls that still write, and lets no other begin. The server
  * cleans up when nobody waits for it, and the folders of the test are removed then.

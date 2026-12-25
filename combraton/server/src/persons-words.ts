@@ -1,84 +1,39 @@
-// What the person themselves wrote for a run, to check a quote of an agent against it.
-import { type NumberedRunEvent, saidIn } from "@combraton/runner";
-import * as Effect from "effect/Effect";
+// How the words of the person become a quote, and whether an agent points at them.
+import { asQuote, fitsWhole, oneSpace, type Said } from "@combraton/memory";
 
-import { typedGoalOf } from "./goal.ts";
-import type { RunRecord } from "./records.ts";
-import { Store } from "./store.ts";
-
-// Fewer letters stand everywhere, and more are no single rule.
+// Fewer letters stand everywhere. Only an answer can be shorter, when all of it is named.
 const fewestLetters = 12;
-const mostLetters = 300;
 
-const lettersIn = (text: string) => [...text].length;
-const oneSpace = (text: string) => text.replace(/\s+/gu, " ").trim();
-
-// Where a sentence may end: before a capital, or a letter of a script without capitals. A small
-// letter, a number, "A)" or a sign such as "-" goes on with what stands before it.
-const endSign =
-  /(?:(?<![.!?])[.!?]+(?=\s|$)|(?<![。।])[。।]+)\s*(?!\p{L}[.)])(?=[\p{Lu}\p{Lt}\p{Lo}]|$)/gu;
-// "Dr.", "e.g." and "2." end nothing, and neither do three dots.
-const goesOn = /(?:^|[\s(])(?:\S{0,3}|\S*\.\S*|prof|capt|corp|dept|sept|messrs|approx)\.\s*$/iu;
-// After a colon, a question, three dots or a line without an end, all the rest may belong to it.
-const opensAll = /[：?？؟]|(?::|\.\.|…)\s|[^.!?。।\s][^\S\n]*\n\s*(?!\p{Ll}|\s)/u;
-const question = /[?？؟]/u;
-
-/** A text with single spaces, and where each of its sentences begins and ends in it. */
-const inSentences = (text: string) => {
-  const opens = text.search(opensAll);
-  const ends = Array.from(text.matchAll(endSign), (sign) => sign.index + sign[0].length).filter(
-    (end) => (opens === -1 || end <= opens) && !goesOn.test(text.slice(Math.max(0, end - 40), end)),
-  );
-  let whole = "";
-  const places = [...ends, text.length].map((end, index) => {
-    const sentence = text.slice(ends[index - 1] ?? 0, end);
-    const from = whole.length;
-    whole += `${oneSpace(sentence)}${/\s$/u.test(sentence) ? " " : ""}`;
-    return { from, to: whole.length };
-  });
-  return { whole, places };
-};
+/** Whether nothing stands in a text but questions. */
+const onlyAsks = (text: string) =>
+  !/\p{L}/u.test(text.replace(/(?:[^.!…。।！?？؟]|[.!…](?!\s))*[?？؟]+/gu, ""));
 
 /**
- * The whole sentences that these words stand in, letter by letter, or `null` when the person did not
- * write them. Whole, because "delete the users" can be cut out of "never delete the users". What
- * stands in a question is no rule.
+ * All that the person wrote and chose as one quote, because no rule can tell which sentence takes
+ * back another one. `null` when it is too long to be told whole, or when they typed only questions.
  */
-export function quoteFrom(texts: readonly string[], words: string): string | null {
-  // An agent often puts signs of its own around what it quotes.
-  const asked = oneSpace(words).replace(/^["“”„]+|["“”„]+$/gu, "");
-  if (lettersIn(asked) < fewestLetters) return null;
-  // One that leaves out "By the way" makes the next word begin with a capital.
-  const small = asked.charAt(0).toLowerCase() + asked.slice(1);
-  for (const { whole, places } of texts.map(inSentences)) {
-    const at = Math.max(whole.indexOf(asked), whole.indexOf(small));
-    if (at === -1) continue;
-    const from = places.findLast((one) => one.from <= at)?.from ?? 0;
-    const to = places.find((one) => one.to >= at + asked.length)?.to;
-    const quote = whole.slice(from, to).trim();
-    if (lettersIn(quote) <= mostLetters && !question.test(quote)) return quote;
-  }
-  return null;
+export function wholeQuote(texts: readonly Said[]): string | null {
+  const quote = asQuote(texts);
+  const typed = texts.filter(({ asked, wrote }) => asked === undefined || wrote);
+  return fitsWhole(quote) && typed.some(({ text }) => !onlyAsks(oneSpace(text))) ? quote : null;
 }
 
 /**
- * What the person typed for this run until now: the goal, and what they said in it. A goal that they
- * did not type is the name of a drawing. An answer to a question can be a choice that an agent
- * wrote, so it is left out.
+ * The same, but only when these words of an agent stand letter by letter in what the person typed or
+ * in an answer that they chose. A question is never theirs.
  */
-export const wordsOfPerson = Effect.fn("wordsOfPerson")(function* (
-  run: RunRecord,
-  events: readonly NumberedRunEvent[],
-) {
-  const { plan, workId } = run;
-  const typed = yield* (yield* Store).work(workId).pipe(
-    Effect.map(typedGoalOf),
-    // Without its work nobody can tell whose words the goal is.
-    Effect.orElseSucceed(() => ""),
-  );
-  const said = saidIn({ ...plan, folder: run.folder ?? plan.projectFolder }, events);
-  return [
-    ...(typed.trim() === plan.goal.trim() ? [plan.goal] : []),
-    ...said.filter(({ asked }) => asked === undefined).map(({ text }) => text),
-  ];
-});
+export function quoteFrom(texts: readonly Said[], words: string): string | null {
+  if (!fitsWhole(words)) return null;
+  // An agent often puts signs of its own around what it quotes.
+  const named = oneSpace(words).replace(/^["“”„]+|["“”„]+$/gu, "");
+  // One that leaves out "By the way" makes the next word begin with a capital.
+  const spellings = [named, named.charAt(0).toLowerCase() + named.slice(1)];
+  const isLong = [...named].length >= fewestLetters;
+  const holds = ({ text, asked }: Said) => {
+    const said = oneSpace(text);
+    // An answer is often one word, such as "Postgres".
+    if (asked !== undefined && spellings.includes(said)) return true;
+    return isLong && spellings.some((spelling) => said.includes(spelling));
+  };
+  return texts.some(holds) ? wholeQuote(texts) : null;
+}

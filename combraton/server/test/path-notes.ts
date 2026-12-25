@@ -1,6 +1,6 @@
 // Runs whose agents write notes, for the tests about two paths and about merges.
 import type { NoteView } from "@combraton/drawing/views";
-import { type AgentNote, type RunEvent, StepMemory } from "@combraton/runner";
+import { type AgentNote, type RunEvent, type StepEnd, StepMemory } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
 import type { Handlers } from "../src/index.ts";
@@ -47,3 +47,15 @@ export const makeGiven = (place: TestPlace) => {
     return yield* (yield* StepMemory).textFor({ ...step, folder, agent: "codex" });
   });
 };
+
+/** A decision that an agent hands in with these words as the person's. */
+export const noted = (text: string, quote: string, change: Partial<AgentNote> = {}): AgentNote => ({
+  kind: "decision",
+  by: "person",
+  text,
+  files: [],
+  quote,
+  ...change,
+});
+/** The first step from its start to an end with this. */
+export const build = (change: Partial<StepEnd>) => [started("build"), ended("build", change)];
