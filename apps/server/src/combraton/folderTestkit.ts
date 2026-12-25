@@ -121,6 +121,31 @@ export const readFiles = (folder: string) => {
   return files;
 };
 
+/** The sum and mode of every file below a folder, also of those in every `.git`. */
+export const sumsOf = (folder: string) => {
+  const sums: Record<string, string> = {};
+  for (const path of NodeFS.readdirSync(folder, { recursive: true, encoding: "utf8" })) {
+    const [name, file] = [asGit(path), NodePath.join(folder, path)];
+    const found = NodeFS.lstatSync(file);
+    if (found.isDirectory()) sums[name] = "folder";
+    else if (found.isSymbolicLink()) sums[name] = `link to ${NodeFS.readlinkSync(file)}`;
+    else {
+      const hash = NodeCrypto.createHash("sha256").update(NodeFS.readFileSync(file));
+      sums[name] = `${found.mode} ${hash.digest("hex")}`;
+    }
+  }
+  return sums;
+};
+
+/** What is different between two sums, by name only. */
+export const namesChanged = (one: Record<string, string>, other: Record<string, string>) =>
+  [...new Set([...Object.keys(one), ...Object.keys(other)])]
+    .filter((name) => one[name] !== other[name])
+    .toSorted();
+
+/** The only thing that `run-1` writes into the person's repository. */
+export const pins = ["", "/runs", "/runs/run-1"].map((name) => `.git/refs/combraton${name}`);
+
 /** Everything that must not change in a person's folder: files, index, settings, branches, stashes. */
 export const readProject = Effect.fn("readProject")(function* (folder: string) {
   const files = readFiles(folder);
@@ -175,6 +200,12 @@ export const makeOutside = Effect.gen(function* () {
   write(outside, "real/deep/b.txt", "deep\n");
   write(outside, "secrets.env", "SECRET=1\n");
   return { folder, outside };
+});
+
+/** The names of the settings that a repository has of its own. Git changes none that is there twice. */
+export const settingsOf = Effect.fn("settingsOf")(function* (folder: string) {
+  const names = yield* git(folder, "config", "--local", "--name-only", "--list");
+  return names.trim().split("\n");
 });
 
 /** Runs a command in a folder, as a step of a run does. */

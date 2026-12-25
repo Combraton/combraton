@@ -5,8 +5,11 @@ and the places where it stops for you. The [README](../../README.md#start-it) sa
 
 ## Before you start
 
-- Your project must be a folder that git keeps track of, with at least one saved version (a commit). Projects
-  with git submodules are not supported. Git LFS is not tested.
+- Your project must be a folder that git keeps track of, with at least one saved version (a commit). An
+  agent can read and run the files of a git submodule, but its changes there never come into your folder. The
+  merge names the submodule then, but not for new files that the submodule itself ignores. A project with Git
+  LFS needs the program `git-lfs`. A run never downloads large files, so run `git lfs pull` in your project
+  before it.
 - On Windows, GitHub runs our tests and starts the built server. Real agents, the desktop app and Telegram are
   not tested there. The commands of a drawing run in `cmd.exe` there, not in a Unix shell.
   It runs several lines one after the other. A block over several lines does not run: write it on one line.

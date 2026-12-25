@@ -13,6 +13,7 @@ import {
   mergeSeen,
   read,
   readFiles,
+  settingsOf,
   write,
 } from "./folderTestkit.ts";
 
@@ -68,8 +69,7 @@ it.live(
     Effect.gen(function* () {
       const { folder: home } = yield* makeProject();
       const { folder } = yield* makeRun(home);
-      const names = yield* git(folder, "config", "--local", "--name-only", "--list");
-      const all = names.trim().split("\n");
+      const all = yield* settingsOf(folder);
       expect(all).toEqual([...new Set(all)]);
       expect(all).toContain("core.longpaths");
       yield* git(folder, "config", "core.longpaths", "true");
@@ -121,14 +121,15 @@ it.live(
   () =>
     Effect.gen(function* () {
       const { folder: home } = yield* makeProject();
+      write(home, "large.txt", "by the person\n".repeat(100));
       const { folder } = yield* makeRun(home);
-      write(folder, "kept.txt", "by the agent\n");
+      write(folder, "large.txt", "by the agent\n".repeat(100));
       const before = readFiles(home);
       // What Node says about a file over 2 GB.
       const tooLarge = Object.assign(new Error("2 GiB"), { code: "ERR_FS_FILE_TOO_LARGE" });
       yield* instead("readFile", () => (): Promise<never> => Promise.reject(tooLarge));
       const { message } = yield* Effect.flip(mergeSeen({ folder, projectFolder: home }));
-      expect(message).toBe("This file is too large to merge: kept.txt");
+      expect(message).toBe("This file is too large to merge: large.txt");
       expect(readFiles(home)).toEqual(before);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,

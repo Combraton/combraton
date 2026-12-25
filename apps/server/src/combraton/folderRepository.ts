@@ -12,9 +12,13 @@ import {
   failed,
   git,
   gitNames,
+  isBorrowed,
+  largeFileSettings,
+  largeFilesOf,
   type Place,
   placeOf,
 } from "./folderGit.ts";
+import { isBelow } from "./folderLinks.ts";
 
 const alternatesOf = (run: Place) => `${run.objects}/info/alternates`;
 const stagedFile = "combraton-staged";
@@ -74,8 +78,7 @@ export const projectOf = Effect.fn("combraton.folders.projectOf")(function* (run
 export const isOfProject = Effect.fn("combraton.folders.isOfProject")(
   function* (run: Place, project: Place) {
     const fs = yield* FileSystem.FileSystem;
-    const lines = yield* fs.readFileString(alternatesOf(run));
-    return lines.includes(alternatesLine(project.objects));
+    return isBorrowed(yield* fs.readFileString(alternatesOf(run)), project.objects);
   },
   Effect.mapError((cause) => failed("The project of this run could not be found.", cause)),
 );
@@ -138,8 +141,12 @@ echo "Pushing is off in the folder of a run. The person merges and pushes." >&2
 exit 1
 `;
 
-/** Two locks: the address for every normal push, and a hook where the person's rules win over it. */
-const turnPushingOff = Effect.fnUntraced(function* (gitDir: string) {
+/**
+ * Locks a repository in the folder of a run, for its settings. Two are for pushing: the address of
+ * every normal push, and a hook where the person's rules win over it. The others are for Git LFS: it
+ * sends no large files, and throws away none that lie in a store of the person's own.
+ */
+const makeLocks = Effect.fnUntraced(function* (gitDir: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const hooks = path.join(gitDir, "hooks");
@@ -148,8 +155,30 @@ const turnPushingOff = Effect.fnUntraced(function* (gitDir: string) {
   return [
     ["core.hooksPath", hooks],
     [`url.${pushNowhere}.pushInsteadOf`, ""],
+    ["lfs.pushurl", ""],
+    ["lfs.storage", largeFilesOf(gitDir)],
   ] satisfies Setting[];
 });
+
+/** Locks a repository that is in the folder of a run already, such as a submodule. */
+export const lockRepository = Effect.fn("combraton.folders.lockRepository")(
+  function* (run: Place, folder: string) {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const args = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
+    const gitDir = yield* fs.realPath((yield* git({ cwd: folder, args })).replace(/\n$/, ""));
+    // A command can also bring in a worktree of a repository elsewhere, and that one is not ours.
+    if (!isBelow(yield* fs.realPath(run.top), gitDir)) return;
+    const file = path.join(gitDir, "config");
+    for (const lock of yield* makeLocks(gitDir)) {
+      yield* git({ cwd: folder, args: ["config", "--file", file, "--replace-all", ...lock] });
+    }
+  },
+  Effect.catchTags({
+    PlatformError: (cause) =>
+      Effect.fail(failed("Pushing could not be turned off in a submodule.", cause)),
+  }),
+);
 
 const copyIfThere = Effect.fnUntraced(function* (from: string, to: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -187,11 +216,13 @@ export const makeRepository = Effect.fn("combraton.folders.makeRepository")(
     yield* fs.writeFileString(alternatesOf(run), alternatesLine(project.objects));
     const branches = yield* readBranches(project);
     yield* fs.writeFileString(path.join(run.gitDir, "packed-refs"), `${branches.join("\n")}\n`);
-    const lfs = path.join(theirs, "lfs");
+    const copied = yield* readSettings(project);
+    const hasLargeFiles = copied.some(([name]) => name.startsWith("filter.lfs."));
     yield* addSettings(run, [
-      ...(yield* readSettings(project)),
-      ...((yield* fs.exists(lfs)) ? [["lfs.storage", lfs] as const] : []),
-      ...(yield* turnPushingOff(run.gitDir)),
+      ...copied,
+      ...(hasLargeFiles ? [["filter.lfs.process", "git-lfs filter-process"] as const] : []),
+      ...largeFileSettings,
+      ...(yield* makeLocks(run.gitDir)),
       // Only git for Windows knows it. An agent uses git here too, and the folder lies deep.
       ["core.longpaths", "true"],
       ["combraton.project", project.top],
@@ -222,18 +253,6 @@ const findInner = Effect.fnUntraced(function* (place: Place, tree: string) {
   const files = yield* gitNames({ cwd: place.top, args: ["ls-tree", "-r", "-z", tree] });
   const inner = files.find((line) => line.startsWith("160000 "));
   return inner === undefined ? null : inner.slice(inner.indexOf("\t") + 1);
-});
-
-/** Refuses to begin a run in a project with another repository inside. */
-export const refuseNested = Effect.fn("combraton.folders.refuseNested")(function* (
-  place: Place,
-  tree: string,
-) {
-  const name = yield* findInner(place, tree);
-  if (name === null) return;
-  return yield* failed(
-    `This project has another git repository inside it (${name}). A workflow cannot run in such a project yet.`,
-  );
 });
 
 /** Refuses to go on when a run made a repository inside its folder, because a point would lack it. */
