@@ -15,6 +15,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { createContext, lazy, type ReactNode, Suspense, use } from "react";
 
+import { ESCAPE_LAYER_SELECTOR } from "../components/chat/composerFocusRedirect";
 import { ProviderInstanceIcon } from "../components/chat/ProviderInstanceIcon";
 import { MiniMaxMark } from "../components/settings/MiniMaxMark";
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
@@ -121,6 +122,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
     changeGoal,
     openAgentSettings: () => void navigate({ to: "/settings/providers" }),
     back: () => router.history.back(),
+    isCovered: () => document.querySelector(ESCAPE_LAYER_SELECTOR) !== null,
     copyText: async (text) => {
       await writeTextToClipboard(text);
     },

@@ -21,6 +21,7 @@ import { Canvas } from "./canvas.tsx";
 import { type CardModel, cardsOf } from "./cards.ts";
 import { changesTold } from "./changes-told.ts";
 import { type BothPaths, bothPaths, cardsToSay } from "./path-cards.ts";
+import { focusCard } from "./focus-card.ts";
 import { Said, useSaid } from "./said.tsx";
 import { type Covered, groundDots, Stage } from "./stage.tsx";
 import { Story } from "./story.tsx";
@@ -145,7 +146,7 @@ function Changes({ work, place, onPlace, plainChat, run }: DrawingProps & Shown)
   const told = changesTold(run, work.values);
   const open = (stepId: string) => {
     // The list goes away, so the keyboard goes to the card of the step.
-    document.querySelector<HTMLElement>(`[data-step="${CSS.escape(stepId)}"] > button`)?.focus();
+    focusCard(stepId);
     onPlace({ runId: place.runId, stepId });
   };
   return told.length === 0 ? null : <WhatChanged told={told} onOpen={open} />;

@@ -5,6 +5,7 @@ import { ChevronLeftIcon } from "lucide-react";
 import { type ReactNode, useCallback } from "react";
 
 import { useCalls } from "../calls.ts";
+import { arriveAt } from "../drawing/use-arrival.ts";
 import { useHost, type WorkPlace } from "../host.ts";
 import { breakButtons, Button } from "../parts/button.tsx";
 import { useAnswer } from "../use-answer.ts";
@@ -95,6 +96,11 @@ export function StepRow({
   const { work, run, stepId, isEarlier = false, onPlace } = props;
   const openStep = useOpenStep(run, onPlace);
   const { runId } = run;
+  // Without its panel, which would show the same chat again. The keyboard goes to the card.
+  const toDrawing = () => {
+    if (stepId !== null) arriveAt({ runId, stepId });
+    onPlace({ runId });
+  };
   const count = run.workflow.steps.length;
   const at = run.workflow.steps.findIndex(({ id }) => id === stepId) + 1;
   return (
@@ -103,7 +109,7 @@ export function StepRow({
       aria-label="The steps of this work"
       className={`flex min-h-11.5 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b bg-card px-3.5 py-1.75 ${breakButtons}`}
     >
-      <Button size="small" onClick={() => onPlace({ runId, stepId })}>
+      <Button size="small" onClick={toDrawing}>
         <ChevronLeftIcon aria-hidden />
         Back to the drawing
       </Button>

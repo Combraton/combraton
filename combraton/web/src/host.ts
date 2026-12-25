@@ -126,6 +126,8 @@ export interface Host {
   /** Where the person signs in to an agent. */
   readonly openAgentSettings: () => void;
   readonly back: () => void;
+  /** Whether a menu or a dialog of the app lies over the page. Escape closes that first. */
+  readonly isCovered: () => boolean;
   /** Rejected when the browser does not allow it. */
   readonly copyText: (text: string) => Promise<void>;
   /** The bar at the top of a page, with room for the app's own buttons. */
