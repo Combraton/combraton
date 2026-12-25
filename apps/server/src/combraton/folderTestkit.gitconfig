@@ -1,0 +1,3 @@
+# The settings of the person for the tests of run folders. On Windows, Git changes the ends of lines without this.
+[core]
+	autocrlf = false
