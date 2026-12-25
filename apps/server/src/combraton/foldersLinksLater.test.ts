@@ -3,6 +3,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
+import { onWindows } from "@combraton/runner/testing";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
@@ -61,19 +62,21 @@ it.live(
     Effect.gen(function* () {
       const { folder, outside } = yield* makeOutside;
       write(folder, ".gitignore", "cache/\n");
-      link(folder, "cache/later", `${outside}/later`, "dir");
+      link(folder, "cache/later", `${outside}/later`);
       const prepareCommand = `mkdir "${outside}/later"`;
       const copyFiles = ["cache"];
       const ticked = yield* Effect.flip(makeRun(folder, { prepareCommand, copyFiles }));
+      // On Windows a link that leads nowhere is copied as one to a file. It never leads to a folder.
+      const place = NodePath.join(outside, "later");
+      const nobody = "Nobody can tell where this link leads:";
       expect(ticked.message).toContain(
-        `cache/later leads to ${NodePath.join(outside, "later")}, outside`,
+        onWindows ? `${nobody} cache/later` : `cache/later leads to ${place}, outside`,
       );
       NodeFS.rmdirSync(NodePath.join(outside, "later"));
-      link(folder, "later", `${outside}/later`, "dir");
+      link(folder, "later", `${outside}/later`);
       const tracked = yield* Effect.flip(makeRun(folder, { prepareCommand }));
-      expect(tracked.message).toContain(
-        `The link later leads to ${NodePath.join(outside, "later")}, outside`,
-      );
+      const says = [`The link later leads to ${place}, outside`, ...(onWindows ? [nobody] : [])];
+      expect(says.filter((words) => tracked.message.includes(words))).toHaveLength(1);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

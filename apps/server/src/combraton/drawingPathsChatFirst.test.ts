@@ -2,7 +2,7 @@
 // every step of the template still runs.
 import { builtInTemplates } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
-import type { FakeAgent } from "@combraton/runner/testing";
+import { type FakeAgent, onWindows } from "@combraton/runner/testing";
 import type { ChatNow } from "@combraton/server";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -82,7 +82,9 @@ const begin = Effect.fnUntraced(function* ({ server }: OpenApp, templateId: stri
 });
 
 describe("a template that begins in a chat", () => {
-  it.live.each(builtInTemplates)(
+  // The command of "See the test fail" is `! (...)` over two lines, and cmd.exe on Windows knows neither.
+  const works = builtInTemplates.filter((one) => !onWindows || one.templateId !== "fix-a-bug");
+  it.live.each(works)(
     "has the chat done and runs every step of $templateId",
     ({ templateId, workflow }) =>
       Effect.gen(function* () {
