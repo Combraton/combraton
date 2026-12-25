@@ -9,7 +9,7 @@ import { Button } from "../parts/button.tsx";
 import { Dialog } from "../parts/dialog.tsx";
 
 /** What a new goal needs of this draft, or `null` where the goal is not typed for an agent that draws. */
-export function oldDraftOf(work: WorkView): OldDraft | null {
+function oldDraftOf(work: WorkView): OldDraft | null {
   const { workId, projectId, title, goal, origin, version, drawnBy } = work;
   const isOver = work.state !== "draft" || work.runs.length > 0 || drawnBy?.isDrawing;
   if (isOver || origin.kind !== "agent" || work.startedFromChat || goal.trim() === "") return null;
