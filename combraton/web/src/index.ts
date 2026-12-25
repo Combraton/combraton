@@ -37,7 +37,7 @@ export { canArchive, shownRows, splitRows, waitingForYou, workOfChat } from "./s
 export { WaitingItem } from "./sidebar/waiting-item.tsx";
 export { WorkItem } from "./sidebar/work-item.tsx";
 export { KindChoice, type StartKind } from "./start/kind-choice.tsx";
-export { StartedNote } from "./start/started-note.tsx";
+export { ClosedChatNote, StartedNote } from "./start/started-note.tsx";
 export { type Start, useStart } from "./start/use-start.ts";
 export type { Goal } from "./start/why-not-draw.ts";
 export { allWorkStore } from "./use-all-work.ts";

@@ -97,6 +97,13 @@ export const Pause = Schema.Struct({
   output: Schema.NullOr(Schema.String),
   /** How that command ended. `null` when none did. 127 means that it could not be found. */
   exitCode: Schema.NullOr(Schema.Int),
+  /**
+   * When a loop has used its rounds: what the review asks for, and what the agent it went back to said
+   * last. The two can disagree, and then only the person can decide.
+   */
+  sides: Schema.optionalKey(
+    Schema.Array(Schema.Struct({ title: Schema.String, text: Schema.String })),
+  ),
   actions: Schema.Array(Schema.Literals(["continue", "redo", "end"])),
 });
 export type Pause = typeof Pause.Type;
@@ -150,5 +157,7 @@ export const RunView = Schema.Struct({
   startedAt: Schema.String,
   endedAt: Schema.NullOr(Schema.String),
   mergedAt: Schema.NullOr(Schema.String),
+  /** The person removed its folder, so it can be read, but not merged or gone on from. */
+  folderRemoved: Schema.optionalKey(Schema.Boolean),
 });
 export type RunView = typeof RunView.Type;

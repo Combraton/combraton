@@ -2,6 +2,11 @@
 
 The glue between the server and our own packages. Each file says at its top what it does.
 
+## Deleting a project
+
+`emptyProject.ts` lets an agent delete only an empty project: no chats, workflows, notes or drawing rules, and no
+answer to "Before a run". The person can delete any.
+
 ## The two memory tools
 
 `memoryTools.ts` gives every agent in a chat `memory_ask` and `memory_note`. The project comes from the chat that calls and

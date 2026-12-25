@@ -1,10 +1,11 @@
 // "One agent | Workflow" at the message box. With Workflow, Send draws a workflow for the goal.
 import type { EnvironmentId } from "@combraton-base/contracts";
-import { KindChoice, StartedNote, type StartKind, useStart } from "@combraton/web";
+import { ClosedChatNote, KindChoice, StartedNote, type StartKind, useStart } from "@combraton/web";
 import { type ComponentProps, lazy, type ReactNode, Suspense } from "react";
 import { create } from "zustand";
 
 import { useReadyAgents } from "./agents";
+import { useIsClosedChat } from "./allWork";
 import { callsFor } from "./calls";
 import { CombratonScreens, useOpenWork } from "./host";
 import { leftAsItIs, type MessageBox, sendGoal } from "./sendGoal";
@@ -18,7 +19,7 @@ const StartPanel = lazy(() =>
 export interface WorkflowStart {
   readonly choice: ReactNode;
   readonly panel: ReactNode;
-  /** A template is chosen: its questions take the place of a goal, so the box is out of sight. */
+  /** The box is out of sight: the questions of a template take its place, or the chat cannot go on. */
   readonly hidesBox: boolean;
   /** Why Send is off: the agent chosen to draw is not ready. */
   readonly sendOff: string | null;
@@ -102,6 +103,7 @@ export function useWorkflowStart({
   readonly ownWorkspace: boolean;
 }): WorkflowStart {
   const [{ kind, startedWorkId }, change] = useBox(boxKey);
+  const isClosed = useIsClosedChat(environmentId, chatId);
   const agents = useReadyAgents(environmentId);
   const openWork = useOpenWork(environmentId);
   const { createWork } = callsFor(environmentId);
@@ -109,6 +111,7 @@ export function useWorkflowStart({
   const note = startedNote(startedWorkId, () => change({ startedWorkId: null }), openWork);
   const boxClass = workflowBoxClass(false);
   const asAlways = { panel: note, send: null, sendOff: null, hidesBox: false, boxClass };
+  if (isClosed) return { choice: null, ...asAlways, panel: <ClosedChatNote />, hidesBox: true };
   if (!offered || projectId === null) return { choice: null, ...asAlways };
   const choice = <KindChoice kind={kind} onChange={(next) => change({ kind: next })} />;
   if (kind === "agent") return { choice, ...asAlways };

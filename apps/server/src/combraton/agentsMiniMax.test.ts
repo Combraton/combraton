@@ -135,7 +135,7 @@ describe("what the settings say about MiniMax", () => {
   );
 
   it.live.each(["noQuota", "noHours"] as const)(
-    "says it when the quota of the week or of the 5 hours is used up: %s",
+    "says it when the quota of the week or of the 5 hours is used up, also beside an entry without a status: %s",
     (mode) =>
       Effect.gen(function* () {
         const fake = yield* startFakeMiniMax;

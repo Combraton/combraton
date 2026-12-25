@@ -8,6 +8,7 @@ import type { Merged } from "./take-notes.tsx";
 import { thePath } from "./words.ts";
 
 const waitWords = (run: RunView): string | null => {
+  if (run.folderRemoved) return "You removed its folder, so it cannot be merged any more.";
   if (run.state === "running") return "It is still working.";
   return run.state === "needsYou" ? "It waits for your answer first." : null;
 };

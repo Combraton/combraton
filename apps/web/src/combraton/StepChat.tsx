@@ -33,7 +33,7 @@ function SomeLines({
   asked,
 }: {
   readonly threadRef: ScopedThreadRef;
-  readonly show: Exclude<ChatShow, "everything">;
+  readonly show: ChatShow;
   readonly asked: number;
 }) {
   const { environmentId, threadId } = threadRef;
@@ -78,16 +78,19 @@ export function StepChat({
   chatId,
   show,
   asked = 0,
+  readOnly = false,
 }: {
   readonly environmentId: EnvironmentId;
   readonly chatId: string;
   readonly show: ChatShow;
   readonly asked?: number;
+  /** All of it, but without its message box. */
+  readonly readOnly?: boolean;
 }) {
   const threadRef = scopeThreadRef(environmentId, ThreadId.make(chatId));
   return (
     <Suspense fallback={null}>
-      {show === "everything" ? (
+      {show === "everything" && !readOnly ? (
         <ChatPane viaEnvironmentId={environmentId} threadRef={threadRef} />
       ) : (
         <SomeLines threadRef={threadRef} show={show} asked={asked} />

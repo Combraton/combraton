@@ -75,6 +75,8 @@ const quota = (mode: FakeMode) => ({
       current_weekly_status: mode === "noQuota" ? 2 : 1,
     },
     { model_name: "video", current_interval_status: 3, current_weekly_status: 3 },
+    // Made up: nobody has seen an entry without a status so far.
+    { model_name: "music", current_weekly_status: 3 },
   ],
 });
 

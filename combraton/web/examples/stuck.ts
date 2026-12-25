@@ -95,6 +95,33 @@ const stoppedCheck = runAt(
   },
 );
 
+/** The review and the agent disagree, and neither gives in. */
+const disagree = runAt(
+  '"Review" still wants changes after going back 2 times.',
+  [
+    step("build", "done", { round: 3, line: "Failed messages are kept for 6 hours." }),
+    step("review", "failed", { round: 3, line: "Not approved: 6 hours are too short." }),
+  ],
+  {
+    state: "paused",
+    pause: {
+      stepId: "review",
+      why: "loopLimit",
+      text: '"Review" still wants changes after going back 2 times.',
+      output: null,
+      exitCode: null,
+      sides: [
+        { title: '"Review" asks for this', text: "Keep failed messages for 30 days." },
+        {
+          title: '"Build" said last',
+          text: "I did not change it. You chose 6 hours.",
+        },
+      ],
+      actions: ["continue", "redo", "end"],
+    },
+  },
+);
+
 const cutOff = "The app was stopped while this command ran. It may have done its work.";
 /** The app was stopped during a command that cannot be taken back. */
 const cutOffCheck = runAt(
@@ -132,6 +159,7 @@ function atBuild(
 
 /** One run for each other reason a run can stand still, by the name of its example. */
 export const otherTroubles = {
+  "loop-disagrees": disagree,
   "stopped-check": stoppedCheck,
   "cut-off-check": cutOffCheck,
   "signed-out": atBuild("signedOut", "Codex is signed out. Sign in, then continue."),

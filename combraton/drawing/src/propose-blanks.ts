@@ -1,6 +1,6 @@
 // A workflow that ran holds fixed names. This finds those that may differ the next time, so that the
 // person can make a template of it.
-import { changeStepTexts } from "./blanks.ts";
+import { blanksOfStep, changeStepTexts } from "./blanks.ts";
 import type { Blank, Step, Workflow } from "./workflow.ts";
 
 /** One fixed text that could become a blank. Only the person knows whether it should. */
@@ -79,7 +79,8 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * The same workflow with these fixed texts as blanks, wherever they stand as a whole word. A command
- * changes only when all of it was picked: a shell would run whatever stands in a part of it.
+ * changes only when all of it was picked: a shell would run whatever stands in a part of it. A text
+ * that stands only inside a longer one that was picked too becomes no blank of its own.
  */
 export function withBlanks(workflow: Workflow, picked: readonly ProposedBlank[]): Workflow {
   const ids = new Map(picked.map(({ text, blank }) => [text, blank.id]));
@@ -93,14 +94,13 @@ export function withBlanks(workflow: Workflow, picked: readonly ProposedBlank[])
   );
   const change = (text: string) =>
     text.replace(names, (name) => (ids.has(name) ? `{{${ids.get(name)}}}` : name));
-  return {
-    ...workflow,
-    blanks: [...workflow.blanks, ...picked.map(({ blank }) => blank)],
-    steps: workflow.steps.map((step) => {
-      const changed = changeStepTexts(step, change);
-      if (step.kind !== "check" || changed.kind !== "check") return changed;
-      const id = ids.get(step.command);
-      return { ...changed, command: id === undefined ? step.command : `{{${id}}}` };
-    }),
-  };
+  const steps = workflow.steps.map((step) => {
+    const changed = changeStepTexts(step, change);
+    if (step.kind !== "check" || changed.kind !== "check") return changed;
+    const id = ids.get(step.command);
+    return { ...changed, command: id === undefined ? step.command : `{{${id}}}` };
+  });
+  const used = new Set(steps.flatMap((step) => [...blanksOfStep(step)]));
+  const added = picked.map(({ blank }) => blank).filter(({ id }) => used.has(id));
+  return { ...workflow, blanks: [...workflow.blanks, ...added], steps };
 }

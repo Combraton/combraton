@@ -32,7 +32,13 @@ export const readyAgentsIn = (providers: readonly ServerProvider[]): readonly Re
     if (ready === undefined || !canWorkNow(ready)) return [];
     // MiniMax works in a Claude Code, which also lists the models of Claude.
     const models = ready.models.filter(({ isCustom }) => agent !== "minimax" || isCustom);
-    return [{ agent, models: models.map(({ slug, name }) => ({ model: slug, name })) }];
+    return [
+      {
+        agent,
+        models: models.map(({ slug, name }) => ({ model: slug, name })),
+        ...(ready.modelsIncomplete ? { modelsIncomplete: true } : {}),
+      },
+    ];
   });
 
 /**

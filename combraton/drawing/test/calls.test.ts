@@ -81,6 +81,23 @@ const examples: Examples = {
     answer: { result: "clash", files: ["a.ts"] },
   },
   receipt: { input: run, answer: example.receipt },
+  listOldFolders: {
+    input: {},
+    answer: {
+      works: [
+        {
+          workId: "work-1",
+          title: "Mend the login",
+          endedAt: "2026-12-24T10:00:00.000Z",
+          folders: [
+            { runId: "run-1", path: "first", holds: "merged", state: "a1b2", bytes: 1_200_000 },
+            { runId: "run-2", path: "second", holds: "unknown", state: "", bytes: null },
+          ],
+        },
+      ],
+    },
+  },
+  removeOldFolder: { input: { ...run, seen: "a1b2" }, answer: {} },
   getProject: { input: inProject, answer: example.project },
   saveProjectSetup: {
     input: { ...inProject, setup: { prepareCommand: null, copyFiles: [] } },
@@ -160,6 +177,7 @@ describe("the list of calls", () => {
       "compare",
       "toMerge",
       "receipt",
+      "listOldFolders",
       "getProject",
       "listTemplates",
       "listMemory",

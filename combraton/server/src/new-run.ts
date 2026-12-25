@@ -12,6 +12,7 @@ export const newRun = Effect.fnUntraced(function* (
     ...about,
     runId: about.plan.runId,
     folder: null,
+    folderRemoved: null,
     trouble: null,
     startedAt: DateTime.formatIso(yield* DateTime.now),
     endedAt: null,

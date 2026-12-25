@@ -7,7 +7,7 @@ import {
   stoppedHalfway,
   givesUp,
 } from "@combraton/drawing";
-import type { OpenRequest } from "@combraton/drawing/views";
+import type { OpenRequest, Pause } from "@combraton/drawing/views";
 import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
 
 import { checkLine } from "./check-line.ts";
@@ -79,6 +79,7 @@ function stepEnded(progress: Progress, { stepId, end }: EventOf<"stepEnded">, at
   // How these two end is told by `checkEnded` and `answered`.
   const isTold = step.kind === "question" || (step.kind === "check" && before.endedAt !== null);
   if (isTold) return change(progress, stepId, { cost });
+  progress.lastWords.set(stepId, end.mustChange ?? (end.said || end.result));
   if (end.outcome === "stopped") {
     return change(progress, stepId, { state: "stopped", line: "Stopped.", endedAt: at, cost });
   }
@@ -154,11 +155,31 @@ function sentBack(progress: Progress, { from, to, personSays }: EventOf<"sentBac
   if (loop) progress.timesBack.set(loop, (progress.timesBack.get(loop) ?? 0) + 1);
 }
 
+/** What the two ends of a loop said last. A check has no words, and its output is shown already. */
+function sidesOf(progress: Progress, stepId: string): NonNullable<Pause["sides"]> {
+  const backTo = progress.workflow.loops.find(({ from }) => from === stepId)?.backTo;
+  return [stepId, backTo].flatMap((id) => {
+    const step = id === undefined ? undefined : stepOf(progress, id);
+    const text = step && progress.lastWords.get(step.id)?.trim();
+    if (!step || !text) return [];
+    const title = id === stepId ? `"${step.name}" asks for this` : `"${step.name}" said last`;
+    return [{ title, text }];
+  });
+}
+
 function paused(progress: Progress, { stepId, why, text }: EventOf<"paused">, at: string) {
   const ofCommand = why === "checkFailed" || why === "loopLimit" ? stepId : null;
   const output = ofCommand === null ? null : (progress.outputs.get(ofCommand) ?? null);
   const exitCode = ofCommand === null ? null : (progress.exitCodes.get(ofCommand) ?? null);
-  progress.pause = { stepId, why, text, output, exitCode };
+  const sides = why === "loopLimit" && stepId !== null ? sidesOf(progress, stepId) : [];
+  progress.pause = {
+    stepId,
+    why,
+    text,
+    output,
+    exitCode,
+    ...(sides.length === 0 ? {} : { sides }),
+  };
   const state = stepId === null ? undefined : progress.steps.get(stepId)?.state;
   if (stepId === null || state === "done") return;
   closeRequests(progress, (request) => request.stepId === stepId);

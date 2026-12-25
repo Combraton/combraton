@@ -113,6 +113,8 @@ const makeCalls = (server: EnvironmentId): Calls => ({
   toMerge: ask(server, "toMerge"),
   merge: ask(server, "merge"),
   receipt: ask(server, "receipt"),
+  listOldFolders: ask(server, "listOldFolders"),
+  removeOldFolder: ask(server, "removeOldFolder"),
   getProject: ask(server, "getProject"),
   saveProjectSetup: ask(server, "saveProjectSetup"),
   saveDrawingRules: ask(server, "saveDrawingRules"),

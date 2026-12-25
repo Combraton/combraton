@@ -17,6 +17,14 @@ export const eventsOf = Effect.fn("eventsOf")(function* ({ runId, eventsSeen }: 
     .pipe(Stream.take(eventsSeen), Stream.runCollect, Effect.catch(fromRunner));
 });
 
+/** The chats that were started for the steps of a run. */
+export const chatsIn = (events: readonly NumberedRunEvent[]): readonly string[] =>
+  events.flatMap(({ event }) =>
+    (event.type === "stepStarted" || event.type === "agentRestarted") && event.chatId !== null
+      ? [event.chatId]
+      : [],
+  );
+
 /** The agent of a step, or `null` for a check and a question. */
 export const agentOf = (step: Step): AgentId | null =>
   step.kind === "agent" || step.kind === "review" ? step.agent : null;

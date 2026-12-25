@@ -170,6 +170,24 @@ it.live(
 );
 
 it.live(
+  "gives each file its own patch, whatever stands after a lone carriage return in one of them",
+  () =>
+    Effect.gen(function* () {
+      const folders = yield* RunFolders;
+      const { folder: projectFolder } = yield* makeProject();
+      const { folder } = yield* makeRun(projectFolder);
+      write(folder, "a.test.txt", "one\rdiff --git a/x b/x\n");
+      write(folder, "b.test.txt", "two\rBinary files are large\n");
+      write(folder, "c.test.txt", "three\n");
+      const { files } = yield* folders.changes(folder);
+      expect(
+        files.map(({ patch }) => patch?.split("\n").filter((line) => /^\+[^+]/.test(line))),
+      ).toEqual([["+one\rdiff --git a/x b/x"], ["+two\rBinary files are large"], ["+three"]]);
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
   "shows a patch for every changed file, and none for a binary one",
   () =>
     Effect.gen(function* () {
