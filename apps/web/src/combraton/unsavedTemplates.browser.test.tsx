@@ -87,7 +87,7 @@ it("names the answers above a message box, but not the goal that came from the b
   const place = "Your answers for a template above the message box";
   await page.viewport(1440, 900);
   const box = (boxKey: string) => <Boxes boxKey={boxKey} goal="A status page" />;
-  await using screen = await render(box("one"));
+  const screen = await render(box("one"));
   await page.getByRole("radio", { name: usual }).click({ force: true });
   await expect.element(firstQuestion()).toHaveValue("A status page");
   expect(places()).toEqual([]);
@@ -99,13 +99,18 @@ it("names the answers above a message box, but not the goal that came from the b
   expect(places()).toEqual([place]);
   await screen.rerender(box("two"));
   expect(places()).toEqual([place]);
-  await screen.rerender(box("one"));
+  // Also after the person was on another page of the app.
+  await screen.unmount();
+  expect(places()).toEqual([place]);
+  await using _again = await render(box("one"));
   await page.getByRole("radio", { name: usual }).click({ force: true });
   await expect.element(command).toHaveValue("make");
   await button("Show the drawing").click();
   await expect.poll(places).toEqual([]);
-  await command.fill("make all");
-  await expect.poll(places).toEqual([place]);
+  // The next work begins with the box as it was at first.
+  await expect.element(command).not.toBeInTheDocument();
+  await page.getByRole("radio", { name: usual }).click({ force: true });
+  await expect.element(command).toHaveValue("");
 });
 
 it("does not ask for a changed goal, because the app has it after a restart", async () => {

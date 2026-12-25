@@ -185,4 +185,16 @@ describe("a message in an old chat of the step", () => {
     expect(messageIn(third)).toEqual(["Use the old queue.", "Why?"]);
     expect(messageIn(second)).toEqual(["And this."]);
   });
+
+  it("is the newest one when several hold words", async () => {
+    const { first, second, third, screen, open } = await chats();
+    await using _screen = screen;
+    await open(first);
+    await open(second);
+    write(first, "Older words.");
+    write(second, "Newer words.");
+    await open(third);
+    expect(messageIn(third)).toEqual(["Newer words."]);
+    expect(messageIn(first)).toEqual(["Older words."]);
+  });
 });

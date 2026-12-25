@@ -8,7 +8,7 @@ import { projectId } from "@combraton/web/examples/story.ts";
 import { StartPanel } from "@combraton/web/start-panel";
 import { WorkPage } from "@combraton/web/work-page";
 import { describe, expect, it } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 
@@ -44,13 +44,21 @@ const old: OldDraft = {
 };
 
 // The start as the app shows it above the message box, for a new goal of `old`.
-function Start({ sent, onCancel }: { readonly sent: unknown[]; readonly onCancel: () => void }) {
+function Start({
+  sent = [],
+  onCancel = () => undefined,
+  replaces = old,
+}: {
+  readonly sent?: unknown[];
+  readonly onCancel?: () => void;
+  readonly replaces?: typeof old | null;
+}) {
   const createWork = async (input: unknown) => {
     sent.push(input);
     return { workId: "made" };
   };
   const { agents } = fakeHost(() => undefined);
-  const box = { boxKey: "goal", createWork, agents, projectId, chatId: null, replaces: old };
+  const box = { boxKey: "goal", createWork, agents, projectId, chatId: null, replaces };
   const start = useStart(box);
   const send = () => void start.draw({ goal: "Retry them twice", onlyText: true });
   return (
@@ -59,7 +67,7 @@ function Start({ sent, onCancel }: { readonly sent: unknown[]; readonly onCancel
         projectId={projectId}
         start={start}
         onDraw={send}
-        takesPlace={{ title: old.title, onCancel }}
+        takesPlace={replaces ? { title: replaces.title, onCancel } : undefined}
       />
       <button type="button" onClick={send}>
         Send
@@ -137,5 +145,23 @@ describe("the start for a new goal", () => {
       ]);
     await screen.getByRole("button", { name: "Cancel" }).click();
     expect(cancelled).toBe(1);
+  });
+
+  it("begins with the old agent also where another one was chosen at the same box before", async () => {
+    const start = (replaces: typeof old | null) => (
+      <HostContext value={fakeHost(() => undefined)}>
+        <CallsContext value={callsOf("start")}>
+          <Start replaces={replaces} />
+        </CallsContext>
+      </HostContext>
+    );
+    await using screen = await render(start(null));
+    const drawnBy = screen.getByRole("combobox", { name: "Drawn by" });
+    await userEvent.selectOptions(drawnBy, "Codex");
+    await userEvent.selectOptions(drawnBy, "Claude Code");
+    await screen.rerender(start(old));
+    await expect.element(drawnBy).toHaveDisplayValue("Codex");
+    await screen.rerender(start(null));
+    await expect.element(drawnBy).toHaveDisplayValue("Claude Code");
   });
 });
