@@ -5,6 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import type { Screen } from "../../../test/render";
+import { aMoment } from "../liveExample";
 import { logPage } from "./fixtures/logPage";
 
 const steps = { page: "steps" } as const;
@@ -53,13 +54,63 @@ describe("when the run is over", () => {
     await done.getByRole("button", { name: "See the receipt" }).click();
     await expect.element(log(screen)).not.toBeInTheDocument();
   });
+});
 
-  it("leads to the step from which another path starts", async () => {
-    await using screen = await logPage("done").show(steps);
+describe("Try another plan", () => {
+  const goesBack = { name: "Go back to the end of" };
+  const note = { name: /^What should be different\?/ };
+
+  it("asks about the new path at once, from the plan, with the keyboard in the note", async () => {
+    const started: unknown[] = [];
+    const branchFrom = async (input: unknown) => {
+      started.push(input);
+      return { runId: "done-run-1" };
+    };
+    await using screen = await logPage("done", { calls: { branchFrom } }).show(steps);
     await button(screen, "Try another plan").click();
+    const question = screen.getByRole("dialog", { name: "Branch from a step" });
+    await expect.element(question.getByRole("textbox", note)).toHaveFocus();
     await expect
-      .element(screen.getByRole("complementary").getByText("Plan the retry rules"))
-      .toBeVisible();
+      .element(question.getByRole("combobox", goesBack))
+      .toHaveDisplayValue("Plan the retry rules");
+    await userEvent.keyboard("Do not add a table");
+    // The words are there again after the question was closed.
+    await userEvent.keyboard("{Escape}");
+    await expect.element(question).not.toBeInTheDocument();
+    await expect.element(button(screen, "Try another plan")).toHaveFocus();
+    await button(screen, "Try another plan").click();
+    await expect.element(question.getByRole("textbox", note)).toHaveValue("Do not add a table");
+    await question.getByRole("button", { name: "Start the new path" }).click();
+    await expect.element(screen.getByRole("group", { name: "The drawing" })).toBeVisible();
+    expect(started).toMatchObject([
+      { stepId: "plan", kind: "branch", note: "Do not add a table", runId: "done-run-1" },
+    ]);
+  });
+
+  it("asks what to do otherwise where the only step does it again", async () => {
+    const live = logPage("one-step");
+    live.change((run) => ({
+      ...run,
+      state: "done",
+      endedAt: "2026-12-24T10:09:00.000Z",
+      steps: run.steps.map((one) => ({
+        ...one,
+        state: "done",
+        endedAt: "2026-12-24T10:09:00.000Z",
+      })),
+    }));
+    await using screen = await live.show(steps);
+    await button(screen, "Try another plan").click();
+    const question = screen.getByRole("dialog", { name: "Redo this step" });
+    const field = question.getByLabelText("What should be different this time?");
+    await expect.element(field).toHaveFocus();
+    await userEvent.keyboard("Only the year");
+    // Escape does not take words with it that are written nowhere else.
+    await userEvent.keyboard("{Escape}");
+    await aMoment();
+    await expect.element(field).toHaveValue("Only the year");
+    await question.getByRole("button", { name: "Cancel" }).click();
+    await expect.element(question).not.toBeInTheDocument();
   });
 });
 

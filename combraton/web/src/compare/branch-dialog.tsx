@@ -25,6 +25,8 @@ interface FormProps {
   readonly run: RunView;
   readonly asking: Asking;
   readonly chosen: BranchChoice;
+  /** The keyboard begins in the note. */
+  readonly atNote: boolean;
   readonly onChosen: (chosen: BranchChoice) => void;
   readonly onStart: (stepId: string, note: string) => void;
   readonly onCancel: () => void;
@@ -59,19 +61,18 @@ function StepField({
 }
 
 function NoteField({
-  note,
-  onChange,
-}: {
-  readonly note: string;
-  readonly onChange: (note: string) => void;
-}) {
+  chosen,
+  atNote,
+  onChosen,
+}: Pick<FormProps, "chosen" | "atNote" | "onChosen">) {
   return (
     <Field label="What should be different?">
       <textarea
+        autoFocus={atNote}
         rows={3}
-        value={note}
+        value={chosen.note}
         placeholder="For example: do not add a table. You can leave this empty."
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => onChosen({ ...chosen, note: event.target.value })}
         className={fieldLook}
       />
     </Field>
@@ -85,6 +86,7 @@ function Form({
   isOld,
   asking,
   chosen,
+  atNote,
   onChosen,
   onStart,
   onCancel,
@@ -116,9 +118,7 @@ function Form({
         kept={steps.filter(({ id }) => place.kept.includes(id))}
         again={again}
       />
-      {isRead ? (
-        <NoteField note={chosen.note} onChange={(note) => onChosen({ ...chosen, note })} />
-      ) : null}
+      {isRead ? <NoteField {...{ chosen, atNote, onChosen }} /> : null}
       <p className="text-sm text-muted-foreground">
         The new path gets its own copy of the files. The first path stays on the drawing, as it is.
         There is room for one.
@@ -152,18 +152,23 @@ function Look(props: FormProps) {
 export function BranchDialog({
   run,
   chosen,
+  startsAtNote = false,
   onChosen,
   onStarted,
   onClose,
 }: {
   readonly run: RunView;
   readonly chosen: BranchChoice;
+  /** The step is chosen already, so the keyboard begins in the note and not at the title. */
+  readonly startsAtNote?: boolean;
   readonly onChosen: (chosen: BranchChoice) => void;
   readonly onStarted: (runId: string) => void;
   readonly onClose: () => void;
 }) {
   const { branchFrom } = useCalls();
   const asking = useAsking();
+  // What was read anew is read from the top.
+  const atNote = startsAtNote && asking.looks === 0;
   const start = (stepId: string, note: string) =>
     asking.send(async () => {
       const made = await branchFrom({ runId: run.runId, stepId, kind: "branch", note, by: null });
@@ -178,11 +183,11 @@ export function BranchDialog({
       cross
       onClose={onClose}
       holds={asking.isBusy}
-      focusTitle={asking.looks}
+      {...(atNote ? {} : { focusTitle: asking.looks })}
     >
       <Look
         key={asking.looks}
-        {...{ run, asking, chosen, onChosen }}
+        {...{ run, asking, chosen, atNote, onChosen }}
         onStart={start}
         onCancel={onClose}
       />

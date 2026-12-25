@@ -1,8 +1,9 @@
+import type { StepView } from "@combraton/drawing/views";
 import { describe, expect, it } from "vite-plus/test";
 
 import { pickupWorkflow } from "../../examples/pickup.ts";
 import { done, runAt, step, work } from "../../examples/story.ts";
-import { earlierTryOf, placeOfChat, stepOptions, stepToTryAgain } from "./log-steps.ts";
+import { earlierTryOf, placeOfChat, stepOptions, wayToTryAgain } from "./log-steps.ts";
 
 describe("the list of steps over a chat", () => {
   it("names each step with who does it, and says which have no chat", () => {
@@ -41,9 +42,31 @@ describe("the list of steps over a chat", () => {
   });
 });
 
-it("tries another plan from the last step before the first one that changes files", () => {
-  expect(stepToTryAgain(pickupWorkflow)).toBe("plan");
-  const steps = pickupWorkflow.steps.filter(({ id }) => id === "build");
-  expect(stepToTryAgain({ ...pickupWorkflow, steps, loops: [] })).toBe("build");
-  expect(stepToTryAgain({ ...pickupWorkflow, steps: [], loops: [] })).toBeNull();
+describe("the way to another plan", () => {
+  const run = (states: Readonly<Record<string, StepView["state"]>>, ids = Object.keys(states)) => ({
+    workflow: {
+      ...pickupWorkflow,
+      steps: pickupWorkflow.steps.filter(({ id }) => ids.includes(id)),
+      loops: [],
+    },
+    steps: Object.entries(states).map(([stepId, state]) => step(stepId, state)),
+  });
+
+  it("goes on from the plan, so that everything after it is done anew", () => {
+    const all = Object.fromEntries(pickupWorkflow.steps.map(({ id }) => [id, "done"] as const));
+    expect(wayToTryAgain(run(all))).toMatchObject({ kind: "branch", step: { id: "plan" } });
+  });
+
+  it("does the build again where no step plans it, and a plan that did not come to its end", () => {
+    const again = { kind: "redo", step: { id: "build" } };
+    expect(wayToTryAgain(run({ build: "done", review: "done" }))).toMatchObject(again);
+    expect(wayToTryAgain(run({ build: "failed" }))).toMatchObject(again);
+    const planned = run({ plan: "stopped", window: "waiting", build: "waiting" });
+    expect(wayToTryAgain(planned)).toMatchObject({ kind: "redo", step: { id: "plan" } });
+  });
+
+  it("is nowhere while that step has not run, or when no agent works", () => {
+    expect(wayToTryAgain(run({ build: "waiting" }))).toBeNull();
+    expect(wayToTryAgain(run({}))).toBeNull();
+  });
 });
