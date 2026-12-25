@@ -2,15 +2,15 @@
 
 const look = "flex flex-wrap items-center gap-x-2 py-1.5 text-xs text-muted-foreground";
 
-const coming = (name: string) => `Loading the lines of "${name}"…`;
+const coming = (name: string) => `Loading the lines of “${name}”…`;
 
 const words = {
   closed: coming,
   loading: coming,
   there: () => "",
   failed: (name: string) =>
-    `The lines of "${name}" could not be loaded. The app tries again by itself.`,
-  deleted: (name: string) => `The chat of "${name}" was deleted, so its lines are gone.`,
+    `The lines of “${name}” could not be loaded. The app tries again by itself.`,
+  deleted: (name: string) => `The chat of “${name}” was deleted, so its lines are gone.`,
 } as const;
 
 /** Stands for the chat of the step `name`, of which no line is loaded. */

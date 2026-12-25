@@ -21,7 +21,7 @@ function noteLine({ kind, text, by, confirmed, quote }: NoteView): string {
   if (by === "person") return said;
   const agent = by === "unknown" ? "another agent" : agentNames[by];
   if (confirmed) return `${said} (by ${agent})`;
-  if (quote !== undefined) return `${said} (by ${agent}. You said: "${oneLine(quote)}")`;
+  if (quote !== undefined) return `${said} (by ${agent}. You said: “${oneLine(quote)}”)`;
   return `${said} (by ${agent}, not confirmed)`;
 }
 

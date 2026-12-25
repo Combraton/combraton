@@ -45,7 +45,7 @@ const chatsOf = (run: RunView, chats: RunLog["chats"]): readonly LogChat[] =>
 function TakenOver({ run }: { readonly run: RunView }) {
   const names = run.steps
     .filter(({ reused }) => reused)
-    .map(({ stepId }) => `"${stepName(run.workflow, stepId)}"`);
+    .map(({ stepId }) => `“${stepName(run.workflow, stepId)}”`);
   if (names.length === 0) return null;
   const words = names.length === 1 ? "was" : "were";
   return (

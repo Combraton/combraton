@@ -19,7 +19,7 @@ export const modelProblems = Effect.fn("modelProblems")(function* (steps: readon
   );
   return wrong.flatMap((step): readonly Problem[] => {
     if (!("agent" in step)) return [];
-    const text = `"${step.name}" has the model "${step.model}", and ${agentNames[step.agent]} does not have that one.`;
+    const text = `“${step.name}” has the model “${step.model}”, and ${agentNames[step.agent]} does not have that one.`;
     return [{ rule: 19, level: "mustFix", stepId: step.id, text }];
   });
 });

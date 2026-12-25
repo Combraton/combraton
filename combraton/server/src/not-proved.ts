@@ -84,8 +84,8 @@ const newFilesProblem = ({ steps, proof }: Past, { step }: OneStep) => {
   const how =
     others.length === 0
       ? `made ${files} itself, and no command ran on ${them}`
-      : `made ${files}, and ${listed(others.map((one) => `"${one.step.name}"`))} ran before that`;
-  return [`"${step.name}" ${how}: ${someNames(made.added)}.`];
+      : `made ${files}, and ${listed(others.map((one) => `“${one.step.name}”`))} ran before that`;
+  return [`“${step.name}” ${how}: ${someNames(made.added)}.`];
 };
 
 const changeProblem = ({ rounds, proof }: Past, { step }: OneStep) => {
@@ -96,8 +96,8 @@ const changeProblem = ({ rounds, proof }: Past, { step }: OneStep) => {
   );
   return [
     wasReviewed
-      ? `An agent approved what "${step.name}" changed, but no command checked it.`
-      : `Nothing checked what "${step.name}" changed.`,
+      ? `An agent approved what “${step.name}” changed, but no command checked it.`
+      : `Nothing checked what “${step.name}” changed.`,
   ];
 };
 
@@ -130,7 +130,7 @@ export const notProved = (past: Past, older: readonly string[]): readonly string
   const problems = past.steps.flatMap((one) => {
     const how = checkProblem(past, one) ?? stepProblem(past, one) ?? reviewProblem(past, one);
     return [
-      ...(how === null ? [] : [asSentence(`"${one.step.name}" ${how}`)]),
+      ...(how === null ? [] : [asSentence(`“${one.step.name}” ${how}`)]),
       ...changeProblem(past, one),
       ...newFilesProblem(past, one),
     ];

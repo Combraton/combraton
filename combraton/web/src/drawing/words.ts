@@ -78,7 +78,7 @@ function either(words: readonly string[]): string {
 /** Where a question can lead: which answers go on, and which end the work. */
 export function answersSentence(answers: readonly Answer[]): string {
   // In quotes, because an answer is often a sentence of its own.
-  const quoted = (some: readonly Answer[]) => some.map(({ say }) => `"${say}"`);
+  const quoted = (some: readonly Answer[]) => some.map(({ say }) => `“${say}”`);
   const goOn = quoted(answers.filter(({ then }) => then === "continue"));
   if (goOn.length === 0) return `The work goes to its end with ${either(quoted(answers))}.`;
   const end = quoted(answers.filter(({ then }) => then === "end"));

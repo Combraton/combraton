@@ -11,7 +11,7 @@ describe("the question before a merge", () => {
     const live = watched("two-paths");
     await using screen = await live.show({ page: "compare" });
     const dialog = await takeSecond(screen);
-    await expect.element(dialog.getByText('"Lint" did not run.')).toBeVisible();
+    await expect.element(dialog.getByText("“Lint” did not run.")).toBeVisible();
     await expect.element(dialog.getByRole("button", { name: "New a<U+202E>b.ts" })).toBeVisible();
     await dialog.getByRole("button", { name: "Removed src/old.ts" }).click();
     await expect.element(dialog.getByText(/\+new line/)).toBeVisible();

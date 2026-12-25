@@ -216,7 +216,7 @@ describe("a loop of mine to a step that they take out", () => {
     there.hold();
     store.change((now) => ({ ...now, workflow: setLoop(now.workflow, "proof", "review", 1) }));
     there.other((now) => ({ ...now, workflow: removeStep(now.workflow, "review") }));
-    expect(store.read().loopGone).toContain('back to "Review the change" is gone');
+    expect(store.read().loopGone).toContain("back to “Review the change” is gone");
     store.change(named("Mine"));
     expect(store.read().loopGone).toBeNull();
     there.go();

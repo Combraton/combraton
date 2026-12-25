@@ -9,13 +9,13 @@ import { type CardModel, cardsOf, spokenLabel } from "./cards.ts";
 function cards(name: string, change = (run: RunView): RunView => run): readonly CardModel[] {
   const work = works.get(name);
   const run = work?.runs.at(-1);
-  if (!work || !run) throw new Error(`There is no example "${name}" with a run.`);
+  if (!work || !run) throw new Error(`There is no example “${name}” with a run.`);
   return cardsOf({ ...work, workflow: run.workflow, run: change(run), plainChat: null });
 }
 
 const card = (all: readonly CardModel[], stepId: string): CardModel => {
   const found = all.find((one) => one.step.id === stepId);
-  if (!found) throw new Error(`There is no step "${stepId}".`);
+  if (!found) throw new Error(`There is no step “${stepId}”.`);
   return found;
 };
 
@@ -115,7 +115,7 @@ describe("the card of an agent whose work a check tested", () => {
 describe("a check that waits", () => {
   it("says what it waits for, as every other card, and is heard with its command", () => {
     const tests = card(cards("running"), "tests");
-    expect(tests).toMatchObject({ says: 'Waits for "Review the change"', showsCommand: false });
+    expect(tests).toMatchObject({ says: "Waits for “Review the change”", showsCommand: false });
     expect(spokenLabel(tests, ["Review the change"])).toContain("Passes only if npm test");
   });
 

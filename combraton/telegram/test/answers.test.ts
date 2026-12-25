@@ -30,10 +30,10 @@ it.effect("gives an answer to the same call as the app, and says so in the messa
         },
       },
     ]);
-    expect(said(place)).toEqual(['You chose "Yes".']);
+    expect(said(place)).toEqual(["You chose “Yes”."]);
     const [changed, ...more] = telegram.calls("editMessageText");
     expect(changed?.body.message_id).toBe(lastMessage(place));
-    expect(changed?.body.text).toMatch(/\n\nYou chose "Yes"\.$/);
+    expect(changed?.body.text).toMatch(/\n\nYou chose “Yes”\.$/);
     expect(changed?.body.reply_markup).toEqual({ inline_keyboard: [] });
     // The server tells us a little later that the question is gone. That is not news.
     yield* server.show(workWith({}));
@@ -59,7 +59,7 @@ it.effect("does nothing twice when a button is tapped twice, also after a restar
     yield* pass(2);
     expect(server.decided).toHaveLength(1);
     expect(said(place)).toEqual([
-      'You chose "Yes".',
+      "You chose “Yes”.",
       "This was decided already. Nothing happened a second time.",
       "This was decided already. Nothing happened a second time.",
     ]);
@@ -100,7 +100,7 @@ it.effect("keeps the buttons when the answer did not get through", () =>
     server.refuseWith(null);
     telegram.incoming.add(telegram.tap(ada, "Yes"));
     yield* pass(2);
-    expect(said(place)).toEqual(["The agent is gone. Try again.", 'You chose "Yes".']);
+    expect(said(place)).toEqual(["The agent is gone. Try again.", "You chose “Yes”."]);
   }).pipe(Effect.scoped),
 );
 
@@ -122,8 +122,8 @@ it.effect("tells the other accounts who answered, and takes their buttons away",
       .calls("editMessageText")
       .map(({ body }) => [body.chat_id, body.text?.split("\n\n").at(-1)]);
     expect(ends).toEqual([
-      [1111111, 'You chose "Yes".'],
-      [2222222, 'Ada Test (@ada) chose "Yes".'],
+      [1111111, "You chose “Yes”."],
+      [2222222, "Ada Test (@ada) chose “Yes”."],
     ]);
   }).pipe(Effect.scoped),
 );
@@ -145,7 +145,7 @@ it.effect("takes words in reply to a question as a note", () =>
       },
     ]);
     expect(telegram.calls("sendMessage").at(-1)?.body.text).toBe(
-      'You sent it back: "Also count <b>holidays</b> & Mondays."',
+      "You sent it back: “Also count <b>holidays</b> & Mondays.”",
     );
   }).pipe(Effect.scoped),
 );

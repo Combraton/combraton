@@ -84,7 +84,7 @@ describe("the words of a card", () => {
         { say: "Neither", then: "end" },
         { say: "Stop", then: "end" },
       ]),
-    ).toBe('The work goes on with "Small" or "Large". "Neither" or "Stop" ends the work.');
+    ).toBe("The work goes on with “Small” or “Large”. “Neither” or “Stop” ends the work.");
   });
 
   it("promise no end that gives up where no answer goes on", () => {
@@ -93,7 +93,7 @@ describe("the words of a card", () => {
         { say: "Keep it", then: "end" },
         { say: "Stop here", then: "end" },
       ]),
-    ).toBe('The work goes to its end with "Keep it" or "Stop here".');
+    ).toBe("The work goes to its end with “Keep it” or “Stop here”.");
   });
 });
 

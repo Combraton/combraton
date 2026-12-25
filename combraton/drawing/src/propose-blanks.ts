@@ -47,7 +47,7 @@ function findNames(found: Found, text: string): void {
   for (const [version] of text.matchAll(versions)) add(version, "version", "Which version?");
   for (const [file] of text.matchAll(files)) add(file, "file", `Which file, instead of ${file}?`);
   for (const [, name = ""] of text.matchAll(inQuotes)) {
-    add(name.trim(), asId(name) || "name", `What stands here instead of "${name.trim()}"?`);
+    add(name.trim(), asId(name) || "name", `What stands here instead of “${name.trim()}”?`);
   }
 }
 
@@ -60,7 +60,7 @@ export function proposeBlanks({ steps, blanks }: Workflow): readonly ProposedBla
   for (const step of steps) {
     if (step.kind !== "check" || step.command.trim() === "" || hasBlank(step.command)) continue;
     if (found.has(step.command)) continue;
-    const ask = `Which command is right for "${step.name}"?`;
+    const ask = `Which command is right for “${step.name}”?`;
     found.set(step.command, { id: `${asId(step.name) || "check"}_command`, ask });
   }
   for (const step of steps) {

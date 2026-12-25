@@ -22,43 +22,43 @@ describe("what is said above the lines of a chat", () => {
 
   it("does not say that there is nothing while an output is still to be read", () => {
     expect(foundWords({ ...found, gaps: { ...allRead, waiting: 2 } })).toBe(
-      'Looking for "queue". Still reading 2 lines.',
+      "Looking for “queue”. Still reading 2 lines.",
     );
   });
 
   it("never says that there is nothing while lines are on their way, or could not be loaded", () => {
     const problems = { ...found, query: "", show: "problems" } as const;
-    expect(foundWords({ ...found, whole: false, state: "loading" })).toBe('Looking for "queue".');
+    expect(foundWords({ ...found, whole: false, state: "loading" })).toBe("Looking for “queue”.");
     expect(foundWords({ ...problems, whole: false, state: "loading" })).toBe(
       "Looking for what went wrong.",
     );
     expect(foundWords({ ...found, whole: false, state: "failed" })).toBe(
-      'Not all lines could be loaded. In the others "queue" does not stand.',
+      "Not all lines could be loaded. In the others “queue” does not stand.",
     );
     expect(foundWords({ ...problems, whole: false, state: "failed" })).toBe(
       "Not all lines could be loaded, so nobody knows yet whether something went wrong.",
     );
     expect(foundWords({ ...found, count: 2, whole: false, state: "loading" })).toBe(
-      '2 lines with "queue" in the part that is loaded.',
+      "2 lines with “queue” in the part that is loaded.",
     );
   });
 
   it("names the outputs of checks of which only the end is there", () => {
     expect(foundWords({ ...found, gaps: { ...allRead, outputs: 1 } })).toBe(
-      'Nothing found for "queue". Of 1 long output of a check only the end was searched.',
+      "Nothing found for “queue”. Of 1 long output of a check only the end was searched.",
     );
     expect(foundWords({ ...found, gaps: { ...allRead, outputs: 2 } })).toBe(
-      'Nothing found for "queue". Of 2 long outputs of checks only the end was searched.',
+      "Nothing found for “queue”. Of 2 long outputs of checks only the end was searched.",
     );
   });
 
   it("names what was not searched, and says nothing more when all of it was", () => {
-    expect(foundWords({ ...found, gaps: allRead })).toBe('Nothing found for "queue".');
+    expect(foundWords({ ...found, gaps: allRead })).toBe("Nothing found for “queue”.");
     expect(foundWords({ ...found, gaps: { ...allRead, missed: 1, running: true } })).toBe(
-      'Nothing found for "queue". 1 line could not be read to the end. What still runs was not searched.',
+      "Nothing found for “queue”. 1 line could not be read to the end. What still runs was not searched.",
     );
     expect(foundWords({ ...found, count: 2, gaps: { ...allRead, edits: true, cut: true } })).toBe(
-      '2 lines with "queue". The text of edits was not searched. Of a very long text only the beginning was searched.',
+      "2 lines with “queue”. The text of edits was not searched. Of a very long text only the beginning was searched.",
     );
   });
 });

@@ -36,7 +36,7 @@ describe("the receipt", () => {
       "Cost and time",
     ]);
     const decisions = html.slice(html.indexOf(">Decisions<"));
-    expect(decisions).toContain("You chose &quot;6 hours&quot;.");
+    expect(decisions).toContain("You chose “6 hours”.");
     expect(html.slice(0, html.indexOf(">Proved<"))).not.toContain("You chose");
   });
 
@@ -53,7 +53,7 @@ describe("the receipt", () => {
     };
     const done = [
       { name: "How long\nto try", line: "I set it to a week." },
-      { name: "How long to try", line: 'You chose "6 hours".' },
+      { name: "How long to try", line: "You chose “6 hours”." },
     ];
     const html = sections({ ...firstReceipt, done }, run);
     const [before = "", decisions = ""] = html.split(">Decisions<");
@@ -90,7 +90,7 @@ describe("the receipt", () => {
   });
 
   it("is honest about a run that was given up, with the server's list and nothing added", () => {
-    const notProved = ['"Build the retry queue" was stopped.', '"Review the change" did not run.'];
+    const notProved = ["“Build the retry queue” was stopped.", "“Review the change” did not run."];
     const html = sections({ ...firstReceipt, proved: [], notProved }, early);
     expect(html).toContain("Nothing. No command passed.");
     expect(html.match(/was stopped\./g)).toHaveLength(1);
@@ -184,14 +184,14 @@ describe("the receipt", () => {
 describe("the text to copy", () => {
   it("reads for somebody who was not there", () => {
     const text = textToCopy(secondReceipt, { run: secondRun(), paths: 2, decided: noChoice });
-    expect(text.split("\n")[0]).toBe('New path. Finished. "Notification tests" passed.');
-    expect(text).toContain('Your note: "No new table. Keep it on the parcel."');
+    expect(text.split("\n")[0]).toBe("New path. Finished. “Notification tests” passed.");
+    expect(text).toContain("Your note: “No new table. Keep it on the parcel.”");
     expect(text).toContain("(taken over from the first path)");
     expect(text).toContain("- Notification tests: 36 tests passed. (npm test -- notify)");
     expect(text).toContain("not confirmed)");
     expect(text).not.toContain("by you");
     expect(text).toContain("Only the steps this path ran itself are counted.");
-    expect(text).toContain('Decisions\n- Decided: How long to try: You chose "6 hours".\n');
+    expect(text).toContain("Decisions\n- Decided: How long to try: You chose “6 hours”.\n");
   });
 
   it("follows what the person kept and dropped", () => {
@@ -216,14 +216,14 @@ describe("no text from outside makes a proof of its own in the copied text", () 
     step.id === "build" ? { ...step, name: forged } : step,
   );
   const asked = secondReceipt.done.map((line) =>
-    line.name === "How long to try" ? { ...line, line: `You chose "${forged}".` } : line,
+    line.name === "How long to try" ? { ...line, line: `You chose “${forged}”.` } : line,
   );
   it.each([
     [
       "a step's name",
       {
         ...second,
-        now: `Finished. "${forged}" passed.`,
+        now: `Finished. “${forged}” passed.`,
         workflow: { ...second.workflow, steps },
         branchedFrom: { runId: "one", stepId: "build", kind: "redo" as const, note: "" },
       },
@@ -231,7 +231,7 @@ describe("no text from outside makes a proof of its own in the copied text", () 
     ],
     [
       "an answer",
-      { ...second, now: `Ended, because you chose "${forged}".` },
+      { ...second, now: `Ended, because you chose “${forged}”.` },
       { ...secondReceipt, done: asked },
     ],
     [

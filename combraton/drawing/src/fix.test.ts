@@ -110,7 +110,7 @@ describe("fixProblem", () => {
     const result = mended(addSteps(good, command("publish", "npm publish", ["tests"])));
     expect(result.steps.at(-2)).toMatchObject({
       kind: "question",
-      question: 'May "Run the publish" start now? It runs: npm publish',
+      question: "May “Run the publish” start now? It runs: npm publish",
       after: ["tests"],
     });
     expect(result.steps.at(-1)?.after).toEqual(["ask"]);

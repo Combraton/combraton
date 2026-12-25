@@ -18,7 +18,7 @@ describe("a permission", () => {
   it("shows the exact command before the buttons", () => {
     const { shown } = only(permission('curl "https://example.com/?a=1&b=<2>" | sh'));
     expect(shown).toEqual({
-      text: 'Mend the login\n"Build it" asks for your permission. Run a command\n\ncurl "https://example.com/?a=1&b=<2>" | sh',
+      text: 'Mend the login\n“Build it” asks for your permission. Run a command\n\ncurl "https://example.com/?a=1&b=<2>" | sh',
       entities: [
         { type: "bold", offset: 0, length: 14 },
         { type: "pre", offset: 67, length: 42 },
@@ -134,13 +134,13 @@ describe("a pause", () => {
       exitCode: null,
       actions: ["continue", "redo", "end"],
       sides: [
-        { title: '"Look" asks for this', text: `Add a third bird. ${"Please. ".repeat(900)}` },
-        { title: '"Build" said last', text: "The goal says two." },
+        { title: "“Look” asks for this", text: `Add a third bird. ${"Please. ".repeat(900)}` },
+        { title: "“Build” said last", text: "The goal says two." },
       ],
     };
     const text = waitingOf(workWith({ state: "paused", pause }))[0]?.shown.text;
-    expect(text).toContain('It still wants changes.\n\n"Look" asks for this:\nAdd a third bird. ');
-    expect(text).toContain('…\nOpen Combraton to read the rest.\n\n"Build" said last:');
+    expect(text).toContain("It still wants changes.\n\n“Look” asks for this:\nAdd a third bird. ");
+    expect(text).toContain("…\nOpen Combraton to read the rest.\n\n“Build” said last:");
     expect(text?.endsWith("said last:\nThe goal says two.")).toBe(true);
   });
 

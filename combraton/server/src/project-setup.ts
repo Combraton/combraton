@@ -67,7 +67,7 @@ export const folderToRunIn = Effect.fn("folderToRunIn")(function* (
     return yield* new CallError({
       reason: "notGit",
       message: "This project is not a git repository, so a run cannot get a folder of its own.",
-      nextAction: `Run "git init" in the project and commit your files, then ${then}.`,
+      nextAction: `Run “git init” in the project and commit your files, then ${then}.`,
     });
   }
   if (state === "noCommit") {
@@ -143,7 +143,7 @@ export const saveProjectSetup = Effect.fn("saveProjectSetup")(function* (input: 
   );
   if (outside !== undefined) {
     return yield* wrongInput(
-      `"${outside}" is not a file inside the project.`,
+      `“${outside}” is not a file inside the project.`,
       "Pick files from the list only.",
     );
   }

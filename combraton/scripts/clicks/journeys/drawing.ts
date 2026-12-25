@@ -20,7 +20,7 @@ journey(
     await runFirst(page);
     await see(page, "Waiting for your answer: Decide what happens.");
     await press(page, "Keep it");
-    await see(page, '"Prove that it works" passed.');
+    await see(page, "“Prove that it works” passed.");
     await press(page, "See the receipt");
     await expect(page.getByRole("heading", { name: "Receipt" })).toBeVisible();
     const proved = page.getByRole("region", { name: "Proved", exact: true });
@@ -29,7 +29,7 @@ journey(
     const notProved = page.getByRole("region", { name: "Not proved", exact: true });
     await expect(notProved).toBeVisible();
     await expect(notProved).not.toContainText(PROOF);
-    await see(page, 'You chose "Keep it".');
+    await see(page, "You chose “Keep it”.");
   },
 );
 
@@ -43,7 +43,7 @@ journey(
     expect(asked()).toEqual(["drawing"]);
     await runFirst(page);
     await see(page, "Finished. Not in your folder yet.");
-    await see(page, '"Run the tests" passed.');
+    await see(page, "“Run the tests” passed.");
     await press(page, "Merge into your folder");
     await press(page.getByRole("dialog"), "Merge into your folder");
     await see(page, "This work was merged into your folder.");

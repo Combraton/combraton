@@ -161,7 +161,7 @@ describe("why a run stands still", () => {
   });
 
   it("speaks of no limit when MiniMax is only busy", () => {
-    const text = 'MiniMax is busy. Try again in a few minutes. MiniMax says: "rate limit (1002)"';
+    const text = "MiniMax is busy. Try again in a few minutes. MiniMax says: “rate limit (1002)”";
     const pause = { ...paused("limit-reached").pause, text };
     const facts = { agent: "minimax", unproved: null, resetsAt: null, now: 0 } as const;
     expect(nextSentence(pause, facts)).toBe("Press Continue in a few minutes.");

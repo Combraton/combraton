@@ -128,7 +128,7 @@ const byTheApp: CommandEnd = {
 };
 
 const pausedAfter = (end: CommandEnd, { id: stepId, name }: CheckStep): readonly RunEvent[] => {
-  const text = `You stopped "${name}".`;
+  const text = `You stopped “${name}”.`;
   if (end === byPerson) return [{ type: "paused", stepId, why: "youStopped", text }];
   return end === byTheApp ? [{ type: "paused", stepId, why: "restarted", text: end.output }] : [];
 };

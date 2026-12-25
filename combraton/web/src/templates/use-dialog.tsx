@@ -37,7 +37,7 @@ export function UseDialog({
       openWork(workId);
     });
   return (
-    <Dialog title={`Use "${template.workflow.name}"`} onClose={onClose}>
+    <Dialog title={`Use “${template.workflow.name}”`} onClose={onClose}>
       <form
         className="flex flex-col gap-3"
         onSubmit={(event) => {

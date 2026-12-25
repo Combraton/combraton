@@ -154,7 +154,7 @@ describe.skipIf(claude === undefined)("on the real claude program", () => {
     ["noQuota", "limitReached", "usage limit exceeded, weekly usage limit reached (2056)"],
     ["noNetwork", "agentFailed", "MiniMax cannot be reached. Check your internet connection"],
     ["tooLong", "agentFailed", "The chat with MiniMax has become too long. Redo the step"],
-    ["tellsKey", "signedOut", 'MiniMax says: "invalid api key: [REDACTED]"'],
+    ["tellsKey", "signedOut", "MiniMax says: “invalid api key: [REDACTED]”"],
   ] as const)("ends a step with the reason: %s", ([trouble, why, words]) =>
     Effect.gen(function* () {
       const folder = yield* makeRunFolder;

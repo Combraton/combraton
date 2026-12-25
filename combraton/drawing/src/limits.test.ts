@@ -140,9 +140,9 @@ describe("a drawing of 1 MB", () => {
       checkWorkflow(lists[name], "agent").problems.map(({ text }) => text);
     expect(said("blanks")).toEqual(["The drawing has 20000 blanks. At most 100 can be read."]);
     expect(said("loops")).toEqual(["The drawing has 20000 loops. At most 100 can be read."]);
-    expect(said("arrows")[0]).toBe('"Read the r0" has 8000 arrows. At most 100 can be read.');
+    expect(said("arrows")[0]).toBe("“Read the r0” has 8000 arrows. At most 100 can be read.");
     expect(said("answers")).toEqual([
-      '"Your decision" has 20000 answers. At most 100 can be read.',
+      "“Your decision” has 20000 answers. At most 100 can be read.",
     ]);
     expect(checkWorkflow(fixture("haiku-bug"), "agent").canRun).toBe(true);
   });

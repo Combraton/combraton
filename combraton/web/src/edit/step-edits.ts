@@ -63,7 +63,7 @@ export function newStep(
   if (kind === "review") {
     // Another agent than the one that did the work, when there is one.
     const agent = agents.find((one) => one !== worker) ?? first;
-    const brief = `Look at what "${previous?.name ?? "the agent"}" changed. Say what is wrong, what is missing and what you did not check.`;
+    const brief = `Look at what “${previous?.name ?? "the agent"}” changed. Say what is wrong, what is missing and what you did not check.`;
     // The second one is not "Review the change 2".
     const usual = named("Review the change");
     const name = usual === "Review the change" ? usual : named("Second review");

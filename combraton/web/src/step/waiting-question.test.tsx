@@ -14,7 +14,7 @@ import { RunChanges } from "./run-changes.tsx";
 
 const work: WorkView | undefined = works.get("question");
 const asked = work?.runs[0]?.requests[0]?.title;
-if (!work || !asked) throw new Error('There is no example "question".');
+if (!work || !asked) throw new Error("There is no example “question”.");
 
 const shown = (part: React.ReactNode) =>
   renderToStaticMarkup(
@@ -41,9 +41,7 @@ describe("a question that waits", () => {
   });
 
   it("has what the steps before it changed", () => {
-    expect(shown(<RunChanges run={firstRun} />)).toContain(
-      "What &quot;Build the retry queue&quot; changed",
-    );
+    expect(shown(<RunChanges run={firstRun} />)).toContain("What “Build the retry queue” changed");
     expect(shown(<RunChanges run={work.runs[0] ?? firstRun} />)).toBe("");
   });
 });

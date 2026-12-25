@@ -81,7 +81,7 @@ export function answered(progress: Progress, event: EventOf<"answered">, at: str
   if (step?.kind !== "question" || words === undefined) return;
   const isChoice = answer.kind === "choose";
   if (isChoice && givesUp(step.answers, step.answers[answer.index])) progress.endingAnswer = words;
-  const line = asSentence(`You ${isChoice ? "chose" : "said"} "${words}"`);
+  const line = asSentence(`You ${isChoice ? "chose" : "said"} “${words}”`);
   change(progress, stepId, { state: "done", line, endedAt: at });
 }
 

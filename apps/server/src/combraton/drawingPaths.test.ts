@@ -158,7 +158,7 @@ describe("a second path", () => {
               "No agent has finished a step of its own here yet.",
               "Claude Code: Wrote small",
             ]);
-            expect(compared.paths[0].notProved).toContain('"The build" is not finished yet.');
+            expect(compared.paths[0].notProved).toContain("“The build” is not finished yet.");
             const open_ = yield* Effect.flip(server.toMerge({ runId }));
             expect(open_.message).toBe("This path is still at work.");
             yield* Deferred.succeed(go, undefined);

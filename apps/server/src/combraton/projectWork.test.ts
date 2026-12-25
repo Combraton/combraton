@@ -91,6 +91,6 @@ it.live("a page makes a work, runs it, answers its question and sees it done", (
     yield* push(runId, { type: "answered", stepId: "decide", requestId: "request-1", answer });
     yield* push(runId, { type: "finished" });
     const done = yield* page.until(({ state }) => state === "done");
-    expect(done.runs[0]).toMatchObject({ runId, state: "done", now: 'Finished. "Tests" passed.' });
+    expect(done.runs[0]).toMatchObject({ runId, state: "done", now: "Finished. “Tests” passed." });
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );

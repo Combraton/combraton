@@ -78,7 +78,7 @@ function useArchive({ environmentId, row }: PlacedRow): () => Promise<void> {
       archiveWork: callsFor(environmentId).archiveWork,
       ask: async () =>
         !asks ||
-        Boolean(await readLocalApi()?.dialogs.confirm(gt`Archive "${{ title: row.title }}"?`)),
+        Boolean(await readLocalApi()?.dialogs.confirm(gt`Archive “${{ title: row.title }}”?`)),
       stateNow: () =>
         appAtomRegistry
           .get(placedRowsAtom)

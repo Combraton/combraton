@@ -57,7 +57,7 @@ describe("checkWorkflow", () => {
       rule,
       stepId,
     ]);
-    for (const { text } of problems) expect(text).toMatch(/^["A-Z\d].*[^.]\.$/);
+    for (const { text } of problems) expect(text).toMatch(/^[“A-Z\d].*[^.]\.$/);
   });
 
   it("only gives a hint when a person's drawing is hard to read", () => {
@@ -76,8 +76,8 @@ describe("checkWorkflow", () => {
     const steps = [{ ...workflow.steps[2], secretly: "rm" }];
     const { problems } = checkWorkflow({ ...workflow, steps, hidden: 1 }, "person");
     expect(problems.map(({ text }) => text)).toEqual([
-      'The drawing has a field "hidden" that does not belong there.',
-      '"Run the tests" has a field "secretly" that does not belong there.',
+      "The drawing has a field “hidden” that does not belong there.",
+      "“Run the tests” has a field “secretly” that does not belong there.",
     ]);
   });
 
@@ -237,7 +237,7 @@ describe("problemsWithValues", () => {
         rule: 13,
         level: "look",
         stepId: "build",
-        text: 'Your answer seems to ask for publishing, deploying or deleting. "Build it" then does it without asking you again.',
+        text: "Your answer seems to ask for publishing, deploying or deleting. “Build it” then does it without asking you again.",
       },
     ]);
   });

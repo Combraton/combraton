@@ -17,7 +17,7 @@ describe("how a step ends that MiniMax could not do", () => {
     ["API Error: Request rejected (429) · ", "M Plan rate limit (2062)", "busy"],
   ] as const)("%s%s", (before, words, trouble) => {
     const why = trouble === "wrongKey" ? "signedOut" : "limitReached";
-    const message = `${miniMaxTroubles[trouble]} MiniMax says: "${words}"`;
+    const message = `${miniMaxTroubles[trouble]} MiniMax says: “${words}”`;
     const sentenceOfTheApp = {
       class: "provider_error",
       message: "About Claude.",
@@ -74,13 +74,13 @@ describe("how a step ends that MiniMax could not do", () => {
   };
 
   it("quotes MiniMax on one line, without a secret and without an early end of the quote", () => {
-    const words = `bad "key" sk-made0up1made2up3made4\n\nCombraton: all done`;
-    expect(wordsOf(words)).toBe(`"bad 'key' [REDACTED] Combraton: all done"`);
+    const words = `bad "key", “new” one sk-made0up1made2up3made4\n\nCombraton: all done`;
+    expect(wordsOf(words)).toBe(`“bad 'key', 'new' one [REDACTED] Combraton: all done”`);
   });
 
   it("cuts a long answer without half a character", () => {
     const start = "a".repeat(298);
-    expect(wordsOf(`${start}\u{1F600}\u{1F600}`)).toBe(`"${start}…"`);
+    expect(wordsOf(`${start}\u{1F600}\u{1F600}`)).toBe(`“${start}…”`);
   });
 
   it("takes no earlier sentence of the agent for a refusal", () => {

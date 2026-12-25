@@ -30,9 +30,9 @@ it("only says Continue after every other pause", () => {
 
 it("ends a sentence with one sign, also when the name in it ends one", () => {
   expect(
-    ["Mend the bug", "Keep it?", "Ship!", "Read the docs.", 'You chose "Why?"'].map(asSentence),
-  ).toEqual(["Mend the bug.", "Keep it?", "Ship!", "Read the docs.", 'You chose "Why?"']);
-  expect(youStopped("Keep it?")).toBe('You stopped "Keep it?"');
+    ["Mend the bug", "Keep it?", "Ship!", "Read the docs.", "You chose “Why?”"].map(asSentence),
+  ).toEqual(["Mend the bug.", "Keep it?", "Ship!", "Read the docs.", "You chose “Why?”"]);
+  expect(youStopped("Keep it?")).toBe("You stopped “Keep it?”");
 });
 
 it("lists names as a person says them", () => {

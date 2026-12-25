@@ -43,7 +43,7 @@ const requestOf = (
   return {
     kind: "permission",
     requestId: id,
-    title: why === "" || why === plainReason ? title : `${title} It says why: "${why}"`,
+    title: why === "" || why === plainReason ? title : `${title} It says why: “${why}”`,
     detail: promptOf(id, prompt),
     ...(wholeCommand === undefined ? {} : { wholeCommand }),
     ...(mayAlso.length === 0 ? {} : { mayAlso }),

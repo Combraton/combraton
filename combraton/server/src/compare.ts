@@ -89,7 +89,7 @@ export const compare = Effect.fn("compare")(function* ({ workId }: { readonly wo
   if (first === undefined || second === undefined) {
     return yield* notNow(
       "There is only one path, so there is nothing to compare.",
-      'Open a finished step and choose "Branch from here" or "Redo this step".',
+      "Open a finished step and choose “Branch from here” or “Redo this step”.",
     );
   }
   const looks = [lookAtPath(first), lookAtPath(second)] as const;

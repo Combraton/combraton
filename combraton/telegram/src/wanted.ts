@@ -101,7 +101,7 @@ type Permission = Extract<OpenRequest, { readonly kind: "permission" }>;
 const questionOf = (run: RunView, request: AnyQuestion) =>
   request.kind === "question"
     ? request.title.trim()
-    : `"${nameOf(run, request.stepId)}" asks you: ${showCommand(request.title).trim()}`;
+    : `“${nameOf(run, request.stepId)}” asks you: ${showCommand(request.title).trim()}`;
 
 const tooLong =
   "\n\nThe question and its answers are too long for a message. Answer it in the app.";
@@ -126,11 +126,11 @@ function askQuestion(work: WorkView, run: RunView, request: AnyQuestion, event: 
   });
   const means = wordsMean(request);
   const withWords = {
-    note: (note: string) => answered({ kind: "sendBack", note }, `sent it back: "${note}"`),
-    answer: (text: string) => answered({ kind: "say", text }, `said "${text}"`),
+    note: (note: string) => answered({ kind: "sendBack", note }, `sent it back: “${note}”`),
+    answer: (text: string) => answered({ kind: "say", text }, `said “${text}”`),
   };
   const choices = buttons.map(({ words }, index) =>
-    answered({ kind: "choose", index }, `chose "${words}"`),
+    answered({ kind: "choose", index }, `chose “${words}”`),
   );
   const inWords = (own: Exclude<typeof means, null>) => (text: string) =>
     choices[answerInWords(request.answers ?? [], text) ?? -1] ?? withWords[own](text);
@@ -168,7 +168,7 @@ function askPermission(work: WorkView, run: RunView, request: Permission, event:
   const { runId } = run;
   const { requestId } = request;
   const title = heading(work, run);
-  const who = `\n"${nameOf(run, request.stepId)}" asks for your permission.`;
+  const who = `\n“${nameOf(run, request.stepId)}” asks for your permission.`;
   const inTheApp = (why: string) =>
     waitingFor({
       runId,
@@ -229,7 +229,7 @@ function pauseButtons({ runId, workflow }: RunView, pause: Pause): readonly Butt
   const { unproved, label } = goingOn(workflow.steps, pause);
   const goOn = (redo: boolean, words: string): Choice => ({
     decision: { call: "continueRun", input: { runId, redo, note: "" } },
-    did: `chose "${words}"`,
+    did: `chose “${words}”`,
   });
   const redoLabel = "Redo the step";
   const all = {
@@ -246,7 +246,7 @@ function pauseButtons({ runId, workflow }: RunView, pause: Pause): readonly Butt
 function tellPause(work: WorkView, run: RunView, pause: Pause): Waiting {
   const { runId } = run;
   const step = run.steps.find(({ stepId }) => stepId === pause.stepId);
-  const place = pause.stepId === null ? "Paused." : `Paused at "${nameOf(run, pause.stepId)}".`;
+  const place = pause.stepId === null ? "Paused." : `Paused at “${nameOf(run, pause.stepId)}”.`;
   const title = heading(work, run);
   // Each side is short here, so that a long one cannot push the other out of the message.
   const sides = (pause.sides ?? []).map((one) => `\n\n${one.title}:\n${cut(one.text.trim(), 800)}`);

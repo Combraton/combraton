@@ -20,7 +20,7 @@ journey(
   async ({ page }) => {
     await letAgentDraw(page);
     await runFirst(page);
-    await see(page, '"Run the tests" passed.');
+    await see(page, "“Run the tests” passed.");
     await card(page, "Add the bird. Claude Code. Its check passed.").click();
     const step = panel(page, "Add the bird");
     await see(step, "The owl is in the list now.");
@@ -29,7 +29,7 @@ journey(
     await expect(step.getByText("birds.mjs", { exact: true })).toBeVisible();
     const search = step.getByRole("searchbox", { name: "Search this chat" });
     await search.fill("nobody said this");
-    await see(step, 'Nothing found for "nobody said this".');
+    await see(step, "Nothing found for “nobody said this”.");
     await search.fill("owl is in the list");
     await see(step, /^\d lines? with "owl is in the list"\./);
     await search.press("Escape");
@@ -46,7 +46,7 @@ journey(
     await expect(page).not.toHaveURL(/\/work\//);
     await see(page, "The owl is in the list now.");
     await page.getByText("Drawing", { exact: true }).click();
-    await see(page, '"Run the tests" passed.');
+    await see(page, "“Run the tests” passed.");
   },
 );
 
@@ -67,7 +67,7 @@ journey(
     const list = panel(page, "Needs you");
     await see(list, GOAL);
     await press(list, "Keep it");
-    await see(page, '"Prove that it works" passed.');
+    await see(page, "“Prove that it works” passed.");
     await expect(chats.getByText("Waiting for you", { exact: true })).toBeHidden();
   },
 );
@@ -78,7 +78,7 @@ journey(
   async ({ page }) => {
     await letAgentDraw(page);
     await runFirst(page);
-    await see(page, '"Run the tests" passed.');
+    await see(page, "“Run the tests” passed.");
     const chats = page.getByRole("navigation", { name: "Chats" });
     const row = chats.getByRole("button", { name: /^Add the owl/ });
     await row.hover();

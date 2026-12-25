@@ -14,7 +14,7 @@ export const now: ToMerge = {
     { path: "src/old.ts", how: "removed", patch },
     { path: "a\u202Eb.ts", how: "added", patch: null },
   ],
-  notProved: ['"Lint" did not run.'],
+  notProved: ["“Lint” did not run."],
 };
 
 /** A merge that happened. */

@@ -84,9 +84,9 @@ const placesOfDrawing = (drawing: Workflow): readonly Place<Workflow>[] => {
     });
     const { id, ask, example } = blank;
     return [
-      { what: `the question for "${id}"`, text: ask, put: (text) => put({ ...blank, ask: text }) },
+      { what: `the question for “${id}”`, text: ask, put: (text) => put({ ...blank, ask: text }) },
       {
-        what: `the example for "${id}"`,
+        what: `the example for “${id}”`,
         text: example,
         put: (text) => put({ ...blank, example: text }),
       },

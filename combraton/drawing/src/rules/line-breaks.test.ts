@@ -42,14 +42,14 @@ describe("names and answers stand on one line", () => {
 
   it("names the step, on one line, and says where", () => {
     const named = changeStep(drawing, "tests", { name: "Run the\ntests" });
-    expect(problems(named)).toEqual([found("tests", '"Run the tests"', "its name")]);
+    expect(problems(named)).toEqual([found("tests", "“Run the tests”", "its name")]);
     const answers = [
       { say: "Yes\nplease", then: "continue" as const },
       { say: "No\nthanks", then: "end" as const },
     ];
     expect(problems(changeStep(drawing, "keep", { answers }))).toEqual([
-      found("keep", '"Decide on keep"', "an answer"),
-      found("keep", '"Decide on keep"', "an answer"),
+      found("keep", "“Decide on keep”", "an answer"),
+      found("keep", "“Decide on keep”", "an answer"),
     ]);
   });
 

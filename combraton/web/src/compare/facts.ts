@@ -140,7 +140,7 @@ export function leftOut(
     ...(unknown.length === 0
       ? []
       : [`${whose} version of ${names(unknown)}, which cannot be compared`]),
-    ...proofs.map(({ name }) => `The proof that "${name}" passed`),
+    ...proofs.map(({ name }) => `The proof that “${name}” passed`),
   ];
   if (items.length > 0) return items;
   return [`Nothing: ${theOther} has no change or proof that this one lacks`];

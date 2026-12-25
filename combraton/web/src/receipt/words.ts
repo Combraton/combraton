@@ -74,9 +74,9 @@ export function branchWords(
   workflow: Workflow,
 ): string {
   const step = workflow.steps.find(({ id }) => id === stepId);
-  const name = step ? `"${step.name}"` : "a step";
+  const name = step ? `“${step.name}”` : "a step";
   const how =
     kind === "redo" ? `You did ${name} again.` : `You kept ${name} and tried what follows again.`;
-  const said = note.trim() === "" ? "" : `Your note: "${note.trim()}"`;
+  const said = note.trim() === "" ? "" : `Your note: “${note.trim()}”`;
   return [how, changesSentence(changes, workflow), said].filter((one) => one !== "").join(" ");
 }

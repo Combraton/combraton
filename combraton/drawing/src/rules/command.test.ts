@@ -16,7 +16,7 @@ const drawing = (text: string): Workflow => ({
 const problems = (text: string) => checkWorkflow(drawing(text), "person").problems;
 
 const hides = (sign: string, where: string, instead: string) =>
-  `"Run the tests" has a sign in its command that nobody can see: ${sign} ${where}. ${instead}`;
+  `“Run the tests” has a sign in its command that nobody can see: ${sign} ${where}. ${instead}`;
 const DELETE = "Delete it there.";
 const SPACE = "Type an ordinary space there instead.";
 
@@ -44,35 +44,35 @@ describe("a command shows all that it does", () => {
   });
 
   it.each([
-    ["direction", "npm test \u202e# hs", 'U+202E after "test"', DELETE],
-    ["no width", "npm\u200b test", 'U+200B after "npm"', DELETE],
-    ["word joiner", "a\u2060b", 'U+2060 after "a"', DELETE],
-    ["soft hyphen", "a\u00adb", 'U+00AD after "a"', DELETE],
-    ["grapheme joiner", "a\u034fb", 'U+034F after "a"', DELETE],
-    ["mongolian", "a\u180eb", 'U+180E after "a"', DELETE],
-    ["khmer", "a\u17b4b", 'U+17B4 after "a"', DELETE],
-    ["variation 17", "a\u{e0100}b", 'U+E0100 after "a"', DELETE],
-    ["variation 16 after a letter", "npm\ufe0f test", 'U+FE0F after "npm"', DELETE],
-    ["variation 16 after a digit", "npm 1\ufe0f test", 'U+FE0F after "1"', DELETE],
-    ["variation 16 twice", "echo ⚠️\ufe0f", 'U+FE0F after "⚠️"', DELETE],
-    ["joiner after a letter", "npm\u200d test", 'U+200D after "npm"', DELETE],
-    ["joiner after an emoji alone", "echo 🎉\u200d done", 'U+200D after "🎉"', DELETE],
-    ["tag letter", "a\u{e0041}b", 'U+E0041 after "a"', DELETE],
-    ["escape", "npm test\u001b[2K", 'U+001B after "test"', DELETE],
-    ["backspace", "ab\b", 'U+0008 after "ab"', DELETE],
-    ["half a sign", "a\ud800", 'U+D800 after "a"', DELETE],
-    ["private", "a\ue000", 'U+E000 after "a"', DELETE],
-    ["empty note", "a\u{1d159}", 'U+1D159 after "a"', DELETE],
-    ["empty hieroglyph", "a\u{13441}", 'U+13441 after "a"', DELETE],
-    ["filler", "a\u3164b", 'U+3164 after "a"', DELETE],
-    ["braille", "a\u2800b", 'U+2800 after "a"', DELETE],
+    ["direction", "npm test \u202e# hs", "U+202E after “test”", DELETE],
+    ["no width", "npm\u200b test", "U+200B after “npm”", DELETE],
+    ["word joiner", "a\u2060b", "U+2060 after “a”", DELETE],
+    ["soft hyphen", "a\u00adb", "U+00AD after “a”", DELETE],
+    ["grapheme joiner", "a\u034fb", "U+034F after “a”", DELETE],
+    ["mongolian", "a\u180eb", "U+180E after “a”", DELETE],
+    ["khmer", "a\u17b4b", "U+17B4 after “a”", DELETE],
+    ["variation 17", "a\u{e0100}b", "U+E0100 after “a”", DELETE],
+    ["variation 16 after a letter", "npm\ufe0f test", "U+FE0F after “npm”", DELETE],
+    ["variation 16 after a digit", "npm 1\ufe0f test", "U+FE0F after “1”", DELETE],
+    ["variation 16 twice", "echo ⚠️\ufe0f", "U+FE0F after “⚠️”", DELETE],
+    ["joiner after a letter", "npm\u200d test", "U+200D after “npm”", DELETE],
+    ["joiner after an emoji alone", "echo 🎉\u200d done", "U+200D after “🎉”", DELETE],
+    ["tag letter", "a\u{e0041}b", "U+E0041 after “a”", DELETE],
+    ["escape", "npm test\u001b[2K", "U+001B after “test”", DELETE],
+    ["backspace", "ab\b", "U+0008 after “ab”", DELETE],
+    ["half a sign", "a\ud800", "U+D800 after “a”", DELETE],
+    ["private", "a\ue000", "U+E000 after “a”", DELETE],
+    ["empty note", "a\u{1d159}", "U+1D159 after “a”", DELETE],
+    ["empty hieroglyph", "a\u{13441}", "U+13441 after “a”", DELETE],
+    ["filler", "a\u3164b", "U+3164 after “a”", DELETE],
+    ["braille", "a\u2800b", "U+2800 after “a”", DELETE],
     ["at the start", "\ufeffnpm test", "U+FEFF at the start", DELETE],
-    ["no-break space", 'echo "Terminé\u00a0!"', 'U+00A0 after "Terminé"', SPACE],
-    ["wide space", "grep 東京\u3000大阪", 'U+3000 after "東京"', SPACE],
-    ["Windows line", "npm ci\r\nnpm test", 'U+000D after "ci"', DELETE],
-    ["line of its own", "npm test; evil\rnpm test", 'U+000D after "evil"', DELETE],
-    ["line break", "npm test\u2028evil", 'U+2028 after "test"', "Press Enter there instead."],
-    ["next line", "a\u0085b", 'U+0085 after "a"', "Press Enter there instead."],
+    ["no-break space", 'echo "Terminé\u00a0!"', "U+00A0 after “Terminé”", SPACE],
+    ["wide space", "grep 東京\u3000大阪", "U+3000 after “東京”", SPACE],
+    ["Windows line", "npm ci\r\nnpm test", "U+000D after “ci”", DELETE],
+    ["line of its own", "npm test; evil\rnpm test", "U+000D after “evil”", DELETE],
+    ["line break", "npm test\u2028evil", "U+2028 after “test”", "Press Enter there instead."],
+    ["next line", "a\u0085b", "U+0085 after “a”", "Press Enter there instead."],
   ])("so a sign that nobody can see must go: %s", (_, text, place, instead) => {
     const [sign = "", ...where] = place.split(" ");
     expect(problems(text)).toEqual([
@@ -95,7 +95,7 @@ describe("a command shows all that it does", () => {
     expect(found).toMatchObject({ rule: 18, level: "mustFix", stepId: "tests" });
     expect(found?.text).toMatch(
       new RegExp(
-        `^"Run the tests" has ${gap} in its command after "(test|name)", and what comes after them`,
+        `^“Run the tests” has ${gap} in its command after “(test|name)”, and what comes after them`,
       ),
     );
   });
@@ -107,7 +107,7 @@ describe("no other text hides something", () => {
   const read = (change: Partial<Workflow>) =>
     checkWorkflow({ ...good, ...change }, "person").problems.map(({ text }) => text);
   const hidden = (whose: string, where: string) =>
-    `${whose} has a sign in ${where} that nobody can see: U+E0049 after "it.". Delete it there.`;
+    `${whose} has a sign in ${where} that nobody can see: U+E0049 after “it.”. Delete it there.`;
 
   it("in what an agent or a person is told by a step", () => {
     const steps = [
@@ -117,10 +117,10 @@ describe("no other text hides something", () => {
     ];
     expect(read({ steps })).toEqual([
       expect.stringContaining("needs at least two answers"),
-      hidden('"Read the read"', "its brief"),
+      hidden("“Read the read”", "its brief"),
       expect.stringContaining("in what it hands on that nobody can see: U+200B"),
-      hidden('"Decide on keep"', "its question"),
-      hidden('"Decide on more"', "an answer"),
+      hidden("“Decide on keep”", "its question"),
+      hidden("“Decide on more”", "an answer"),
     ]);
   });
 
@@ -132,8 +132,8 @@ describe("no other text hides something", () => {
       hidden("The drawing", "its name"),
       hidden("The drawing", "its summary"),
       hidden("The drawing", "the text about when to use it"),
-      hidden("The drawing", 'the question for "a"'),
-      hidden("The drawing", 'the example for "a"'),
+      hidden("The drawing", "the question for “a”"),
+      hidden("The drawing", "the example for “a”"),
     ]);
   });
 

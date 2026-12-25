@@ -26,10 +26,10 @@ describe("adding a step", () => {
 
   it("asks for what only the person can say: the brief and the command", () => {
     expect(mustFix(addStepAfter(drawing, "review", "agent", []).workflow)).toContain(
-      '"New step" has no brief.',
+      "“New step” has no brief.",
     );
     expect(mustFix(addStepAfter(drawing, "review", "check", []).workflow)).toContain(
-      '"Run a command" has no command.',
+      "“Run a command” has no command.",
     );
     expect(addStepAfter(drawing, "gone", "check", []).stepId).toBeNull();
   });

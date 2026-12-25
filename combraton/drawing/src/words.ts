@@ -21,7 +21,8 @@ export const capital = (words: string): string =>
   `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 
 /** Words that end a sentence. A name or a question in them may end it itself: no second sign. */
-export const asSentence = (words: string): string => (/[.!?]"?$/.test(words) ? words : `${words}.`);
+export const asSentence = (words: string): string =>
+  /[.!?]["”]?$/.test(words) ? words : `${words}.`;
 
 /** Names in a sentence: "A", "A and B" or "A, B and C". */
 export const listed = (names: readonly string[]): string =>
@@ -30,7 +31,7 @@ export const listed = (names: readonly string[]): string =>
 /** A text in quotes for the middle of a sentence. A very long one is cut. */
 export function quoted(text: string): string {
   const line = text.slice(0, 200).replace(/\s+/g, " ").trim();
-  return `"${line.length > 60 ? `${line.slice(0, 57)}...` : line}"`;
+  return `“${line.length > 60 ? `${line.slice(0, 57)}...` : line}”`;
 }
 
 /** How a sentence names a step: by its name, or by its place when it has none. */
@@ -82,4 +83,4 @@ export function redoSentence(
 }
 
 /** What is said about a run that the person stopped themselves. */
-export const youStopped = (stepName: string): string => asSentence(`You stopped "${stepName}"`);
+export const youStopped = (stepName: string): string => asSentence(`You stopped “${stepName}”`);

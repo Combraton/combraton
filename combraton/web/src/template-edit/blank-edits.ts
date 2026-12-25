@@ -50,7 +50,7 @@ export const describeBlank = (
 /** Why a blank cannot have this key, or `null`. */
 export function whyNotKey(workflow: Workflow, key: string, next: string): string | null {
   if (next === key) return null;
-  if (!/^[\p{L}\p{N}_-]+$/u.test(next)) return 'Use letters, numbers, "_" and "-", and no space.';
+  if (!/^[\p{L}\p{N}_-]+$/u.test(next)) return "Use letters, numbers, “_” and “-”, and no space.";
   return isTaken(workflow, next) ? "Another blank has this key already." : null;
 }
 

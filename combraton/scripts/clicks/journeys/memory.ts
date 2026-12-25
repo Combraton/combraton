@@ -47,7 +47,7 @@ journey(
     await press(page, "New chat");
     await letAgentDraw(page);
     await press(page, "Run");
-    await see(page, '"Run the tests" passed.');
+    await see(page, "“Run the tests” passed.");
     await card(page, "Add the bird. Claude Code. Its check passed.").click();
     const step = panel(page, "Add the bird");
     await step.getByText("Given", { exact: true }).click();

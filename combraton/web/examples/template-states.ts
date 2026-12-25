@@ -110,7 +110,7 @@ export function templateStates(templates: readonly Template[]): Pick<Lane, "page
               },
               {
                 file: ".combraton/workflows/move-every-old-pickup-message-into-the-new-queue.json",
-                text: 'Nothing checks the work of "Build it". "Review it" waits for a step that is not there.',
+                text: "Nothing checks the work of “Build it”. “Review it” waits for a step that is not there.",
               },
             ],
           }),

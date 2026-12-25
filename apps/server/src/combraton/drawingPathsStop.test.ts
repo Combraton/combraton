@@ -75,13 +75,13 @@ describe("a step that was stopped", () => {
             expect(read(first, "half done é.txt")).toBe("half\n");
             const { notProved } = yield* server.receipt({ runId });
             expect(notProved).toEqual([
-              'Nothing checked what "The plan" changed.',
-              '"The build" was stopped before its end.',
-              '"The check" did not run.',
+              "Nothing checked what “The plan” changed.",
+              "“The build” was stopped before its end.",
+              "“The check” did not run.",
             ]);
             const { paths } = yield* server.compare({ workId });
             expect(paths[0]).toMatchObject({ notProved, checksPassed: 0, checksFailed: 0 });
-            expect(paths[0].wentWrong).toEqual(['"The build" was stopped once.']);
+            expect(paths[0].wentWrong).toEqual(["“The build” was stopped once."]);
             expect(paths[1].checksPassed).toBe(1);
           }),
         );
@@ -113,7 +113,7 @@ describe("a step that was stopped", () => {
             const refused = yield* Effect.flip(server.branchFrom({ ...from, kind: "branch" }));
             expect(refused).toMatchObject({
               message: "Your answer here ended the run, so nothing goes on from it.",
-              nextAction: 'Choose "Redo this step".',
+              nextAction: "Choose “Redo this step”.",
             });
             // Asked again, the person can say yes this time.
             yield* server.branchFrom({ ...from, kind: "redo" });

@@ -96,7 +96,7 @@ function Inside({ row, settings, onSight, onLoad }: LineProps) {
   if (row.kind === "held") {
     const { key, chat, count, ask } = row;
     const { environmentId } = settings;
-    const of = `"${chat.name}"`;
+    const of = `“${chat.name}”`;
     return <HeldLines {...{ environmentId, of, count, ask }} onLoad={() => onLoad(key)} />;
   }
   return <ChatLine row={row} settings={settings} />;

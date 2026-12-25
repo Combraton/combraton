@@ -39,11 +39,11 @@ describe("a drawing that breaks off", () => {
   );
 
   it.live.each([
-    ["minimax", "signedOut", 'MiniMax says: "invalid key"', "Let it draw again after that."],
+    ["minimax", "signedOut", "MiniMax says: “invalid key”", "Let it draw again after that."],
     [
       "minimax",
       "limitReached",
-      'MiniMax says: "resets at 18:00"',
+      "MiniMax says: “resets at 18:00”",
       "Let another agent draw, or draw again later.",
     ],
     ["gemini", "signedOut", "Gemini is signed out. Sign in.", "Let it draw again after that."],

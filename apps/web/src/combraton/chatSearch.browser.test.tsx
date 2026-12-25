@@ -72,9 +72,9 @@ const tool: Line = { ...base("tool"), type: "dynamic_tool", toolName: "Read", in
 const edit: Line = { ...base("edit"), type: "file_change", fileName: "src/queue.ts" };
 const running = { status: "running", output: undefined, exitCode: undefined } as const;
 const gapWords = {
-  waits: 'Looking for "needle". Still reading 1 line.',
-  runs: 'Nothing found for "needle". What still runs was not searched.',
-  edits: 'Nothing found for "needle". The text of edits was not searched.',
+  waits: "Looking for “needle”. Still reading 1 line.",
+  runs: "Nothing found for “needle”. What still runs was not searched.",
+  edits: "Nothing found for “needle”. The text of edits was not searched.",
 };
 
 type Filter = Pick<ComponentProps<typeof ChatTools>, "show" | "query">;
@@ -160,7 +160,7 @@ describe("searching the chat of a step", () => {
     await using screen = await show(lines);
     await expect.element(screen.getByText("The parcel gets one message now.")).toBeVisible();
     await search(screen, "PARCEL");
-    await says(screen, '2 lines with "PARCEL".');
+    await says(screen, "2 lines with “PARCEL”.");
     await expect.poll(marked).toEqual(["parcel", "parcel"]);
     await expect.element(screen.getByText("npm test")).not.toBeInTheDocument();
     await search(screen, "");
@@ -171,7 +171,7 @@ describe("searching the chat of a step", () => {
   it("finds what a command printed, and opens the line in which it is folded away", async () => {
     await using screen = await show(lines);
     await search(screen, "sends twice");
-    await says(screen, '1 line with "sends twice".');
+    await says(screen, "1 line with “sends twice”.");
     await expect.poll(marked).toEqual(["sends twice"]);
     await expect.element(screen.getByText(/expiry sends twice/)).toBeVisible();
   });
@@ -200,24 +200,24 @@ describe("searching the chat of a step", () => {
   ])("brings a word into view that stands %s of a command", async (_where, input) => {
     await using screen = await show([command("long", input.join("\n"), { output: "ok" })]);
     await search(screen, "needle");
-    await says(screen, '1 line with "needle".');
+    await says(screen, "1 line with “needle”.");
     await expect.poll(() => marks().some(isInView)).toBe(true);
   });
 
   it("searches only in the lines that are chosen", async () => {
     await using screen = await show(lines);
     await search(screen, "queue");
-    await says(screen, '2 lines with "queue".');
+    await says(screen, "2 lines with “queue”.");
     await screen.getByRole("button", { name: "Messages only" }).click();
-    await says(screen, '1 line with "queue" among the messages.');
+    await says(screen, "1 line with “queue” among the messages.");
     await screen.getByRole("button", { name: "Problems" }).click();
-    await says(screen, 'Nothing found for "queue" among the problems.');
+    await says(screen, "Nothing found for “queue” among the problems.");
   });
 
   it("offers the rest of a chat that is loaded in part, also when nothing was found", async () => {
     await using screen = await show(lines, true);
     await search(screen, "nowhere");
-    await says(screen, 'Nothing found for "nowhere" in the part that is loaded.');
+    await says(screen, "Nothing found for “nowhere” in the part that is loaded.");
     await expect.element(screen.getByRole("button", { name: /earlier/i })).toBeVisible();
   });
 });

@@ -19,7 +19,7 @@ const none = () => undefined;
 
 function html(name: string, screen: (work: WorkView) => ReactNode): string {
   const work = works.get(name);
-  if (!work) throw new Error(`There is no example "${name}".`);
+  if (!work) throw new Error(`There is no example “${name}”.`);
   return renderToStaticMarkup(
     <HostContext value={fakeHost(none)}>
       <CallsContext value={callsOf(name)}>{screen(work)}</CallsContext>
@@ -59,7 +59,7 @@ describe("over a drawing that has not run", () => {
   });
 
   it("shows what only the server can find, on top and in the step", () => {
-    const told = "Worth a look: &quot;Review the change&quot; has the model";
+    const told = "Worth a look: “Review the change” has the model";
     expect(bar("edit-model")).toContain(told);
     expect(bar("edit-model")).not.toContain("to fix before it can run");
     expect(panel("edit-model", "review")).toContain("has the model");
@@ -102,7 +102,7 @@ describe("over a drawing that has not run", () => {
   it("says why the drawing went back, and that the agent draws again", () => {
     const page = bar("drawing-again");
     expect(page).toContain("Claude Code draws again.");
-    expect(page).toContain("The checker sent it back a second time: &quot;Review the change&quot;");
+    expect(page).toContain("The checker sent it back a second time: “Review the change”");
     expect(page).toContain("from 1 to 5. And 1 more problem.");
     // What an agent wrote into a name cannot hide anything.
     expect(bar("drawing-back")).toContain("The checker sent it back: The drawing has no summary.");

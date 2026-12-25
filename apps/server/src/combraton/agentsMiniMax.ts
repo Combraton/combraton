@@ -193,7 +193,7 @@ const longestWords = 300;
 const quoted = (words: string) => {
   const line = makeProviderFailure({ message: words })
     .message.replace(/\s+/g, " ")
-    .replaceAll('"', "'");
+    .replaceAll(/["“”]/g, "'");
   if (line.length <= longestWords) return line;
   return `${line.slice(0, longestWords - 1).replace(/[\uD800-\uDBFF]$/, "")}…`;
 };
@@ -201,7 +201,7 @@ const quoted = (words: string) => {
 // Only a refusal has words of MiniMax. The other sentences are Claude Code's, about Claude.
 const inItsWords = (text: string) => {
   const refused = /API Error: (?:Request rejected \(429\) · |4\d\d )([^{]+)$/.exec(text.trim());
-  return refused?.[1] ? ` MiniMax says: "${quoted(refused[1])}"` : "";
+  return refused?.[1] ? ` MiniMax says: “${quoted(refused[1])}”` : "";
 };
 
 /**

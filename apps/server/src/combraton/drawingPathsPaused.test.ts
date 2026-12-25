@@ -67,8 +67,8 @@ describe("a merge of a paused path", () => {
               "built é.txt",
               "plan of today.txt",
             ]);
-            expect(list.notProved).toContain('"The check" did not pass.');
-            expect(list.notProved).toContain('"The polish" did not run.');
+            expect(list.notProved).toContain("“The check” did not pass.");
+            expect(list.notProved).toContain("“The polish” did not run.");
             const merged = yield* server.merge({ runId, seen: list.state });
             expect(merged).toMatchObject({
               result: "merged",

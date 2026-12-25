@@ -40,7 +40,7 @@ export function wentWrong(
       "stepId" in event ? plan.workflow.steps.find(({ id }) => id === event.stepId) : undefined;
     const problem = step ? problemOf(event, step) : null;
     if (!step || problem === null) continue;
-    const about = `"${step.name}" ${problem}`;
+    const about = `“${step.name}” ${problem}`;
     counts.set(about, (counts.get(about) ?? 0) + 1);
   }
   return [...counts].map(([about, count]) => `${about} ${often(count)}.`);

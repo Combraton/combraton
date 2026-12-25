@@ -21,7 +21,7 @@ import {
 const slow = 60_000;
 const steps = [agentStep("build"), checkStep("tests", "a.txt", ["build"])];
 const agents = { "The build": writes("a.txt", () => "good\n") };
-const unknown = '"The tests" passed, but nobody knows whether the files changed since.';
+const unknown = "“The tests” passed, but nobody knows whether the files changed since.";
 
 /** Makes the database one of the version before: no names in the events, and none of our steps since. */
 const makeOld = (data: string) =>
@@ -60,7 +60,7 @@ describe("a run from before", () => {
           Effect.gen(function* () {
             const ids = yield* startWork(app, steps);
             const run = yield* app.until(ids.workId, "first", isOver);
-            expect(run.now).toBe('Finished. "The tests" passed.');
+            expect(run.now).toBe("Finished. “The tests” passed.");
             return ids;
           }),
         );

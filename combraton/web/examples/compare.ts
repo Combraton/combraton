@@ -99,7 +99,7 @@ const failedSecond = secondRun(
 const failedReceipt: Receipt = {
   ...secondReceipt,
   proved: [],
-  notProved: ['"Notification tests" did not pass.'],
+  notProved: ["“Notification tests” did not pass."],
 };
 
 const unprovedRuns: readonly [RunView, RunView] = [
@@ -120,7 +120,7 @@ const unproved = (receipt: Receipt, why: string): Receipt => ({
   proved: [],
   notProved: [
     why,
-    'An agent approved what "Build the retry queue" changed, but no command checked it.',
+    "An agent approved what “Build the retry queue” changed, but no command checked it.",
   ],
 });
 
@@ -221,8 +221,8 @@ const pairs: readonly Two[] = [
     name: "nothing-proved",
     runs: unprovedRuns,
     receipts: [
-      unproved(firstReceipt, '"Notification tests" was stopped before its end.'),
-      unproved(secondReceipt, '"Notification tests" did not run.'),
+      unproved(firstReceipt, "“Notification tests” was stopped before its end."),
+      unproved(secondReceipt, "“Notification tests” did not run."),
     ],
   },
   { name: "no-cost", receipts: [noCost(firstReceipt), noCost(secondReceipt)] },
@@ -256,9 +256,9 @@ const singles = [
       done: firstReceipt.done.slice(0, 3),
       proved: [],
       notProved: [
-        '"Build the retry queue" was stopped before its end.',
-        '"Review the change" did not run.',
-        '"Notification tests" did not run.',
+        "“Build the retry queue” was stopped before its end.",
+        "“Review the change” did not run.",
+        "“Notification tests” did not run.",
       ],
       decisions: [],
       files: [],

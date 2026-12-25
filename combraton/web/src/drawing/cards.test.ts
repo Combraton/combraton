@@ -6,7 +6,7 @@ import type { RunView } from "@combraton/drawing/views";
 
 const cards = (name: string, change = (run: RunView) => run): readonly CardModel[] => {
   const work = works.get(name);
-  if (!work?.workflow) throw new Error(`There is no example "${name}" with a drawing.`);
+  if (!work?.workflow) throw new Error(`There is no example “${name}” with a drawing.`);
   const { workflow, values, problems, runs, startedFromChat } = work;
   const run = runs.at(-1);
   const shown = run ? change(run) : null;
@@ -15,7 +15,7 @@ const cards = (name: string, change = (run: RunView) => run): readonly CardModel
 
 const card = (name: string, stepId: string, change = (run: RunView) => run): CardModel => {
   const found = cards(name, change).find((one) => one.step.id === stepId);
-  if (!found) throw new Error(`"${name}" has no step "${stepId}".`);
+  if (!found) throw new Error(`“${name}” has no step “${stepId}”.`);
   return found;
 };
 
@@ -61,7 +61,7 @@ describe("what a card says", () => {
     expect(card("draft", "tests")).toMatchObject({ command: "npm test -- notify", line: "" });
     expect(card("draft", "window")).toMatchObject({
       state: { word: "Stops for you" },
-      leads: 'The work goes on with "6 hours" or "24 hours". "Stop here" ends the work.',
+      leads: "The work goes on with “6 hours” or “24 hours”. “Stop here” ends the work.",
     });
   });
 
@@ -78,7 +78,7 @@ describe("what a card says", () => {
     });
     expect(card("running", "window", waits)).toMatchObject({
       line: "How long should we keep trying to send a pickup message?",
-      leads: 'The work goes on with "6 hours" or "24 hours". "Stop here" ends the work.',
+      leads: "The work goes on with “6 hours” or “24 hours”. “Stop here” ends the work.",
     });
   });
 
@@ -140,9 +140,9 @@ describe("the one line that is seen on a card", () => {
 
   it("says for which steps a step waits once the run is under way", () => {
     expect(seen("running", "plan")).toBe(
-      'Waits for "Read how sending works" and "Look at sending errors"',
+      "Waits for “Read how sending works” and “Look at sending errors”",
     );
-    expect(seen("running", "review")).toBe('Waits for "Build the retry queue"');
+    expect(seen("running", "review")).toBe("Waits for “Build the retry queue”");
     const review = card("running", "review");
     expect(spokenLabel(review, ["Build the retry queue"])).not.toContain("After");
     // Of many steps the line says only how many, so the names are still told.

@@ -79,8 +79,8 @@ describe("a loop that has used its rounds", () => {
       ended("review", { ...refuses, said: "I looked again.", mustChange: "Draw a third." }, 2),
     ];
     expect(pauseOf(...refused, paused("loopLimit", "review"))?.sides).toEqual([
-      { title: '"Review the change" asks for this', text: "Draw a third." },
-      { title: '"Mend the login" said last', text: "The goal says two, so I draw no third." },
+      { title: "“Review the change” asks for this", text: "Draw a third." },
+      { title: "“Mend the login” said last", text: "The goal says two, so I draw no third." },
     ]);
     expect(pauseOf(...refused, paused("youStopped", "review"))).not.toHaveProperty("sides");
   });
@@ -90,7 +90,7 @@ describe("a loop that has used its rounds", () => {
     const { pause } = viewOf([...events, paused("loopLimit", "tests")]);
     expect(pause).toMatchObject({
       output: "1 failed",
-      sides: [{ title: '"Mend the login" said last', text: "I drew two birds." }],
+      sides: [{ title: "“Mend the login” said last", text: "I drew two birds." }],
     });
   });
 });

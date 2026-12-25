@@ -73,7 +73,7 @@ describe("while the log is not known", () => {
     await button(screen, "Problems").click();
     await expect.element(screen.getByText("Looking for what went wrong.")).toBeVisible();
     await search(screen, "zebra");
-    await expect.element(screen.getByText('Looking for "zebra" among the problems.')).toBeVisible();
+    await expect.element(screen.getByText("Looking for “zebra” among the problems.")).toBeVisible();
   });
 
   it("says so when it could not be read, also in the report", async () => {

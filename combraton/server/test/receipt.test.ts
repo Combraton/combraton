@@ -39,7 +39,7 @@ describe("the receipt", () => {
       done: [
         { name: "Mend the login", line: "build is ready" },
         { name: "Review the change", line: "Approved: All good" },
-        { name: "Your decision", line: 'You chose "Keep it".' },
+        { name: "Your decision", line: "You chose “Keep it”." },
       ],
       proved: [{ name: "Login tests", command: "npm test", line: "38 tests passed." }],
       notProved: [],
@@ -56,17 +56,17 @@ describe("the receipt", () => {
     const { proved, notProved } = receipt([...reviewed, over]);
     expect(proved).toEqual([]);
     expect(notProved).toEqual([
-      'An agent approved what "Mend the login" changed, but no command checked it.',
-      '"Login tests" did not run.',
-      '"Your decision" did not run.',
+      "An agent approved what “Mend the login” changed, but no command checked it.",
+      "“Login tests” did not run.",
+      "“Your decision” did not run.",
     ]);
   });
 
   it("names what changed after the last command passed", () => {
     const later = [...passed, started("build", 2), ended("build", { changedFiles: ["a.ts"] }, 2)];
     expect(receipt([...later, finished]).notProved).toEqual([
-      'Nothing checked what "Mend the login" changed.',
-      '"Login tests" passed before the last change.',
+      "Nothing checked what “Mend the login” changed.",
+      "“Login tests” passed before the last change.",
     ]);
   });
 
@@ -78,32 +78,32 @@ describe("the receipt", () => {
       checked(0),
     ];
     expect(receipt(meanwhile).notProved.slice(0, 1)).toEqual([
-      'Nothing checked what "Mend the login" changed.',
+      "Nothing checked what “Mend the login” changed.",
     ]);
-    expect(receipt(meanwhile).notProved).toContain('"Login tests" passed before the last change.');
+    expect(receipt(meanwhile).notProved).toContain("“Login tests” passed before the last change.");
   });
 
   it("names every step that did not come to its end", () => {
     const stopped = ended("build", { outcome: "stopped", changedFiles: ["login.ts"] });
     expect(receipt([started("build"), stopped, over]).notProved).toEqual([
-      '"Mend the login" was stopped before its end.',
-      'Nothing checked what "Mend the login" changed.',
-      '"Review the change" did not run.',
-      '"Login tests" did not run.',
-      '"Your decision" did not run.',
+      "“Mend the login” was stopped before its end.",
+      "Nothing checked what “Mend the login” changed.",
+      "“Review the change” did not run.",
+      "“Login tests” did not run.",
+      "“Your decision” did not run.",
     ]);
     const failed = ended("build", { outcome: "failed", reason: "No login" });
     expect(receipt([started("build"), failed, over]).notProved[0]).toBe(
-      '"Mend the login" did not finish its work.',
+      "“Mend the login” did not finish its work.",
     );
   });
 
   it("does not call a step of an open run one that never ran", () => {
     expect(receipt([...reviewed.slice(0, 2), started("review")]).notProved).toEqual([
-      'Nothing checked what "Mend the login" changed.',
-      '"Review the change" is not finished yet.',
-      '"Login tests" has not run yet.',
-      '"Your decision" has not run yet.',
+      "Nothing checked what “Mend the login” changed.",
+      "“Review the change” is not finished yet.",
+      "“Login tests” has not run yet.",
+      "“Your decision” has not run yet.",
     ]);
   });
 
@@ -119,7 +119,7 @@ describe("the receipt", () => {
     const stopped = { type: "paused", stepId: "tests", why: "youStopped", text: "" } as const;
     const goOn = { type: "continued", stepId: "tests", redo: false, note: "" } as const;
     const events = [...reviewed, started("tests"), checked(null), stopped, goOn, finished];
-    expect(receipt(events).notProved).toContain('"Login tests" was stopped before its end.');
+    expect(receipt(events).notProved).toContain("“Login tests” was stopped before its end.");
   });
 
   it("says that a check failed and that a review did not approve", () => {
@@ -133,9 +133,9 @@ describe("the receipt", () => {
       finished,
     ];
     expect(receipt(events).notProved).toEqual([
-      'Nothing checked what "Mend the login" changed.',
-      '"Review the change" did not approve the work.',
-      '"Login tests" did not pass.',
+      "Nothing checked what “Mend the login” changed.",
+      "“Review the change” did not approve the work.",
+      "“Login tests” did not pass.",
     ]);
   });
 

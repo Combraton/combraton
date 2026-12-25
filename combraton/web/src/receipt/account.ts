@@ -42,7 +42,7 @@ export function answersGiven(receipt: Receipt, run: RunView) {
   const note = run.branchedFrom?.note.trim() ?? "";
   if (note === "") return answers;
   const reused = reusedNames(run);
-  const noted = { name: noteName, line: `"${note}"` };
+  const noted = { name: noteName, line: `“${note}”` };
   const before = answers.filter(({ name }) => reused.has(name));
   return [...before, noted, ...answers.filter(({ name }) => !reused.has(name))];
 }
