@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { fakeTimers } from "../../test/render";
-import { ends, isClear, largeLetters } from "./clearSight";
-import { liveExample } from "./liveExample";
+import { ends, isClear, largeLetters, linesOf } from "./clearSight";
+import { aMoment, liveExample } from "./liveExample";
 
 const toRead = page.getByRole("button", { name: /^\d+ commands? to read$/ });
 const run = page.getByRole("button", { name: "Run", exact: true });
@@ -128,6 +128,48 @@ describe("a command in the strip", () => {
     await expect.element(toRead).toHaveTextContent("2 commands to read");
     await toRead.click();
     await expect.poll(() => isClear(last(), line)).toBe(true);
+    await expect.element(toRead).toHaveTextContent("1 command to read");
+  });
+
+  it("is shown line by line, also in its middle, before the button goes", async () => {
+    const { watchWork } = callsOf("edit-one");
+    const example = liveExample("edit-one", () => ({ watchWork }));
+    await using _screen = await example.show({ stepId: "only" }, 700, 420);
+    const field = page.getByRole("textbox", { name: "Command that proves it" });
+    await field.fill(Array.from({ length: 20 }, (_, at) => `echo ${at + 1}`).join("\n"));
+    await page.getByRole("button", { name: "Close" }).click();
+    const seen = new Set<number>();
+    const look = async () => {
+      await aMoment();
+      const text = inStrip("echo 1");
+      for (const [at, line] of linesOf(text).entries()) if (isClear(line, text)) seen.add(at);
+    };
+    await expect.element(toRead).toBeVisible();
+    await look();
+    let presses = 0;
+    for (; toRead.elements().length > 0 && presses < 12; presses += 1) {
+      await toRead.click();
+      await look();
+    }
+    expect(seen.size).toBe(linesOf(inStrip("echo 1")).length);
+    // As many lines at once as there is room for.
+    expect(presses).toBeLessThan(9);
+    // The examples are one server for all tests of a file.
+    onCard("only").closest("[data-step]")!.querySelector("button")!.click();
+    await field.fill("npm test");
+  });
+
+  it("is not read behind an open window, only after that", async () => {
+    await using _screen = await liveExample("edit-commands").show({}, 700, 420);
+    await expect.element(toRead).toHaveTextContent("2 commands to read");
+    const named = toRead.element();
+    await page.getByRole("button", { name: "Save as template" }).click();
+    await expect.element(page.getByRole("dialog")).toBeVisible();
+    onCard("all").scrollIntoView({ block: "center" });
+    await expect.poll(() => isRead(onCard("all"))).toBe(true);
+    await aMoment();
+    expect(named.textContent).toBe("2 commands to read");
+    await userEvent.keyboard("{Escape}");
     await expect.element(toRead).toHaveTextContent("1 command to read");
   });
 

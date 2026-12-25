@@ -4,7 +4,10 @@ import { type RefObject, useEffect, useEffectEvent } from "react";
 // So long after a change everything has found its place, and while it is scrolled, so often.
 const rest = 100;
 
-/** Calls `look` a moment after anything on a page moved, grew or changed, as long as it is `needed`. */
+/**
+ * Calls `look` a moment after anything on a page moved, grew or changed, as long as it is `needed`.
+ * While a window is open over the page nobody reads there, so it waits until that is closed.
+ */
 export function useLooks(
   page: RefObject<HTMLElement | null>,
   needed: boolean,
@@ -18,7 +21,8 @@ export function useLooks(
     const soon = () => {
       waits ??= setTimeout(() => {
         waits = undefined;
-        looks(element);
+        if (document.querySelector("dialog[open]")) soon();
+        else looks(element);
       }, rest);
     };
     const ends = new AbortController();
