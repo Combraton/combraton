@@ -30,7 +30,10 @@ function Row({
     <ul className="w-60">
       <WorkItem
         row={row}
-        projectName={null}
+        unfolded={null}
+        onUnfold={() => undefined}
+        time="now"
+        places={[]}
         open={false}
         openChatId={null}
         onOpenWork={nothing}

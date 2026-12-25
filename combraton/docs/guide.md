@@ -101,7 +101,8 @@ commands and what they printed, and names of files. It works together with **Eve
 An answer puts nothing into your folder, also not **Keep it**. Only a merge does.
 
 What waits for you is in **Needs you** at the top, with the number, and under **Waiting for you** in the
-sidebar. During a run, **Answer** at the bottom leads there too. A question has numbered answers: press the button. Its number on the keyboard works
+sidebar. A row there opens the drawing, at the card that waits. Both are there only while something waits.
+During a run, **Answer** at the bottom leads to **Needs you** too. A question has numbered answers: press the button. Its number on the keyboard works
 too, once you have clicked the card of the question or opened **Needs you**. **Send it back with a note** returns
 the work to an earlier step. When an agent asks for a permission, press **Allow** or **Refuse**. When it asks in words,
 press **Answer in the chat**.
