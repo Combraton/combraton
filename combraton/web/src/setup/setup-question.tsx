@@ -68,8 +68,8 @@ export function SetupQuestion({
       <p className="text-sm text-muted-foreground">
         Each run works in its own copy of your project, so your files stay as they are until you
         merge. A new copy has no installed packages and none of the files that git ignores. The
-        answer is kept for this project, and you can change it under Before a run, beside Memory and
-        Templates.
+        answer is kept for this project, and you can change it under Before a run, at the end of the
+        page Templates.
       </p>
       {problem ? <ProblemNote problem={problem} /> : null}
       {project === null ? null : project.problem ? (

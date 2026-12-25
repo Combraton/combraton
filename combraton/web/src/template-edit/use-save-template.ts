@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { type Calls, useCalls } from "../calls.ts";
 import { asCallError, outcomeUnknown } from "../problems.ts";
 import { noteSaved } from "../templates/saved-note.ts";
-import type { TemplateStore } from "./template-store.ts";
+import { makesNew, type TemplateStore } from "./template-store.ts";
 
 /** What the page says of a saved template when it is back at the list. */
 const savedWords = (saved: Template | null, name: string) =>
@@ -43,8 +43,12 @@ async function look({ listTemplates, projectId, store }: Asked) {
 }
 
 // What the server has before something new is made there. Without it nobody could find that again.
-const before = ({ listTemplates, projectId, store }: Asked) =>
-  store.makesNew() ? listTemplates({ projectId }) : Promise.resolve({ templates: [] });
+const before = ({ listTemplates, projectId, store }: Asked) => {
+  const now = store.read();
+  return makesNew(now, now.share)
+    ? listTemplates({ projectId })
+    : Promise.resolve({ templates: [] });
+};
 
 // Gives the saved template, or `null` where the page now says why nothing is saved.
 async function send(asked: Asked): Promise<Template | null> {

@@ -52,6 +52,10 @@ const isSent = (sent: Workflow, there: Workflow) =>
 
 const isShared = ({ from }: Pick<KeptTemplate, "from">) => from === "project";
 
+/** Whether the server will make another template of it, whose name nobody knows yet. */
+export const makesNew = ({ from, saved }: Pick<KeptTemplate, "from" | "saved">, share: boolean) =>
+  saved === null || from === "builtIn" || share !== isShared({ from });
+
 /** The changes of one template, with the way back. `keep` gets every state of it. */
 export class TemplateStore implements Changes {
   #now: TemplateEdits;
@@ -108,8 +112,10 @@ export class TemplateStore implements Changes {
 
   /** The person types something that becomes a change only when it is whole. */
   typeHalf = (isHalf: boolean) => {
+    if (isHalf === this.#halfTyped) return;
     this.#halfTyped = isHalf;
     this.#tell();
+    for (const listener of this.#listeners) listener();
   };
 
   /** Whether leaving now would lose something, or a save is still without an answer. */
@@ -143,12 +149,6 @@ export class TemplateStore implements Changes {
   /** Whether a new one becomes a file of the project. */
   shareIt = (share: boolean) => this.#set({ share });
 
-  /** Whether the server will make another template of it, whose name nobody knows yet. */
-  makesNew = (share = this.#now.share) => {
-    const { from, saved } = this.#now;
-    return saved === null || from === "builtIn" || share !== isShared({ from });
-  };
-
   /** What is here goes to the server now, which had these templates before. */
   send = ({ templates }: Pick<Listed, "templates">) => {
     const { mine, share } = this.#now;
@@ -168,7 +168,7 @@ export class TemplateStore implements Changes {
     if (sent === null) return undefined;
     const { workflow, share, there } = sent;
     const isIt = (one: Template) =>
-      this.makesNew(share)
+      makesNew(this.#now, share)
         ? isShared(one) === share && one.from !== "builtIn" && !there.includes(one.templateId)
         : one.templateId === saved?.templateId;
     const [found, ...others] = templates.filter(

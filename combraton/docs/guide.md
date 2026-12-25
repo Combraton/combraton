@@ -78,7 +78,7 @@ to the Microsoft Store: then install Python first. Tick files that git leaves ou
 work needs them: they may hold passwords or keys. Then press **Save and run**. If the app or the computer
 stops hard while that command runs, it runs a second time after the next start, in a new copy.
 
-You can change the answer later: open **Memory** or **Templates** and press **Before a run**. The next run takes
+You can change the answer later: open **Templates** and press **Before a run** under its title. The next run takes
 it. Copies of earlier runs keep the files they got.
 
 A run does not start while your project or its last commit has a link that leads to real files outside of the
@@ -265,7 +265,8 @@ that project are given the notes that fit their work, whichever agent wrote them
   On the receipt, **Keep** or **Drop** them. What an agent notes reaches later agents before you confirm it.
 - Under an agent's answer in a chat, **Save to memory** keeps a marked part or the whole answer.
 - **Memory**, at the top of a drawing, opens the page of the project. There you can **Add a note**,
-  **Confirm**, **Change** or **Drop** one, and search.
+  **Confirm**, **Change** or **Drop** one, and search. A note that you typed and did not save is still there when
+  you open its window again. **Cancel** drops it.
 - When a note rests on something you wrote yourself, it says **You said** with all that you wrote for that work: your
   goal, the blanks you filled, your changes in words, your messages to its agents, and what you chose at its
   questions. When that work is done, later agents keep to those words without a click of yours, and what you
@@ -292,8 +293,8 @@ A template is a drawing you can use again. It asks you for what is different eac
 top of a drawing, lists them. **New template** makes one from your description, from one of your workflows or from
 a file, and **Use your own agent** lets any other agent write one. From a workflow, you tick the names, files, versions and commands that it should ask for.
 **Edit** opens one on the canvas, where you change it like a draft and then press **Save template**; one that comes
-with Combraton is saved as your own copy. You can share it with the project as a file in the project's folder. Under **Drawing rules** you write what
-every agent that draws in this project should follow.
+with Combraton is saved as your own copy. You can share it with the project as a file in the project's folder. At the end of
+the page, under **Your rules for drawing**, you write what every agent that draws in this project should follow.
 
 ## MiniMax and Gemini
 
