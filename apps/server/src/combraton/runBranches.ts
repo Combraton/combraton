@@ -15,6 +15,7 @@ import type * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { keepBranch, lookAtBranch } from "./branchKeep.ts";
 import { failed } from "./folderGit.ts";
+import { removeOldFolders } from "./pullRequestFolder.ts";
 import { lookAtRemote } from "./pullRequestLook.ts";
 import { openPullRequest } from "./pullRequestOpen.ts";
 
@@ -35,8 +36,14 @@ const make = Effect.gen(function* () {
     work.pipe(Effect.catchTags({ PlatformError: cannotUse }), Effect.provideContext(context));
   // Two at once could give one name to two branches, or remove the folder that the other pushes from.
   const oneByOne = yield* Semaphore.make(1);
+  // While one is sent, its folder is in use, and the next look comes soon enough.
+  const tidyUp = (projectFolder: string) =>
+    oneByOne.withPermitsIfAvailable(1)(removeOldFolders(projectFolder));
   return RunBranches.of({
-    look: Effect.fn("RunBranches.look")(lookAtBranch, run),
+    look: Effect.fn("RunBranches.look")(
+      (which) => Effect.andThen(tidyUp(which.projectFolder), lookAtBranch(which)),
+      run,
+    ),
     keep: Effect.fn("RunBranches.keep")((what) => oneByOne.withPermits(1)(keepBranch(what)), run),
     lookAtRemote: Effect.fn("RunBranches.lookAtRemote")(lookAtRemote, run),
     open: Effect.fn("RunBranches.open")(

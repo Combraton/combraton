@@ -1,6 +1,7 @@
 // Upstream's own way to a pull request with the real git, a remote that is a folder beside the project,
 // and a service that is made up. No test can reach the network or the person's accounts with it.
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- a plain function takes a path apart
+// oxlint-disable effecttsgo/node-builtin-import -- the tests write hooks themselves
+import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 import type { ChangeRequest, SourceControlProviderDiscoveryItem } from "@combraton-base/contracts";
@@ -189,6 +190,17 @@ export const begin = Effect.fn("begin")(function* () {
   write(folder, "kept.txt", "by the agent\n");
   return { ...project, which: { folder, projectFolder: project.folder } };
 });
+
+/** Writes a hook of git with these lines of a shell. */
+export const writeHook = (
+  folder: string,
+  lines: readonly string[],
+  place = ".git/hooks/pre-push",
+) => {
+  const file = NodePath.join(folder, place);
+  NodeFS.mkdirSync(NodePath.dirname(file), { recursive: true });
+  NodeFS.writeFileSync(file, ["#!/bin/sh", ...lines, ""].join("\n"), { mode: 0o755 });
+};
 
 /** Runs git in the remote, which has no files. */
 export const inRemote = (remote: string, ...args: readonly string[]) =>

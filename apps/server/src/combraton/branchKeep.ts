@@ -136,6 +136,8 @@ export const lookAtBranch = Effect.fn("combraton.branches.look")(function* (
 ) {
   const { people, made } = yield* readBranch(which);
   const { project, parent, tree, files, patches } = made;
+  // First the name: a branch that is made between the two is then found, and gets no second name.
+  const free = yield* freeName(project, which.words);
   const kept = yield* branchWith(project, tree, parent);
   const title = ["log", "-1", "--no-show-signature", "--format=%s", parent, "--"];
   const signs = yield* wantsSignature(project);
@@ -150,7 +152,7 @@ export const lookAtBranch = Effect.fn("combraton.branches.look")(function* (
     leftOut: made.leftOut,
     after: (yield* git({ cwd: project.top, args: title })).trim(),
     by: kept?.by ?? byLine(shown(people.author), shown(people.committer)),
-    branch: kept?.name ?? (yield* freeName(project, which.words)),
+    branch: kept?.name ?? free,
     isKept: kept !== null,
     commit: kept?.commit ?? null,
     unsigned: signs && !(kept !== null && (yield* isSigned(project, kept.commit))),

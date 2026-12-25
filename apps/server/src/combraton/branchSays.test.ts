@@ -2,10 +2,14 @@
 // had not committed, whose name the commit has, and that it has no signature.
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 
+import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { keepBranch, lookAtBranch } from "./branchKeep.ts";
 import { git, layerFolders, makeEdits, makeProject, makeRun, write } from "./folderTestkit.ts";
 
+const words = "Mend it";
 const slow = { timeout: 60_000 };
 
 /** A project as `edit` leaves it, and the folder of a run that then began in it. */
@@ -80,6 +84,36 @@ it.live(
         isKept: true,
         unsigned: true,
       });
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
+  "finds the branch, and proposes no second one, when it is made in the middle of the look",
+  () =>
+    Effect.gen(function* () {
+      const which = yield* begin(() => Effect.void);
+      write(which.folder, "kept.txt", "by the agent\n");
+      const { state: seen, branch } = yield* lookAtBranch({ ...which, words });
+      const services = yield* Effect.context<
+        FileSystem.FileSystem | Path.Path | VcsProcess.VcsProcess
+      >();
+      const real = yield* VcsProcess.VcsProcess;
+      const kept = keepBranch({ ...which, seen, branch, message: "Mend it" }).pipe(
+        Effect.provideContext(services),
+        Effect.orDie,
+      );
+      let lists = 0;
+      const run: typeof real.run = Effect.fnUntraced(function* (call) {
+        const answer = yield* real.run(call);
+        if (call.args.includes("for-each-ref") && ++lists === 1) yield* kept;
+        return answer;
+      });
+      const look = yield* lookAtBranch({ ...which, words }).pipe(
+        Effect.provideService(VcsProcess.VcsProcess, { ...real, run }),
+      );
+      expect(lists).toBeGreaterThan(1);
+      expect(look).toMatchObject({ branch, isKept: true });
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

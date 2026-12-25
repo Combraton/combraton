@@ -80,6 +80,8 @@ request would go, `pushAddresses.ts` which commits of the person each address la
   `.git/config`, as `git push -u` does. No hook runs for the commit. A folder with hooks inside the
   project is not in the copy that pushes, and the question before says so.
 - `pullRequestOpen.ts` pushes the commit that the person saw by its own name, so a later one cannot go along.
-  Git gets its settings for these calls alone, over its environment: no tags, no submodules, and nothing more to
-  push for upstream. A hook sees the branch `combraton-sends/<name>` checked out.
+  Git gets its settings for these calls alone, over its environment: no tags and no submodules, and while
+  upstream opens the pull request, git may reach no other place (`GIT_ALLOW_PROTOCOL`).
+- `pullRequestFolder.ts` makes the folder that it is sent from, with the kept branch checked out, and removes one
+  that stayed when the app was ended in the middle.
 - `onlyAPerson.test.ts` holds the rule that no agent, no step and no message can start any of this.
