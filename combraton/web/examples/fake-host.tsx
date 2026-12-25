@@ -4,6 +4,7 @@ import type { Host } from "../src/index.ts";
 import { guarded, LeaveGuard } from "./fake-guard.tsx";
 import { FakeChat, partlyLoaded, problemsOfChat } from "./fake-chat.tsx";
 import { addressOf, exampleFor } from "./place.ts";
+import { fakeKeys } from "./fake-keys.ts";
 import { FakeRunLines } from "./fake-run-lines.tsx";
 import { projectId } from "./story.ts";
 
@@ -12,6 +13,14 @@ const letters: Readonly<Record<AgentId, string>> = {
   codex: "X",
   minimax: "M",
   gemini: "G",
+};
+
+const reached = {
+  keys: fakeKeys,
+  look: { isDark: false, change: () => undefined },
+  openSearch: () => undefined,
+  openProjects: () => undefined,
+  PanelRoom: () => null,
 };
 
 /** Stands in for the app. `go` changes the address of the examples page. */
@@ -42,10 +51,12 @@ export function fakeHost(go: (address: string) => void): Host {
     changeGoal: () => go(addressOf("start-goal")),
     openAgentSettings: () => go(addressOf("parts")),
     back: () => history.back(),
+    ...reached,
+    newChat: () => go(addressOf("start")),
     isCovered: () => false,
     copyText: (text) => navigator.clipboard.writeText(text),
     PageHeader: ({ children }) => (
-      <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2">
+      <header className="@container flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2">
         {children}
       </header>
     ),

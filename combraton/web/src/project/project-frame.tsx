@@ -3,6 +3,7 @@ import { ArrowLeftIcon } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 
 import { type ProjectPage, useHost } from "../host.ts";
+import { PageKeys } from "../keys/page-keys.tsx";
 import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { Button } from "../parts/button.tsx";
 import { WholeName } from "../parts/whole-name.tsx";
@@ -63,22 +64,24 @@ export function ProjectFrame({
   useKeyboardBack(isOpen ? "needsYou" : null);
   useEscapeBack(box, isOpen ? close : closePanel);
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
-      <PageHeader>
-        <Where projectId={projectId} name={name} />
-        <PageLinks
-          {...{ projectId, page }}
-          needsYou={isOpen}
-          onNeedsYou={() => setOpen(!isOpen)}
-          className="flex-wrap"
-        />
-      </PageHeader>
-      <div ref={box} className="@container/work relative flex min-h-0 flex-1">
-        {children({ isOpen, close })}
-        {isOpen ? (
-          <NeedsYou work={null} runId={null} onPlace={() => undefined} onClose={close} />
-        ) : null}
+    <PageKeys>
+      <div className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
+        <PageHeader>
+          <Where projectId={projectId} name={name} />
+          <PageLinks
+            {...{ projectId, page }}
+            needsYou={isOpen}
+            onNeedsYou={() => setOpen(!isOpen)}
+            className="flex-wrap"
+          />
+        </PageHeader>
+        <div ref={box} className="@container/work relative flex min-h-0 flex-1">
+          {children({ isOpen, close })}
+          {isOpen ? (
+            <NeedsYou work={null} runId={null} onPlace={() => undefined} onClose={close} />
+          ) : null}
+        </div>
       </div>
-    </div>
+    </PageKeys>
   );
 }

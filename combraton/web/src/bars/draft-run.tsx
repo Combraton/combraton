@@ -8,6 +8,7 @@ import { whyNotRun } from "../edit/checks.ts";
 import { History } from "../edit/history.tsx";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import { useHost } from "../host.ts";
+import { useKeyHint, usePageKeys } from "../keys/page-keys.tsx";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { Bar, barLine, barTitle } from "./bar.tsx";
@@ -91,6 +92,9 @@ export function DraftRun({
 }) {
   const edits = useDrawingEdits(work);
   const off = useWhyOff(work);
+  const hint = useKeyHint();
+  const press = off === null && !starting ? onRun : undefined;
+  usePageKeys("drawingEditable", { "drawing.run": press });
   const canChange = work.state === "draft";
   return (
     <Bar
@@ -106,7 +110,8 @@ export function DraftRun({
         aria-describedby="why-not-run"
         aria-disabled={starting}
         disabled={off !== null}
-        onClick={starting ? undefined : onRun}
+        title={`Run the drawing${hint("drawing.run")}`}
+        onClick={press}
       >
         <PlayIcon aria-hidden />
         {starting ? "Starting…" : "Run"}
