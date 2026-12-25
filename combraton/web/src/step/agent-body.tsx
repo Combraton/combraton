@@ -29,6 +29,9 @@ export const theWholeChat: Looking = {
   go: false,
 };
 
+/** Where a panel opens from a line about what a step changed. */
+export const theChanges: Looking = { ...theWholeChat, tab: "changes" };
+
 /** The last thing that failed in the chat, after the person asked for it. */
 export const atTheFailure = ({ asked }: Looking): Looking => ({
   tab: "chat",

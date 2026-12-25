@@ -36,7 +36,7 @@ describe("the first sentence of a result", () => {
 
 describe("what changed", () => {
   it("is what each step told, newest first, with the person's own answer and what was asked", () => {
-    const told = changesTold(runOf("two-paths"), {});
+    const told = changesTold(runOf("two-paths"), {}, null);
     expect(told.map(({ stepId }) => stepId)).toEqual([
       "tests",
       "review",
@@ -47,6 +47,8 @@ describe("what changed", () => {
       "read",
     ]);
     expect(told[3]).toEqual({
+      key: "window",
+      opens: "chat",
       stepId: "window",
       head: "You chose 6 hours",
       rest: "How long should we keep trying to send a pickup message?",
@@ -55,13 +57,13 @@ describe("what changed", () => {
   });
 
   it("leaves out what a second path took over, and what has not ended", () => {
-    const second = changesTold(runOf("two-paths", 1), {});
+    const second = changesTold(runOf("two-paths", 1), {}, null);
     expect(second.map(({ stepId }) => stepId)).toEqual(["tests", "review", "build"]);
-    expect(changesTold(runOf("still-running", 1), {})).toEqual([]);
+    expect(changesTold(runOf("still-running", 1), {}, null)).toEqual([]);
   });
 
   it("holds a failure too", () => {
-    const [last] = changesTold(runOf("paths-failed", 1), {});
+    const [last] = changesTold(runOf("paths-failed", 1), {}, null);
     expect(last?.head).toBe("2 of 36 tests failed: a message was sent twice after a restart");
   });
 });

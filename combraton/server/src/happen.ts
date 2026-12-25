@@ -1,9 +1,8 @@
 // What each event of a run changes.
-import { type Loop, stoppedHalfway } from "@combraton/drawing";
+import { checkLine, type Loop, stoppedHalfway } from "@combraton/drawing";
 import type { Pause } from "@combraton/drawing/views";
 import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
 
-import { checkLine } from "./check-line.ts";
 import {
   agentAnswered,
   allowedByItself,

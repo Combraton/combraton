@@ -3,6 +3,7 @@ export { changeStepTexts, emptyBlanks, fillBlanks, fillText } from "./blanks.ts"
 export * from "./change.ts";
 export * from "./chat-card.ts";
 export * from "./check.ts";
+export { checkLine } from "./check-line.ts";
 export * from "./fix.ts";
 export { offeredWords } from "./offered-answer.ts";
 export { answerInWords, areApart, ownWordsGoOn } from "./own-words.ts";

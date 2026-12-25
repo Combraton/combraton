@@ -19,15 +19,14 @@ import { BelowBoth, type DrawingProps, Over, type Shown } from "./around.tsx";
 import { BothCanvas } from "./both-canvas.tsx";
 import { Canvas } from "./canvas.tsx";
 import { type CardModel, cardsOf } from "./cards.ts";
-import { changesTold } from "./changes-told.ts";
 import { type BothPaths, bothPaths, cardsToSay } from "./path-cards.ts";
-import { focusCard } from "./focus-card.ts";
 import { Said, useSaid } from "./said.tsx";
 import { type Covered, groundDots, Stage } from "./stage.tsx";
 import { Story } from "./story.tsx";
 import { type CanvasHand, Tools } from "./tools.tsx";
 import { cardKey } from "./two-paths.ts";
-import { hasRoomForChanges, WhatChanged } from "./what-changed.tsx";
+import { Changes } from "./run-told.tsx";
+import { hasRoomForChanges } from "./what-changed.tsx";
 
 // The answers inside the card that asks, with the way to what a question is asked about.
 const answersOf =
@@ -137,19 +136,6 @@ function Drawn(props: DrawingProps & Shown) {
       )}
     </Stage>
   );
-}
-
-// Only while no panel is open: it says what the panel of a step says, and takes room from the drawing.
-function Changes({ work, place, onPlace, plainChat, run }: DrawingProps & Shown) {
-  if (run === null || plainChat !== null || place.page !== "drawing" || place.stepId !== null)
-    return null;
-  const told = changesTold(run, work.values);
-  const open = (stepId: string) => {
-    // The list goes away, so the keyboard goes to the card of the step.
-    focusCard(stepId);
-    onPlace({ runId: place.runId, stepId });
-  };
-  return told.length === 0 ? null : <WhatChanged told={told} onOpen={open} />;
 }
 
 function BothSteps(props: DrawingProps & { readonly both: BothPaths; readonly covered: Covered }) {

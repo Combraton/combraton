@@ -6,6 +6,7 @@ import { connectionLost } from "../src/index.ts";
 import { type Answers, fails, type Lane, nothing, oneByOne } from "./lane.ts";
 import { dictated } from "./memory.ts";
 import { allowedForRun, asksForMore, asksPermission, receiptOfAllowed } from "./permissions.ts";
+import { sentBack, sentBackLog } from "./on-the-way.ts";
 import { oneStep, pickupWorkflow } from "./pickup.ts";
 import { agentAsks, agentExplains, agentOffers, asksQuestion } from "./questions.ts";
 import { runLogOf } from "./run-log.ts";
@@ -85,6 +86,7 @@ const works = [
     title: "Retry the pickup messages that failed, and never send anybody the same one twice",
     runs: [secondRound],
   }),
+  work("sent-back", { runs: [sentBack] }),
   work("stopped", { runs: [stopped] }),
   work("prepare-failed", { runs: [couldNotPrepare] }),
   ...Object.entries(otherTroubles).map(([name, run]) => work(name, { runs: [run] })),
@@ -223,6 +225,7 @@ export const follow: Lane = {
   answers: {
     "allowed-for-run": { receipt: () => Promise.resolve(receiptOfAllowed) },
     "connection-lost": { watchWork: lost },
+    "sent-back": { runLog: () => Promise.resolve(sentBackLog) },
     changing: {
       watchWork: oneByOne(
         [running, asksQuestion, secondRound].map((run) => ({

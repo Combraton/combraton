@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest";
 
-import { checkLine } from "../src/check-line.ts";
+import { checkLine } from "./check-line.ts";
 
 const escape = String.fromCharCode(27);
 

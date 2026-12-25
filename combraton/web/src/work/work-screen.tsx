@@ -136,6 +136,7 @@ function Panel({
     <StepPanel
       key={`${run?.runId} ${stepId}`}
       {...{ work, run, plainChat, stepId, onPlace, onClose }}
+      opens={place.tab}
     />
   );
 }
