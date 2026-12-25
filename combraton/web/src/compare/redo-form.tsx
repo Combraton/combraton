@@ -10,6 +10,7 @@ import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { useSend } from "../use-send.ts";
+import { TooLate } from "./too-late.tsx";
 
 /** The two ways of a new path, by the names on their buttons. */
 export const wayNames: Readonly<Record<BranchKind, string>> = {
@@ -73,9 +74,11 @@ function WhoField({ onChange }: { readonly onChange: (by: Who | null) => void })
 
 function NoteField({
   value,
+  readOnly,
   onChange,
 }: {
   readonly value: string;
+  readonly readOnly: boolean;
   readonly onChange: (value: string) => void;
 }) {
   const id = useId();
@@ -89,6 +92,7 @@ function NoteField({
         autoFocus
         rows={3}
         value={value}
+        readOnly={readOnly}
         placeholder="You can leave this empty."
         onChange={(event) => onChange(event.target.value)}
         className={`w-full ${field}`}
@@ -100,25 +104,47 @@ function NoteField({
 const whatHappens = (kind: BranchKind) =>
   `${wayWords[kind]} This is a new path in a folder of its own: the first one stays as it is. There is room for one.`;
 
-/** Says what the chosen way does before the click, and starts the new path. */
-export function NoteForm({
-  run,
-  step,
-  kind,
-  onStarted,
-  onCancel,
-}: {
+interface FormProps {
   readonly run: RunView;
   readonly step: Step;
   readonly kind: BranchKind;
+  /** Another window has started the new path while this form was open. */
+  readonly isTooLate?: boolean;
   readonly onStarted: (runId: string) => void;
   readonly onCancel: () => void;
-}) {
+}
+
+function FormButtons({
+  kind,
+  isTooLate,
+  off,
+  onCancel,
+}: Pick<FormProps, "kind" | "onCancel"> & { readonly isTooLate: boolean; readonly off: boolean }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {isTooLate ? null : (
+        <Button type="submit" look="main" size="small" disabled={off}>
+          {wayNames[kind]}
+        </Button>
+      )}
+      <Button look="quiet" size="small" onClick={onCancel}>
+        {isTooLate ? "Close" : "Cancel"}
+      </Button>
+    </div>
+  );
+}
+
+/** Says what the chosen way does before the click, and starts the new path. */
+export function NoteForm(props: FormProps) {
+  const { run, step, kind, onStarted, onCancel } = props;
   const { branchFrom } = useCalls();
   const sending = useSend();
   const [note, setNote] = useState("");
   const [by, setBy] = useState<Who | null>(null);
-  useWarnBeforeClose(note.trim() !== "" && !sending.sent, `Your note for “${step.name}”`);
+  // While it is under way the path that began is most likely this one.
+  const isTooLate = props.isTooLate === true && !sending.off;
+  const hasNote = note.trim() !== "";
+  useWarnBeforeClose(hasNote && !sending.sent && !isTooLate, `Your note for “${step.name}”`);
   const { runId } = run;
   const stepId = step.id;
   const doneByAgent = step.kind === "agent" || step.kind === "review";
@@ -128,23 +154,17 @@ export function NoteForm({
       className="flex w-full flex-col gap-2 text-sm"
       onSubmit={(event) => {
         event.preventDefault();
+        if (isTooLate) return;
         void sending.send(async () => {
           const made = await branchFrom({ runId, stepId, kind, note: note.trim(), by });
           onStarted(made.runId);
         });
       }}
     >
-      <p>{whatHappens(kind)}</p>
-      {kind === "redo" && doneByAgent ? <WhoField onChange={setBy} /> : null}
-      <NoteField value={note} onChange={setNote} />
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" look="main" size="small" disabled={sending.off}>
-          {wayNames[kind]}
-        </Button>
-        <Button look="quiet" size="small" onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
+      {isTooLate ? <TooLate hasNote={hasNote} /> : <p>{whatHappens(kind)}</p>}
+      {kind === "redo" && doneByAgent && !isTooLate ? <WhoField onChange={setBy} /> : null}
+      <NoteField value={note} readOnly={isTooLate} onChange={setNote} />
+      <FormButtons {...{ kind, isTooLate, onCancel }} off={sending.off} />
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
     </form>
   );

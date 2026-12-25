@@ -41,8 +41,8 @@ type LinkProps = Pick<WorkScreenProps, "work" | "place" | "onPlace" | "plainChat
 function WorkLinks({ work, place, onPlace, plainChat }: LinkProps) {
   const { runId } = place;
   // Pressing the button of the page on screen goes back to the drawing.
-  const goTo = (page: WorkPlace["page"]) =>
-    onPlace({ runId, page: place.page === page ? "drawing" : page });
+  const goTo = (page: WorkPlace["page"], of = runId) =>
+    onPlace({ runId: of, page: place.page === page ? "drawing" : page });
   const linkTo = (page: WorkPlace["page"]) => ({
     look: "quiet" as const,
     size: "small" as const,
@@ -57,7 +57,10 @@ function WorkLinks({ work, place, onPlace, plainChat }: LinkProps) {
       onNeedsYou={() => goTo("needsYou")}
     >
       {plainChat === null && work.runs.length > 0 ? (
-        <Button {...linkTo("steps")}>All steps</Button>
+        // The log stays that of this run, also when a new path begins in another window.
+        <Button {...linkTo("steps")} onClick={() => goTo("steps", shownRun(work, runId)?.runId)}>
+          All steps
+        </Button>
       ) : null}
       {work.runs.length > 1 ? <Button {...linkTo("compare")}>Compare</Button> : null}
       {shownRun(work, runId)?.endedAt ? <Button {...linkTo("receipt")}>Receipt</Button> : null}

@@ -63,14 +63,19 @@ export function earlierTryOf(
 
 /**
  * How another plan is tried: from the end of the last step before the first one that changes files.
- * Without such a step that has finished, the plan or the build itself is done again. `null` while
- * nothing of it has run.
+ * Without such a step that has finished, the plan or the build itself is done again. What a chat did
+ * before the run is never done again here: the new path goes on from it. `null` where there is no way.
  */
 export function wayToTryAgain({ workflow, steps }: Pick<RunView, "workflow" | "steps">) {
+  const isBefore = ({ id }: Step, later: Step) => stepsAfter(workflow, id).has(later.id);
   const agents = workflow.steps.filter(({ kind }) => kind === "agent");
-  const builds = agents.find(isWriter);
-  const plan = builds && agents.findLast(({ id }) => stepsAfter(workflow, id).has(builds.id));
-  const step = plan ?? builds ?? agents.at(-1);
+  const taken = new Set(steps.flatMap(({ stepId, reused }) => (reused ? [stepId] : [])));
+  const own = agents.filter(({ id }) => !taken.has(id));
+  const builds = own.find(isWriter);
+  const plan = builds
+    ? agents.findLast((one) => isBefore(one, builds))
+    : agents.find((one) => taken.has(one.id) && stepsAfter(workflow, one.id).size > 0);
+  const step = plan ?? builds ?? own.at(-1);
   const state = steps.find(({ stepId }) => stepId === step?.id)?.state;
   if (step === undefined || state === undefined) return null;
   if (step === plan && state === "done") return { step, kind: "branch" } as const;

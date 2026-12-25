@@ -1,13 +1,12 @@
 // "Try another plan" at the end of a run: the question about the new path opens at once.
 import type { Step } from "@combraton/drawing";
 import type { BranchKind, RunView, WorkView } from "@combraton/drawing/views";
-import { useEffect, useRef, useState } from "react";
+import { Activity, type ComponentProps, useEffect, useRef, useState } from "react";
 
 import { ProjectContext, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { Dialog } from "../parts/dialog.tsx";
 import { noChoice } from "../receipt/typed.ts";
-import { isTyping } from "../work/keeps-words.ts";
 import { BranchDialog } from "./branch-dialog.tsx";
 import { NoteForm, wayNames } from "./redo-form.tsx";
 
@@ -19,63 +18,86 @@ export interface WayAgain {
 
 interface QuestionProps {
   readonly run: RunView;
-  readonly step: Step;
   readonly onStarted: (runId: string) => void;
   readonly onClose: () => void;
 }
 
-// The form for the same step again. Escape leaves it alone while words are in it.
-function RedoDialog({ run, step, onStarted, onClose }: QuestionProps) {
+// The form for the same step again.
+function RedoDialog({
+  onClose,
+  ...props
+}: QuestionProps & { readonly step: Step; readonly isTooLate: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   // A dialog that opens gives the keyboard to its first field, which here is who does it.
   useEffect(() => box.current?.querySelector("textarea")?.focus(), []);
-  const close = () => {
-    if (box.current === null || !isTyping(box.current)) onClose();
-  };
   return (
-    <Dialog title={wayNames.redo} onClose={close}>
+    <Dialog title={wayNames.redo} onClose={onClose}>
       <div ref={box}>
-        <NoteForm kind="redo" {...{ run, step, onStarted }} onCancel={onClose} />
+        <NoteForm kind="redo" {...props} onCancel={onClose} />
       </div>
     </Dialog>
   );
 }
 
-/** The button, with the question it asks. What the person wrote there stays when they close it. */
+// What the person wrote in the form stays with it while the question is closed.
+function Redo({ isOpen, ...props }: ComponentProps<typeof RedoDialog> & { isOpen: boolean }) {
+  return (
+    <Activity mode={isOpen ? "visible" : "hidden"}>
+      <RedoDialog {...props} />
+    </Activity>
+  );
+}
+
+/**
+ * The button, with the question it asks. What the person wrote there stays when they close it, and
+ * when another window starts the new path meanwhile. Then the button compares the two.
+ */
 export function AnotherPlan({
   work,
   run,
-  way: { step, kind },
+  way,
+  onCompare,
   onPlace,
 }: {
   readonly work: WorkView;
   readonly run: RunView;
-  readonly way: WayAgain;
+  /** `null` where no other plan can start. */
+  readonly way: WayAgain | null;
+  /** `null` while there is one path. */
+  readonly onCompare: (() => void) | null;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
 }) {
+  const [asked, setAsked] = useState<WayAgain | null>(null);
   const [isOpen, setOpen] = useState(false);
-  const [chosen, setChosen] = useState({ ...noChoice, stepId: step.id });
+  const [chosen, setChosen] = useState(noChoice);
+  const ask = () => {
+    setAsked(asked ?? way);
+    setOpen(true);
+  };
   const question = {
     run,
+    isTooLate: onCompare !== null,
     onClose: () => setOpen(false),
     // The drawing shows the new path begin beside the first one.
     onStarted: (runId: string) => onPlace({ page: "drawing", runId, paths: "both" }),
   };
   return (
     <ProjectContext value={work.projectId}>
-      <Button size="small" onClick={() => setOpen(true)}>
-        Try another plan
-      </Button>
-      {!isOpen ? null : kind === "redo" ? (
-        <RedoDialog {...question} step={step} />
-      ) : (
+      {/* One button for both, so that the keyboard comes back to it. */}
+      {way === null && onCompare === null ? null : (
+        <Button size="small" onClick={onCompare ?? ask}>
+          {onCompare ? "Compare paths" : "Try another plan"}
+        </Button>
+      )}
+      {asked?.kind === "redo" ? <Redo {...question} step={asked.step} isOpen={isOpen} /> : null}
+      {asked?.kind === "branch" && isOpen ? (
         <BranchDialog
           {...question}
-          chosen={chosen}
-          onChosen={(next) => setChosen({ ...next, stepId: next.stepId ?? step.id })}
+          chosen={{ ...chosen, stepId: chosen.stepId ?? asked.step.id }}
+          onChosen={setChosen}
           startsAtNote
         />
-      )}
+      ) : null}
     </ProjectContext>
   );
 }

@@ -5,7 +5,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import type { Screen } from "../../../test/render";
-import { aMoment } from "../liveExample";
 import { logPage } from "./fixtures/logPage";
 
 const steps = { page: "steps" } as const;
@@ -57,6 +56,12 @@ describe("when the run is over", () => {
 });
 
 describe("Try another plan", () => {
+  const late = "This work has its new path already. Your note was not sent.";
+  const startElsewhere = ({ changeWork }: ReturnType<typeof logPage>) =>
+    changeWork((work) => ({
+      ...work,
+      runs: work.runs.flatMap((one) => [one, { ...one, runId: "run-2", path: "second" }]),
+    }));
   const goesBack = { name: "Go back to the end of" };
   const note = { name: /^What should be different\?/ };
 
@@ -99,18 +104,40 @@ describe("Try another plan", () => {
         endedAt: "2026-12-24T10:09:00.000Z",
       })),
     }));
-    await using screen = await live.show(steps);
+    await using screen = await live.show({ ...steps, runId: "one-step-run-1" });
     await button(screen, "Try another plan").click();
     const question = screen.getByRole("dialog", { name: "Redo this step" });
     const field = question.getByLabelText("What should be different this time?");
     await expect.element(field).toHaveFocus();
     await userEvent.keyboard("Only the year");
-    // Escape does not take words with it that are written nowhere else.
-    await userEvent.keyboard("{Escape}");
-    await aMoment();
-    await expect.element(field).toHaveValue("Only the year");
-    await question.getByRole("button", { name: "Cancel" }).click();
+    // As often as the person presses it: the words are there again, and so is the button.
+    await userEvent.keyboard("{Escape}{Escape}{Escape}");
     await expect.element(question).not.toBeInTheDocument();
+    await expect.element(button(screen, "Try another plan")).toHaveFocus();
+    await button(screen, "Try another plan").click();
+    await expect.element(question.getByRole("textbox")).toHaveFocus();
+    await expect.element(question.getByRole("textbox")).toHaveValue("Only the year");
+    startElsewhere(live);
+    await expect.element(question.getByRole("alert")).toHaveTextContent(late);
+    await expect.element(question.getByRole("textbox")).toHaveValue("Only the year");
+    await expect.element(question.getByRole("button", { name: "Redo" })).not.toBeInTheDocument();
+  });
+
+  it("stays open with its words when another window starts the new path", async () => {
+    const live = logPage("done");
+    await using screen = await live.show();
+    await screen.getByRole("button", { name: "All steps" }).click();
+    await button(screen, "Try another plan").click();
+    const question = screen.getByRole("dialog", { name: "Branch from a step" });
+    await expect.element(question.getByRole("textbox", note)).toHaveFocus();
+    await userEvent.keyboard("Do not add a table");
+    startElsewhere(live);
+    await expect.element(question.getByRole("alert")).toHaveTextContent(late);
+    await expect.element(question.getByRole("textbox")).toHaveValue("Do not add a table");
+    await expect.element(question.getByRole("textbox")).toHaveAttribute("readonly");
+    await expect.element(question.getByText("Start the new path")).not.toBeInTheDocument();
+    await question.getByRole("button", { name: "Close" }).last().click();
+    await expect.element(button(screen, "Compare paths")).toHaveFocus();
   });
 });
 

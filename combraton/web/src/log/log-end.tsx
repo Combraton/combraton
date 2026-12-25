@@ -71,19 +71,17 @@ function Asks({
 function NextWays({ work, run, onPlace }: EndProps) {
   const { runId } = run;
   const isClosed = run.mergedAt !== null || run.folderRemoved === true;
-  const way = isClosed ? null : wayToTryAgain(run);
+  const compare = work.runs.length > 1 ? () => onPlace({ page: "compare", runId }) : null;
   return (
     <div className={`flex flex-wrap gap-2 pt-1 ${breakButtons}`}>
       <Button look="main" size="small" onClick={() => onPlace({ page: "receipt", runId })}>
         See the receipt
       </Button>
-      {work.runs.length > 1 ? (
-        <Button size="small" onClick={() => onPlace({ page: "compare", runId })}>
-          Compare paths
-        </Button>
-      ) : way === null ? null : (
-        <AnotherPlan {...{ work, run, way, onPlace }} />
-      )}
+      <AnotherPlan
+        way={isClosed ? null : wayToTryAgain(run)}
+        onCompare={compare}
+        {...{ work, run, onPlace }}
+      />
     </div>
   );
 }

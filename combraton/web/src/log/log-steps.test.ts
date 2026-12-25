@@ -65,6 +65,26 @@ describe("the way to another plan", () => {
     expect(wayToTryAgain(planned)).toMatchObject({ kind: "redo", step: { id: "plan" } });
   });
 
+  // A chat that grew into a workflow is its first step, and the server never does it again.
+  it("never does a chat again that was taken over, but goes on from it", () => {
+    const grown = (states: Parameters<typeof run>[0]) => {
+      const { workflow, steps } = run(states);
+      const [chat, ...others] = steps;
+      return { workflow, steps: chat ? [{ ...chat, reused: true }, ...others] : others };
+    };
+    const fromChat = { kind: "branch", step: { id: "build" } };
+    expect(wayToTryAgain(grown({ build: "done", review: "done", tests: "done" }))).toMatchObject(
+      fromChat,
+    );
+    expect(wayToTryAgain(grown({ build: "done", review: "failed" }))).toMatchObject(fromChat);
+    expect(wayToTryAgain(grown({ build: "done" }))).toBeNull();
+    // Where a step after the chat built something, everything from that step on is done anew.
+    expect(wayToTryAgain(grown({ plan: "done", window: "done", build: "done" }))).toMatchObject({
+      kind: "branch",
+      step: { id: "plan" },
+    });
+  });
+
   it("is nowhere while that step has not run, or when no agent works", () => {
     expect(wayToTryAgain(run({ build: "waiting" }))).toBeNull();
     expect(wayToTryAgain(run({}))).toBeNull();
