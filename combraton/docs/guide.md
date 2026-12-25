@@ -217,3 +217,6 @@ receipt go through Telegram's servers.
 - A drawing that was still being drawn is not drawn again by itself. Press **Let it draw again**.
 - To put work away, point at its row in the sidebar and press the archive button. It shows only then, and not
   while a run is open. **Unarchive** is on the work's page, and in **Settings** under **Archive**.
+- The files of a run stay on your disk until you remove them. **Settings**, **Maintenance**, **Folders of old
+  runs** shows how much room each takes. Only work that is already in your folder is ticked at first. What was
+  done can still be read afterwards, but that run cannot go on, and you cannot take a second path from it.
