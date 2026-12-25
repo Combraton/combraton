@@ -64,8 +64,7 @@ function DrawingWithPanel(props: WorkScreenProps) {
   const escape = (event: KeyboardEvent) => {
     const open = place.stepId !== null || place.page === "needsYou";
     if (event.key !== "Escape" || event.defaultPrevented || !open) return;
-    if (event.target instanceof Element && keepsWords(event.target)) return;
-    close();
+    if (!keepsWords(event.currentTarget)) close();
   };
   return (
     <div className="@container relative flex min-h-0 flex-1" onKeyDown={escape}>

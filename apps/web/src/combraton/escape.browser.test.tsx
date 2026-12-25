@@ -40,6 +40,24 @@ describe("Escape in a field of the panel", () => {
     await expect.element(note).toHaveValue("Ask the shop first");
   });
 
+  it("keeps a note in the panel, wherever the keyboard is", async () => {
+    await using screen = await liveExample("done").show({ stepId: "plan" });
+    const panel = screen.getByRole("complementary");
+    await panel.getByRole("button", { name: "Redo this step" }).first().click();
+    const note = panel.getByRole("textbox").first();
+    await note.fill("Ask the shop first");
+    const search = panel.getByRole("searchbox", { name: "Search this chat" });
+    await search.fill("queue");
+    await userEvent.keyboard("{Escape}");
+    await expect.element(search).toHaveValue("");
+    await userEvent.keyboard("{Escape}");
+    await aMoment();
+    await expect.element(note).toHaveValue("Ask the shop first");
+    await note.fill("");
+    await userEvent.keyboard("{Escape}");
+    await expect.element(panel).not.toBeInTheDocument();
+  });
+
   it("empties the search first, and closes the panel after that", async () => {
     await using screen = await liveExample("done").show({ stepId: "build" });
     const panel = screen.getByRole("complementary");
