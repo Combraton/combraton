@@ -128,8 +128,15 @@ describe("the signs of the keys", () => {
     const onLinux = keysFrom(DEFAULT_RESOLVED_KEYBINDINGS, () => undefined, linux);
     expect(keys.capsOf("drawing.run")).toEqual([["⌘", "Enter"]]);
     expect(onLinux.capsOf("drawing.run")).toEqual([["Ctrl", "Enter"]]);
-    expect(keys.ofApp[0]?.caps).toEqual([["⌘", "K"]]);
-    expect(onLinux.ofApp[0]?.caps).toEqual([["Ctrl", "K"]]);
+    expect(keys.ofApp).toEqual({ search: [["⌘", "K"]], send: [["Enter"]] });
+    expect(onLinux.ofApp.search).toEqual([["Ctrl", "K"]]);
+  });
+
+  it("are those that send a message, as the settings say", () => {
+    const sentBy = (platform: string) =>
+      keysFrom(DEFAULT_RESOLVED_KEYBINDINGS, () => undefined, platform, "mod-enter").ofApp.send;
+    expect(sentBy(mac)).toEqual([["⌘", "Enter"]]);
+    expect(sentBy(linux)).toEqual([["Ctrl", "Enter"]]);
   });
 
   it("name each sign once, without the Shift that types it", () => {

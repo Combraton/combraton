@@ -7,27 +7,30 @@
  */
 export type KeyPlace = "workflowPageOpen" | "drawingOpen" | "drawingEditable";
 
-/** The name of each key of ours, in the order of the list. The app's settings show it as words. */
+/**
+ * The name of each key of ours, in the order of the window "Keyboard". The app's settings show it as
+ * words.
+ */
 export const keyNames = [
   "navigation.needsYou",
   "navigation.memory",
   "navigation.templates",
   "navigation.newChat",
   "navigation.chatOrDrawing",
-  "navigation.projects",
   "sidebar.search",
-  "appearance.lightOrDark",
-  "navigation.keyboard",
+  "navigation.projects",
   "drawing.fit",
   "drawing.zoomIn",
   "drawing.zoomOut",
-  "drawing.branch",
   "drawing.addAgent",
   "drawing.addReviewLoop",
   "drawing.addCheck",
   "drawing.connect",
   "drawing.removeStep",
+  "drawing.branch",
   "drawing.run",
+  "appearance.lightOrDark",
+  "navigation.keyboard",
 ] as const;
 
 /** The name of one of our keys. */
@@ -63,19 +66,19 @@ export const ownKeys: Readonly<Record<KeyName, OwnKey>> = {
   "navigation.memory": onPage("Project memory", "m"),
   "navigation.templates": onPage("Templates", "t"),
   "navigation.newChat": onPage("New chat", "o"),
-  "navigation.chatOrDrawing": onPage("From the drawing to its chat", "v"),
+  "navigation.chatOrDrawing": onPage("Switch between Chat and Drawing", "v"),
   "navigation.projects": onPage("All projects", "g"),
-  "sidebar.search": onPage("Search the chats", "/", "shift+/"),
+  "sidebar.search": onPage("Search", "/", "shift+/"),
   "appearance.lightOrDark": onPage("Light or dark", "d"),
   "navigation.keyboard": onPage("This list", "shift+?", "?"),
   "drawing.fit": onDrawing("Fit the drawing", "f"),
   "drawing.zoomIn": onDrawing("Zoom in", "+", "shift++", "="),
   "drawing.zoomOut": onDrawing("Zoom out", "-"),
-  "drawing.branch": onDrawing("Branch from the selected step, after a run", "b"),
-  "drawing.addAgent": onDraft("Add an agent", "a"),
-  "drawing.addReviewLoop": onDraft("Add a review loop", "l"),
-  "drawing.addCheck": onDraft("Add a check", "k"),
-  "drawing.connect": onDraft("Connect from the selected card", "c"),
-  "drawing.removeStep": onDraft("Remove the card that has the keyboard", "delete", "backspace"),
+  "drawing.branch": onDrawing("Branch from the selected step", "b"),
+  "drawing.addAgent": onDraft("Add an agent (draft)", "a"),
+  "drawing.addReviewLoop": onDraft("Add a review loop (draft)", "l"),
+  "drawing.addCheck": onDraft("Add a check (draft)", "k"),
+  "drawing.connect": onDraft("Connect from the selected card (draft)", "c"),
+  "drawing.removeStep": onDraft("Remove the selected step (draft)", "delete", "backspace"),
   "drawing.run": onDraft("Run the drawing", "mod+enter"),
 };

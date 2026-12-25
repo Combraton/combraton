@@ -1,9 +1,11 @@
 // Our keys as they stand in the app's list of shortcuts, with what the person changed in the settings.
 import type {
+  ClientSettings,
   KeybindingCommand,
   KeybindingShortcut,
   ResolvedKeybindingsConfig,
 } from "@combraton-base/contracts";
+import { isMacPlatform } from "@combraton-base/shared/keybindings";
 import { type KeyName, keyNames } from "@combraton/drawing/keys";
 import type { Host } from "@combraton/web";
 
@@ -52,6 +54,7 @@ export function keysFrom(
   table: ResolvedKeybindingsConfig,
   openSettings: () => void,
   platform = navigator.platform,
+  sends: ClientSettings["sendShortcut"] = "enter",
 ): Host["keys"] {
   const capsOf = capsIn(table, platform);
   return {
@@ -66,11 +69,10 @@ export function keysFrom(
       return isOurs(command) ? command : null;
     },
     capsOf,
-    ofApp: [
-      { does: "Search everything", caps: capsOf("commandPalette.toggle") },
-      { does: "Show or hide the sidebar", caps: capsOf("sidebar.toggle") },
-      { does: "New chat", caps: capsOf("chat.new") },
-    ],
+    ofApp: {
+      search: capsOf("commandPalette.toggle"),
+      send: [sends === "mod-enter" ? [isMacPlatform(platform) ? "⌘" : "Ctrl", "Enter"] : ["Enter"]],
+    },
     openSettings,
   };
 }

@@ -17,6 +17,7 @@ const letters: Readonly<Record<AgentId, string>> = {
 
 const reached = {
   keys: fakeKeys,
+  typeIntoChat: () => undefined,
   look: { isDark: false, change: () => undefined },
   openSearch: () => undefined,
   openProjects: () => undefined,

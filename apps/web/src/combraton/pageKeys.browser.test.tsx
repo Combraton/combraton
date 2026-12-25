@@ -12,6 +12,7 @@ const cardWithKeyboard = () =>
   document.activeElement?.closest<HTMLElement>("[data-step]")?.dataset.step ?? null;
 
 // With the table of the app, as it is before anybody changes it.
+const mod = navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl";
 const host = { keys: keysFrom(DEFAULT_RESOLVED_KEYBINDINGS, () => undefined) };
 
 async function open(name: string, calls?: Parameters<typeof liveExample>[1]) {
@@ -112,18 +113,65 @@ describe("the keys of a drawing", () => {
   });
 });
 
+// "Project (zoom out)" with P comes with the page of a project.
+const designed = [
+  "Tab / Shift Tab: Move between controls and cards",
+  "Arrow keys: Move between cards",
+  "Enter: Open the focused card",
+  "Esc: Close, or step back",
+  "N: Needs you",
+  "M: Project memory",
+  "T: Templates",
+  "O: New chat",
+  "V: Switch between Chat and Drawing",
+  "/: Search",
+  "Enter: Send from the message box",
+  "G: All projects",
+  "F: Fit the drawing",
+  "+ / -: Zoom",
+  "A: Add an agent (draft)",
+  "L: Add a review loop (draft)",
+  "K: Add a check (draft)",
+  "C: Connect from the selected card (draft)",
+  "Delete: Remove the selected step (draft)",
+  "B: Branch from the selected step",
+  `${mod} Enter: Run the drawing`,
+  "D: Light or dark",
+  `${mod} K: Search everything`,
+  "1 2 3: Answer a question",
+];
+const list = () => page.getByRole("dialog", { name: "Keyboard" });
+const rows = () => [...list().element().querySelectorAll("dl > div")];
+
 describe("the window with all keys", () => {
+  it("is one list in the order of the design, which needs no scrolling", async () => {
+    await page.viewport(1440, 900);
+    await using _ = await open("draft");
+    await userEvent.keyboard("?");
+    await expect.element(list()).toBeVisible();
+    expect(
+      rows().map(
+        (row) => `${row.querySelector("dd")!.textContent}: ${row.querySelector("dt")!.textContent}`,
+      ),
+    ).toEqual(designed);
+    const { scrollHeight, clientHeight } = list().element().querySelector("dl")!.parentElement!;
+    expect(scrollHeight).toBeLessThanOrEqual(clientHeight);
+    await expect
+      .element(list().getByText("In a chat, a letter that you type goes into the message box."))
+      .toBeVisible();
+    await expect.element(list().getByRole("button", { name: /See and change/ })).toBeVisible();
+  });
+
   it("opens with ? and with the button, and Escape closes only it", async () => {
     await using screen = await open("draft");
-    const list = page.getByRole("dialog", { name: "Keyboard" });
     await userEvent.keyboard("?");
-    await expect.element(list).toBeVisible();
-    await expect.element(list.getByText("Needs you", { exact: true })).toBeVisible();
-    await expect.element(list.getByText("Run the drawing")).toBeInTheDocument();
+    await expect.element(list()).toBeVisible();
+    await expect.element(list().getByText("Needs you", { exact: true })).toBeVisible();
+    await expect.element(list().getByText("Run the drawing")).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
-    await expect.element(list).not.toBeInTheDocument();
+    await expect.element(list()).not.toBeInTheDocument();
     await screen.getByRole("button", { name: "Keyboard", exact: true }).click();
-    await expect.element(list).toBeVisible();
+    await expect.element(list()).toBeVisible();
     // Behind it nothing hears a key.
     await userEvent.keyboard("v");
     await aMoment();
