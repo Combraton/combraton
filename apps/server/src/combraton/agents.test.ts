@@ -12,6 +12,7 @@ import {
   checkReady,
   nameOfInstance,
   isModelOfAnother,
+  modelsOf,
   offersModel,
   readyAgents,
   signInFirst,
@@ -131,6 +132,19 @@ describe("a model", () => {
         expect(yield* offers([ready])).toBe(true);
         expect(yield* offers([])).toBe(true);
       }),
+  );
+
+  it.effect("is known by its name while the list of its agent is there", () =>
+    Effect.gen(function* () {
+      const models = [
+        { slug: "claude-haiku-5-5", name: "Haiku 5.5", isCustom: false, capabilities: null },
+      ];
+      const known: readonly ServerProvider[] = [{ ...ready, models }];
+      const names = (agent: "claude" | "codex") =>
+        modelsOf(agent).pipe(inApp(known, () => Effect.succeed(known)));
+      expect(yield* names("claude")).toEqual(["claude-haiku-5-5"]);
+      expect(yield* names("codex")).toEqual([]);
+    }),
   );
 
   it.effect("is mixed up when only another agent has it, by its name or a short one", () =>

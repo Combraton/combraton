@@ -34,6 +34,9 @@ describe("an agent that draws", () => {
       expect(asked?.title).toBe("Drawing: The login fails on Sundays.");
       expect(asked?.brief).toContain(`The goal\n${goal}`);
       expect(asked?.brief).toContain("Agents you may use: claude, codex.");
+      expect(asked?.brief).toContain(
+        "Models of claude: claude-haiku-5-5\nModels of codex: gpt-6-luna",
+      );
       expect(asked?.brief).toContain("Save no note in the memory of the project");
       expect(yield* place.whileOpen(rowOf)).toMatchObject({
         chats: [{ stepId: null, name: "The drawing", chatId: "chat-1" }],

@@ -79,6 +79,13 @@ export const checkReady = Effect.fn("combraton.checkReady")(function* (agent: Ag
   return "why" in now ? yield* new RunnerError(now) : now;
 });
 
+/** The names of the models of an agent, or none while its list is not known. */
+export const modelsOf = (agent: AgentId) =>
+  Effect.map(
+    Effect.flatMap(ProviderRegistry.ProviderRegistry, ({ getProviders }) => getProviders),
+    (providers) => setUpAgentOf(agent, providers)?.models.map(({ slug }) => slug) ?? [],
+  );
+
 /** Whether a model is in the list of its agent, or the app does not know the whole list yet. */
 export const offersModel = (agent: AgentId, model: string) =>
   Effect.map(

@@ -65,6 +65,23 @@ Agents you may use: ${agents.join(", ")}. ${whoReviews}
 Steps that only read may run side by side.`;
 }
 
+const MOST_MODELS = 40;
+// The lists come from the programs of the agents, so only what looks like a name is told.
+const looksLikeAModel = /^[\w.:/[\]-]{1,80}$/;
+
+// A model costs the person money, so none is written that they did not ask for.
+function aboutModels({ agents, models }: Pick<DrawingOrder, "agents" | "models">): string {
+  const lists = agents.flatMap((agent) => {
+    const names = (models[agent] ?? []).filter((name) => looksLikeAModel.test(name));
+    return names.length === 0
+      ? []
+      : `\nModels of ${agent}: ${names.slice(0, MOST_MODELS).join(", ")}`;
+  });
+  const from =
+    lists.length === 0 ? "" : " Take the exact name from the list of the agent of that step.";
+  return `A step of an agent or a review can also have "model". Write "model" only when the person names a model for that work.${from} When no name fits, leave it out and say so in the summary. Without it an agent takes the person's usual model. A sentence about a model in a brief changes nothing, so write none.${lists.join("")}`;
+}
+
 const part = (title: string, text: string) =>
   text.trim() === "" ? "" : `\n\n${title}\n${text.trim()}`;
 
@@ -79,6 +96,8 @@ export interface DrawingOrder {
   readonly goal: string;
   /** Only the agents that are ready now. With none, the text names those of the templates. */
   readonly agents: readonly AgentId[];
+  /** The models that each of them has, as far as the app knows them. */
+  readonly models: Readonly<Partial<Record<AgentId, readonly string[]>>>;
   /** The person's own text for every drawing in this project. */
   readonly drawingRules: string;
   readonly memoryText: string;
@@ -99,6 +118,7 @@ You only draw. Do not do the work itself, and do not change any file. Nobody can
 ${onlyJson}
 
 ${standard(order.agents.length > 0 ? order.agents : agentsOfTemplates)}
+${aboutModels(order)}
 Use a blank only for what the person must tell you. What you know from below, write into the step.
 ${realCommands}${part(
     "The person's rules for every drawing in this project. Follow them, unless they break a rule above.",
