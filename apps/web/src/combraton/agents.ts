@@ -54,11 +54,13 @@ export function agentIn(providers: readonly ServerProvider[], instanceId: string
   return agentIds.find((agent) => kind !== undefined && driverOfAgent[agent] === kind) ?? null;
 }
 
-const useProviders = (environmentId: EnvironmentId) =>
-  useEnvironmentProviders().get(environmentId) ?? [];
+function useProviders(environmentId: EnvironmentId | null): readonly ServerProvider[] {
+  const all = useEnvironmentProviders();
+  return (environmentId === null ? undefined : all.get(environmentId)) ?? [];
+}
 
-/** The agents that can work now on a server. */
-export const useReadyAgents = (environmentId: EnvironmentId): readonly ReadyAgent[] =>
+/** The agents that can work now on a server, none while no server is known. */
+export const useReadyAgents = (environmentId: EnvironmentId | null): readonly ReadyAgent[] =>
   readyAgentsIn(useProviders(environmentId));
 
 /** The agent behind one of the person's set-up agents on a server. */

@@ -206,11 +206,15 @@ describe("with the keyboard", () => {
   it("opens a file and shows both differences beside each other", async () => {
     const live = watched("two-paths");
     await using screen = await live.show({ page: "compare" });
+    // The first one that differs is open by itself.
     const file = screen.getByRole("button", { name: "Changed src/notify/send.ts" });
-    await expect.element(file).toHaveAttribute("aria-expanded", "false");
+    await expect.element(file).toHaveAttribute("aria-expanded", "true");
+    const open = () => screen.container.querySelectorAll('li > [aria-expanded="true"]').length;
+    expect(open()).toBe(1);
     (file.element() as HTMLElement).focus();
     await userEvent.keyboard("{Enter}");
-    await expect.element(file).toHaveAttribute("aria-expanded", "true");
+    await expect.element(file).toHaveAttribute("aria-expanded", "false");
+    await userEvent.keyboard("{Enter}");
     await expect.element(screen.getByText(/\+await enqueue\(message\);/)).toBeVisible();
     await expect.element(screen.getByText(/\+await outbox\.add\(parcel, body\);/)).toBeVisible();
   });

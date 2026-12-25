@@ -1,21 +1,63 @@
 import type { CheckResult } from "@combraton/drawing";
-import { useState } from "react";
+import { FileIcon, PencilIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
 
-import { Button, Choice } from "../parts/index.ts";
+import { Button, Dialog, DrawingIcon } from "../parts/index.ts";
 import { DescribeWay } from "./describe-way.tsx";
 import { FileWay, OwnAgentWay } from "./file-way.tsx";
-import { wayTexts } from "./kept.ts";
+import { wayTexts, wayTicks } from "./kept.ts";
 import { ReviewTemplate } from "./review-template.tsx";
 import { WorkWay } from "./work-way.tsx";
 
-const ways = [
-  { value: "describe", label: "Describe it" },
-  { value: "work", label: "From a drawing" },
-  { value: "file", label: "From a file" },
-  { value: "agent", label: "Your own agent" },
-] as const;
+/** How a new template comes to be. */
+export type Way = "describe" | "work" | "file" | "agent";
 
-type Way = (typeof ways)[number]["value"];
+const titles: Readonly<Record<Way, string>> = {
+  describe: "Describe it",
+  work: "From one of your workflows",
+  file: "Bring a file",
+  agent: "Use your own agent",
+};
+
+// "agent" has a button of its own on the page.
+const rows: readonly { readonly way: Way; readonly says: string; readonly icon: ReactNode }[] = [
+  {
+    way: "describe",
+    says: "An agent writes it. You read it, then save.",
+    icon: <PencilIcon aria-hidden />,
+  },
+  { way: "work", says: "Keep a drawing that worked.", icon: <DrawingIcon /> },
+  {
+    way: "file",
+    says: "A template made somewhere else. The checker reads it first.",
+    icon: <FileIcon aria-hidden />,
+  },
+];
+
+function WayRows({ onPick }: { readonly onPick: (way: Way) => void }) {
+  return (
+    <div role="group" aria-label="How to make it" className="flex flex-col gap-3">
+      {rows.map(({ way, says, icon }) => (
+        <button
+          key={way}
+          type="button"
+          aria-label={titles[way]}
+          aria-describedby={`way-${way}`}
+          onClick={() => onPick(way)}
+          className="flex cursor-pointer items-start gap-3 rounded-[10px] border border-line-strong px-3 py-2.5 text-start outline-none hover:border-line-loud hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0"
+        >
+          {icon}
+          <span className="min-w-0">
+            <span className="block text-sm font-bold">{titles[way]}</span>
+            <span id={`way-${way}`} className="block text-[0.8125rem] text-muted-foreground">
+              {says}
+            </span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function WayForm({
   way,
@@ -34,53 +76,77 @@ function WayForm({
   return <DescribeWay projectId={projectId} onFound={onFound} onWriting={onWriting} />;
 }
 
-/** The four ways to a new template. Each ends in the same look at it before it is saved. */
+function Foot({
+  writing,
+  onOther,
+  onClose,
+}: {
+  readonly writing: boolean;
+  /** Missing where there is no other way to go back to. */
+  readonly onOther: (() => void) | undefined;
+  readonly onClose: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+      {onOther ? (
+        <Button
+          look="quiet"
+          disabled={writing}
+          aria-label={writing ? "Other ways. An agent is writing." : undefined}
+          onClick={onOther}
+        >
+          Other ways
+        </Button>
+      ) : null}
+      <Button onClick={onClose}>Close</Button>
+    </div>
+  );
+}
+
+/** The ways to a new template. Each ends in the same look at it before it is saved. */
 export function TemplateMaker({
   projectId,
+  startAt,
   onClose,
   onSaved,
 }: {
   readonly projectId: string;
+  /** Opens one way at once, or `null` for the list of them. */
+  readonly startAt: Way | null;
   readonly onClose: () => void;
   readonly onSaved: (name: string) => void;
 }) {
-  const [way, setWay] = useState<Way>("describe");
+  const [way, setWay] = useState(startAt);
   const [found, setFound] = useState<CheckResult | null>(null);
   const [writing, setWriting] = useState(false);
-  const options = ways.map((one) => ({
-    ...one,
-    whyNot: writing && one.value !== "describe" ? "An agent is writing." : undefined,
-  }));
-  const saved = (name: string) => {
-    wayTexts.forget(`${projectId} `);
-    onSaved(name);
-  };
+  const back = startAt === null && !found ? () => setWay(null) : undefined;
   return (
-    <section
-      aria-label="New template"
-      className="flex flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground"
+    <Dialog
+      title={way === null || found ? "New template" : titles[way]}
+      wide={way !== null}
+      cross={way === null}
+      focusTitle={found ? 2 : way === null ? 0 : 1}
+      // Escape or a click beside it would throw away what an agent wrote. "Close" still closes.
+      holds={writing || found !== null}
+      onClose={onClose}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="flex-1 text-base font-semibold">New template</h2>
-        <Button look="quiet" size="small" onClick={onClose}>
-          Close
-        </Button>
-      </div>
-      {found ? (
+      {way === null ? (
+        <WayRows onPick={setWay} />
+      ) : found ? (
         <ReviewTemplate
           projectId={projectId}
           found={found}
           onBack={() => setFound(null)}
-          onSaved={saved}
+          onSaved={(name) => {
+            wayTexts.forget(`${projectId} `);
+            wayTicks.forget(`${projectId} `);
+            onSaved(name);
+          }}
         />
       ) : (
-        <>
-          <div className="flex flex-wrap">
-            <Choice label="How to make it" value={way} onChange={setWay} options={options} />
-          </div>
-          <WayForm way={way} projectId={projectId} onFound={setFound} onWriting={setWriting} />
-        </>
+        <WayForm way={way} projectId={projectId} onFound={setFound} onWriting={setWriting} />
       )}
-    </section>
+      {way === null ? null : <Foot writing={writing} onOther={back} onClose={onClose} />}
+    </Dialog>
   );
 }

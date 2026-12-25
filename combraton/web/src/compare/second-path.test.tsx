@@ -111,7 +111,7 @@ describe("starting a second path", () => {
   it("says the same true thing of redo for every kind of step", () => {
     for (const stepId of ["read", "build", "review", "tests", "window"]) {
       expect(redoForm(stepId)).toContain(
-        "The second path starts from the files as they were before this step.",
+        "The new path starts from the files as they were before this step.",
       );
     }
   });

@@ -1,9 +1,11 @@
 import type { MemoryRow, WorkRow } from "@combraton/drawing/views";
-import { SearchIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { Button, EmptyPlace, ProblemNote } from "../parts/index.ts";
+import { PageColumn, PageTop } from "../parts/page.tsx";
+import { SearchField } from "../parts/search-field.tsx";
 import { useDoing } from "../telegram/use-doing.ts";
 import { useAllWork } from "../use-all-work.ts";
 import { useAnswer } from "../use-answer.ts";
@@ -41,39 +43,14 @@ function Filters({
             type="button"
             aria-pressed={name === chosen}
             onClick={() => onChoose(name)}
-            className="flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-input px-2.5 text-sm whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground/48 aria-pressed:bg-secondary aria-pressed:text-foreground"
+            className="flex h-7 cursor-pointer items-center gap-1.75 rounded-lg border border-input bg-card px-2.25 text-[0.8125rem] font-semibold whitespace-nowrap outline-none hover:border-line-loud focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary/45 aria-pressed:bg-primary/10"
           >
             {filters[name].label}
-            <span className="tabular-nums">{count}</span>
+            <span className="font-medium text-muted-foreground tabular-nums">{count}</span>
           </button>
         );
       })}
     </div>
-  );
-}
-
-function Search({
-  value,
-  onChange,
-}: {
-  readonly value: string;
-  readonly onChange: (value: string) => void;
-}) {
-  return (
-    <label className="relative">
-      <span className="sr-only">Search the memory</span>
-      <SearchIcon
-        aria-hidden
-        className="pointer-events-none absolute start-2.5 top-2 size-4 text-muted-foreground"
-      />
-      <input
-        type="search"
-        value={value}
-        placeholder="Search by words, file or agent"
-        onChange={(event) => onChange(event.target.value)}
-        className="h-8 w-full rounded-lg border border-input bg-popover ps-8.5 pe-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      />
-    </label>
   );
 }
 
@@ -105,13 +82,16 @@ function Switch({
   const { doing, problem, run } = useDoing();
   return (
     <>
-      <p className="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm">
-        <span className="flex-1 basis-60">
+      <p
+        className={`flex flex-wrap items-center gap-x-1 gap-y-2 text-[0.8125rem] ${isOn ? "-my-2.5 text-muted-foreground" : "justify-between rounded-xl border bg-card px-4 py-3 text-card-foreground"}`}
+      >
+        <span>
           {isOn
             ? "Agents of this project use its memory."
             : "Memory is off for this project. Agents are given no notes and write none."}
         </span>
         <Button
+          look={isOn ? "quiet" : "normal"}
           size="small"
           disabled={doing}
           onClick={() => run(() => turnMemory({ projectId, on: !isOn }), onChanged)}
@@ -150,43 +130,65 @@ const NothingKept = () => (
   </EmptyPlace>
 );
 
+// The groups of notes at the left, and a field that looks for words in them at the right.
+function Looking({
+  matching,
+  search,
+  filter,
+  onSearch,
+  onFilter,
+}: {
+  readonly matching: readonly MemoryRow[];
+  readonly search: string;
+  readonly filter: Filter;
+  readonly onSearch: (search: string) => void;
+  readonly onFilter: (filter: Filter) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+      <Filters memories={matching} chosen={filter} onChoose={onFilter} />
+      <div className="flex max-w-full flex-[1_1_17rem] @4xl/page:flex-[0_1_17rem]">
+        <SearchField label="Search by words, file or agent" value={search} onChange={onSearch} />
+      </div>
+    </div>
+  );
+}
+
 // The notes with their search and filter. Before the first note there is nothing to look through.
 function Notes({
   projectId,
   memories,
   rows,
+  added,
   onChanged,
 }: {
   readonly projectId: string;
   readonly memories: readonly MemoryRow[];
   readonly rows: readonly WorkRow[];
+  /** The notes that the person wrote since the page was opened. */
+  readonly added: readonly string[];
   readonly onChanged: () => void;
 }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const { box, next } = useNextNote(memories);
+  if (memories.length === 0) return <NothingKept />;
   const matching = found(memories, search);
   const shown = matching.filter(filters[filter].has);
   return (
-    <div ref={box} tabIndex={-1} className="flex flex-col gap-5 outline-none">
-      {memories.length === 0 ? null : (
-        <>
-          <Search value={search} onChange={setSearch} />
-          <Filters memories={matching} chosen={filter} onChoose={setFilter} />
-        </>
-      )}
-      {memories.length === 0 ? (
-        <NothingKept />
-      ) : shown.length === 0 ? (
+    <div ref={box} tabIndex={-1} className="flex flex-col gap-3.5 outline-none">
+      <Looking {...{ matching, search, filter }} onSearch={setSearch} onFilter={setFilter} />
+      {shown.length === 0 ? (
         <EmptyPlace>No note fits. Try other words, or show all.</EmptyPlace>
       ) : (
-        <ul className="flex flex-col divide-y">
+        <ul className="flex flex-col gap-2.5">
           {shown.map((memory, place) => (
             <MemoryNote
               key={memory.memoryId}
               memory={memory}
               projectId={projectId}
               rows={rows}
+              isNew={added.includes(memory.memoryId)}
               neighbour={(shown[place + 1] ?? shown[place - 1])?.memoryId ?? ""}
               onChanged={(memoryId) => {
                 next.current = memoryId;
@@ -204,18 +206,19 @@ function Notes({
 export function MemoryPage({ projectId }: { readonly projectId: string }) {
   const { value, problem, rows, again } = useMemories(projectId);
   const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState<readonly string[]>([]);
   if (value === null && problem === null) return <EmptyPlace>Loading the memory…</EmptyPlace>;
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-6 max-md:p-4">
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="flex flex-1 basis-60 flex-col gap-1">
-          <h2 className="text-xl font-semibold">What this project knows</h2>
-          <p className="text-sm text-muted-foreground">
-            Agents are given the notes that fit their work, whichever agent wrote them.
-          </p>
-        </div>
-        <Button onClick={() => setAdding(true)}>Add a note</Button>
-      </div>
+    <PageColumn>
+      <PageTop
+        title="What this project knows"
+        sentence="Agents are given the notes that fit their work, whichever agent wrote them."
+      >
+        <Button look="main" onClick={() => setAdding(true)}>
+          <PlusIcon aria-hidden />
+          Add a note
+        </Button>
+      </PageTop>
       {problem ? (
         <ProblemNote problem={problem}>
           <Button size="small" onClick={again}>
@@ -226,19 +229,22 @@ export function MemoryPage({ projectId }: { readonly projectId: string }) {
       {value ? (
         <>
           <Switch projectId={projectId} isOn={value.isOn} onChanged={again} />
-          <Notes projectId={projectId} memories={value.memories} rows={rows} onChanged={again} />
+          <Notes {...{ projectId, rows, added }} memories={value.memories} onChanged={again} />
         </>
       ) : null}
       {adding ? (
         <SaveNote
           projectId={projectId}
           onClose={() => setAdding(false)}
-          onSaved={() => {
+          onSaved={(memoryId) => {
             setAdding(false);
+            // The same words again are the note that is there already.
+            const isThere = value?.memories.some((one) => one.memoryId === memoryId);
+            if (!isThere) setAdded([...added, memoryId]);
             again();
           }}
         />
       ) : null}
-    </div>
+    </PageColumn>
   );
 }

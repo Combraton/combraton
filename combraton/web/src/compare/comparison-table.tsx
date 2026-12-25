@@ -5,9 +5,7 @@ import type { Comparison, PathName, RunView } from "@combraton/drawing/views";
 import type { WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { StateWord, workLook } from "../parts/state-word.tsx";
-import type { Merged } from "../receipt/take-notes.tsx";
-import { TakePath } from "../receipt/take-path.tsx";
-import { branchWords, costWords, counted, isOver, pathNames } from "../receipt/words.ts";
+import { branchWords, costWords, counted, isOver, pathNames, thePath } from "../receipt/words.ts";
 import {
   type CheckCell,
   type CheckRow,
@@ -32,7 +30,7 @@ function List({ items }: { readonly items: readonly string[] }) {
 function Head({ run }: { readonly run: RunView }) {
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <span className="text-base font-semibold">{pathNames[run.path]}</span>
+      <span>{pathNames[run.path]}</span>
       <StateWord {...workLook(run.state)} />
     </span>
   );
@@ -58,7 +56,7 @@ function Now({
           look="quiet"
           size="small"
           className="-ml-2.5"
-          aria-label={`Open the drawing of the ${run.path} path`}
+          aria-label={`Open the drawing of ${thePath[run.path]}`}
           onClick={() => onPlace({ runId: run.runId })}
         >
           Open the drawing
@@ -162,24 +160,13 @@ function Size({ path }: { readonly path: Path }) {
   );
 }
 
-// After a merge there is nothing left to take: each column says what became of its path.
-function Choose({
-  path,
-  merged,
-  onTaken,
-}: {
-  readonly path: Path;
-  readonly merged: PathName | null;
-  readonly onTaken: (result: Merged, path: PathName) => void;
-}) {
-  const { run } = path;
-  if (merged === run.path) return <p className="font-medium">You took this path.</p>;
-  if (merged !== null)
-    return <p className="text-muted-foreground">Not taken. It stays readable.</p>;
-  return (
-    <TakePath key={run.runId} run={run} paths={2} onTaken={(result) => onTaken(result, run.path)} />
+// After a merge each column says what became of its path.
+const Became = ({ path, merged }: { readonly path: Path; readonly merged: PathName }) =>
+  merged === path.run.path ? (
+    <p className="font-medium">You took this path.</p>
+  ) : (
+    <p className="text-muted-foreground">Not taken. It stays readable.</p>
   );
-}
 
 const soFar = (paths: Paths) => (paths.every(({ run }) => isOver(run)) ? "" : ", so far");
 
@@ -202,20 +189,18 @@ function Missing({ paths, files }: { readonly paths: Paths; readonly files: Comp
   );
 }
 
-/** The comparison at a glance, with the choice under each path. */
+/** The comparison at a glance. */
 export function ComparisonTable({
   paths,
   files,
   merged,
   onPlace,
-  onTaken,
 }: {
   readonly paths: Paths;
   readonly files: Comparison["files"];
   /** The path that is in the person's folder, or `null`. */
   readonly merged: PathName | null;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
-  readonly onTaken: (result: Merged, path: PathName) => void;
 }) {
   const [one, two] = paths;
   return (
@@ -238,11 +223,13 @@ export function ComparisonTable({
         first={<Size path={one} />}
         second={<Size path={two} />}
       />
-      <Row
-        title={<span className="sr-only">Choose</span>}
-        first={<Choose path={one} merged={merged} onTaken={onTaken} />}
-        second={<Choose path={two} merged={merged} onTaken={onTaken} />}
-      />
+      {merged === null ? null : (
+        <Row
+          title={<span className="sr-only">Which you took</span>}
+          first={<Became path={one} merged={merged} />}
+          second={<Became path={two} merged={merged} />}
+        />
+      )}
     </PathTable>
   );
 }

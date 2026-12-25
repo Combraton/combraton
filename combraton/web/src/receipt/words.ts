@@ -5,13 +5,13 @@ import type { BranchedFrom, PathName, Receipt, RunView } from "@combraton/drawin
 /** A path as a heading. */
 export const pathNames: Readonly<Record<PathName, string>> = {
   first: "First path",
-  second: "Second path",
+  second: "New path",
 };
 
 /** A path in the middle of a sentence. */
 export const thePath: Readonly<Record<PathName, string>> = {
   first: "the first path",
-  second: "the second path",
+  second: "the new path",
 };
 
 /** The other of the two paths. */
@@ -42,7 +42,7 @@ export const newsOf = (run: RunView): string =>
     ...run.steps.map(({ state, round, proved }) => `${state} ${round} ${proved}`),
   ].join();
 
-/** How a second path started, with the person's note, in one or two sentences. */
+/** How the new path started, with the person's note, in one or two sentences. */
 export function branchWords({ stepId, kind, note }: BranchedFrom, workflow: Workflow): string {
   const step = workflow.steps.find(({ id }) => id === stepId);
   const name = step ? `"${step.name}"` : "a step";
