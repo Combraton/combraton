@@ -144,8 +144,11 @@ describe("answers from the page", () => {
           const right = [
             to("words", { kind: "say", text: "Mars" }),
             to("strict", { kind: "choose", index: 0 }),
+            // The words of a ready answer are that answer, also where no others are taken.
+            to("strict", { kind: "choose", index: 1 }),
           ];
-          for (const answer of right) yield* server.answer(answer);
+          const given = [...right.slice(0, 2), to("strict", { kind: "say", text: "the SHOP'S. " })];
+          for (const answer of given) yield* server.answer(answer);
           const orders = (yield* place.runner.orders).slice(1);
           expect(orders).toEqual(right.map((input) => ({ order: "answer", input })));
 

@@ -8,7 +8,6 @@ import {
 import {
   CallError,
   type CallInput,
-  type OpenRequest,
   type RequestAnswer,
   type RunView,
 } from "@combraton/drawing/views";
@@ -26,6 +25,7 @@ import {
   notNow,
   wrongInput,
 } from "./errors.ts";
+import { fits, readyOne } from "./given-answer.ts";
 import { Following } from "./following.ts";
 import { fromChat } from "./from-chat.ts";
 import { goalNow } from "./goal-now.ts";
@@ -156,17 +156,6 @@ const openRun = Effect.fnUntraced(function* (runId: string) {
   return { run, view };
 });
 
-/** Whether an answer is one of those that the request offers. */
-const fits = (request: OpenRequest, answer: RequestAnswer): boolean => {
-  if (request.kind === "permission") {
-    if (answer.kind === "allowForRun") return request.canAllowForRun === true;
-    return answer.kind === "allow" || answer.kind === "refuse";
-  }
-  if (answer.kind === "say") return request.canSay === true && answer.text.trim() !== "";
-  if (answer.kind === "sendBack") return request.kind === "question" && request.canSendBack;
-  return answer.kind === "choose" && request.answers?.[answer.index] !== undefined;
-};
-
 /** Hands the person's answer to the step that waits for it. */
 export const answer = Effect.fn("answer")(function* (input: {
   readonly runId: string;
@@ -184,10 +173,11 @@ export const answer = Effect.fn("answer")(function* (input: {
   if (request.kind === "agentQuestion" && request.answers === undefined) {
     return yield* wrongInput("The agent asks this in its chat.", "Open the chat and answer there.");
   }
-  if (!fits(request, input.answer)) {
+  const given = readyOne(request, input.answer);
+  if (!fits(request, given)) {
     return yield* wrongInput("This answer does not fit the question.", "Pick one of the answers.");
   }
-  yield* (yield* DrawingRuns).answer(input).pipe(Effect.catch(fromRunner));
+  yield* (yield* DrawingRuns).answer({ ...input, answer: given }).pipe(Effect.catch(fromRunner));
   return {};
 });
 

@@ -1,5 +1,12 @@
 // What a piece of work has to tell the person right now, with the buttons that decide it.
-import { capital, forThisRun, goingOn, inFolder, showCommand } from "@combraton/drawing";
+import {
+  answerInWords,
+  capital,
+  forThisRun,
+  goingOn,
+  inFolder,
+  showCommand,
+} from "@combraton/drawing";
 import type { CallInput, OpenRequest, Pause, RunView, WorkView } from "@combraton/drawing/views";
 
 import {
@@ -93,16 +100,26 @@ type Permission = Extract<OpenRequest, { readonly kind: "permission" }>;
 // The question itself. One of an agent says who asks, and its hidden signs are written out.
 const questionOf = (run: RunView, request: AnyQuestion) =>
   request.kind === "question"
-    ? `${request.title.trim()}${saidBefore(run, request.stepId)}`
+    ? request.title.trim()
     : `"${nameOf(run, request.stepId)}" asks you: ${showCommand(request.title).trim()}`;
+
+const tooLong =
+  "\n\nThe question and its answers are too long for a message. Answer it in the app.";
 
 function askQuestion(work: WorkView, run: RunView, request: AnyQuestion, event: string): Waiting {
   const { runId } = run;
   const { requestId } = request;
   const { end, buttons } = offer(request);
   const title = heading(work, run);
+  const asked = questionOf(run, request);
   const room = longestText - title.words.length - end.length - 1;
-  const body = cut(questionOf(run, request), room);
+  // Nobody may answer what they cannot read to its end, by a button or in words.
+  if (asked.length > room) {
+    const shown = write([title, `\n${cut(asked, room + end.length - tooLong.length)}${tooLong}`]);
+    return waitingFor({ runId, event, shown });
+  }
+  const before = request.kind === "question" ? saidBefore(run, request.stepId) : "";
+  const body = cut(`${asked}${before}`, room);
   const answered = (answer: CallInput<"answer">["answer"], did: string): Choice => ({
     decision: { call: "answer", input: { runId, requestId, answer } },
     did,
@@ -112,16 +129,21 @@ function askQuestion(work: WorkView, run: RunView, request: AnyQuestion, event: 
     note: (note: string) => answered({ kind: "sendBack", note }, `sent it back: "${note}"`),
     answer: (text: string) => answered({ kind: "say", text }, `said "${text}"`),
   };
+  const choices = buttons.map(({ words }, index) =>
+    answered({ kind: "choose", index }, `chose "${words}"`),
+  );
+  const inWords = (own: Exclude<typeof means, null>) => (text: string) =>
+    choices[answerInWords(request.answers ?? [], text) ?? -1] ?? withWords[own](text);
   return waitingFor({
     runId,
     event,
     shown: write([title, `\n${body}${end}`]),
-    buttons: buttons.map(({ label, words }, index) => ({
-      label,
+    buttons: choices.map((does, index) => ({
+      label: buttons[index]?.label ?? "",
       data: `choose:${index}`,
-      does: answered({ kind: "choose", index }, `chose "${words}"`),
+      does,
     })),
-    withWords: means === null ? null : withWords[means],
+    withWords: means === null ? null : inWords(means),
   });
 }
 

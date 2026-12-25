@@ -24,6 +24,8 @@ of the settings page (`Telegram`).
   not answered.
 - A command is shown whole or has no buttons. Hidden characters and strange blanks are written out, and
   a command with letters from right to left has no buttons.
+- A question is answered here only when all of it stands in the message: the question, each answer and what the agent says of it.
+  If not, the message has no buttons, takes no words and leads to the app.
 - A button holds a hash of the words above it, so a late tap cannot decide about other words.
 - Ending a run asks first, in the message itself.
 - One message for one event. When nothing waits any more, its buttons go away.
