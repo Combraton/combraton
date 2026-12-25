@@ -1,6 +1,6 @@
 // Brings the changes of one path into the person's own folder, and only what they saw before.
 import type { MergeResult, ToMerge } from "@combraton/drawing/views";
-import { agentsLeftAtWork, type NumberedRunEvent, RunFolders, StepRunner } from "@combraton/runner";
+import { agentsLeftAtWork, RunFolders, StepRunner } from "@combraton/runner";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
@@ -14,7 +14,7 @@ import { otherPathOf } from "./new-run.ts";
 import { projectFolderOf } from "./project-setup.ts";
 import { lookAndKeep, namesIn, olderIn, receiptOf } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
-import { eventsOf } from "./run-past.ts";
+import { chatsIn, eventsOf } from "./run-past.ts";
 import { endRun } from "./runs.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
@@ -30,21 +30,11 @@ const refuseOpen = Effect.fnUntraced(function* ({ view }: RunRecord) {
   return yield* notNow("This path is still at work.", "Wait for its end, or end the run first.");
 });
 
-const chatsOf = (events: readonly NumberedRunEvent[]) => [
-  ...new Set(
-    events.flatMap(({ event }) =>
-      (event.type === "stepStarted" || event.type === "agentRestarted") && event.chatId !== null
-        ? [event.chatId]
-        : [],
-    ),
-  ),
-];
-
 /**
  * An agent can still write into the folder of a run that is over: one that got its stop too late,
  * as after a restart, or one that the person asked for more in its chat.
  */
-const refuseAtWork = Effect.fnUntraced(function* (run: RunRecord) {
+export const refuseAtWork = Effect.fnUntraced(function* (run: RunRecord) {
   const events = yield* eventsOf(run);
   const runner = yield* StepRunner;
   const chats = yield* Chats;
@@ -57,7 +47,7 @@ const refuseAtWork = Effect.fnUntraced(function* (run: RunRecord) {
       Effect.catch(fromRunner),
     );
   }
-  for (const chatId of chatsOf(events)) {
+  for (const chatId of new Set(chatsIn(events))) {
     if (!(yield* chats.isAtWork(chatId))) continue;
     return yield* notNow(
       "An agent is still at work in the folder of this path.",
@@ -83,6 +73,12 @@ const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
   if (run.folder === null) {
     return yield* notNow(
       "This path never got a folder, so it changed nothing.",
+      "Start a new run.",
+    );
+  }
+  if (run.folderRemoved !== null) {
+    return yield* notNow(
+      "You removed the folder of this path, so its changes cannot go into yours any more.",
       "Start a new run.",
     );
   }

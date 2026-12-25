@@ -35,7 +35,15 @@ export const problemsOfChat: Readonly<Record<string, readonly ChatProblem[]>> = 
 export const partlyLoaded: ReadonlySet<string> = new Set(["long-chat"]);
 
 /** A chat of two lines, with what went wrong in it. */
-export function FakeChat({ chatId, show }: { readonly chatId: string; readonly show: ChatShow }) {
+export function FakeChat({
+  chatId,
+  show,
+  readOnly = false,
+}: {
+  readonly chatId: string;
+  readonly show: ChatShow;
+  readonly readOnly?: boolean;
+}) {
   const problems = problemsOfChat[chatId] ?? [];
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4 text-sm">
@@ -62,7 +70,7 @@ export function FakeChat({ chatId, show }: { readonly chatId: string; readonly s
               </pre>
             </div>
           ))}
-      {show === "everything" ? (
+      {show === "everything" && !readOnly ? (
         <p className="mt-auto rounded-lg border px-3 py-2 text-muted-foreground">
           The app shows its own chat here ({chatId}).
         </p>

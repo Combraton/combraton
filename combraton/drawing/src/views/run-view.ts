@@ -157,5 +157,7 @@ export const RunView = Schema.Struct({
   startedAt: Schema.String,
   endedAt: Schema.NullOr(Schema.String),
   mergedAt: Schema.NullOr(Schema.String),
+  /** The person removed its folder, so it can be read, but not merged or gone on from. */
+  folderRemoved: Schema.optionalKey(Schema.Boolean),
 });
 export type RunView = typeof RunView.Type;

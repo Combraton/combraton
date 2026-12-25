@@ -8,7 +8,7 @@ import * as FileSystem from "effect/FileSystem";
 import { broken, notFound, wrongInput } from "./errors.ts";
 import { projectFolderOf } from "./project-setup.ts";
 import { otherPathOf } from "./new-run.ts";
-import type { RunRecord } from "./records.ts";
+import { folderNow, type RunRecord } from "./records.ts";
 import { saveMissing } from "./step-notes.ts";
 import { Store } from "./store.ts";
 
@@ -31,9 +31,10 @@ const runFoldersOf = Effect.fnUntraced(function* (projectId: string) {
   const runs = (yield* (yield* Store).runs).filter(({ plan }) => plan.projectId === projectId);
   const isOpen = (run: RunRecord) =>
     [run, otherPathOf(run, runs)].every((path) => (path?.mergedAt ?? null) === null);
-  const open = runs.flatMap((run) =>
-    run.folder !== null && isOpen(run) ? [[run.runId, run.folder] as const] : [],
-  );
+  const open = runs.flatMap((run) => {
+    const folder = folderNow(run);
+    return folder !== null && isOpen(run) ? [[run.runId, folder] as const] : [];
+  });
   const isThere = ([, folder]: (typeof open)[number]) =>
     fs.exists(folder).pipe(Effect.orElseSucceed(() => false));
   return new Map(yield* Effect.filter(open, isThere, { concurrency: 10 }));

@@ -36,6 +36,11 @@ export interface RunFolder {
 export interface FolderChanges {
   readonly state: string;
   readonly files: readonly FileChange[];
+  /**
+   * Whether its repository can hold work that `files` do not show: a stash, commits that were left
+   * again, or a worktree. It is only there when it is `true`, also when nobody could tell.
+   */
+  readonly holdsMore?: true;
 }
 
 /** What became of the files since a point. `before` and `after` are names as `state` is one. */

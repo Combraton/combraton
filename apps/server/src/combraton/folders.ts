@@ -1,6 +1,3 @@
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- plain functions walk through a folder
-import * as NodeFSP from "node:fs/promises";
-
 import {
   type CommandEnvironment,
   type NewRunFolder,
@@ -23,11 +20,12 @@ import { layerCommandEnvironment } from "./commandEnvironment.ts";
 import { changesBetween } from "./folderDifference.ts";
 import { commitOf, failed, gitNames, ignoredOf, placeOf } from "./folderGit.ts";
 import { makeRunFolder, prepareFolder } from "./folderCreate.ts";
-import { hasCode } from "./folderDisk.ts";
 import { inspect } from "./folderInspect.ts";
 import { mergeRun } from "./folderMerge.ts";
-import { hasNote, mayBeMerged, settleAll, settleRun, workPrefix } from "./folderNotes.ts";
+import { holdsMore } from "./folderMore.ts";
+import { mayBeMerged, settleAll, settleRun, workPrefix } from "./folderNotes.ts";
 import { countedIn, keepPoint, treeOfNow } from "./folderPoints.ts";
+import { moveAway, removeFolder, removeRun } from "./folderRemove.ts";
 import { pinCommit, projectOf, refuseInner, runOf, unpinCommit } from "./folderRepository.ts";
 import { restoreFolder } from "./folderRestore.ts";
 import { mergeRisks } from "./folderRisks.ts";
@@ -107,46 +105,16 @@ const refuseOpenRun = Effect.fnUntraced(function* (runId: string) {
   return yield* new RunnerError({ why: "notNow", message });
 });
 
-/** Tools like Go's module cache make folders that nobody may write to, or remove from. */
-const allowWriting = async (folder: string): Promise<void> => {
-  try {
-    await NodeFSP.chmod(folder, 0o700);
-    for (const entry of await NodeFSP.readdir(folder, { withFileTypes: true })) {
-      if (entry.isDirectory()) await allowWriting(`${folder}/${entry.name}`);
-    }
-  } catch (error) {
-    // The first try to remove everything may still be at work after it failed.
-    if (!hasCode(error, "ENOENT")) throw error;
-  }
-};
-
-const removeFolder = Effect.fnUntraced(function* (folder: string) {
-  const remove = () => NodeFSP.rm(folder, { recursive: true, force: true, maxRetries: 5 });
-  yield* Effect.tryPromise({
-    try: () =>
-      remove().catch(async (error: unknown) => {
-        if (!hasCode(error, "EACCES", "EPERM")) throw error;
-        await allowWriting(folder);
-        await remove();
-      }),
-    catch: (cause) => failed("The folder could not be removed.", cause),
-  });
-});
-
-/** A note that waits for the disk of the project stays. The next start or merge finds it. */
-const removeRun = Effect.fnUntraced(function* (home: string, top: string) {
-  yield* removeFolder(top);
-  if (!(yield* hasNote(home))) yield* removeFolder(home);
-});
-
 const remove = Effect.fnUntraced(function* (runs: string, folder: string) {
   const { runId, home, top } = yield* findRun(runs, folder);
   yield* refuseOpenRun(runId);
   const left = yield* settleRun(home, "remove");
   if (left !== null) return yield* failed(left.sentence);
   const project = yield* projectOf(top);
-  yield* removeRun(home, top);
+  const away = yield* moveAway(home, top);
+  // From here on nothing can start from this folder again, also when a part of it stays.
   if (project !== null) yield* unpinCommit(project, runId);
+  yield* removeRun(home, away);
 });
 
 const outputFile = "combraton-prepare-output";
@@ -228,7 +196,8 @@ const save = Effect.fnUntraced(function* (folder: string) {
 const changes = Effect.fnUntraced(function* (folder: string) {
   const run = yield* runOf(folder);
   const state = yield* treeOfNow(run);
-  return { state, files: yield* changesBetween(run, run.start, state, yield* countedIn(run)) };
+  const files = yield* changesBetween(run, run.start, state, yield* countedIn(run));
+  return { state, files, ...((yield* holdsMore(run)) ? { holdsMore: true as const } : {}) };
 });
 
 const make = Effect.gen(function* () {

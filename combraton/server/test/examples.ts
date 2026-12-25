@@ -74,6 +74,7 @@ export const runRecord = (change: Partial<RunRecord> = {}): RunRecord => ({
     continueChats: [],
   },
   folder: "/runs/run-1",
+  folderRemoved: null,
   trouble: null,
   startedAt: "2026-12-24T10:00:00.000Z",
   endedAt: null,

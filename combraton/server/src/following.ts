@@ -19,6 +19,7 @@ import { projectFolderOf, savedSetup } from "./project-setup.ts";
 import type { Projects } from "./projects.ts";
 import { keepReceipt, remakeCard } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
+import { chatsIn } from "./run-past.ts";
 import { keepNotes } from "./step-notes.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
@@ -54,14 +55,6 @@ export class Following extends Context.Service<
 type Known = Map<string, readonly NumberedRunEvent[]>;
 
 const isTrouble = Schema.is(Trouble);
-
-/** The chats that were started for the steps of a run. */
-const chatsIn = (events: readonly NumberedRunEvent[]) =>
-  events.flatMap(({ event }) =>
-    (event.type === "stepStarted" || event.type === "agentRestarted") && event.chatId !== null
-      ? [event.chatId]
-      : [],
-  );
 
 /** Changes a run, makes its view again and tells the pages. */
 const remake = Effect.fnUntraced(function* (

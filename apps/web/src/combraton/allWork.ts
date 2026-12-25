@@ -9,7 +9,7 @@ import { Atom } from "effect/reactivity";
 import { environmentPresentations } from "../state/presentation";
 import { callsFor } from "./calls";
 import { heldChats, type PlacedRow } from "./sidebarRows";
-import { drawingWaits } from "./stepChats";
+import { drawingWaits, isClosedChat } from "./stepChats";
 
 // A server that cannot answer gives no rows: the sidebar then looks as it does without us.
 const rowsAtom = Atom.family((environmentId: EnvironmentId) =>
@@ -54,3 +54,15 @@ const drawingWaitsAtom = Atom.family((environmentId: EnvironmentId) =>
 /** Whether something waits on the drawing of this chat. A new chat, with no id yet, has none. */
 export const useDrawingWaits = (environmentId: EnvironmentId, chatId = "") =>
   useAtomValue(drawingWaitsAtom(environmentId)(chatId));
+
+const closedChatAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.family((chatId: string) =>
+    Atom.make((get) => isClosedChat(get(placedRowsAtom), environmentId, chatId)).pipe(
+      Atom.withLabel("combraton:closed-chat"),
+    ),
+  ),
+);
+
+/** Whether this chat cannot go on, because the person removed the folder it worked in. */
+export const useIsClosedChat = (environmentId: EnvironmentId, chatId: string | null) =>
+  useAtomValue(closedChatAtom(environmentId)(chatId ?? ""));

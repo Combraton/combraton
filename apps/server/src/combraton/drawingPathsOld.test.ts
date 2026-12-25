@@ -23,13 +23,20 @@ const steps = [agentStep("build"), checkStep("tests", "a.txt", ["build"])];
 const agents = { "The build": writes("a.txt", () => "good\n") };
 const unknown = '"The tests" passed, but nobody knows whether the files changed since.';
 
-/** Makes the database one of the version before: no names in the events, and none of our newest step. */
+/** Makes the database one of the version before: no names in the events, and none of our steps since. */
 const makeOld = (data: string) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`UPDATE run_events SET event = json_remove(event, '$.files')`;
     yield* sql`ALTER TABLE runs DROP COLUMN seen_json`;
-    yield* sql`DELETE FROM combraton_server_migrations WHERE name = 'what_was_seen'`;
+    yield* sql`ALTER TABLE runs DROP COLUMN folder_removed`;
+    yield* sql`DROP TABLE kept_changes`;
+    const names = ["what_was_seen", "old_folders"];
+    yield* sql`DELETE FROM combraton_server_migrations WHERE name IN ${sql.in(names)}`;
+    // A step that comes later has to be taken back here too, or the older ones do not run again.
+    const [last] =
+      yield* sql`SELECT name FROM combraton_server_migrations ORDER BY migration_id DESC`;
+    expect(last).toEqual({ name: "chats_of_work" });
   }).pipe(Effect.provide(layerFromPath(`${data}/combraton.sqlite`), { local: true }));
 
 const rowOf = ({ server }: OpenApp, workId: string) =>

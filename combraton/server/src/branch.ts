@@ -20,7 +20,7 @@ import { Following } from "./following.ts";
 import { Live } from "./live.ts";
 import { newRun, otherPathOf } from "./new-run.ts";
 import { type Progress, stepOf } from "./progress.ts";
-import type { RunPlan, RunRecord } from "./records.ts";
+import { folderNow, type RunPlan, type RunRecord } from "./records.ts";
 import { endedRounds, eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
 import { reusedSteps, takenEvents } from "./from-first-path.ts";
@@ -72,7 +72,7 @@ const checkRun = Effect.fnUntraced(function* (run: RunRecord) {
       : notNow("There is a second path already.", "Compare the two paths.");
   }
   const fs = yield* FileSystem.FileSystem;
-  const { folder } = run;
+  const folder = folderNow(run);
   if (folder !== null && (yield* fs.exists(folder).pipe(Effect.orElseSucceed(() => false)))) {
     return folder;
   }
