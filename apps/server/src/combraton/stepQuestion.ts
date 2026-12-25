@@ -1,8 +1,8 @@
 // A question of an agent in words: which answers the person can pick outside of its chat, and how one
 // of them goes back.
+import { areApart } from "@combraton/drawing";
 import { type AgentRequest, RunnerError, type StepHandle } from "@combraton/runner";
 import {
-  CommandId,
   type OrchestrationV2TurnItem,
   type OrchestrationV2UserInputQuestion,
   ThreadId,
@@ -10,6 +10,7 @@ import {
 import * as Effect from "effect/Effect";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
+import { type Answers, giveAnswer, tooLate } from "./stepAnswers.ts";
 import { cannot } from "./stepChats.ts";
 
 type Asked = Extract<AgentRequest, { readonly kind: "question" }>;
@@ -21,14 +22,13 @@ const questionsOf = (items: readonly OrchestrationV2TurnItem[], requestId: strin
 
 /**
  * Whether one of its answers is all that the agent asks for. A picture beside an answer, an answer
- * that is filled in already and two answers with the same words are shown only in the chat.
+ * that is filled in already and two answers that look the same are shown only in the chat.
  */
 const isPlainChoice = (question: OrchestrationV2UserInputQuestion) => {
   const { options, multiSelect, initialAnswer } = question;
-  const labels = new Set(options.map(({ label }) => label));
   return (
     options.length > 0 &&
-    labels.size === options.length &&
+    areApart(options.map(({ label }) => label)) &&
     multiSelect !== true &&
     initialAnswer === undefined &&
     options.every(({ preview }) => preview === undefined)
@@ -62,7 +62,6 @@ const notHere = new RunnerError({
   why: "notFound",
   message: "The agent does not take this answer.",
 });
-const tooLate = new RunnerError({ why: "notNow", message: "This was answered already." });
 
 /**
  * Answers a question as if the person had answered it in the chat, so that the chat shows it and the
@@ -70,7 +69,7 @@ const tooLate = new RunnerError({ why: "notNow", message: "This was answered alr
  */
 export const answerQuestion = Effect.fn("stepRunner.answerQuestion")(function* (
   to: { readonly step: StepHandle; readonly requestId: string; readonly answer: string },
-  answered: Set<string>,
+  answered: Answers,
 ) {
   const threads = yield* ThreadManagement.ThreadManagementService;
   const threadId = ThreadId.make(to.step.chatId);
@@ -84,21 +83,7 @@ export const answerQuestion = Effect.fn("stepRunner.answerQuestion")(function* (
   if (request.status !== "pending" || answered.has(request.id)) return yield* tooLate;
   const answers = valueFor(turnItems, request.id, to.answer);
   if (answers === undefined) return yield* notHere;
-  answered.add(request.id);
-  yield* threads
-    .dispatch({
-      type: "runtime-request.respond",
-      commandId: CommandId.make(`drawing-answer:${request.id}`),
-      threadId,
-      requestId: request.id,
-      answers,
-      // Without these, nobody could tell later that the person said it.
-      createdBy: "user",
-      creationSource: "web",
-    })
-    .pipe(
-      // Also when it takes so long that nobody waits for it any more.
-      Effect.onError(() => Effect.sync(() => answered.delete(request.id))),
-      Effect.mapError(cannot("The answer did not reach the agent.")),
-    );
+  // Without the last two, nobody could tell later that the person said it.
+  const answer = { answers, createdBy: "user", creationSource: "web" } as const;
+  yield* giveAnswer(answered, { threadId, requestId: request.id }, answer);
 });

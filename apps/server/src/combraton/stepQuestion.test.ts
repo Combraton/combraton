@@ -64,6 +64,7 @@ it.live.each<[string, readonly OrchestrationV2UserInputQuestion[], object]>([
   ["several answers at once", [{ ...plain, multiSelect: true }], {}],
   ["no answers", [{ ...plain, options: [] }], {}],
   ["the same words twice", [{ ...plain, options: [one, { ...six, label: one.label }] }], {}],
+  ["words that look the same", [{ ...plain, options: [six, { ...one, label: "6 Hours." }] }], {}],
   ["a picture of an answer", [{ ...plain, options: [six, { ...one, preview: "+--+" }] }], {}],
   ["an answer that is filled in", [{ ...plain, initialAnswer: "1 hour" }], {}],
 ])("tells the answers only of what can be picked: %s", ([, questions, more]) =>

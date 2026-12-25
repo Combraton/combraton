@@ -1,7 +1,6 @@
 // What an agent asks while it works, read from its chat.
 import { type AgentRequest, RunnerError, type StepHandle } from "@combraton/runner";
 import {
-  CommandId,
   type OrchestrationV2RuntimeRequest,
   type OrchestrationV2TurnItem,
   ThreadId,
@@ -12,6 +11,7 @@ import * as Stream from "effect/Stream";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { plainReason } from "./claudeCommands.ts";
+import { type Answers, giveAnswer, isOurs, tooLate } from "./stepAnswers.ts";
 import { cannot } from "./stepChats.ts";
 import { questionIn } from "./stepQuestion.ts";
 import { answerInChat } from "./stepWords.ts";
@@ -85,9 +85,9 @@ const openRequests = Effect.fnUntraced(function* (chatId: string) {
 
 /**
  * The open requests of a chat, then each new one, and "gone" for one that nobody answered through
- * the runner. `answered` holds the ids of those that somebody did.
+ * the runner.
  */
-export const requestsOf = (chatId: string, answered: ReadonlySet<string>) =>
+export const requestsOf = (chatId: string, answered: Answers) =>
   Stream.unwrap(
     Effect.gen(function* () {
       const threads = yield* ThreadManagement.ThreadManagementService;
@@ -101,7 +101,11 @@ export const requestsOf = (chatId: string, answered: ReadonlySet<string>) =>
         const open = yield* openRequests(chatId);
         const isIn = (all: readonly AgentRequest[], id: string) =>
           all.some(({ requestId }) => requestId === id);
-        const gone = shown.filter(({ requestId: id }) => !isIn(open, id) && !answered.has(id));
+        const over = shown.filter(({ requestId }) => !isIn(open, requestId));
+        // The chat can be faster than an answer of the drawing that is on its way.
+        const gone = yield* Effect.filter(over, ({ requestId }) =>
+          Effect.map(isOurs(answered, requestId), (ours) => !ours),
+        );
         const fresh = open.filter(({ requestId }) => !isIn(shown, requestId));
         shown = open;
         const closed = yield* Effect.forEach(gone, ({ kind, requestId }) =>
@@ -129,7 +133,7 @@ export const requestsOf = (chatId: string, answered: ReadonlySet<string>) =>
  */
 export const answerRequest = Effect.fn("stepRunner.answerRequest")(function* (
   to: { readonly step: StepHandle; readonly requestId: string; readonly allowed: boolean },
-  answered: Set<string>,
+  answered: Answers,
 ) {
   const threads = yield* ThreadManagement.ThreadManagementService;
   const threadId = ThreadId.make(to.step.chatId);
@@ -141,20 +145,8 @@ export const answerRequest = Effect.fn("stepRunner.answerRequest")(function* (
     return yield* new RunnerError({ why: "notFound", message: "The agent does not ask this." });
   }
   if (request.status !== "pending" || answered.has(to.requestId)) {
-    return yield* new RunnerError({ why: "notNow", message: "This was answered already." });
+    return yield* tooLate;
   }
-  answered.add(to.requestId);
-  yield* threads
-    .dispatch({
-      type: "runtime-request.respond",
-      commandId: CommandId.make(`drawing-answer:${to.requestId}`),
-      threadId,
-      requestId: request.id,
-      decision: to.allowed ? "accept" : "decline",
-    })
-    .pipe(
-      // Also when it takes so long that nobody waits for it any more.
-      Effect.onError(() => Effect.sync(() => answered.delete(to.requestId))),
-      Effect.mapError(cannot("The answer did not reach the agent.")),
-    );
+  const decision = to.allowed ? "accept" : "decline";
+  yield* giveAnswer(answered, { threadId, requestId: request.id }, { decision });
 });

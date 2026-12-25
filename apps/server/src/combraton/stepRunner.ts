@@ -34,6 +34,7 @@ import * as ThreadWorkspace from "../project/ThreadWorkspaceService.ts";
 import type * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import type * as ServerSettings from "../serverSettings.ts";
 import { modelFor } from "./stepAgents.ts";
+import type { Answers } from "./stepAnswers.ts";
 import { cannot, chatOf, namesOf, turnsOf, waitForSavedFiles, waitForTurn } from "./stepChats.ts";
 import { changedIn, keepStart } from "./stepFiles.ts";
 import { answerQuestion } from "./stepQuestion.ts";
@@ -275,7 +276,7 @@ export const layerStepRunner = Layer.effect(
     // The engine marks its own work as routine. What the agents do is not.
     const here = flow(withoutRoutineSpans, Effect.provideContext(context));
     const stopped: Stopped = new Set();
-    const answered = new Set<string>();
+    const answered: Answers = new Map();
     const wait = (step: StepHandle) => waitForStep(step, stopped);
     return StepRunner.of({
       startStep: flow(startStep, here),
