@@ -220,8 +220,9 @@ const note = Effect.fn("memoryTools.note")(function* (params: {
   // What a step hands back at its end is kept. Kept here too, it would stand there twice.
   if (step?.isAtWork) return { saved: handBack };
   if (yield* isDrawing(from)) return { saved: onlyDraws };
+  const { unsureSteps } = from.counts;
   const [saved] = yield* memory
-    .save({ project, notes: [{ kind, text, files, by, source: placeOf(from) }] })
+    .save({ project, notes: [{ kind, text, files, by, source: placeOf(from) }], unsureSteps })
     .pipe(Effect.catch(unreachable));
   if (saved) return { saved: "Saved. It counts as not confirmed until the person confirms it." };
   const isOn = yield* memory.isOn({ project }).pipe(Effect.catch(unreachable));

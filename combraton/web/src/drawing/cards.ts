@@ -9,10 +9,11 @@ import {
 } from "@combraton/drawing/views";
 
 import { agentNames } from "../parts/agent-mark.tsx";
-import { type StateLook, stepLook, type Tone } from "../parts/state-word.tsx";
+import type { StateLook, Tone } from "../parts/state-word.tsx";
 import { counted } from "../receipt/words.ts";
 import type { PlainChat } from "../work/plain-chat.ts";
 import { takenFrom } from "../work/reading.ts";
+import { checkedLook, ranLook } from "./looks.ts";
 import { answersSentence, filled, firstParagraph } from "./words.ts";
 
 /** One card: who, a short name, and what is to be said of it. */
@@ -23,12 +24,14 @@ export interface CardModel {
   readonly agent: AgentId | "unknown" | null;
   /** Its result, or what it is going to do. Empty for a command that has not run. */
   readonly line: string;
-  /** The one line that is seen: its state, or its result once there is one. */
+  /** The one line that is seen: its state, what its agent does now, or its result. */
   readonly says: string;
   /** Its state in one word, where `says` does not tell it. */
   readonly during: string | null;
   /** The command that will prove it, while there is no result of it to show. */
   readonly command: string | null;
+  /** Whether that command is seen on the card. While the check waits in a run, `says` stands there. */
+  readonly showsCommand: boolean;
   /** Where a question can lead. */
   readonly leads: string | null;
   readonly state: StateLook | null;
@@ -39,7 +42,7 @@ export interface CardModel {
   readonly requests: readonly OpenRequest[];
   /** When it began and ended, in this round. */
   readonly times: Pick<StepView, "startedAt" | "endedAt"> | null;
-  /** How many files it changed, such as "2 files". Only the card of a normal chat says it. */
+  /** How many files it changed, such as "2 files". `null` when it changed none, or nobody knows. */
   readonly files: string | null;
 }
 
@@ -51,6 +54,8 @@ export interface Cards {
   readonly problems: WorkView["problems"];
   readonly plainChat: PlainChat | null;
   readonly startedFromChat: WorkView["startedFromChat"];
+  /** The steps that two paths share. What a check of one path says does not count for both. */
+  readonly shared?: ReadonlySet<string>;
 }
 
 const rank: Readonly<Partial<Record<Tone, number>>> = { needsYou: 3, failed: 2, working: 1 };
@@ -81,14 +86,6 @@ function planOf(step: Step, { workflow, values }: Cards): Pick<CardModel, "line"
   if (step.kind === "check") return { line: "", command: fill(step.command) };
   const text = step.kind === "question" ? step.question : firstParagraph(step.brief);
   return { line: fill(text), command: null };
-}
-
-/** The state of a step that has run, in the words a card, its panel and the line of time share. */
-export function ranLook(step: Step | undefined, view: StepView, from: string | null): StateLook {
-  // An answer taken over from the first path says so, as every step that did not run here does.
-  if (step?.kind === "question" && view.state === "done" && from === null)
-    return { word: "Answered", tone: "quiet" };
-  return stepLook(view, from);
 }
 
 // The step that a chat became, in a drawing that has not run: it is done already.
@@ -171,6 +168,8 @@ const hasTimes = ({ startedAt, endedAt, reused, state }: StepView): boolean =>
   !reused &&
   (endedAt !== null || state === "working" || state === "needsYou");
 
+const filesOf = (count: number | undefined) => (count ? counted(count, "file") : null);
+
 /** The cards of a drawing, in the order it is written. */
 export function cardsOf(of: Cards): readonly CardModel[] {
   const { workflow, run, problems, plainChat } = of;
@@ -179,15 +178,24 @@ export function cardsOf(of: Cards): readonly CardModel[] {
     const broken =
       run === null && problems.some((one) => one.level === "mustFix" && one.stepId === step.id);
     const result = resultOf(step, view, run);
-    const state = stateOf(step, view, { problem: broken, of });
+    // What a check said of its work stands in place of its result, which its panel shows.
+    const checked = run && view && !of.shared?.has(step.id) ? checkedLook(step, view, run) : null;
+    const state = checked ?? stateOf(step, view, { problem: broken, of });
+    // It says in the form of now that the step works. A screen reader hears only that it does.
+    const doing = state?.tone === "working" ? view?.doing : undefined;
     const requests = run?.requests.filter((request) => request.stepId === step.id) ?? [];
     const [asking] = requests;
     const card: CardModel = {
       step,
       ...whoOf(step, plainChat),
       ...(result ? { line: result, command: null } : planOf(step, of)),
+      showsCommand: step.kind === "check" && !result && (run === null || state !== null),
       leads: step.kind === "question" && !result ? answersSentence(step.answers) : null,
-      ...(asking ? { says: asks[asking.kind], during: null } : saidOf(step, state, result, of)),
+      ...(asking
+        ? { says: asks[asking.kind], during: null }
+        : doing !== undefined
+          ? { says: doing, during: null }
+          : saidOf(step, state, checked ? "" : result, of)),
       state,
       warning:
         view?.warning ??
@@ -197,7 +205,7 @@ export function cardsOf(of: Cards): readonly CardModel[] {
       loud: null,
       requests,
       times: view && hasTimes(view) ? view : null,
-      files: plainChat?.files ? counted(plainChat.files, "file") : null,
+      files: filesOf(plainChat?.files ?? view?.changedFiles),
     };
     return { card, urgent: broken ? ("failed" as const) : urgency(card, view, run) };
   });

@@ -39,8 +39,25 @@ describe("the log of all steps", () => {
   it("begins with everything closed, and says beside an edit what it changed", async () => {
     await using screen = await logPage("done").show(steps);
     await expect.element(log(screen).getByText("exit 0").first()).toBeVisible();
-    await expect.element(log(screen).getByText("src/notify/worker.ts +14 −3")).toBeVisible();
+    // The line names the file, so what stands beside it does not do that once more.
+    await expect.element(log(screen).getByText("Edited src/notify/worker.ts").last()).toBeVisible();
+    await expect.element(log(screen).getByText("+14 −3")).toBeVisible();
+    await seesAbove(screen, /Created src\/notify\/queue\.ts(?!.*queue\.ts\+96).*\+96 −0/);
     expect(log(screen).element().querySelectorAll('[aria-expanded="true"]')).toHaveLength(0);
+  });
+
+  it("has its last sentence in the column of its lines", async () => {
+    await using screen = await logPage("done").show(steps);
+    const middle = (element: Element) => {
+      const { left, right } = element.getBoundingClientRect();
+      const { paddingLeft, paddingRight } = getComputedStyle(element);
+      return (left + parseFloat(paddingLeft) + right - parseFloat(paddingRight)) / 2;
+    };
+    const sentence = log(screen).getByText(/^Pick a step above/);
+    await expect.element(sentence).toBeVisible();
+    const last = sentence.element();
+    const head = log(screen).element().querySelector(".border-b")?.parentElement;
+    expect(head && middle(last)).toBe(head && middle(head));
   });
 
   it("opens the chat of a step from its name", async () => {
@@ -58,7 +75,7 @@ describe("the choice of lines", () => {
   it("shows the problems of every step and nothing else", async () => {
     await using screen = await logPage("done").show(steps);
     await screen.getByRole("button", { name: "Problems" }).click();
-    await expect.element(log(screen).getByText("npm test -- queue")).toBeVisible();
+    await expect.element(log(screen).getByText("Ran npm test -- queue")).toBeVisible();
     await expect.poll(() => words(screen)).not.toContain("Three places");
   });
 

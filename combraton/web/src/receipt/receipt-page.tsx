@@ -4,6 +4,7 @@ import { CopyIcon } from "lucide-react";
 import { useState } from "react";
 
 import { BranchButton, canBranch } from "../compare/branch-button.tsx";
+import { showNewPath } from "../drawing/new-path.tsx";
 import { useHost } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { PageButtons, PageColumn, PageGround } from "../parts/page.tsx";
@@ -145,7 +146,7 @@ function Below({
           run={run}
           chosen={typed.branch}
           onChosen={(branch) => onTyped({ branch })}
-          onStarted={(runId) => onPlace({ page: "compare", runId })}
+          onStarted={showNewPath(onPlace)}
         />
       ) : null}
       {paths > 1 ? (

@@ -6,7 +6,7 @@ import { runAt, step } from "./story.ts";
 /** An agent wants to run a command and waits for a yes or no in its chat. */
 export const asksPermission = runAt(
   "Codex asks to run a command.",
-  [step("build", "needsYou", { line: "Wants to change the database" })],
+  [step("build", "needsYou", { line: "Wants to change the database", changedFiles: 2 })],
   {
     state: "needsYou",
     requests: [
@@ -47,7 +47,7 @@ export const asksForMore = runAt(
 /** It was allowed for the run, and the agent ran it twice more since. */
 export const allowedForRun = runAt(
   "Codex builds the retry queue.",
-  [step("build", "working", { line: "Saving the key before the send" })],
+  [step("build", "working", { line: "Working", doing: "Editing queue.ts" })],
   {
     allowedForRun: [
       {

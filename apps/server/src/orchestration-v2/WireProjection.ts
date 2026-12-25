@@ -28,6 +28,7 @@ import {
   toolOutputImages,
 } from "@combraton-base/shared/toolOutput";
 
+import { withEditLines } from "../combraton/editLines.ts";
 import { graphemePrefix } from "../utils/graphemePrefix.ts";
 
 // A checkpoint over vendored or generated trees can list 15k+ files; the card needs a prefix.
@@ -356,7 +357,8 @@ function truncateDetail(
 }
 
 /** Bound stored diffs to the client wire limit to avoid retaining invisible data in SQLite and heap. */
-export function boundFileChangeForStorage(item: OrchestrationV2TurnItem): OrchestrationV2TurnItem {
+export function boundFileChangeForStorage(from: OrchestrationV2TurnItem): OrchestrationV2TurnItem {
+  const item = withEditLines(from, TRUNCATION_MARKER);
   if (item.type !== "file_change") return item;
   const { diffStr, oldStr, newStr } = item;
   const bounded = {
@@ -524,7 +526,7 @@ export function projectTurnItemForWire(
   item: OrchestrationV2TurnItem,
   options?: WireProjectionOptions,
 ): OrchestrationV2TurnItem {
-  const projected = projectTurnItemForWireBase(item);
+  const projected = projectTurnItemForWireBase(withEditLines(item, TRUNCATION_MARKER));
   return options?.compactItemBodies === true ? compactTurnItemBodyForWire(projected) : projected;
 }
 

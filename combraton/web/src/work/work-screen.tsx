@@ -15,6 +15,7 @@ import { useHost } from "../host.ts";
 import { PageKeys } from "../keys/page-keys.tsx";
 import { NothingYet } from "../log/nothing-yet.tsx";
 import { StepsPage } from "../log/steps-page.tsx";
+import { useCloseChanges } from "../step/kept-changes.ts";
 import { StepPanel } from "../step/step-panel.tsx";
 import { ArchivedNote } from "./archived-note.tsx";
 import { keepsWords } from "./keeps-words.ts";
@@ -35,6 +36,7 @@ export function WorkScreen(
 ) {
   const { work, problem, onRetry, note } = given;
   const paths = useShownPaths(given);
+  useCloseChanges(work);
   const { place } = paths;
   const props = { ...given, place, paths };
   const run = shownRun(work, place.runId);
@@ -109,8 +111,14 @@ function DrawingWithPanel(props: WorkScreenProps & { readonly paths: PathsOnScre
 }
 
 // What stands beside the drawing: the list of what waits, or a step.
-function Panel(props: WorkScreenProps & { readonly draft: boolean; readonly onClose: () => void }) {
-  const { work, place, plainChat, draft, onPlace, onClose } = props;
+type PanelProps = WorkScreenProps & {
+  readonly paths: PathsOnScreen;
+  readonly draft: boolean;
+  readonly onClose: () => void;
+};
+
+function Panel(props: PanelProps) {
+  const { work, place, paths, plainChat, draft, onPlace, onClose } = props;
   const { stepId } = place;
   const { PanelRoom } = useHost();
   if (place.page === "needsYou") {
@@ -132,6 +140,7 @@ function Panel(props: WorkScreenProps & { readonly draft: boolean; readonly onCl
       // the same step of the other path.
       key={`${run?.runId} ${stepId}`}
       {...{ work, run, plainChat, stepId, onPlace, onClose }}
+      isBoth={paths.isBoth}
     />
   );
 }

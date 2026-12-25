@@ -48,12 +48,15 @@ journey(
     await letAgentDraw(page);
     await press(page, "Run");
     await see(page, '"Run the tests" passed.');
-    await card(page, "Add the bird. Claude Code. Finished.").click();
+    await card(page, "Add the bird. Claude Code. Its check passed.").click();
     const step = panel(page, "Add the bird");
     await step.getByText("Given", { exact: true }).click();
     await expect(step.getByText("# The goal of the whole work")).toContainText(NOTE);
-    // Nothing stands behind it: the person has confirmed it, and its file is as it was.
-    await expect(step.getByRole("listitem").filter({ hasText: NOTE })).toHaveText(NOTE);
+    // Nothing warns of it: the person has confirmed it, and its file is as it was.
+    const given = step.getByRole("listitem").filter({ hasText: NOTE });
+    await expect(given).toHaveCount(1);
+    await expect(given).not.toContainText("Nobody has confirmed it");
+    await expect(given).not.toContainText("May be out of date");
 
     await NodeFSP.writeFile(NodePath.join(folder, "birds.mjs"), "export const birds = [];\n");
     await press(page, "Memory");

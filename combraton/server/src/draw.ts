@@ -16,7 +16,15 @@ import type { Chats } from "./chats.ts";
 import { makeCopy } from "./drawing-copy.ts";
 import { endDrawing, olderCopies, removeCopies } from "./drawing-end.ts";
 import { promptFor } from "./drawing-prompt.ts";
-import { withChat, withChatCard, withCopy, withDrawing, withTrouble } from "./drawn.ts";
+import {
+  withChat,
+  withChatCard,
+  withCheckerAtWork,
+  withCopy,
+  withDrawing,
+  withSentBack,
+  withTrouble,
+} from "./drawn.ts";
 import { wrongInput } from "./errors.ts";
 import type { Following } from "./following.ts";
 import { chatBefore } from "./from-chat.ts";
@@ -135,7 +143,8 @@ const askAndSave = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAge
         yield* (yield* Store).keepChats(workId, [chatId]);
         yield* changeThis((now) => withChat(now, chatId));
       }),
-      sentBack: (times) => changeThis((now) => ({ ...now, sentBack: times })),
+      checking: changeThis(withCheckerAtWork),
+      sentBack: (times, found) => changeThis((now) => withSentBack(now, times, found)),
     },
   );
   const runs = yield* (yield* Store).runsOf(workId);

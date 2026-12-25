@@ -4,6 +4,7 @@ export { START_POINT } from "./brief.ts";
 export { layerDrawingRuns, RunEngine } from "./drawing-runs.ts";
 export * from "./errors.ts";
 export * from "./folders.ts";
+export { givenParts, notesLeftOut } from "./given.ts";
 export { readHistory, saidIn } from "./history.ts";
 export { migrations } from "./migration.ts";
 export { CommandEnvironment, MOST_OUTPUT } from "./run-check.ts";

@@ -4,9 +4,9 @@ import type { NumberedRunEvent } from "@combraton/runner";
 
 import { happen } from "./happen.ts";
 import { permissionsOf, requestsOf } from "./permissions-view.ts";
-import { newProgress, type Progress } from "./progress.ts";
+import { newProgress, noteAsking, type Progress } from "./progress.ts";
 import { isAfter, type Proof, proofOf } from "./proof.ts";
-import type { RunRecord } from "./records.ts";
+import type { RunRecord, Seen } from "./records.ts";
 import { withTaken } from "./run-past.ts";
 import { takeOver } from "./taken-over.ts";
 import { nowSentence, waitingLine, workingLine } from "./words.ts";
@@ -96,10 +96,21 @@ function warnAboutChats(
   }
 }
 
-const stepsOf = (progress: Progress): readonly StepView[] =>
+// What it changed so far is known only from a question on, until none of the step is open any more.
+function changedFilesOf(progress: Progress, { stepId, state, reused }: StepView, seen: Seen) {
+  const since = progress.askingSince.get(stepId);
+  const counted = seen.changedWhenAsked?.[stepId];
+  if (since !== undefined && counted && counted.event >= since) return counted.changedFiles;
+  const isOver = state === "done" || state === "failed" || state === "stopped";
+  return isOver && !reused ? (progress.changedFiles.get(stepId) ?? 0) : 0;
+}
+
+const stepsOf = (progress: Progress, seen: Seen): readonly StepView[] =>
   progress.workflow.steps.flatMap((step) => {
-    const view = progress.steps.get(step.id);
-    if (!view) return [];
+    const found = progress.steps.get(step.id);
+    if (!found) return [];
+    const changedFiles = changedFilesOf(progress, found, seen);
+    const view = changedFiles > 0 ? { ...found, changedFiles } : found;
     if (view.line !== "") return [view];
     if (view.state === "waiting") return [{ ...view, line: waitingLine(progress, step) }];
     if (view.state === "working") return [{ ...view, line: workingLine(step, view) }];
@@ -127,13 +138,20 @@ export function progressOf(
 ): { readonly progress: Progress; readonly proof: Proof } {
   const progress = newProgress(run.plan.workflow);
   takeOver(progress, run.plan);
-  for (const event of events) happen(progress, event);
+  for (const event of events) {
+    happen(progress, event);
+    noteAsking(progress, event.number);
+  }
   const proof = proofOf(run, events, [...progress.steps.values()]);
   finishReviews(progress, withTaken(run, events), proof);
   finishChecks(progress, proof);
   warnAboutChats(progress, run, events);
   return { progress, proof };
 }
+
+/** Where a second path began. What the person changed for it is kept once, with its plan. */
+const branchedFromOf = ({ branchedFrom, plan }: RunFacts): RunView["branchedFrom"] =>
+  branchedFrom && plan.given ? { ...branchedFrom, changes: plan.given.changes } : branchedFrom;
 
 /** What the page shows of a run: made only from what was saved and what happened. */
 export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): RunView {
@@ -151,13 +169,13 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
     runId: run.runId,
     workId: run.workId,
     path: run.path,
-    branchedFrom: run.branchedFrom,
+    branchedFrom: branchedFromOf(run),
     workflow,
     state: stateOf(progress),
     now: isPreparing
       ? "Getting a separate folder ready for this run."
       : nowSentence(progress, proof),
-    steps: stepsOf(progress),
+    steps: stepsOf(progress, run.seen),
     loops: loopsOf(progress),
     requests: requestsOf(progress, run.folder),
     ...(progress.answered.length > 0 && { answered: progress.answered }),

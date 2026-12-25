@@ -13,6 +13,11 @@ const claude = (seconds: number, chatId: string | null = "drawing-chat") => ({
   chatId,
   startedAt: since(seconds),
 });
+const noSummary = { text: "The drawing has no summary.", more: 0 };
+const noLimit = {
+  text: '"Review the change" needs a limit for how often it sends the work back, from 1 to 5.',
+  more: 1,
+};
 const none = { state: "drawing", workflow: null, canRun: false, title } as const;
 
 /** An agent that changes a drawing which is there already. */
@@ -29,7 +34,20 @@ export const drawingWorks: readonly WorkView[] = [
   work("drawing", { ...none, drawnBy: claude(12) }),
   work("drawing-new", { ...none, drawnBy: claude(0, null) }),
   work("drawing-long", { ...none, drawnBy: claude(190) }),
-  work("drawing-again", { ...none, drawnBy: claude(95), sentBack: 2 }),
+  work("drawing-checked", {
+    ...none,
+    drawnBy: { ...claude(64), checker: { isAtWork: true, found: null } },
+  }),
+  work("drawing-back", {
+    ...none,
+    drawnBy: { ...claude(70), checker: { isAtWork: false, found: noSummary } },
+    sentBack: 1,
+  }),
+  work("drawing-again", {
+    ...none,
+    drawnBy: { ...claude(95), checker: { isAtWork: false, found: noLimit } },
+    sentBack: 2,
+  }),
   changing,
   work("could-not-draw", {
     state: "couldNotDraw",

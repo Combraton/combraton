@@ -7,7 +7,7 @@ import { oneSpace } from "./marks.ts";
 import type { Memory, Project, ProjectMemory, WordsOfRun } from "./memory.ts";
 import { makePack, outsideText, packThatWasKept, packToKeep, turnedOff } from "./pack.ts";
 import { makeSearch, possiblePaths } from "./search.ts";
-import type { Store } from "./store.ts";
+import { asList, type Store } from "./store.ts";
 import { mostWords } from "./words.ts";
 
 type Service = ProjectMemory["Service"];
@@ -35,6 +35,27 @@ const withWordsNow = Effect.fnUntraced(function* (
   });
 });
 
+/**
+ * The notes with the words of now, without those that the person does not want told here. Each other
+ * note that would tell the same words of theirs goes too.
+ */
+const toldNow = Effect.fnUntraced(function* (
+  sql: Store["sql"],
+  found: readonly Memory[],
+  question: Pick<Question, "goal" | "settledRuns" | "wordsNow" | "without">,
+) {
+  const memories = yield* withWordsNow(found, question);
+  const { without: ids = [] } = question;
+  if (ids.length === 0) return memories;
+  const rows = yield* sql<{ run_id: string | null }>`
+    SELECT run_id FROM memories WHERE quote IS NOT NULL AND NOT confirmed
+      AND memory_id IN (SELECT value FROM json_each(${asList(ids)}))`;
+  const runs = new Set(rows.map((row) => row.run_id));
+  const tellsWords = ({ confirmed, quote, source }: Memory) =>
+    !confirmed && quote !== undefined && runs.has(source.runId);
+  return memories.filter((one) => !ids.includes(one.id) && !tellsWords(one));
+});
+
 type Round = Parameters<Service["show"]>[0];
 
 const readGiven = Effect.fn("combraton.memory.readGiven")(function* (
@@ -59,16 +80,17 @@ export const makeAsk = (
   const answer = Effect.fn("combraton.memory.answer")(function* (
     question: Omit<Question, "givenTo">,
   ) {
-    const { project, goal, files: asked, otherPaths = [], settledRuns = [] } = question;
+    const { project, goal, files: asked } = question;
+    const { otherPaths = [], unsureSteps = [], settledRuns = [] } = question;
     const kept = yield* files.keptPaths(project.folder, asked);
     const outside = asked.filter((_, index) => kept[index] === undefined);
     const inGoal = yield* files.keptPaths(project.folder, possiblePaths(goal));
     const paths = [...kept, ...inGoal].filter((path) => path !== undefined);
-    const where = { projectId: project.id, otherPaths, settledRuns };
+    const where = { projectId: project.id, otherPaths, unsureSteps, settledRuns };
     const { memories, leftOut, wordsLeftOut } = yield* search(where, goal, paths);
     const tooManyWords = `Only the first ${mostWords} different words of the goal were searched.`;
     return makePack({
-      found: yield* freshnessOf(project.folder, yield* withWordsNow(memories, question)),
+      found: yield* freshnessOf(project.folder, yield* toldNow(store.sql, memories, question)),
       leftOut,
       notSearched: [
         ...(wordsLeftOut > 0 ? [tooManyWords] : []),

@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { Answer, Workflow } from "../workflow.ts";
+import { GivenChange } from "./given.ts";
 
 /** Where a step is. "needsYou" also covers an agent that asks for a permission in its chat. */
 export const StepState = Schema.Literals([
@@ -31,6 +32,10 @@ export const StepView = Schema.Struct({
   cost: Schema.NullOr(Schema.Finite),
   /** Its result was taken over from the first path, so it did not run here. */
   reused: Schema.Boolean,
+  /** What its agent does at this moment, such as "Editing messages.tsx". Never saved. */
+  doing: Schema.optionalKey(Schema.String),
+  /** How many files it changed in this round, once it ended or asks something. Missing: none, or not known. */
+  changedFiles: Schema.optionalKey(Schema.Int),
 });
 export type StepView = typeof StepView.Type;
 
@@ -157,6 +162,8 @@ export const BranchedFrom = Schema.Struct({
   stepId: Schema.String,
   kind: BranchKind,
   note: Schema.String,
+  /** What the person changed of what the step is given. Only a "redo" can have it. */
+  changes: Schema.optionalKey(Schema.Array(GivenChange)),
 });
 export type BranchedFrom = typeof BranchedFrom.Type;
 

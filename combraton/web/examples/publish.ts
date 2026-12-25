@@ -56,7 +56,13 @@ const places = pickupWorkflow.steps.flatMap(({ id }) => {
 
 /** How the server answers, for every example that says nothing of its own. */
 export const publishAnswers = {
-  branchPlaces: () => Promise.resolve({ places }),
+  // Done again, a step is not kept itself. That holds for a step with nothing after it too.
+  branchPlaces: ({ redo }) => {
+    if (redo === undefined) return Promise.resolve({ places });
+    const again = stepsAfter(pickupWorkflow, redo);
+    const others = pickupWorkflow.steps.filter(({ id }) => id !== redo && !again.has(id));
+    return Promise.resolve({ places: [{ stepId: redo, kept: others.map(({ id }) => id) }] });
+  },
   toBranch: () => Promise.resolve(inBranch),
   keepBranch: ({ branch }) => Promise.resolve({ result: "kept", branch }),
   toPullRequest: () => Promise.resolve(request),

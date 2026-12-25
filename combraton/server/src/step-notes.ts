@@ -13,7 +13,7 @@ import {
 import type { NumberedRunEvent, StepEnd } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
-import { isSettled } from "./other-paths.ts";
+import { isSettled, unsureSteps } from "./other-paths.ts";
 import { quoteFrom } from "./persons-words.ts";
 import { folderNow, type RunRecord } from "./records.ts";
 import { agentOf, eventsOf } from "./run-past.ts";
@@ -120,7 +120,12 @@ export const keepNotes = Effect.fn("keepNotes")(
     const doneRun = isSettled(run, archived)
       ? { startedAt, branchedFrom: branchedFrom?.runId ?? null }
       : null;
-    yield* (yield* ProjectMemory).save({ project: projectOfRun(run), notes, doneRun });
+    yield* (yield* ProjectMemory).save({
+      project: projectOfRun(run),
+      notes,
+      doneRun,
+      unsureSteps: yield* unsureSteps(run.plan.projectId),
+    });
   },
   Effect.catch((error) => Effect.logWarning("The notes of a run are not saved", { error })),
 );
@@ -213,6 +218,9 @@ export const givenTo = Effect.fn("givenTo")(function* (
     confirmed: memory.confirmed,
     maybeOutdated,
     ...(memory.quote === undefined ? {} : { quote: memory.quote }),
+    kind: memory.kind,
+    by: memory.by,
+    source: memory.source,
   }));
   return { memoryGiven, memoryText: text, notSearched };
 }, Effect.catch(wasGivenNothing));

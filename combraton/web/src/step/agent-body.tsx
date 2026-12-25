@@ -1,11 +1,11 @@
-import type { StepView } from "@combraton/drawing/views";
+import type { StepDetails, StepView } from "@combraton/drawing/views";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { type ChatShow, useHost } from "../host.ts";
 import { chatBeside } from "../keys/words.ts";
 import { breakButtons } from "../parts/button.tsx";
 import { ChatTools } from "./chat-tools.tsx";
-import { Changes, Given, useStepDetails, Waiting } from "./details.tsx";
+import { Changes, useStepDetails, Waiting } from "./details.tsx";
 import { RoundPicker } from "./rounds.tsx";
 import { Tabs } from "./tabs.tsx";
 
@@ -191,12 +191,15 @@ export function Recorded({
   runId,
   view,
   tab,
+  given,
   copy,
   failure,
 }: {
   readonly runId: string;
   readonly view: StepView;
   readonly tab: "changes" | "given";
+  /** The tab "Given", for these details. They can be of an earlier round. */
+  readonly given: (details: StepDetails, isLatest: boolean) => ReactNode;
   /** The button that copies a report. */
   readonly copy?: ReactNode;
   /** What went wrong. */
@@ -219,7 +222,7 @@ export function Recorded({
       ) : tab === "changes" ? (
         <Changes files={details.changedFiles} earlier={round !== null} />
       ) : (
-        <Given details={details} />
+        given(details, round === null)
       )}
     </div>
   );
