@@ -18,6 +18,7 @@ import { problemsOf } from "./chatProblems";
 import { type ChatFilter, ChatFilterContext, FoundLines, showsAll } from "./FoundLines";
 import { RoundsOfChat } from "./RoundLine";
 import { useIsStepChat } from "./stepBox";
+import { useStepMessage } from "./stepMessage";
 import { StepWorkContext } from "./StepWork";
 
 // The chat brings a lot of code, and most of our screens show none.
@@ -92,9 +93,11 @@ export function StepChat({
   asked = 0,
   askedAbove,
   readOnly = false,
+  step = null,
 }: ComponentProps<Host["StepChat"]> & { readonly environmentId: EnvironmentId }) {
   const threadRef = scopeThreadRef(environmentId, ThreadId.make(chatId));
   const filter: ChatFilter = { show, query, asked, askedAbove };
+  useStepMessage(threadRef, readOnly ? null : step);
   return (
     <Suspense fallback={null}>
       {readOnly ? (

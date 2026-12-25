@@ -84,7 +84,7 @@ export function ChangesTab({
   readonly answered: Answered<StepDetails>;
   readonly earlier: boolean;
   /** Where the comments go. `null` for a step that has no chat of its own here. */
-  readonly comments: Pick<LineCommentsProps, "chatId" | "canSend" | "onChat"> | null;
+  readonly comments: Pick<LineCommentsProps, "chatId" | "step" | "canSend" | "onChat"> | null;
 }) {
   const { LineComments } = useHost();
   const { value, problem } = answered;

@@ -101,6 +101,8 @@ export interface LogProps {
 export interface LineCommentsProps {
   /** The chat whose next message takes the comments along. */
   readonly chatId: string;
+  /** The step in its run, from `stepInRun`. It stays when the step gets another chat. */
+  readonly step: string;
   /** All files of the change, or none while nobody can say what is in it. */
   readonly files: StepDetails["changedFiles"];
   /** False when no message can be sent any more. What was typed before still stands there then. */
@@ -168,6 +170,8 @@ export interface Host {
     readonly askedAbove?: readonly string[];
     /** Without the message box, because its agent has no folder to work in any more. */
     readonly readOnly?: boolean;
+    /** The step in its run, whose message goes along when it gets another chat. */
+    readonly step?: string | null;
   }>;
   /**
    * Hands what went wrong in a chat, oldest first, to `children`. Empty without a chat. `whole` is

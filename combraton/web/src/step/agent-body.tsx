@@ -106,11 +106,13 @@ function ChatNote({
 // The chat itself. It takes the keyboard each time the person asks for the last thing that failed.
 function ChatLines({
   chatId,
+  stepOfRun,
   looking: { show, query, asked, go },
   askedAbove,
   readOnly,
 }: {
   readonly chatId: string;
+  readonly stepOfRun: string | null;
   readonly looking: Looking;
   readonly askedAbove: readonly string[];
   readonly readOnly: boolean;
@@ -132,7 +134,11 @@ function ChatLines({
       role={go ? "group" : undefined}
       className="flex min-h-48 flex-1 flex-col border-t outline-none [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:h-[80cqh] [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:flex-none"
     >
-      <StepChat key={chatId} {...{ chatId, show, query, asked, askedAbove, readOnly }} />
+      <StepChat
+        key={chatId}
+        {...{ chatId, show, query, asked, askedAbove, readOnly }}
+        step={stepOfRun}
+      />
     </div>
   );
 }
@@ -140,6 +146,7 @@ function ChatLines({
 /** The chat of a step, the app's own, with the choice of which lines of it to see. */
 export function ChatTab({
   chatId,
+  stepOfRun = null,
   who,
   ended,
   looking,
@@ -150,6 +157,8 @@ export function ChatTab({
   onLook,
 }: {
   readonly chatId: string;
+  /** From `stepInRun`, for a step that has its chat in this run. */
+  readonly stepOfRun?: string | null;
   readonly who: string;
   /** Its step is over, so writing to the agent changes no result any more. */
   readonly ended: boolean;
@@ -176,11 +185,15 @@ export function ChatTab({
         {copy}
       </ChatTools>
       <div className="shrink-0 px-4 pb-2 empty:hidden">{failure}</div>
-      <ChatLines {...{ chatId, looking, askedAbove }} readOnly={folderRemoved} />
+      <ChatLines {...{ chatId, stepOfRun, looking, askedAbove }} readOnly={folderRemoved} />
       <ChatNote {...{ who, ended, folderRemoved }} />
     </>
   );
 }
+
+/** Names a step in its run, or `null` when it was taken over from the first path with its chat. */
+export const stepInRun = (runId: string, { stepId, reused }: StepView): string | null =>
+  reused ? null : `${runId}:${stepId}`;
 
 /** What the step changed, or what it was given, in the round the person picked. */
 export function Recorded({
@@ -209,7 +222,8 @@ export function Recorded({
   const news = `${view.round} ${view.state} ${tab}`;
   const answered = useStepDetails(runId, view.stepId, news, round);
   const details = answered.value;
-  const { chatId, reused } = view;
+  const { chatId } = view;
+  const step = stepInRun(runId, view);
   return (
     <div className={bodyLook}>
       {failure}
@@ -222,7 +236,7 @@ export function Recorded({
           answered={answered}
           earlier={round !== null}
           // A step taken over from the first path has its chat there.
-          comments={reused || chatId === null ? null : { chatId, ...comments }}
+          comments={step === null || chatId === null ? null : { chatId, step, ...comments }}
         />
       ) : details === null ? (
         <Waiting answered={answered} />

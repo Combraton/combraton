@@ -1,9 +1,10 @@
 // oxlint-disable combraton/no-untranslated-copy -- made up for tests
 // For tests: the changes of a step, with the app's own comments on their lines.
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
-import { EnvironmentId, ThreadId } from "@combraton-base/contracts";
+import { EnvironmentId, type ScopedThreadRef, ThreadId } from "@combraton-base/contracts";
 import type { LineCommentsProps } from "@combraton/web";
 import { RegistryContext } from "@effect/atom-react";
+import { StrictMode } from "react";
 
 import { render } from "../../test/render";
 import { useComposerDraftStore } from "../composerDraftStore";
@@ -39,10 +40,33 @@ export const files: Files = [
   { path: "logo.png", how: "added", patch: null },
 ];
 
-// What was typed is kept for each chat, so each test has a chat of its own.
-let chats = 0;
+// What was typed is kept for each step, so each test has a step of its own.
+let steps = 0;
 
-/** Shows these files. `change` shows others, or takes the screen away. */
+interface Shown {
+  readonly canSend?: boolean;
+  /** Which chat of the step it is. "Redo" gives a step the next one. */
+  readonly chat?: number;
+}
+
+const here = EnvironmentId.make("here");
+
+const withChats = (threadIds: readonly ThreadId[], isThere: boolean) =>
+  registryWith((seed) =>
+    threadIds.map((id) =>
+      seed(
+        environmentThreadShells.threadShellAtom(scopeThreadRef(here, id)),
+        isThere ? makeThreadFixture({ environmentId: here, id }) : null,
+      ),
+    ),
+  );
+
+const waitingIn = (threadRef: ScopedThreadRef) =>
+  (useComposerDraftStore.getState().getComposerDraft(threadRef)?.reviewComments ?? []).map(
+    ({ filePath, rangeLabel, text }) => [filePath, rangeLabel, text],
+  );
+
+/** Shows these files, strict as the app is. `change` shows others, or takes the screen away. */
 export async function showChanges({
   isThere = true,
   width = 540,
@@ -53,42 +77,41 @@ export async function showChanges({
   readonly first?: Files;
 } = {}) {
   useComposerDraftStore.setState(useComposerDraftStore.getInitialState(), true);
-  const here = EnvironmentId.make("here");
-  const threadId = ThreadId.make(`chat-${(chats += 1)}`);
-  const threadRef = scopeThreadRef(here, threadId);
-  const thread = makeThreadFixture({ environmentId: here, id: threadId });
-  const registry = registryWith((seed) => [
-    seed(environmentThreadShells.threadShellAtom(threadRef), isThere ? thread : null),
-  ]);
+  const step = `run-${(steps += 1)}:build`;
+  const threadIds = [1, 2].map((chat) => ThreadId.make(`${step}-chat-${chat}`));
+  const threadRefOf = (chat: number) => scopeThreadRef(here, threadIds[chat - 1]!);
+  const registry = withChats(threadIds, isThere);
   const opened: string[] = [];
-  const page = (now: Files | null, canSend = true) => (
-    <RegistryContext value={registry}>
-      <div className="flex h-[600px] flex-col gap-3" style={{ width }}>
-        {now === null ? null : (
-          <LineComments
-            environmentId={here}
-            chatId={threadId}
-            files={now}
-            canSend={canSend}
-            onChat={() => opened.push("chat")}
-          >
-            <p>Only to read</p>
-          </LineComments>
-        )}
-        <button type="button">Elsewhere</button>
-      </div>
-    </RegistryContext>
+  const page = (now: Files | null, { canSend = true, chat = 1 }: Shown) => (
+    <StrictMode>
+      <RegistryContext value={registry}>
+        <div className="flex h-[600px] flex-col gap-3" style={{ width }}>
+          {now === null ? null : (
+            <LineComments
+              environmentId={here}
+              chatId={threadRefOf(chat).threadId}
+              step={step}
+              files={now}
+              canSend={canSend}
+              onChat={() => opened.push("chat")}
+            >
+              <p>Only to read</p>
+            </LineComments>
+          )}
+          <button type="button">Elsewhere</button>
+        </div>
+      </RegistryContext>
+    </StrictMode>
   );
-  const screen = await render(page(first));
+  const screen = await render(page(first, {}));
   return {
     screen,
     opened,
-    change: (now: Files | null, canSend = true) => screen.rerender(page(now, canSend)),
+    change: (now: Files | null, shown: Shown = {}) => screen.rerender(page(now, shown)),
+    threadRefOf,
     /** What the next message to the agent brings along. */
-    waiting: () =>
-      (useComposerDraftStore.getState().getComposerDraft(threadRef)?.reviewComments ?? []).map(
-        ({ filePath, rangeLabel, text }) => [filePath, rangeLabel, text],
-      ),
+    waiting: () => waitingIn(threadRefOf(1)),
+    waitingIn: (chat: number) => waitingIn(threadRefOf(chat)),
   };
 }
 

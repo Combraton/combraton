@@ -63,7 +63,7 @@ describe("the words of a comment that is not added yet", () => {
   it("stay to be read when no message can be sent, until they are thrown away", async () => {
     const { screen: shown, change } = await begun();
     await using screen = shown;
-    await change(files, false);
+    await change(files, { canSend: false });
     await expect.element(screen.getByText("Only to read")).toBeVisible();
     await expect.element(screen.getByText(/Your comment cannot be sent now\./)).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Comment" })).not.toBeInTheDocument();

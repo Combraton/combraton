@@ -113,7 +113,8 @@ Click a card to see what happened. **Chat** shows the whole step, **Changes** sh
 shows what the agent was told. In **Changes**, click a line to comment on it, or drag over several.
 With the keyboard, the arrows go from line to line, Shift takes several and Enter opens the field. Your comments
 wait in the message box of the chat and are sent together. What you typed and did not add yet stays, also when you
-close the panel or the line changes. **Search this chat** shows only the lines with your words: what was said,
+close the panel or the line changes. When **Redo with a note** gives the step a new chat, your comments go along.
+**Search this chat** shows only the lines with your words: what was said,
 commands and what they printed, and names of files. It works together with **Everything**, **Problems** and
 **Messages only**. Escape empties it. **Copy for debugging** makes a text to share. Read it before you share it.
 

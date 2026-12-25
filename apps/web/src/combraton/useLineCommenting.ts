@@ -1,7 +1,7 @@
 // The comment that the person writes on a line of a change: where it stands now, how it begins, and
 // which lines are marked. The app's own view shows it, and its words are kept outside of that view.
 import type { SelectedLineRange } from "@pierre/diffs";
-import { type RefObject, useState, useSyncExternalStore } from "react";
+import { type RefObject, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type {
   AnnotatableCodeViewHandle,
@@ -18,6 +18,8 @@ import {
 } from "../reviewCommentContext";
 import type { ChangedFile, Marked } from "./changeLines";
 import { commentDrafts, draftWords } from "./commentDrafts";
+import { useTyping } from "./commentTyping";
+import { useStableCallback } from "../hooks/useStableCallback";
 
 /** What the app's own view of a change needs from us, to show the comment that is begun. */
 export interface LineCommenting {
@@ -42,8 +44,8 @@ export interface ShownFile extends ChangedFile {
 }
 
 interface Settings {
-  /** The chat that the comments are for, with its server. */
-  readonly chat: string;
+  /** The step that the comments are for, with its server. */
+  readonly step: string;
   readonly sectionId: string;
   readonly sectionTitle: string;
   readonly files: readonly ShownFile[];
@@ -74,13 +76,36 @@ const markOf = (draft: AnnotatableDraft | null): Marked | null =>
 
 const hasWords = ({ id }: ReviewCommentContext) => draftWords.get(id) !== "";
 
-// The comment that has a place in the change, and those with words that have none.
-function useDrafts(chat: string, files: readonly ShownFile[]) {
-  const drafts = useSyncExternalStore(commentDrafts.subscribe, () => commentDrafts.of(chat));
+/** A comment that is begun and is not in the open field. */
+export interface LeftComment {
+  readonly comment: ReviewCommentContext;
+  /** Whether the change shows its lines now. Then another comment has the open field. */
+  readonly isShown: boolean;
+}
+
+// The comment that is in the open field, and all others in which something was written.
+function useDrafts(step: string, files: readonly ShownFile[]) {
+  const drafts = useSyncExternalStore(commentDrafts.subscribe, () => commentDrafts.of(step));
   const placed = drafts.map((one) => ({ one, place: placeOf(files, one) }));
+  const draft = placed.findLast(({ place }) => place !== null)?.place ?? null;
+  const left = placed.flatMap(({ one, place }): LeftComment[] =>
+    one.id === draft?.comment.id || !commentDrafts.isWritten(one)
+      ? []
+      : [{ comment: place?.comment ?? one, isShown: place !== null }],
+  );
+  return { draft, left };
+}
+
+// The lines that the person marked. When the open comment has another place, that is marked instead.
+function useMarked(draft: AnnotatableDraft | null) {
+  const place = markOf(draft);
+  const now = place && `${draft?.comment.id} ${JSON.stringify(place)}`;
+  const [chosen, setChosen] = useState<{ readonly mark: Marked | null; readonly at: typeof now }>();
   return {
-    draft: placed.findLast(({ place }) => place !== null)?.place ?? null,
-    left: placed.flatMap(({ one, place }) => (place === null && hasWords(one) ? [one] : [])),
+    marked: chosen && chosen.at === now ? chosen.mark : place,
+    setMarked: (mark: Marked | null) => setChosen({ mark, at: now }),
+    /** For when the open comment is gone. */
+    leaveMark: () => setChosen({ mark: place, at: null }),
   };
 }
 
@@ -95,53 +120,70 @@ function goToField({ viewer, keys }: Settings, mark: Marked | null) {
   if (field instanceof HTMLElement) field.focus({ preventScroll: true });
 }
 
-/** The comments that are begun in this chat, and all that the app's own view needs to show one. */
+// Whoever was typing above the lines sees the field that the comment has on them now.
+function useFieldInSight(
+  isInField: boolean,
+  left: readonly LeftComment[],
+  typing: string | null,
+  go: () => void,
+) {
+  const isInBox = left.some(({ comment }) => comment.id === typing);
+  const wasInBox = useRef(false);
+  const goNow = useStableCallback(go);
+  // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- the lines of a comment come back with news from the server, and the field is there only after it is drawn
+  useEffect(() => {
+    if (wasInBox.current && isInField) goNow();
+    wasInBox.current = isInBox;
+  }, [isInField, isInBox, goNow]);
+}
+
+/** The comments that are begun for this step, and all that the app's own view needs to show one. */
 export function useLineCommenting(settings: Settings) {
-  const { chat, sectionId, sectionTitle, files, keys, scale } = settings;
-  const { draft, left } = useDrafts(chat, files);
-  const [marked, setMarked] = useState<Marked | null>(null);
-  // Only a comment that was begun here takes the focus, not one that comes back into sight.
-  const [begun, setBegun] = useState<string | null>(null);
-  const backToLines = () => {
-    setMarked(markOf(draft));
-    keys.current?.focus({ preventScroll: true });
-  };
+  const { step, sectionId, sectionTitle, files, keys, scale } = settings;
+  const { draft, left } = useDrafts(step, files);
+  const { marked, setMarked, leaveMark } = useMarked(draft);
+  const open = draft?.comment.id ?? null;
+  const { typing, setTyping } = useTyping(keys, open);
+  const isTyping = open !== null && open === typing;
+  useFieldInSight(isTyping, left, typing, () => goToField(settings, markOf(draft)));
+  const toLines = () => keys.current?.focus({ preventScroll: true });
   const drop = () => {
-    if (draft === null) return;
-    commentDrafts.drop(chat, draft.comment.id);
-    backToLines();
+    if (open === null) return;
+    commentDrafts.drop(step, open);
+    leaveMark();
+    toLines();
   };
   const begin = (id: string, range: SelectedLineRange) => {
     const file = files.find(({ fileKey }) => fileKey === id);
     if (!file) return;
     // Its words are not finished, and there is one field at a time.
     if (draft !== null && hasWords(draft.comment)) {
-      setBegun(draft.comment.id);
+      setTyping(open);
       return goToField(settings, markOf(draft));
     }
     const { fileDiff, filePath } = file;
     const about = { id: nextFileCommentId(), sectionId, sectionTitle, filePath, text: "" };
     const comment = buildDiffReviewComment({ ...about, fileDiff, range });
     if (comment === null) return;
-    setMarked({ id, range });
-    setBegun(comment.id);
-    commentDrafts.begin(chat, comment);
+    if (open !== null) commentDrafts.drop(step, open);
+    commentDrafts.begin(step, comment);
+    setTyping(comment.id);
   };
-  const shown = marked ?? markOf(draft);
   const commenting: LineCommenting = {
     draft,
     setDraft: (next) => (next === null ? drop() : undefined),
     texts: draftWords,
-    selectedLines: shown,
+    selectedLines: marked,
     setSelectedLines: setMarked,
     begin,
     field: {
       hint,
-      focusOnMount: draft !== null && draft.comment.id === begun,
+      // Only who is typing in it goes on. A comment that comes back takes the keyboard from nobody.
+      focusOnMount: isTyping,
       // Words that were typed stay in their field.
-      onEscape: () => (draft !== null && hasWords(draft.comment) ? backToLines() : drop()),
+      onEscape: () => (draft !== null && hasWords(draft.comment) ? toLines() : drop()),
     },
     scale,
   };
-  return { commenting, marked: shown, setMarked, left };
+  return { commenting, marked, setMarked, left, typing };
 }
