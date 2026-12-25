@@ -13,6 +13,7 @@ import type { BothPaths } from "./path-cards.ts";
 import { PathLine } from "./path-line.tsx";
 import { Story } from "./story.tsx";
 import { drawnPaths } from "./two-paths.ts";
+import { useFirstTime } from "./use-first-time.ts";
 import type { PathsOnScreen } from "./use-shown-paths.ts";
 import { filled, inTurnSentence } from "./words.ts";
 
@@ -34,7 +35,7 @@ export interface Shown {
   readonly values: WorkScreenProps["work"]["values"];
 }
 
-const howToChange = "Click a step in the drawing to change it, or to add a step after it.";
+const howToChange = "Click a step to change it, or to add one after it.";
 const pathName = "self-start rounded-md bg-ground px-1.5 text-xs font-semibold";
 
 // Why a run stands still. Beside another path it says first which one it is.
@@ -55,7 +56,8 @@ export function Over(props: DrawingProps & Shown) {
   const { runs, isBoth, onShow } = paths;
   const canChange = run === null && work.state === "draft";
   const inTurn = run?.endedAt ? null : inTurnSentence(workflow, goal);
-  const hints = [canChange ? howToChange : null, inTurn].filter((hint) => hint !== null);
+  const isNew = useFirstTime(canChange && props.place.stepId !== null);
+  const hints = [canChange && isNew ? howToChange : null, inTurn].filter((hint) => hint !== null);
   const seen = runs && isBoth ? [runs.first, runs.second] : run ? [run] : [];
   const goalLine = (
     <GoalLine

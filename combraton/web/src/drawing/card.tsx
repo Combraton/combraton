@@ -65,14 +65,24 @@ function Took({ times }: { readonly times: NonNullable<CardModel["times"]> }) {
   return <span>{duration(Math.max(0, end - Date.parse(times.startedAt)))}</span>;
 }
 
+function Besides({ children }: { readonly children: string }) {
+  return (
+    <span className="flex gap-x-2">
+      <span aria-hidden>·</span>
+      {children}
+    </span>
+  );
+}
+
 function Who({ card }: { readonly card: CardModel }) {
   const { step, who, times, during } = card;
   if (step.kind === "check") return null;
   return (
     <span className="flex flex-wrap gap-x-2 text-muted-foreground *:whitespace-nowrap">
       <span>{step.kind === "question" ? "Question to you" : who}</span>
-      {onlyReads(card) ? <span>· only reads</span> : null}
-      {during === null ? null : <span>· {during.toLowerCase()}</span>}
+      {/* Its state comes first. That it only reads is said again in its panel. */}
+      {during === null && onlyReads(card) ? <Besides>only reads</Besides> : null}
+      {during === null ? null : <Besides>{during.toLowerCase()}</Besides>}
       {times === null ? null : <Took times={times} />}
     </span>
   );
