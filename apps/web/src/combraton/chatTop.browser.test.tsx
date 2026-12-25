@@ -108,6 +108,25 @@ describe("a chat and its drawing", () => {
 const linksOf = (screen: App) =>
   screen.getByRole("navigation", { name: "What waits for you, and this project" });
 
+/** On how many lines the links, the switch and the app's buttons are, when none lies over another. */
+function linesOf(nav: Element, [name, view, ...more]: Element[], width: number) {
+  expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth);
+  const end = nav.closest("header")!.getBoundingClientRect().bottom + 1;
+  const controls = document.querySelector("[data-workspace-titlebar-controls]")!;
+  const boxes = [nav, view!, controls, name!, ...more].map((one) => one.getBoundingClientRect());
+  for (const [index, one] of boxes.entries()) {
+    expect(one.right).toBeLessThanOrEqual(width);
+    expect(one.bottom).toBeLessThanOrEqual(end);
+    for (const other of boxes.slice(index + 1)) {
+      const beside = one.right <= other.left || other.right <= one.left;
+      const apart = beside || one.bottom <= other.top || other.bottom <= one.top;
+      expect(apart, JSON.stringify([one, other])).toBe(true);
+    }
+  }
+  const [links, change, corner] = boxes;
+  return 1 + Number(links!.top >= change!.bottom) + Number(change!.top >= corner!.bottom);
+}
+
 describe("the links above a chat", () => {
   it("lead to the memory and the templates of its project", async () => {
     await using screen = await wholeApp(addressOf.chat("plain"), { threads: [plain("Birds")] });
@@ -138,35 +157,48 @@ describe("the links above a chat", () => {
     { width: 1440, letters: "100%", lines: 1 },
     { width: 768, letters: "150%", lines: 2 },
     { width: 1440, letters: "150%", lines: 1 },
-  ])("lie over nothing at $width with letters of $letters", async ({ width, letters, lines }) => {
-    document.documentElement.style.setProperty("font-size", letters, "important");
-    onTestFinished(() => void document.documentElement.style.removeProperty("font-size"));
+    // With so little room the name and the switch go below the app's buttons too.
+    { width: 360, letters: "150%", lines: 3 },
+    { width: 360, letters: "200%", lines: 3 },
+    { width: 768, letters: "200%", lines: 3 },
+    { width: 400, letters: "100%", lines: 3, windowButtons: "90px" },
+    { width: 1440, letters: "100%", lines: 1, windowButtons: "90px" },
+  ])("lie over nothing at $width, letters $letters, window buttons $windowButtons", async (at) => {
+    const { width, letters, lines, windowButtons } = at;
+    const root = document.documentElement.style;
+    root.setProperty("font-size", letters, "important");
+    // The desktop app has the window's own buttons at the left when the side bar is folded.
+    if (windowButtons) root.setProperty("--workspace-controls-left", windowButtons, "important");
+    onTestFinished(() => {
+      root.removeProperty("font-size");
+      root.removeProperty("--workspace-controls-left");
+    });
     await using screen = await wholeApp(addressOf.chat("plain"), { threads: [plain(long)], width });
     const links = linksOf(screen);
     await expect.element(links).toBeVisible();
-    const nav = links.element();
-    expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth);
-    const header = nav.closest("header")!;
-    const controls = document.querySelector("[data-workspace-titlebar-controls]")!;
-    const boxes = [
-      nav,
-      nameButton(screen, long).element(),
-      screen.getByRole("group", { name: "How to show this work" }).element(),
-      controls,
-    ].map((one) => one.getBoundingClientRect());
-    for (const [index, one] of boxes.entries()) {
-      expect(one.right).toBeLessThanOrEqual(width);
-      expect(one.bottom).toBeLessThanOrEqual(header.getBoundingClientRect().bottom + 1);
-      for (const other of boxes.slice(index + 1)) {
-        const apart =
-          one.right <= other.left ||
-          other.right <= one.left ||
-          one.bottom <= other.top ||
-          other.bottom <= one.top;
-        expect(apart, JSON.stringify([one, other])).toBe(true);
-      }
+    const fold = screen.getByRole("button", { name: /^Toggle main sidebar/ }).first();
+    const inSight = [
+      nameButton(screen, long),
+      screen.getByRole("group", { name: "How to show this work" }),
+      ...(windowButtons || width < 768 ? [fold] : []),
+    ];
+    if (windowButtons && width > 767) {
+      await fold.click();
+      await vi.waitFor(() =>
+        expect(document.querySelector("[data-sidebar-state=collapsed]")).not.toBeNull(),
+      );
     }
-    expect(header.offsetHeight > 75 ? 2 : 1).toBe(lines);
+    // The side bar takes a moment to fold.
+    await vi.waitFor(() => {
+      const nav = links.element();
+      expect(
+        linesOf(
+          nav,
+          inSight.map((one) => one.element()),
+          width,
+        ),
+      ).toBe(lines);
+    });
   });
 });
 

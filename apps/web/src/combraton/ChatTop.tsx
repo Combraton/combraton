@@ -35,10 +35,19 @@ export function ChatTop({
   readonly children: ReactNode;
 }) {
   if (threadRef === null) return children;
+  // With large letters on a phone, or beside the window's own buttons in a small window, the app's
+  // buttons leave no room for the name and the switch. Then these stand below the buttons,
+  // and the links take as many lines as they need.
+  const below = "@max-[17.5rem]:pt-(--workspace-topbar-height) @max-[17.5rem]:*:first:pr-0";
+  // At the very least the name of the chat and the switch, without the project.
+  const onlyName =
+    "@max-[10rem]:[&_li:first-child:not(:last-child)]:hidden @max-[10rem]:[&_li:first-child+li:not(:last-child)]:hidden";
   return (
     <div className="@container min-w-0 flex-1">
       {/* The first line is as high as the switch, also for a new chat, which has none. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 *:first:min-h-8.5">
+      <div
+        className={`flex flex-wrap items-center gap-x-3 gap-y-2.5 *:first:min-h-8.5 ${below} ${onlyName}`}
+      >
         {children}
         <CombratonScreens environmentId={threadRef.environmentId}>
           <Links {...{ threadRef, project, oneButton }} />
@@ -65,7 +74,7 @@ function Links({
       projectId={project === null || isQuick ? null : project.id}
       needsYou={isOpen}
       onNeedsYou={() => (isOpen ? close() : useListOver.setState({ chat }))}
-      className={`@max-2xl:w-full ${room}`}
+      className={`@max-2xl:w-full @max-[17.5rem]:flex-wrap ${room}`}
     />
   );
 }
