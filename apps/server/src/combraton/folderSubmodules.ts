@@ -12,7 +12,7 @@ import type * as VcsProcess from "../vcs/VcsProcess.ts";
 import { seenFrom } from "./folderDifference.ts";
 import { hasCode, hasRealFolders, lookAt } from "./folderDisk.ts";
 import { askGit, failed, git, gitNames, type Place } from "./folderGit.ts";
-import { runOf } from "./folderRepository.ts";
+import { lockRepository, runOf } from "./folderRepository.ts";
 
 const listFile = "combraton-submodules";
 
@@ -75,15 +75,22 @@ const refuseOther = Effect.fnUntraced(function* (run: Place, path: string, commi
   );
 });
 
-/** What is checked out in a repository: its own files, also those in no commit, but no ignored ones. */
+/** What is checked out in a submodule. All names are from the top of the project. */
+interface CheckedOut {
+  /** The files, also those in no commit and those of a repository inside, but no ignored ones. */
+  readonly files: readonly string[];
+  /** The repository itself, and those inside it. */
+  readonly repositories: readonly string[];
+}
+
 const filesIn: (
   top: string,
   name: string,
-) => Effect.Effect<readonly string[], RunnerError, VcsProcess.VcsProcess> = Effect.fn(
+) => Effect.Effect<CheckedOut, RunnerError, VcsProcess.VcsProcess> = Effect.fn(
   "combraton.folders.filesIn",
 )(function* (top, name) {
   const isThere = yield* onDisk(() => lookAt(`${top}/${name}/.git`));
-  if (isThere === null) return [];
+  if (isThere === null) return { files: [], repositories: [] };
   const call = {
     cwd: `${top}/${name}`,
     trouble: `Git could not read the files of the submodule ${name}.`,
@@ -101,7 +108,11 @@ const filesIn: (
     ...open.filter((path) => !path.endsWith("/")),
   ];
   const deeper = yield* Effect.forEach(new Set(inner), (path) => filesIn(top, `${name}/${path}`));
-  return [...new Set(files.map((path) => `${name}/${path}`)), ...deeper.flat()];
+  const own = new Set(files.map((path) => `${name}/${path}`));
+  return {
+    files: [...own, ...deeper.flatMap((one) => one.files)],
+    repositories: [name, ...deeper.flatMap((one) => one.repositories)],
+  };
 });
 
 const onDisk = <A>(work: () => Promise<A>) =>
@@ -127,25 +138,25 @@ const copyFile = async (from: string, to: string, path: string) => {
   return found.isSymbolicLink();
 };
 
+// A repository without files, because the run's own has rules that hide its copies. `/vendor` there
+// would also hide a folder `vendor` in the submodule `vendor`.
+const compareIn = (run: Place) => `${run.gitDir}/${listFile}.git`;
+
 /** What git needs to compare the files of one submodule in a run with those that it began with. */
 const callFor = Effect.fnUntraced(function* (run: Place, path: string, at: number) {
-  const names = [
-    "config",
-    "--null",
-    "--name-only",
-    "--get-regexp",
-    "^filter\\..*\\.(clean|process)$",
-  ];
-  const { stdout } = yield* askGit({ cwd: run.top, args: names });
+  const cwd = `${run.top}/${path}`;
+  const GIT_INDEX_FILE = `${run.gitDir}/${listFile}-${at}`;
+  const env = { GIT_DIR: compareIn(run), GIT_WORK_TREE: cwd, GIT_INDEX_FILE };
+  const kinds = "^filter\\..*\\.(clean|process)$";
+  const args = ["config", "--null", "--name-only", "--get-regexp", kinds];
+  const { stdout } = yield* askGit({ cwd, env, args });
   const filters = stdout.split("\0").filter((name) => name !== "");
   // Bytes are enough to tell a change, and a filter such as the one of Git LFS keeps files elsewhere.
   const noFilters = filters.flatMap((name) => {
     const filter = name.slice(0, name.lastIndexOf("."));
     return ["-c", `${name}=`, "-c", `${filter}.required=false`];
   });
-  const cwd = `${run.top}/${path}`;
-  const GIT_INDEX_FILE = `${run.gitDir}/${listFile}-${at}`;
-  return { noFilters, cwd, env: { GIT_DIR: run.gitDir, GIT_WORK_TREE: cwd, GIT_INDEX_FILE } };
+  return { noFilters, cwd, env };
 });
 
 /** Remembers how these files of a submodule are now, without a copy of what is in them. */
@@ -153,18 +164,25 @@ const remember = Effect.fnUntraced(function* (
   { noFilters, ...call }: Effect.Success<ReturnType<typeof callFor>>,
   names: readonly string[],
 ) {
-  const isLink = (name: string) =>
-    onDisk(async () => (await lookAt(`${call.cwd}/${name}`))?.isSymbolicLink() === true);
-  const links = new Set(yield* Effect.filter(names, isLink, { concurrency: 16 }));
-  const args = ["-z", "--add", "--remove", "--stdin"];
-  const files = nulls(names.filter((name) => !links.has(name)));
+  const look = (name: string) =>
+    Effect.map(
+      onDisk(() => lookAt(`${call.cwd}/${name}`)),
+      (found) => ({ name, found }),
+    );
+  // Where a folder is in place of a file now, git has names for what is in it.
+  const now = (yield* Effect.forEach(names, look, { concurrency: 16 })).filter(
+    ({ found }) => found?.isDirectory() !== true,
+  );
+  const links = now.filter(({ found }) => found?.isSymbolicLink()).map(({ name }) => name);
+  const others = now.filter(({ found }) => !found?.isSymbolicLink()).map(({ name }) => name);
+  const args = ["-z", "--add", "--remove", "--replace", "--stdin"];
   yield* git({
     ...call,
     args: [...noFilters, "update-index", "--info-only", ...args],
-    stdin: files,
+    stdin: nulls(others),
   });
   // Git compares a link with the text that it kept, and not only with its sum.
-  yield* git({ ...call, args: ["update-index", ...args], stdin: nulls([...links]) });
+  yield* git({ ...call, args: ["update-index", ...args], stdin: nulls(links) });
 });
 
 const newIn = Effect.fnUntraced(function* ({
@@ -192,10 +210,12 @@ export const copySubmodules = Effect.fn("combraton.folders.copySubmodules")(func
   // So that git in the run shows no change where the person has another commit than the project.
   const entries = nulls(submodules.map(({ entry }) => entry));
   yield* git({ cwd: run.top, args: ["update-index", "-z", "--index-info"], stdin: entries });
+  const init = ["init", "--quiet", "--bare", "--template=", compareIn(run)];
+  yield* git({ cwd: run.top, args: init });
   const links: string[] = [];
   for (const [at, submodule] of submodules.entries()) {
     yield* fs.makeDirectory(path.join(run.top, submodule.path), { recursive: true });
-    const files = yield* filesIn(project.top, submodule.path);
+    const { files } = yield* filesIn(project.top, submodule.path);
     if (files.length === 0) continue;
     const copy = (file: string) =>
       Effect.tryPromise({
@@ -232,18 +252,22 @@ export const submodulesSeen = Effect.fn("combraton.folders.submodulesSeen")(func
   return (yield* submodulesOf(run)).map((path) => seenFrom(run, path));
 });
 
-/** What the command that prepares a run did in submodules is no change of an agent. */
+/**
+ * What the command that prepares a run did in submodules is no change of an agent. One that it fetched
+ * is a repository of its own, so an agent must not be able to push from there either.
+ */
 export const acceptPrepared = Effect.fn("combraton.folders.acceptPrepared")(function* (
   folder: string,
 ) {
   const run = yield* runOf(folder);
   for (const [at, path] of (yield* submodulesOf(run)).entries()) {
     if ((yield* onDisk(() => lookAt(`${run.top}/${path}`)))?.isDirectory() !== true) continue;
+    const { files, repositories } = yield* filesIn(run.top, path);
+    for (const name of repositories) yield* lockRepository(run, `${run.top}/${name}`);
     const call = yield* callFor(run, path, at);
-    yield* remember(
-      call,
-      (yield* newIn(call)).map((name) => name.replace(/\/$/, "")),
-    );
+    // Git gives a repository inside only by its name, with a slash at the end.
+    const others = (yield* newIn(call)).filter((name) => !name.endsWith("/"));
+    yield* remember(call, [...others, ...files.map((file) => file.slice(path.length + 1))]);
   }
 });
 
