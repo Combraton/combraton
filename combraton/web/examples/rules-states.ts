@@ -1,4 +1,4 @@
-// The drawing rules page in each of its states.
+// The person's rules for drawing, on the page Templates, in each of their states.
 import type { ProjectView } from "@combraton/drawing/views";
 
 import { fails, type Lane, slowly } from "./lane.ts";
@@ -13,7 +13,7 @@ const rulesOf = (drawingRules: string): ProjectView => ({
 
 const long = "Never change how a pickup message is worded without asking me first. ".repeat(24);
 
-/** The drawing rules page in each state. */
+/** The page of templates at the rules for drawing, in each state. */
 export const rulesStates: Pick<Lane, "pages" | "answers"> = {
   pages: {
     "rules-empty": "rules",

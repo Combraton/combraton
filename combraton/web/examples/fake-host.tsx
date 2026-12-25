@@ -38,10 +38,12 @@ export function fakeHost(go: (address: string) => void): Host {
       const place = template ? { template: template.id, step: template.stepId } : {};
       guarded(template?.id ?? null, () => go(addressOf(exampleFor(page), place)));
     },
+    leaveTemplate: () => guarded(null, () => go(addressOf(exampleFor("templates")))),
     LeaveGuard,
     changeGoal: () => go(addressOf("start-goal")),
     openAgentSettings: () => go(addressOf("parts")),
     back: () => history.back(),
+    isCovered: () => false,
     copyText: (text) => navigator.clipboard.writeText(text),
     PageHeader: ({ children }) => (
       <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2">

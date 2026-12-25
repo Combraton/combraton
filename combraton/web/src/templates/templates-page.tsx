@@ -1,14 +1,16 @@
 import type { Template } from "@combraton/drawing";
-import { PlusIcon } from "lucide-react";
+import { ArrowDownIcon, PlusIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { type Calls, useCalls } from "../calls.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { PageColumn, PageTop } from "../parts/page.tsx";
 import { useAnswer } from "../use-answer.ts";
+import { ProjectParts } from "./project-parts.tsx";
 import { useSavedNote } from "./saved-note.ts";
 import { TemplateCard } from "./template-card.tsx";
 import { TemplateMaker, type Way } from "./template-maker.tsx";
+import { type Part, useParts } from "./use-parts.ts";
 
 const groups = [
   { from: "builtIn", title: "Built in", none: "" },
@@ -104,8 +106,49 @@ function List({ projectId, changes, onChanged }: ListProps) {
   return <Groups projectId={projectId} {...value} onRemoved={onChanged} />;
 }
 
-/** The drawings a project can start from: ours, the project's own and the person's. */
-export function TemplatesPage({ projectId }: { readonly projectId: string }) {
+function Head({ onMake }: { readonly onMake: (startAt: Way | null) => void }) {
+  return (
+    <PageTop
+      title="Templates"
+      sentence="A template is a drawing you can use again. It asks you for what is different each time."
+    >
+      <Button onClick={() => onMake("agent")}>Use your own agent</Button>
+      <Button look="main" onClick={() => onMake(null)}>
+        <PlusIcon aria-hidden />
+        New template
+      </Button>
+    </PageTop>
+  );
+}
+
+// The way down, past the templates, to what else the drawings and runs of this project follow.
+function LinksDown({ onGo }: { readonly onGo: (part: Part) => void }) {
+  const link = (part: Part, name: string) => (
+    <Button look="quiet" size="small" className="text-muted-foreground" onClick={() => onGo(part)}>
+      {name}
+      <ArrowDownIcon aria-hidden className="size-3!" />
+    </Button>
+  );
+  return (
+    <nav aria-label="Further down" className="-my-2.5 -ms-2.25 flex flex-wrap">
+      {link("rules", "Your rules for drawing")}
+      {link("setup", "Before a run")}
+    </nav>
+  );
+}
+
+/**
+ * The drawings a project can start from: ours, the project's own and the person's. After them stands
+ * what its drawings and runs follow. The page opens at `part`, or at the top.
+ */
+export function TemplatesPage({
+  projectId,
+  part = null,
+}: {
+  readonly projectId: string;
+  readonly part?: Part | null;
+}) {
+  const { goTo, ...headings } = useParts(part);
   const [changes, setChanges] = useState(0);
   const [making, setMaking] = useState<{ readonly startAt: Way | null } | null>(null);
   const [saved, setSaved] = useSavedNote(projectId);
@@ -121,16 +164,8 @@ export function TemplatesPage({ projectId }: { readonly projectId: string }) {
   };
   return (
     <PageColumn>
-      <PageTop
-        title="Templates"
-        sentence="A template is a drawing you can use again. It asks you for what is different each time."
-      >
-        <Button onClick={() => make("agent")}>Use your own agent</Button>
-        <Button look="main" onClick={() => make(null)}>
-          <PlusIcon aria-hidden />
-          New template
-        </Button>
-      </PageTop>
+      <Head onMake={make} />
+      <LinksDown onGo={goTo} />
       {saved === null ? null : (
         <p role="status" className="text-sm font-medium wrap-anywhere">
           {saved}
@@ -145,6 +180,7 @@ export function TemplatesPage({ projectId }: { readonly projectId: string }) {
         />
       ) : null}
       <List projectId={projectId} changes={changes} onChanged={reload} />
+      <ProjectParts projectId={projectId} {...headings} />
     </PageColumn>
   );
 }

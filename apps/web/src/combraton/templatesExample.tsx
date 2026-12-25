@@ -28,8 +28,11 @@ function Templates({ calls, projectId }: { readonly calls: Calls; readonly proje
     openProject: (...[, , template]: Parameters<ReturnType<typeof fakeHost>["openProject"]>) => {
       const place = Object.entries(templateSearchOf(template ?? null));
       const query = new URLSearchParams(place).toString();
-      router.history.push(query === "" ? "/" : `/?${query}`);
+      const isHere = template?.id === templateOf({ ...router.latestLocation.search })?.id;
+      const go = isHere ? router.history.replace : router.history.push;
+      go(query === "" ? "/" : `/?${query}`);
     },
+    leaveTemplate: () => router.history.replace("/"),
   };
   return (
     <HostContext value={host}>
