@@ -6704,10 +6704,9 @@
   "5fc39e81d8249875": "Ambientes",
   "a20baba0c6f9c47f": "Conectar um ambiente",
   "5480cdeb9795f7a1": "Nenhum ambiente conectado pode adicionar um projeto",
-  "abd95723403df0ca": ["Nova thread em ", ["project"]],
   "3294fb42cc7adf03": ["Novo chat em ", ["project"]],
-  "7ad1ff3a368cfe88": "Nova thread em...",
-  "571ffaa4bc0b1432": "Nova thread sem projeto",
+  "e92e0563b3b0aadf": "Novo chat em...",
+  "2bb777018c027fc2": "Novo chat sem projeto",
   "f6386ab1adfc0f0a": "Localizar na thread atual",
   "0a11016604287688": "Localizar na página do navegador",
   "1e4799a24780496c": "Copiar link do prompt",
@@ -6792,8 +6791,8 @@
   "265b5694c307f960": "Pesquisando nas mensagens das threads…",
   "e51036642a853dac": "Não foi possível pesquisar nas mensagens das threads.",
   "1fe6afb5ec4534b7": "Configuração necessária",
-  "f94fbc833a41a38e": [
-    "Nova thread em",
+  "1e3a6158867f2762": [
+    "Novo chat em",
     " ",
     {
       "t": "span",
@@ -7931,7 +7930,7 @@
   "985e9f1dac7c604e": "Pesquisar projetos",
   "c5411f9b4e5753a8": "Pesquisar projetos...",
   "a39800db88f2d5c6": ["Configurações do projeto ", ["project"]],
-  "67869bdb794465ef": "Resultados da pesquisa de threads",
+  "68d8b1bec216fe5d": "Resultados da pesquisa de chats",
   "234faf7d865dd9e7": "Não foi possível pesquisar nas mensagens das threads",
   "783b07af89f80cc1": "Nenhuma thread encontrada",
   "ca631f58b4dc43da": "Nenhuma thread ativa nestes projetos",
