@@ -22,7 +22,7 @@ export function ask(progress: Progress, request: OpenRequest, at: string) {
 }
 
 /** The step works on when nothing of it is open any more. */
-export function stopAsking(progress: Progress, requestId: string) {
+function stopAsking(progress: Progress, requestId: string) {
   // A yes by the app itself did not arrive when its request is asked or closed after it.
   progress.allowedByItself = progress.allowedByItself.filter((yes) => yes.requestId !== requestId);
   const request = progress.requests.find((open) => open.requestId === requestId);

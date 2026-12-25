@@ -53,6 +53,9 @@ journey(
     await see(panel(page, "Needs you"), "Snowy owl");
     await press(page, "Close");
     await card(page, "Add the bird. Claude Code.").click();
-    await see(panel(page, "Add the bird"), "You answered: Snowy owl");
+    // The chat folds what the agent said on its way once the step is done.
+    const step = panel(page, "Add the bird");
+    await step.getByRole("button", { name: /^Worked for/ }).click();
+    await see(step, "You answered: Snowy owl");
   },
 );
