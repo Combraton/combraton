@@ -12,7 +12,6 @@ import {
 
 import { Card } from "./card.tsx";
 import { type CardModel, spokenLabel } from "./cards.ts";
-import { middle } from "./geometry.ts";
 import { Lines } from "./lines.tsx";
 import { LoopWords } from "./loop-words.tsx";
 import { type Layout, layoutOf } from "./places.ts";
@@ -36,19 +35,21 @@ interface CanvasProps {
 }
 
 // Where to look when the drawing does not fit: at the open card, or at the one that stands out.
-function pointToShow({ cards, openId }: CanvasProps, { cards: places }: Layout) {
+function cardToShow({ cards, openId }: CanvasProps, { cards: places }: Layout) {
   const place = places.get(openId ?? cards.find((card) => card.loud)?.step.id ?? "");
-  return place ? { x: middle(place), y: (place.top + place.bottom) / 2 } : null;
+  return place ?? null;
 }
 
 /** The ground with the drawing on it. It can be moved and zoomed, and the arrow keys go from card to card. */
 export function Canvas(props: CanvasProps) {
-  const { workflow, run, covered, openId, onMax } = props;
+  const { workflow, run, cards, covered, openId, onMax } = props;
   const ground = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const { heights, text } = useHeights(root, workflow.steps.map(({ id }) => id).join(" "));
   const layout = useMemo(() => layoutOf(workflow, heights, text), [workflow, heights, text]);
-  const seen = useView(ground, layout, covered, pointToShow(props, layout));
+  const asked = cards.flatMap(({ requests }) => requests.map(({ requestId }) => requestId));
+  const follow = cardToShow(props, layout);
+  const seen = useView(ground, { drawing: layout, covered, follow, asked: asked.join(" ") });
   useOpenInSight(root, openId, seen.screen.width);
   const zoomByKey = (event: KeyboardEvent) => {
     if ((event.target as Element).matches("input, textarea, select")) return;
@@ -74,7 +75,7 @@ function Ground({
   ground,
   root,
   layout,
-  seen: { view, around, keep, drag },
+  seen: { view, around, holdStill, drag },
   covered,
   children,
 }: {
@@ -86,8 +87,8 @@ function Ground({
   readonly children: ReactNode;
 }) {
   // While a note is written on a card, the card may grow, but nothing moves under the hand.
-  const holdStill = (event: FocusEvent) => {
-    if ((event.target as Element).matches("input, textarea")) keep();
+  const focused = (event: FocusEvent) => {
+    if ((event.target as Element).matches("input, textarea")) holdStill();
   };
   const { width, height } = layout;
   const size = {
@@ -99,7 +100,7 @@ function Ground({
     <div
       ref={ground}
       {...drag}
-      onFocus={holdStill}
+      onFocus={focused}
       style={{ scrollPadding: `${covered.top + 12}px 16px ${covered.bottom + 12}px` }}
       className="absolute inset-0 cursor-grab overflow-auto overscroll-none [scrollbar-width:none] data-moving:cursor-grabbing"
     >

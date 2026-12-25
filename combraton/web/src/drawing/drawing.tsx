@@ -10,7 +10,7 @@ import { Button } from "../parts/button.tsx";
 import { EmptyPlace } from "../parts/empty-place.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { changersOf } from "../step/run-changes.tsx";
-import { shownRun, shownWorkflow } from "../work/reading.ts";
+import { shownRun, shownWorkflow, withEdits } from "../work/reading.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import { Announce } from "./announce.tsx";
 import { Canvas } from "./canvas.tsx";
@@ -76,9 +76,8 @@ export function Drawing(props: DrawingProps) {
   const { above, work, place, onPlace } = props;
   const { drawing } = useDrawingEdits(work);
   const run = shownRun(work, place.runId);
-  // What the person has changed stands there at once, and not only when it is saved.
-  const { workflow: draft, values } = drawing ?? work;
-  const workflow = shownWorkflow({ ...work, workflow: draft }, run);
+  const { values, ...edited } = withEdits(work, run, drawing);
+  const workflow = shownWorkflow({ ...edited, values }, run);
   if (!workflow) {
     return (
       <Stage top={above} bottom={null}>

@@ -51,11 +51,11 @@ function Took({ times }: { readonly times: NonNullable<CardModel["times"]> }) {
 function Who({ card }: { readonly card: CardModel }) {
   const { step, who, times, during } = card;
   if (step.kind === "check") return null;
-  const more = during?.toLowerCase() ?? (onlyReads(card) ? "only reads" : null);
   return (
     <span className="flex flex-wrap gap-x-2 text-muted-foreground *:whitespace-nowrap">
       <span>{step.kind === "question" ? "Question to you" : who}</span>
-      {more === null ? null : <span>· {more}</span>}
+      {onlyReads(card) ? <span>· only reads</span> : null}
+      {during === null ? null : <span>· {during.toLowerCase()}</span>}
       {times === null ? null : <Took times={times} />}
     </span>
   );

@@ -121,6 +121,7 @@ function PermissionButtons({
         {(["allow", "refuse"] as const).map((kind, index) => (
           <Button
             key={kind}
+            look={kind === "allow" ? "main" : "normal"}
             size="small"
             data-answer={index + 1}
             aria-keyshortcuts={String(index + 1)}
