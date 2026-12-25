@@ -249,6 +249,7 @@ export const followAnswers = {
   endRun: nothing,
   stepDetails: ({ runId, stepId, round }) =>
     Promise.resolve(stepDetails(runId, stepId, round ?? latestRound(runId, stepId))),
+  chatRounds: () => Promise.resolve({ rounds: [] }),
   getProject: () => Promise.resolve(project),
   saveProjectSetup: nothing,
 } satisfies Answers;

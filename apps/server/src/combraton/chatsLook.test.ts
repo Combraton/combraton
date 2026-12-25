@@ -1,10 +1,12 @@
 import { StepRunner } from "@combraton/runner";
 import { Chats } from "@combraton/server";
+import { ThreadId } from "@combraton-base/contracts";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import type { MadeUpAgent } from "./agentTestkit.ts";
 import {
   doStep,
@@ -20,6 +22,25 @@ const builds =
     handBack(chatId, { notes: [], result: "Built it" }).pipe(Effect.as({ said: "It stands." }));
 
 describe("a chat of the app", () => {
+  it.live("names the message with which the work of a step began", () =>
+    Effect.gen(function* () {
+      const key = "run-1/build/2";
+      const { chatId } = (yield* doStep(step(yield* makeRunFolder, { key }))).handle;
+      const { messages } =
+        yield* (yield* ThreadManagement.ThreadManagementService).getThreadRecords(
+          ThreadId.make(chatId),
+          ["messages"],
+          { messageRoles: ["user"] },
+        );
+      expect(messages.map(({ id }) => String(id))).toEqual([yield* (yield* Chats).messageOf(key)]);
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(
+        layerStepRunnerWith(builds, true).pipe(Layer.provideMerge(NodeServices.layer)),
+      ),
+    ),
+  );
+
   it.live.each([true, false])("says how it came to its agent, when a copy works: %s", (canCopy) =>
     Effect.gen(function* () {
       const [runner, chats, folder, other] = yield* Effect.all([

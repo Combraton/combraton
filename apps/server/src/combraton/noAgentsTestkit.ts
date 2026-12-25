@@ -27,6 +27,7 @@ export const layerChatsOf = (
       if (chat) return chat;
       return yield* new RunnerError({ why: "notFound", message: "This chat was deleted." });
     }),
+    messageOf: Effect.fn("Chats.messageOf")((key) => Effect.succeed(key)),
     cameAsText: Effect.fnUntraced(function* () {
       return yield* no;
     }),

@@ -1,14 +1,18 @@
 import { CommandId, MessageId, ThreadId } from "@combraton-base/contracts";
 import { StepRunner } from "@combraton/runner";
 import { Chats } from "@combraton/server";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { layerChats } from "./chats.ts";
 import { doStep, said, step, withTurns } from "./stepRunnerTestkit.ts";
+
+const layerHere = layerChats.pipe(Layer.provide(NodeCrypto.layerDigest));
 
 const turns: Readonly<Record<string, readonly string[]>> = {
   "at work": ["completed", "running"],
@@ -76,7 +80,7 @@ it.effect.each([
   Effect.gen(function* () {
     expect(yield* (yield* Chats).isAtWork(id)).toBe(isAtWork);
   }).pipe(
-    Effect.provide(layerChats),
+    Effect.provide(layerHere),
     // Only these two are asked.
     Effect.provideService(ThreadManagement.ThreadManagementService, threads as never),
   ),
@@ -95,7 +99,7 @@ it.effect.each([
   Effect.gen(function* () {
     expect(yield* (yield* Chats).personWrote(id)).toBe(personWrote);
   }).pipe(
-    Effect.provide(layerChats),
+    Effect.provide(layerHere),
     // Only these two are asked.
     Effect.provideService(ThreadManagement.ThreadManagementService, threads as never),
   ),
@@ -144,7 +148,7 @@ it.effect("all that a person wrote in a chat is told with its time", () =>
     };
     const chat = { getThreadRecords: () => Effect.succeed(records) };
     const said = yield* Effect.flatMap(Chats, (chats) => chats.personSaid("chat")).pipe(
-      Effect.provide(layerChats),
+      Effect.provide(layerHere),
       Effect.provideService(ThreadManagement.ThreadManagementService, chat as never),
     );
     expect(said).toEqual([
@@ -179,7 +183,7 @@ it.live("a person who writes while our server's agent is at work is told from ou
         const handle = yield* runner.startStep(step(folder));
         const threadId = ThreadId.make(handle.chatId);
         const personWrote = Effect.flatMap(Chats, (chats) => chats.personWrote(threadId)).pipe(
-          Effect.provide(layerChats),
+          Effect.provide(layerHere),
         );
         yield* Deferred.await(hasBegun);
         expect(yield* personWrote).toBe(false);
@@ -212,7 +216,7 @@ it.live("what our server itself writes in a chat is not by a person", () =>
     Effect.fnUntraced(function* (folder) {
       // It writes twice: the brief, and that the result is missing.
       const { handle } = yield* doStep(step(folder));
-      const chats = yield* Effect.provide(Chats, layerChats);
+      const chats = yield* Effect.provide(Chats, layerHere);
       expect(yield* chats.personWrote(handle.chatId)).toBe(false);
     }),
   ),
