@@ -1,9 +1,11 @@
 // What the log of all steps shows besides the lines of the chats: made from the events of a run.
+import { inFolder, showCommand, showSigns } from "@combraton/drawing";
 import type { RunLogChat, RunLogEvent } from "@combraton/drawing/views";
 import { MOST_OUTPUT, type NumberedRunEvent, type RunEvent } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
 import { whyRound } from "./chat-rounds.ts";
+import { shortFolder } from "./permissions-view.ts";
 import type { RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
 import { notesNow, notesOf } from "./step-notes.ts";
@@ -82,13 +84,46 @@ function answeredOf({ stepId, answer }: EventOf<"answered">, place: Place): RunL
   return chosen ? { type: "answered", stepId, text: chosen.say } : null;
 }
 
+const askedIn = (requestId: string, { before }: Place) =>
+  before
+    .flatMap(({ event }) => (event.type === "permissionAsked" ? [event] : []))
+    .findLast((one) => one.requestId === requestId);
+
+function whatOf({ detail, wholeCommand: whole }: EventOf<"permissionAsked">, { run }: Place) {
+  if (whole === undefined) return detail;
+  return `${showCommand(whole.command)} ${inFolder(shortFolder(run.folder, whole.folder))}`;
+}
+
 function permissionOf(event: EventOf<"permissionAnswered">, place: Place): RunLogEvent | null {
-  const asked = place.before
-    .map((one) => one.event)
-    .findLast((one) => one.type === "permissionAsked" && one.requestId === event.requestId);
-  if (asked?.type !== "permissionAsked" || event.allowed === null) return null;
-  const text = `${event.allowed ? "Allowed" : "Refused"}: ${asked.detail}`;
+  const asked = askedIn(event.requestId, place);
+  if (asked === undefined || event.allowed === null) return null;
+  const { stepId, mayAlso = [] } = asked;
+  const what = whatOf(asked, place);
+  if (!event.allowed) return { type: "answered", stepId, text: `Did not allow: ${what}` };
+  const said = event.forRun ? "Allowed for this run" : "Allowed";
+  const more = mayAlso.map(showSigns).join(", ");
+  const also = more === "" ? "" : `. The agent may also: ${more}`;
+  return { type: "answered", stepId, text: `${said}: ${what}${also}` };
+}
+
+function takenBackOf(requestId: string, place: Place): RunLogEvent | null {
+  const asked = askedIn(requestId, place);
+  if (asked === undefined) return null;
+  const text = `Took back for this run: ${whatOf(asked, place)}`;
   return { type: "answered", stepId: asked.stepId, text };
+}
+
+function byItselfOf(event: EventOf<"allowedByItself">, { run, after }: Place): RunLogEvent | null {
+  const { requestId, stepId, wholeCommand } = event;
+  // It did not arrive when its request is asked or closed after it. Then the person answered.
+  const isLost = after.some(
+    ({ event: later }) =>
+      (later.type === "permissionAsked" || later.type === "permissionAnswered") &&
+      later.requestId === requestId,
+  );
+  if (isLost) return null;
+  const { command, folder } = wholeCommand;
+  return { type: "allowedByItself", stepId, command, folder: shortFolder(run.folder, folder) };
 }
 
 const pausedOf = ({ stepId, text, why }: EventOf<"paused">): RunLogEvent => ({
@@ -110,6 +145,10 @@ function lineOf(event: RunEvent, place: Place): RunLogEvent | null {
       return answeredOf(event, place);
     case "permissionAnswered":
       return permissionOf(event, place);
+    case "permissionTakenBack":
+      return takenBackOf(event.requestId, place);
+    case "allowedByItself":
+      return byItselfOf(event, place);
     case "changesUndone":
       return { type: "undone", stepId: event.stepId, files: event.files };
     case "paused":

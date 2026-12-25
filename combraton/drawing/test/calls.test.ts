@@ -59,6 +59,7 @@ const examples: Examples = {
     input: { ...run, requestId: "request-1", answer: { kind: "sendBack", note: "Shorter." } },
     answer: {},
   },
+  takeBackPermission: { input: { ...run, requestId: "request-1" }, answer: {} },
   stopStep: { input: step, answer: {} },
   continueRun: { input: { ...run, redo: true, note: "" }, answer: {} },
   endRun: { input: run, answer: {} },

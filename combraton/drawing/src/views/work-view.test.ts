@@ -35,6 +35,13 @@ describe("applyWorkUpdate", () => {
     expect(after?.runs[1]).toBe(other);
   });
 
+  it("takes away what a run has no more", () => {
+    const { workflow: _workflow, steps: _steps, ...rest } = run;
+    const allowed = { requestId: "1", stepId: "fix", command: "npm test", folder: "/a" };
+    const had: WorkView = { ...work, runs: [{ ...run, allowedForRun: [allowed] }] };
+    expect(applyWorkUpdate(had, { type: "run", run: rest })?.runs[0]).toEqual(run);
+  });
+
   it("changes the draft and keeps the runs", () => {
     const { runs: _runs, ...rest } = before;
     const after = applyWorkUpdate(before, { type: "draft", work: { ...rest, title: "New" } });

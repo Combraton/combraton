@@ -50,11 +50,15 @@ export const StartFrom = Schema.Union([
 ]);
 export type StartFrom = typeof StartFrom.Type;
 
-/** The person's answer to an open request. `index` counts the answers of a question from 0. */
+/**
+ * The person's answer to an open request. `index` counts the answers of a question from 0.
+ * "allowForRun" fits only a permission with `canAllowForRun`.
+ */
 export const RequestAnswer = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("choose"), index: Schema.Int }),
   Schema.Struct({ kind: Schema.Literal("sendBack"), note: Schema.String }),
   Schema.Struct({ kind: Schema.Literal("allow") }),
+  Schema.Struct({ kind: Schema.Literal("allowForRun") }),
   Schema.Struct({ kind: Schema.Literal("refuse") }),
 ]);
 export type RequestAnswer = typeof RequestAnswer.Type;
@@ -132,6 +136,8 @@ export const calls = {
    */
   startRun: operate({ workId: text, seen: Schema.Int }, Schema.Struct({ runId: text })),
   answer: operate({ runId: text, requestId: text, answer: RequestAnswer }, nothing),
+  /** `requestId` is of one in the run's `allowedForRun`. The agents ask for it again from then on. */
+  takeBackPermission: operate({ runId: text, requestId: text }, nothing),
   stopStep: operate({ runId: text, stepId: text }, nothing),
   continueRun: operate({ runId: text, redo: Schema.Boolean, note: text }, nothing),
   endRun: operate({ runId: text }, nothing),

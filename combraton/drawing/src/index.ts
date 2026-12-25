@@ -5,6 +5,7 @@ export * from "./chat-card.ts";
 export * from "./check.ts";
 export * from "./fix.ts";
 export { isWriter, stepsAfter, stepsBefore } from "./order.ts";
+export * from "./permission-words.ts";
 export * from "./propose-blanks.ts";
 export * from "./read-text.ts";
 export * from "./receipt-text.ts";

@@ -3,6 +3,7 @@ import type { LoopView, Pause, RunState, RunView, StepView } from "@combraton/dr
 import type { NumberedRunEvent } from "@combraton/runner";
 
 import { happen } from "./happen.ts";
+import { permissionsOf, requestsOf } from "./permissions-view.ts";
 import { newProgress, type Progress } from "./progress.ts";
 import { isAfter, type Proof, proofOf } from "./proof.ts";
 import type { RunRecord } from "./records.ts";
@@ -158,7 +159,8 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
       : nowSentence(progress, proof),
     steps: stepsOf(progress),
     loops: loopsOf(progress),
-    requests: progress.requests,
+    requests: requestsOf(progress, run.folder),
+    ...permissionsOf(progress, events, run.folder),
     pause: progress.pause && { ...progress.pause, actions: actionsFor(progress.pause) },
     startedAt: run.startedAt,
     endedAt: progress.endedAt,

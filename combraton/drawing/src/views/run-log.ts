@@ -1,6 +1,7 @@
 // What happened in a run that the chats of its agents do not tell, for the log of all steps.
 import * as Schema from "effect/Schema";
 
+import { ShortFolder } from "./run-view.ts";
 import { ChatRound } from "./step-details.ts";
 
 const inStep = { stepId: Schema.String, round: Schema.Int };
@@ -34,6 +35,13 @@ export const RunLogEvent = Schema.Union([
   Schema.Struct({ type: Schema.Literal("asked"), stepId: Schema.String, text: Schema.String }),
   /** What the person answered to a question of the drawing, or said to a permission. */
   Schema.Struct({ type: Schema.Literal("answered"), stepId: Schema.String, text: Schema.String }),
+  /** The app said yes in the place of the person, who had allowed this command for the run. */
+  Schema.Struct({
+    type: Schema.Literal("allowedByItself"),
+    stepId: Schema.String,
+    command: Schema.String,
+    folder: ShortFolder,
+  }),
   /** A note that an agent wrote down, and that the person has not dropped since. */
   Schema.Struct({ type: Schema.Literal("note"), stepId: Schema.String, text: Schema.String }),
   /** A step that only reads had changed these files, and they were put back. */

@@ -96,7 +96,7 @@ describe("the panel of a step", () => {
     }));
     await using screen = await live.show({ stepId: "build" });
     const panel = screen.getByRole("complementary");
-    const allow = panel.getByRole("button", { name: "Allow" });
+    const allow = panel.getByRole("button", { name: "Allow once" });
     await expect.element(allow).toBeInTheDocument();
     const inside = (element: Element) => {
       const box = element.getBoundingClientRect();

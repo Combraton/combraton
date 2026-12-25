@@ -38,8 +38,15 @@ export function runLogOf(run: RunView): RunLog {
   const chats = ran.flatMap(({ stepId, chatId, startedAt, endedAt }) =>
     chatId === null ? [] : [{ stepId, chatId, from: startedAt ?? "", to: endedAt }],
   );
-  const lines = ran.flatMap((step) =>
+  const ofSteps = ran.flatMap((step) =>
     eventsOf(run, step).map((event) => ({ at: step.endedAt ?? step.startedAt ?? "", event })),
   );
+  const byItself = (run.allowedByItself ?? []).flatMap(({ stepId, command, folder, at }) =>
+    at.map((one) => ({
+      at: one,
+      event: { type: "allowedByItself", stepId, command, folder } as const,
+    })),
+  );
+  const lines = [...ofSteps, ...byItself].toSorted((a, b) => a.at.localeCompare(b.at));
   return { chats, lines: lines.map((line, index) => ({ number: index + 1, ...line })) };
 }

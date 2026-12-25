@@ -112,6 +112,7 @@ export function liveExample(
       return () => listeners.delete(onUpdate);
     },
     answer: keep("answer"),
+    takeBackPermission: keep("takeBackPermission"),
     stopStep: keep("stopStep"),
     continueRun: keep("continueRun"),
     endRun: keep("endRun"),

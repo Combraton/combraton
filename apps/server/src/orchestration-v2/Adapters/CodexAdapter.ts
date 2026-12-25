@@ -182,6 +182,7 @@ import {
   MCP_APP_RESOURCE_SCHEME,
 } from "@combraton-base/shared/mcpApp";
 import { snapshotMcpApp } from "../../mcpApps/McpAppSnapshot.ts";
+import { keepCommand, withMayAlso } from "../../combraton/wholeCommands.ts";
 import {
   ProviderAdapterDriverCreateError,
   type ProviderAdapterDriverCreateInput,
@@ -7030,7 +7031,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
           }).pipe(Effect.orDie, turnTerminalizationPermit.withPermits(1)),
         );
 
-        yield* client.handleServerRequest("item/commandExecution/requestApproval", (payload) =>
+        yield* client.handleServerRequest("item/commandExecution/requestApproval", (payload, raw) =>
           Effect.gen(function* () {
             const context = yield* awaitActiveTurn(payload.turnId);
             if (context === undefined) {
@@ -7065,9 +7066,10 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               nativeItemId: payload.itemId,
               nativeRequestId,
               requestKind: "command",
-              prompt: codexCommandApprovalPrompt(payload) ?? null,
+              prompt: withMayAlso(codexCommandApprovalPrompt(payload), raw),
               reason: payload.reason,
             });
+            keepCommand(artifacts.request.id, raw);
             const decision = yield* Deferred.make<ProviderApprovalDecision, never>();
             yield* Ref.update(pendingRuntimeRequests, (current) => {
               const updated = new Map(current);

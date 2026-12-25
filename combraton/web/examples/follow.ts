@@ -5,6 +5,7 @@ import type { CallError, ProjectView, StepDetails, WorkUpdate } from "@combraton
 import { connectionLost } from "../src/index.ts";
 import { type Answers, fails, type Lane, nothing, oneByOne } from "./lane.ts";
 import { dictated } from "./memory.ts";
+import { allowedForRun, asksForMore, asksPermission, receiptOfAllowed } from "./permissions.ts";
 import { oneStep, pickupWorkflow } from "./pickup.ts";
 import { runLogOf } from "./run-log.ts";
 import { loops, notes, patch, projectId, runAt, step, work } from "./story.ts";
@@ -38,25 +39,6 @@ const asksQuestion = runAt(
           { say: "Stop here", then: "end" },
         ],
         canSendBack: true,
-      },
-    ],
-  },
-);
-
-/** An agent wants to run a command and waits for a yes or no in its chat. */
-const asksPermission = runAt(
-  "Codex asks to run a command.",
-  [step("build", "needsYou", { line: "Wants to change the database" })],
-  {
-    state: "needsYou",
-    requests: [
-      {
-        kind: "permission",
-        requestId: "request-2",
-        stepId: "build",
-        chatId: "chat-build",
-        title: "Codex wants to run a command.",
-        detail: "npm run db:migrate",
       },
     ],
   },
@@ -137,6 +119,8 @@ const works = [
   }),
   work("question", { runs: [asksQuestion] }),
   work("permission", { runs: [asksPermission] }),
+  work("permission-for-more", { runs: [asksForMore] }),
+  work("allowed-for-run", { runs: [allowedForRun] }),
   work("agent-question", { runs: [agentAsks] }),
   // Work from a template is named after its goal, which can be this long.
   work("second-round", {
@@ -247,6 +231,7 @@ const latestRound = (runId: string, stepId: string): number =>
 export const followAnswers = {
   startRun: fails("This project was never run.", "Say how to prepare its folder.", "setupNeeded"),
   answer: nothing,
+  takeBackPermission: nothing,
   stopStep: nothing,
   continueRun: nothing,
   endRun: nothing,
@@ -278,6 +263,7 @@ export const follow: Lane = {
   works,
   pages: {},
   answers: {
+    "allowed-for-run": { receipt: () => Promise.resolve(receiptOfAllowed) },
     "connection-lost": { watchWork: lost },
     changing: {
       watchWork: oneByOne(

@@ -16,7 +16,7 @@ import { getProject, saveProjectSetup } from "./project-setup.ts";
 import { receipt } from "./receipt.ts";
 import { removeOldFolder } from "./remove-folder.ts";
 import { runLog } from "./run-log.ts";
-import { answer, continueRun, endRun, startRun, stopStep } from "./runs.ts";
+import { answer, continueRun, endRun, startRun, stopStep, takeBackPermission } from "./runs.ts";
 import { saveDrawingRules } from "./rules.ts";
 import { stepDetails } from "./step-details.ts";
 import { describeTemplate, listTemplates, removeTemplate, saveTemplate } from "./templates.ts";
@@ -42,6 +42,7 @@ export type Handlers = {
 type Needs = Effect.Services<
   ReturnType<
     | typeof answer
+    | typeof takeBackPermission
     | typeof archiveWork
     | typeof askForChange
     | typeof branchFrom
@@ -77,12 +78,18 @@ type Needs = Effect.Services<
   >
 >;
 
-/** Answers the calls of the page. Each line names the function that does it, and does no more. */
-export const makeHandlers = Effect.gen(function* () {
-  const here = Effect.provideContext(yield* Effect.context<Needs>());
+// The two ways to do the work of a call, with every service that it needs.
+const waysToAnswer = Effect.map(Effect.context<Needs>(), (services) => {
+  const here = Effect.provideContext(services);
   // The page may go away. What changes something is done to its end, or it is saved and never shown.
   const toItsEnd = <A, E, R extends Needs>(work: Effect.Effect<A, E, R>) =>
     here(Effect.uninterruptible(work));
+  return { here, toItsEnd };
+});
+
+/** Answers the calls of the page. Each line names the function that does it, and does no more. */
+export const makeHandlers = Effect.gen(function* () {
+  const { here, toItsEnd } = yield* waysToAnswer;
   const { watchAllWork, watchWork } = yield* Live;
   return {
     watchAllWork,
@@ -95,6 +102,7 @@ export const makeHandlers = Effect.gen(function* () {
 
     startRun: flow(startRun, toItsEnd),
     answer: flow(answer, toItsEnd),
+    takeBackPermission: flow(takeBackPermission, toItsEnd),
     stopStep: flow(stopStep, toItsEnd),
     continueRun: flow(continueRun, toItsEnd),
     endRun: flow(endRun, toItsEnd),

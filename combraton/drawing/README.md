@@ -93,6 +93,7 @@ with the same patterns, for a text that agents work from, such as the goal of a 
   differ from the checker's. The example in it is checked by a test.
 - `src/read-text.ts`: finds a drawing in a text.
 - `src/receipt-text.ts`: the words of a receipt.
+- `src/permission-words.ts`: what the page, Telegram and the receipt say about a permission.
 - `src/words.ts`: how a sentence names a step or an agent.
 - `src/templates.ts`: the templates that come with the app, one file each in `src/templates/`.
 - `src/views/`: what page and server say to each other, one file per subject. `calls.ts` is the list of calls.

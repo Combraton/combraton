@@ -157,7 +157,12 @@ export function applyWorkUpdate(work: WorkView | null, update: WorkUpdate): Work
     case "draft":
       return { ...update.work, runs: work.runs };
     case "run":
-      return changeRun(work, update.run.runId, (run) => ({ ...run, ...update.run }));
+      // What is missing in the update is gone from the run too.
+      return changeRun(work, update.run.runId, ({ workflow, steps }) => ({
+        ...update.run,
+        workflow,
+        steps,
+      }));
     case "step":
       return changeRun(work, update.runId, (run) => ({
         ...run,
