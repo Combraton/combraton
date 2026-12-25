@@ -15,7 +15,13 @@ import { aMoment } from "./liveExample";
 import { asked, says, told } from "./runLog/fixtures/logExamples";
 import { StepChat } from "./StepChat";
 
-const brief = "Build the retry queue to the approved plan. Write tests. Use Postgres only.";
+// The line stands only below the very words that the server says its agent was told.
+const { brief } = await callsOf("agent-failed").stepDetails({
+  runId: "agent-failed-run",
+  stepId: "build",
+  round: 1,
+});
+if (brief === null) throw new Error("The example has no brief.");
 const turn = RunId.make("turn");
 const step = "agent-failed-chat-build";
 
