@@ -9,6 +9,7 @@ import { keyOf, type Shared } from "./at-work.ts";
 import { writeBrief } from "./brief.ts";
 import { RunnerError } from "./errors.ts";
 import { type FilePoint, RunFolders } from "./folders.ts";
+import { newTexts, notesLeftOut } from "./given.ts";
 import { readHistory, type RunHistory, type StepHistory } from "./history.ts";
 import type { RunEvent } from "./run-events.ts";
 import { RunLog } from "./run-log.ts";
@@ -117,15 +118,18 @@ const chatToGoOnIn = Effect.fnUntraced(function* (place: Place, key: string) {
 
 const makeBrief = Effect.fnUntraced(function* (place: Place, round: number, key: string) {
   const { input, history, step, filesBefore } = place;
+  const now = newTexts(input, step.id);
   const memory = yield* (yield* StepMemory).textFor({
     runId: input.runId,
     projectId: input.projectId,
     folder: input.folder,
     stepId: step.id,
     round,
-    goal: input.goal,
-    brief: step.brief,
+    // Memory is searched with the words that the step gets.
+    goal: now.goal ?? input.goal,
+    brief: now.brief ?? step.brief,
     agent: step.agent,
+    leftOut: notesLeftOut(input, step.id),
   });
   const { personsFiles, submodules } = yield* RunFolders;
   // To name them only helps the agent, so the step runs without it too.

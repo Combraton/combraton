@@ -3,6 +3,7 @@ import type { NumberedRunEvent } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
 import { notFound } from "./errors.ts";
+import { leftOutOf, partsIn } from "./given.ts";
 import { changesOf } from "./look.ts";
 import type { RunRecord } from "./records.ts";
 import { changedBy, endedRounds, eventsOf } from "./run-past.ts";
@@ -65,7 +66,8 @@ export const stepDetails = Effect.fn("stepDetails")(function* (asked: Input) {
   const run = yield* whereDone(asked);
   // Its card has no round here, and there the last one counts.
   const input = run.runId === runId ? asked : { ...asked, round: null };
-  if (!run.plan.workflow.steps.some(({ id }) => id === stepId)) return yield* notFound("step");
+  const step = run.plan.workflow.steps.find(({ id }) => id === stepId);
+  if (step === undefined) return yield* notFound("step");
   const events = yield* eventsOf(run);
   const started = lastOf(events, "stepStarted", stepId, input.round);
   if (!started && input.round !== null) return yield* notFound("round of the step");
@@ -88,6 +90,8 @@ export const stepDetails = Effect.fn("stepDetails")(function* (asked: Input) {
     // Older runs did not save what the second agent after a crash was told.
     brief: starts.at(-1)?.brief ?? started?.brief ?? null,
     ...(yield* givenTo(run, { stepId, round })),
+    parts: round === 0 ? [] : partsIn(run, events, { step, round }),
+    memoryLeftOut: leftOutOf(run, stepId),
     command: check
       ? { command: check.command, exitCode: check.exitCode, output: check.output }
       : null,

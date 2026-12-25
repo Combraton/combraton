@@ -3,6 +3,7 @@ import type { WorkRow, WorkView } from "@combraton/drawing/views";
 
 import { compare } from "./compare.ts";
 import { follow } from "./follow.ts";
+import { given } from "./given.ts";
 import type { Lane } from "./lane.ts";
 import { memory } from "./memory.ts";
 import { projects } from "./projects.ts";
@@ -20,6 +21,7 @@ export const lanes: readonly Lane[] = [
   memory,
   projects,
   twoPaths,
+  given,
   sharedCheck,
 ];
 

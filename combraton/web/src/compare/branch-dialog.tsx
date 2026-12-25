@@ -12,6 +12,7 @@ import { Question } from "../receipt/question-parts.tsx";
 import { Reading } from "../receipt/reading.tsx";
 import { noChoice } from "../receipt/typed.ts";
 import { type Asking, useAsking, useLook } from "../receipt/use-asking.ts";
+import { NotAlong } from "./changes-list.tsx";
 import { firstChoice, isAgents, KeptAndAgain } from "./branch-lists.tsx";
 
 /** What the person picked and wrote. It stays when the places are read again. */
@@ -119,6 +120,7 @@ function Form({
       {isRead ? (
         <NoteField note={chosen.note} onChange={(note) => onChosen({ ...chosen, note })} />
       ) : null}
+      <NotAlong run={run} />
       <p className="text-sm text-muted-foreground">
         The new path gets its own copy of the files. The first path stays on the drawing, as it is.
         There is room for one.
@@ -159,7 +161,7 @@ export function BranchDialog({
   readonly run: RunView;
   readonly chosen: BranchChoice;
   readonly onChosen: (chosen: BranchChoice) => void;
-  readonly onStarted: (runId: string) => void;
+  readonly onStarted: (runId: string, stepId: string) => void;
   readonly onClose: () => void;
 }) {
   const { branchFrom } = useCalls();
@@ -168,7 +170,7 @@ export function BranchDialog({
     asking.send(async () => {
       const made = await branchFrom({ runId: run.runId, stepId, kind: "branch", note, by: null });
       onChosen(noChoice);
-      onStarted(made.runId);
+      onStarted(made.runId, stepId);
       return "done";
     });
   return (

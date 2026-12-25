@@ -15,6 +15,7 @@ import { DrawnProjectContext, useHost } from "../host.ts";
 import { PageKeys } from "../keys/page-keys.tsx";
 import { NothingYet } from "../log/nothing-yet.tsx";
 import { StepsPage } from "../log/steps-page.tsx";
+import { useCloseChanges } from "../step/kept-changes.ts";
 import { StepPanel } from "../step/step-panel.tsx";
 import { ArchivedNote } from "./archived-note.tsx";
 import { keepsWords } from "./keeps-words.ts";
@@ -35,6 +36,7 @@ export function WorkScreen(
 ) {
   const { work, plainChat, problem, onRetry, note } = given;
   const paths = useShownPaths(given);
+  useCloseChanges(work);
   const { place } = paths;
   const props = { ...given, place, paths };
   const run = shownRun(work, place.runId);

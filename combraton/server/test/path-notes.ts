@@ -37,12 +37,9 @@ export const folderOf = ({ runner }: TestPlace, runId: string) =>
     return start.input.folder;
   });
 
-/**
- * What a step of this run is given now. Each call is a new round, because a round stays as it was.
- * They come after round `last`.
- */
-export const makeGiven = (place: TestPlace, last = 10) => {
-  let round = last;
+/** What a step of this run is given now. Each call is a new round, because a round stays as it was. */
+export const makeGiven = (place: TestPlace, before = 10) => {
+  let round = before;
   return Effect.fnUntraced(function* (runId: string, stepId: string) {
     round += 1;
     const step = { runId, stepId, round, projectId, goal, brief: "Build it.", agent: "codex" };

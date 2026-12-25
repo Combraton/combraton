@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema";
 import { CheckResult, Problem } from "../check.ts";
 import { AgentId, Template, Workflow } from "../workflow.ts";
 import { Comparison, MergeResult, ToMerge } from "./comparison.ts";
+import { GivenChange } from "./given.ts";
 import { MemoryRow, NoteKind } from "./memory-view.ts";
 import { Change, OldFolders, ProjectSetup, ProjectView } from "./project.ts";
 import { ProjectWork } from "./project-work.ts";
@@ -155,8 +156,14 @@ export const calls = {
   runLog: read({ runId: text }, RunLog),
 
   /** From which steps a second path can go on now. Refused when none can start from this run. */
-  branchPlaces: read({ runId: text }, Schema.Struct({ places: Schema.Array(BranchPlace) })),
-  /** `by` is who does the step of a "redo" this time. `null` is the same agent and model as before. */
+  branchPlaces: read(
+    { runId: text, redo: Schema.optionalKey(text) },
+    Schema.Struct({ places: Schema.Array(BranchPlace) }),
+  ),
+  /**
+   * `by` is who does the step of a "redo" this time, `null` the same agent and model as before.
+   * `changes` is what only this step is given otherwise, in each of its rounds on the new path.
+   */
   branchFrom: operate(
     {
       runId: text,
@@ -164,6 +171,7 @@ export const calls = {
       kind: BranchKind,
       note: text,
       by: Schema.NullOr(Schema.Struct({ agent: AgentId, model: textOrNull })),
+      changes: Schema.optionalKey(Schema.Array(GivenChange)),
     },
     Schema.Struct({ runId: text }),
   ),
