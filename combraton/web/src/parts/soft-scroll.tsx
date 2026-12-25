@@ -41,7 +41,8 @@ export function SoftScroll({
   const from = ground === "card" ? "from-card" : "from-ground";
   return (
     <div className={`relative ${className}`}>
-      <div ref={box} className={`overflow-auto ${inner}`}>
+      {/* What is placed inside, such as words for a screen reader only, scrolls with the rest. */}
+      <div ref={box} className={`relative overflow-auto ${clearOfEdges} ${inner}`}>
         {children}
       </div>
       {more.above ? (
@@ -54,4 +55,7 @@ export function SoftScroll({
   );
 }
 
-const edge = "pointer-events-none! absolute inset-x-0 z-1 h-7 to-transparent";
+// In a low place the edge is lower, so that a line or two stand clear between both.
+const edge = "pointer-events-none! absolute inset-x-0 z-1 h-[min(1.75rem,12%)] to-transparent";
+// What comes into sight by itself, such as the button that has the keyboard, stops before the edge.
+const clearOfEdges = "[scroll-padding-block:min(1.75rem,12%)]";

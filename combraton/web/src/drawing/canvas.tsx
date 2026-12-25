@@ -5,6 +5,8 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
+  use,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -15,6 +17,7 @@ import { type CardModel, spokenLabel } from "./cards.ts";
 import { Lines } from "./lines.tsx";
 import { LoopWords } from "./loop-words.tsx";
 import { type Layout, layoutOf } from "./places.ts";
+import { ShowCardContext } from "./show-card.ts";
 import { type Covered, groundDots } from "./stage.tsx";
 import { useHeights } from "./use-heights.ts";
 import { useRoving } from "./use-roving.ts";
@@ -56,6 +59,10 @@ export function Canvas(props: CanvasProps) {
   const follow = cardToShow(props, layout);
   const seen = useView(ground, { drawing: layout, covered, follow, asked });
   useOpenInSight(root, openId, seen.screen.width);
+  useImperativeHandle(use(ShowCardContext), () => (stepId) => {
+    const place = layout.cards.get(stepId);
+    if (place) seen.show(place);
+  });
   const zoomByKey = (event: KeyboardEvent) => {
     if ((event.target as Element).matches("input, textarea, select")) return;
     const asked = zoomKey(event);
