@@ -35,7 +35,7 @@ const facts = {
 describe("the report about a whole run", () => {
   it("has every step in its order, what failed and the end of the output", () => {
     const report = runReport(facts);
-    expect(report).toMatch(/1\. .+ \(Claude\), round 1, 3m: Finished\./);
+    expect(report).toMatch(/1\. .+ \(Claude Code\), round 1, 3m: Finished\./);
     expect(report).toMatch(/\(Codex\), round 2: Working\./);
     expect(report).toContain("round 1:");
     expect(report).toContain("(exit 1)");

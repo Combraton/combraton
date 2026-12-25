@@ -56,7 +56,7 @@ describe("over the page of a chat", () => {
     const { screen, went } = await overChat("done", "done-chat-build");
     await using _ = screen;
     const steps = screen.getByRole("combobox", list);
-    await userEvent.selectOptions(steps, "Plan the retry rules · Claude");
+    await userEvent.selectOptions(steps, "Plan the retry rules · Claude Code");
     await userEvent.selectOptions(steps, "Notification tests · check, no chat");
     await userEvent.selectOptions(steps, "All steps");
     const place = { workId: "done", runId: "done-run-1" };

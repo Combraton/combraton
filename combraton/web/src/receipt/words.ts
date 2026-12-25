@@ -1,5 +1,5 @@
 // The few things that the receipt and the comparison both say, in the same words.
-import { costLine, type Workflow } from "@combraton/drawing";
+import { capital, costLine, thePath, type Workflow } from "@combraton/drawing";
 import type { BranchedFrom, PathName, Receipt, RunView } from "@combraton/drawing/views";
 
 /** A path as a heading. */
@@ -8,11 +8,7 @@ export const pathNames: Readonly<Record<PathName, string>> = {
   second: "New path",
 };
 
-/** A path in the middle of a sentence. */
-export const thePath: Readonly<Record<PathName, string>> = {
-  first: "the first path",
-  second: "the new path",
-};
+export { capital, thePath };
 
 /** The other of the two paths. */
 export const otherPath = (path: PathName): PathName => (path === "first" ? "second" : "first");
@@ -24,10 +20,6 @@ export const counted = (count: number, one: string, many = `${one}s`): string =>
 /** What it cost, with "Cost:" in front of an amount. A missing one is a sentence of its own. */
 export const costWords = (receipt: Pick<Receipt, "cost" | "costMissingFor">): string =>
   receipt.cost === null ? costLine(receipt) : `Cost: ${costLine(receipt)}`;
-
-/** The same words with a capital first letter, to begin a sentence. */
-export const capital = (words: string): string =>
-  `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 
 /** Whether a run will not go on by itself or by an answer. A paused one still can. */
 export const isOver = ({ state }: Pick<RunView, "state">): boolean =>

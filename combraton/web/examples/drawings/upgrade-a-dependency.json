@@ -1,7 +1,7 @@
 {
   "format": "combraton.workflow/1",
   "name": "Safe dependency upgrade",
-  "summary": "Claude reads how the dependency is used, Codex makes the upgrade, Claude reviews it, tests prove it, then you decide whether to keep it.",
+  "summary": "Claude Code reads how the dependency is used, Codex makes the upgrade, Claude Code reviews it, tests prove it, then you decide whether to keep it.",
   "useWhen": "Pick this when you need to upgrade any library or package and want the change checked by a review and the test suite before you accept it.",
   "blanks": [
     {

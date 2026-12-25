@@ -37,25 +37,33 @@ function middleOf(length: number, seen: number, [from, to]: readonly [number, nu
   return between(seen / 2, wanted, length - seen / 2);
 }
 
+/** A drawing to fit. `origin` is the middle of its first row, or that of its whole width without one. */
+export type Fitting = Size & { readonly origin?: Point };
+
 /**
- * The whole drawing in the middle of the free ground, but never smaller than `least`. Where it does
- * not fit, `follow` is the card to show.
+ * The whole drawing on the free ground, but never smaller than `least`. The middle of its cards is in
+ * the middle, as far as the words beside its loops leave room for that. Where the drawing does not
+ * fit, `follow` is the card to show.
  */
-export function fitted(drawing: Size, free: Size, least: number, follow: Box | null): View {
+export function fitted(drawing: Fitting, free: Size, least: number, follow: Box | null): View {
   const whole = Math.min(free.width / drawing.width, free.height / drawing.height);
   const scale = between(least, whole, largestFitted);
-  const { width } = drawing;
-  const { left, right, top, bottom } = follow ?? { left: 0, right: width, top: 0, bottom: 0 };
-  const middle = follow ? null : width / 2;
+  const { width, origin } = drawing;
+  const cards = origin?.x ?? width / 2;
+  const { left, right, top, bottom } = follow ?? { left: cards, right: cards, top: 0, bottom: 0 };
+  const seen = free.width / scale;
   return {
     scale,
-    x: middleOf(width, free.width / scale, [middle ?? left, middle ?? right]),
+    x:
+      width <= seen
+        ? between(width - seen / 2, cards, seen / 2)
+        : middleOf(width, seen, [left, right]),
     y: middleOf(drawing.height, free.height / scale, [top, bottom]),
   };
 }
 
 /** The whole drawing, however small that makes it. */
-export const wholeFitted = (drawing: Size, free: Size): View => fitted(drawing, free, 0, null);
+export const wholeFitted = (drawing: Fitting, free: Size): View => fitted(drawing, free, 0, null);
 
 /** Larger or smaller around one point of the drawing, which stays where it is on the screen. */
 export function zoomed(view: View, by: number, around: Point): View {

@@ -43,9 +43,7 @@ export function fakeHost(go: (address: string) => void): Host {
       </header>
     ),
     AgentPicture: ({ agent }) => (
-      <span className="flex size-4 items-center justify-center rounded-sm bg-secondary text-2xs">
-        {letters[agent]}
-      </span>
+      <span className="font-mono text-[0.8125rem] font-semibold">{letters[agent]}</span>
     ),
     StepChat: FakeChat,
     RunLines: FakeRunLines,

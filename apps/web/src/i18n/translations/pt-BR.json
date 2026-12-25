@@ -2972,6 +2972,7 @@
   "a9406cb603a18154": "Imagens anexadas",
   "d18a37db2d462005": ["Arquivo: ", ["name"]],
   "27a6b1d0f7d6626c": "Nova thread",
+  "a959d634705a5dc5": "Novo chat",
   "65a50986c7272583": "Somente leitura",
   "9de35f14a75f98a8": "Você tem o controle",
   "643c9b87c32198a6": "O agente tem o controle",
@@ -6704,6 +6705,7 @@
   "a20baba0c6f9c47f": "Conectar um ambiente",
   "5480cdeb9795f7a1": "Nenhum ambiente conectado pode adicionar um projeto",
   "abd95723403df0ca": ["Nova thread em ", ["project"]],
+  "3294fb42cc7adf03": ["Novo chat em ", ["project"]],
   "7ad1ff3a368cfe88": "Nova thread em...",
   "571ffaa4bc0b1432": "Nova thread sem projeto",
   "f6386ab1adfc0f0a": "Localizar na thread atual",
@@ -9526,8 +9528,8 @@
   "5ccdfad88d67abce": "Trilha da thread",
   "e250dd3ecc9f364a": ["Abrir a thread principal: ", ["title"]],
   "8db02b98d4297404": ["Ações da thread ", ["title"]],
-  "6776c8c65bce6d94": [
-    "Nova thread em ",
+  "a74d10faefe66b63": [
+    "Novo chat em ",
     {
       "i": 1,
       "v": "v"
@@ -18773,6 +18775,7 @@
   "1a1bbef01a4c2aaf": "Destino",
   "5c4e7c23312b0d86": "Thread de destino",
   "8b479a8cc85ec5d8": "Pesquisar threads",
+  "30c41e21bd8c338b": "Pesquisar chats",
   "93b04434101c9bf1": "Pesquisar em todas as threads...",
   "541e21fa1e96b792": "A tarefa agendada está incompleta",
   "e27927a14d0cbb8a": "Adicione um título, um prompt, um projeto e um modelo.",
@@ -21490,12 +21493,12 @@
   "67f766e89d72d0c8": "Desagrupar threads",
   "fff4e0dabbb7668d": "Nova thread no grupo",
   "3054a3b9fe618eeb": ["No grupo ", ["name"]],
-  "689aaab6a2ebc383": ["Nova thread (", ["shortcut"], ")"],
+  "7b50568dcea631f1": ["Novo chat (", ["shortcut"], ")"],
   "ec7b0cdfbad3781b": "Pesquisas recentes",
   "864ca44018ff0359": "Limpar histórico de pesquisa",
-  "fb3e47fd490abb12": "Limpar pesquisa de threads",
-  "dc86c8aff6df73a3": ["Nova thread no projeto atual: Shift+clique (", ["shortcut"], ")"],
-  "632c589328065f7f": "Nova thread no projeto atual: Shift+clique",
+  "144d73af25abf48b": "Limpar pesquisa de chats",
+  "e5795969e208bed5": ["Novo chat no projeto atual: Shift+clique (", ["shortcut"], ")"],
+  "f72320687449eb49": "Novo chat no projeto atual: Shift+clique",
   "0470729a34dd357e": [
     "Usando ",
     ["usage"],

@@ -30,25 +30,25 @@ journey(
     await press(page, "See the receipt");
     const written = page.getByRole("list", { name: "Notes from the agents" });
     await see(written, `Found out: ${NOTE}`);
-    await see(written, "Claude wrote this. Not confirmed.");
+    await see(written, "Claude Code wrote this. Not confirmed.");
     await press(written, "Keep");
-    await see(written, "Claude wrote this. You kept it.");
+    await see(written, "Claude Code wrote this. You kept it.");
     await press(page, "Merge into your folder");
     await press(page.getByRole("dialog"), "Merge into your folder");
     await expect(page.getByRole("dialog")).toBeHidden();
 
     await press(page, "Memory");
     const note = page.getByRole("listitem").filter({ hasText: NOTE });
-    await see(note, "Written by Claude");
+    await see(note, "Written by Claude Code");
     await see(note, "About birds.mjs");
     await expect(note).not.toContainText("Not confirmed");
     await expect(note).not.toContainText("May be out of date");
 
-    await press(page, "New thread");
+    await press(page, "New chat");
     await letAgentDraw(page);
     await press(page, "Run");
     await see(page, '"Run the tests" passed.');
-    await card(page, "Add the bird. Claude. Finished.").click();
+    await card(page, "Add the bird. Claude Code. Finished.").click();
     const step = panel(page, "Add the bird");
     await step.getByText("Given", { exact: true }).click();
     await expect(step.getByText("# The goal of the whole work")).toContainText(NOTE);

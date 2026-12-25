@@ -19,8 +19,8 @@ import { nowhere, type Places } from "./moved.ts";
 
 const columnWidth = 290;
 
-// A long drawing stands closer together, so that it still fits on a screen.
-const gapOf = (rows: number) => (rows <= 4 ? 52 : rows <= 6 ? 40 : 30);
+// Room for the arrow and its words. Any more would only make the cards smaller on the screen.
+const rowGap = 30;
 
 const mean = (numbers: readonly number[]) =>
   numbers.reduce((sum, one) => sum + one, 0) / numbers.length;
@@ -101,7 +101,7 @@ function cardPlaces(
       const left = Math.round(((columns.get(id) ?? 0) * columnWidth - cardWidth / 2) * text);
       places.set(id, { left, top, right: left + cardWidth * text, bottom: top + heightOf(id) });
     }
-    top += Math.max(...row.map(heightOf)) + gapOf(rows.length) * text;
+    top += Math.max(...row.map(heightOf)) + rowGap * text;
   }
   return places;
 }

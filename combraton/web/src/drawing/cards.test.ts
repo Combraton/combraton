@@ -101,7 +101,7 @@ describe("what a card says", () => {
 
   it("says to a screen reader who does what, its state and what comes before", () => {
     expect(spokenLabel(card("running", "read"), [])).toBe(
-      "Read how sending works. Claude. Working. It only reads. Reading send.ts",
+      "Read how sending works. Claude Code. Working. It only reads. Reading send.ts",
     );
     expect(spokenLabel(card("draft", "tests"), ["Review the change"])).toBe(
       "Notification tests. Proof. Not started. Passes only if npm test -- notify does. After Review the change",
@@ -112,7 +112,7 @@ describe("what a card says", () => {
     const one = card("running", "read");
     const asked = { ...one, step: { ...one.step, name: "Is it read?" } };
     expect(spokenLabel(asked, [])).toBe(
-      "Is it read? Claude. Working. It only reads. Reading send.ts",
+      "Is it read? Claude Code. Working. It only reads. Reading send.ts",
     );
   });
 

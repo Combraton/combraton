@@ -85,7 +85,7 @@ describe("the memory page", () => {
       .click();
     expect(go.mock.lastCall?.[0]).toContain("step=read");
     await screen.getByText("Given to an agent once").click();
-    await expect.element(screen.getByText("Claude was given it")).toBeVisible();
+    await expect.element(screen.getByText("Claude Code was given it")).toBeVisible();
   });
 
   it("asks again by itself when the connection is back", async () => {
