@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { groundDots } from "../drawing/stage.tsx";
 import { breakButtons } from "./button.tsx";
+import { keepClear } from "./keep-clear.ts";
 import { keepKeyboard } from "./keep-keyboard.ts";
 
 /** The dotted ground of a page. It scrolls, and its dots scroll with what stands on it. */
@@ -56,25 +57,6 @@ export function PageTop({
       ) : null}
     </div>
   );
-}
-
-// What the keyboard reaches is scrolled to above the buttons, never behind them. Buttons that would
-// take a good part of the page, with large letters on a phone, go with the page instead.
-function keepClear(bar: HTMLElement | null) {
-  const page = bar?.closest("main");
-  if (!bar || !page) return undefined;
-  const look = () => {
-    const stays = bar.offsetHeight < page.clientHeight / 3;
-    bar.style.position = stays ? "" : "static";
-    page.style.scrollPaddingBottom = stays ? `${bar.offsetHeight + 4}px` : "";
-  };
-  const sizes = new ResizeObserver(look);
-  sizes.observe(bar);
-  sizes.observe(page);
-  return () => {
-    sizes.disconnect();
-    page.style.scrollPaddingBottom = "";
-  };
 }
 
 /** The buttons at the end of a page. They stay in sight at the lower edge while the page scrolls. */

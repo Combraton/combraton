@@ -1,10 +1,11 @@
 import type { Template } from "@combraton/drawing";
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import { useCalls } from "../calls.ts";
 import { ProjectContext, useHost } from "../host.ts";
 import { AgentOptions } from "../parts/agent-options.tsx";
 import { Button } from "../parts/button.tsx";
+import { keepClear } from "../parts/keep-clear.ts";
 import { ModelSelect } from "../parts/model-select.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAnswer } from "../use-answer.ts";
@@ -80,6 +81,37 @@ function ByAgent({ start, projectId }: { readonly start: Start; readonly project
   );
 }
 
+// It stays in sight however long the preview is.
+function ChosenFoot({
+  empty,
+  sending,
+  onCancel,
+}: {
+  /** A field has no answer yet. */
+  readonly empty: boolean;
+  readonly sending: boolean;
+  readonly onCancel: () => void;
+}) {
+  return (
+    <div
+      ref={keepClear}
+      className="sticky -bottom-3.5 -mx-3.5 -mb-3.5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t bg-card px-3.5 py-2.5"
+    >
+      <Button look="quiet" onClick={onCancel}>
+        Cancel the template
+      </Button>
+      <div className="ms-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+        <span className="text-xs text-muted-foreground">
+          {empty ? "Fill in every field first." : "Nothing runs until you press Run."}
+        </span>
+        <Button type="submit" look="main" disabled={empty || sending}>
+          Show the drawing
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function Chosen({
   start,
   template,
@@ -93,8 +125,16 @@ function Chosen({
 }) {
   const values = start.from?.kind === "template" ? start.from.values : {};
   const empty = template.workflow.blanks.some((blank) => !values[blank.id]?.trim());
+  const form = useRef<HTMLFormElement>(null);
+  // On a phone with large letters the first field is further down. Who goes through the names with
+  // the keyboard is not scrolled away from them: Tab leads to the field.
+  useEffect(() => {
+    if (document.activeElement?.matches(":focus-visible")) return;
+    form.current?.querySelector("input")?.scrollIntoView({ block: "nearest" });
+  }, []);
   return (
     <form
+      ref={form}
       className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
@@ -112,20 +152,7 @@ function Chosen({
           start.setFrom({ kind: "template", templateId: template.templateId, values: next })
         }
       />
-      {/* It stays in sight however long the preview is. */}
-      <div className="sticky -bottom-3.5 -mx-3.5 -mb-3.5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t bg-card px-3.5 py-2.5">
-        <Button look="quiet" onClick={onCancel}>
-          Cancel the template
-        </Button>
-        <div className="ms-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-          <span className="text-xs text-muted-foreground">
-            {empty ? "Fill in every field first." : "Nothing runs until you press Run."}
-          </span>
-          <Button type="submit" look="main" disabled={empty || start.sending}>
-            Show the drawing
-          </Button>
-        </div>
-      </div>
+      <ChosenFoot {...{ empty, onCancel }} sending={start.sending} />
     </form>
   );
 }
@@ -214,6 +241,7 @@ export function StartPanel({
     <section
       ref={panel}
       aria-label="New workflow"
+      data-scrolls=""
       data-low={isLow ? "" : undefined}
       className={`group/panel flex max-h-[60vh] flex-col gap-2 overflow-auto border bg-card p-3.5 text-card-foreground ${template ? "rounded-2xl shadow-raised" : "rounded-t-2xl border-b-0 pb-1.5"}`}
     >

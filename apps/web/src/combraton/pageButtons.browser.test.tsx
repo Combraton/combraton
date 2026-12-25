@@ -55,11 +55,12 @@ describe("the buttons that stay in sight", () => {
         await expect
           .element(screen.getByRole("button", { name: /^Take the/ }).first())
           .toBeInTheDocument();
-        const bar = barOf(screen);
-        const main = bar.closest("main");
-        expect(main?.scrollWidth).toBe(main?.clientWidth);
+        const main = () => barOf(screen).closest("main");
+        // The page measures its bar anew with each frame of the browser, so this can take one.
+        await expect.poll(() => (main()?.scrollWidth ?? 0) - (main()?.clientWidth ?? 0)).toBe(0);
         // The comparison has more buttons, so there they would cover a good part of the page.
-        if (place === "compare") expect(getComputedStyle(bar).position).toBe("static");
+        if (place === "receipt") continue;
+        await expect.poll(() => getComputedStyle(barOf(screen)).position).toBe("static");
       }
     } finally {
       document.documentElement.style.removeProperty("font-size");

@@ -1,7 +1,8 @@
 // The two pages before there is a drawing: the ways to one, and "Open a project".
 import "../index.css";
 
-import { CallsContext, HostContext, useStart } from "@combraton/web";
+import type { WorkRow } from "@combraton/drawing/views";
+import { type Calls, CallsContext, HostContext, useStart } from "@combraton/web";
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { OpenProject } from "@combraton/web/open-project";
@@ -34,6 +35,12 @@ const panel = (agents = host.agents) =>
       </CallsContext>
     </HostContext>,
   );
+
+/** Whether something else stands over the lower edge of a field. */
+function isCovered(field: Element) {
+  const { left, bottom } = field.getBoundingClientRect();
+  return document.elementFromPoint(left + 20, bottom - 3) !== field;
+}
 
 /** Ends the larger letters of a test. */
 function lettersTwiceAsLarge() {
@@ -103,14 +110,47 @@ describe("the ways to a drawing", () => {
     using _large = lettersTwiceAsLarge();
     await fieldInSight(1440, 900);
   });
+
+  it("scrolls to the first field on a phone with large letters, and shows it whole", async () => {
+    await page.viewport(360, 760);
+    using _large = lettersTwiceAsLarge();
+    await using screen = await panel();
+    await screen.getByText("Build, then review").click();
+    const field = screen.getByRole("textbox").first();
+    await expect.element(field).toBeInViewport({ ratio: 1 });
+    expect(isCovered(field.element())).toBe(false);
+  });
+
+  it("never lets the foot cover the field that has the keyboard", async () => {
+    await page.viewport(720, 450);
+    await using screen = await panel();
+    await screen.getByText("Build, then review").click();
+    await userEvent.keyboard("{Tab}{Tab}");
+    const field = screen.getByRole("textbox").nth(1);
+    await expect.element(field).toHaveFocus();
+    expect(isCovered(field.element())).toBe(false);
+  });
 });
 
 describe("a template from one of the workflows", () => {
-  it("keeps the drawing and the ticks when the dialog is left with Escape", async () => {
+  const all = callsOf("templates");
+  const rowsNow: WorkRow[] = [];
+  all.watchAllWork(
+    {},
+    (update) => (update.type === "whole" ? rowsNow.push(...update.rows) : undefined),
+    () => undefined,
+  );
+  // The dialog at "From one of your workflows", with a list of work that the test changes.
+  async function theWay() {
     await page.viewport(1184, 844);
-    await using screen = await render(
+    let rows: readonly WorkRow[] = rowsNow;
+    const watchAllWork: Calls["watchAllWork"] = (_input, onUpdate) => {
+      onUpdate({ type: "whole", rows });
+      return () => undefined;
+    };
+    const screen = await render(
       <HostContext value={host}>
-        <CallsContext value={callsOf("templates")}>
+        <CallsContext value={{ ...all, watchAllWork }}>
           <ProjectScreen projectId="fernpost" page="templates" />
         </CallsContext>
       </HostContext>,
@@ -123,12 +163,37 @@ describe("a template from one of the workflows", () => {
     const which = screen.getByRole("combobox", { name: "Which drawing?" });
     await which.selectOptions(which.getByRole("option").nth(1));
     const tick = screen.getByRole("checkbox", { name: /^npm / }).first();
+    // Seen by who asks next: the dialog when it is opened again.
+    const without = (workId: string) => {
+      rows = rows.filter((row) => row.workId !== workId);
+    };
+    return { screen, open, which, tick, without };
+  }
+
+  it("keeps the drawing and the ticks when the dialog is left with Escape", async () => {
+    const { screen, open, which, tick } = await theWay();
+    await using _screen = screen;
     await tick.click();
     await userEvent.keyboard("{Escape}");
     await expect.element(which).not.toBeInTheDocument();
     await open();
     await expect.element(which).not.toHaveValue("");
     await expect.element(tick).toBeChecked();
+  });
+
+  it("chooses nothing once the work of the kept drawing is gone from the list", async () => {
+    const { screen, open, which, tick, without } = await theWay();
+    await using _screen = screen;
+    await expect.element(tick).toBeVisible();
+    const chosen = (which.element() as HTMLSelectElement).value;
+    await userEvent.keyboard("{Escape}");
+    without(chosen);
+    await open();
+    await expect.element(which).toHaveValue("");
+    await expect.element(tick).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("button", { name: "Make a template of it" }))
+      .not.toBeInTheDocument();
   });
 });
 

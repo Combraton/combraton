@@ -1,6 +1,6 @@
 // The changed files, sorted by how the paths differ in them. A click shows both differences.
 import type { Comparison, PathName } from "@combraton/drawing/views";
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { Difference, howWords, OpenFile } from "../receipt/file-changes.tsx";
 import { counted, pathNames, thePath } from "../receipt/words.ts";
@@ -10,6 +10,10 @@ type File = Comparison["files"][number];
 
 // So many files of one group can be read at a glance. A longer group opens when asked.
 const openUpTo = 12;
+
+// A file is open by itself only when both of its differences together are shorter than this.
+const shortLines = 200;
+const shortLetters = 20_000;
 
 type InOnePath = File["first"];
 
@@ -29,6 +33,13 @@ function Side({ path, file }: { readonly path: PathName; readonly file: InOnePat
       )}
     </div>
   );
+}
+
+function isShort({ first, second }: File): boolean {
+  // `null` is a text that cannot be shown.
+  if (typeof first?.patch !== "string" || typeof second?.patch !== "string") return false;
+  const both = first.patch + second.patch;
+  return both.length < shortLetters && both.split("\n").length < shortLines;
 }
 
 // What happened to the file. A removal on one path only is said of that path.
@@ -58,13 +69,13 @@ function Group({
   title,
   files,
   open = files.length <= openUpTo,
-  showsFirst = false,
+  shown = null,
 }: {
   readonly title: string;
   readonly files: readonly File[];
   readonly open?: boolean;
-  /** Its first file is open too. */
-  readonly showsFirst?: boolean;
+  /** The file that is open at first. */
+  readonly shown?: string | null;
 }) {
   if (files.length === 0) return null;
   return (
@@ -73,17 +84,21 @@ function Group({
         {title} <span className="text-muted-foreground">({counted(files.length, "file")})</span>
       </summary>
       <ul>
-        {files.map((file, place) => (
-          <FileRow key={file.path} file={file} opened={showsFirst && place === 0} />
+        {files.map((file) => (
+          <FileRow key={file.path} file={file} opened={file.path === shown} />
         ))}
       </ul>
     </details>
   );
 }
 
-/** Every file that either path changed. Those that differ stand first, the first of them open. */
+/**
+ * Every file that either path changed. Those that differ stand first, and the first short one of them
+ * is open. It is chosen once, so that nothing opens under a person who reads.
+ */
 export function Files({ files }: { readonly files: Comparison["files"] }) {
   const { different, onlyFirst, onlySecond, same, unknown } = fileGroups(files);
+  const [shown] = useState(() => different.find(isShort)?.path ?? null);
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
@@ -92,7 +107,7 @@ export function Files({ files }: { readonly files: Comparison["files"] }) {
       </h3>
       {files.length === 0 ? <p className="text-sm">Neither path changed a file.</p> : null}
       <div className="rounded-xl border bg-card px-3.5 text-card-foreground shadow-card empty:hidden *:first:border-t-0">
-        <Group title="Changed by both, differently" files={different} open showsFirst />
+        <Group title="Changed by both, differently" files={different} open shown={shown} />
         <Group title={`Changed only by ${thePath.first}`} files={onlyFirst} />
         <Group title={`Changed only by ${thePath.second}`} files={onlySecond} />
         <Group title="Changed, but cannot be compared" files={unknown} />

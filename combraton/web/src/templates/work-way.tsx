@@ -32,7 +32,7 @@ export function WorkWay({
   readonly onFound: (found: CheckResult) => void;
 }) {
   const { state: rows, problem } = useAllWork();
-  const [workId, setWorkId] = wayTexts.useKept(`${projectId} work`);
+  const [kept, setKept] = wayTexts.useKept(`${projectId} work`);
   if (problem) return <ProblemNote problem={problem} />;
   if (rows === notHereYet) {
     return (
@@ -43,12 +43,14 @@ export function WorkWay({
   }
   const drawn = rows.filter((row) => row.projectId === projectId && row.steps > 0);
   if (drawn.length === 0) return <p className="text-sm">This project has no drawing yet.</p>;
+  // Its work can be gone since it was chosen.
+  const workId = drawn.some((row) => row.workId === kept) ? kept : "";
   return (
     <div className="flex flex-col gap-3">
       <Field label="Which drawing?">
         <select
           value={workId}
-          onChange={(event) => setWorkId(event.target.value)}
+          onChange={(event) => setKept(event.target.value)}
           className={fieldLook}
         >
           <option value="">Choose one</option>
