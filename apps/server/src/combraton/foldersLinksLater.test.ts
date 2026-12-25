@@ -42,7 +42,9 @@ it.live.each(Object.entries(takenOut))(
       yield* git(folder, "commit", "--quiet", "-m", "A link");
       takeOut(folder);
       const { message } = yield* Effect.flip(makeRun(folder));
-      expect(message).toContain(`has the link data, which leads to ${outside}/real, outside`);
+      expect(message).toContain(
+        `has the link data, which leads to ${NodePath.join(outside, "real")}, outside`,
+      );
       expect(message).toContain("Commit that the link is gone.");
       yield* git(folder, "add", "--all");
       yield* git(folder, "commit", "--quiet", "-m", "No link");
@@ -63,11 +65,15 @@ it.live(
       const prepareCommand = `mkdir "${outside}/later"`;
       const copyFiles = ["cache"];
       const ticked = yield* Effect.flip(makeRun(folder, { prepareCommand, copyFiles }));
-      expect(ticked.message).toContain(`cache/later leads to ${outside}/later, outside`);
+      expect(ticked.message).toContain(
+        `cache/later leads to ${NodePath.join(outside, "later")}, outside`,
+      );
       NodeFS.rmdirSync(NodePath.join(outside, "later"));
       link(folder, "later", `${outside}/later`);
       const tracked = yield* Effect.flip(makeRun(folder, { prepareCommand }));
-      expect(tracked.message).toContain(`The link later leads to ${outside}/later, outside`);
+      expect(tracked.message).toContain(
+        `The link later leads to ${NodePath.join(outside, "later")}, outside`,
+      );
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

@@ -136,7 +136,7 @@ describe("shared templates", () => {
         yield* fs.writeFileString(`${place.project}/outside.json`, JSON.stringify(workflow));
         const read: string[] = [];
         const stat: typeof fs.stat = (file) => {
-          read.push(file.slice(file.lastIndexOf("/") + 1));
+          read.push(file.replace(/.*[\\/]/, ""));
           return fs.stat(file);
         };
         const one = (templateId: string) =>

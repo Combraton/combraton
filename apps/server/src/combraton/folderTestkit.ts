@@ -8,6 +8,7 @@ import * as NodePath from "node:path";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { type NewRunFolder, RunFolders } from "@combraton/runner";
+import { onWindows } from "@combraton/runner/testing";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -15,6 +16,7 @@ import * as Layer from "effect/Layer";
 import * as ServerConfig from "../config.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { layerFromPath } from "./database.ts";
+import { asGit } from "./folderCopy.ts";
 import { layerRunFolders } from "./folders.ts";
 
 // The setup of all server tests tells git to look at no file mode, and a run must keep the modes.
@@ -31,6 +33,10 @@ export const layerFoldersIn = (data: string | { readonly prefix: string }) =>
 
 /** The real service with a data folder and a database of its own. */
 export const layerFolders = layerFoldersIn({ prefix: "run folders é " });
+
+/** Whether a process killed itself hard. Windows knows no signals, only a number. */
+export const wasKilled = ({ signal, status }: NodeChildProcess.SpawnSyncReturns<string>) =>
+  onWindows ? status === 1 : signal === "SIGKILL";
 
 type FilesModule = typeof NodeFS.promises;
 
@@ -84,11 +90,11 @@ export const readFiles = (folder: string) => {
   const files: Record<string, string> = {};
   const walk = (below: string) => {
     for (const entry of NodeFS.readdirSync(NodePath.join(folder, below), { withFileTypes: true })) {
-      const name = NodePath.join(below, entry.name);
+      const name = NodePath.posix.join(below, entry.name);
       const file = NodePath.join(folder, name);
       if (name === ".git") continue;
       if (entry.isDirectory()) walk(name);
-      else if (entry.isSymbolicLink()) files[name] = `link to ${NodeFS.readlinkSync(file)}`;
+      else if (entry.isSymbolicLink()) files[name] = `link to ${asGit(NodeFS.readlinkSync(file))}`;
       else {
         const hash = NodeCrypto.createHash("sha256").update(NodeFS.readFileSync(file));
         files[name] = `${(NodeFS.statSync(file).mode & 0o777).toString(8)} ${hash.digest("hex")}`;

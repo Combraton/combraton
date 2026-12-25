@@ -4,9 +4,11 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 import { RunFolders } from "@combraton/runner";
+import { onWindows } from "@combraton/runner/testing";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
+import { asGit } from "./folderCopy.ts";
 import {
   git,
   layerFolders,
@@ -41,7 +43,8 @@ const leadsOut: Record<string, (folder: string, outside: string) => string> = {
     return `${folder}/src`;
   },
   "with dots": (folder, outside) => {
-    link(folder, "data", `${"../".repeat(40)}${outside.slice(1)}/real`);
+    const fromRoot = outside.slice(NodePath.parse(outside).root.length);
+    link(folder, "data", `${"../".repeat(40)}${fromRoot}/real`);
     return `${outside}/real`;
   },
 };
@@ -61,7 +64,7 @@ it.live.each(Object.entries(leadsOut))(
         }
         const { why, message } = yield* Effect.flip(makeRun(folder, { prepareCommand }));
         expect(why).toBe("failed");
-        expect(message).toContain(`leads to ${target}, outside`);
+        expect(message).toContain(`leads to ${NodePath.normalize(target)}, outside`);
         expect(message).toContain("could change the real files there");
         // For a link that git never had, this command only fails.
         expect(message.includes("git rm --cached")).toBe(commit);
@@ -99,7 +102,7 @@ it.live(
       const { folder, outside } = yield* makeOutside;
       link(folder, "data", "../outside/real");
       const before = readFiles(outside);
-      const prepareCommand = "rm -rf data/*; ls data/ 2>/dev/null; echo done";
+      const prepareCommand = `sh -c "rm -rf data/*; ls data/ 2>/dev/null; echo done"`;
       const first = yield* makeRun(folder, { prepareCommand });
       const from = yield* folders.save(first.folder);
       // The folder of a chat lies somewhere else, and its saved point is a commit of its own.
@@ -156,7 +159,7 @@ it.live(
       expect(Object.fromEntries(links)).toEqual({
         "cache/bin/python3": "link to python",
         "cache/bin/run": "link to ../tool/run.js",
-        "cache/dead": `link to ${outside}/not there`,
+        "cache/dead": `link to ${asGit(outside)}/not there`,
         "cache/real/beside": "link to a.txt",
         "linked/beside": "link to a.txt",
       });
@@ -178,7 +181,8 @@ it.live(
   slow,
 );
 
-it.live(
+// On Windows such an environment has programs of its own, and no links to those of the computer.
+it.live.skipIf(onWindows)(
   "keeps the links to programs in a ticked Python environment, and no others there",
   () =>
     Effect.gen(function* () {
@@ -213,7 +217,7 @@ const tooMuch: Record<string, (folder: string, outside: string) => void> = {
   "in a circle": (_, outside) => link(outside, "real/deep/back", `${outside}/real`),
   "to a folder that holds the run's folder": (folder) => {
     NodeFS.rmSync(NodePath.join(folder, ".env"));
-    link(folder, ".env", "/");
+    link(folder, ".env", NodePath.parse(folder).root);
   },
   "to far too much": (_, outside) => {
     write(outside, "real/large", "");
@@ -255,7 +259,7 @@ it.live(
         "added src",
         "removed src/deep ü/inner.txt",
       ]);
-      expect(files[0]?.patch).toContain(`+${outside}/real`);
+      expect(files[0]?.patch).toContain(`+${asGit(outside)}/real`);
 
       const from = yield* folders.save(folder);
       const second = makeRun(projectFolder, { runId: "run-2", from, copyFiles: ["src/x.log"] });
@@ -267,7 +271,7 @@ it.live(
         merged: true,
         files: ["data"],
       });
-      expect(readFiles(projectFolder).data).toBe(`link to ${outside}/real`);
+      expect(readFiles(projectFolder).data).toBe(`link to ${asGit(outside)}/real`);
       expect(readFiles(outside)).toEqual(before);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,

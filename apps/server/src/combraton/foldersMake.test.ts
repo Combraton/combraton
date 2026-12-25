@@ -152,7 +152,9 @@ it.live(
       const { folder } = yield* makeRun(projectFolder);
       const runs = NodePath.resolve(folder, "../..");
       // For a path of two levels, the app would put a missing folder back as a worktree.
-      expect(NodePath.relative(worktreesDir, folder)).toBe("combraton-runs/run-1/files");
+      expect(NodePath.relative(worktreesDir, folder)).toBe(
+        NodePath.join("combraton-runs/run-1/files"),
+      );
       const chat = NodePath.join(worktreesDir, "project", "chat");
       write(chat, "work.txt", "work\n");
       NodeFS.symlinkSync(projectFolder, NodePath.join(runs, "linked"));

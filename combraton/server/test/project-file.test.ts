@@ -1,3 +1,4 @@
+import { onWindows } from "@combraton/runner/testing";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -38,15 +39,17 @@ describe("a file of a project", () => {
         const { fs, project, outside } = yield* makeProject;
         yield* fs.writeFileString(outside, "secret");
         yield* fs.symlink(outside, `${project}/link.txt`);
-        yield* fs.symlink("/dev/zero", `${project}/endless.txt`);
         yield* fs.writeFileString(`${project}/large.txt`, "x".repeat(200_001));
         const read = (name: string) => readProjectFile(project, name);
         expect(yield* read("link.txt")).toEqual({ why: "outside" });
-        expect(yield* read("endless.txt")).toEqual({ why: "outside" });
         expect(yield* read("../outside.txt")).toEqual({ why: "outside" });
         expect(yield* read("deep")).toEqual({ why: "notAFile" });
-        expect(yield* readProjectFile("/dev", "zero")).toEqual({ why: "notAFile" });
         expect(yield* read("large.txt")).toEqual({ why: "tooLarge" });
+        // Windows has no files for its devices.
+        if (onWindows) return;
+        yield* fs.symlink("/dev/zero", `${project}/endless.txt`);
+        expect(yield* read("endless.txt")).toEqual({ why: "outside" });
+        expect(yield* readProjectFile("/dev", "zero")).toEqual({ why: "notAFile" });
       }),
     ),
   );

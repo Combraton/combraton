@@ -1,6 +1,7 @@
 // oxlint-disable effecttsgo/node-builtin-import -- it looks at real files and at what a real program was started with.
 // Who can read the key of MiniMax while its Claude Code runs, wherever the app starts it.
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { onWindows } from "@combraton/runner/testing";
 import { instanceOfAgent, ProviderDriverKind } from "@combraton-base/contracts";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
 import { describe, expect, it } from "@effect/vitest";
@@ -205,7 +206,12 @@ describe.skipIf(claude === undefined).concurrent("the key of MiniMax", () => {
 describe("the private file", () => {
   const inFolder = <A, E, R>(use: (data: string) => Effect.Effect<A, E, R>) =>
     Effect.acquireUseRelease(
-      Effect.sync(() => NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), `it's "a" $folder `))),
+      // Windows takes no name with a double quote.
+      Effect.sync(() =>
+        NodeFS.mkdtempSync(
+          NodePath.join(NodeOS.tmpdir(), onWindows ? "it's $" : `it's "a" $folder `),
+        ),
+      ),
       use,
       (data) => Effect.sync(() => NodeFS.rmSync(data, { recursive: true, force: true })),
     ).pipe(Effect.provide(NodeServices.layer));

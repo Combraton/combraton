@@ -4,7 +4,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as TestClock from "effect/testing/TestClock";
 
 import { idOf, ProjectMemory } from "../src/index.ts";
-import { layerMemory, link, makeFolder, note, put, remove, runWriter } from "./support.ts";
+import { killed, layerMemory, link, makeFolder, note, put, remove, runWriter } from "./support.ts";
 
 const inMemory = Effect.provide(layerMemory(":memory:"));
 const everyLine = Effect.flatMap(
@@ -229,7 +229,7 @@ it.live("a crash between two writes leaves nothing half saved", () =>
   Effect.gen(function* () {
     const project = yield* makeProject();
     const database = `${yield* makeFolder}/memory.sqlite`;
-    expect(yield* runWriter(database, project.folder, "crash")).toBe("SIGKILL");
+    expect(yield* runWriter(database, project.folder, "crash")).toBe(killed);
     yield* Effect.gen(function* () {
       expect(yield* everyLine).toEqual([]);
       const memory = yield* ProjectMemory;

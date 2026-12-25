@@ -2,10 +2,27 @@
 // oxlint-disable effecttsgo/node-builtin-import -- it must see a link itself, and Effect's stat follows it
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import * as NodeTimersPromises from "node:timers/promises";
 
 /** Whether Node's error says one of these. */
 export const hasCode = (error: unknown, ...codes: readonly string[]) =>
   error instanceof Error && "code" in error && codes.includes(`${error.code}`);
+
+/**
+ * Renames, and tries again for a second on Windows while another program has one of the two files
+ * open: a virus scanner or a search index does that with many new files.
+ */
+export const rename = async (from: string, to: string) => {
+  for (let wait = 10; ; wait *= 2) {
+    try {
+      return await NodeFSP.rename(from, to);
+    } catch (error) {
+      const isInUse = NodePath.sep === "\\" && hasCode(error, "EPERM", "EACCES", "EBUSY");
+      if (!isInUse || wait > 640) throw error;
+      await NodeTimersPromises.setTimeout(wait);
+    }
+  }
+};
 
 /** Writes a file that is on the disk after this, completely or not at all, also in a power cut. */
 export const writeWhole = async (path: string, text: string) => {
@@ -17,7 +34,7 @@ export const writeWhole = async (path: string, text: string) => {
   } finally {
     await file.close();
   }
-  await NodeFSP.rename(next, path);
+  await rename(next, path);
 };
 
 /** What is at a path, without following a link. `null` when nothing is there. */

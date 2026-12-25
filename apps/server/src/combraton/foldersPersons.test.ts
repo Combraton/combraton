@@ -5,6 +5,7 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 import { RunFolders } from "@combraton/runner";
+import { onWindows } from "@combraton/runner/testing";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
@@ -105,7 +106,9 @@ it.live(
   () =>
     Effect.gen(function* () {
       const { folder: home } = yield* makeProject();
-      const names = ["$HOME.tsx", "a`id`.txt", 'say "hi".txt', "it's.txt", "-dash.txt", "a b.txt"];
+      const names = ["$HOME.tsx", "a`id`.txt", "it's.txt", "-dash.txt", "a b.txt"];
+      // Windows takes no such name.
+      if (!onWindows) names.push('say "hi".txt');
       for (const name of names) write(home, name, "by the person\n");
       const { folder } = yield* makeRun(home);
       for (const name of names) {

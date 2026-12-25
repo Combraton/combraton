@@ -4,6 +4,7 @@ import * as NodePath from "node:path";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { RunFolders } from "@combraton/runner";
+import { onWindows } from "@combraton/runner/testing";
 import { CheckpointRef } from "@combraton-base/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -152,15 +153,19 @@ it.live(
       const { folder } = yield* makeRun(home);
       expect(read(folder, "kept.txt")).toBe("in the worktree\n");
       expect(yield* git(folder, "branch", "--show-current")).toBe("side\n");
-      const names = ["$(x).txt", "'q\".txt", "*.txt", "-n", ":(top)a", "[a].txt", "two\nlines"];
+      // Windows takes only some of these names.
+      const canBe = (name: string) => !onWindows || !/["*:\n]/.test(name);
+      const strange = ["$(x).txt", "'q\".txt", "*.txt", "-n", ":(top)a", "[a].txt", "two\nlines"];
+      const names = strange.filter(canBe);
+      const later = onWindows ? "new" : ":new";
       for (const name of names) write(folder, name, "strange\n");
       const to = yield* folders.save(folder);
       const merge = yield* mergeSeen({ folder, projectFolder: home });
       expect(merge).toEqual({ merged: true, files: names, kept: null });
       for (const name of names) expect(read(home, name)).toBe("strange\n");
       for (const name of names) NodeFS.rmSync(NodePath.join(folder, name));
-      write(folder, ":new", "new\n");
-      expect(yield* folders.restore({ folder, to })).toEqual([...names, ":new"].toSorted());
+      write(folder, later, "new\n");
+      expect(yield* folders.restore({ folder, to })).toEqual([...names, later].toSorted());
       expect(readFiles(folder)).toEqual(readFiles(home));
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,

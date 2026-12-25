@@ -95,7 +95,7 @@ const copyAll = async (first: Copy) => {
 };
 
 /** A path as git writes it, also on Windows. */
-const asGit = (path: string) => path.replaceAll(NodePath.sep, "/");
+export const asGit = (path: string) => path.replaceAll(NodePath.sep, "/");
 
 const isPlain = (name: string) =>
   !name.startsWith("/") && !/^[a-z]:/i.test(name) && !name.split(/[\\/]/).includes("..");

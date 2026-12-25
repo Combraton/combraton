@@ -61,8 +61,8 @@ it.live(
     Effect.gen(function* () {
       const folders = yield* RunFolders;
       const { folder: home } = yield* makeProject();
-      const locked = "mkdir -p mod/ro && touch mod/ro/file && chmod 555 mod/ro mod";
-      const failing = makeRun(home, { prepareCommand: `${locked}; exit 1` });
+      const locked = `sh -c "mkdir -p mod/ro && touch mod/ro/file && chmod 555 mod/ro mod"`;
+      const failing = makeRun(home, { prepareCommand: `${locked} && exit 1` });
       expect(yield* Effect.flip(failing)).toMatchObject({ why: "prepareFailed" });
       const { folder } = yield* makeRun(home, { prepareCommand: locked });
       yield* folders.remove(folder);
@@ -81,7 +81,8 @@ it.live(
       const both = [makeRun(home, command), makeRun(home, command)];
       const [one, two] = yield* Effect.all(both, { concurrency: 2 });
       expect(one).toEqual(two);
-      expect(read(one?.folder ?? "", "made.log")).toBe("once\n");
+      // The shell of Windows writes the end of the line in its own way.
+      expect(read(one?.folder ?? "", "made.log")?.trim()).toBe("once");
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

@@ -1,3 +1,6 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- the paths of this computer, as the app writes them
+import * as NodePath from "node:path";
+
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
@@ -74,7 +77,7 @@ it.live("reads a file again only when it looks changed", () =>
     put(project, "b.ts", "b", 10);
     yield* changed();
     yield* changed();
-    expect(filesRead).toEqual([`${project.folder}/b.ts`]);
+    expect(filesRead).toEqual([NodePath.join(project.folder, "b.ts")]);
   }).pipe(Effect.scoped, inMemory),
 );
 
