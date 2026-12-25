@@ -1,7 +1,7 @@
 {
   "format": "combraton.workflow/1",
   "name": "Assess Search Migration",
-  "summary": "Claude reviews the current search design, Codex compares service options and tradeoffs, then Claude checks the recommendation. You decide whether to proceed; the evidence is the code review and comparison.",
+  "summary": "Claude Code reviews the current search design, Codex compares service options and tradeoffs, then Claude Code checks the recommendation. You decide whether to proceed; the evidence is the code review and comparison.",
   "useWhen": "Pick this when you need a grounded recommendation on whether to replace Postgres full text search with a search service.",
   "blanks": [],
   "steps": [

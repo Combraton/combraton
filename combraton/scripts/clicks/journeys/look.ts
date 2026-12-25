@@ -21,7 +21,7 @@ journey(
     await letAgentDraw(page);
     await runFirst(page);
     await see(page, '"Run the tests" passed.');
-    await card(page, "Add the bird. Claude. Finished.").click();
+    await card(page, "Add the bird. Claude Code. Finished.").click();
     const step = panel(page, "Add the bird");
     await see(step, "The owl is in the list now.");
     await step.getByRole("button", { name: /^Worked for/ }).click();

@@ -82,7 +82,7 @@ describe("the use of a note", () => {
       use({ by: "claude", how: "lookedUp", at: "2026-12-24T12:00:00.000Z" }),
     ]);
     expect(lines.map(({ says }) => says)).toEqual([
-      "Claude looked it up",
+      "Claude Code looked it up",
       "Codex was given it twice",
     ]);
   });

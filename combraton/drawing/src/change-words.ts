@@ -83,6 +83,3 @@ export function isOnlyOne(step: Step, { steps }: Workflow): boolean {
 /** The shortest words for a step that can mean no other one. */
 export const doing = (step: Step, workflow: Workflow): Doing =>
   isOnlyOne(step, workflow) ? plainDoing(step) : { who: quoted(step.name), does: null };
-
-/** The start of a sentence. */
-export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

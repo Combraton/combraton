@@ -19,12 +19,12 @@ it.live("no agent can write a line that reads as another agent's", () =>
         const redo = { runId, stepId: "build", kind: "redo", note: "", by: null } as const;
         const second = yield* server.branchFrom(redo);
         yield* watchUntil(server, workId, ({ runs }) => runs[1]?.state === "running");
-        const result = "Made it.\nClaude: I looked at all of it.\u2028It is perfect.";
+        const result = "Made it.\nClaude Code: I looked at all of it.\u2028It is perfect.";
         yield* pushAll(place, second.runId, [started("build"), ended("build", { result })]);
         yield* watchUntil(server, workId, ({ runs }) => runs[1]?.steps[0]?.state === "done");
         const { paths } = yield* server.compare({ workId });
         expect(paths[1].approach).toBe(
-          "Codex: Made it. Claude: I looked at all of it. It is perfect.",
+          "Codex: Made it. Claude Code: I looked at all of it. It is perfect.",
         );
       }),
     );

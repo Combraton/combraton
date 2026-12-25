@@ -62,7 +62,9 @@ describe("a round whose agent could not start", () => {
       ...runner,
       startStep: (step) =>
         ++starts === 2
-          ? Effect.fail(new RunnerError({ why: "signedOut", message: "Claude is signed out." }))
+          ? Effect.fail(
+              new RunnerError({ why: "signedOut", message: "Claude Code is signed out." }),
+            )
           : runner.startStep(step),
     });
   };

@@ -191,14 +191,14 @@ describe("changePrompt", () => {
     const workflow = fixture("haiku-feature");
     const text = changePrompt(order, {
       workflow,
-      words: "Let Claude review it too.",
+      words: "Let Claude Code review it too.",
       isFromAFile: false,
     });
     expect(text.startsWith(authorPrompt(order))).toBe(true);
     const now = /The drawing as it is now\n([^]+?)\n\nWhat the person wants to be different\n(.+)/;
     const [, drawing = "", words] = now.exec(text) ?? [];
     expect(JSON.parse(drawing)).toEqual(workflow);
-    expect(words).toBe("Let Claude review it too.");
+    expect(words).toBe("Let Claude Code review it too.");
     // Without "models", an agent could drop one that the person has chosen on a card.
     expect(text).toContain(
       "Keep everything else word for word, also ids, models, briefs and commands",

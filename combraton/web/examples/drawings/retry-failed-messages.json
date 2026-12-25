@@ -1,7 +1,7 @@
 {
   "format": "combraton.workflow/1",
   "name": "Retry failed messages",
-  "summary": "Claude and Codex study the backend and admin page side by side. Codex builds both parts in one pass, because edits cannot overlap. Claude reviews while tests run, then you decide.",
+  "summary": "Claude Code and Codex study the backend and admin page side by side. Codex builds both parts in one pass, because edits cannot overlap. Claude Code reviews while tests run, then you decide.",
   "useWhen": "Pick this when you want failed messages retried and visible to admins quickly, with analysis and verification running in parallel.",
   "blanks": [
     {

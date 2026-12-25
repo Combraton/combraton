@@ -36,7 +36,7 @@ const buildThenReview: Template = {
     format: "combraton.workflow/1",
     name: "Build, then review",
     summary:
-      "Claude builds {{what}}. Codex reviews it, a command proves it, and you decide whether to keep it.",
+      "Claude Code builds {{what}}. Codex reviews it, a command proves it, and you decide whether to keep it.",
     useWhen: "One change that a command can check.",
     blanks: [
       { id: "what", ask: "What should be built?", example: "a health check page" },

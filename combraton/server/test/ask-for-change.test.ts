@@ -58,7 +58,7 @@ describe("a change in words", () => {
         canRun: true,
         origin: { kind: "person" },
       });
-      expect(work.lastChange).toBe("Claude now checks after the tests run.");
+      expect(work.lastChange).toBe("Claude Code now checks after the tests run.");
       const [asked] = place.agents.asked;
       // Nobody drew here before, so the first agent that is ready does it.
       expect(asked).toMatchObject({ agent: "claude", files: "reads" });
@@ -77,7 +77,7 @@ describe("a change in words", () => {
       expect(place.agents.asked).toHaveLength(3);
       expect(work).toMatchObject({ state: "draft", workflow, canRun: true, sentBack: 2 });
       expect(work.lastChange).toMatch(
-        /^The drawing is as it was\. Claude tried 3 times, but its drawing does not work\. .+ Say it in other words\.$/,
+        /^The drawing is as it was\. Claude Code tried 3 times, but its drawing does not work\. .+ Say it in other words\.$/,
       );
     }).pipe(Effect.scoped),
   );
@@ -87,7 +87,7 @@ describe("a change in words", () => {
       const place = yield* makeTestPlace;
       place.agents.answer = says(workflow);
       const same = yield* withWork(place, (server, workId) => askFor(server, workId, "Better"));
-      expect(same.lastChange).toBe("Claude left the drawing as it was.");
+      expect(same.lastChange).toBe("Claude Code left the drawing as it was.");
       place.agents.answer = says({ ...workflow, name: "Mend the sign in" });
       const words = yield* withWork(place, (server, workId) => askFor(server, workId, "Rename"));
       expect(words.lastChange).toBe("Only names and descriptions are different now.");

@@ -141,7 +141,7 @@ describe("who draws, later", () => {
       .element(screen.getByText("Codex is not ready. Choose another agent."))
       .toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Send" })).toBeDisabled();
-    await userEvent.selectOptions(drawnBy, "Claude");
+    await userEvent.selectOptions(drawnBy, "Claude Code");
     await screen.getByRole("button", { name: "Send" }).click();
     await expect.poll(() => sent).toEqual([{ kind: "agent", agent: "claude", model: null }]);
   });

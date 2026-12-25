@@ -14,7 +14,7 @@ import { nothingSeen, type RunRecord } from "../src/records.ts";
 export const workflow: Workflow = {
   format: "combraton.workflow/1",
   name: "Mend the login",
-  summary: "Codex mends the login, Claude reviews it, the tests prove it, then you decide.",
+  summary: "Codex mends the login, Claude Code reviews it, the tests prove it, then you decide.",
   useWhen: "The login is broken.",
   blanks: [],
   steps: [
