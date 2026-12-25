@@ -96,6 +96,28 @@ it.live("stops everything the command started when it is interrupted", () =>
   ),
 );
 
+it.live("passes with the sign for not only when the command fails, as in Fix a bug", () =>
+  inFolder(
+    Effect.fnUntraced(function* (folder) {
+      const fs = yield* FileSystem.FileSystem;
+      // As `gradlew.bat` tells of a failure.
+      yield* fs.writeFileString(`${folder}/fails.cmd`, "@exit /b 1\r\n");
+      const batch = onWindows ? "fails.cmd" : "false";
+      const ends = (code: number) => `"${process.execPath}" -e "process.exit(${code})"`;
+      const codeOf = (command: string) =>
+        Effect.map(runCommand(`! (${command}\n)`, folder), ({ exitCode }) => exitCode);
+      for (const red of [ends(3), `${ends(0)} && ${ends(3)}`, "exit 3", batch, "no-such-program"]) {
+        expect(yield* codeOf(red), red).toBe(0);
+      }
+      for (const green of [ends(0), `${ends(0)} && ${ends(0)}`, `${ends(3)} || ${ends(0)}`]) {
+        expect(yield* codeOf(green), green).toBe(1);
+      }
+      const { output } = yield* runCommand("! (echo red&& exit 3\n)", folder);
+      expect(output.trim()).toBe("red");
+    }),
+  ),
+);
+
 it.live("ends with its command, and stops what the command left running", () =>
   inFolder(
     Effect.fnUntraced(function* (folder) {

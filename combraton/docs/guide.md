@@ -8,8 +8,7 @@ and the places where it stops for you. The [README](../../README.md#start-it) sa
 - Your project must be a folder that git keeps track of, with at least one saved version (a commit). Projects
   with git submodules are not supported. Git LFS is not tested.
 - On Windows, GitHub runs our tests and starts the built server. Real agents, the desktop app and Telegram are
-  not tested there. The commands of a drawing run in `cmd.exe` there, not in a Unix shell. The template
-  "Fix a bug" does not work there yet: its step "See the test fail" always stops.
+  not tested there. The commands of a drawing run in `cmd.exe` there, not in a Unix shell.
 - We tried real agents with Claude Code and Codex. MiniMax, Gemini and Telegram were tested only against made
   up services so far.
 - An agent works in a separate folder for each run but is not locked in: a command can change other files.

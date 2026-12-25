@@ -84,6 +84,8 @@ does it and saves new events. So a move that was cut off can be made again.
   good. So the second start of a command is alone. A program that leaves the group is not reached, as with **Stop**. A
   polite stop ends the small shell too, so a command that ignores it can outlive a kill of the app within the 3 seconds after
   **Stop**. On Windows nothing waits: there the first command can still be at work beside the second.
+- **`! (<command>` and `)` on a new line**, as "Fix a bug" has it, passes when the command fails. `cmd.exe` on Windows cannot
+  read that, so there the runner runs only the command inside and turns its exit code round. No other shell text is changed.
 - The end of a check names the files before and after its command, before the next step can start. When nobody can look, the
   names are missing and the run goes on.
 - Words of other agents and output of commands stand between marks in a brief. The marks hold a word that differs
