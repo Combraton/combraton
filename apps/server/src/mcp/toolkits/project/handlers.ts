@@ -21,6 +21,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
+import { checkHoldsNothing, notEmpty } from "../../../combraton/emptyProject.ts";
 import { OrchestratorRuntimeModeAboveCeilingError } from "../../../orchestration-v2/Orchestrator.ts";
 import { outputRequestProblem } from "../../../orchestration-v2/runOutput.ts";
 import { runOutcome } from "../../../orchestration-v2/RestartBackgroundNote.ts";
@@ -79,7 +80,7 @@ function projectFailure(error: Project.ProjectServiceError) {
         ? "The project was not found."
         : error._tag === "ProjectConflictError"
           ? "The workspace is already registered to a project."
-          : "The project is not empty; force=true is required to delete it.";
+          : notEmpty;
   return new OrchestratorMcpFailure({ code: "invalid_request", message });
 }
 
@@ -988,10 +989,11 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
           message:
             '"No project" is the built-in scratch project and cannot be deleted through MCP. The user can remove it in Settings.',
         });
+      yield* checkHoldsNothing(input.projectId);
       const projects = yield* Project.ProjectService;
       const clones = yield* ProjectCloneTracker.ProjectCloneTracker;
       return yield* mutateProjectWithClone(projects, clones, {
-        ...input,
+        projectId: input.projectId,
         type: "project.delete",
         commandId: yield* newCommandId(),
       }).pipe(Effect.mapError(projectFailure));

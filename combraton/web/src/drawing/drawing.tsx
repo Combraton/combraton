@@ -14,7 +14,7 @@ import { Canvas } from "./canvas.tsx";
 import { type CardModel, cardsOf } from "./cards.ts";
 import { PathLine } from "./path-line.tsx";
 import { Story } from "./story.tsx";
-import { filled } from "./words.ts";
+import { filled, inTurnSentence } from "./words.ts";
 
 /** How wide the drawing gets, by the most cards side by side. A loop needs room at the side. */
 const widths = ["34rem", "34rem", "50rem", "60rem"];
@@ -98,6 +98,7 @@ export function Drawing({
           work={work}
           run={run}
           summary={filled(workflow.summary, workflow, values)}
+          inTurn={run?.endedAt ? null : inTurnSentence(workflow, work.goal)}
           plain={plainChat !== null}
           starting={starting}
           onRun={onRun}

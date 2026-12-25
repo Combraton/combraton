@@ -149,6 +149,8 @@ export class ProjectMemory extends Context.Service<
       /** For these runs, by their id, the files of a note are looked at in the folder of its run. */
       readonly runFolders?: ReadonlyMap<string, string>;
     }) => Answer<readonly ListedMemory[]>;
+    /** Whether a project has a note that is not dropped. It reads no files. */
+    readonly hasNotes: (input: { readonly projectId: string }) => Answer<boolean>;
     /**
      * What counts now for each of these: the note, or the person's words that took its place, or `null`
      * when the person dropped it. A note that memory never had is missing.

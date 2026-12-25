@@ -10,6 +10,7 @@ export type FakeMode =
   | "works"
   | "wrongKey"
   | "noQuota"
+  | "noHours"
   | "noCredit"
   | "tooLong"
   | "tellsKey"
@@ -45,6 +46,11 @@ export interface FakeMiniMax {
 const refusals = {
   wrongKey: [401, "authentication_error", "API key missing or invalid."],
   noQuota: [429, "rate_limit_error", "usage limit exceeded, weekly usage limit reached (2056)"],
+  noHours: [
+    429,
+    "rate_limit_error",
+    "Token Plan usage limit reached: Upgrade your Token Plan or purchase Credits for more usage. (2056)",
+  ],
   noCredit: [402, "billing_error", "insufficient balance (1008)"],
   tooLong: [400, "invalid_request_error", "context window exceeds limit (2013)"],
   // MiniMax does not do this. A proxy before it could.
@@ -59,8 +65,19 @@ const models = {
   has_more: false,
 };
 
-const quota = (usedUp: boolean) => ({
-  model_remains: [{ current_interval_status: 1, current_weekly_status: usedUp ? 2 : 1 }],
+// As the real MiniMax answered on 25 December 2026, when the 5 hours were used up and the week was
+// not. "general" is for every text model. The status of "video" stays 3 in all of that.
+const quota = (mode: FakeMode) => ({
+  model_remains: [
+    {
+      model_name: "general",
+      current_interval_status: mode === "noHours" ? 2 : 1,
+      current_weekly_status: mode === "noQuota" ? 2 : 1,
+    },
+    { model_name: "video", current_interval_status: 3, current_weekly_status: 3 },
+    // Made up: nobody has seen an entry without a status so far.
+    { model_name: "music", current_weekly_status: 3 },
+  ],
 });
 
 const messageOf = (model: string | undefined, content: readonly object[], stop: string | null) => ({
@@ -117,7 +134,7 @@ const respond = async (
     return void response.writeHead(302, { location: fake.mode.redirect }).end();
   }
   const asksModels = path.endsWith("/v1/models");
-  if (path.startsWith("/backend/")) return json(200, quota(fake.mode === "noQuota"));
+  if (path.startsWith("/backend/")) return json(200, quota(fake.mode));
   if (fake.mode !== "works" && (fake.mode === "wrongKey" || !asksModels)) {
     const [status, type, message] = refusals[fake.mode];
     const told = fake.mode === "tellsKey" ? message + request.key : message;

@@ -204,7 +204,8 @@ Rules 14 to 17 are about reading and stand further down.
 7. A loop has a limit from 1 to 5: how often the work can go back. A limit of 2 means at most 3 rounds.
 8. Two steps never change files at the same time.
 9. Every change is followed by a check or a review.
-10. A question has two or more answers, and each answer says if the work continues or ends.
+10. A question has two or more answers, and each answer says if the work continues or ends. At a last
+    question where no answer continues, the work goes to its end with each of them.
 11. Every blank is defined.
 12. At most 12 steps.
 13. A command that publishes, deploys, deletes or sends something to another computer comes straight after a

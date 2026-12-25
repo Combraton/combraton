@@ -176,6 +176,12 @@ const makeReads = (sql: SqlClient.SqlClient) => {
       SELECT * FROM memories WHERE project_id = ${projectId} AND dropped_at IS NULL
       ORDER BY saved_at DESC, rowid DESC`.pipe(Effect.flatMap(withFiles));
 
+  const hasNotes = (projectId: string) =>
+    Effect.map(
+      sql`SELECT 1 FROM memories WHERE project_id = ${projectId} AND dropped_at IS NULL LIMIT 1`,
+      (rows) => rows.length > 0,
+    );
+
   /** The memories of a project with these ids, each once and in this order, dropped ones too. */
   const withIds = (projectId: string, ids: readonly string[]) =>
     sql<MemoryRow>`
@@ -190,7 +196,7 @@ const makeReads = (sql: SqlClient.SqlClient) => {
       SELECT memory_id AS id FROM memories WHERE dropped_at IS NULL
         AND memory_id IN (SELECT value FROM json_each(${asList(ids)}))`;
 
-  return { withFiles, all, withIds, kept };
+  return { withFiles, all, hasNotes, withIds, kept };
 };
 
 /** For each of these ids that is known, what counts now. `null` when that was dropped. */

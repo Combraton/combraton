@@ -45,10 +45,10 @@ import {
   layerStepMemory,
   migrations,
   Projects,
-  ReadyAgents,
 } from "../src/index.ts";
 import { sameFiles, workflow } from "./examples.ts";
 import { layerChats } from "./fake-chats.ts";
+import { layerReadyOf } from "./fake-ready.ts";
 
 /** The project of all tests. */
 export const projectId = "project-1";
@@ -100,6 +100,7 @@ export interface TestAgents {
   /** What an agent does that is asked for a drawing. */
   answer: FakeAgent;
   ready: readonly AgentId[];
+  goneModel?: string; // It was in the list of its agent, and is not any more.
   /** Everything that agents were asked, the first one first. */
   readonly asked: StartStep[];
   /** The chats in which an agent works on something else than the drawing. */
@@ -180,7 +181,7 @@ export const makeTestPlace = Effect.gen(function* () {
       layerFakeDrawingRuns,
       layerFakeRunFolders,
       layerProjects(project),
-      Layer.succeed(ReadyAgents, { list: Effect.sync(() => agents.ready) }),
+      layerReadyOf(agents),
       layerChats(agents, chats, asText),
       layerFakeStepRunner((step, chat) => agents.answer(step, chat)),
     ),
