@@ -144,15 +144,18 @@ const pausedRunIds = ({ runs }: WorkView) =>
     .filter(({ state, pause }) => state === "paused" && pause?.why !== "youStopped")
     .map(({ runId }) => runId);
 
-// A step that a second path took over worked in the folder of the first.
-const closedChatIds = ({ runs, startedFromChat }: WorkView) =>
-  runs
-    .filter(({ folderRemoved }) => folderRemoved)
-    .flatMap(({ steps }) => steps.flatMap(({ chatId, reused }) => (reused ? [] : (chatId ?? []))))
-    .filter((chatId) => chatId !== startedFromChat?.chatId);
+/** Every chat that was ever started for a work, and those of runs whose folder is removed. */
+export interface ChatsOfWork {
+  readonly kept: readonly string[];
+  readonly closed: readonly string[];
+}
 
-/** The same piece of work as a row of the sidebar. `kept` are all chats ever started for it. */
-export function workRow(work: WorkRecord, view: WorkView, kept: readonly string[] = []): WorkRow {
+/** The same piece of work as a row of the sidebar. */
+export function workRow(
+  work: WorkRecord,
+  view: WorkView,
+  { kept, closed }: ChatsOfWork = { kept: [], closed: [] },
+): WorkRow {
   const run = view.runs.at(-1);
   const steps = (run?.workflow ?? view.workflow)?.steps ?? [];
   const requests = view.runs.flatMap((one) => one.requests);
@@ -175,6 +178,6 @@ export function workRow(work: WorkRecord, view: WorkView, kept: readonly string[
     archived: work.archived,
     chats,
     heldChatIds: [...held],
-    closedChatIds: closedChatIds(view),
+    closedChatIds: closed.filter((chatId) => chatId !== work.startedFromChat),
   };
 }

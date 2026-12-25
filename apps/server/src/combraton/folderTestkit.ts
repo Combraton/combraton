@@ -36,7 +36,7 @@ type FilesModule = typeof NodeFS.promises;
 
 /** Does something else than Node's own `rename` or `link`, until the test ends. */
 export const instead = Effect.fn("instead")(function* <
-  K extends "rename" | "link" | "unlink" | "readFile" | "rm",
+  K extends "rename" | "link" | "unlink" | "readFile" | "rm" | "chmod",
 >(name: K, make: (real: FilesModule[K]) => FilesModule[K]) {
   const real = NodeFS.promises[name];
   const use = (what: FilesModule[K]) =>

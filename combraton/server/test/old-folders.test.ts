@@ -1,60 +1,15 @@
 // What the list of old folders says, and what is refused before anything is removed.
-import type { OldFolders } from "@combraton/drawing/views";
 import { RunnerError } from "@combraton/runner";
-import { describe, expect, it } from "@effect/vitest";
-import * as NodeServices from "@effect/platform-node/NodeServices";
+import { describe, expect } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
-import type { Handlers } from "../src/index.ts";
+import { rowOf } from "./drawing-agents.ts";
 import { answers, asks, proved, started } from "./examples.ts";
 import { finish, lastStart } from "./second-path.ts";
-import {
-  makeTestPlace,
-  projectId,
-  pushAll,
-  startWork,
-  type TestPlace,
-  watchUntil,
-} from "./testkit.ts";
+import { pushAll, startWork, watchUntil } from "./testkit.ts";
 
-const listOf = (server: Handlers, id = projectId) =>
-  Effect.map(
-    server.getProject({ projectId: id, withOldFolders: true }),
-    ({ oldFolders }): readonly OldFolders[] => oldFolders ?? [],
-  );
-
-const holdsIn = (server: Handlers) =>
-  Effect.map(listOf(server), (works) =>
-    works.flatMap(({ folders }) => folders.map(({ path, holds }) => `${path}: ${holds}`)),
-  );
-
-/** A finished run whose agent changed one file, with where it worked. */
-const withChange = Effect.fnUntraced(function* (place: TestPlace, server: Handlers) {
-  const { workId, runId } = yield* finish(place, server);
-  const { folder } = yield* lastStart(place, runId);
-  const fs = yield* FileSystem.FileSystem;
-  yield* fs.writeFileString(`${folder}/login.ts`, "new");
-  return { workId, runId, folder };
-});
-
-const stateOf = (server: Handlers, runId: string) =>
-  Effect.map(
-    listOf(server),
-    (works) =>
-      works.flatMap(({ folders }) => folders).find((one) => one.runId === runId)?.state ?? "",
-  );
-
-const test = <E>(
-  name: string,
-  work: (place: TestPlace, server: Handlers) => Effect.Effect<void, E, FileSystem.FileSystem>,
-) =>
-  it.live(name, () =>
-    Effect.gen(function* () {
-      const place = yield* makeTestPlace;
-      yield* place.whileOpen((server) => work(place, server));
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-  );
+import { holdsIn, inDatabase, listOf, stateOf, test, withChange } from "./old-folders.ts";
 
 describe("the list of old folders", () => {
   test(
@@ -68,7 +23,7 @@ describe("the list of old folders", () => {
       ]);
       yield* watchUntil(server, workId, ({ state }) => state === "paused");
       expect(yield* listOf(server)).toEqual([]);
-      const refused = yield* Effect.flip(server.endRun({ runId, removeFolder: "" }));
+      const refused = yield* Effect.flip(server.removeOldFolder({ runId, seen: "" }));
       expect(refused.message).toBe("This work is not over yet.");
       // It was not ended by that either.
       expect((yield* server.receipt({ runId })).mergedAt).toBeNull();
@@ -105,13 +60,6 @@ describe("the list of old folders", () => {
       expect(yield* holdsIn(server)).toEqual(["first: unknown"]);
     }),
   );
-
-  test(
-    "answers also for a project that is no longer in the app",
-    Effect.fnUntraced(function* (_place, server) {
-      expect(yield* listOf(server, "gone")).toEqual([]);
-    }),
-  );
 });
 
 describe("removing a folder", () => {
@@ -122,14 +70,14 @@ describe("removing a folder", () => {
       const fs = yield* FileSystem.FileSystem;
       const seen = yield* stateOf(server, runId);
       yield* fs.writeFileString(`${folder}/login.ts`, "newer");
-      const others = yield* Effect.flip(server.endRun({ runId, removeFolder: seen }));
+      const others = yield* Effect.flip(server.removeOldFolder({ runId, seen }));
       expect(others.message).toBe("The files of this run are others than you saw in the list.");
 
       const work = yield* watchUntil(server, workId, () => true);
       const chatId = work.runs[0]?.steps.find((step) => step.chatId !== null)?.chatId ?? "";
       place.agents.chatsAtWork.add(chatId);
       const now = yield* stateOf(server, runId);
-      const busy = yield* Effect.flip(server.endRun({ runId, removeFolder: now }));
+      const busy = yield* Effect.flip(server.removeOldFolder({ runId, seen: now }));
       expect(busy.message).toBe("An agent is still at work in the folder of this path.");
       expect(yield* fs.exists(folder)).toBe(true);
       expect(yield* holdsIn(server)).toEqual(["first: changes"]);
@@ -140,25 +88,25 @@ describe("removing a folder", () => {
     "leaves the run as it was when the folder could not go",
     Effect.fnUntraced(function* (place, server) {
       const { workId, runId } = yield* withChange(place, server);
-      const removeFolder = yield* stateOf(server, runId);
+      const seen = yield* stateOf(server, runId);
       const { remove } = place.folders;
       const refusal = new RunnerError({
         why: "failed",
         message: "The folder could not be removed.",
       });
       Object.assign(place.folders, { remove: () => Effect.fail(refusal) });
-      const failed = yield* Effect.flip(server.endRun({ runId, removeFolder }));
+      const failed = yield* Effect.flip(server.removeOldFolder({ runId, seen }));
       expect(failed.message).toBe("The folder could not be removed.");
       const { runs } = yield* watchUntil(server, workId, () => true);
       expect(runs[0]?.folderRemoved).toBeUndefined();
       expect((yield* server.toMerge({ runId })).files).toHaveLength(1);
 
       Object.assign(place.folders, { remove });
-      yield* server.endRun({ runId, removeFolder });
+      yield* server.removeOldFolder({ runId, seen });
       yield* watchUntil(server, workId, (one) => one.runs[0]?.folderRemoved === true);
       expect(yield* listOf(server)).toEqual([]);
       // A second click finds nothing to do.
-      yield* server.endRun({ runId, removeFolder });
+      yield* server.removeOldFolder({ runId, seen });
     }),
   );
 
@@ -166,7 +114,7 @@ describe("removing a folder", () => {
     "lists the rest of a folder that went only in part, and can finish it",
     Effect.fnUntraced(function* (place, server) {
       const { runId, folder } = yield* withChange(place, server);
-      const removeFolder = yield* stateOf(server, runId);
+      const seen = yield* stateOf(server, runId);
       const fs = yield* FileSystem.FileSystem;
       const { remove } = place.folders;
       // As the real one does it: away under its own name first, and then the disk fails.
@@ -181,7 +129,7 @@ describe("removing a folder", () => {
             .rename(folder, `${folder} away`)
             .pipe(Effect.orDie, Effect.andThen(Effect.fail(refusal))),
       });
-      yield* Effect.flip(server.endRun({ runId, removeFolder }));
+      yield* Effect.flip(server.removeOldFolder({ runId, seen }));
       yield* fs.makeDirectory(folder);
       yield* fs.writeFileString(half, "a rest");
       expect(yield* holdsIn(server)).toEqual(["first: rest"]);
@@ -191,7 +139,7 @@ describe("removing a folder", () => {
       expect((yield* Effect.flip(server.branchFrom(redo))).message).toContain("is gone");
 
       Object.assign(place.folders, { remove });
-      yield* server.endRun({ runId, removeFolder: yield* stateOf(server, runId) });
+      yield* server.removeOldFolder({ runId, seen: yield* stateOf(server, runId) });
       expect(yield* listOf(server)).toEqual([]);
     }),
   );
@@ -200,11 +148,11 @@ describe("removing a folder", () => {
     "waits for the other path of the work",
     Effect.fnUntraced(function* (place, server) {
       const { workId, runId } = yield* withChange(place, server);
-      const removeFolder = yield* stateOf(server, runId);
+      const seen = yield* stateOf(server, runId);
       const redo = { runId, stepId: "build", kind: "redo", note: "", by: null } as const;
       const second = yield* server.branchFrom(redo);
       yield* watchUntil(server, workId, ({ runs }) => runs.length === 2);
-      const refused = yield* Effect.flip(server.endRun({ runId, removeFolder }));
+      const refused = yield* Effect.flip(server.removeOldFolder({ runId, seen }));
       expect(refused.message).toBe("This work is not over yet.");
       expect(yield* listOf(server)).toEqual([]);
       yield* lastStart(place, second.runId);
@@ -212,6 +160,54 @@ describe("removing a folder", () => {
       yield* pushAll(place, second.runId, [{ type: "finished" }]);
       yield* watchUntil(server, workId, ({ state }) => state === "done");
       expect(yield* holdsIn(server)).toEqual(["first: changes", "second: changes"]);
+    }),
+  );
+
+  test(
+    "waits for a run that started from inside this folder",
+    Effect.fnUntraced(function* (place, server) {
+      const outer = yield* finish(place, server);
+      const { folder } = yield* lastStart(place, outer.runId);
+      const inner = yield* finish(place, server);
+      const { state: seen } = yield* place.folders.changes(folder);
+      yield* inDatabase(
+        place,
+        (sql) => sql`UPDATE runs SET input_json = json_set(input_json, '$.projectFolder', ${folder})
+          WHERE run_id = ${inner.runId}`,
+      );
+      const refused = yield* Effect.flip(server.removeOldFolder({ runId: outer.runId, seen }));
+      expect(refused.message).toBe(
+        "Another run started from inside this folder and still needs it.",
+      );
+      yield* server.removeOldFolder({
+        runId: inner.runId,
+        seen: yield* stateOf(server, inner.runId),
+      });
+      yield* server.removeOldFolder({ runId: outer.runId, seen });
+      expect(yield* listOf(server)).toEqual([]);
+    }),
+  );
+
+  test(
+    "closes the chats of every run of the work, also of one that is not shown any more",
+    Effect.fnUntraced(function* (place, server) {
+      const { workId, runId } = yield* finish(place, server);
+      const again = yield* server.startRun({ workId, seen: 1 });
+      const step = { stepId: "build", round: 1, brief: "", filesBefore: null } as const;
+      yield* pushAll(place, again.runId, [
+        { type: "stepStarted", chatId: "chat-again", ...step },
+        { type: "finished" },
+      ]);
+      yield* watchUntil(server, workId, ({ state }) => state === "done");
+      const before = yield* rowOf(server);
+      expect(before?.closedChatIds).toEqual([]);
+      expect(before?.heldChatIds.length).toBeGreaterThan(1);
+      yield* server.removeOldFolder({ runId, seen: yield* stateOf(server, runId) });
+      expect((yield* rowOf(server))?.closedChatIds).not.toContain("chat-again");
+      const seen = yield* stateOf(server, again.runId);
+      yield* server.removeOldFolder({ runId: again.runId, seen });
+      const { closedChatIds = [], heldChatIds = [] } = (yield* rowOf(server)) ?? {};
+      expect(new Set(closedChatIds)).toEqual(new Set(heldChatIds));
     }),
   );
 });

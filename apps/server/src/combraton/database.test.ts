@@ -37,6 +37,7 @@ it.live("makes our tables, and opening the file again changes nothing", () =>
     const names = first.tables.map(({ name }) => name);
     expect(names.filter((name) => !name.endsWith("_migrations"))).toEqual([
       "drawing_rules",
+      "kept_changes",
       "memories",
       "memory_files",
       "memory_given",

@@ -16,15 +16,20 @@ export const isWorkOver = (runs: readonly RunRecord[]) =>
 const holdsOf = (run: RunRecord, changes: FolderChanges | null): FolderHolds => {
   if (run.folderRemoved !== null) return "rest";
   if (changes === null) return "unknown";
-  if (changes.files.length === 0) return "nothing";
+  if (changes.files.length === 0) return changes.holdsMore ? "unknown" : "nothing";
   if (run.mergedAt === null) return "changes";
   // Runs that were merged before anybody kept the name of their files do not have it.
   if (run.seen.now === null) return "unknown";
-  return run.seen.now === changes.state ? "merged" : "changedSince";
+  if (run.seen.now !== changes.state) return "changedSince";
+  return changes.holdsMore ? "unknown" : "merged";
 };
 
-// All that belongs to a run is in a folder with its id, and what it worked in can be deeper.
-const homeOf = (runId: string, folder: string) => `${folder.split(runId)[0]}${runId}`;
+/** The name of what a folder holds, for the list and the click: also a stash makes it another one. */
+export const nameOf = (changes: FolderChanges | null): string =>
+  changes === null ? "" : `${changes.state}${changes.holdsMore ? " and more" : ""}`;
+
+/** All that belongs to a run is in a folder with its id, and what it worked in can be deeper. */
+export const homeOf = (runId: string, folder: string) => `${folder.split(runId)[0]}${runId}`;
 
 const folderOf = Effect.fnUntraced(function* (run: RunRecord) {
   const { runId, path, folder, folderRemoved } = run;
@@ -35,16 +40,15 @@ const folderOf = Effect.fnUntraced(function* (run: RunRecord) {
   // The reason is in the log already.
   const changes = yield* changesOf(run, folder).pipe(Effect.orElseSucceed(() => null));
   const bytes = yield* sizeOf(home);
-  return [{ runId, path, holds: holdsOf(run, changes), state: changes?.state ?? "", bytes }];
+  return [{ runId, path, holds: holdsOf(run, changes), state: nameOf(changes), bytes }];
 });
 
-/** Each piece of work of a project that is over and has folders left, the one that ended last first. */
-export const oldFoldersOf = Effect.fn("oldFoldersOf")(function* (projectId: string) {
+/** Each piece of work that is over and has folders left, the one that ended last first. */
+export const listOldFolders = Effect.fn("listOldFolders")(function* () {
   const store = yield* Store;
   const all = yield* store.runs;
-  const works = (yield* store.works).filter((work) => work.projectId === projectId);
   const found = yield* Effect.forEach(
-    works,
+    yield* store.works,
     Effect.fnUntraced(function* ({ workId, title }) {
       const runs = all.filter((run) => run.workId === workId);
       if (!isWorkOver(runs)) return [];
@@ -55,5 +59,20 @@ export const oldFoldersOf = Effect.fn("oldFoldersOf")(function* (projectId: stri
     }),
     { concurrency: 4 },
   );
-  return found.flat().toSorted((one, other) => (one.endedAt < other.endedAt ? 1 : -1));
+  const works = found.flat().toSorted((one, other) => (one.endedAt < other.endedAt ? 1 : -1));
+  return { works };
+});
+
+/**
+ * Takes back the mark of a removal that began and never touched the folder, because the app was ended
+ * right then. The folder goes as a whole, so one that is there can be used as before.
+ */
+export const unmarkWholeFolders = Effect.fn("unmarkWholeFolders")(function* () {
+  const store = yield* Store;
+  const fs = yield* FileSystem.FileSystem;
+  const begun = (yield* store.runs).filter(({ folderRemoved }) => folderRemoved === "begun");
+  for (const { runId, folder } of begun) {
+    const isThere = yield* fs.exists(folder ?? "").pipe(Effect.orElseSucceed(() => false));
+    if (isThere) yield* store.changeRun(runId, (run) => ({ ...run, folderRemoved: null }));
+  }
 });

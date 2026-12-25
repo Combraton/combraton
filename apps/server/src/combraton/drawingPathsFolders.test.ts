@@ -3,7 +3,6 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-import type { OldFolders } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
@@ -43,16 +42,12 @@ const makeBoth = Effect.fnUntraced(function* (app: OpenApp) {
   return { workId, first: runId, second: second.runId };
 });
 
-const listOf = ({ server }: OpenApp) =>
-  Effect.map(
-    server.getProject({ projectId: "project-1", withOldFolders: true }),
-    ({ oldFolders }): readonly OldFolders[] => oldFolders ?? [],
-  );
+const listOf = ({ server }: OpenApp) => Effect.map(server.listOldFolders({}), ({ works }) => works);
 
 const removeAll = Effect.fnUntraced(function* (app: OpenApp) {
   for (const { folders } of yield* listOf(app)) {
     for (const { runId, state } of folders) {
-      yield* app.server.endRun({ runId, removeFolder: state });
+      yield* app.server.removeOldFolder({ runId, seen: state });
     }
   }
 });
@@ -152,6 +147,39 @@ describe("the folders of old runs", () => {
   );
 
   it.live(
+    "are not called safe when an agent left work there that is in no file",
+    () =>
+      Effect.gen(function* () {
+        const { told, open } = yield* makePlace(agents);
+        yield* open((app) =>
+          Effect.gen(function* () {
+            const { workId, runId } = yield* startWork(app, steps);
+            yield* app.until(workId, "first", isOver);
+            const { state } = yield* app.server.toMerge({ runId });
+            yield* app.server.merge({ runId, seen: state });
+            const first = Effect.map(listOf(app), ([work]) => work?.folders[0]);
+            const merged = yield* first;
+            expect(merged?.holds).toBe("merged");
+
+            const [folder = ""] = foldersOf(told);
+            const there = yield* git(folder, "branch", "--show-current");
+            yield* git(folder, "checkout", "--quiet", "-b", "another-try");
+            NodeFS.writeFileSync(NodePath.join(folder, "only here.txt"), "work");
+            yield* git(folder, "add", "only here.txt");
+            yield* git(folder, "commit", "--quiet", "-m", "Another try");
+            yield* git(folder, "checkout", "--quiet", there.trim());
+            expect((yield* first)?.holds).toBe("unknown");
+            const old = { runId, seen: merged?.state ?? "" };
+            const refused = yield* Effect.flip(app.server.removeOldFolder(old));
+            expect(refused.message).toContain("are others than you saw in the list");
+            expect(NodeFS.existsSync(folder)).toBe(true);
+          }),
+        );
+      }).pipe(onThisComputer),
+    slow,
+  );
+
+  it.live(
     "say which one could not go, and the others still go",
     () =>
       Effect.gen(function* () {
@@ -164,9 +192,9 @@ describe("the folders of old runs", () => {
             const [first = "", second = ""] = foldersOf(told);
             const states = (yield* listOf(app)).flatMap(({ folders }) => folders);
             const click = (runId: string) =>
-              server.endRun({
+              server.removeOldFolder({
                 runId,
-                removeFolder: states.find((one) => one.runId === runId)?.state ?? "",
+                seen: states.find((one) => one.runId === runId)?.state ?? "",
               });
             // The first cannot even be moved: it stays whole, and can be merged.
             yield* Effect.scoped(

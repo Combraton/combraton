@@ -78,16 +78,16 @@ describe("the list of old folders", () => {
   it("sends the files that the person saw, and goes on after one that cannot go", async () => {
     const sent: unknown[] = [];
     const refused = new CallError({ reason: "failed", message: "It is stuck.", nextAction: "" });
-    const endRun = (input: { readonly runId: string; readonly removeFolder?: string }) => {
+    const removeOldFolder = (input: { readonly runId: string; readonly seen: string }) => {
       sent.push(input);
       return input.runId === "a-0" ? Promise.reject(refused) : Promise.resolve({});
     };
     const works = [workWith("a", "merged", "changes"), workWith("b", "merged")];
-    const { runIds, failures } = await removeFolders({ endRun }, works, () => undefined);
+    const { runIds, failures } = await removeFolders({ removeOldFolder }, works, () => undefined);
     expect(sent).toEqual([
-      { runId: "a-0", removeFolder: "state a-0" },
-      { runId: "a-1", removeFolder: "state a-1" },
-      { runId: "b-0", removeFolder: "state b-0" },
+      { runId: "a-0", seen: "state a-0" },
+      { runId: "a-1", seen: "state a-1" },
+      { runId: "b-0", seen: "state b-0" },
     ]);
     expect([...runIds]).toEqual(["a-1", "b-0"]);
     expect([...failures]).toEqual([["a", refused]]);

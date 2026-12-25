@@ -17,8 +17,9 @@ const allowWriting = async (folder: string): Promise<void> => {
       if (entry.isDirectory()) await allowWriting(`${folder}/${entry.name}`);
     }
   } catch (error) {
-    // The first try to remove everything may still be at work after it failed.
-    if (!hasCode(error, "ENOENT")) throw error;
+    // The first try to remove everything may still be at work after it failed. On a Mac, a folder that
+    // is just going answers EINVAL.
+    if (!hasCode(error, "ENOENT", "EINVAL")) throw error;
   }
 };
 

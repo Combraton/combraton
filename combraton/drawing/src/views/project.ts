@@ -55,8 +55,6 @@ export const ProjectView = Schema.Struct({
   }),
   /** The person's own text for every agent that draws in this project. */
   drawingRules: Schema.String,
-  /** Only in the answer to somebody who asked for them, and then nothing else in it is filled. */
-  oldFolders: Schema.optionalKey(Schema.Array(OldFolders)),
 });
 export type ProjectView = typeof ProjectView.Type;
 

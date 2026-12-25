@@ -2,12 +2,13 @@
 import { RunFolders } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 
 import { fromRunner, notNow } from "./errors.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
 import { refuseAtWork } from "./merge.ts";
-import { isWorkOver } from "./old-folders.ts";
+import { homeOf, isWorkOver, nameOf } from "./old-folders.ts";
 import { keepReceipt, lookAndKeep } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
 import { Store } from "./store.ts";
@@ -27,7 +28,7 @@ const keepWhatItSays = Effect.fnUntraced(function* (run: RunRecord, folder: stri
     // The person may also remove what nobody can read. The list says so with an empty name.
     Effect.orElseSucceed(() => null),
   );
-  if ((changes?.state ?? "") !== seen) {
+  if (nameOf(changes) !== seen) {
     return yield* notNow(
       "The files of this run are others than you saw in the list.",
       "Look at the list again.",
@@ -35,6 +36,22 @@ const keepWhatItSays = Effect.fnUntraced(function* (run: RunRecord, folder: stri
   }
   if ((yield* store.run(run.runId)).receipt === null) yield* keepReceipt(run.runId);
   if (changes !== null) yield* store.keepChanges(run.runId, changes);
+});
+
+/** A project of another run can lie in this folder. That run needs its files, and git its commits. */
+const refuseHome = Effect.fnUntraced(function* (runId: string, folder: string) {
+  const path = yield* Path.Path;
+  const home = homeOf(runId, folder);
+  const isInside = ({ plan, folder: theirs, folderRemoved }: RunRecord) => {
+    const way = path.relative(home, plan.projectFolder);
+    const isBelow = !path.isAbsolute(way) && way.split(path.sep)[0] !== "..";
+    return isBelow && theirs !== null && folderRemoved !== "done";
+  };
+  if (!(yield* (yield* Store).runs).some(isInside)) return;
+  return yield* notNow(
+    "Another run started from inside this folder and still needs it.",
+    "Remove the folder of that run first.",
+  );
 });
 
 /** It is marked before, so that nobody goes on in half a folder, or merges one, after a crash. */
@@ -58,7 +75,7 @@ const takeAway = Effect.fnUntraced(function* (runId: string, folder: string) {
  * Removes the folder of a run whose work is over, when its files are still those the person saw. The
  * drawing, the chats, the comparison and the receipt stay. Removing it twice is fine.
  */
-export const removeFolder = Effect.fn("removeFolder")(function* (input: {
+export const removeOldFolder = Effect.fn("removeOldFolder")(function* (input: {
   readonly runId: string;
   /** The `state` that the list gave. */
   readonly seen: string;
@@ -72,6 +89,7 @@ export const removeFolder = Effect.fn("removeFolder")(function* (input: {
     if (!isWorkOver(yield* store.runsOf(workId))) {
       return yield* notNow("This work is not over yet.", "Wait for its end, or end it first.");
     }
+    yield* refuseHome(runId, run.folder);
     yield* refuseAtWork(run);
     if (run.folderRemoved === null) yield* keepWhatItSays(run, run.folder, seen);
     yield* takeAway(runId, run.folder);

@@ -73,6 +73,25 @@ it.live(
 );
 
 it.live(
+  "removes such a folder also when it is just going as its rights are changed",
+  () =>
+    Effect.gen(function* () {
+      const folders = yield* RunFolders;
+      const { folder: home } = yield* makeProject();
+      const locked = "mkdir mod && touch mod/file && chmod 555 mod";
+      const { folder } = yield* makeRun(home, { prepareCommand: locked });
+      yield* instead("chmod", (real) => async (path, mode) => {
+        await real(path, mode);
+        // What a Mac says about a folder that another call is removing.
+        if (`${path}`.endsWith("mod")) throw Object.assign(new Error("no"), { code: "EINVAL" });
+      });
+      yield* folders.remove(folder);
+      expect(NodeFS.existsSync(NodePath.dirname(folder))).toBe(false);
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
   "makes one folder when the same run is asked for twice at once",
   () =>
     Effect.gen(function* () {

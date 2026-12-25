@@ -21,6 +21,7 @@ import { changesBetween } from "./folderDifference.ts";
 import { askGit, commitOf, failed, findPlace, gitNames, ignoredOf, placeOf } from "./folderGit.ts";
 import { makeRunFolder, prepareFolder } from "./folderCreate.ts";
 import { mergeRun } from "./folderMerge.ts";
+import { holdsMore } from "./folderMore.ts";
 import { mayBeMerged, settleAll, settleRun, workPrefix } from "./folderNotes.ts";
 import { countedIn, keepPoint, treeOfNow } from "./folderPoints.ts";
 import { moveAway, removeFolder, removeRun } from "./folderRemove.ts";
@@ -213,7 +214,8 @@ const save = Effect.fnUntraced(function* (folder: string) {
 const changes = Effect.fnUntraced(function* (folder: string) {
   const run = yield* runOf(folder);
   const state = yield* treeOfNow(run);
-  return { state, files: yield* changesBetween(run, run.start, state, yield* countedIn(run)) };
+  const files = yield* changesBetween(run, run.start, state, yield* countedIn(run));
+  return { state, files, ...((yield* holdsMore(run)) ? { holdsMore: true as const } : {}) };
 });
 
 const make = Effect.gen(function* () {

@@ -76,6 +76,6 @@ An agent must not be able to push from a run's folder, while the person's folder
 Every run keeps its folder, and with a big project that fills a disk. The app cleans up some things by rules and days. We do not: a folder can hold work that is nowhere else, and no rule can know that.
 
 - **It stands in Settings, Maintenance, under the app's own cleanup.** A person looks there when the disk is full, and it shows the work of all projects together. In the menu of a piece of work they would have to open one after the other.
-- **Only work that is in the person's folder is ticked at first.** A merged run whose files were changed afterwards is not.
+- **Only work that is in the person's folder is ticked at first.** A merged run whose files were changed afterwards is not, and neither is one with a stash, a left branch or a worktree that nobody else has.
 - **What a run changed is kept as text.** So the comparison and the changes of a step can still be read. Going on needs the files, so redo, branch, merge and writing in the chat are off.
 - **The folder gets another name before it is deleted.** Deleting takes a while and can fail in the middle. Half a folder looks like a run that removed the other half, and a merge would do that to the person's files.

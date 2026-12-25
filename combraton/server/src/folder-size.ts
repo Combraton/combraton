@@ -20,9 +20,10 @@ export const sizeOf = Effect.fn("sizeOf")(
     const sizes = yield* Effect.forEach(
       names,
       (name) =>
-        fs.stat(path.join(folder, name)).pipe(
+        // What a link leads to stays.
+        fs.lstat(path.join(folder, name)).pipe(
           Effect.map(bytesOf),
-          // It went away meanwhile, or it is a link to nowhere.
+          // It went away meanwhile.
           Effect.orElseSucceed(() => 0),
         ),
       { concurrency: 32 },

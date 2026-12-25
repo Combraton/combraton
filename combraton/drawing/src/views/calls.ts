@@ -5,7 +5,7 @@ import { CheckResult, Problem } from "../check.ts";
 import { AgentId, Template, Workflow } from "../workflow.ts";
 import { Comparison, MergeResult, ToMerge } from "./comparison.ts";
 import { MemoryRow, NoteKind } from "./memory-view.ts";
-import { Change, ProjectSetup, ProjectView } from "./project.ts";
+import { Change, OldFolders, ProjectSetup, ProjectView } from "./project.ts";
 import { Receipt } from "./receipt.ts";
 import { BranchKind } from "./run-view.ts";
 import { StepDetails } from "./step-details.ts";
@@ -123,11 +123,7 @@ export const calls = {
   answer: operate({ runId: text, requestId: text, answer: RequestAnswer }, nothing),
   stopStep: operate({ runId: text, stepId: text }, nothing),
   continueRun: operate({ runId: text, redo: Schema.Boolean, note: text }, nothing),
-  /**
-   * With `removeFolder` it ends nothing: it removes the folder of a run that is over. The text is the
-   * `state` that the person saw in the list. When the files are others by now, nothing is removed.
-   */
-  endRun: operate({ runId: text, removeFolder: Schema.optionalKey(text) }, nothing),
+  endRun: operate({ runId: text }, nothing),
   /** `round` is `null` for the latest one. */
   stepDetails: read({ runId: text, stepId: text, round: Schema.NullOr(Schema.Int) }, StepDetails),
 
@@ -149,11 +145,12 @@ export const calls = {
   merge: operate({ runId: text, seen: text }, MergeResult),
   receipt: read({ runId: text }, Receipt),
 
-  /** `withOldFolders` asks for the folders of its old runs and nothing else, as that can take long. */
-  getProject: read(
-    { projectId: text, withOldFolders: Schema.optionalKey(Schema.Boolean) },
-    ProjectView,
-  ),
+  /** The folders of all runs that are over, on this server. It measures them, so it can take long. */
+  listOldFolders: read({}, Schema.Struct({ works: Schema.Array(OldFolders) })),
+  /** For good. `seen` is the `state` in the list. When the files are others by now, nothing is removed. */
+  removeOldFolder: operate({ runId: text, seen: text }, nothing),
+
+  getProject: read({ projectId: text }, ProjectView),
   saveProjectSetup: operate({ projectId: text, setup: ProjectSetup }, nothing),
   saveDrawingRules: operate({ projectId: text, text }, nothing),
 

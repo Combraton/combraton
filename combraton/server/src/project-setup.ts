@@ -7,7 +7,6 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import { broken, fromRunner, notFound, wrongInput } from "./errors.ts";
-import { oldFoldersOf } from "./old-folders.ts";
 import { Projects } from "./projects.ts";
 import { SetupRecord } from "./records.ts";
 
@@ -94,23 +93,12 @@ export const drawingRules = Effect.fn("drawingRules")(function* (projectId: stri
   return row?.text ?? "";
 }, Effect.catch(cannotRead));
 
-const nothingKnown = {
-  problem: null,
-  setup: null,
-  suggestion: { prepareCommand: null, ignoredFiles: [] },
-  drawingRules: "",
-};
-
 /** What the page shows and asks before the first run in a project. */
-export const getProject = Effect.fn("getProject")(function* (input: {
+export const getProject = Effect.fn("getProject")(function* ({
+  projectId,
+}: {
   readonly projectId: string;
-  readonly withOldFolders?: boolean;
 }) {
-  const { projectId } = input;
-  // Also for a project that is no longer in the app: its old runs still take their place on the disk.
-  if (input.withOldFolders) {
-    return { projectId, ...nothingKnown, oldFolders: yield* oldFoldersOf(projectId) };
-  }
   const folders = yield* RunFolders;
   const folder = yield* projectFolderOf(projectId);
   const state = yield* folders.inspect(folder).pipe(Effect.catch(fromRunner));

@@ -9,9 +9,10 @@ import { compare } from "./compare.ts";
 import { Live } from "./live.ts";
 import { changeMemory, decideMemory, listMemory, saveMemory, turnMemory } from "./memory.ts";
 import { merge, toMerge } from "./merge.ts";
+import { listOldFolders } from "./old-folders.ts";
 import { getProject, saveProjectSetup } from "./project-setup.ts";
 import { receipt } from "./receipt.ts";
-import { removeFolder } from "./remove-folder.ts";
+import { removeOldFolder } from "./remove-folder.ts";
 import { answer, continueRun, endRun, startRun, stopStep } from "./runs.ts";
 import { saveDrawingRules } from "./rules.ts";
 import { stepDetails } from "./step-details.ts";
@@ -51,10 +52,11 @@ type Needs = Effect.Services<
     | typeof endRun
     | typeof getProject
     | typeof listMemory
+    | typeof listOldFolders
     | typeof listTemplates
     | typeof merge
     | typeof receipt
-    | typeof removeFolder
+    | typeof removeOldFolder
     | typeof removeTemplate
     | typeof saveDrawingRules
     | typeof saveMemory
@@ -91,8 +93,7 @@ export const makeHandlers = Effect.gen(function* () {
     answer: flow(answer, toItsEnd),
     stopStep: flow(stopStep, toItsEnd),
     continueRun: flow(continueRun, toItsEnd),
-    endRun: ({ runId, removeFolder: seen }) =>
-      toItsEnd(seen === undefined ? endRun({ runId }) : removeFolder({ runId, seen })),
+    endRun: flow(endRun, toItsEnd),
     stepDetails: flow(stepDetails, here),
 
     branchFrom: flow(branchFrom, toItsEnd),
@@ -100,6 +101,8 @@ export const makeHandlers = Effect.gen(function* () {
     toMerge: flow(toMerge, here),
     merge: flow(merge, toItsEnd),
     receipt: flow(receipt, here),
+    listOldFolders: () => here(listOldFolders()),
+    removeOldFolder: flow(removeOldFolder, toItsEnd),
 
     getProject: flow(getProject, here),
     saveProjectSetup: flow(saveProjectSetup, toItsEnd),

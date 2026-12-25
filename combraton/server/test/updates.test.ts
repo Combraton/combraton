@@ -110,19 +110,10 @@ describe("what goes over the socket", () => {
     expect([paused("agentFailed"), paused("youStopped")]).toEqual([["run-1"], []]);
   });
 
-  it("names the chats that worked in a folder that the person removed, never the person's own", () => {
-    const { runs, ...view } = after(reviewed);
-    const [run] = runs;
-    if (!run) throw new Error("No run");
-    const chatId = run.steps.find(({ stepId }) => stepId === "build")?.chatId ?? "";
-    const without = { ...view, runs: [{ ...run, folderRemoved: true }] };
-    expect(workRow(work, after(reviewed)).closedChatIds).toEqual([]);
-    expect(workRow(work, without).closedChatIds).toContain(chatId);
-    const begunThere = { ...without, startedFromChat: { chatId, stepId: "build" } };
-    expect(workRow(work, begunThere).closedChatIds).not.toContain(chatId);
-    const tookOver = run.steps.map((step) => ({ ...step, reused: true }));
-    const second = { ...view, runs: [{ ...run, steps: tookOver, folderRemoved: true }] };
-    expect(workRow(work, second).closedChatIds).toEqual([]);
+  it("never closes the chat in which the work began, as it is the person's own", () => {
+    const chats = { kept: [], closed: ["chat-1", "chat-2"] };
+    const began = { ...work, startedFromChat: "chat-1", startedFromStep: "build" };
+    expect(workRow(began, after(reviewed), chats).closedChatIds).toEqual(["chat-2"]);
   });
 
   it("is one row for the sidebar, with the number of open requests", () => {
