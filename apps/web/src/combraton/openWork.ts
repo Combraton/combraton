@@ -1,4 +1,4 @@
-// Which work of a chat is open. T3 Code keeps a set of what the person opened. What stands open from
+// Which work of a chat is open. Upstream keeps a set of what the person opened. What stands open from
 // the start, as the work in the chat of a step does, needs a second word in that set: closed by them.
 import { RunId } from "@combraton-base/contracts";
 
