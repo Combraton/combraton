@@ -13,9 +13,10 @@ export const layerReadyOf = (agents: {
   Layer.succeed(ReadyAgents, {
     list: Effect.sync(() => agents.ready),
     modelsOf: Effect.fn("ReadyAgents.modelsOf")((agent) =>
-      Effect.succeed(
-        { claude: ["claude-haiku-5-5"], codex: ["gpt-6-luna"] }[agent as string] ?? [],
-      ),
+      Effect.succeed({
+        models: [{ model: agent === "claude" ? "claude-haiku-5-5" : "gpt-6-luna", name: null }],
+        isWhole: true,
+      }),
     ),
     offers: Effect.fn("ReadyAgents.offers")((_agent, model) =>
       Effect.sync(() => model !== agents.goneModel),

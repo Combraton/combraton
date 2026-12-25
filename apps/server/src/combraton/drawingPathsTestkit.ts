@@ -191,7 +191,9 @@ export const makePlace = Effect.fn("makePlace")(function* (
     Layer.succeed(ReadyAgents, {
       list: Effect.succeed([]),
       offers: Effect.fn("ReadyAgents.offers")(() => Effect.succeed(true)),
-      modelsOf: Effect.fn("ReadyAgents.modelsOf")(() => Effect.succeed([])),
+      modelsOf: Effect.fn("ReadyAgents.modelsOf")(() =>
+        Effect.succeed({ models: [], isWhole: false }),
+      ),
       isOfAnother: Effect.fn("ReadyAgents.isOfAnother")(() => Effect.succeed(false)),
     }),
     layerChatsOf(chats, chatsAtWork),

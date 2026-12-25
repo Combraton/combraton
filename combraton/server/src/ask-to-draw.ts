@@ -171,7 +171,8 @@ const withModels = Effect.fnUntraced(function* (
   return { ...check, problems: [...check.problems, ...told], canRun: false };
 });
 
-const FOR_AGENT = ' Leave "model" out there, and the agent takes its usual one.';
+const FOR_AGENT =
+  ' Leave "model" out there, and the agent takes its usual one. When the summary names that model, change the summary too.';
 
 /** What a person may do with it. For them, the reading rules are only hints. */
 const forPerson = (check: CheckResult, doneStep: string | null) =>

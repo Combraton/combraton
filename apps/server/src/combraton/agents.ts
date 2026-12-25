@@ -1,5 +1,5 @@
 // Which agents of a drawing can work now, and what a person reads about the ones that cannot.
-import { AgentId, agentNames } from "@combraton/drawing";
+import { AgentId, agentNames, type ModelsOfAgent } from "@combraton/drawing";
 import { RunnerError } from "@combraton/runner";
 import {
   canWorkNow,
@@ -79,11 +79,23 @@ export const checkReady = Effect.fn("combraton.checkReady")(function* (agent: Ag
   return "why" in now ? yield* new RunnerError(now) : now;
 });
 
-/** The names of the models of an agent, or none while its list is not known. */
+/** The models of an agent, the person's own ones first, because no other list has those. */
 export const modelsOf = (agent: AgentId) =>
   Effect.map(
     Effect.flatMap(ProviderRegistry.ProviderRegistry, ({ getProviders }) => getProviders),
-    (providers) => setUpAgentOf(agent, providers)?.models.map(({ slug }) => slug) ?? [],
+    (providers): ModelsOfAgent => {
+      const { models = [], modelsIncomplete = false } = setUpAgentOf(agent, providers) ?? {};
+      const [own, others] = [true, false].map((isOwn) =>
+        models.filter(({ isCustom }) => isCustom === isOwn),
+      );
+      return {
+        models: [...(own ?? []), ...(others ?? [])].map(({ slug, name, isCustom }) => ({
+          model: slug,
+          name: isCustom && name !== slug ? name : null,
+        })),
+        isWhole: models.length > 0 && !modelsIncomplete,
+      };
+    },
   );
 
 /** Whether a model is in the list of its agent, or the app does not know the whole list yet. */

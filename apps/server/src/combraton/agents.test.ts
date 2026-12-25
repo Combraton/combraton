@@ -134,16 +134,33 @@ describe("a model", () => {
       }),
   );
 
-  it.effect("is known by its name while the list of its agent is there", () =>
+  it.effect("is told to who draws, the person's own ones first", () =>
     Effect.gen(function* () {
+      const model = (slug: string, name: string, isCustom: boolean) => ({
+        slug,
+        name,
+        isCustom,
+        capabilities: null,
+      });
       const models = [
-        { slug: "claude-haiku-5-5", name: "Haiku 5.5", isCustom: false, capabilities: null },
+        model("claude-haiku-5-5", "Haiku 5.5", false),
+        model("ep-2026-x7", "DeepSeek Fast", true),
+        model("claude-opus-4-5@20251101", "claude-opus-4-5@20251101", true),
       ];
-      const known: readonly ServerProvider[] = [{ ...ready, models }];
-      const names = (agent: "claude" | "codex") =>
-        modelsOf(agent).pipe(inApp(known, () => Effect.succeed(known)));
-      expect(yield* names("claude")).toEqual(["claude-haiku-5-5"]);
-      expect(yield* names("codex")).toEqual([]);
+      const told = (agent: "claude" | "codex", change: Partial<ServerProvider> = {}) => {
+        const known = [{ ...ready, models, ...change }];
+        return modelsOf(agent).pipe(inApp(known, () => Effect.succeed(known)));
+      };
+      expect(yield* told("claude")).toEqual({
+        models: [
+          { model: "ep-2026-x7", name: "DeepSeek Fast" },
+          { model: "claude-opus-4-5@20251101", name: null },
+          { model: "claude-haiku-5-5", name: null },
+        ],
+        isWhole: true,
+      });
+      expect((yield* told("claude", { modelsIncomplete: true })).isWhole).toBe(false);
+      expect(yield* told("codex")).toEqual({ models: [], isWhole: false });
     }),
   );
 
