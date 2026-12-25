@@ -49,6 +49,7 @@ import {
 import { sameFiles, workflow } from "./examples.ts";
 import { layerChats } from "./fake-chats.ts";
 import { layerReadyOf } from "./fake-ready.ts";
+import { makeAsked } from "./note-asked.ts";
 
 /** The project of all tests. */
 export const projectId = "project-1";
@@ -137,17 +138,6 @@ const makeAgents = (): TestAgents => ({
   chatsWithPerson: new Set(),
 });
 
-/** Notes each step at its start, before the chat is known. The agent itself begins a moment later. */
-const noteAsked = (steps: TestPlace["steps"], { asked }: TestAgents) => {
-  const { startStep } = steps;
-  Object.assign(steps, {
-    startStep: (step: StartStep) => {
-      asked.push(step);
-      return startStep(step);
-    },
-  });
-};
-
 const MOST_AT_ONCE = 1000;
 
 /**
@@ -176,6 +166,7 @@ export const makeTestPlace = Effect.gen(function* () {
   const chats = new Map<string, ChatNow>();
   const asText = new Set<string>();
   const agents = makeAgents();
+  const asked = makeAsked(agents);
   const outside = yield* Layer.build(
     Layer.mergeAll(
       layerFakeDrawingRuns,
@@ -183,11 +174,11 @@ export const makeTestPlace = Effect.gen(function* () {
       layerProjects(project),
       layerReadyOf(agents),
       layerChats(agents, chats, asText),
-      layerFakeStepRunner((step, chat) => agents.answer(step, chat)),
+      layerFakeStepRunner(asked.agent),
     ),
   );
   const steps = Context.get(outside, StepRunner);
-  noteAsked(steps, agents);
+  asked.noteIn(steps);
   yield* endWithTest(Context.get(outside, RunFolders));
   const services = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
   const place: TestPlace = {
