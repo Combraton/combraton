@@ -19,11 +19,9 @@ import { SidebarInset } from "../components/ui/sidebar";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
 import { isElectron } from "../env";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
-import { useThreadShell } from "../state/entities";
 import { environmentUnreachableAtom } from "../state/presentation";
-import { useAgentOf } from "./agents";
-import { chatState } from "./chatState";
 import { CombratonScreens } from "./host";
+import { usePlainChat } from "./plainChat";
 import { TellMeLine } from "./waitingNoticesAsk";
 
 // Instead of a page that would wait for ever.
@@ -104,22 +102,13 @@ export function ChatRoutePage({
   readonly chatId: string;
 }) {
   const environmentId = EnvironmentId.make(server);
-  const thread = useThreadShell(scopeThreadRef(environmentId, ThreadId.make(chatId)));
-  const agent = useAgentOf(environmentId, thread?.providerInstanceId ?? "");
-  const now = thread === null ? null : chatState(thread);
+  const now = usePlainChat(scopeThreadRef(environmentId, ThreadId.make(chatId)));
   const [place, setPlace] = useState<WorkPlace>({ ...plainDrawing, stepId: "chat" });
   return (
     <Page environmentId={environmentId}>
-      {thread === null || now === null ? null : (
+      {now === null ? null : (
         <PlainChatScreen
-          chat={{
-            chatId,
-            projectId: thread.projectId,
-            title: thread.title,
-            agent: agent ?? "unknown",
-            state: now.state,
-            startedAt: thread.createdAt,
-          }}
+          chat={now.chat}
           place={place}
           onPlace={(next) => setPlace({ ...plainDrawing, ...next })}
           problem={now.connectionLost ? connectionLost() : null}

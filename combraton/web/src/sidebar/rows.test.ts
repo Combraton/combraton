@@ -9,6 +9,7 @@ import {
   waitingForYou,
   waitsForPerson,
   workOfChat,
+  draftOfChat,
 } from "./rows.ts";
 
 const row = (workId: string, change: Partial<WorkRow> = {}): WorkRow => ({
@@ -65,6 +66,22 @@ describe("workOfChat", () => {
 
   it("finds nothing for a normal chat", () => {
     expect(workOfChat(rows, "chat-2")).toBeNull();
+  });
+});
+
+describe("draftOfChat", () => {
+  const chat = { stepId: "chat", name: "Fix it", chatId: "chat-1", endedAt: null } as const;
+  const draft = row("draft", { state: "draft", chats: [{ ...chat, state: "waiting" }] });
+
+  it("finds the drawing that did not run yet", () => {
+    expect(draftOfChat([row("other"), draft], "chat-1")).toBe("draft");
+    expect(draftOfChat([draft], "chat-2")).toBeNull();
+  });
+
+  it("finds none that ran, was archived, or has no card for the chat any more", () => {
+    const taken = { ...draft, chats: [{ ...chat, stepId: null, state: "waiting" as const }] };
+    const others = [{ ...draft, state: "done" as const }, { ...draft, archived: true }, taken];
+    expect(draftOfChat(others, "chat-1")).toBeNull();
   });
 });
 

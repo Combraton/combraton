@@ -62,6 +62,8 @@ describe("chatToShow", () => {
 });
 
 describe("plainChatWork", () => {
+  const atRest = { answered: true, ownFolder: false, draftWorkId: null };
+
   it("is one card that leads back to the chat and is never proved", () => {
     const work = plainChatWork({
       chatId: "chat-1",
@@ -70,6 +72,7 @@ describe("plainChatWork", () => {
       agent: "codex",
       state: "done",
       startedAt: "2026-12-24T10:00:00.000Z",
+      ...atRest,
     });
     expect(work.workflow?.steps).toHaveLength(1);
     expect(work.runs[0]?.steps[0]).toMatchObject({ chatId: "chat-1", proved: false });
@@ -85,6 +88,7 @@ describe("plainChatWork", () => {
         agent: "unknown",
         state: of,
         startedAt: "2026-12-24T10:00:00.000Z",
+        ...atRest,
       }).state;
     expect([state("failed"), state("stopped"), state("done")]).toEqual([
       "paused",

@@ -1,6 +1,9 @@
 import type { AgentId, Workflow } from "@combraton/drawing";
 import type { RunState, RunView, StepState, StepView, WorkView } from "@combraton/drawing/views";
 
+/** The step of a chat in its own drawing, also in the one that it grows into. */
+export const chatStepId = "chat";
+
 /** What the app knows about a normal chat, one that no drawing started. */
 export interface PlainChat {
   readonly chatId: string;
@@ -10,6 +13,12 @@ export interface PlainChat {
   readonly agent: AgentId | "unknown";
   readonly state: StepState;
   readonly startedAt: string;
+  /** Whether its last turn ended with an answer. Steps that come after the chat go on from it. */
+  readonly answered: boolean;
+  /** Whether it works in a folder of its own, where other agents do not see its files. */
+  readonly ownFolder: boolean;
+  /** The drawing that was made from this chat and has not run yet. */
+  readonly draftWorkId: string | null;
 }
 
 const line: Readonly<Record<StepState, string>> = {
@@ -40,7 +49,7 @@ const oneStep = ({ title, agent }: PlainChat): Workflow => ({
   steps: [
     {
       kind: "agent",
-      id: "chat",
+      id: chatStepId,
       name: title,
       after: [],
       // A drawing must name an agent it knows. The card shows the one of the `PlainChat`.
@@ -56,7 +65,7 @@ const oneStep = ({ title, agent }: PlainChat): Workflow => ({
 function oneRun(chat: PlainChat, workflow: Workflow): RunView {
   const { chatId, state, startedAt } = chat;
   const step: StepView = {
-    stepId: "chat",
+    stepId: chatStepId,
     state,
     line: line[state],
     round: 1,
@@ -98,7 +107,7 @@ export function plainChatWork(chat: PlainChat): WorkView {
     title,
     origin: { kind: "chat", chatId },
     state: run.state,
-    startedFromChat: { chatId, stepId: "chat" },
+    startedFromChat: { chatId, stepId: chatStepId },
     workflow,
     values: {},
     version: 1,

@@ -1,5 +1,5 @@
 // What the app's own chat shows when it is the chat of a step: the lines that the person asked for,
-// and on a page of its own the row with which they ask.
+// and on a page of its own the row with which they ask. Below a normal chat: what can come next.
 import type { OrchestrationV2ProjectedTurnItem, ScopedThreadRef } from "@combraton-base/contracts";
 import { type ComponentProps, type ReactNode, use, useState } from "react";
 
@@ -8,13 +8,16 @@ import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEn
 import type { TimelineEntriesInput, TimelineEntry } from "../session-logic";
 import { useThreadHistory } from "../state/entities";
 import { isWhole } from "./chatHistory";
+import { ChatEnd } from "./ChatEnd";
 import { ChatPageHead } from "./ChatPageHead";
 import { type ChatFilter, ChatFilterContext, FoundLines, showsAll } from "./FoundLines";
 import { RoundsOfChat } from "./RoundLine";
 
-type TimelineChanges = Pick<
-  ComponentProps<typeof MessagesTimeline>,
-  "timelineEntries" | "displayThreadKey" | "anchorMessageId" | "hideEmptyPlaceholder"
+type TimelineChanges = Partial<
+  Pick<
+    ComponentProps<typeof MessagesTimeline>,
+    "timelineEntries" | "displayThreadKey" | "anchorMessageId" | "hideEmptyPlaceholder" | "chatEnd"
+  >
 >;
 
 interface LinesProps {
@@ -91,7 +94,12 @@ export function StepChatLines({
       ) : null}
       <RoundsOfChat threadRef={threadRef}>
         {threadRef === null || showsAll(filter) ? (
-          props.children()
+          // The panel beside a drawing has the drawing for what comes next.
+          props.children(
+            threadRef === null || ofPanel !== null
+              ? undefined
+              : { chatEnd: <ChatEnd key={chatId} threadRef={threadRef} /> },
+          )
         ) : (
           <Found key={chatId} threadRef={threadRef} filter={filter} {...props} />
         )}

@@ -204,11 +204,13 @@ function TimelineListFooter({
   composerInset,
   onGrow,
   status,
+  end,
   children,
 }: {
   readonly composerInset: number;
   readonly onGrow: (() => void) | undefined;
   readonly status: ReactNode;
+  readonly end: ReactNode;
   readonly children?: ReactNode;
 }) {
   const contentRef = useRef<HTMLDivElement>(null);
@@ -226,6 +228,7 @@ function TimelineListFooter({
   return (
     <div>
       <div ref={contentRef}>{children}</div>
+      {end}
       <div className="relative min-h-4 overflow-clip">
         {status === null ? null : (
           <div className="pointer-events-none absolute inset-x-0 top-0">{status}</div>
@@ -302,6 +305,8 @@ interface MessagesTimelineProps {
   footer?: ReactNode;
   /** A transient line in the timeline's existing end padding. */
   footerStatus?: ReactNode;
+  /** Stands below the footer. Unlike the footer's content, it never scrolls the list when it comes. */
+  chatEnd?: ReactNode;
 
   listRef: React.RefObject<LegendListRef | null>;
   timelineEntries: ReadonlyArray<TimelineEntry>;
@@ -435,6 +440,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   worktreeSetup = null,
   footer = null,
   footerStatus = null,
+  chatEnd = null,
   onCancelWorktreeSetup,
   retryableWorkspacePreparationRunIds = EMPTY_RUN_IDS,
   onRetryWorkspacePreparation,
@@ -1842,6 +1848,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
       composerInset={anchoredEndSpace ? 0 : contentInsetEndAdjustment}
       onGrow={onFooterGrow}
       status={footerStatus}
+      end={chatEnd}
     >
       {gapControls(null)}
       {footer}

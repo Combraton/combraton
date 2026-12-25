@@ -76,6 +76,9 @@ describe("the page of a piece of work", () => {
       agent: "unknown",
       state: "done",
       startedAt: "2026-12-24T10:00:00.000Z",
+      answered: true,
+      ownFolder: false,
+      draftWorkId: null,
     };
     const page = html(plainChatWork(chat), "chat", chat);
     expect(page).not.toContain("Receipt");

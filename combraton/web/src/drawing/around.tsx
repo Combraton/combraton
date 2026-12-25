@@ -8,6 +8,7 @@ import { barRoom, topRoom } from "../bars/room.ts";
 import { SaveAsTemplate } from "../bars/save-as-template.tsx";
 import { TroubleNote } from "../errors/trouble-note.tsx";
 import { SoftScroll } from "../parts/soft-scroll.tsx";
+import { canGrow } from "../work/grow-chat.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import type { BothPaths } from "./path-cards.ts";
 import { PathLine } from "./path-line.tsx";
@@ -34,6 +35,7 @@ export interface Shown {
   readonly values: WorkScreenProps["work"]["values"];
 }
 
+const ofChat = "A chat is a drawing with one step. Add what comes next.";
 const howToChange = "Click a step in the drawing to change it, or to add a step after it.";
 const pathName = "self-start rounded-md bg-ground px-1.5 text-xs font-semibold";
 
@@ -57,11 +59,12 @@ export function Over(props: DrawingProps & Shown) {
   const inTurn = run?.endedAt ? null : inTurnSentence(workflow, goal);
   const hints = [canChange ? howToChange : null, inTurn].filter((hint) => hint !== null);
   const seen = runs && isBoth ? [runs.first, runs.second] : run ? [run] : [];
+  const grows = plainChat !== null && canGrow(plainChat);
   const goalLine = (
     <GoalLine
       goal={goal}
       summary={filled(workflow.summary, workflow, values)}
-      says={isBoth ? "Two paths. The first one is kept." : undefined}
+      says={isBoth ? "Two paths. The first one is kept." : grows ? ofChat : undefined}
       hints={hints}
     >
       {run && plainChat === null ? (
@@ -103,7 +106,8 @@ export function BelowBoth({ runs, ...props }: DrawingProps & Pick<BothPaths, "ru
     >
       <Story
         {...props}
-        plain={false}
+        plain={null}
+        notAdded={null}
         tools={null}
         said={null}
         run={run}

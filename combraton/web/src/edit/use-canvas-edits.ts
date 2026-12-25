@@ -3,6 +3,7 @@ import type { WorkView } from "@combraton/drawing/views";
 import { useEffect, useRef } from "react";
 
 import type { Edge } from "../drawing/geometry.ts";
+import type { Place } from "../drawing/moved.ts";
 import { filled } from "../drawing/words.ts";
 import { useHost } from "../host.ts";
 import {
@@ -14,6 +15,7 @@ import {
   disconnect,
   type WithStep,
 } from "./canvas-edits.ts";
+import { takeAdded } from "./just-added.ts";
 import { focusNeighbour } from "./step-order.tsx";
 import { removeStep } from "./step-edits.ts";
 import type { Drawing, DrawingStore } from "./drawing-store.ts";
@@ -89,10 +91,12 @@ const removing =
   };
 
 // The panel of a step that was just added opens with the keyboard in its name.
-function useNameOfAdded(openId: string | null) {
+function useNameOfAdded(workId: string, openId: string | null) {
   const added = useRef<string | null>(null);
   useEffect(() => {
-    if (openId === null || added.current !== openId) return;
+    if (openId === null) return;
+    const isNew = takeAdded(workId, openId) || added.current === openId;
+    if (!isNew) return;
     added.current = null;
     const name = document.querySelector<HTMLInputElement>(
       `[data-step-name="${CSS.escape(openId)}"]`,
@@ -100,7 +104,7 @@ function useNameOfAdded(openId: string | null) {
     // Chosen, so that the first letter takes the place of "New step".
     name?.focus();
     name?.select();
-  }, [openId]);
+  }, [workId, openId]);
   return (stepId: string) => {
     added.current = stepId;
   };
@@ -120,7 +124,7 @@ export function useCanvasEdits({
   const { store, drawing: now } = useDrawingEdits(work);
   const drawing = canChange ? now : null;
   const ready = useHost().agents.map(({ agent }) => agent);
-  const writeNameOf = useNameOfAdded(openId);
+  const writeNameOf = useNameOfAdded(work.workId, openId);
   const add = (made: WithStep | { readonly refused: string }): WithStep | null => {
     if ("refused" in made) {
       onMessage({ words: made.refused });
@@ -143,8 +147,12 @@ export function useCanvasEdits({
     /** Adds what a button stands for, after the chosen step or in the place that suits it. */
     add: (kind: Added, chosen: string | null) =>
       drawing && add(addWith(drawing.workflow, kind, chosen, ready)),
-    /** Adds an agent that waits for `from`, or for nothing. */
-    addAgent: (from: string | null) => drawing && add(addAgent(drawing.workflow, from, ready)),
+    /**
+     * Adds an agent that waits for `from`, or for nothing. Whoever makes a new drawing for it also
+     * needs to know the `place` of its card, for text of the usual size.
+     */
+    addAgent: (from: string | null, _place: Place) =>
+      drawing && add(addAgent(drawing.workflow, from, ready)),
     remove: removing(editing),
     ...arrowEdits(editing),
   };

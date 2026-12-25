@@ -34,6 +34,16 @@ export function workOfChat(rows: readonly WorkRow[], chatId: string) {
   return null;
 }
 
+/**
+ * The drawing that was made from a chat and has not run yet, or `null`. The first step that the
+ * person adds to a chat makes one, and the next goes into the same.
+ */
+export const draftOfChat = (rows: readonly WorkRow[], chatId: string): string | null =>
+  shownRows(rows).find(
+    ({ state, chats }) =>
+      state === "draft" && chats.some((one) => one.chatId === chatId && one.stepId !== null),
+  )?.workId ?? null;
+
 /** The second line of a row: how far it is. A drawing that never ran has no steps done to count. */
 export function progressWords({ state, steps, stepsDone }: WorkRow): string | null {
   if (state === "drawing" || state === "couldNotDraw") return null;
