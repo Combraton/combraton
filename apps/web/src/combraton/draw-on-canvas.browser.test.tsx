@@ -122,7 +122,7 @@ describe("a step", () => {
     await expect.poll(steps).not.toContain("review");
     const said = screen.getByRole("status").filter({ hasText: "Step removed" });
     await expect.element(said).toBeVisible();
-    await said.getByRole("button", { name: "Undo" }).click();
+    await said.getByRole("button", { name: "Undo: put the step back" }).click();
     await expect.poll(steps).toContain("review");
   });
 

@@ -28,11 +28,7 @@ export function EditBar({
     ) : null;
   return (
     bar && (
-      <div
-        ref={keepKeyboard}
-        tabIndex={-1}
-        className="mx-auto max-h-[45vh] w-full max-w-3xl shrink-0 overflow-auto px-4 pt-2 outline-none"
-      >
+      <div ref={keepKeyboard} tabIndex={-1} className="outline-none">
         {bar}
       </div>
     )

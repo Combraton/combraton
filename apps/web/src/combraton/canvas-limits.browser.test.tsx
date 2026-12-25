@@ -101,8 +101,7 @@ it("Undo after Tidy leaves a card where it was put since", async () => {
   await userEvent.dragAndDrop(opener("plan"), ground(), { targetPosition: { x: 200, y: 300 } });
   await expect.poll(keptSteps).toEqual(["plan"]);
   const at = middleOf("plan");
-  const undo = screen.getByRole("status").getByRole("button", { name: "Undo" });
-  await undo.click();
+  await screen.getByRole("button", { name: /^Undo: put the cards/ }).click();
   await expect.poll(() => keptSteps().toSorted()).toEqual(["plan", "tests"]);
   expect(Math.abs(middleOf("plan").x - at.x)).toBeLessThan(2);
 });

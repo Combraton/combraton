@@ -100,7 +100,7 @@ describe("the place of a card that was moved", () => {
     await tidy.click();
     await expect.poll(away).toBe(0);
     await expect.element(tidy).not.toBeInTheDocument();
-    await screen.getByRole("button", { name: "Undo", exact: true }).last().click();
+    await screen.getByRole("button", { name: /^Undo: put the cards/ }).click();
     await expect.poll(away).toBeGreaterThan(200);
   });
 

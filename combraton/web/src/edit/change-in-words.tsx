@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { Button } from "../parts/button.tsx";
-import { fieldLook } from "../parts/field.tsx";
+import { smallFieldLook } from "../parts/field.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useSend } from "../use-send.ts";
 import { bringTogether } from "./bring-together.ts";
@@ -36,8 +36,11 @@ function Answer({
     onDone();
   };
   return (
-    <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2">
-      <p className="min-w-0 flex-1 basis-60 text-sm font-medium">{work.lastChange}</p>
+    <div
+      role="status"
+      className="flex basis-full flex-wrap items-center gap-2 rounded-md bg-muted/60 px-2 py-1.5"
+    >
+      <p className="min-w-0 flex-1 basis-60 font-semibold wrap-anywhere">{work.lastChange}</p>
       <Button size="small" look="main" onClick={onDone}>
         {changed ? "Keep it" : "OK"}
       </Button>
@@ -50,18 +53,15 @@ function Answer({
   );
 }
 
-// The one field, and what stands in the way of sending it.
-function Ask({
-  workId,
-  held,
-  onAsk,
-  onFailed,
-}: {
+interface AskProps {
   readonly workId: string;
   readonly held: string | null;
   readonly onAsk: () => void;
   readonly onFailed: () => void;
-}) {
+}
+
+// The one field, and what stands in the way of sending it.
+function Ask({ workId, held, onAsk, onFailed }: AskProps) {
   const { askForChange } = useCalls();
   const sending = useSend();
   const [words, setWords] = useState("");
@@ -74,22 +74,27 @@ function Ask({
   };
   return (
     <form
-      className="flex flex-col gap-2"
+      className="flex min-w-[min(12.5rem,100%)] flex-[0_1_17rem] flex-col gap-1.5 @max-xl:flex-1 @max-xl:basis-full"
       onSubmit={(event) => {
         event.preventDefault();
         void ask();
       }}
     >
-      <div className="flex gap-2">
+      <div className="flex gap-1.5">
         <input
           aria-label="What should be different?"
-          placeholder="What should be different? For example: let Codex review it too"
+          aria-description="For example: let Codex review it too"
+          placeholder="Change the drawing"
           value={words}
           onChange={(event) => setWords(event.target.value)}
-          className={fieldLook}
+          className={smallFieldLook}
         />
-        <Button type="submit" disabled={held !== null || words.trim() === "" || sending.off}>
-          Change it
+        <Button
+          type="submit"
+          size="small"
+          disabled={held !== null || words.trim() === "" || sending.off}
+        >
+          Send
         </Button>
       </div>
       {held !== null && words.trim() !== "" ? <p className="text-xs">{held}</p> : null}
@@ -98,7 +103,7 @@ function Ask({
   );
 }
 
-/** "What should be different?": an agent draws it anew, and the person keeps it or goes back. */
+/** "Change the drawing": an agent draws it anew, and the person keeps it or goes back. */
 export function ChangeInWords({
   work,
   drawing,

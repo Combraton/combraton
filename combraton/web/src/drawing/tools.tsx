@@ -69,15 +69,19 @@ export function Tools({ hand }: { readonly hand: RefObject<CanvasHand | null> })
     },
   });
   return (
-    <div role="toolbar" aria-label="Add to the drawing" className="flex gap-1.5" {...press}>
+    <div
+      role="toolbar"
+      aria-label="Add to the drawing"
+      className="flex flex-wrap gap-1.5"
+      {...press}
+    >
       {buttons.map(([kind, words, title, icon]) => (
         <Button
           key={kind}
-          size="tool"
           data-tool={kind}
           aria-label={kind === "agent" ? "Add an agent" : `Add a ${words.toLowerCase()}`}
           title={title}
-          className={kind === "agent" ? "touch-none" : ""}
+          className={`@max-lg:px-2.5 ${kind === "agent" ? "touch-none" : ""}`}
           // The second click of a double click is no second step.
           onClick={(event) => event.detail < 2 && hand.current?.add(kind)}
         >

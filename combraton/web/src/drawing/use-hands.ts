@@ -128,9 +128,12 @@ export function useHands(parts: Parts, focus: (stepId: string) => void) {
     event.preventDefault();
   };
   const tidy = () => {
-    const undo = moved.tidy();
+    const act = moved.tidy();
     seen.open();
-    edits.onMessage({ words: "Cards are back in their rows", undo });
+    edits.onMessage({
+      words: "Cards are back in their rows",
+      undo: { says: "Undo: put the cards where you had them", act },
+    });
   };
   // `told` is what a screen reader hears of a card that was moved with the keys.
   return { ...arrows, add, dropAgent, onKeyDown, tidy, told };

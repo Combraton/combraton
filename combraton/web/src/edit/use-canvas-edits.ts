@@ -22,7 +22,7 @@ import { useDrawingEdits } from "./use-drawing-edits.ts";
 /** A short word to the person about something they just did, with the way back where there is one. */
 export interface Message {
   readonly words: string;
-  readonly undo?: () => void;
+  readonly undo?: { readonly says: string; readonly act: () => void };
 }
 
 /** What a person can change right on the drawing. Every change is saved and can be undone. */
@@ -86,7 +86,6 @@ const removing =
     focusNeighbour(step, drawing);
     changeWith({ drawing, store })((now) => removeStep(now, stepId));
     if (openId === stepId) onOpen(null);
-    onMessage({ words: "Step removed", undo: store.undo });
   };
 
 // The panel of a step that was just added opens with the keyboard in its name.

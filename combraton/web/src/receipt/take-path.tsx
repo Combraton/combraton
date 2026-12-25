@@ -17,10 +17,13 @@ const waitWords = (run: RunView): string | null => {
 export function TakePath({
   run,
   paths,
+  look = "main",
   onTaken,
 }: {
   readonly run: RunView;
   readonly paths: number;
+  /** "normal" where the receipt should be read first. */
+  readonly look?: "main" | "normal";
   readonly onTaken: (result: Merged) => void;
 }) {
   const [asking, setAsking] = useState(false);
@@ -28,7 +31,7 @@ export function TakePath({
   return (
     <div className="flex flex-col items-start gap-1">
       <Button
-        look="main"
+        look={look}
         disabled={wait !== null}
         aria-label={paths > 1 ? `Take this path: ${thePath[run.path]}` : undefined}
         onClick={() => setAsking(true)}
