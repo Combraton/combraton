@@ -43,6 +43,8 @@ describe("the table of keys", () => {
       t: "templates",
       o: "newChat",
       v: "chatOrDrawing",
+      p: "project",
+      g: "projects",
     };
     for (const [key, name] of Object.entries(letters)) {
       const pressed = press(key, `Key${key.toUpperCase()}`);

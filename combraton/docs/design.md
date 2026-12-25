@@ -188,6 +188,20 @@ has only "Needs you", "Memory" and "Templates".
 A panel stands beside the drawing. When less than 700 px would be left for the drawing, the sidebar folds, and it
 comes back when the panel closes. What the person does with the sidebar meanwhile stays.
 
+### A project, and all of them
+
+The next larger thing around a drawing is its project. Its page shows earlier work as small cards and, below them,
+large, what waits, works, is paused or was not run yet. Every card has a very small picture of its drawing, from the same places as
+the drawing itself. The name of the project in every top line leads there, and so does one more press of "-" on
+a drawing at its smallest. The wheel and a key that is held down never leave a drawing. The page of all projects
+is a table: what needs the person, the latest work, how many agents work, and when something happened last.
+
+What stands there is known and not guessed. "Gave it a finding" stands between two cards only when a step of the
+later work was really given that note. Nobody wrote a sentence about a project, so its folder stands there. What
+changes all the time comes from the rows of the sidebar, and the rest from one call, which is asked again only
+when a row of the project changed. A computer that could not be asked is named, so the page never says that there
+is no project, or that nothing waits, while nobody knows.
+
 ### Keys
 
 All our keys stand in one table, `combraton/drawing/src/keys.ts`. The app's shortcuts take them from there, so the

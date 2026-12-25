@@ -110,6 +110,7 @@ const lastTouched = (work: WorkRecord, runs: readonly RunView[]) =>
     ...runs.flatMap((run) => [
       run.startedAt,
       run.endedAt ?? "",
+      run.mergedAt ?? "",
       ...run.steps.flatMap(({ startedAt, endedAt }) => [startedAt ?? "", endedAt ?? ""]),
     ]),
   ].reduce((latest, at) => (at > latest ? at : latest));

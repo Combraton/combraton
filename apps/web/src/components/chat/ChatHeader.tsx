@@ -51,6 +51,7 @@ import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { useClientSettings } from "../../hooks/useSettings";
 import { ChatDrawingSwitch, nameWidth, useWorkName } from "../../combraton/ChatDrawingSwitch";
+import { useProjectPage } from "../../combraton/projectPage";
 import { GuestShareIndicator } from "./GuestShareControls";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -108,6 +109,7 @@ export const ChatHeader = memo(function ChatHeader({
   const [collapseParentTitle, setCollapseParentTitle] = useState(false);
   const activeThreadRef = scopeThreadRef(activeThreadEnvironmentId, activeThreadId);
   const workName = useWorkName(activeThreadRef);
+  const openProjectPage = useProjectPage(activeProject);
   const canOperateThread = useEnvironmentScope(
     activeThreadEnvironmentId,
     AuthOrchestrationOperateScope,
@@ -313,17 +315,23 @@ export const ChatHeader = memo(function ChatHeader({
                   render={
                     <button
                       type="button"
-                      aria-label={gt`New chat in ${{ project: activeProjectName }}`}
-                      onClick={onNewThreadInProject}
+                      aria-label={
+                        openProjectPage
+                          ? undefined
+                          : gt`New chat in ${{ project: activeProjectName }}`
+                      }
+                      onClick={openProjectPage ?? onNewThreadInProject}
                       className="inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     />
                   }
                   label={
-                    <>
+                    openProjectPage ? (
+                      activeProjectName
+                    ) : (
                       <T>
                         New chat in <Var>{activeProjectName}</Var>
                       </T>
-                    </>
+                    )
                   }
                 >
                   {projectLabel}

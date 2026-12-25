@@ -6,26 +6,28 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 
 ## What starts where
 
-| The person                          | T3 Code's file                                 | Ours                                                    |
-| ----------------------------------- | ---------------------------------------------- | ------------------------------------------------------- |
-| chooses controls at the message box | `components/chat/ChatComposer.tsx`             | `workflowBox.ts`                                        |
-| picks "One agent" or "Workflow"     | `components/ChatView.tsx`                      | `WorkflowStart.tsx`, `startBoxes.ts`, `sendGoal.ts`     |
-| writes to the agent of a step       | `components/chat/ChatComposer.tsx`             | `stepBox.ts`                                            |
-| draws a workflow with Send          | `components/chat/ComposerPrimaryActions.tsx`   | `WorkflowFrame.tsx`                                     |
-| has no project yet                  | `components/NoProjectsHero.tsx`                | `OpenProject.tsx`                                       |
-| switches between chat and drawing   | `components/chat/ChatHeader.tsx`               | `ChatDrawingSwitch.tsx`                                 |
-| looks at what waits, from a chat    | `components/ChatView.tsx`                      | `ChatTop.tsx`                                           |
-| opens a drawing, work or project    | `routes/_chat.*.tsx`                           | `pages.tsx`                                             |
-| sees work in the sidebar            | `components/Sidebar.tsx`                       | `SidebarWork.tsx`, `projectRows.ts`, `sideRowParts.tsx` |
-| reads or searches a step's chat     | `components/chat/ThreadTimeline.tsx`           | `StepChatLines.tsx`, `FoundLines.tsx`                   |
-| goes on from a finished chat        | `components/chat/MessagesTimeline.tsx`         | `ChatEnd.tsx`, `plainChat.ts`                           |
-| saves an answer to the memory       | `components/chat/TimelineAssistantRows.tsx`    | `AnswerActions.tsx`                                     |
-| looks at archived work              | `components/settings/ArchivedThreadsPanel.tsx` | `ArchivedWork.tsx`, `archiveWork.ts`                    |
-| looks for "Before a run"            | `components/settings/ProjectSettingsPanel.tsx` | `BeforeARunSettings.tsx`                                |
-| sets up Telegram                    | `routes/_chat.settings.telegram.tsx`           | `TelegramSettingsPage.tsx`                              |
-| is away when work needs them        | `appInit.tsx`                                  | `waitingNotices*.ts*`, `notice*.ts`                     |
-| reads the About page                | `components/settings/SettingsPanels.tsx`       | `AboutCredit.tsx`                                       |
-| opens Settings, Maintenance         | `components/settings/SettingsPanels.tsx`       | `OldFoldersSections.tsx`                                |
+| The person                          | T3 Code's file                                   | Ours                                                    |
+| ----------------------------------- | ------------------------------------------------ | ------------------------------------------------------- |
+| chooses controls at the message box | `components/chat/ChatComposer.tsx`               | `workflowBox.ts`                                        |
+| picks "One agent" or "Workflow"     | `components/ChatView.tsx`                        | `WorkflowStart.tsx`, `startBoxes.ts`, `sendGoal.ts`     |
+| writes to the agent of a step       | `components/chat/ChatComposer.tsx`               | `stepBox.ts`                                            |
+| draws a workflow with Send          | `components/chat/ComposerPrimaryActions.tsx`     | `WorkflowFrame.tsx`                                     |
+| has no project yet                  | `components/NoProjectsHero.tsx`                  | `OpenProject.tsx`                                       |
+| switches between chat and drawing   | `components/chat/ChatHeader.tsx`                 | `ChatDrawingSwitch.tsx`                                 |
+| looks at what waits, from a chat    | `components/ChatView.tsx`                        | `ChatTop.tsx`                                           |
+| goes from a chat to its project     | `components/chat/ChatHeader.tsx`                 | `projectPage.ts`                                        |
+| opens a drawing, work or project    | `routes/_chat.*.tsx`                             | `pages.tsx`                                             |
+| looks at all projects               | `components/sidebar/SidebarProjectScopeMenu.tsx` | `AllProjectsButton.tsx`, `allProjects.ts`               |
+| sees work in the sidebar            | `components/Sidebar.tsx`                         | `SidebarWork.tsx`, `projectRows.ts`, `sideRowParts.tsx` |
+| reads or searches a step's chat     | `components/chat/ThreadTimeline.tsx`             | `StepChatLines.tsx`, `FoundLines.tsx`                   |
+| goes on from a finished chat        | `components/chat/MessagesTimeline.tsx`           | `ChatEnd.tsx`, `plainChat.ts`                           |
+| saves an answer to the memory       | `components/chat/TimelineAssistantRows.tsx`      | `AnswerActions.tsx`                                     |
+| looks at archived work              | `components/settings/ArchivedThreadsPanel.tsx`   | `ArchivedWork.tsx`, `archiveWork.ts`                    |
+| looks for "Before a run"            | `components/settings/ProjectSettingsPanel.tsx`   | `BeforeARunSettings.tsx`                                |
+| sets up Telegram                    | `routes/_chat.settings.telegram.tsx`             | `TelegramSettingsPage.tsx`                              |
+| is away when work needs them        | `appInit.tsx`                                    | `waitingNotices*.ts*`, `notice*.ts`                     |
+| reads the About page                | `components/settings/SettingsPanels.tsx`         | `AboutCredit.tsx`                                       |
+| opens Settings, Maintenance         | `components/settings/SettingsPanels.tsx`         | `OldFoldersSections.tsx`                                |
 
 ## Behind the screens
 

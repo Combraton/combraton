@@ -109,3 +109,15 @@ The design has both buttons on the receipt. They write into the person's reposit
 - **Nothing is claimed for longer than it is true.** After its last action an agent often thinks for minutes. So the words of an action that ended go away after five seconds, and the card says "Working" again. Whatever else goes on in the chat does not make that time longer. An action without words, such as a tool that we do not know, says nothing, and neither does one that the person refused or that could not start. When a chat cannot be read, the words go too. It is tried again after five seconds, then less and less often, up to a minute.
 - **A check speaks only for the work that it tested.** A card says "Its check passed" or "Its check failed" when that check ended after this round of the work was done. While repaired work waits for its check again, the card says its result. So does a card that two paths share, because each path has its own check.
 - **At most one change a second for each run.** The first one comes at once, and the newest is always told. Nothing of it is saved. Telegram does not look at a work again for it, and a screen reader hears only that the step works.
+
+## 26 December 2026: the page of a project, and the page of all projects
+
+The design draws both. Some of what it shows, the app does not know.
+
+- **No sentence about a project.** Nobody wrote one, and a guessed one would be wrong somewhere. Its folder stands there.
+- **"Gave it a finding" comes from the packs that steps were really given**, and only for work that is not over. A note has no short topic as in the design, so its own first words stand there. A note that the step got only as words of the person is quoted as "your words". The line stays while the work was sent back and waits.
+- **Green means that every check of the drawing passed.** When the person went on without one, a ring stands there, and "1 of 2 checks passed". Work that ended without any has a ring too. It says "tests passed" only where the name or the command of every check speaks of tests, else "check passed".
+- **The line of a result is what the last agent said that changed files**, or the last that read when none could change any. Without one, only the day stands there.
+- **One call for a project, no watching.** The rows that the page has anyway say when to ask again. It also asks when the person comes back to the window, because no row says that a file of a run was changed. A merge now counts as a change of the row, so the card says it at once.
+- **The name of the project above a chat leads to its page.** It opened a new chat before. That is still one press away in the sidebar, on the key O and in the command window. A chat without a project keeps it as it was.
+- **The way out of a drawing is one press of "-" too many.** Only the key or the button, pressed anew. With the wheel, a pinch or a key held down, people would leave by mistake.

@@ -15,8 +15,8 @@ export interface View extends Point {
 
 /** Smaller than this the words cannot be read, so a drawing never opens smaller by itself. */
 export const readable = 0.85;
-// The zoom buttons end here. Fit goes on, because it shows every card.
-const smallest = 0.3;
+/** The zoom buttons end here. Fit goes on, because it shows every card. */
+export const smallest = 0.3;
 const largest = 1.6;
 const largestFitted = 1.12;
 

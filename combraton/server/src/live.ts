@@ -41,6 +41,8 @@ export class Live extends Context.Service<
       run: Pick<RunRecord, "runId" | "workId">,
     ) => <A, E, R>(merge: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
     readonly work: (workId: string) => Effect.Effect<WorkView, CallError>;
+    /** All work of a project that is not in the archive, the newest first. */
+    readonly worksOf: (projectId: string) => readonly WorkView[];
     readonly watchWork: (input: {
       readonly workId: string;
     }) => Stream.Stream<WorkUpdate, CallError>;
@@ -53,6 +55,11 @@ interface Shown {
   readonly works: ReadonlyMap<string, WorkView>;
   readonly rows: Rows;
 }
+
+const worksIn = ({ rows, works }: Shown, projectId: string): readonly WorkView[] =>
+  [...rows.values()]
+    .filter((row) => row.projectId === projectId && !row.archived)
+    .flatMap(({ workId }) => works.get(workId) ?? []);
 
 /** The chats of a work, and those that cannot go on because the folder they worked in is removed. */
 const chatsOf = Effect.fnUntraced(function* (workId: string, runs: readonly RunRecord[]) {
@@ -210,6 +217,7 @@ const make = Effect.gen(function* () {
 
   return Live.of({
     work,
+    worksOf: (projectId) => worksIn(shown, projectId),
     refresh,
     whileMerging:
       ({ runId, workId }) =>
