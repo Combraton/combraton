@@ -66,7 +66,7 @@ function Words({ card }: { readonly card: CardModel }) {
   // A check that has not run shows its command, and its state only when there is something to say.
   const quiet = command !== null && state === null;
   return (
-    <span className="flex min-w-0 flex-col ps-[30px] text-[0.8125rem] leading-[1.35]">
+    <span className="flex min-w-0 flex-col ps-7.5 text-[0.8125rem] leading-[1.35]">
       <Who card={card} />
       {quiet ? null : (
         <span className={`wrap-anywhere ${lines[state?.tone ?? "quiet"]}`}>{says}</span>
