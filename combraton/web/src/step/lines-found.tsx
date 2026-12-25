@@ -67,7 +67,7 @@ export function foundWords(found: Found): string | null {
     if (state !== "there") return state === "loading" ? looking : unknown;
     return `Nothing went wrong in ${whole ? of : "the part that is loaded"}.`;
   }
-  const words = `"${query}"${among[show]}`;
+  const words = `“${query}”${among[show]}`;
   const what = `${words}${where}`;
   const waiting = gaps?.waiting ?? 0;
   const left = waiting > 0 ? ` Still reading ${lines(waiting)}.` : "";

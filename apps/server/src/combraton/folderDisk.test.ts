@@ -31,12 +31,16 @@ it.live.skipIf(!onWindows)("writes over a file as soon as another program lets g
         await real(from, to);
       } catch (error) {
         refused.push(error);
-        await held.close();
+        if (refused.length === 3) await held.close();
         throw error;
       }
     });
     yield* Effect.promise(() => writeWhole(file, "new"));
-    expect(refused.map((error) => hasCode(error, "EPERM", "EACCES", "EBUSY"))).toEqual([true]);
+    expect(refused.map((error) => hasCode(error, "EPERM", "EACCES", "EBUSY"))).toEqual([
+      true,
+      true,
+      true,
+    ]);
     expect(yield* Effect.promise(() => NodeFSP.readFile(file, "utf8"))).toBe("new");
   }).pipe(Effect.scoped),
 );

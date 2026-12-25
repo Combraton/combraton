@@ -29,7 +29,7 @@ journey(
   async ({ page, folder }) => {
     await letAgentDraw(page);
     await runFirst(page);
-    await see(page, '"Run the tests" passed.');
+    await see(page, "“Run the tests” passed.");
     await card(page, "Add the bird. Claude Code. Its check passed.").click();
     await press(panel(page, "Add the bird"), "Redo this step");
     const form = page.getByRole("form", { name: "Redo this step" });
@@ -39,8 +39,8 @@ journey(
     await press(page, "Compare");
 
     const table = page.getByRole("table", { name: "The two paths, compared" });
-    await expect(table.getByText('Finished. "Run the tests" passed.')).toHaveCount(2);
-    await see(table, `You did "Add the bird" again. Your note: "${NOTE}"`);
+    await expect(table.getByText("Finished. “Run the tests” passed.")).toHaveCount(2);
+    await see(table, `You did “Add the bird” again. Your note: “${NOTE}”`);
     await expect(page.getByRole("button", { name: "Changed birds.mjs" })).toBeVisible();
     await expect(page.getByRole("button", { name: "New owl.md" })).toBeVisible();
     expect(changesIn(folder)).toBe("");
@@ -66,7 +66,7 @@ journey(
     await drawFromTemplate(page);
     await runFirst(page);
     await press(page, "Keep it");
-    await see(page, '"Prove that it works" passed.');
+    await see(page, "“Prove that it works” passed.");
     await card(page, "Build it. Claude Code. Its check passed.").click();
     await press(panel(page, "Build it"), "Branch from here");
     const form = page.getByRole("form", { name: "Branch from here" });
@@ -78,7 +78,7 @@ journey(
     await press(panel(page, "Needs you"), "Keep it");
     await press(page, "Compare");
     const table = page.getByRole("table", { name: "The two paths, compared" });
-    await expect(table.getByText('Finished. "Prove that it works" passed.')).toHaveCount(2);
+    await expect(table.getByText("Finished. “Prove that it works” passed.")).toHaveCount(2);
 
     const file = NodePath.join(folder, "birds.mjs");
     const own = `export const birds = ["robin", "wren", "my own bird"];\n`;
@@ -102,7 +102,7 @@ journey(
   async ({ page }) => {
     await letAgentDraw(page);
     await runFirst(page);
-    await see(page, '"Run the tests" passed.');
+    await see(page, "“Run the tests” passed.");
     await card(page, "Add the bird. Claude Code. Its check passed.").click();
     const step = panel(page, "Add the bird");
     await step.getByText("Given", { exact: true }).click();

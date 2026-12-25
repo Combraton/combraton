@@ -162,10 +162,10 @@ describe("a run", () => {
           yield* watchUntil(server, workId, runStateIs("ended"));
           expect(yield* place.runner.orders).toEqual([]);
           expect((yield* server.receipt({ runId })).notProved).toEqual([
-            '"Mend the login" did not run.',
-            '"Review the change" did not run.',
-            '"Login tests" did not run.',
-            '"Your decision" did not run.',
+            "“Mend the login” did not run.",
+            "“Review the change” did not run.",
+            "“Login tests” did not run.",
+            "“Your decision” did not run.",
           ]);
           expect((yield* server.startRun({ workId, seen: 1 })).runId).not.toBe(runId);
         }),

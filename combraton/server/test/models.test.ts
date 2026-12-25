@@ -17,7 +17,7 @@ const withModel = (stepId: string): Workflow => ({
 });
 const mixedUp = says(JSON.stringify(withModel("review")));
 const trouble =
-  '"Review the change" has the model "gpt-6-luna", and Claude Code does not have that one.';
+  "“Review the change” has the model “gpt-6-luna”, and Claude Code does not have that one.";
 
 const hint = `${trouble} Choose another model on its card.`;
 

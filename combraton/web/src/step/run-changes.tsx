@@ -22,7 +22,7 @@ export function changersOf({ workflow, steps }: RunView): readonly Changer[] {
 function StepChanges({ runId, name, view }: Changer & { readonly runId: string }) {
   const answered = useStepDetails(runId, view.stepId, `${view.round} ${view.state}`, null);
   return (
-    <Part title={`What "${name}" changed`}>
+    <Part title={`What “${name}” changed`}>
       {answered.value === null ? (
         <Waiting answered={answered} />
       ) : (

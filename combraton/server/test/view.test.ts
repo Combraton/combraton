@@ -50,7 +50,7 @@ const cases: readonly Case[] = [
     name: "an agent works",
     events: [started("build")],
     state: "running",
-    now: 'Codex is working on "Mend the login". Next, Claude Code reviews it.',
+    now: "Codex is working on “Mend the login”. Next, Claude Code reviews it.",
     cards: [["working", "Working"], waits.review, waits.tests, waits.decide],
   },
   {
@@ -68,7 +68,7 @@ const cases: readonly Case[] = [
       { type: "permissionAnswered", requestId: "request-1", allowed: true },
     ],
     state: "running",
-    now: 'Codex is working on "Mend the login". Next, Claude Code reviews it.',
+    now: "Codex is working on “Mend the login”. Next, Claude Code reviews it.",
     cards: [["working", "Working"], waits.review, waits.tests, waits.decide],
   },
   {
@@ -127,7 +127,7 @@ const cases: readonly Case[] = [
     name: "the check failed and the work went back",
     events: [...failedOnce, sentBack("tests", 2), started("build", 2)],
     state: "running",
-    now: '"Login tests" failed. Codex works on it again, round 2 of 3.',
+    now: "“Login tests” failed. Codex works on it again, round 2 of 3.",
     cards: [
       ["working", "Working again"],
       waits.review,
@@ -155,7 +155,7 @@ const cases: readonly Case[] = [
       paused("youStopped", "build"),
     ],
     state: "paused",
-    now: 'You stopped "Mend the login".',
+    now: "You stopped “Mend the login”.",
     cards: [["stopped", "You stopped it."], waits.review, waits.tests, waits.decide],
   },
   {
@@ -185,24 +185,24 @@ const cases: readonly Case[] = [
     name: "everything is finished",
     events: [...proved, started("decide"), asks, answers(0), { type: "finished" }],
     state: "done",
-    now: 'Finished. "Login tests" passed.',
+    now: "Finished. “Login tests” passed.",
     cards: [
       ["done", "build is ready"],
       ["done", "Approved: All good"],
       ["done", "38 tests passed."],
-      ["done", 'You chose "Keep it".'],
+      ["done", "You chose “Keep it”."],
     ],
   },
   {
     name: "the person's answer ended it",
     events: [...proved, started("decide"), asks, answers(1), { type: "ended" }],
     state: "ended",
-    now: 'Ended, because you chose "Stop here".',
+    now: "Ended, because you chose “Stop here”.",
     cards: [
       ["done", "build is ready"],
       ["done", "Approved: All good"],
       ["done", "38 tests passed."],
-      ["done", 'You chose "Stop here".'],
+      ["done", "You chose “Stop here”."],
     ],
   },
   {
@@ -259,6 +259,6 @@ describe("a last question whose answers all end", () => {
   it("is finished by either of them, not given up", () => {
     const events = [...proved, started("decide"), asks, answers(1), { type: "finished" } as const];
     const view = viewOf(events, drawn);
-    expect([view.state, view.now]).toEqual(["done", 'Finished. "Login tests" passed.']);
+    expect([view.state, view.now]).toEqual(["done", "Finished. “Login tests” passed."]);
   });
 });

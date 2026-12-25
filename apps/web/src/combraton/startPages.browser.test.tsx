@@ -8,6 +8,7 @@ import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { OpenProject } from "@combraton/web/open-project";
 import { ProjectScreen } from "@combraton/web/project-screen";
 import { StartPanel } from "@combraton/web/start-panel";
+import { useState } from "react";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -16,9 +17,14 @@ import { render } from "../../test/render";
 const host = fakeHost(() => undefined);
 const calls = callsOf("start");
 
+// What stands above a message box outlives its screen, so each test has a box of its own.
+let boxes = 0;
+const newBox = () => `box ${(boxes += 1)}`;
+
 function Panel({ agents }: { readonly agents: typeof host.agents }) {
+  const [boxKey] = useState(newBox);
   const start = useStart({
-    boxKey: "ways",
+    boxKey,
     createWork: calls.createWork,
     agents,
     projectId: "fernpost",

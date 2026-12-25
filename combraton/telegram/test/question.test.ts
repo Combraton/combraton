@@ -28,7 +28,7 @@ describe("a question of an agent", () => {
   it("has no buttons when it is answered in its chat", () => {
     const waiting = only(asked);
     expect(waiting.shown.text).toBe(
-      'Mend the login\n"Build it" asks you: Which database do you use?\n\nAnswer it in its chat in Combraton.',
+      "Mend the login\n“Build it” asks you: Which database do you use?\n\nAnswer it in its chat in Combraton.",
     );
     expect([waiting.buttons, waiting.withWords]).toEqual([[], null]);
   });
@@ -36,16 +36,16 @@ describe("a question of an agent", () => {
   it("has a button for each answer, with what the agent says of it", () => {
     const { shown, buttons, withWords } = only({ ...asked, answers, canSay: true });
     expect(shown.text).toBe(
-      'Mend the login\n"Build it" asks you: Which database do you use?\n\n1. Postgres (suggested): It is there already.\n2. SQLite\n\nOr reply to this message with your own answer.',
+      "Mend the login\n“Build it” asks you: Which database do you use?\n\n1. Postgres (suggested): It is there already.\n2. SQLite\n\nOr reply to this message with your own answer.",
     );
     expect(buttons.map(({ label }) => label)).toEqual(["Postgres (suggested)", "SQLite"]);
     expect(buttons[0]?.does).toEqual({
       decision: input({ kind: "choose", index: 0 }),
-      did: 'chose "Postgres"',
+      did: "chose “Postgres”",
     });
     expect(withWords?.("MySQL")).toEqual({
       decision: input({ kind: "say", text: "MySQL" }),
-      did: 'said "MySQL"',
+      did: "said “MySQL”",
     });
   });
 
@@ -93,7 +93,7 @@ describe("words in reply to a question of the drawing", () => {
   it("go back as a note where an agent worked before it, as the message says", () => {
     const { shown, withWords } = only({ ...drawn, canSay: true });
     expect(shown.text).toContain("your words go back with it as a note.");
-    expect(withWords?.("No")).toMatchObject({ did: 'sent it back: "No"' });
+    expect(withWords?.("No")).toMatchObject({ did: "sent it back: “No”" });
   });
 
   it("are the answer where nothing can go back", () => {
@@ -101,7 +101,7 @@ describe("words in reply to a question of the drawing", () => {
     expect(shown.text).toMatch(
       /Or reply to this message with your own answer\. The work goes on with your words\. To end it, use “Stop here”\.$/,
     );
-    expect(withWords?.("Later")).toMatchObject({ did: 'said "Later"' });
+    expect(withWords?.("Later")).toMatchObject({ did: "said “Later”" });
     expect(only({ ...drawn, canSendBack: false }).withWords).toBeNull();
   });
 

@@ -29,7 +29,7 @@ describe("proposing blanks", () => {
         text: "npm test",
         blank: {
           id: "run_the_tests_command",
-          ask: 'Which command is right for "Run the tests"?',
+          ask: "Which command is right for “Run the tests”?",
           example: "npm test",
         },
       },
@@ -46,7 +46,7 @@ describe("proposing blanks", () => {
         text: "kingfisher",
         blank: {
           id: "kingfisher",
-          ask: 'What stands here instead of "kingfisher"?',
+          ask: "What stands here instead of “kingfisher”?",
           example: "kingfisher",
         },
       },

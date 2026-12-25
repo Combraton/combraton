@@ -119,7 +119,7 @@ function sidesOf(progress: Progress, stepId: string): NonNullable<Pause["sides"]
     const step = id === undefined ? undefined : stepOf(progress, id);
     const text = step && progress.lastWords.get(step.id)?.trim();
     if (!step || !text) return [];
-    const title = id === stepId ? `"${step.name}" asks for this` : `"${step.name}" said last`;
+    const title = id === stepId ? `“${step.name}” asks for this` : `“${step.name}” said last`;
     return [{ title, text }];
   });
 }

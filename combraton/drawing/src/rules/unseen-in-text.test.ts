@@ -153,11 +153,11 @@ describe("an answer of the person", () => {
     expect(hidden("It\u202e fails", "npm\u00a0test")).toEqual([
       says(
         "read",
-        'Your answer to "What goes wrong?" has a sign that nobody can see: U+202E after "It". Delete it there.',
+        "Your answer to “What goes wrong?” has a sign that nobody can see: U+202E after “It”. Delete it there.",
       ),
       says(
         "tests",
-        'Your answer to "Which command?" has a sign that nobody can see: U+00A0 after "npm". Type an ordinary space there instead.',
+        "Your answer to “Which command?” has a sign that nobody can see: U+00A0 after “npm”. Type an ordinary space there instead.",
       ),
     ]);
   });
@@ -166,7 +166,7 @@ describe("an answer of the person", () => {
     const own = changeStep(asks, "read", { brief: "Mend\u202e this: {{wrong}}" });
     const found = problemsWithValues(own, { wrong: "It fails", test: "npm test" });
     expect(found.map(({ text }) => text)).toEqual([
-      expect.stringContaining('has a sign in its brief that nobody can see: U+202E after "Mend"'),
+      expect.stringContaining("has a sign in its brief that nobody can see: U+202E after “Mend”"),
     ]);
   });
 

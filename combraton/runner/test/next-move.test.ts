@@ -151,7 +151,7 @@ describe("a loop", () => {
       ...tested(3, 1),
     ];
     expect(after(both, third)).toMatchObject({
-      event: { why: "loopLimit", text: '"test" still fails after going back once.' },
+      event: { why: "loopLimit", text: "“test” still fails after going back once." },
     });
     const looked = [
       ...round(1),
@@ -161,7 +161,7 @@ describe("a loop", () => {
       ...round(3),
     ];
     expect(after(both, looked)).toMatchObject({
-      event: { why: "loopLimit", text: '"look" still wants changes after going back 2 times.' },
+      event: { why: "loopLimit", text: "“look” still wants changes after going back 2 times." },
     });
   });
 

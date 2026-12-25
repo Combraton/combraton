@@ -82,7 +82,7 @@ describe("shared templates", () => {
                 },
                 {
                   file: `${PLACE}/field.json`,
-                  text: 'The drawing has a field "hidden" that does not belong there.',
+                  text: "The drawing has a field “hidden” that does not belong there.",
                 },
                 { file: `${PLACE}/folder.json`, text: "This is not a file." },
                 {

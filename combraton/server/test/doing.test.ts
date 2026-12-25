@@ -234,7 +234,7 @@ it.live("the page of a work sees it, and its row and what is saved do not", () =
         const work = yield* watchUntil(server, workId, (now) => doingOf(now) !== undefined);
         expect(doingOf(work)).toBe("Editing chat-build.ts");
         expect(work.runs[0]?.now).toBe(
-          'Codex is working on "Mend the login". Next, Claude Code reviews it.',
+          "Codex is working on “Mend the login”. Next, Claude Code reviews it.",
         );
         yield* pushAll(place, runId, [ended("build")]);
         const over = yield* watchUntil(

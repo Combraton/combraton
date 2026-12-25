@@ -40,7 +40,7 @@ describe("trouble", () => {
     ["crashed", /^Codex broke off/, new CodexAppServerProcessExitedError({ code: 137 })],
     ["crashed", /^Codex broke off/, new AcpProcessExitedError({ code: 1 })],
     ["signedOut", /^Codex is signed out/, signIn],
-    ["agentFailed", /"Files and Folders"/, noAccess],
+    ["agentFailed", /“Files and Folders”/, noAccess],
     ["agentFailed", /^Codex ended with an error/, new Error("no words for the person")],
   ] as const)("%s, %s: a failure in the app's own words is told in ours", ([why, reason, cause]) =>
     withTurns(

@@ -207,7 +207,18 @@ function useTemplates(projectId: string) {
   const ask = useCallback(() => listTemplates({ projectId }), [listTemplates, projectId]);
   const { value, problem } = useAnswer(ask);
   const loading = value === null && problem === null;
-  return { templates: value?.templates ?? [], loading, problem };
+  return { templates: value?.templates ?? null, loading, problem };
+}
+
+// The templates, and the chosen one. One can be removed while the person looks at another page.
+function useChosen({ from, keepOnly }: Start, projectId: string) {
+  const { templates, loading, problem } = useTemplates(projectId);
+  useEffect(() => {
+    if (templates !== null) keepOnly(templates.map((one) => one.templateId));
+  }, [templates, keepOnly]);
+  const id = from?.kind === "template" ? from.templateId : null;
+  const template = templates?.find((one) => one.templateId === id);
+  return { templates: templates ?? [], loading, problem, isChosen: id !== null, template };
 }
 
 /**
@@ -230,9 +241,7 @@ export function StartPanel({
   /** The old draft that the new drawing replaces, and what gives that up. */
   readonly takesPlace?: ComponentProps<typeof TakesPlace> | undefined;
 }) {
-  const { templates, loading, problem } = useTemplates(projectId);
-  const templateId = start.from?.kind === "template" ? start.from.templateId : null;
-  const template = templates.find((one) => one.templateId === templateId);
+  const { templates, loading, problem, isChosen, template } = useChosen(start, projectId);
   const panel = useRef<HTMLElement>(null);
   const isLow = useLowPanel(panel) && template !== undefined;
   const byAgent = () => start.setFrom(start.byAgent);
@@ -247,14 +256,14 @@ export function StartPanel({
       aria-label="New workflow"
       data-scrolls=""
       data-low={isLow ? "" : undefined}
-      className={`group/panel flex max-h-[60vh] flex-col gap-2 overflow-auto border bg-card p-3.5 text-card-foreground ${template ? "rounded-2xl shadow-raised" : "rounded-t-2xl border-b-0 pb-1.5"}`}
+      className={`group/panel flex max-h-[60vh] flex-col gap-2 overflow-auto border border-(--box-edge,var(--border)) bg-card p-3.5 text-card-foreground ${template ? "rounded-2xl shadow-raised" : "rounded-t-2xl border-b-0 pb-1.5"}`}
     >
       {takesPlace ? <TakesPlace {...takesPlace} /> : null}
       <Ways {...{ start, templates, loading, goalSoFar }} onAgent={byAgent} />
       {problem ? <ProblemNote problem={problem} /> : null}
       {template ? (
         <Chosen key={template.templateId} {...{ start, template, onDraw }} onCancel={cancel} />
-      ) : (
+      ) : isChosen ? null : (
         <ByAgent start={start} projectId={projectId} />
       )}
       {start.sending ? <p role="status">Sending your goal…</p> : null}

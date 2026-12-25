@@ -76,8 +76,8 @@ describe("a green check", () => {
         );
         expect(proved).toEqual([]);
         expect(notProved).toEqual([
-          ...Object.keys(five).map((id) => `"The ${id}" passed before the last change.`),
-          '"The format" passed, but it changed files itself: a.txt.',
+          ...Object.keys(five).map((id) => `“The ${id}” passed before the last change.`),
+          "“The format” passed, but it changed files itself: a.txt.",
         ]);
       }).pipe(onThisComputer),
     slow,
@@ -93,7 +93,7 @@ describe("a green check", () => {
           proved: false,
           line: "Passed, but it changed files itself.",
         });
-        expect(notProved).toEqual(['"The tests" passed, but it changed files itself: a.txt.']);
+        expect(notProved).toEqual(["“The tests” passed, but it changed files itself: a.txt."]);
       }).pipe(onThisComputer),
     slow,
   );
@@ -107,9 +107,9 @@ describe("a green check", () => {
           report: `${good} && echo fine > "the report.txt"`,
         });
         expect(proved).toEqual(["The tests", "The report"]);
-        expect(run.now).toBe('Finished. "The tests" and "The report" passed.');
+        expect(run.now).toBe("Finished. “The tests” and “The report” passed.");
         expect(notProved).toEqual([
-          '"The report" made 1 new file, and "The tests" ran before that: the report.txt.',
+          "“The report” made 1 new file, and “The tests” ran before that: the report.txt.",
         ]);
       }).pipe(onThisComputer),
     slow,
@@ -117,7 +117,7 @@ describe("a green check", () => {
 
   // With `sh`, because the shell of Windows has neither `!` nor `;`.
   const noBad = `${good} && sh -c "! test -f bad.txt"`;
-  const sawNot = '"The report" made 1 new file, and "The tests" ran before that: bad.txt.';
+  const sawNot = "“The report” made 1 new file, and “The tests” ran before that: bad.txt.";
 
   it.live(
     "stays, and the list says which command never saw a new file, also when a later one did",
@@ -129,7 +129,7 @@ describe("a green check", () => {
         expect(notProved).toEqual([sawNot]);
         const alone = yield* runAll({ report: `${good} && echo x > bad.txt` });
         expect(alone.notProved).toEqual([
-          '"The report" made 1 new file itself, and no command ran on it: bad.txt.',
+          "“The report” made 1 new file itself, and no command ran on it: bad.txt.",
         ]);
         const seen = yield* runAll({ report: "echo x > bad.txt", tests: good });
         expect(seen.notProved).toEqual([]);
@@ -153,7 +153,7 @@ describe("a green check", () => {
             const { workId, runId } = yield* startWork(app, steps);
             yield* app.until(workId, "first", isPaused);
             const { notProved } = yield* app.server.toMerge({ runId });
-            expect(notProved).toEqual(['"The report" did not pass.', sawNot]);
+            expect(notProved).toEqual(["“The report” did not pass.", sawNot]);
             yield* app.server.continueRun({ runId, redo: true, note: "" });
             yield* app.until(workId, "first", isOver);
             expect((yield* app.server.toMerge({ runId })).notProved).toEqual([sawNot]);
@@ -181,7 +181,7 @@ describe("a green check", () => {
             write(folder, "a.txt", "bad\n");
             const { notProved } = yield* app.server.toMerge({ runId });
             expect(notProved).toEqual([
-              '"The tests" passed, but nobody knows whether the files changed since.',
+              "“The tests” passed, but nobody knows whether the files changed since.",
             ]);
           }),
         );
@@ -198,8 +198,8 @@ describe("a green check", () => {
           isPaused,
         );
         expect(notProved).toEqual([
-          '"The tests" passed before the last change.',
-          '"The format" did not pass.',
+          "“The tests” passed before the last change.",
+          "“The format” did not pass.",
         ]);
         expect(card.steps[1]).toMatchObject({
           proved: false,

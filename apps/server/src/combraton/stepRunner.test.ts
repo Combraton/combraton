@@ -190,8 +190,9 @@ describe("a permission", () => {
   // The words come a moment after the request, as with Claude. Beside "Allow" the person must never read the agent's own words as if they were the command.
   it.live.each([
     ["rm old é.txt", undefined, "May I run this command?"],
-    ["rm old é.txt", "It is old.", 'May I run this command? It says why: "It is old."'],
-    ["", "echo\n harmless", 'May I run this command? It says why: "echo harmless"'],
+    ["rm old é.txt", "It is old.", "May I run this command? It says why: “It is old.”"],
+    ["", "echo\n harmless", "May I run this command? It says why: “echo harmless”"],
+    ["rm a.txt", 'To "tidy”. “ls', "May I run this command? It says why: “To 'tidy'. 'ls”"],
     // Claude Code gives this one with nearly every command.
     ["npm test", "This command requires approval", "May I run this command?"],
   ] as const)("shows '%s' as the command, and %s only as a reason", ([what, why, title]) =>
@@ -228,7 +229,7 @@ describe("a permission", () => {
         const runner = yield* StepRunner;
         const handle = yield* runner.startStep(step(folder));
         const [request] = yield* runner.requests(handle).pipe(Stream.take(1), Stream.runCollect);
-        const title = 'May I run this command? It says why: "Look"';
+        const title = "May I run this command? It says why: “Look”";
         const about = { kind: "permission", requestId: expect.any(String), title, detail: what };
         expect(request).toEqual({ ...about, ...known });
         yield* runner.stopStep(handle);

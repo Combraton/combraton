@@ -29,9 +29,9 @@ const words = (changes: readonly GivenChange[], note = "") =>
   branchWords({ runId: "run-1", stepId: "build", kind: "redo", note, changes }, workflow);
 
 it("names what the person changed and left out, beside the note", () => {
-  expect(words([])).toBe('You did "Build it" again.');
+  expect(words([])).toBe("You did “Build it” again.");
   expect(words([{ part: "brief", text: "Fast." }], "Be quick.")).toBe(
-    'You did "Build it" again. Only for this step, you changed its text. Your note: "Be quick."',
+    "You did “Build it” again. Only for this step, you changed its text. Your note: “Be quick.”",
   );
   const memory = { part: "memory", memoryId: "1", text: "Use UTC" } as const;
   expect(
@@ -43,6 +43,6 @@ it("names what the person changed and left out, beside the note", () => {
       { ...memory, memoryId: "2" },
     ]),
   ).toBe(
-    'You did "Build it" again. Only for this step, you changed its text and what "Plan it" handed on, and left out the goal and 2 notes from memory.',
+    "You did “Build it” again. Only for this step, you changed its text and what “Plan it” handed on, and left out the goal and 2 notes from memory.",
   );
 });

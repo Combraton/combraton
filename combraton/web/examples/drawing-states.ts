@@ -15,7 +15,7 @@ const claude = (seconds: number, chatId: string | null = "drawing-chat") => ({
 });
 const noSummary = { text: "The drawing has no summary.", more: 0 };
 const noLimit = {
-  text: '"Review the change" needs a limit for how often it sends the work back, from 1 to 5.',
+  text: "“Review the change” needs a limit for how often it sends the work back, from 1 to 5.",
   more: 1,
 };
 const none = { state: "drawing", workflow: null, canRun: false, title } as const;

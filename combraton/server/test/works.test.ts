@@ -256,7 +256,7 @@ describe("Run is refused with a sentence and one thing to do", () => {
           const { workId } = yield* createWork(server);
           expect(yield* Effect.flip(server.startRun({ workId, seen: 1 }))).toMatchObject({
             reason: "notGit",
-            nextAction: 'Run "git init" in the project and commit your files, then press Run.',
+            nextAction: "Run “git init” in the project and commit your files, then press Run.",
           });
           expect((yield* watchUntil(server, workId, () => true)).runs).toEqual([]);
           expect(yield* server.getProject({ projectId })).toMatchObject({ problem: "notGit" });

@@ -82,7 +82,7 @@ describe("the choice of lines", () => {
   it("says that nothing was found only about what was looked at", async () => {
     await using screen = await logPage("done").show(steps);
     await userEvent.fill(screen.getByRole("searchbox", { name: "Search all steps" }), "zebra");
-    const nothing = 'Nothing found for "zebra". The text of edits was not searched.';
+    const nothing = "Nothing found for “zebra”. The text of edits was not searched.";
     await expect.element(screen.getByText(nothing)).toBeVisible();
   });
 });
@@ -91,7 +91,7 @@ describe("a chat that is not there", () => {
   it("is named at its place", async () => {
     const chats = { "done-chat-plan": stateOf([], { status: "deleted" }) };
     await using screen = await logPage("done", { chats }).show(steps);
-    await seesAbove(screen, /The chat of "Plan the retry rules" was deleted/);
+    await seesAbove(screen, /The chat of “Plan the retry rules” was deleted/);
   });
 });
 

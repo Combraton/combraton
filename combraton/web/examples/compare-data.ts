@@ -66,7 +66,7 @@ export function secondRun(
   special: Readonly<Record<string, readonly [StepState, Partial<StepView>?]>> = {},
   change: Partial<RunView> = {},
 ): RunView {
-  return runAt('Finished. "Notification tests" passed.', [], {
+  return runAt("Finished. “Notification tests” passed.", [], {
     runId: "run-2",
     path: "second",
     state: "done",
@@ -89,7 +89,7 @@ export function secondRun(
 }
 
 /** The first path of the examples: finished, and proved by its tests. */
-export const firstRun: RunView = { ...done, now: 'Finished. "Notification tests" passed.' };
+export const firstRun: RunView = { ...done, now: "Finished. “Notification tests” passed." };
 
 const note = (id: number, text: string, more: Partial<Receipt["decisions"][number]> = {}) => ({
   memoryId: `memory-${id}`,
@@ -107,7 +107,7 @@ const kinds = ["decision", "finding", "rejected"] as const;
 export const manyNotes: Receipt["decisions"] = Array.from({ length: 15 }, (_, index) => ({
   ...note(
     index + 1,
-    `Note ${index + 1}: the provider may report "failed" for a message that it did deliver.`,
+    `Note ${index + 1}: the provider may report “failed” for a message that it did deliver.`,
     { by: index % 2 === 0 ? "codex" : "claude" },
   ),
   kind: kinds[index % 3] ?? "finding",
@@ -120,7 +120,7 @@ export const firstReceipt: Receipt = {
   done: [
     { name: "Read how sending works", line: "Found three places that send messages." },
     { name: "Plan the retry rules", line: "One key per parcel and event stops a second send." },
-    { name: "How long to try", line: 'You chose "6 hours".' },
+    { name: "How long to try", line: "You chose “6 hours”." },
     { name: "Build the retry queue", line: "Added a retry queue, a table and 6 tests." },
     { name: "Review the change", line: "Approved. All three messages go through the queue." },
   ],

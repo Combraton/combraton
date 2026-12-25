@@ -47,12 +47,12 @@ journey(
   async ({ page }) => {
     await letAgentDraw(page);
     await runFirst(page);
-    await see(page, 'Paused. "Run the tests" still fails after going back once.');
+    await see(page, "Paused. “Run the tests” still fails after going back once.");
     await expect(card(page, "Run the tests. Proof. Failed.")).toBeVisible();
     await press(page, "Redo with a note");
     await page.getByLabel("A note for the new try").fill("The owl, not the crow.");
     await press(page, "Redo the step");
-    await see(page, '"Run the tests" passed.');
+    await see(page, "“Run the tests” passed.");
     await card(page, "Add the bird. Claude Code. Its check passed.").click();
     await page.getByText("Given", { exact: true }).click();
     const said = panel(page, "Add the bird").getByRole("region", { name: "What you said" });

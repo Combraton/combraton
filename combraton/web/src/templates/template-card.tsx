@@ -58,7 +58,7 @@ function RemoveDialog({
     onRemoved();
   };
   return (
-    <Dialog title={`Remove "${template.workflow.name}"?`} onClose={onClose}>
+    <Dialog title={`Remove “${template.workflow.name}”?`} onClose={onClose}>
       <p className="text-sm">Work that was started from it keeps its drawing.</p>
       {sending.problem ? <ProblemNote problem={sending.problem} /> : null}
       <div className="flex justify-end gap-2">

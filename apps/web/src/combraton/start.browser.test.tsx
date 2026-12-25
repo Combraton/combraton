@@ -7,6 +7,7 @@ import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { projectId } from "@combraton/web/examples/story.ts";
 import { ProjectScreen } from "@combraton/web/project-screen";
 import { StartPanel } from "@combraton/web/start-panel";
+import { useState } from "react";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -33,10 +34,15 @@ async function projectPage(calls: Calls, at: ProjectPage) {
   return render(<Project calls={calls} at={at} />);
 }
 
+// What stands above a message box outlives its screen, so each test has a box of its own.
+let boxes = 0;
+const newBox = () => `box ${(boxes += 1)}`;
+
 function Above({ goal }: { readonly goal: string }) {
   const { createWork } = callsOf("start");
+  const [boxKey] = useState(newBox);
   const start = useStart({
-    boxKey: "above",
+    boxKey,
     createWork,
     agents: host.agents,
     projectId: "pickup",
@@ -55,8 +61,9 @@ function Sends({
   readonly calls: Calls;
   readonly agents?: typeof host.agents;
 }) {
+  const [boxKey] = useState(newBox);
   const start = useStart({
-    boxKey: "sends",
+    boxKey,
     createWork: calls.createWork,
     agents,
     projectId: "pickup",
@@ -75,16 +82,22 @@ function Sends({
   );
 }
 
+// Calls that keep what each new work was made from.
+const kept = () => {
+  const sent: unknown[] = [];
+  const calls: Calls = {
+    ...callsOf("start"),
+    createWork: async ({ from }) => {
+      sent.push(from);
+      return { workId: "made" };
+    },
+  };
+  return { sent, calls };
+};
+
 describe("who draws", () => {
   it("takes the chosen model with it, and the usual one again with another agent", async () => {
-    const sent: unknown[] = [];
-    const calls: Calls = {
-      ...callsOf("start"),
-      createWork: async ({ from }) => {
-        sent.push(from);
-        return { workId: "made" };
-      },
-    };
+    const { sent, calls } = kept();
     await using screen = await render(<Sends calls={calls} />);
     const model = screen.getByRole("combobox", { name: "Model" });
     await expect.element(model).toHaveDisplayValue("The usual one (Claude Opus 5.6)");
@@ -103,18 +116,6 @@ describe("who draws", () => {
 });
 
 describe("who draws, later", () => {
-  const kept = () => {
-    const sent: unknown[] = [];
-    const calls: Calls = {
-      ...callsOf("start"),
-      createWork: async ({ from }) => {
-        sent.push(from);
-        return { workId: "made" };
-      },
-    };
-    return { sent, calls };
-  };
-
   it("is still the chosen agent and model after a look at a template", async () => {
     await using screen = await render(<Sends {...kept()} />);
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Drawn by" }), "Codex");

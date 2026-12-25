@@ -22,25 +22,29 @@ const chatNamedBy = (sectionId: string) => /^changes:(\S+) /.exec(sectionId)?.[1
 export const isOfStep = ({ sectionId }: ReviewCommentContext, step: string): boolean =>
   sectionId === sectionOf(step, chatNamedBy(sectionId));
 
-// The chats that each step was seen with since the page was loaded.
-const seenChats = new Map<string, Set<string>>();
+// The chats that each step was seen with since the page was loaded, the newest first.
+const seenChats = new Map<string, readonly string[]>();
 
 const commentsIn = (chat: ScopedThreadRef) =>
   useComposerDraftStore.getState().getComposerDraft(chat)?.reviewComments ?? [];
 
 // A message moves only out of a chat that was this step's. A comment that was copied elsewhere can
-// stand among words for another agent.
+// stand among words for another agent. The newest comes first, because only one whole message finds an
+// empty box.
 function oldChats(now: ScopedThreadRef, step: string) {
   const known = `${now.environmentId} ${step}`;
-  const seen = seenChats.get(known) ?? new Set();
-  seenChats.set(known, seen.add(now.threadId));
-  return Object.keys(useComposerDraftStore.getState().draftsByThreadKey).flatMap((key) => {
+  const seen = (seenChats.get(known) ?? []).filter((id) => id !== now.threadId);
+  seenChats.set(known, [now.threadId, ...seen]);
+  const chats = Object.keys(useComposerDraftStore.getState().draftsByThreadKey).flatMap((key) => {
     const chat = parseScopedThreadKey(key);
     if (chat?.environmentId !== now.environmentId || chat.threadId === now.threadId) return [];
     const own = sectionOf(step, chat.threadId);
     const wasHere = commentsIn(chat).some(({ sectionId }) => sectionId === own);
-    return wasHere || seen.has(chat.threadId) ? [chat] : [];
+    return wasHere || seen.includes(chat.threadId) ? [chat] : [];
   });
+  const age = ({ threadId }: ScopedThreadRef) =>
+    seen.includes(threadId) ? seen.indexOf(threadId) : seen.length;
+  return chats.toSorted((one, other) => age(one) - age(other));
 }
 
 function takeAlong(now: ScopedThreadRef, step: string) {

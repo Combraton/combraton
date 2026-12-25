@@ -60,12 +60,12 @@ describe("describeChange", () => {
       after: good,
     },
     {
-      says: '"Run the tests" can now send the work back, at most 2 times.',
+      says: "“Run the tests” can now send the work back, at most 2 times.",
       after: { ...good, loops: [...good.loops, { from: "proof", backTo: "build", max: 2 }] },
     },
     { says: "You are no longer asked at the end.", after: order("build", "review", "proof") },
     {
-      says: 'You are now asked before "Build it" starts.',
+      says: "You are now asked before “Build it” starts.",
       after: addSteps(changeStep(good, "build", isBetween), question("ask", [])),
     },
     {
@@ -82,9 +82,9 @@ describe("describeChange", () => {
       before: order("build", "review", "decide"),
       after: good,
     },
-    { says: 'Codex now also does "Read the plan".', after: addSteps(good, reader("plan")) },
+    { says: "Codex now also does “Read the plan”.", after: addSteps(good, reader("plan")) },
     {
-      says: 'Codex no longer does "Read the plan".',
+      says: "Codex no longer does “Read the plan”.",
       before: addSteps(good, reader("plan")),
       after: good,
     },
@@ -97,23 +97,23 @@ describe("describeChange", () => {
       after: changeStep(good, "review", { agent: "gemini" }),
     },
     {
-      says: 'Claude Code now uses the model opus for "Build it".',
+      says: "Claude Code now uses the model opus for “Build it”.",
       after: changeStep(good, "build", { model: "opus" }),
     },
     {
-      says: 'Claude Code now gets a different task in "Build it".',
+      says: "Claude Code now gets a different task in “Build it”.",
       after: changeStep(good, "build", { brief: "Something else." }),
     },
     {
-      says: 'The tests now use the command "npm run all".',
+      says: "The tests now use the command “npm run all”.",
       after: changeStep(good, "proof", { command: "npm run all" }),
     },
     {
-      says: 'You are now asked "Ship it?"',
+      says: "You are now asked “Ship it?”",
       after: changeStep(good, "decide", { question: "Ship it?" }),
     },
     {
-      says: 'At "Decide what happens" you can now choose "Yes" or "No".',
+      says: "At “Decide what happens” you can now choose “Yes” or “No”.",
       after: changeStep(good, "decide", {
         answers: [
           { say: "Yes", then: "continue" },
@@ -122,7 +122,7 @@ describe("describeChange", () => {
       }),
     },
     {
-      says: '"Read the plan" may now change files.',
+      says: "“Read the plan” may now change files.",
       before: addSteps(good, reader("plan")),
       after: addSteps(good, { ...reader("plan"), files: "changes" }),
     },
@@ -141,13 +141,13 @@ describe("describeChange", () => {
     };
     const after = { ...before, loops: before.loops.slice(0, 1) };
     expect(describeChange(before, after)).toBe(
-      'The review no longer sends the work back to "Build it well".',
+      "The review no longer sends the work back to “Build it well”.",
     );
     expect(describeChange(after, before)).toBe(
-      'The review can now also send the work back to "Build it well", at most 3 times.',
+      "The review can now also send the work back to “Build it well”, at most 3 times.",
     );
     const moved = { ...before, loops: before.loops.slice(1) };
-    expect(describeChange(after, moved)).toBe('The review now goes back to "Build it well".');
+    expect(describeChange(after, moved)).toBe("The review now goes back to “Build it well”.");
   });
 
   it("tells it when a loop that led nowhere is gone", () => {
@@ -167,7 +167,7 @@ describe("describeChange", () => {
       ],
     });
     expect(describeChange(twice(3), twice(1))).toBe(
-      'The review now goes back to "Build it well" at most once.',
+      "The review now goes back to “Build it well” at most once.",
     );
   });
 
@@ -186,10 +186,10 @@ describe("describeChange", () => {
     const ends = changeStep(good, "decide", { answers: answers("end") });
     const goesOn = changeStep(good, "decide", { answers: answers("continue") });
     expect(describeChange(ends, goesOn)).toBe(
-      'At "Decide what happens", "Stop" now lets the work go on.',
+      "At “Decide what happens”, “Stop” now lets the work go on.",
     );
     expect(describeChange(goesOn, ends)).toBe(
-      'At "Decide what happens", "Stop" now ends the work.',
+      "At “Decide what happens”, “Stop” now ends the work.",
     );
   });
 
@@ -206,7 +206,7 @@ describe("describeChange", () => {
     const before = { ...good, loops: [], steps: [...two, writer("site", { after: ["code"] })] };
     const swapped = [reader("code"), reader("plan", ["code"])];
     const after = { ...before, steps: [...swapped, writer("site", { after: ["plan"] })] };
-    expect(describeChange(before, after)).toBe('"Read the plan" now comes after "Read the code".');
+    expect(describeChange(before, after)).toBe("“Read the plan” now comes after “Read the code”.");
   });
 
   it("says when two steps now run at the same time", () => {
@@ -240,7 +240,7 @@ describe("describeChange", () => {
       for (const after of all) {
         const sentence = describeChange(before, after);
         if (before === after) expect(sentence).toBeNull();
-        else expect(sentence).toMatch(/^["A-Z].*[^.]\.$/);
+        else expect(sentence).toMatch(/^[“A-Z].*[^.]\.$/);
       }
     }
   });

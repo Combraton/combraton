@@ -141,7 +141,7 @@ function notStarted(step: Step, { workflow, run }: Cards): string {
   const isDone = (id: string) => run.steps.some((one) => one.stepId === id && one.state === "done");
   const names = workflow.steps
     .filter(({ id }) => step.after.includes(id) && !isDone(id))
-    .map(({ name }) => `"${name}"`);
+    .map(({ name }) => `“${name}”`);
   if (names.length === 0) return "Not started";
   return `Waits for ${names.length > 2 ? `${names.length} steps` : names.join(" and ")}`;
 }
@@ -237,7 +237,7 @@ export function spokenLabel(card: CardModel, after: readonly string[]): string {
     leads,
     warning,
     // Not twice, where the line names them already.
-    after.every((name) => says.includes(`"${name}"`)) ? null : `After ${after.join(" and ")}`,
+    after.every((name) => says.includes(`“${name}”`)) ? null : `After ${after.join(" and ")}`,
   ]
     .filter((part) => part !== null && part !== "")
     .map(String)

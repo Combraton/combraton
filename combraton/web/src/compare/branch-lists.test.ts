@@ -41,7 +41,7 @@ describe("what a new path does again", () => {
     });
     expect(costAgain(firstRun, again)).not.toContain("has not run yet");
     expect(costAgain(without("review"), again)).toMatch(
-      /cost: .+\. "Review the change" has not run yet, so its cost is not in it\.$/,
+      /cost: .+\. “Review the change” has not run yet, so its cost is not in it\.$/,
     );
   });
 });

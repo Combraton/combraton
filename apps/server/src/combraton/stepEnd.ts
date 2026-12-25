@@ -76,7 +76,7 @@ const endOfFailure = Effect.fnUntraced(function* (
   if (saysNoAccess.test(message)) {
     return failed(
       "agentFailed",
-      `${name} may not open the files of this project. Allow it for Combraton in the system settings, under "Files and Folders", then continue.`,
+      `${name} may not open the files of this project. Allow it for Combraton in the system settings, under “Files and Folders”, then continue.`,
     );
   }
   if (failure?.class === "transport_error" || saysBrokeOff.test(message)) {

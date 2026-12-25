@@ -99,7 +99,7 @@ describe("Escape in a field of the panel", () => {
     const panel = screen.getByRole("complementary");
     const search = panel.getByRole("searchbox", { name: "Search this chat" });
     await search.fill("queue");
-    await expect.element(panel.getByRole("status")).toHaveTextContent('3 lines with "queue".');
+    await expect.element(panel.getByRole("status")).toHaveTextContent("3 lines with “queue”.");
     await userEvent.keyboard("{Escape}");
     await expect.element(search).toHaveValue("");
     await expect.element(search).toHaveFocus();

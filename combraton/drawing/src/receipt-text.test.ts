@@ -54,7 +54,7 @@ $0.40, without Gemini, which did not report it. It took 1 minute.`);
   it("gives the person's own words behind a note", () => {
     const decisions = receipt.decisions.map((note) => ({ ...note, quote: "No cache,\nplease." }));
     expect(receiptText({ ...receipt, decisions })).toContain(
-      '(by Codex. You said: "No cache, please.")',
+      "(by Codex. You said: “No cache, please.”)",
     );
   });
 

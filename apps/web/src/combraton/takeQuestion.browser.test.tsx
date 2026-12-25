@@ -22,7 +22,7 @@ describe("a long question", () => {
       how: "added" as const,
       patch,
     }));
-    const notProved = Array.from({ length: 20 }, (_, index) => `"Check ${index}" did not run.`);
+    const notProved = Array.from({ length: 20 }, (_, index) => `“Check ${index}” did not run.`);
     const live = watched("two-paths", { toMerge: async () => ({ ...now, files, notProved }) });
     live.change((run) => ({ ...run, state: "ended" }));
     await using screen = await live.show({ page: "compare" });

@@ -49,7 +49,7 @@ export function StepsInFull({
               <Said step={step} fill={fill} />
               {loop ? (
                 <p className="text-muted-foreground">
-                  Goes back to "{nameOf(loop.backTo)}" if{" "}
+                  Goes back to “{nameOf(loop.backTo)}” if{" "}
                   {step.kind === "check" ? "the command fails" : "it finds problems"}. Up to{" "}
                   {loop.max + 1} rounds.
                 </p>

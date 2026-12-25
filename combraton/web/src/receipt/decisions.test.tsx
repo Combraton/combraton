@@ -28,7 +28,7 @@ describe("what the receipt says of decisions and of what was taken over", () => 
     const decisions = html.slice(html.indexOf(">Decisions<"), html.indexOf(">Notes from"));
     expect(decisions.indexOf(noted)).toBeGreaterThan(decisions.indexOf("You chose"));
     const copy = textToCopy(secondReceipt, { run: secondRun(), paths: 2, decided: new Map() });
-    expect(copy).toContain(`- Decided: Your note for the new path: "${noted}"`);
+    expect(copy).toContain(`- Decided: Your note for the new path: “${noted}”`);
     expect(sections()).not.toContain("Your note for the new path");
   });
 

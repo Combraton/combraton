@@ -67,9 +67,9 @@ const waitsForAnswer = (step?: Step) =>
 
 const workOf = (step: Step) => {
   if (step.kind === "review") return `${agentNames[step.agent]} is reviewing the work.`;
-  if (step.kind === "check") return `The command of "${step.name}" is running.`;
+  if (step.kind === "check") return `The command of “${step.name}” is running.`;
   if (step.kind === "question") return waitsForAnswer(step);
-  return asSentence(`${agentNames[step.agent]} is working on "${step.name}"`);
+  return asSentence(`${agentNames[step.agent]} is working on “${step.name}”`);
 };
 
 /** Why the work is on its way back, as long as the step it went back to is at work. */
@@ -81,7 +81,7 @@ function backAgain(progress: Progress, working: readonly Step[]): string | null 
   const { from, loop } = sentBack;
   if (loop === null) return `You sent it back. ${who} works on it again.`;
   const sender = stepOf(progress, from);
-  const why = sender?.kind === "check" ? `"${sender.name}" failed.` : "The review sent it back.";
+  const why = sender?.kind === "check" ? `“${sender.name}” failed.` : "The review sent it back.";
   const round = (timesBack.get(loop) ?? 0) + 1;
   return `${why} ${who} works on it again, round ${round} of ${loop.max + 1}.`;
 }
@@ -122,13 +122,13 @@ function finishedNow({ workflow, steps }: Progress, { passed, counts }: Proof): 
   const passedHere = [...passed.keys()].some((id) => steps.get(id)?.reused === false);
   if (proofs.length === 0 && passedHere) return "Finished. No command checked the last change.";
   if (proofs.length === 0) return "Finished. No command proved it.";
-  return `Finished. ${listed(proofs.map(({ name }) => `"${name}"`))} passed.`;
+  return `Finished. ${listed(proofs.map(({ name }) => `“${name}”`))} passed.`;
 }
 
 /** The one sentence at the top of the drawing: what is happening, or what it waits for. */
 export function nowSentence(progress: Progress, proof: Proof): string {
   if (progress.state !== "running" && progress.endingAnswer !== null) {
-    return asSentence(`Ended, because you chose "${progress.endingAnswer}"`);
+    return asSentence(`Ended, because you chose “${progress.endingAnswer}”`);
   }
   if (progress.state === "ended") return "You ended this run.";
   if (progress.state === "done") return finishedNow(progress, proof);

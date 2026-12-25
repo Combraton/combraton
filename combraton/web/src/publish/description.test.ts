@@ -53,7 +53,7 @@ describe("the description of a pull request", () => {
 
 ### Decisions
 
-- How long to try: The author chose "6 hours".
+- How long to try: The author chose “6 hours”.
 
 ### Cost and time
 
@@ -70,11 +70,11 @@ $1.24, without Codex, which did not report it. It took 31 minutes.`);
     const secret = "The provider sends twice on Sundays.";
     const receipt: Partial<Receipt> = {
       asked:
-        'As said in "pickup trouble": see /Users/mira/work/fern post/notes/a b.md,\nand ~/Desktop/list.txt or C:\\Users\\mira\\x.log',
+        "As said in “pickup trouble”: see /Users/mira/work/fern post/notes/a b.md,\nand ~/Desktop/list.txt or C:\\Users\\mira\\x.log",
       done: [
         { name: card.name, line: "We spoke about the weather in Ask about parcels." },
         { name: "Build the retry queue", line: "Wrote /Volumes/Big Disk/runs/run-1/src/queue.ts" },
-        { name: "How long to try", line: 'You chose "as in /private/tmp/plan.md".' },
+        { name: "How long to try", line: "You chose “as in /private/tmp/plan.md”." },
       ],
       proved: [
         {
@@ -86,7 +86,7 @@ $1.24, without Codex, which did not report it. It took 31 minutes.`);
       decisions: [{ ...note, text: secret, quote: "Mind the Sundays" }],
       notesDropped: 3,
     };
-    const notProved = ['"Tests" changed file:///Users/mira/other/one.txt and /tmp/two.'];
+    const notProved = ["“Tests” changed file:///Users/mira/other/one.txt and /tmp/two."];
     const told = toldOf(receipt, {
       run,
       notProved,
@@ -184,7 +184,7 @@ $1.24, without Codex, which did not report it. It took 31 minutes.`);
 
   it("says of a second path what was asked for there, and that only its own steps are counted", () => {
     const text = descriptionFrom(toldOf({}, { run: secondRun() }));
-    expect(text).toContain('- Asked for in the second try: "No new table. Keep it on the parcel."');
+    expect(text).toContain("- Asked for in the second try: “No new table. Keep it on the parcel.”");
     expect(text).toContain("Only the steps of the second try are counted.");
     expect(text).not.toContain("Your note");
   });

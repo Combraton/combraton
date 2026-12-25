@@ -54,7 +54,7 @@ describe("two paths on one drawing", () => {
     expect(button("plan").ariaLabel).toMatch(/^Both paths\. Plan the retry rules\. /);
     expect(button("first:build").ariaLabel).toMatch(/^First path\. Build the retry queue\. /);
     expect(button("second:build").ariaLabel).toMatch(/^New path\. Build the retry queue\. /);
-    await expect.element(screen.getByText(/Your note: "No new table\./)).toBeVisible();
+    await expect.element(screen.getByText(/Your note: “No new table\./)).toBeVisible();
   });
 
   it("opens the step of the path that was clicked, and stays on both", async () => {

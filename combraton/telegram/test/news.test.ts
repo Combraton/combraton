@@ -82,7 +82,7 @@ it.effect("tells why a run is paused, without what the command printed", () =>
     yield* pass(1);
     const [sent] = telegram.calls("sendMessage");
     expect(sent?.body.text).toBe(
-      'Mend the login\nPaused at "Run the tests". The tests did not pass.',
+      "Mend the login\nPaused at “Run the tests”. The tests did not pass.",
     );
     expect(sent?.body.reply_markup?.inline_keyboard.flat().map(({ text }) => text)).toEqual([
       "Redo the step",
@@ -144,7 +144,7 @@ Proved
 - Run the tests: 12 tests passed.
 
 Not proved
-- Nothing checked what "Write the notes" changed.
+- Nothing checked what “Write the notes” changed.
 - A command proves only what it looks at.`,
     ]);
   }).pipe(Effect.scoped),

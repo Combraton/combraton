@@ -33,7 +33,7 @@ function proofWords(paths: Paths): readonly string[] {
   const what = (some: readonly CheckRow[]) => {
     if (some.length === rows.length && some.length > 1) return "every check";
     if (some.length > 3) return counted(some.length, "check");
-    return listed(some.map(({ name }) => `"${name}"`));
+    return listed(some.map(({ name }) => `“${name}”`));
   };
   const say = (kind: ReturnType<typeof kindOf>, words: (names: string, one: boolean) => string) => {
     const some = of(kind);

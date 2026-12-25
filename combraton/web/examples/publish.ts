@@ -20,7 +20,7 @@ const inBranch: ToBranch = {
   files,
   notProved: [
     "Nobody ran two workers at once.",
-    'An agent approved what "Build the retry queue" changed, but no command checked the admin page.',
+    "An agent approved what “Build the retry queue” changed, but no command checked the admin page.",
   ],
   uncommitted: [],
   leftOut: false,

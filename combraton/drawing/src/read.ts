@@ -102,7 +102,7 @@ function aboutStep(name: string, kind: Step["kind"], path: Path): readonly [Rule
     case "answers":
       return [10, `${name} has an answer that does not say if the work continues or ends.`];
     default:
-      return [1, `${name} has a "${field}" that is not a text.`];
+      return [1, `${name} has a “${field}” that is not a text.`];
   }
 }
 
@@ -186,7 +186,7 @@ function readFrame(input: Fields): ReadWorkflow {
   const said = wrongPlaces(read.failure).map((path) => {
     const last = path.findLast((part) => typeof part === "string") ?? "";
     return topFields.has(last)
-      ? `The "${String(path[0])}" of the drawing is not written the right way.`
+      ? `The “${String(path[0])}” of the drawing is not written the right way.`
       : `The drawing has a field ${quoted(last)} that does not belong there.`;
   });
   const different = [...new Set(said)].slice(0, MOST_TO_SHOW);

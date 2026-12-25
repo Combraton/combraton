@@ -64,8 +64,8 @@ describe("a question of the drawing", () => {
   it("goes on with these words, also when they are those of the answer that ends", () => {
     const events = numbered([...inTheMiddle, says("Stop here"), started("build")]);
     const view = runView(early, events);
-    expect(view.steps[0]).toMatchObject({ state: "done", line: 'You said "Stop here".' });
-    expect([view.state, view.now]).toEqual(["running", 'Codex is working on "Mend the login".']);
+    expect(view.steps[0]).toMatchObject({ state: "done", line: "You said “Stop here”." });
+    expect([view.state, view.now]).toEqual(["running", "Codex is working on “Mend the login”."]);
     expect(linesOf(early, events).map(({ event }) => event)).toContainEqual({
       type: "answered",
       stepId: "decide",

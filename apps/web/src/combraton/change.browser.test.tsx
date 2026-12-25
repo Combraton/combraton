@@ -102,7 +102,7 @@ describe("starting and changing a drawing", () => {
     await userEvent.keyboard("{Enter}");
     const added = screen.getByRole("button", { name: /^Second review\./ });
     await expect.element(added).toBeVisible();
-    await expect.element(screen.getByText(/now also does "Second review"/)).toBeVisible();
+    await expect.element(screen.getByText(/now also does “Second review”/)).toBeVisible();
     await screen.getByRole("button", { name: "Undo" }).first().click();
     await expect.element(added).not.toBeInTheDocument();
     // Undo turned itself off. The keyboard stays in the panel.

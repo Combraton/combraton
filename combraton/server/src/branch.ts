@@ -107,23 +107,23 @@ export const checkStep = Effect.fnUntraced(function* (first: First, { kind }: Pi
     if (!run.plan.reused.some(({ stepId }) => stepId === step.id)) return;
     return yield* notNow(
       "This step is your own chat, so it cannot be done again here.",
-      'Choose "Branch from here" to try what follows in another way.',
+      "Choose “Branch from here” to try what follows in another way.",
     );
   }
   if (!isPassed(progress, step.id)) {
     return yield* notNow(
       "This step did not come to a good end, so nothing can go on from it.",
-      'Choose "Redo this step".',
+      "Choose “Redo this step”.",
     );
   }
   if (isEndedBy(step, events)) {
     return yield* notNow(
       "Your answer here ended the run, so nothing goes on from it.",
-      'Choose "Redo this step".',
+      "Choose “Redo this step”.",
     );
   }
   if (stepsAfter(progress.workflow, step.id).size > 0) return;
-  return yield* notNow("Nothing comes after this step.", 'Choose "Redo this step".');
+  return yield* notNow("Nothing comes after this step.", "Choose “Redo this step”.");
 });
 
 /** The drawing of the second path: the same one, unless another agent does the step again. */
@@ -133,7 +133,7 @@ const workflowFor = Effect.fnUntraced(function* ({ run, step }: First, { by, kin
   if (kind !== "redo" || (step.kind !== "agent" && step.kind !== "review")) {
     return yield* wrongInput(
       "Another agent can only do a step again that an agent did.",
-      'Choose the step of an agent, then "Redo this step".',
+      "Choose the step of an agent, then “Redo this step”.",
     );
   }
   const { model: _before, ...same } = step;

@@ -120,19 +120,19 @@ const troubleAt = (place: Place, step: Step): Move | null => {
   if (finished === null) return null;
   if (finished.kind === "agent" && finished.end.outcome !== "done") {
     const { why, reason } = finished.end;
-    return pause(step, why ?? "agentFailed", reason ?? `"${step.name}" did not finish.`);
+    return pause(step, why ?? "agentFailed", reason ?? `“${step.name}” did not finish.`);
   }
   if (letThrough || mend !== null || complaintOf(step, finished) === null) return null;
   const loop = loopFrom(place, step);
   if (loop === undefined || neverRan(finished)) {
     // Without an arrow back, a review is only an opinion, and the next steps can read it.
     if (step.kind === "review") return null;
-    return pause(step, "checkFailed", `The check "${step.name}" failed.`);
+    return pause(step, "checkFailed", `The check “${step.name}” failed.`);
   }
   if ((place.history.loopsUsed.get(loopKey(loop)) ?? 0) < loop.max) return null;
   const often = loop.max === 1 ? "once" : `${loop.max} times`;
   const what = step.kind === "check" ? "still fails" : "still wants changes";
-  return pause(step, "loopLimit", `"${step.name}" ${what} after going back ${often}.`);
+  return pause(step, "loopLimit", `“${step.name}” ${what} after going back ${often}.`);
 };
 
 const sendsBack = (place: Place, step: Step) => {

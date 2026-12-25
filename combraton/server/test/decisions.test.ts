@@ -78,11 +78,11 @@ describe("a command that was at work when the app stopped", () => {
       line: "Stopped, and you went on without it.",
       warning: text,
     });
-    const said = `"Login tests" was stopped before its end. ${text}`;
+    const said = `“Login tests” was stopped before its end. ${text}`;
     expect(receipt(cutOff).notProved).toContain(said);
     expect(receipt(without).notProved).toContain(said);
     expect(wentWrong(runRecord(), numbered(cutOff))).toEqual([
-      '"Login tests" was cut off by a stop of the app once.',
+      "“Login tests” was cut off by a stop of the app once.",
     ]);
   });
 
@@ -141,8 +141,8 @@ describe("a check from before the change", () => {
     const receipt = receiptOf(runRecord(run), numbered(events), []);
     expect(receipt.proved).toEqual([]);
     expect(receipt.notProved).toEqual([
-      '"Old tests" passed before the last change.',
-      'An agent approved what "Mend the login" changed, but no command checked it.',
+      "“Old tests” passed before the last change.",
+      "An agent approved what “Mend the login” changed, but no command checked it.",
     ]);
   });
 
@@ -150,7 +150,7 @@ describe("a check from before the change", () => {
     const run = planOf([old, { ...build, after: ["old"] }, review, tests]);
     const events = [...ranOld, ...reviewed, started("tests"), checked(0), finished];
     const view = viewOf(events, run);
-    expect(view.now).toBe('Finished. "Login tests" passed.');
+    expect(view.now).toBe("Finished. “Login tests” passed.");
     expect(view.steps[2]?.line).toBe("Approved: All good");
     expect(view.steps.map(({ proved }) => proved)).toEqual([false, false, false, true]);
   });
@@ -159,7 +159,7 @@ describe("a check from before the change", () => {
     const run = planOf([old, { ...build, after: ["old"] }]);
     const events = [...ranOld, started("build"), ended("build"), finished];
     const view = viewOf(events, run);
-    expect(view.now).toBe('Finished. "Old tests" passed.');
+    expect(view.now).toBe("Finished. “Old tests” passed.");
     expect(view.steps[0]).toMatchObject({ proved: true, line: "The command passed." });
     expect(receiptOf(runRecord(run), numbered(events), []).notProved).toEqual([]);
   });
@@ -173,7 +173,7 @@ describe("a check from before the change", () => {
     expect(view.now).toBe("Finished. No command checked the last change.");
     expect(view.steps[2]).toMatchObject({ proved: false, line: "Passed before the last change." });
     expect(receiptOf(runRecord(other), numbered(events), []).notProved).toContain(
-      '"Login tests" passed before the last change.',
+      "“Login tests” passed before the last change.",
     );
   });
 });

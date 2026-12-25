@@ -60,16 +60,16 @@ const top = async (name: string) => {
 describe("the sentence on top", () => {
   it("says what was proved and how far apart the changes are", async () => {
     expect(await top("two-paths")).toBe(
-      'Both paths passed "Notification tests", and their changes differ in 5 of 6 files.',
+      "Both paths passed “Notification tests”, and their changes differ in 5 of 6 files.",
     );
     expect(await top("one-failed")).toBe(
-      'Only the first path passed "Notification tests", and their changes differ in 5 of 6 files.',
+      "Only the first path passed “Notification tests”, and their changes differ in 5 of 6 files.",
     );
     expect(await top("nothing-proved")).toBe(
       "No command passed on either path, and their changes differ in 5 of 6 files.",
     );
     expect(await top("no-difference")).toBe(
-      'Both paths passed "Notification tests", and their changes are the same.',
+      "Both paths passed “Notification tests”, and their changes are the same.",
     );
   });
 
@@ -104,7 +104,7 @@ describe("what a choice leaves out", () => {
     ]);
     const failed = await read("one-failed");
     expect(leftOut(failed.paths, failed.files, "second")).toContain(
-      'The proof that "Notification tests" passed',
+      "The proof that “Notification tests” passed",
     );
     const same = await read("no-difference");
     expect(leftOut(same.paths, same.files, "first")).toEqual([
@@ -145,7 +145,7 @@ describe("green", () => {
     expect(cell?.look).toEqual({ word: "Not run here", tone: "quiet" });
     expect(cell?.line).toBe(second.run.steps.find((one) => one.stepId === "tests")?.line);
     expect(sentence(taken, storyFiles)).toMatch(
-      /^"Notification tests" ran only on the first path,/,
+      /^“Notification tests” ran only on the first path,/,
     );
   });
 });
@@ -178,7 +178,7 @@ const taken = { reused: true, proved: false, line: "Ran only on the first path."
 describe("a sentence that never says more than is proved", () => {
   it("names a check that ran on one side only", async () => {
     expect(sentence(await withLint({}, taken), storyFiles)).toBe(
-      'Both paths passed "Notification tests"; "Lint" ran only on the first path. Their changes differ in 5 of 6 files.',
+      "Both paths passed “Notification tests”; “Lint” ran only on the first path. Their changes differ in 5 of 6 files.",
     );
   });
 
@@ -196,7 +196,7 @@ describe("a sentence that never says more than is proved", () => {
       "No command proves either path, and their changes differ in 5 of 6 files.",
     );
     expect(sentence([first, stale(second)], storyFiles)).toBe(
-      '"Notification tests" proves the first path, not the new one, and their changes differ in 5 of 6 files.',
+      "“Notification tests” proves the first path, not the new one, and their changes differ in 5 of 6 files.",
     );
     expect(checkRows([first, stale(second)])[0]?.cells[1]).toMatchObject({
       passed: false,

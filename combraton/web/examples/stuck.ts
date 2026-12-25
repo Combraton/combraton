@@ -97,7 +97,7 @@ const stoppedCheck = runAt(
 
 /** The review and the agent disagree, and neither gives in. */
 const disagree = runAt(
-  '"Review" still wants changes after going back 2 times.',
+  "“Review” still wants changes after going back 2 times.",
   [
     step("build", "done", { round: 3, line: "Failed messages are kept for 6 hours." }),
     step("review", "failed", { round: 3, line: "Not approved: 6 hours are too short." }),
@@ -107,13 +107,13 @@ const disagree = runAt(
     pause: {
       stepId: "review",
       why: "loopLimit",
-      text: '"Review" still wants changes after going back 2 times.',
+      text: "“Review” still wants changes after going back 2 times.",
       output: null,
       exitCode: null,
       sides: [
-        { title: '"Review" asks for this', text: "Keep failed messages for 30 days." },
+        { title: "“Review” asks for this", text: "Keep failed messages for 30 days." },
         {
-          title: '"Build" said last',
+          title: "“Build” said last",
           text: "I did not change it. You chose 6 hours.",
         },
       ],
@@ -184,7 +184,7 @@ export const otherTroubles = {
       pause: {
         stepId: "tests",
         why: "checkFailed",
-        text: 'The check "Notification tests" failed.',
+        text: "The check “Notification tests” failed.",
         output: "sh: npm: command not found",
         exitCode: 127,
         actions: ["continue", "redo", "end"],

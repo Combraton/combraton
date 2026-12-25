@@ -54,7 +54,7 @@ export const givenFor = Effect.fnUntraced(function* (
   if (kind !== "redo" || (step.kind !== "agent" && step.kind !== "review")) {
     return yield* wrongInput(
       "Only a step that an agent does again can be given something else.",
-      'Choose the step of an agent, then "Redo this step".',
+      "Choose the step of an agent, then “Redo this step”.",
     );
   }
   const started = roundsOf(events, step.id);

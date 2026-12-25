@@ -1,7 +1,12 @@
 // What each message box is to start: one agent, or a workflow, maybe in the place of an old draft.
-import { parseScopedThreadKey } from "@combraton-base/client-runtime/environment";
+import {
+  parseScopedThreadKey,
+  scopedThreadKey,
+  scopeThreadRef,
+} from "@combraton-base/client-runtime/environment";
+import type { ScopedThreadRef } from "@combraton-base/contracts";
 import { StartFrom } from "@combraton/drawing/views";
-import type { OldDraft, StartKind } from "@combraton/web";
+import { forgetStart, type OldDraft, type StartKind } from "@combraton/web";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
@@ -53,6 +58,19 @@ function keep(boxKey: string, { kind, replaces }: BoxState) {
   }
 }
 
+// A choice goes with its words, wherever they are changed. Only a box with a workflow needs that.
+let isWatching = false;
+function watchWords() {
+  if (isWatching) return;
+  isWatching = true;
+  useComposerDraftStore.subscribe((now, before) => {
+    if (now.draftsByThreadKey === before.draftsByThreadKey) return;
+    for (const [boxKey, box] of Object.entries(useBoxes.getState())) {
+      if (box.kind === "workflow") keep(boxKey, box);
+    }
+  });
+}
+
 // What was kept before this window opened. A choice whose words are gone goes too.
 function readKept(): Readonly<Record<string, BoxState>> {
   const boxes: Record<string, BoxState> = {};
@@ -63,6 +81,7 @@ function readKept(): Readonly<Record<string, BoxState>> {
       const workflow = Option.getOrNull(read(localStorage.getItem(key)));
       if (workflow && hasWords(boxKey)) {
         boxes[boxKey] = { ...oneAgent, kind: "workflow", ...workflow };
+        watchWords();
       } else localStorage.removeItem(key);
     }
   } catch {
@@ -74,18 +93,22 @@ function readKept(): Readonly<Record<string, BoxState>> {
 // Kept outside the chat page, so that the choice and the note are there after a look elsewhere.
 const useBoxes = create<Readonly<Record<string, BoxState>>>(readKept);
 
-useComposerDraftStore.subscribe((now, before) => {
-  if (now.draftsByThreadKey === before.draftsByThreadKey) return;
-  for (const [boxKey, box] of Object.entries(useBoxes.getState())) {
-    if (box.kind === "workflow") keep(boxKey, box);
-  }
-});
-
 /** Changes the choice at a message box. It is kept as long as the words in the box. */
 export function changeBox(boxKey: string, next: Partial<BoxState>): void {
   const box = { ...(useBoxes.getState()[boxKey] ?? oneAgent), ...next };
   useBoxes.setState({ [boxKey]: box });
   keep(boxKey, box);
+  if (box.kind === "workflow") watchWords();
+}
+
+/** Forgets what was chosen and typed above the message box of a chat that is gone. */
+export function forgetBox({ environmentId, threadId }: ScopedThreadRef): void {
+  // A draft also has a project, and with that its key would be another one.
+  const boxKey = scopedThreadKey(scopeThreadRef(environmentId, threadId));
+  const { [boxKey]: _gone, ...others } = useBoxes.getState();
+  useBoxes.setState(others, true);
+  keep(boxKey, oneAgent);
+  forgetStart(boxKey);
 }
 
 /** The choice at this message box, and the way to change it. */

@@ -157,9 +157,7 @@ it.live("a question of a run goes to Telegram, and the tap there reaches the run
       telegram.updates,
       `{"update_id":2,"callback_query":{"id":"7",${from},"message":{"message_id":${sent.messageId},${chat},"date":1},"chat_instance":"1","data":"${button}"}}`,
     );
-    expect((yield* telegram.next("answerCallbackQuery")).body).toContain(
-      'You chose \\"Keep it\\".',
-    );
+    expect((yield* telegram.next("answerCallbackQuery")).body).toContain("You chose “Keep it”.");
     expect((yield* orders).at(-1)).toMatchObject({
       order: "answer",
       input: { runId, requestId: "request-1", answer: { kind: "choose", index: 0 } },

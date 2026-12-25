@@ -82,7 +82,7 @@ it.effect("does what was tapped while Combraton was closed", () =>
     telegram.incoming.add(telegram.tap(ada, "Yes"));
     yield* open;
     yield* pass(5);
-    expect(said(place)).toEqual(['You chose "Yes".']);
+    expect(said(place)).toEqual(["You chose “Yes”."]);
     expect(server.decided).toHaveLength(1);
   }).pipe(Effect.scoped),
 );

@@ -170,7 +170,7 @@ describe("a merge", () => {
             });
             expect(yield* readProject(project.folder)).toEqual(mine);
             // The check passed on other files, and everybody says so now.
-            const line = '"The check" passed before the last change.';
+            const line = "“The check” passed before the last change.";
             const list = yield* server.toMerge({ runId: second });
             expect(list.notProved).toContain(line);
             const compared = yield* server.compare({ workId });

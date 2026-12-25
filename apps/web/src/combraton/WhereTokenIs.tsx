@@ -5,7 +5,7 @@ export function WhereTokenIs({ methods }: { readonly methods: readonly string[] 
   const gt = useGT();
   return methods.includes("desktop-bootstrap") ? null : (
     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-      {gt`The token is in the terminal where Combraton was started, at the end of the pairing address, after "token=". Opening that whole address signs you in too.`}
+      {gt`The token is in the terminal where Combraton was started, at the end of the pairing address, after “token=”. Opening that whole address signs you in too.`}
     </p>
   );
 }
