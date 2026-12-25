@@ -120,8 +120,10 @@ const treeWith = Effect.fnUntraced(function* (
   return (yield* git({ ...call, args: ["write-tree"] })).trim();
 }, Effect.scoped);
 
-// A shorter line, such as `return;`, says nothing about who wrote it.
-const SHORTEST = 8;
+// Below this, two people write the same line by chance. A short secret such as `pw=1` is longer.
+const SHORTEST = 3;
+// A shorter one stands inside so many others that git looks for it as a whole line.
+const SHORT = 8;
 const MOST_LINES = 5000;
 
 /** The new lines in a patch. Only a header stands before the first `@@`, and it looks like one too. */
@@ -134,23 +136,35 @@ const addedLines = (patch: string) => {
   });
 };
 
-const saysSomething = (line: string) =>
-  line.trim().length >= SHORTEST && /[\p{L}\p{N}]/u.test(line);
+/** The words of a line. An agent that copies one often gives it other spaces at its ends. */
+const wordsIn = (patch: string) =>
+  addedLines(patch)
+    .map((line) => line.trim())
+    .filter((line) => line.length >= SHORTEST && /[\p{L}\p{N}]/u.test(line));
 
-/** Those of these lines that stand in no file of the commit. Of very many, the rest counts as such. */
-const nowhereIn = Effect.fnUntraced(function* (
+const asPattern = (line: string) =>
+  `^[[:space:]]*${line.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}[[:space:]]*$`;
+
+/** Those of these lines that stand in a file of the commit. Of very many, only the first are found. */
+const linesOfCommit = Effect.fnUntraced(function* (
   { project, parent }: RunAndProject,
   lines: readonly string[],
 ) {
-  if (lines.length === 0) return new Set<string>();
-  const plain = ["--no-color", "--no-line-number", "--no-column", "-h", "-I", "-F"];
-  const args = ["grep", ...plain, "-f", "-", parent, "--"];
-  const stdin = lines.slice(0, MOST_LINES).join("\n");
-  const { exitCode, stdout, stderr } = yield* askGit({ cwd: project.top, args, stdin });
-  // It gives every line that has one of them in it, and ends with 1 when there is none.
-  if (exitCode > 1) return yield* failed("Git could not look for lines in your files.", stderr);
-  const known = new Set(stdout.split("\n"));
-  return new Set(lines.filter((line) => !known.has(line)));
+  const plain = ["--no-color", "--no-line-number", "--no-column", "-h", "-I"];
+  const look = Effect.fnUntraced(function* (kind: "-F" | "-E", patterns: readonly string[]) {
+    if (patterns.length === 0) return [];
+    const args = ["grep", ...plain, kind, "-f", "-", parent, "--"];
+    const stdin = patterns.slice(0, MOST_LINES).join("\n");
+    const { exitCode, stdout, stderr } = yield* askGit({ cwd: project.top, args, stdin });
+    // It gives every line that has one of them in it, and ends with 1 when there is none.
+    if (exitCode > 1) return yield* failed("Git could not look for lines in your files.", stderr);
+    return stdout.split("\n").map((line) => line.trim());
+  });
+  const [short, long] = [
+    lines.filter((line) => line.length < SHORT),
+    lines.filter((line) => line.length >= SHORT),
+  ];
+  return new Set([...(yield* look("-F", long)), ...(yield* look("-E", short.map(asPattern)))]);
 });
 
 /**
@@ -165,13 +179,14 @@ const movedLines = Effect.fnUntraced(function* (
 ) {
   const { run, parent } = both;
   const theirs = [...(yield* patchesOf(run, parent, run.start, persons)).values()];
-  const typed = new Set(theirs.flatMap((patch) => addedLines(patch ?? "")).filter(saysSomething));
+  const typed = new Set(theirs.flatMap((patch) => wordsIn(patch ?? "")));
   const contents = new Set(persons.flatMap(({ to }) => (to === null ? [] : [to.content])));
-  const linesIn = (path: string) => addedLines(patches.get(path) ?? "");
+  const linesIn = (path: string) => wordsIn(patches.get(path) ?? "");
   const found = [...new Set(files.flatMap(({ path }) => linesIn(path)))].filter((line) =>
     typed.has(line),
   );
-  const own = yield* nowhereIn(both, found);
+  const known = yield* linesOfCommit(both, found);
+  const own = new Set(found.filter((line) => !known.has(line)));
   return files
     .filter(
       ({ path, to }) =>

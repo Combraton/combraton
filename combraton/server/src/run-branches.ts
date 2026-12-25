@@ -28,6 +28,8 @@ export interface BranchLook {
   /** The branch of the person that holds just this, or a free name made of the words. */
   readonly branch: string;
   readonly isKept: boolean;
+  /** Whether the person's settings ask for a signature that its commit does not have. */
+  readonly unsigned: boolean;
   /** What the commit of a kept branch says. */
   readonly message: string | null;
 }
@@ -40,6 +42,9 @@ export interface RemoteLook {
   readonly account: string | null;
   readonly commits: readonly { readonly title: string; readonly by: string }[];
   readonly moreCommits: number;
+  /** Commits that may go along too: the remote changed, and nobody could look whether it has them. */
+  readonly unsure: RemoteLook["commits"];
+  readonly moreUnsure: number;
   readonly hooks: PushHooks | null;
   /** Changes when a hook has another content or another place. */
   readonly hooksDigest: string | null;

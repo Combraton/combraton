@@ -14,6 +14,8 @@ import { asCode, asWords } from "./markdown.ts";
 export interface Told {
   /** What the work is called. */
   readonly title: string;
+  /** Whether it grew from a chat. Then the goal holds what was said there, which is nobody else's. */
+  readonly fromChat: boolean;
   readonly receipt: Receipt;
   readonly run: RunView;
   readonly files: number;
@@ -33,6 +35,9 @@ const textsOf = ({ title, receipt, run, notProved }: Told) => [
   run.branchedFrom?.note ?? "",
 ];
 
+// Without the square brackets, which would be a part of a link in Markdown.
+const gone = "(hidden)";
+
 const hiderFor = (told: Told) => hiderOf(textsOf(told), told.hide, told.home);
 
 const LONGEST_TITLE = 100;
@@ -48,13 +53,12 @@ export function titleFrom(told: Told): string {
   const plain = (text: string) =>
     oneLine(hider(text))
       .replaceAll(hidden, " ")
-      // These two call a person or name an issue, also in a commit.
-      .replace(/[@#]/g, "")
+      // These call a person or name an issue, also in a commit.
+      .replace(/[@#]|\bGH-(?=\d)|\b[a-z][a-z+.-]*:\/\//gi, "")
       .replace(/\s+/g, " ")
       .trim();
-  const found = [told.title, linesOf(told.receipt.asked)[0] ?? ""]
-    .map(plain)
-    .find((words) => /[\p{L}\p{N}]{2}/u.test(words));
+  const goal = told.fromChat ? "" : (linesOf(told.receipt.asked)[0] ?? "");
+  const found = [told.title, goal].map(plain).find((words) => /[\p{L}\p{N}]{2}/u.test(words));
   return found === undefined ? `Change ${counted(told.files, "file")}` : cut(found);
 }
 
@@ -70,7 +74,8 @@ const part = (title: string, lines: readonly string[], empty: string) =>
 /** The receipt as the description of a pull request, in the parts and the order of the receipt. */
 export function descriptionFrom(told: Told): string {
   const { receipt, run, files, notProved } = told;
-  const hider = hiderFor(told);
+  const hide = hiderFor(told);
+  const hider = (text: string) => hide(text).replaceAll(hidden, gone);
   const words = (text: string) => asWords(oneLine(hider(text)).trim());
   const named = ({ name, line }: { readonly name: string; readonly line: string }) =>
     line.trim() === "" ? words(name) : `${words(name)}: ${words(byAuthor(line))}`;
@@ -80,7 +85,8 @@ export function descriptionFrom(told: Told): string {
   const chats = chatCards(run);
   // The line of the chat's card says what was said there.
   const done = doneLines(receipt, run).filter(({ name }) => !chats.has(name));
-  const asked = linesOf(receipt.asked).map((line) => `> ${words(line)}`.trimEnd());
+  const goal = told.fromChat ? titleFrom(told) : receipt.asked;
+  const asked = linesOf(goal).map((line) => `> ${words(line)}`.trimEnd());
   const proved = receipt.proved.map(
     ({ name, command, line }) => `${named({ name, line })} ${asCode(oneLine(hider(command)))}`,
   );

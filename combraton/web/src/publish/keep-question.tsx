@@ -8,7 +8,7 @@ import { FileChanges } from "../receipt/file-changes.tsx";
 import { NotProvedBox, Question } from "../receipt/question-parts.tsx";
 import type { Asking } from "../receipt/use-asking.ts";
 import { counted } from "../receipt/words.ts";
-import { Code, LeftOut, LostNote, UncommittedBox } from "./branch-facts.tsx";
+import { Code, LeftOut, LostNote, UncommittedBox, Unsigned } from "./branch-facts.tsx";
 
 /** What the person can write themselves. */
 export interface BranchWords {
@@ -59,7 +59,7 @@ function NameField({
 
 function Above({ found }: { readonly found: ToBranch }) {
   return (
-    <p className="text-sm">
+    <p className="text-sm wrap-anywhere">
       A new branch with {counted(found.files.length, "changed file")} goes into your repository, one
       commit after “{showSentence(found.after)}”, by {showSentence(found.by)}. Your files and the
       branch you work on stay as they are, and nothing leaves this computer.
@@ -74,7 +74,7 @@ interface KeepQuestionProps {
   readonly taken: string | null;
   readonly asking: Asking;
   readonly hasMoved: boolean;
-  readonly onWords: (words: BranchWords) => void;
+  readonly onWords: (change: Partial<BranchWords>) => void;
   readonly onKeep: () => void;
   readonly onCancel: () => void;
 }
@@ -104,15 +104,11 @@ export function KeepQuestion({
         onYes={onKeep}
         onCancel={onCancel}
       >
-        <NameField
-          value={words.branch}
-          taken={taken}
-          onChange={(branch) => onWords({ ...words, branch })}
-        />
+        <NameField value={words.branch} taken={taken} onChange={(branch) => onWords({ branch })} />
         <Field label="What its commit says">
           <input
             value={words.message}
-            onChange={(event) => onWords({ ...words, message: event.target.value })}
+            onChange={(event) => onWords({ message: event.target.value })}
             className={fieldLook}
           />
         </Field>
@@ -122,6 +118,7 @@ export function KeepQuestion({
         <NotProvedBox items={found.notProved.map(showSentence)} />
         <FileChanges files={found.files} />
         <LeftOut leftOut={found.leftOut} />
+        <Unsigned unsigned={found.unsigned} />
       </Question>
     </>
   );

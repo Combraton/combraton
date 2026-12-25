@@ -24,11 +24,13 @@ function Account({ account }: Pick<ToPullRequest, "account">) {
 export function Where({ found }: { readonly found: ToPullRequest }) {
   const { branch, commits, files, into, moreCommits, pushedTo, repository } = found;
   const own = commits.length + moreCommits;
+  const unsure = found.unsure.length + found.moreUnsure;
   return (
-    <p className="text-sm">
+    <p className="text-sm wrap-anywhere">
       <strong className="font-semibold">This leaves your computer.</strong> The branch{" "}
       <Code>{branch}</Code> with {counted(files.length, "changed file")}
-      {own === 0 ? "" : ` and ${counted(own, "earlier commit")} of this project`} goes to{" "}
+      {own === 0 ? "" : ` and ${counted(own, "earlier commit")} of this project`}
+      {unsure === 0 ? "" : `, and perhaps ${counted(unsure, "earlier commit")} more,`} goes to{" "}
       <Code>{pushedTo ?? repository}</Code>. A pull request{" "}
       {pushedTo === null ? (
         "there"
@@ -42,26 +44,60 @@ export function Where({ found }: { readonly found: ToPullRequest }) {
   );
 }
 
-/** Commits that the remote does not have yet, so they go along with the branch. */
-export function Commits({ commits, moreCommits }: Pick<ToPullRequest, "commits" | "moreCommits">) {
+function CommitList({
+  title,
+  commits,
+  more,
+}: {
+  readonly title: string;
+  readonly commits: ToPullRequest["commits"];
+  readonly more: number;
+}) {
   if (commits.length === 0) return null;
   return (
-    <section aria-label="Earlier commits" className="rounded-lg border px-3 py-2 text-sm">
-      <p className="font-medium">
-        {commits.length + moreCommits === 1
-          ? "This earlier commit is not there yet, so it goes along"
-          : "These earlier commits are not there yet, so they go along"}
-      </p>
-      <ul className="mt-1 list-disc pl-5">
-        {commits.map(({ title, by }, at) => (
+    <>
+      <p className="font-medium">{title}</p>
+      <ul aria-label={title} className="mt-1 mb-2 list-disc pl-5">
+        {commits.map((commit, at) => (
           // Two commits can have the same title.
           // oxlint-disable-next-line react/no-array-index-key -- the list never changes
           <li key={at} className="break-words">
-            {showSentence(title)} <span className="text-muted-foreground">{showSentence(by)}</span>
+            {showSentence(commit.title)}{" "}
+            <span className="text-muted-foreground">{showSentence(commit.by)}</span>
           </li>
         ))}
-        {moreCommits === 0 ? null : <li>and {moreCommits} more</li>}
+        {more === 0 ? null : <li>and {more} more</li>}
       </ul>
+    </>
+  );
+}
+
+/** Commits that go along with the branch: those that are not there yet, and those that may not be. */
+export function Commits({
+  found: { commits, moreCommits, unsure, moreUnsure },
+}: {
+  readonly found: ToPullRequest;
+}) {
+  if (commits.length + unsure.length === 0) return null;
+  return (
+    <section aria-label="Earlier commits" className="rounded-lg border px-3 py-2 text-sm">
+      <CommitList
+        title={
+          commits.length + moreCommits === 1
+            ? "This earlier commit is not there yet, so it goes along"
+            : "These earlier commits are not there yet, so they go along"
+        }
+        commits={commits}
+        more={moreCommits}
+      />
+      <CommitList
+        title="These may go along too. The other side has changed, and the app could not look whether it still has them"
+        commits={unsure}
+        more={moreUnsure}
+      />
+      <p className="text-muted-foreground">
+        With a commit go its files, its whole message, and the name and mail address in it.
+      </p>
     </section>
   );
 }
@@ -101,7 +137,7 @@ export function OwnCommit({
   readonly title: string;
 }) {
   return (
-    <p className="text-sm">
+    <p className="text-sm wrap-anywhere">
       Its commit is by {showSentence(by)}.{" "}
       {message === null || message === title ? (
         "It says the title above."

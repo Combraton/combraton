@@ -1,12 +1,14 @@
 // "Open a pull request": pushes one branch and opens it, after the person said yes to all of it.
 import { ProjectId } from "@combraton-base/contracts";
 import type { NewPullRequest } from "@combraton/server";
+import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
 import * as ServerConfig from "../config.ts";
 import * as GitManager from "../git/GitManager.ts";
+import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { notYet } from "./branchKeep.ts";
 import { failed, git, gitNames, type Place, placeOf } from "./folderGit.ts";
 
@@ -49,6 +51,20 @@ const withCheckout = Effect.fnUntraced(
   },
   Effect.mapError((cause) => failed("The branch could not be prepared. Nothing was sent.", cause)),
 );
+
+/**
+ * The settings of git for this one push. The question names one branch, so nothing goes along that a
+ * setting of the person would add: no tags, and no commits of a submodule.
+ */
+const onlyTheBranch = Effect.gen(function* () {
+  const [host, platform] = [yield* HostProcess.Environment, yield* HostProcess.Platform];
+  const withoutTags = {
+    ...host,
+    ...VcsProcess.gitConfigEnv(host, "push.followTags", "false", platform),
+  };
+  const more = VcsProcess.gitConfigEnv(withoutTags, "push.recurseSubmodules", "no", platform);
+  return { ...withoutTags, ...more };
+});
 
 type Refusal = Effect.Error<ReturnType<GitManager.GitManager["Service"]["createPullRequest"]>>;
 
@@ -111,6 +127,7 @@ export const openPullRequest = Effect.fn("combraton.pullRequest.open")(function*
       pushHooks: hooksDigest === null ? "off" : { approvedDigest: hooksDigest },
     })
     .pipe(
+      Effect.provideServiceEffect(HostProcess.Environment, onlyTheBranch),
       Effect.tapError((error) => Effect.logWarning("No pull request was opened", { error })),
       Effect.mapError((error) => sentenceOf(error, branch)),
     );

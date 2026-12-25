@@ -175,7 +175,8 @@ proved** before you merge: it lists steps that did not finish and changes that n
 cost is named. **Show as plain text** shows the receipt without its layout, and **Copy text** copies that.
 
 **Branch from a step** starts a new path from here. Choose the step to go back to: you see what is kept, what
-runs again, and what that cost the last time.
+runs again, and what that cost the last time. A kept step can still work again when a later one sends work back,
+and then it says so.
 
 **Keep as a branch** makes a new git branch in your repository with one commit: the changes of this run. Your
 files and the branch you work on stay as they are, and nothing leaves your computer. You can change the name
@@ -188,9 +189,12 @@ them as you like. Paths of your computer, names of chats and notes of the memory
 cannot know every secret, and the changed files go as they are. If you are not signed in, or there is no
 remote, the app says what to do.
 
-Both take only what the run changed. If a file also has lines of yours that are not committed and git cannot
+Both take what the run changed, and no tags. If a file also has lines of yours that are not committed and git cannot
 take them apart, the question names the file, and a pull request waits until you tick that you have read it.
-No agent can start either of the two, and neither can a message in Telegram.
+When an agent copied something of yours in other words, the app cannot notice it, so read the changes. Commits
+are never signed here, and the question says so if your settings ask for it.
+These two buttons work only for you: no agent can press them, and neither can a message in Telegram. They do
+not stop an agent in a normal chat from using git or its own tools as you allow it there.
 
 ## Memory
 

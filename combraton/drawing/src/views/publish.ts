@@ -23,6 +23,8 @@ const InBranch = {
   after: text,
   /** Who its commit is by, as git knows the person. */
   by: text,
+  /** Whether the person's settings ask for a signature that its commit does not have. */
+  unsigned: Schema.Boolean,
   /** What its commit says, when it is there already. */
   message: Schema.NullOr(text),
   /** What no word that others read may hold: folders of this computer, and names of chats. */
@@ -53,6 +55,8 @@ export const PushHooks = Schema.Struct({
 });
 export type PushHooks = typeof PushHooks.Type;
 
+const Commits = Schema.Array(Schema.Struct({ title: text, by: text }));
+
 /** What "Open a pull request" would send, and where to. The person sees this before they say yes. */
 export const ToPullRequest = Schema.Struct({
   ...InBranch,
@@ -65,9 +69,12 @@ export const ToPullRequest = Schema.Struct({
   /** `null` when nobody can tell under which account. */
   account: Schema.NullOr(text),
   /** The person's own commits that go along, because they are not there yet. The newest first. */
-  commits: Schema.Array(Schema.Struct({ title: text, by: text })),
+  commits: Commits,
   /** So many more go along than `commits` names. */
   moreCommits: Schema.Int,
+  /** Commits that may go along too: the remote changed, and nobody could look whether it has them. */
+  unsure: Commits,
+  moreUnsure: Schema.Int,
   hooks: Schema.NullOr(PushHooks),
   existing: Schema.NullOr(PullRequest),
 });

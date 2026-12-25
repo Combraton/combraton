@@ -7,7 +7,7 @@ import { Field, fieldLook } from "../parts/field.tsx";
 import { FileChanges, FileNames } from "../receipt/file-changes.tsx";
 import { NotProvedBox, Question, WarnBox } from "../receipt/question-parts.tsx";
 import type { Asking } from "../receipt/use-asking.ts";
-import { LeftOut, LostNote, UncommittedBox } from "./branch-facts.tsx";
+import { LeftOut, LostNote, UncommittedBox, Unsigned } from "./branch-facts.tsx";
 import { leakingFiles, leaksIn } from "./hide.ts";
 import { Commits, Hooks, OwnCommit, Where } from "./request-facts.tsx";
 
@@ -24,7 +24,7 @@ function WordFields({
   onWords,
 }: {
   readonly words: RequestWords;
-  readonly onWords: (words: RequestWords) => void;
+  readonly onWords: (change: Partial<RequestWords>) => void;
 }) {
   return (
     <>
@@ -32,7 +32,7 @@ function WordFields({
         <input
           value={words.title}
           maxLength={LONGEST_TITLE}
-          onChange={(event) => onWords({ ...words, title: event.target.value })}
+          onChange={(event) => onWords({ title: event.target.value })}
           className={fieldLook}
         />
       </Field>
@@ -40,7 +40,7 @@ function WordFields({
         <textarea
           rows={9}
           value={words.body}
-          onChange={(event) => onWords({ ...words, body: event.target.value })}
+          onChange={(event) => onWords({ body: event.target.value })}
           className={`${fieldLook} font-mono text-xs leading-4.5`}
         />
       </Field>
@@ -107,7 +107,7 @@ interface RequestQuestionProps {
   readonly words: RequestWords;
   readonly asking: Asking;
   readonly hasMoved: boolean;
-  readonly onWords: (words: RequestWords) => void;
+  readonly onWords: (change: Partial<RequestWords>) => void;
   readonly onOpen: (uncommittedToo: boolean) => void;
   readonly onCancel: () => void;
 }
@@ -141,7 +141,7 @@ export function RequestQuestion({
         <UncommittedBox files={found.uncommitted}>
           <ReadIt isRead={isRead} onRead={setRead} />
         </UncommittedBox>
-        <Commits commits={found.commits} moreCommits={found.moreCommits} />
+        <Commits found={found} />
         <LeakingFiles files={found.files} hide={found.hide} />
         <NotProvedBox items={found.notProved.map(showSentence)} />
         <p className="text-sm">
@@ -151,6 +151,7 @@ export function RequestQuestion({
         <WordFields words={words} onWords={onWords} />
         <LeakingWords found={found} words={words} />
         <OwnCommit found={found} title={words.title} />
+        <Unsigned unsigned={found.unsigned} />
         <Hooks hooks={found.hooks} />
         <FileChanges files={found.files} />
         <LeftOut leftOut={found.leftOut} />

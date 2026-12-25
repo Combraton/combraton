@@ -17,6 +17,7 @@ import type { Decided } from "./notes.tsx";
 import { Sections } from "./sections.tsx";
 import { MergedNote, type Merged } from "./take-notes.tsx";
 import { TakePath } from "./take-path.tsx";
+import { nothingTyped, type Typed } from "./typed.ts";
 import { useReceipt } from "./use-receipt.ts";
 import { thePath } from "./words.ts";
 
@@ -114,6 +115,8 @@ function Below({
   run,
   receipt,
   isTaken,
+  typed,
+  onTyped,
   onPlace,
   onTaken,
 }: WorkScreenProps & {
@@ -121,6 +124,9 @@ function Below({
   readonly receipt: Receipt | null;
   /** A merge was answered here, whether or not the run already says so. */
   readonly isTaken: boolean;
+  /** What the person typed in the questions behind these buttons. */
+  readonly typed: Typed;
+  readonly onTyped: (change: Partial<Typed>) => void;
   readonly onTaken: (result: Merged) => void;
 }) {
   const paths = work.runs.length;
@@ -133,10 +139,15 @@ function Below({
     <PageButtons>
       {canTake ? <TakePath key={run.runId} run={run} paths={paths} onTaken={onTaken} /> : null}
       {canPublish ? (
-        <PublishButtons key={`publish ${run.runId}`} {...{ work, run, receipt }} />
+        <PublishButtons key={`publish ${run.runId}`} {...{ work, run, receipt, typed, onTyped }} />
       ) : null}
       {canStart ? (
-        <BranchButton run={run} onStarted={(runId) => onPlace({ page: "compare", runId })} />
+        <BranchButton
+          run={run}
+          chosen={typed.branch}
+          onChosen={(branch) => onTyped({ branch })}
+          onStarted={(runId) => onPlace({ page: "compare", runId })}
+        />
       ) : null}
       {paths > 1 ? (
         <Button onClick={() => onPlace({ page: "compare" })}>Compare the two paths</Button>
@@ -213,6 +224,7 @@ export function ReceiptPage(props: WorkScreenProps & { readonly run: RunView }) 
   const [{ result }, changeResult] = useStateFor<{ result: Merged | null }>(run.runId, {
     result: null,
   });
+  const [typed, changeTyped] = useStateFor<Typed>(run.runId, nothingTyped);
   const [decided, setDecided] = useState<Decided>(new Map());
   const [asText, setAsText] = useState(false);
   const paths = work.runs.length;
@@ -246,6 +258,8 @@ export function ReceiptPage(props: WorkScreenProps & { readonly run: RunView }) 
           {...props}
           receipt={receipt}
           isTaken={result !== null}
+          typed={typed}
+          onTyped={changeTyped}
           onTaken={(next) => changeResult({ result: next })}
         />
       </PageColumn>

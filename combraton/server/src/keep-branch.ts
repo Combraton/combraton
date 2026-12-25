@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 import { Chats } from "./chats.ts";
 import { fromRunner, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
+import { titleOf } from "./goal.ts";
 import { refuseAtWork, refuseOpen } from "./merge.ts";
 import { inSubmodules } from "./merge-risks.ts";
 import { projectFolderOf } from "./project-setup.ts";
@@ -57,7 +58,10 @@ export const lookAtBranch = Effect.fn("lookAtBranch")(function* (run: RunRecord)
   const { changes, events } = look;
   const chats = yield* chatNames(run, chatsIn(events));
   // Everybody who gets the branch reads its name.
-  const words = chats.reduce((text, name) => text.replaceAll(name, " "), run.plan.goal);
+  const work = yield* (yield* Store).work(run.workId);
+  // The goal of a work that grew from a chat holds what was said there.
+  const goal = work.startedFromChat === null ? run.plan.goal : titleOf(work);
+  const words = chats.reduce((text, name) => text.replaceAll(name, " "), goal);
   const branches = yield* RunBranches;
   const found = yield* branches
     .look({ folder, projectFolder, words })
@@ -81,10 +85,10 @@ export const lookAtBranch = Effect.fn("lookAtBranch")(function* (run: RunRecord)
       : []),
   ];
   const { state, ...rest } = found;
-  const { branch, message } = found;
+  const { branch, by, message, unsigned } = found;
   const view: ToBranch = {
     ...rest,
-    state: nameOfAll([state, branch, message, all]),
+    state: nameOfAll([state, branch, by, message, unsigned, all]),
     notProved: all,
     hide: { folders: [...new Set([folder, projectFolder])], chats },
   };

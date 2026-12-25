@@ -24,5 +24,6 @@ export {
   stoppedHalfway,
   thePath,
   youStopped,
+  quoted,
 } from "./words.ts";
 export * from "./workflow.ts";

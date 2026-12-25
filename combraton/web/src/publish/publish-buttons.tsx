@@ -2,6 +2,7 @@ import type { Receipt, RunView, WorkView } from "@combraton/drawing/views";
 import { useState } from "react";
 
 import { Button } from "../parts/button.tsx";
+import type { Typed } from "../receipt/typed.ts";
 import { isOver } from "../receipt/words.ts";
 import { KeepDialog } from "./keep-dialog.tsx";
 import { RequestDialog } from "./request-dialog.tsx";
@@ -14,14 +15,19 @@ export function PublishButtons({
   work,
   run,
   receipt,
+  typed,
+  onTyped,
 }: {
   readonly work: WorkView;
   readonly run: RunView;
   readonly receipt: Receipt;
+  readonly typed: Typed;
+  readonly onTyped: (change: Partial<Typed>) => void;
 }) {
   const [asking, setAsking] = useState<"request" | "keep" | null>(null);
   const off = !isOver(run) && run.state !== "paused";
-  const about = { title: work.title, run, receipt, onClose: () => setAsking(null) };
+  const fromChat = work.startedFromChat !== null;
+  const about = { title: work.title, fromChat, run, receipt, onClose: () => setAsking(null) };
   return (
     <>
       <Button disabled={off} onClick={() => setAsking("request")}>
@@ -30,8 +36,16 @@ export function PublishButtons({
       <Button disabled={off} onClick={() => setAsking("keep")}>
         Keep as a branch
       </Button>
-      {asking === "request" ? <RequestDialog {...about} /> : null}
-      {asking === "keep" ? <KeepDialog {...about} /> : null}
+      {asking === "request" ? (
+        <RequestDialog
+          {...about}
+          typed={typed.request}
+          onTyped={(request) => onTyped({ request })}
+        />
+      ) : null}
+      {asking === "keep" ? (
+        <KeepDialog {...about} typed={typed.keep} onTyped={(keep) => onTyped({ keep })} />
+      ) : null}
     </>
   );
 }

@@ -2,7 +2,7 @@
 // what stays, what runs again and what that cost the last time.
 import { isWriter, showSentence, type Step } from "@combraton/drawing";
 import type { BranchPlace, RunView } from "@combraton/drawing/views";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 
 import { useCalls } from "../calls.ts";
 import { Dialog } from "../parts/dialog.tsx";
@@ -10,11 +10,12 @@ import { Field, fieldLook } from "../parts/field.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { Question } from "../receipt/question-parts.tsx";
 import { Reading } from "../receipt/reading.tsx";
+import { noChoice } from "../receipt/typed.ts";
 import { type Asking, useAsking, useLook } from "../receipt/use-asking.ts";
 import { isAgents, KeptAndAgain } from "./branch-lists.tsx";
 
 /** What the person picked and wrote. It stays when the places are read again. */
-interface Chosen {
+export interface BranchChoice {
   /** `null` until they pick a step. */
   readonly stepId: string | null;
   readonly note: string;
@@ -23,8 +24,8 @@ interface Chosen {
 interface FormProps {
   readonly run: RunView;
   readonly asking: Asking;
-  readonly chosen: Chosen;
-  readonly onChosen: (chosen: Chosen) => void;
+  readonly chosen: BranchChoice;
+  readonly onChosen: (chosen: BranchChoice) => void;
   readonly onStart: (stepId: string, note: string) => void;
   readonly onCancel: () => void;
 }
@@ -70,7 +71,7 @@ function NoteField({
   readonly onChange: (note: string) => void;
 }) {
   return (
-    <Field label="What should be different this time?">
+    <Field label="What should be different?">
       <textarea
         rows={3}
         value={note}
@@ -156,19 +157,23 @@ function Look(props: FormProps) {
 /** Asks from where a new path goes on, and starts it. */
 export function BranchDialog({
   run,
+  chosen,
+  onChosen,
   onStarted,
   onClose,
 }: {
   readonly run: RunView;
+  readonly chosen: BranchChoice;
+  readonly onChosen: (chosen: BranchChoice) => void;
   readonly onStarted: (runId: string) => void;
   readonly onClose: () => void;
 }) {
   const { branchFrom } = useCalls();
   const asking = useAsking();
-  const [chosen, setChosen] = useState<Chosen>({ stepId: null, note: "" });
   const start = (stepId: string, note: string) =>
     asking.send(async () => {
       const made = await branchFrom({ runId: run.runId, stepId, kind: "branch", note, by: null });
+      onChosen(noChoice);
       onStarted(made.runId);
       return "done";
     });
@@ -183,8 +188,7 @@ export function BranchDialog({
     >
       <Look
         key={asking.looks}
-        {...{ run, asking, chosen }}
-        onChosen={setChosen}
+        {...{ run, asking, chosen, onChosen }}
         onStart={start}
         onCancel={onClose}
       />

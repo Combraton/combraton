@@ -52,19 +52,24 @@ export function OpenedNote({
   );
 }
 
+interface RequestProps extends PublishProps {
+  /** What the person typed. It stays when the question is read or opened again. */
+  readonly typed: Partial<RequestWords>;
+  readonly onTyped: (typed: Partial<RequestWords>) => void;
+}
+
 function Look({
   title,
+  fromChat,
   run,
   receipt,
   asking,
-  written,
-  onWritten,
+  typed,
+  onTyped,
   onOpen,
   onClose,
-}: PublishProps & {
+}: RequestProps & {
   readonly asking: Asking;
-  readonly written: RequestWords | null;
-  readonly onWritten: (words: RequestWords) => void;
   readonly onOpen: (found: ToPullRequest, words: RequestWords, uncommittedToo: boolean) => void;
 }) {
   const { toPullRequest } = useCalls();
@@ -80,11 +85,12 @@ function Look({
     return <OpenedNote request={found.existing} isNew={false} onClose={onClose} />;
   }
   const { files, hide, notProved } = found;
-  const told = { title, receipt, run, files: files.length, notProved, hide, home };
-  const words = written ?? { title: titleFrom(told), body: descriptionFrom(told) };
+  const told = { title, fromChat, receipt, run, files: files.length, notProved, hide, home };
+  const words = { title: titleFrom(told), body: descriptionFrom(told), ...typed };
   return (
     <RequestQuestion
-      {...{ found, words, asking, hasMoved, onWords: onWritten }}
+      {...{ found, words, asking, hasMoved }}
+      onWords={(change) => onTyped({ ...typed, ...change })}
       onOpen={(uncommittedToo) => onOpen(found, words, uncommittedToo)}
       onCancel={onClose}
     />
@@ -92,11 +98,10 @@ function Look({
 }
 
 /** Asks before anything is sent, and leads to the pull request when it is there. */
-export function RequestDialog(props: PublishProps) {
-  const { run, onClose } = props;
+export function RequestDialog(props: RequestProps) {
+  const { run, onTyped, onClose } = props;
   const { openPullRequest } = useCalls();
   const asking = useAsking();
-  const [written, setWritten] = useState<RequestWords | null>(null);
   const [opened, setOpened] = useState<{
     readonly request: PullRequest;
     readonly isNew: boolean;
@@ -108,12 +113,14 @@ export function RequestDialog(props: PublishProps) {
       // Another branch has the name by now, so a new look finds another name.
       if (answer.result !== "opened") return "notSeen";
       setOpened({ request: answer.pullRequest, isNew: answer.isNew });
+      onTyped({});
       return "done";
     });
   return (
     <Dialog
       title="Open a pull request"
       wide
+      cross
       onClose={onClose}
       holds={asking.isBusy}
       focusTitle={asking.looks + (opened ? 1 : 0)}
@@ -121,12 +128,7 @@ export function RequestDialog(props: PublishProps) {
       {opened ? (
         <OpenedNote {...opened} onClose={onClose} />
       ) : (
-        <Look
-          key={asking.looks}
-          {...{ ...props, asking, written }}
-          onWritten={setWritten}
-          onOpen={open}
-        />
+        <Look key={asking.looks} {...{ ...props, asking }} onOpen={open} />
       )}
       {asking.problem ? <ProblemNote problem={asking.problem} /> : null}
     </Dialog>

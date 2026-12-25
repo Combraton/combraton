@@ -3,7 +3,7 @@ import { GitBranchIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "../parts/button.tsx";
-import { BranchDialog } from "./branch-dialog.tsx";
+import { type BranchChoice, BranchDialog } from "./branch-dialog.tsx";
 
 /** Whether a second path could leave this run at the end of some step. */
 export const canBranch = ({ workflow, steps, mergedAt, folderRemoved }: RunView): boolean =>
@@ -18,9 +18,14 @@ export const canBranch = ({ workflow, steps, mergedAt, folderRemoved }: RunView)
 /** Opens the question from which step a new path goes on. */
 export function BranchButton({
   run,
+  chosen,
+  onChosen,
   onStarted,
 }: {
   readonly run: RunView;
+  /** What the person picked and wrote in the question before. */
+  readonly chosen: BranchChoice;
+  readonly onChosen: (chosen: BranchChoice) => void;
   readonly onStarted: (runId: string) => void;
 }) {
   const [asking, setAsking] = useState(false);
@@ -30,7 +35,9 @@ export function BranchButton({
         <GitBranchIcon aria-hidden />
         Branch from a step
       </Button>
-      {asking ? <BranchDialog {...{ run, onStarted }} onClose={() => setAsking(false)} /> : null}
+      {asking ? (
+        <BranchDialog {...{ run, chosen, onChosen, onStarted }} onClose={() => setAsking(false)} />
+      ) : null}
     </>
   );
 }

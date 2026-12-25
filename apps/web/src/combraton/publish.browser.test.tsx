@@ -149,3 +149,52 @@ describe("Open a pull request", () => {
       .not.toBeInTheDocument();
   });
 });
+
+describe("words that were typed", () => {
+  it("stay when a question is closed and opened again, and the tick does not", async () => {
+    const live = watching("request-much");
+    await using screen = await live.show(receipt);
+    const request = await press(screen, "Open a pull request");
+    await request.getByLabelText("Title").fill("Try again later");
+    await request.getByRole("checkbox").click();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(request).not.toBeInTheDocument();
+
+    const keep = await press(screen, "Keep as a branch");
+    await keep.getByLabelText("What its commit says").fill("My own words");
+    await keep.getByRole("button", { name: "Close" }).click();
+    await expect.element(keep).not.toBeInTheDocument();
+
+    const branch = await press(screen, "Branch from a step");
+    await branch.getByRole("textbox", { name: "What should be different?" }).fill("No table");
+    await branch.getByRole("button", { name: "Cancel" }).click();
+
+    await press(screen, "Open a pull request");
+    await expect.element(request.getByLabelText("Title")).toHaveValue("Try again later");
+    // What they left alone is still made from the receipt.
+    await expect
+      .element(request.getByRole("textbox", { name: "Description" }))
+      .toHaveValue(expect.stringContaining("### Not proved"));
+    await expect.element(request.getByRole("checkbox")).not.toBeChecked();
+    await request.getByRole("button", { name: "Close" }).click();
+    await press(screen, "Keep as a branch");
+    await expect.element(keep.getByLabelText("What its commit says")).toHaveValue("My own words");
+    await userEvent.keyboard("{Escape}");
+    await press(screen, "Branch from a step");
+    await expect
+      .element(branch.getByRole("textbox", { name: "What should be different?" }))
+      .toHaveValue("No table");
+    expect(live.asked).toEqual([]);
+  });
+
+  it("stand beside all that may go along", async () => {
+    await using screen = await watching("request-much").show(receipt);
+    const dialog = await press(screen, "Open a pull request");
+    const commits = dialog.getByRole("region", { name: "Earlier commits" });
+    await expect.element(commits.getByText(/^These may go along too/)).toBeInTheDocument();
+    await expect.element(commits.getByText(/^Take the test keys out/)).toBeInTheDocument();
+    await expect.element(commits.getByText(/its whole message, and the name/)).toBeInTheDocument();
+    await expect.element(dialog.getByText(/This one is not signed/)).toBeInTheDocument();
+    await expect.element(dialog.getByText(/an agent copied something of them/)).toBeInTheDocument();
+  });
+});

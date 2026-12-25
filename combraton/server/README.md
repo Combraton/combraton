@@ -192,6 +192,8 @@ to the remote and opens a pull request. The app does both (`RunBranches`), becau
   called, so a second click finds it. Nothing about it is stored.
 - **Lines of the person that they had not committed stay out**, where git can take them apart from those of the run. Where it cannot, the
   file is named, and a pull request also needs `uncommittedToo`. When a part of the run fits nowhere, nothing is made.
+- **What git remembers of a remote proves nothing.** `commits` holds what no address of the push has, asked there and then, and
+  `unsure` what only the memory vouches for, when nobody could look.
 - When the answer of the remote is lost, nobody sends twice: the next look finds the pull request that is there.
 
 ## Old folders

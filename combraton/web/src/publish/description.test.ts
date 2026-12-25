@@ -15,6 +15,7 @@ const hide = {
 
 const toldOf = (receipt: Partial<Receipt> = {}, change: Partial<Told> = {}): Told => ({
   title: "Retry failed pickup messages",
+  fromChat: false,
   receipt: { ...firstReceipt, ...receipt },
   run: firstRun,
   files: 5,
@@ -111,12 +112,32 @@ $1.24, without Codex, which did not report it. It took 31 minutes.`);
     expect(text.slice(0, text.indexOf("### Done"))).toBe(`### Asked
 
 > Fixes \`#12\` and fixes \`owner/shop#13,\` \`GH-14,\` \`https://example.com/issues/15\`
-> \`@everyone\` \`&commat;[hidden]\` \`<img\` \`src=x>\` \`![a](b)\` \`[c](d)\` \`*e*\` \`_f_\` \`~~g~~\` \`\` \`h\` \`\` \`\`\` \`\`i \`\`\`
+> \`@everyone\` \`&commat;(hidden)\` \`<img\` \`src=x>\` \`![a](b)\` \`[c](d)\` \`*e*\` \`_f_\` \`~~g~~\` \`\` \`h\` \`\` \`\`\` \`\`i \`\`\`
 > \`###\` Proved
 > 1\\. one
 > \\- two
 
 `);
+  });
+
+  it("holds the title of a work that grew from a chat, and not what was said there", () => {
+    const asked = "The customer Fernandez is angry.\nMend it today.";
+    const told = toldOf({ asked }, { fromChat: true });
+    expect(descriptionFrom(told)).toMatch(
+      /^### Asked\n\n> Retry failed pickup messages\n\n### Done/,
+    );
+    expect(descriptionFrom(told)).not.toMatch(/Fernandez|today/);
+    // Its title can be the name of the chat, and then nothing of either is left.
+    const named = toldOf({ asked }, { fromChat: true, title: "Pickup trouble" });
+    expect(titleFrom(named)).toBe("Change 5 files");
+    expect(descriptionFrom(named)).toContain("> Change 5 files\n");
+  });
+
+  it("keeps a line whose whole name is hidden, which Markdown would take for the address of a link", () => {
+    const done = [{ name: "/Users/mira/x", line: "Passed." }];
+    const text = descriptionFrom(toldOf({ done }));
+    expect(text).toContain("- (hidden): Passed.\n");
+    expect(text).not.toContain("[hidden]");
   });
 
   it("says of a second path what was asked for there, and that only its own steps are counted", () => {
@@ -134,6 +155,10 @@ describe("the title", () => {
     const asked = "Mend  the\tlogin @mira #3\nand more";
     expect(titleFrom(toldOf({ asked }, hidden))).toBe("Mend the login 3");
     expect(titleFrom(toldOf({ asked: "/Users/mira" }, hidden))).toBe("Change 5 files");
+    const closing = "Fixes GH-12, gh-3 and https://github.com/o/r/issues/4";
+    expect(titleFrom(toldOf({}, { title: closing }))).toBe(
+      "Fixes 12, 3 and github.com/o/r/issues/4",
+    );
     const long = titleFrom(toldOf({}, { title: "Mend the login ".repeat(20) }));
     expect(long.length).toBeLessThanOrEqual(100);
     expect(long).toMatch(/ the login…$|Mend the…$|Mend…$/);

@@ -38,12 +38,28 @@ export function UncommittedBox({
   );
 }
 
-/** Says that other changes of the person stay where they are. */
+/**
+ * Says that other changes of the person are not in it, and no more than that: an agent can have copied
+ * a part of them into its own files.
+ */
 export function LeftOut({ leftOut }: Pick<ToBranch, "leftOut">) {
   if (!leftOut) return null;
   return (
     <p className="text-sm text-muted-foreground">
-      Your other changes that are not committed stay out of it.
+      Only these files are in it. Your other changes that are not committed are not. But when an
+      agent copied something of them into these files, that goes along, and the app cannot always
+      notice it.
+    </p>
+  );
+}
+
+/** Says that the commit has no signature, though the person's settings ask for one. */
+export function Unsigned({ unsigned }: Pick<ToBranch, "unsigned">) {
+  if (!unsigned) return null;
+  return (
+    <p className="text-sm">
+      Your settings ask for signed commits. This one is not signed, so a repository that takes only
+      signed ones may refuse it.
     </p>
   );
 }

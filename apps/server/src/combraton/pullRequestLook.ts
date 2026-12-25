@@ -16,7 +16,8 @@ import * as SourceControlProviderRegistry from "../sourceControl/SourceControlPr
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { findBoth } from "./branchFiles.ts";
 import { notYet } from "./branchKeep.ts";
-import { askGit, commitOf, git, type Place } from "./folderGit.ts";
+import { commitOf, type Place } from "./folderGit.ts";
+import { branchesAt, commitsMissing, pushAddresses } from "./pushAddresses.ts";
 
 const nowhere = () =>
   notYet(
@@ -100,55 +101,6 @@ const findService = Effect.fnUntraced(function* (cwd: string) {
   return { provider, account, repository: nameOf(host, context.remoteUrl) };
 });
 
-/** The branches of a remote as they are there now, with their commits. */
-const branchesAt = Effect.fnUntraced(function* (cwd: string, remote: string, repository: string) {
-  const vcs = yield* GitVcsDriver.GitVcsDriver;
-  const args = ["ls-remote", "--heads", "--", remote];
-  const { stdout } = yield* vcs
-    .execute({ operation: "combraton.pullRequest.branches", cwd, args, timeoutMs: 60_000 })
-    .pipe(Effect.catch(cannotReach(repository)));
-  return new Map(
-    stdout.split("\n").flatMap((line) => {
-      const [commit = "", ref = ""] = line.split("\trefs/heads/");
-      return ref === "" ? [] : [[ref, commit] as const];
-    }),
-  );
-});
-
-const MOST_COMMITS = 200;
-
-/** The person's own commits below the branch that the remote does not have, the newest first. */
-const commitsMissing = Effect.fnUntraced(function* (
-  { top }: Place,
-  parent: string,
-  remote: string,
-  there: ReadonlyMap<string, string>,
-) {
-  // A branch that moved on there is known here only as it was. What git remembers of it counts, but
-  // nothing that git remembers of a branch that is gone.
-  const known = yield* Effect.forEach(there, ([name, commit]) =>
-    commitOf(top, commit).pipe(
-      Effect.filterOrElse(
-        (found) => found !== null,
-        () => commitOf(top, `refs/remotes/${remote}/${name}`),
-      ),
-    ),
-  );
-  const without = known.flatMap((commit) => (commit === null ? [] : [`^${commit}`]));
-  const stdin = `${[parent, ...without].join("\n")}\n`;
-  const count = yield* git({ cwd: top, args: ["rev-list", "--count", "--stdin"], stdin });
-  const format = ["--no-show-signature", "--no-color", "-z", "--format=%s%n%an"];
-  const args = ["log", `--max-count=${MOST_COMMITS}`, ...format, "--stdin"];
-  const commits = (yield* git({ cwd: top, args, stdin }))
-    .split("\0")
-    .filter((part) => part !== "")
-    .map((part) => {
-      const [title = "", by = ""] = part.split("\n");
-      return { title, by };
-    });
-  return { commits, moreCommits: Number(count) - commits.length };
-});
-
 /**
  * What a push would run. Hooks at a place inside the checkout are left out: the copy that we push from
  * may lack them, or have them as the agent changed them.
@@ -179,16 +131,22 @@ const hooksOf = Effect.fnUntraced(function* ({ top, gitDir }: Place) {
   };
 });
 
-/** Where a branch is pushed to: the name of the remote, and the repositories at its addresses. */
-const findTarget = Effect.fnUntraced(function* (cwd: string, branch: string) {
+/** Every address that the branch would be pushed to, with the branches that are there now. */
+const findTargets = Effect.fnUntraced(function* (cwd: string, branch: string) {
   const vcs = yield* GitVcsDriver.GitVcsDriver;
   const target = yield* vcs
     .resolvePushTarget(cwd, { branch, hasUpstream: false })
     .pipe(Effect.orElseSucceed(() => null));
-  if (target === null) return yield* nowhere();
-  const args = ["remote", "get-url", "--push", "--all", "--", target.remoteName];
-  const urls = (yield* askGit({ cwd, args })).stdout.split("\n").filter((url) => url !== "");
-  return { remote: target.remoteName, places: [...new Set(urls.map(pushedPlace))] };
+  const addresses = target === null ? [] : yield* pushAddresses(cwd, target.remoteName);
+  if (target === null || addresses.length === 0) return yield* nowhere();
+  const places = yield* Effect.forEach(addresses, (address) => {
+    const place = pushedPlace(address.url);
+    return branchesAt(cwd, address).pipe(
+      Effect.catch(cannotReach(place)),
+      Effect.map((there) => ({ address, place, there })),
+    );
+  });
+  return { remote: target.remoteName, places };
 });
 
 const refuseOther = (repository: string, branch: string) =>
@@ -210,11 +168,11 @@ export const lookAtRemote = Effect.fn("combraton.pullRequest.look")(function* (w
   const { baseDir } = yield* ServerConfig.ServerConfig;
   const vcs = yield* GitVcsDriver.GitVcsDriver;
   const { provider, account, repository } = yield* findService(cwd);
-  const { remote, places } = yield* findTarget(cwd, branch);
-  const there = yield* branchesAt(cwd, remote, places[0] ?? repository);
+  const { remote, places } = yield* findTargets(cwd, branch);
   const own = isKept ? yield* commitOf(cwd, `refs/heads/${branch}`) : null;
-  const pushed = there.get(branch);
-  if (pushed !== undefined && pushed !== own) return yield* refuseOther(repository, branch);
+  const pushed = places.filter(({ there }) => there.has(branch));
+  const other = pushed.find(({ there }) => there.get(branch) !== own);
+  if (other !== undefined) return yield* refuseOther(other.place, branch);
   const into =
     (yield* provider.getDefaultBranch({ cwd }).pipe(Effect.catch(cannotReach(repository)))) ??
     (yield* vcs.resolveDefaultBranchName(cwd, remote).pipe(Effect.orElseSucceed(() => null)));
@@ -225,19 +183,20 @@ export const lookAtRemote = Effect.fn("combraton.pullRequest.look")(function* (w
     );
   }
   const open =
-    pushed === undefined
+    pushed.length === 0
       ? []
       : yield* provider
           .listChangeRequests({ cwd, headSelector: branch, state: "open" })
           .pipe(Effect.catch(cannotReach(repository)));
   const found = open.find((one) => one.headRefName === branch && one.baseRefName === into);
-  const isElsewhere = places.some((place) => place !== repository);
+  const names = [...new Set(places.map(({ place }) => place))];
+  const isElsewhere = names.some((name) => name !== repository);
   const look: RemoteLook = {
     repository,
-    pushedTo: isElsewhere ? places.join(", ") : null,
+    pushedTo: isElsewhere ? names.join(", ") : null,
     into,
     account,
-    ...(yield* commitsMissing(project, parent, remote, there)),
+    ...(yield* commitsMissing(project, parent, places)),
     ...(yield* hooksOf(project)),
     folders: [...new Set([cwd, which.projectFolder, which.folder, baseDir, NodeOS.homedir()])],
     existing: found === undefined ? null : { url: found.url, number: found.number },

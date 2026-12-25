@@ -26,6 +26,7 @@ const inBranch: ToBranch = {
   leftOut: false,
   after: "Show the parcel number in the list",
   by: "Mira Sommer <mira@fernpost.example>",
+  unsigned: false,
   message: null,
   hide: { folders: ["/Users/mira/fernpost"], chats: ["Pickup trouble"] },
 };
@@ -38,6 +39,8 @@ const request: ToPullRequest = {
   account: "mira",
   commits: [],
   moreCommits: 0,
+  unsure: [],
+  moreUnsure: 0,
   hooks: null,
   existing: null,
 };
@@ -96,6 +99,8 @@ const answers: Readonly<Record<string, Answers>> = {
           { title: "Try another colour for the header", by: "Mira Sommer" },
         ],
         moreCommits: 3,
+        unsure: [{ title: "Take the test keys out", by: "Mira Sommer" }],
+        unsigned: true,
         hooks: {
           run: true,
           files: ["pre-push"],

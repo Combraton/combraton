@@ -180,7 +180,10 @@ it.live("neither the name of a branch nor a description may hold the name of a c
         place.branches.branch = { files: [change] };
         const { hide } = yield* server.toPullRequest({ runId });
         expect(hide).toEqual({ folders: ["/Users/a-person"], chats: ["login fails"] });
-        expect(place.branches.words).toBe("The   on Sundays.");
+        // Nor what was said there, which is the goal of such a work.
+        expect(goal).toContain("Sundays");
+        expect(place.branches.words).not.toContain("Sundays");
+        expect(place.branches.words).not.toBe("");
       }),
     );
   }),

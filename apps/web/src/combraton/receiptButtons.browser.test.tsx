@@ -33,7 +33,7 @@ it("starts a new path from the step that was picked, and says what stays and wha
   await screen.getByRole("button", { name: "Branch from a step" }).click();
   const dialog = screen.getByRole("dialog", { name: "Branch from a step" });
   const step = dialog.getByRole("combobox", { name: "Go back to the end of" });
-  const kept = dialog.getByRole("region", { name: "Kept as it is" });
+  const kept = dialog.getByRole("region", { name: "Kept as is" });
   const again = dialog.getByRole("region", { name: "Runs again" });
   await expect.element(step).toHaveValue("window");
   await expect.poll(() => textOf(kept)).toMatch(/How long to try You chose 6 hours\./);
@@ -42,8 +42,8 @@ it("starts a new path from the step that was picked, and says what stays and wha
   await expect.poll(() => textOf(again)).toMatch(/How long to try You are asked again\./);
   await step.selectOptions("build");
   await expect.poll(() => textOf(kept)).toMatch(/Build the retry queue/);
-  await expect.element(dialog.getByText("The last time these steps cost: $0.21.")).toBeVisible();
-  await dialog.getByLabelText("What should be different this time?").fill(" No new table. ");
+  await expect.element(dialog.getByText(/The last time these steps cost: \$0\.21\./)).toBeVisible();
+  await dialog.getByRole("textbox", { name: "What should be different?" }).fill(" No new table. ");
   expect(asked).toEqual([]);
   await dialog.getByRole("button", { name: "Start the new path" }).click();
   await expect.element(dialog).not.toBeInTheDocument();

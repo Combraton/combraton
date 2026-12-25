@@ -36,6 +36,8 @@ const nothingElse: RemoteLook = {
   account: "a-person",
   commits: [],
   moreCommits: 0,
+  unsure: [],
+  moreUnsure: 0,
   hooks: null,
   hooksDigest: null,
   existing: null,
@@ -55,7 +57,14 @@ export const layerFakeBranches = (fake: FakeBranches) =>
           const branch = fake.kept.at(-1)?.branch ?? "combraton/mend-it";
           const message = fake.kept.find((one) => one.seen === state)?.message ?? null;
           const by = "A <a@b.example>";
-          const plain = { uncommitted: [], leftOut: false, after: "First", by, message };
+          const plain = {
+            uncommitted: [],
+            leftOut: false,
+            after: "First",
+            by,
+            message,
+            unsigned: false,
+          };
           return { state, files, branch, isKept, ...plain, ...fake.branch };
         }),
         keep: ({ branch, message, seen }) =>
