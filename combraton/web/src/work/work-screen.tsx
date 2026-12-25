@@ -91,7 +91,7 @@ function DrawingWithPanel(props: WorkScreenProps & { readonly paths: PathsOnScre
         />
       </main>
       {place.page === "needsYou" ? (
-        <NeedsYou work={work} onPlace={onPlace} onClose={close} />
+        <NeedsYou work={work} runId={place.runId} onPlace={onPlace} onClose={close} />
       ) : place.stepId === null ? null : draft && place.stepId !== work.startedFromChat?.stepId ? (
         <StepEditor work={work} stepId={place.stepId} onPlace={onPlace} onClose={close} />
       ) : (

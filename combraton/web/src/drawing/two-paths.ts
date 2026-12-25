@@ -1,6 +1,6 @@
 // Two paths of a piece of work: which steps they share, and both drawings as one.
 import { rowsOf, type Step, type Workflow } from "@combraton/drawing";
-import type { PathName, RunView, StepView } from "@combraton/drawing/views";
+import type { PathName, RunView, StepView, WorkView } from "@combraton/drawing/views";
 
 import type { CardModel } from "./cards.ts";
 
@@ -87,5 +87,23 @@ export function joined(drawings: Drawings, shared: ReadonlySet<string>): Workflo
     ...first,
     steps: [...first.steps, ...second.steps.filter(isOwn)],
     loops: [...first.loops, ...second.loops.filter(isOwnLoop)],
+  };
+}
+
+/**
+ * The drawing on the screen as a template keeps it, and whose it is where the paths have different
+ * ones. The drawing of the work still has its blanks. A run has the person's words in their place.
+ */
+export function templateOf(
+  { workflow, runs }: Pick<WorkView, "workflow" | "runs">,
+  run: Pick<RunView, "path" | "workflow">,
+): { readonly workflow: Workflow; readonly whose: PathName | null } {
+  const [first, second] = runs;
+  const areSame =
+    !first || !second || JSON.stringify(first.workflow) === JSON.stringify(second.workflow);
+  const isOther = !areSame && run.path === "second";
+  return {
+    workflow: isOther ? run.workflow : (workflow ?? run.workflow),
+    whose: areSame ? null : run.path,
   };
 }

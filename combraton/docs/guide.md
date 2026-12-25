@@ -99,7 +99,8 @@ An answer puts nothing into your folder, also not **Keep it**. Only a merge does
 
 What waits for you is in **Needs you** at the top, with the number, and under **Waiting for you** in the
 sidebar. That part of the sidebar is there only while something waits, and a row in it opens the drawing, at the
-card that waits. During a run, **Answer** at the bottom leads to **Needs you** too. A question has numbered
+card that waits. During a run, **Answer** at the bottom leads to **Needs you** too. With two paths each row says which one
+asks, and what the path on your screen asks stands first. A question has numbered
 answers: press the button. Its number on the keyboard works
 too, once you have clicked the card of the question or opened **Needs you**. **Send it back with a note** returns
 the work to an earlier step. When an agent asks for a permission, press **Allow** or **Refuse**. When it asks in words,

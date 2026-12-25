@@ -2,7 +2,7 @@ import type { RunView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { works } from "../../examples/works.ts";
-import { sharedSteps } from "./two-paths.ts";
+import { sharedSteps, templateOf } from "./two-paths.ts";
 
 const runsOf = (name: string): readonly [RunView, RunView] => {
   const [first, second] = works.get(name)?.runs ?? [];
@@ -33,5 +33,24 @@ describe("the steps that two paths share", () => {
   it("hold the chat that a piece of work began in, which has no times", () => {
     const chat = { startedAt: null, endedAt: null, reused: true };
     expect(ids(change(first, "read", chat), second)).toContain("read");
+  });
+});
+
+describe("the drawing that a template keeps", () => {
+  const [first, second] = runsOf("paths-other-drawing");
+  const draft = { ...first.workflow, name: "With {{blank}}" };
+
+  it("is the drawing of the work with its blanks, where both paths have the same", () => {
+    const same = { ...second, workflow: first.workflow };
+    for (const runs of [[first], [first, same]]) {
+      const kept = templateOf({ workflow: draft, runs }, runs.at(-1) ?? first);
+      expect(kept).toEqual({ workflow: draft, whose: null });
+    }
+  });
+
+  it("is that of the path on the screen, where they differ", () => {
+    const work = { workflow: draft, runs: [first, second] };
+    expect(templateOf(work, first)).toEqual({ workflow: draft, whose: "first" });
+    expect(templateOf(work, second)).toEqual({ workflow: second.workflow, whose: "second" });
   });
 });

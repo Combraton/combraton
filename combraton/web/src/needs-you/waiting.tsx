@@ -34,18 +34,29 @@ export function Follow({ workId, onWork }: { readonly workId: string; readonly o
   return null;
 }
 
-// Nothing moves under the hand: a request keeps its place, and a new one comes last.
-function useFirstSeen(waiting: readonly Waiting[]): readonly Waiting[] {
-  const [seen, setSeen] = useState<readonly string[]>([]);
-  const fresh = waiting.filter(({ key }) => !seen.includes(key));
-  if (fresh.length > 0) setSeen([...seen, ...fresh.map(({ key }) => key)]);
-  return waiting.toSorted((a, b) => seen.indexOf(a.key) - seen.indexOf(b.key));
+// Nothing moves under the hand: a request keeps its place, and a new one comes last. Only when the
+// list opens, or the person turns to another run, do the requests of that run go to the front.
+function useFirstSeen(waiting: readonly Waiting[], runId: string | null): readonly Waiting[] {
+  const [seen, setSeen] = useState<{
+    readonly of: string | null;
+    readonly keys: readonly string[];
+  }>({ of: runId, keys: [] });
+  const fresh = waiting.map(({ key }) => key).filter((key) => !seen.keys.includes(key));
+  const isTurned = seen.of !== runId || seen.keys.length === 0;
+  if (fresh.length > 0 || seen.of !== runId) {
+    const keys = [...seen.keys, ...fresh];
+    const isOwn = (key: string) => key.startsWith(`${runId} `);
+    const inFront = [...keys.filter(isOwn), ...keys.filter((key) => !isOwn(key))];
+    setSeen({ of: runId, keys: isTurned ? inFront : keys });
+  }
+  return waiting.toSorted((a, b) => seen.keys.indexOf(a.key) - seen.keys.indexOf(b.key));
 }
 
 /**
- * The requests of `own` and of the works in `others`, which each need a `Follow` with `onWork`.
+ * The requests of `own` and of the works in `others`, which each need a `Follow` with `onWork`. Those
+ * of `runId` stand first.
  */
-export function useWaiting(own: WorkView, others: readonly string[]) {
+export function useWaiting(own: WorkView, others: readonly string[], runId: string | null) {
   const [followed, setFollowed] = useState<ReadonlyMap<string, WorkView>>(new Map());
   const onWork = useCallback<Keep>(
     (workId, work) =>
@@ -58,5 +69,5 @@ export function useWaiting(own: WorkView, others: readonly string[]) {
     [],
   );
   const waiting = [own, ...others.flatMap((workId) => followed.get(workId) ?? [])];
-  return { waiting: useFirstSeen(waiting.flatMap(waitingIn)), onWork };
+  return { waiting: useFirstSeen(waiting.flatMap(waitingIn), runId), onWork };
 }

@@ -181,10 +181,6 @@ function shapeOf({ card, whose }: CardProps): string {
   return `min-h-14 text-card-foreground shadow-card ${ground} ${corners}`;
 }
 
-// A long answer takes more lines, so that its button stays inside the card.
-const wrapping =
-  "[&_button]:h-auto [&_button]:min-h-7 [&_button]:max-w-full [&_button]:shrink [&_button]:py-0.5 [&_button]:text-left [&_button]:whitespace-normal";
-
 /** One step on the drawing. The whole card is one button, and answers can stand inside it. */
 export function Card(props: CardProps) {
   const { card, place, whose, open, port, children } = props;
@@ -217,9 +213,7 @@ export function Card(props: CardProps) {
         <Words card={card} whose={whose} />
       </div>
       {children ? (
-        <div className={`relative flex flex-col gap-3 px-3 pb-2.5 select-text ${wrapping}`}>
-          {children}
-        </div>
+        <div className={`relative flex flex-col gap-3 px-3 pb-2.5select-text`}>{children}</div>
       ) : null}
       {port}
     </div>
