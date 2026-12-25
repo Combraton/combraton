@@ -14,20 +14,30 @@ import { Store } from "./store.ts";
 export const isWorkOver = (runs: readonly RunRecord[]) =>
   runs.every(({ endedAt, seen }) => endedAt !== null && !seen.merging);
 
+/** Whether the folder has work that is in none of the files that a merge takes. */
+const hasMore = ({ holdsMore, submodulesChanged = [] }: FolderChanges) =>
+  holdsMore === true || submodulesChanged.length > 0;
+
 const holdsOf = (run: RunRecord, changes: FolderChanges | null): FolderHolds => {
   if (run.folderRemoved !== null) return "rest";
   if (changes === null) return "unknown";
-  if (changes.files.length === 0) return changes.holdsMore ? "unknown" : "nothing";
+  if (changes.files.length === 0) return hasMore(changes) ? "unknown" : "nothing";
   if (run.mergedAt === null) return "changes";
   // Runs that were merged before anybody kept the name of their files do not have it.
   if (run.seen.now === null) return "unknown";
   if (run.seen.now !== changes.state) return "changedSince";
-  return changes.holdsMore ? "unknown" : "merged";
+  return hasMore(changes) ? "unknown" : "merged";
 };
 
-/** The name of what a folder holds, for the list and the click: also a stash makes it another one. */
-export const nameOf = (changes: FolderChanges | null): string =>
-  changes === null ? "" : `${changes.state}${changes.holdsMore ? " and more" : ""}`;
+/**
+ * The name of what a folder holds, for the list and the click: also a stash, or a change in one more
+ * submodule, makes it another one.
+ */
+export const nameOf = (changes: FolderChanges | null): string => {
+  if (changes === null) return "";
+  const { state, holdsMore, submodulesChanged = [] } = changes;
+  return [state, ...(holdsMore ? ["more"] : []), ...submodulesChanged].join(" and ");
+};
 
 /** All that belongs to a run is in a folder with its id, and what it worked in can be deeper. */
 export const homeOf = (runId: string, folder: string) => `${folder.split(runId)[0]}${runId}`;

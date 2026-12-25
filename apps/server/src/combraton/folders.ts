@@ -22,7 +22,7 @@ import { commitOf, failed, gitNames, ignoredOf, placeOf } from "./folderGit.ts";
 import { makeRunFolder, prepareFolder } from "./folderCreate.ts";
 import { inspect } from "./folderInspect.ts";
 import { mergeRun } from "./folderMerge.ts";
-import { holdsMore } from "./folderMore.ts";
+import { besideFiles } from "./folderMore.ts";
 import { mayBeMerged, settleAll, settleRun, workPrefix } from "./folderNotes.ts";
 import { countedIn, keepPoint, treeOfNow } from "./folderPoints.ts";
 import { moveAway, removeFolder, removeRun } from "./folderRemove.ts";
@@ -197,7 +197,7 @@ const changes = Effect.fnUntraced(function* (folder: string) {
   const run = yield* runOf(folder);
   const state = yield* treeOfNow(run);
   const files = yield* changesBetween(run, run.start, state, yield* countedIn(run));
-  return { state, files, ...((yield* holdsMore(run)) ? { holdsMore: true as const } : {}) };
+  return { state, files, ...(yield* besideFiles(run)) };
 });
 
 const make = Effect.gen(function* () {

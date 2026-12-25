@@ -135,7 +135,11 @@ export const nothingSeen: Seen = { now: null, chatAsText: [], merging: false, me
 
 /** What a run had changed when its folder was removed, so that it can still be read. */
 export const KeptChanges = json(
-  Schema.Struct({ state: Schema.String, files: Schema.Array(FileChange) }),
+  Schema.Struct({
+    state: Schema.String,
+    files: Schema.Array(FileChange),
+    submodulesChanged: Schema.optionalKey(Schema.Array(Schema.String)),
+  }),
 );
 
 /** A run as it is saved. */

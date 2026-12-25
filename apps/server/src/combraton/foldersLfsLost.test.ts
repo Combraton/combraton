@@ -97,6 +97,9 @@ withLfs(
     Effect.gen(function* () {
       const folders = yield* RunFolders;
       const home = yield* makeWithLfs;
+      // The rule that these files are large ones is in no commit yet.
+      yield* git(home, "rm", "--quiet", "--cached", ".gitattributes");
+      yield* git(home, "commit", "--quiet", "-m", "Without the rule");
       const { folder } = yield* makeRun(home);
       write(folder, "added.bin", large());
       const point = yield* folders.save(folder);

@@ -166,7 +166,8 @@ export const keepNeverDownloaded = Effect.fn("combraton.folders.keepNeverDownloa
   known: ReadonlySet<string> | null,
 ) {
   const paths = yield* gitNames({ cwd: run.top, args: ["ls-files", ...lfsFiles] });
-  const small = yield* smallTextsIn(run.top, paths, {});
+  // The rule for these files can be in no commit yet, and then the index does not have it.
+  const small = (yield* smallTextsIn(run.top, paths, {})).map((one) => ({ ...one, isLarge: true }));
   if (known !== null) yield* refuseLost(run, known, small);
   const sums = new Set([...(known ?? []), ...small.map(({ sum }) => sum)]);
   yield* Effect.tryPromise({

@@ -11,8 +11,9 @@ import * as Path from "effect/Path";
 import type * as VcsProcess from "../vcs/VcsProcess.ts";
 import { seenFrom } from "./folderDifference.ts";
 import { hasCode, hasRealFolders, lookAt } from "./folderDisk.ts";
+import { acceptFetched } from "./folderFetched.ts";
 import { askGit, failed, git, gitNames, type Place } from "./folderGit.ts";
-import { lockRepository, runOf } from "./folderRepository.ts";
+import { runOf } from "./folderRepository.ts";
 
 const listFile = "combraton-submodules";
 
@@ -263,7 +264,10 @@ export const acceptPrepared = Effect.fn("combraton.folders.acceptPrepared")(func
   for (const [at, path] of (yield* submodulesOf(run)).entries()) {
     if ((yield* onDisk(() => lookAt(`${run.top}/${path}`)))?.isDirectory() !== true) continue;
     const { files, repositories } = yield* filesIn(run.top, path);
-    for (const name of repositories) yield* lockRepository(run, `${run.top}/${name}`);
+    yield* acceptFetched(
+      run,
+      repositories.map((name) => `${run.top}/${name}`),
+    );
     const call = yield* callFor(run, path, at);
     // Git gives a repository inside only by its name, with a slash at the end.
     const others = (yield* newIn(call)).filter((name) => !name.endsWith("/"));
@@ -271,7 +275,16 @@ export const acceptPrepared = Effect.fn("combraton.folders.acceptPrepared")(func
   }
 });
 
-/** The submodules in which a run changed something, also when it removed one. */
+/** The folders of all submodules in a run that are repositories of their own, as a command left them. */
+export const fetchedIn = Effect.fn("combraton.folders.fetchedIn")(function* (run: Place) {
+  const inside = yield* Effect.forEach(yield* submodulesOf(run), (path) => filesIn(run.top, path));
+  return inside.flatMap(({ repositories }) => repositories).map((name) => `${run.top}/${name}`);
+});
+
+/**
+ * The submodules in which a run changed something, also when it removed one, as seen from the folder
+ * that it works in.
+ */
 export const changedSubmodules = Effect.fn("combraton.folders.changedSubmodules")(function* (
   run: Place,
 ) {
@@ -281,5 +294,5 @@ export const changedSubmodules = Effect.fn("combraton.folders.changedSubmodules"
     if (isThere && (yield* newIn(yield* callFor(run, path, at))).length === 0) continue;
     changed.push(path);
   }
-  return changed;
+  return changed.map((path) => seenFrom(run, path));
 });

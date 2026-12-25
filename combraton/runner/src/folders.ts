@@ -41,6 +41,8 @@ export interface FolderChanges {
    * again, or a worktree. It is only there when it is `true`, also when nobody could tell.
    */
   readonly holdsMore?: true;
+  /** Git submodules in which the run changed something. None of that is in `files` or in a merge. */
+  readonly submodulesChanged?: readonly string[];
 }
 
 /** What became of the files since a point. `before` and `after` are names as `state` is one. */

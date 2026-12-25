@@ -7,6 +7,7 @@ import { RunFolders } from "@combraton/runner";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
+import { addSubmodule, makeNotFetched, prepareCommand } from "./folderSubmodules.testkit.ts";
 import {
   git,
   layerFolders,
@@ -21,26 +22,6 @@ import {
 } from "./folderTestkit.ts";
 
 const slow = { timeout: 60_000 };
-
-const add = Effect.fnUntraced(function* (home: string, from: string, path: string) {
-  yield* git(home, "-c", "protocol.file.allow=always", "submodule", "--quiet", "add", from, path);
-  yield* git(home, "commit", "--quiet", "-m", `The submodule ${path}`);
-});
-
-/** A project whose submodule `libs/other` has another one in `deep`, and neither is checked out. */
-const makeNotFetched = Effect.gen(function* () {
-  const { folder: home } = yield* makeProject();
-  const other = yield* makeProject();
-  const deep = yield* makeProject();
-  yield* add(other.folder, deep.remote, "deep");
-  yield* git(other.folder, "push", "--quiet");
-  yield* add(home, other.remote, "libs/other");
-  yield* git(home, "submodule", "--quiet", "deinit", "--force", "libs/other");
-  return { home, remotes: [other.remote, deep.remote] };
-});
-
-const prepareCommand =
-  "git -c protocol.file.allow=always submodule --quiet update --init --recursive";
 
 it.live(
   "turns pushing off in every submodule that the command fetched, also in one inside another",
@@ -108,7 +89,7 @@ it.live(
       const folders = yield* RunFolders;
       const { folder: home } = yield* makeProject();
       const { folder: other } = yield* makeProject();
-      yield* add(home, other, "vendor");
+      yield* addSubmodule(home, other, "vendor");
       const sub = NodePath.join(home, "vendor");
       NodeFS.rmSync(NodePath.join(sub, "kept.txt"));
       write(sub, "kept.txt/inner.txt", "by the person\n");

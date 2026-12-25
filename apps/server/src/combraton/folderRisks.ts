@@ -98,7 +98,7 @@ export const mergeRisks = Effect.fn("combraton.folders.mergeRisks")(function* (m
   const trees = [treeOfNow(run), personsTree(run, merge.projectFolder)] as const;
   const [tree, now] = yield* Effect.all(trees, both);
   const changed = yield* differenceOf(run, run.start, tree);
-  const inside = (yield* changedSubmodules(run)).map((path) => seenFrom(run, path));
+  const inside = yield* changedSubmodules(run);
   const submodules = inside.length === 0 ? {} : { submodulesChanged: inside };
   if (!changed.some(counts)) {
     const nothing = { linesLost: [], filesLost: [], hasMovedOn: false };
