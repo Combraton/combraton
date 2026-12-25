@@ -11,6 +11,7 @@ import {
   agentNow,
   checkReady,
   nameOfInstance,
+  isModelOfAnother,
   offersModel,
   readyAgents,
   signInFirst,
@@ -130,6 +131,27 @@ describe("a model", () => {
         expect(yield* offers([ready])).toBe(true);
         expect(yield* offers([])).toBe(true);
       }),
+  );
+
+  it.effect("is mixed up when only another agent has it, by its name or a short one", () =>
+    Effect.gen(function* () {
+      const has = (instanceId: string, slug: string, ...aliases: string[]): ServerProvider => ({
+        ...ready,
+        instanceId: ProviderInstanceId.make(instanceId),
+        models: [{ slug, name: slug, isCustom: false, capabilities: null, aliases }],
+      });
+      const codex = has("codex", "gpt-6-luna", "luna");
+      const isMixedUp = (model: string, claude = has("claudeAgent", "claude-haiku-5-5", "haiku")) =>
+        isModelOfAnother("claude", model).pipe(
+          inApp([claude, codex], () => Effect.succeed([claude, codex])),
+        );
+      expect(yield* isMixedUp("gpt-6-luna")).toBe(true);
+      expect(yield* isMixedUp("luna")).toBe(true);
+      expect(yield* isMixedUp("haiku")).toBe(false);
+      // Nobody has it in a list. It can be newer than the list, so the agent may try.
+      expect(yield* isMixedUp("claude-haiku-9")).toBe(false);
+      expect(yield* isMixedUp("gpt-6-luna", has("claudeAgent", "gpt-6-luna"))).toBe(false);
+    }),
   );
 });
 

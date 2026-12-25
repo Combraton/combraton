@@ -18,6 +18,7 @@ import { branchPoint, isPassed } from "./branch-point.ts";
 import { cannotRun, fromRunner, mayBeMerged, notFound, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
+import { checkModels } from "./models.ts";
 import { newRun, otherPathOf } from "./new-run.ts";
 import { type Progress, stepOf } from "./progress.ts";
 import { folderNow, type RunPlan, type RunRecord } from "./records.ts";
@@ -287,6 +288,7 @@ export const branchFrom = Effect.fn("branchFrom")(function* (input: Input) {
     };
     const { stepId, kind } = input;
     const branchedFrom = { runId: run.runId, stepId, kind, note: input.note.trim() };
+    yield* checkModels(plan);
     yield* store.addRun(yield* newRun({ workId, path: "second", branchedFrom, plan }));
     yield* following.launch(runId);
     yield* (yield* Live).refresh(workId);

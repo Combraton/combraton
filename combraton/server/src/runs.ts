@@ -30,6 +30,7 @@ import { Following } from "./following.ts";
 import { fromChat } from "./from-chat.ts";
 import { goalOf } from "./goal.ts";
 import { Live } from "./live.ts";
+import { checkModels } from "./models.ts";
 import { newRun } from "./new-run.ts";
 import { folderToRunIn, savedSetup } from "./project-setup.ts";
 import type { RunPlan, WorkRecord } from "./records.ts";
@@ -47,6 +48,7 @@ const workflowToRun = Effect.fnUntraced(function* ({ workflow, values }: WorkRec
     ({ level }) => level === "mustFix",
   );
   if (problem) return yield* cannotRun(problem.text, "Mend this in the drawing, then press Run.");
+  yield* checkModels({ workflow, reused: [] });
   return fillBlanks(workflow, values);
 });
 

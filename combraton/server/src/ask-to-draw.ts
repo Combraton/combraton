@@ -14,6 +14,7 @@ import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 
 import { putBack } from "./drawing-copy.ts";
+import { modelProblems } from "./models.ts";
 import type { DrawingCopy } from "./records.ts";
 
 /** How often a drawing goes back to its agent before the person gets it as it is. */
@@ -156,6 +157,15 @@ function checkAnswer(answer: { readonly said: string; readonly result: string })
   return { workflow: null, problems: problem, canRun: false };
 }
 
+/** The same with the models that an agent mixed up. A person is told of those when they press Run. */
+const withModels = Effect.fnUntraced(function* (check: CheckResult) {
+  const wrong = yield* modelProblems(check.workflow?.steps ?? []);
+  if (wrong.length === 0) return check;
+  const help = 'Leave "model" out there, and the agent takes its usual one.';
+  const told = wrong.map((problem) => ({ ...problem, text: `${problem.text} ${help}` }));
+  return { ...check, problems: [...check.problems, ...told], canRun: false };
+});
+
 /** What a person may do with it. For them, the reading rules are only hints. */
 const forPerson = (check: CheckResult): CheckResult =>
   check.workflow === null ? check : checkWorkflow(check.workflow, "person");
@@ -200,7 +210,7 @@ export const askToDraw = Effect.fn("askToDraw")(function* <R>(
   const answerTo = Effect.fnUntraced(function* (handle: StepHandle) {
     const answer = yield* answerOf(agent, handle);
     yield* putBack({ ...copy, chatId: handle.chatId });
-    return checkAnswer(answer);
+    return yield* withModels(checkAnswer(answer));
   });
 
   let handle = yield* ask(0, task.prompt);

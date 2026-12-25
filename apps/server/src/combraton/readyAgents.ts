@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
-import { offersModel, readyAgents } from "./agents.ts";
+import { isModelOfAnother, offersModel, readyAgents } from "./agents.ts";
 
 /** Tells our server which agents of the app can work now. */
 export const layerReadyAgents = Layer.effect(
@@ -14,6 +14,9 @@ export const layerReadyAgents = Layer.effect(
     return ReadyAgents.of({
       list: here(readyAgents),
       offers: Effect.fn("ReadyAgents.offers")((agent, model) => here(offersModel(agent, model))),
+      isOfAnother: Effect.fn("ReadyAgents.isOfAnother")((agent, model) =>
+        here(isModelOfAnother(agent, model)),
+      ),
     });
   }),
 );

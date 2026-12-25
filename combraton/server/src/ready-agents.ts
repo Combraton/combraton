@@ -10,5 +10,7 @@ export class ReadyAgents extends Context.Service<
     readonly list: Effect.Effect<readonly AgentId[]>;
     /** Whether an agent still has this model in its list. Also when its list is not known yet. */
     readonly offers: (agent: AgentId, model: string) => Effect.Effect<boolean>;
+    /** Whether an agent does not have this model, but another one does: somebody mixed them up. */
+    readonly isOfAnother: (agent: AgentId, model: string) => Effect.Effect<boolean>;
   }
 >()("@combraton/server/ready-agents/ReadyAgents") {}
