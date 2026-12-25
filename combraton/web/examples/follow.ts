@@ -14,7 +14,7 @@ import { couldNotPrepare, failed, otherTroubles, stopped } from "./stuck.ts";
 
 /** Both agents of the start read side by side. */
 const running = runAt("Claude Code and Codex read at the same time.", [
-  step("read", "working", { line: "Reading send.ts" }),
+  step("read", "working", { line: "Working", doing: "Reading send.ts" }),
   step("errors", "working", { line: "Counting the failures by reason" }),
 ]);
 

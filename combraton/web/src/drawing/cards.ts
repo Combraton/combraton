@@ -24,7 +24,7 @@ export interface CardModel {
   readonly agent: AgentId | "unknown" | null;
   /** Its result, or what it is going to do. Empty for a command that has not run. */
   readonly line: string;
-  /** The one line that is seen: its state, or its result once there is one. */
+  /** The one line that is seen: its state, what its agent does now, or its result. */
   readonly says: string;
   /** Its state in one word, where `says` does not tell it. */
   readonly during: string | null;
@@ -179,6 +179,8 @@ export function cardsOf(of: Cards): readonly CardModel[] {
     // What a check said of its work stands in place of its result, which its panel shows.
     const checked = run && view ? checkedLook(step, view, run) : null;
     const state = checked ?? stateOf(step, view, { problem: broken, of });
+    // It says in the form of now that the step works. A screen reader hears only that it does.
+    const doing = state?.tone === "working" ? view?.doing : undefined;
     const requests = run?.requests.filter((request) => request.stepId === step.id) ?? [];
     const [asking] = requests;
     const card: CardModel = {
@@ -189,7 +191,9 @@ export function cardsOf(of: Cards): readonly CardModel[] {
       leads: step.kind === "question" && !result ? answersSentence(step.answers) : null,
       ...(asking
         ? { says: asks[asking.kind], during: null }
-        : saidOf(step, state, checked ? "" : result, of)),
+        : doing !== undefined
+          ? { says: doing, during: null }
+          : saidOf(step, state, checked ? "" : result, of)),
       state,
       warning:
         view?.warning ??

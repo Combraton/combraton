@@ -100,13 +100,12 @@ const makePlace = Effect.gen(function* () {
 
 /** The agents of a test. It can change them at any time. */
 export interface TestAgents {
-  /** What an agent does that is asked for a drawing. */
-  answer: FakeAgent;
+  answer: FakeAgent; // What an agent does that is asked for a drawing.
+  doing: (chatId: string) => Stream.Stream<string | null>; // What it does now in its chat.
   ready: readonly AgentId[];
   goneModel?: string; // It was in the list of its agent, and is not any more.
   mixedUpModel?: string; // It belongs to Codex.
-  /** Everything that agents were asked, the first one first. */
-  readonly asked: StartStep[];
+  readonly asked: StartStep[]; // The first one first.
   /** The chats in which an agent works on something else, and those in which a person wrote. */
   readonly chatsAtWork: Set<string>;
   readonly chatsWithPerson: Set<string>;
@@ -136,6 +135,7 @@ export interface TestPlace {
 
 const makeAgents = (): TestAgents => ({
   answer: () => Effect.succeed({}),
+  doing: () => Stream.never,
   ready: ["claude", "codex"],
   asked: [],
   chatsAtWork: new Set(),

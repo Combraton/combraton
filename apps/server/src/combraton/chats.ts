@@ -9,9 +9,11 @@ import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
+import * as Stream from "effect/Stream";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { agentOfInstance } from "./agents.ts";
+import { doingIn } from "./chatDoing.ts";
 import { cannot, chatOf, namesOf, turnsOf } from "./stepChats.ts";
 import { saidIn } from "./stepEnd.ts";
 import { personSaidInChat } from "./stepWords.ts";
@@ -97,6 +99,10 @@ export const layerChats = Layer.effect(
         Effect.provideService(Digest.Digest, digest),
       ),
       cameAsText: flow(cameAsText, here),
+      doing: flow(
+        doingIn,
+        Stream.provideService(ThreadManagement.ThreadManagementService, threads),
+      ),
     });
   }),
 );

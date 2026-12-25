@@ -49,8 +49,11 @@ export function Facts({
   );
 }
 
-/** The result of a step in its one line, where the state does not say it already. */
+/** What its agent does now, or its result, where the state does not say it already. */
 export function Result({ view }: { readonly view: StepView }) {
+  if (view.state === "working" && view.doing !== undefined) {
+    return <p className="line-clamp-2 wrap-anywhere text-soft">{view.doing}</p>;
+  }
   if (view.line === "" || saysOnlyTheState(view)) return null;
   // The line can be the question of an agent, in its own words.
   return (

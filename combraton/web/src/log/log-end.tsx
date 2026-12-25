@@ -19,14 +19,14 @@ type OnPlace = (place: Partial<WorkPlace>) => void;
 function Live({ run }: { readonly run: RunView }) {
   return run.steps
     .filter(({ state }) => state === "working")
-    .map(({ stepId, line }) => (
+    .map(({ stepId, line, doing }) => (
       <LogRow key={stepId} at={null} who={<Who stepId={stepId} />}>
         <p className="flex min-h-6.5 items-start gap-2.5 px-1.5 py-0.5 leading-5.5 text-soft">
           <span
             aria-hidden
             className="mt-2 size-1.5 shrink-0 rounded-full bg-info motion-safe:animate-pulse"
           />
-          <span className="min-w-0 wrap-anywhere">{line === "" ? "Working" : line}</span>
+          <span className="min-w-0 wrap-anywhere">{doing ?? (line === "" ? "Working" : line)}</span>
         </p>
       </LogRow>
     ));

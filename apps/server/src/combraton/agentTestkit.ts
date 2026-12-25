@@ -18,6 +18,7 @@ import * as Stream from "effect/Stream";
 import { CodexProviderCapabilities } from "../orchestration-v2/Adapters/CodexAdapterSupport.ts";
 import {
   brokenOff,
+  commandEvent,
   driver,
   ended,
   type Event,
@@ -58,12 +59,20 @@ export interface MadeUpTurn {
     question: OrchestrationV2UserInputQuestion | readonly OrchestrationV2UserInputQuestion[],
     answered: "live" | "message",
   ) => Effect.Effect<Effect.Effect<unknown>>;
+  /** Runs a command that ends at once. */
+  readonly runs: (command: string) => Effect.Effect<void>;
 }
 
 /** What the made up agent does in each turn. */
 export type MadeUpAgent = (turn: MadeUpTurn) => Effect.Effect<MadeUpEnd>;
 
 type Send = (...events: readonly Event[]) => Effect.Effect<unknown>;
+
+const runs = (input: Input, send: Send) =>
+  Effect.fnUntraced(function* (command: string) {
+    const now = yield* DateTime.now;
+    yield* send(commandEvent(input, command, now, null), commandEvent(input, command, now, now));
+  });
 
 const unused = (detail: string) => () =>
   Effect.fail(new ProviderAdapter.ProviderAdapterProtocolError({ driver, detail }));
@@ -120,6 +129,7 @@ const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, 
       text: input.message.text,
       mayI: mayI(input),
       ask: questions.ask(input),
+      runs: runs(input, send),
     });
     if ("failure" in end) return yield* send(brokenOff(input, end.failure));
     return yield* send(saidEvent(input, end.said, yield* DateTime.now), ended(input, "completed"));

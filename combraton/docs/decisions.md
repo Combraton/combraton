@@ -102,3 +102,9 @@ The design has both buttons on the receipt. They write into the person's reposit
 - **We open it with upstream's code and the login that is there already**, and ask for no login of our own. The `pre-push` hooks of the person run. The new branch gets a remote in `.git/config`, as with `git push -u`.
 - **When the project names another place for its pull requests** (`GH_REPO` or `gh repo set-default`), we refuse. Upstream would send the branch to one place and open the request in the other.
 - **"Branch from a step" has no choice of an agent**, though the design draws one. The person can choose another agent only for a step that is redone, and that is in the panel of the step.
+
+## 26 December 2026: a card says what its agent does at this moment
+
+- **From the lines of the chat, in the words of the log.** "Editing login.ts" is made from the same item as the line "Edited login.ts" in the chat, and a command is cleaned with the same code. The server passes the words on, because who looks at the drawing has no chat open. For that `apps/server` depends on `@combraton-base/client-runtime` too: the code that takes a command out of its shell stands there. It is a package of this repository, and the build bundles it.
+- **Nothing is claimed for longer than it is true.** After its last action an agent often thinks for minutes. So the words of an action that ended go away after five seconds, and the card says "Working" again. An action without words, such as a tool that we do not know, says nothing.
+- **At most one change a second for each run.** The first one comes at once, and the newest is always told. Nothing of it is saved. Telegram does not look at a work again for it, and a screen reader hears only that the step works.
