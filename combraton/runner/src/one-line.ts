@@ -10,8 +10,9 @@ export const NOT_ONE_LINE =
 export const notKnown = (sign: string) =>
   `The command could not run. It is written for macOS or Linux: Windows does not know ${sign} here. Write && between the parts, and put plain text in double quotes.`;
 
-// After `echo start;` the rest would only be printed, `#` begins no comment and `$NAME` is no value.
-const ONLY_SH = /;(?=[\s&]|$)|(?<!\S)#|\$(?:\w+|[?{(])|`/;
+// After `echo start;` the rest would only be printed, `#` begins no comment and `$NAME` is no value. In a
+// word that begins with `/` or `-` or has a `=`, such as `/t:Clean;Build`, a `;` is right on Windows.
+const ONLY_SH = /;(?=[\s&]|$)|(?<=(?:^|\s)(?![/-])[^\s=]*);|(?<!\S)#|\$(?:\w+|[?{(])|`/;
 
 // These hold several lines together, or `cmd.exe` would not see what comes after them on one line.
 const HOLDING =

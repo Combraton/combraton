@@ -88,7 +88,7 @@ does it and saves new events. So a move that was cut off can be made again.
   read that, so there the runner runs only the command inside and turns its exit code round.
 - **A command of several lines** runs on Windows as one line, because `cmd.exe` stops at the first line break. `src/one-line.ts`
   joins the lines that surely mean the same then. All others end with an error, for example a block, `set -e` or `%NAME%`.
-  So does a command, also of one line, with a sign outside double quotes that only `sh` knows: `; `, `#`, `$NAME` or a backtick.
+  So does a command, also of one line, with a sign outside double quotes that only `sh` knows: `;` between commands, `#`, `$NAME` or a backtick.
   A batch file that ends with a plain `exit`, and not `exit /b`, ends the whole command, so the lines after it do not run.
 - The end of a check names the files before and after its command, before the next step can start. When nobody can look, the
   names are missing and the run goes on.

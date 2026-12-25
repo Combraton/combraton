@@ -53,6 +53,9 @@ describe("several lines for cmd.exe", () => {
     ["cd $(git rev-parse --show-toplevel) && npm test", "$("],
     ["cd `git rev-parse --show-toplevel` && npm test", "`"],
     ['echo "a; b"; npm test', ";"],
+    ["echo start;npm test", ";"],
+    ["cd web;npm test", ";"],
+    ["npm ci\nmkdir out;npm test", ";"],
     ["# npm test", "#"],
   ])("refuses what only sh knows: %s", (command, sign) => {
     expect(asOneLine(command)).toEqual({ whyNot: notKnown(sign) });
@@ -60,6 +63,8 @@ describe("several lines for cmd.exe", () => {
 
   it.each([
     "msbuild /t:Clean;Build",
+    "msbuild /p:Kinds=a;b -t:Clean;Build",
+    "set PATH=C:\\tools;C:\\bin&& npm test",
     'powershell -c "$x = 1; exit $x"',
     'node -e "a(); b()"',
     "npm install me/tool#v2",
