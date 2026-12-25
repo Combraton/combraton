@@ -62,7 +62,9 @@ describe("the text for an agent that draws", () => {
     // Three cases that shut each other out. A name that fits comes first, also in half a list.
     const cases = prompt.match(/^- When (a model in the list|none fits and the list is) .*$/gm);
     expect(cases).toEqual([
-      expect.stringMatching(/fits what the person says, write that one, exactly as it stands/),
+      expect.stringMatching(
+        /fits what the person says, write that one, exactly as it stands in the list\. When several fit, take the newest\.$/,
+      ),
       expect.stringMatching(/not whole or not known, write the name as the person did\.$/),
       expect.stringMatching(/is whole, leave "model" out and say so in the summary\.$/),
     ]);

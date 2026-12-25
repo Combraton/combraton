@@ -34,8 +34,10 @@ describe("a model of another agent", () => {
           expect(work).toMatchObject({ state: "draft", workflow, problems: [] });
           expect(place.agents.asked).toHaveLength(2);
           expect(place.agents.asked[1]?.brief).toContain(trouble);
-          // The agent may have named the model in the summary, which the person reads.
-          expect(place.agents.asked[1]?.brief).toContain("change the summary too.");
+          // Without this sentence the wish of the person would be gone, and nobody tells them.
+          expect(place.agents.asked[1]?.brief).toContain(
+            "When the person asked for that model, say in the summary that this agent does not have it.",
+          );
         }),
       );
     }).pipe(Effect.scoped),
