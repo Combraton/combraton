@@ -72,6 +72,29 @@ describe("the keys of a drawing nobody has clicked", () => {
     await expect.element(screen.getByRole("dialog", { name: "Branch from a step" })).toBeVisible();
   });
 
+  it("take the question about a branch away when the person starts the path", async () => {
+    let started = () => {};
+    await using screen = await open("done", () => ({
+      branchFrom: async () => {
+        started();
+        return { runId: "done-run-2" };
+      },
+    }));
+    started = () =>
+      screen.changeWork((work) => ({
+        ...work,
+        runs: work.runs.flatMap((run) => [run, { ...run, runId: "done-run-2", path: "second" }]),
+      }));
+    await userEvent.keyboard("b");
+    const question = screen.getByRole("dialog", { name: "Branch from a step" });
+    await question.getByRole("button", { name: "Start the new path" }).click();
+    await expect
+      .element(screen.getByText("New path started. The first path is kept."))
+      .toBeVisible();
+    await expect.element(question).not.toBeInTheDocument();
+    await expect.poll(cardWithKeyboard).not.toBeNull();
+  });
+
   it("keep the question about a branch with its words when another window starts the path", async () => {
     await using screen = await open("done");
     await userEvent.keyboard("b");

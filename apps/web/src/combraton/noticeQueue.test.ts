@@ -107,6 +107,7 @@ describe("the app's small messages", () => {
     crash();
     see(done(1));
     expect(names()).toEqual(["work-0"]);
+    expect(shown.map(({ closed }) => closed)).toEqual([true]);
     // What it said does not hold any more when the page is back.
     see({ workId: "work-2", ...paused });
     see({ workId: "work-2" });

@@ -84,8 +84,12 @@ export function noticeQueue({ canShow, show, told }: Ways) {
   return {
     /** The one that was up went without a word, with its place on the page. It waits again. */
     lost: () => {
-      if (up !== null) waiting = [up.news, ...waiting];
+      if (up === null) return;
+      const { news, close } = up;
+      waiting = [news, ...waiting];
       up = null;
+      // Where the place comes back with what stood in it, there would be two.
+      close();
     },
     /** Takes out what does not hold any more, puts `added` to the end, and goes on. */
     change: (holds: (news: News) => boolean, added: News | null = null) => {
