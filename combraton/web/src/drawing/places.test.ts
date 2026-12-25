@@ -64,6 +64,18 @@ describe("the columns", () => {
   });
 });
 
+describe("the rows for the arrow keys", () => {
+  it("are those of the drawing until a card is moved, and then what is seen", () => {
+    const workflow = drawingOf("draft");
+    const { rows } = columnsOf(workflow);
+    expect(layoutOf(workflow, new Map()).rows).toEqual(rows);
+    const places = new Map([["plan", { x: 500, y: -120 }]]);
+    const layout = layoutOf(workflow, new Map(), places);
+    expect(layout.rows[0]).toEqual(["read", "errors", "plan"]);
+    expect(layout.order).toEqual(rows.flat());
+  });
+});
+
 describe("a card that is higher than usual", () => {
   it("moves what is below it down, and nothing above it", () => {
     const usual = layoutOf(drawingOf("draft"), new Map()).cards;

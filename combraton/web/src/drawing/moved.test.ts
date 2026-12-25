@@ -1,0 +1,104 @@
+import { describe, expect, it } from "@effect/vitest";
+
+import { pickupWorkflow } from "../../examples/pickup.ts";
+import { addAgent, connect } from "../edit/canvas-edits.ts";
+import type { Box } from "./geometry.ts";
+import { type Place, placeAt, type Places, sameSteps, stayed, withAdded } from "./moved.ts";
+import { layoutOf, rowPlaces } from "./places.ts";
+
+const none = new Map<string, number>();
+const at = (places: Readonly<Record<string, Place>>): Places => new Map(Object.entries(places));
+const cardOf = (places: Places, stepId: string, workflow = pickupWorkflow): Box => {
+  const { cards, origin } = layoutOf(workflow, none, places);
+  const card = cards.get(stepId);
+  if (!card) throw new Error(`There is no card "${stepId}".`);
+  // As the person sees it: from the middle of the first row, however large the drawing got.
+  return {
+    left: card.left - origin.x,
+    right: card.right - origin.x,
+    top: card.top - origin.y,
+    bottom: card.bottom - origin.y,
+  };
+};
+
+describe("a card that was moved", () => {
+  it("stands where it was put, and no other card moves", () => {
+    const moved = at({ plan: { x: 300, y: -50 } });
+    const [before, after] = [cardOf(at({}), "plan"), cardOf(moved, "plan")];
+    expect([after.left - before.left, after.top - before.top]).toEqual([300, -50]);
+    for (const { id } of pickupWorkflow.steps.filter((step) => step.id !== "plan")) {
+      expect(cardOf(moved, id)).toEqual(cardOf(at({}), id));
+    }
+  });
+
+  it("is inside the drawing's size, also past its left and upper edge", () => {
+    const { cards, arrows, origin } = layoutOf(
+      pickupWorkflow,
+      none,
+      at({ plan: { x: -900, y: -700 } }),
+    );
+    expect(cards.get("plan")?.left).toBe(12);
+    expect(cards.get("plan")?.top).toBe(12);
+    expect(origin.y).toBeGreaterThan(400);
+    expect(arrows.map(({ path }) => path).join()).not.toMatch(/NaN|Infinity/);
+  });
+
+  it("takes its arrows along", () => {
+    const pathTo = (places: Places) =>
+      layoutOf(pickupWorkflow, none, places).arrows.find(({ to }) => to === "tests")?.path;
+    expect(pathTo(at({ tests: { x: 0, y: 200 } }))).not.toBe(pathTo(at({})));
+  });
+
+  it("comes back to the same place when it is read from where it stands", () => {
+    const { places: rows } = rowPlaces(pickupWorkflow, none, at({}));
+    const corner = { x: 40, y: 50 };
+    const place = placeAt(corner, "plan", { rows, places: at({}) });
+    expect(cardOf(at({ plan: place }), "plan")).toMatchObject({ left: 40, top: 50 });
+  });
+});
+
+describe("a card that was dropped on the empty ground", () => {
+  const { workflow, stepId } = addAgent(pickupWorkflow, null, []);
+  const free = at({ [stepId]: { x: 500, y: 300, free: true } });
+
+  it("stands there, and the others stay where they were without it", () => {
+    expect(cardOf(free, stepId, workflow)).toMatchObject({ left: 500, top: 300 });
+    for (const { id } of pickupWorkflow.steps) {
+      expect(cardOf(free, id, workflow)).toEqual(cardOf(at({}), id));
+    }
+  });
+
+  it("stays there when an arrow comes to it", () => {
+    const joined = connect(workflow, { from: "tests", to: stepId });
+    expect(cardOf(free, stepId, joined)).toEqual(cardOf(free, stepId, workflow));
+  });
+
+  it("has a step that is added after it below it, and what stood there makes room", () => {
+    const one = withAdded(free, { stepId: "one", afterId: stepId, height: 74 }, new Set());
+    expect(one.get("one")).toEqual({ x: 500, y: 414, free: true });
+    const two = withAdded(one, { stepId: "two", afterId: stepId, height: 74 }, new Set(["one"]));
+    expect(two.get("two")).toEqual({ x: 500, y: 414, free: true });
+    expect(two.get("one")).toEqual({ x: 500, y: 528, free: true });
+  });
+});
+
+describe("a moved card whose arrows change", () => {
+  it("stays where it is, although its row is another one now", () => {
+    const joined = connect(pickupWorkflow, { from: "tests", to: "errors" });
+    const places = at({ errors: { x: 120, y: 30 } });
+    expect(sameSteps(pickupWorkflow, joined)).toBe(true);
+    const rows = (workflow: typeof joined) => rowPlaces(workflow, none, places).places;
+    const next = stayed(places, rows(pickupWorkflow), rows(joined));
+    expect(cardOf(next, "errors", joined)).toEqual(cardOf(places, "errors"));
+    // And back again, as with Undo.
+    expect(stayed(next, rows(joined), rows(pickupWorkflow))).toEqual(places);
+  });
+});
+
+describe("a step with the id of one that was removed", () => {
+  it("does not take over its place", () => {
+    const old = at({ agent: { x: 9, y: 9 } });
+    const added = { stepId: "agent", afterId: "plan", height: 74 };
+    expect(withAdded(old, added, new Set()).has("agent")).toBe(false);
+  });
+});

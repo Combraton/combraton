@@ -13,6 +13,8 @@ import {
   middle,
   type Point,
 } from "./geometry.ts";
+import { rowsSeen } from "./keys.ts";
+import { nowhere, type Places } from "./moved.ts";
 
 /** How wide every card is. */
 export const cardWidth = 264;
@@ -44,8 +46,14 @@ function spread(wishes: readonly number[]): readonly number[] {
     .map((shift, index) => shift + index);
 }
 
-/** The steps of each row from left to right, and the column of each step. 0 is the middle. */
-export function columnsOf(workflow: Workflow): {
+/**
+ * The steps of each row from left to right, and the column of each step. 0 is the middle. A card
+ * that stands free on the ground (`places`) takes no room in a row.
+ */
+export function columnsOf(
+  workflow: Workflow,
+  places: Places = nowhere,
+): {
   readonly rows: readonly (readonly string[])[];
   readonly columns: ReadonlyMap<string, number>;
 } {
@@ -59,15 +67,16 @@ export function columnsOf(workflow: Workflow): {
   // Of two that want the same place, the one with a loop goes to the right, where its line is.
   const isInLoop = (id: string) =>
     Number(loops.some(({ from, backTo }) => from === id || backTo === id));
-  const rows = rowsOf(workflow).map((row) => {
+  const rows = rowsOf(workflow).map((all) => {
+    const row = all.filter((id) => !places.get(id)?.free);
     const sorted = row.toSorted(
       (one, other) => wishOf(one) - wishOf(other) || isInLoop(one) - isInLoop(other),
     );
-    const places = spread(sorted.map(wishOf));
-    sorted.forEach((id, index) => columns.set(id, places[index] ?? 0));
+    const found = spread(sorted.map(wishOf));
+    sorted.forEach((id, index) => columns.set(id, found[index] ?? 0));
     return sorted;
   });
-  return { rows, columns };
+  return { rows: rows.filter((row) => row.length > 0), columns };
 }
 
 const moved = ({ left, top, right, bottom }: Box, { x, y }: Point): Box => ({
@@ -96,6 +105,36 @@ function cardPlaces(
     top += Math.max(...row.map(heightOf)) + gapOf(rows.length);
   }
   return places;
+}
+
+/** The rows of a drawing, and where each card stands in them before anybody moved one. */
+export function rowPlaces(
+  workflow: Workflow,
+  heights: ReadonlyMap<string, number>,
+  places: Places,
+): {
+  readonly rows: readonly (readonly string[])[];
+  readonly places: ReadonlyMap<string, Box>;
+} {
+  const { rows, columns } = columnsOf(workflow, places);
+  return { rows, places: cardPlaces(rows, columns, heights) };
+}
+
+// Every card where it is seen: in its row, or where the person put it.
+function placesOf(
+  workflow: Workflow,
+  heights: ReadonlyMap<string, number>,
+  places: Places,
+): { readonly order: readonly string[]; readonly cards: ReadonlyMap<string, Box> } {
+  const { rows, places: own } = rowPlaces(workflow, heights, places);
+  const free = workflow.steps.filter(({ id }) => places.get(id)?.free).map(({ id }) => id);
+  const order = [...rows.flat(), ...free];
+  const cards = order.map((id) => {
+    const height = heights.get(id) ?? usualHeight;
+    const box = own.get(id) ?? { left: 0, top: 0, right: cardWidth, bottom: height };
+    return [id, moved(box, places.get(id) ?? { x: 0, y: 0 })] as const;
+  });
+  return { order, cards: new Map(cards) };
 }
 
 /** How wide the words beside a loop are at most, and how much room one below the other they need. */
@@ -150,6 +189,16 @@ export interface Handed {
   readonly at: Point;
 }
 
+// Words on a line that runs from side to side would lie on the cards when there is little room.
+const isOnACard = (words: string, { x, y }: Point, places: ReadonlyMap<string, Box>) =>
+  [...places.values()].some(
+    ({ left, right, top, bottom }) =>
+      x + wordsWidth(words) / 2 > left &&
+      x - wordsWidth(words) / 2 < right &&
+      y + 12 > top &&
+      y - 12 < bottom,
+  );
+
 const letterWidth = 6.9;
 const wordsWidth = (words: string) => Math.min(240, words.length * letterWidth + 22);
 
@@ -164,8 +213,13 @@ function handedOn(
     const [first, ...more] = arrows.filter(({ from }) => from === step.id);
     const box = places.get(step.id);
     if (!first || !box || !("gives" in step) || step.gives === "") return [];
-    const under = { x: middle(box), y: Math.max(first.words.y, box.bottom + 14) };
-    const at = more.length === 0 ? first.words : under;
+    const isBeside = first.head !== undefined;
+    const under = {
+      x: middle(box),
+      y: isBeside ? box.bottom + 14 : Math.max(first.words.y, box.bottom + 14),
+    };
+    const isFree = !(isBeside && isOnACard(step.gives, first.words, places));
+    const at = more.length === 0 && isFree ? first.words : under;
     return [{ from: step.id, words: step.gives, at, under }];
   });
   const touches = (one: (typeof all)[number], other: (typeof all)[number]) =>
@@ -184,7 +238,12 @@ function handedOn(
 export interface Layout {
   readonly width: number;
   readonly height: number;
+  /** Where the middle of the first row stands. It moves when a card is put past the left or upper edge. */
+  readonly origin: Point;
+  /** The cards as they are seen, row by row. */
   readonly rows: readonly (readonly string[])[];
+  /** The cards as they are read out. It does not change while one is moved. */
+  readonly order: readonly string[];
   readonly cards: ReadonlyMap<string, Box>;
   readonly arrows: readonly (Edge & Line)[];
   readonly handed: readonly Handed[];
@@ -192,18 +251,27 @@ export interface Layout {
   readonly frames: readonly { readonly backTo: Loop["backTo"]; readonly box: Box }[];
 }
 
-/** Lays a drawing out. `heights` are those of the cards as they are on the screen. */
-export function layoutOf(workflow: Workflow, heights: ReadonlyMap<string, number>): Layout {
-  const { rows, columns } = columnsOf(workflow);
-  const first = cardPlaces(rows, columns, heights);
+/**
+ * Lays a drawing out. `heights` are those of the cards as they are on the screen, `places` says which
+ * ones the person moved.
+ */
+export function layoutOf(
+  workflow: Workflow,
+  heights: ReadonlyMap<string, number>,
+  places: Places = nowhere,
+): Layout {
+  const { order, cards: first } = placesOf(workflow, heights, places);
   const words = loopLines(workflow, first).map(({ side, words: { x } }) =>
     side === "right"
       ? { left: x, right: x + loopWordsWidth }
       : { left: x - loopWordsWidth, right: x },
   );
-  const edges = [...first.values(), ...words];
-  const left = Math.min(0, ...edges.map((one) => one.left)) - 12;
-  const cards = movedAll(first, { x: -left, y: 12 });
+  const boxes = first.size > 0 ? [...first.values()] : [{ left: 0, top: 0, right: 0, bottom: 0 }];
+  const edges = [...boxes, ...words];
+  const left = Math.min(...edges.map((one) => one.left)) - 12;
+  const top = Math.min(...boxes.map((one) => one.top)) - 12;
+  const origin = { x: -left, y: -top };
+  const cards = movedAll(first, origin);
   const all = [...cards.values()];
   const arrows = edgesOf(workflow).flatMap((edge) => {
     const [from, to] = [cards.get(edge.from), cards.get(edge.to)];
@@ -211,9 +279,11 @@ export function layoutOf(workflow: Workflow, heights: ReadonlyMap<string, number
   });
   const targets = [...new Set(workflow.loops.map(({ backTo }) => backTo))];
   return {
-    width: Math.max(0, ...edges.map((one) => one.right)) - left + 12,
-    height: Math.max(0, ...all.map(({ bottom }) => bottom)) + 12,
-    rows,
+    width: Math.max(...edges.map((one) => one.right)) - left + 12,
+    height: Math.max(...boxes.map(({ bottom }) => bottom)) - top + 12,
+    origin,
+    rows: rowsSeen(cards, usualHeight),
+    order,
     cards,
     arrows,
     handed: handedOn(workflow, cards, arrows),

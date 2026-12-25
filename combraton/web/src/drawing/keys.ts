@@ -1,4 +1,26 @@
 // Moving from card to card with the keyboard.
+import type { Box } from "./geometry.ts";
+
+/**
+ * The cards as they are seen, row by row. What stands beside the first card of a row belongs to that
+ * row. Only so much of a high card counts, so that it does not swallow the row below.
+ */
+export function rowsSeen(
+  cards: ReadonlyMap<string, Box>,
+  counts: number,
+): readonly (readonly string[])[] {
+  const rows: { readonly bottom: number; readonly all: [string, Box][] }[] = [];
+  for (const card of [...cards].toSorted(([, one], [, other]) => one.top - other.top)) {
+    const [, { top, bottom }] = card;
+    const end = Math.min(bottom, top + counts);
+    const row = rows.at(-1);
+    if (row && (top + end) / 2 < row.bottom) row.all.push(card);
+    else rows.push({ bottom: end, all: [card] });
+  }
+  return rows.map(({ all }) =>
+    all.toSorted(([, one], [, other]) => one.left - other.left).map(([id]) => id),
+  );
+}
 
 /** The card an arrow key leads to, or `null` for another key or at the edge of the drawing. */
 export function nextCard(
