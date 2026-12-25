@@ -89,6 +89,7 @@ const goToMessageBox = (button: Element) =>
 export function AgentQuestion({
   step,
   question,
+  numbers,
   keys,
   off,
   isPutOff,
@@ -97,6 +98,8 @@ export function AgentQuestion({
 }: {
   readonly step: AskingStep;
   readonly question: Asked;
+  /** How many answers a number picks now. The app then leaves these numbers out of the message box. */
+  readonly numbers: number;
   readonly keys: string;
   readonly off: boolean;
   readonly isPutOff: boolean;
@@ -109,17 +112,19 @@ export function AgentQuestion({
       : { say: label, about: description },
   );
   return (
-    <ChatQuestion
-      stepName={step.name}
-      question={question.question}
-      answers={answers}
-      othersWork={step.othersWork}
-      {...{ keys, off, isPutOff, onPutOff }}
-      onChoose={(index) => {
-        const option = question.options[index];
-        if (option) onChoose(option.value ?? option.label);
-      }}
-      onSay={question.allowCustomAnswer === false ? undefined : goToMessageBox}
-    />
+    <div className="contents" data-pending-user-input-options={numbers > 0 ? numbers : undefined}>
+      <ChatQuestion
+        stepName={step.name}
+        question={question.question}
+        answers={answers}
+        othersWork={step.othersWork}
+        {...{ keys, off, isPutOff, onPutOff }}
+        onChoose={(index) => {
+          const option = question.options[index];
+          if (option) onChoose(option.value ?? option.label);
+        }}
+        onSay={question.allowCustomAnswer === false ? undefined : goToMessageBox}
+      />
+    </div>
   );
 }

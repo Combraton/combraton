@@ -1,6 +1,7 @@
 // "Needs you" while nobody knows yet what waits, beside a chat in the whole app and beside a drawing.
-import type { CallError, WorkRow } from "@combraton/drawing/views";
+import { CallError, type WorkRow } from "@combraton/drawing/views";
 import { type Calls, connectionLost } from "@combraton/web";
+import { rows } from "@combraton/web/examples/works.ts";
 import type * as Context from "effect/Context";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
@@ -34,8 +35,10 @@ function silentServer() {
   return { asked, watchAllWork };
 }
 
+const list = page.getByRole("complementary").filter({ hasText: "Needs you" });
+const everything = "Everything waiting for you, in all projects.";
+
 async function neverMoreThanItKnows({ asked }: ReturnType<typeof silentServer>) {
-  const list = page.getByRole("complementary").filter({ hasText: "Needs you" });
   await expect.element(list.getByText("Loading…")).toBeVisible();
   expect(list.element().textContent).not.toMatch(/Everything waiting|Nothing/);
   asked.at(-1)!.fails(connectionLost());
@@ -69,4 +72,54 @@ it("says so beside a drawing too", async () => {
     page: "needsYou",
   });
   await neverMoreThanItKnows(server);
+});
+
+const waits = rows.filter(({ workId }) => workId === "agent-offers");
+
+it("loads again after a lost connection, and does not call the old list everything", async () => {
+  const { asked, watchAllWork } = silentServer();
+  await using _screen = await liveExample("done", () => ({ watchAllWork })).show({
+    page: "needsYou",
+  });
+  asked.at(-1)!.says(waits);
+  await expect.element(list.getByText(everything)).toBeVisible();
+  asked.at(-1)!.fails(connectionLost());
+  await list.getByRole("button", { name: "Try again" }).click();
+  await expect.element(list.getByText("Loading…")).toBeVisible();
+  await expect.element(list.getByText(everything)).not.toBeInTheDocument();
+  // What was known stays on the screen.
+  await expect.element(list.getByRole("button", { name: "24 hours" })).toBeVisible();
+  asked.at(-1)!.says([...waits]);
+  await expect.element(list.getByText(everything)).toBeVisible();
+});
+
+it("says what is wrong when one of the works cannot be read, and reads it again", async () => {
+  const { asked, watchAllWork } = silentServer();
+  let isBroken = true;
+  const live = liveExample("done", (base) => ({
+    watchAllWork,
+    watchWork: (input, onUpdate, onProblem) => {
+      if (input.workId !== "agent-offers" || !isBroken) {
+        return base.watchWork(input, onUpdate, onProblem);
+      }
+      onProblem(
+        new CallError({
+          reason: "failed",
+          message: "This work cannot be read.",
+          nextAction: "Try again.",
+        }),
+      );
+      return () => undefined;
+    },
+  }));
+  await using _screen = await live.show({ page: "needsYou" });
+  asked.at(-1)!.says(waits);
+  await expect
+    .element(list.getByRole("alert").getByText("This work cannot be read."))
+    .toBeVisible();
+  expect(list.element().textContent).not.toMatch(/Loading|Everything waiting|Nothing/);
+  isBroken = false;
+  await list.getByRole("button", { name: "Try again" }).click();
+  await expect.element(list.getByRole("button", { name: "24 hours" })).toBeVisible();
+  await expect.element(list.getByText(everything)).toBeVisible();
 });
