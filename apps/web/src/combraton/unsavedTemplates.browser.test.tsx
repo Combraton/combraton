@@ -1,31 +1,19 @@
 // What holds back a close on the way to a template and to new work, and what lets go of it.
 import "../index.css";
 
-import {
-  parseScopedThreadKey,
-  scopedThreadKey,
-  scopeProjectRef,
-  scopeThreadRef,
-} from "@combraton-base/client-runtime/environment";
-import { EnvironmentId, ProjectId, ThreadId } from "@combraton-base/contracts";
+import { parseScopedThreadKey } from "@combraton-base/client-runtime/environment";
 import { CallError } from "@combraton/drawing/views";
-import { type Calls, CallsContext, HostContext, useStart } from "@combraton/web";
-import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
-import { callsOf } from "@combraton/web/examples/fake-server.ts";
+import type { Calls } from "@combraton/web";
 import { projectId } from "@combraton/web/examples/story.ts";
-import { StartPanel } from "@combraton/web/start-panel";
 import { expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
-import { COMPOSER_DRAFT_STORAGE_KEY, DraftId, useComposerDraftStore } from "../composerDraftStore";
-import { discardComposerDraft } from "../lib/discardComposerDraft";
-import { changeBox, forgetBox, forgetBoxesOf } from "./startBoxes";
+import { COMPOSER_DRAFT_STORAGE_KEY, useComposerDraftStore } from "../composerDraftStore";
+import { changeBox } from "./startBoxes";
+import { Boxes, firstQuestion, usual } from "./startBoxesExample";
 import { button, nameField, openTemplates, question } from "./templatesExample";
 import { isHeldBack, places } from "./unsavedPlaces";
-
-const usual = "Build, then review";
-const firstQuestion = () => page.getByRole("textbox", { name: "What should be built?" });
 
 it("names a template with changes by its name now, until they are taken back or left", async () => {
   await using _place = await openTemplates("templates", "build-then-review");
@@ -75,30 +63,6 @@ it("names the answers for a template until its drawing is made", async () => {
   await expect.poll(places).toEqual([]);
 });
 
-// Two message boxes, as the app keeps them in one component.
-function Boxes({
-  boxKey,
-  goal,
-  listTemplates = callsOf("start").listTemplates,
-}: {
-  readonly boxKey: string;
-  readonly goal: string;
-  readonly listTemplates?: Calls["listTemplates"];
-}) {
-  const createWork = async () => ({ workId: "made" });
-  const calls: Calls = { ...callsOf("start"), createWork, listTemplates };
-  const host = fakeHost(() => undefined);
-  const start = useStart({ boxKey, createWork, agents: host.agents, projectId, chatId: null });
-  const send = () => void start.draw({ goal: "", onlyText: true });
-  return (
-    <HostContext value={host}>
-      <CallsContext value={calls}>
-        <StartPanel projectId={projectId} start={start} onDraw={send} goalSoFar={() => goal} />
-      </CallsContext>
-    </HostContext>
-  );
-}
-
 it("names the answers above a message box, but not the goal that came from the box", async () => {
   const place = "Your answers for a template above the message box";
   await page.viewport(1440, 900);
@@ -127,65 +91,6 @@ it("names the answers above a message box, but not the goal that came from the b
   await expect.element(command).not.toBeInTheDocument();
   await page.getByRole("radio", { name: usual }).click({ force: true });
   await expect.element(command).toHaveValue("");
-});
-
-it("forgets the answers of a chat that is deleted", async () => {
-  await page.viewport(1440, 900);
-  const chat = scopeThreadRef(EnvironmentId.make("here"), ThreadId.make("chat:deleted"));
-  const box = <Boxes boxKey={scopedThreadKey(chat)} goal="" />;
-  const screen = await render(box);
-  await page.getByRole("radio", { name: usual }).click({ force: true });
-  await firstQuestion().fill("A status page");
-  await expect.poll(places).not.toEqual([]);
-  await screen.unmount();
-  forgetBox(chat);
-  expect(places()).toEqual([]);
-  await using _again = await render(box);
-  await expect.element(page.getByRole("radio", { name: "Draw it for me" })).toBeChecked();
-});
-
-it("forgets the answers of all chats of a project that is removed, and of no other", async () => {
-  await page.viewport(1440, 900);
-  const here = EnvironmentId.make("here");
-  const [gone, stays] = ["gone", "stays"].map((id) => scopeProjectRef(here, ProjectId.make(id)));
-  const old = scopeThreadRef(here, ThreadId.make("chat:of-gone"));
-  const store = useComposerDraftStore.getState();
-  const newChat = (project: typeof gone, draftId: DraftId) => {
-    store.setProjectDraftThreadId(project!, draftId);
-    return scopeThreadRef(here, store.getDraftSession(draftId)!.threadId);
-  };
-  const other = newChat(stays, DraftId.make("draft:stays"));
-  for (const chat of [old, newChat(gone, DraftId.make("draft:gone")), other]) {
-    const screen = await render(<Boxes boxKey={scopedThreadKey(chat)} goal="" />);
-    await page.getByRole("radio", { name: usual }).click({ force: true });
-    await firstQuestion().fill("A status page");
-    await expect.poll(places).not.toEqual([]);
-    await screen.unmount();
-  }
-  forgetBoxesOf(gone!, [{ environmentId: here, id: old.threadId }]);
-  expect(places()).toHaveLength(1);
-  forgetBoxesOf(stays!);
-  expect(places()).toEqual([]);
-});
-
-it("forgets the answers of a new chat that was discarded, once nobody can undo it", async () => {
-  await page.viewport(1440, 900);
-  const project = scopeProjectRef(EnvironmentId.make("here"), ProjectId.make(projectId));
-  const draftId = DraftId.make("draft:discarded");
-  const store = useComposerDraftStore.getState();
-  store.setProjectDraftThreadId(project, draftId);
-  const { environmentId, threadId } = store.getDraftSession(draftId)!;
-  const boxKey = scopedThreadKey(scopeThreadRef(environmentId, threadId));
-  await using _screen = await render(<Boxes boxKey={boxKey} goal="" />);
-  await page.getByRole("radio", { name: usual }).click({ force: true });
-  await firstQuestion().fill("A status page");
-  await expect.poll(places).not.toEqual([]);
-  discardComposerDraft(draftId);
-  expect(places()).not.toEqual([]);
-  // To discard it once more ends the time in which the first one can be undone.
-  store.setProjectDraftThreadId(project, draftId);
-  discardComposerDraft(draftId);
-  expect(places()).toEqual([]);
 });
 
 it("goes back to the agent when the chosen template was removed meanwhile", async () => {

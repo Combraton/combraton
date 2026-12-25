@@ -4,9 +4,9 @@ import {
   scopedThreadKey,
   scopeThreadRef,
 } from "@combraton-base/client-runtime/environment";
-import type { ScopedProjectRef, ScopedThreadRef } from "@combraton-base/contracts";
+import type { EnvironmentId, ScopedThreadRef } from "@combraton-base/contracts";
 import { StartFrom } from "@combraton/drawing/views";
-import { forgetStart, type OldDraft, type StartKind } from "@combraton/web";
+import { forgetStart, moveStart, type OldDraft, type StartKind } from "@combraton/web";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
@@ -21,8 +21,6 @@ export interface BoxState {
   /** The draft whose place the new workflow takes. */
   readonly replaces: OldDraft | null;
 }
-
-type Chat = Pick<ScopedThreadRef, "environmentId"> & { readonly id: ScopedThreadRef["threadId"] };
 
 const oneAgent: BoxState = { kind: "agent", startedWorkId: null, replaces: null };
 
@@ -42,6 +40,10 @@ const read = Schema.decodeUnknownOption(Schema.fromJsonString(Workflow));
 
 const prefix = "combraton.start ";
 
+// A draft also has a project, and with that its key would be another one.
+const boxKeyOf = ({ environmentId, threadId }: ScopedThreadRef) =>
+  scopedThreadKey(scopeThreadRef(environmentId, threadId));
+
 // The words of a box live in the browser's storage, and the choice lives there as long as they do.
 // Without it, Send would give the old goal to one agent that works in the project's folder.
 function hasWords(boxKey: string): boolean {
@@ -60,12 +62,29 @@ function keep(boxKey: string, { kind, replaces }: BoxState) {
   }
 }
 
-// A choice goes with its words, wherever they are changed. Only a box with a workflow needs that.
+// A new chat can go to another computer, and then its box has another key.
+function moveBox(from: string, to: string) {
+  const { [from]: box, ...others } = useBoxes.getState();
+  if (!box) return;
+  useBoxes.setState({ ...others, [to]: box }, true);
+  keep(from, oneAgent);
+  keep(to, box);
+  moveStart(from, to);
+}
+
+// A choice goes with its words and with its chat, wherever they are changed. Only a box with a
+// workflow needs that.
 let isWatching = false;
-function watchWords() {
+function watchDrafts() {
   if (isWatching) return;
   isWatching = true;
   useComposerDraftStore.subscribe((now, before) => {
+    for (const [id, draft] of Object.entries(now.draftThreadsByThreadKey)) {
+      const was = before.draftThreadsByThreadKey[id];
+      if (was && was.environmentId !== draft.environmentId) {
+        moveBox(boxKeyOf(was), boxKeyOf(draft));
+      }
+    }
     if (now.draftsByThreadKey === before.draftsByThreadKey) return;
     for (const [boxKey, box] of Object.entries(useBoxes.getState())) {
       if (box.kind === "workflow") keep(boxKey, box);
@@ -83,7 +102,7 @@ function readKept(): Readonly<Record<string, BoxState>> {
       const workflow = Option.getOrNull(read(localStorage.getItem(key)));
       if (workflow && hasWords(boxKey)) {
         boxes[boxKey] = { ...oneAgent, kind: "workflow", ...workflow };
-        watchWords();
+        watchDrafts();
       } else localStorage.removeItem(key);
     }
   } catch {
@@ -100,27 +119,24 @@ export function changeBox(boxKey: string, next: Partial<BoxState>): void {
   const box = { ...(useBoxes.getState()[boxKey] ?? oneAgent), ...next };
   useBoxes.setState({ [boxKey]: box });
   keep(boxKey, box);
-  if (box.kind === "workflow") watchWords();
+  if (box.kind === "workflow") watchDrafts();
 }
 
 /** Forgets what was chosen and typed above the message box of a chat that is gone. */
-export function forgetBox({ environmentId, threadId }: ScopedThreadRef): void {
-  // A draft also has a project, and with that its key would be another one.
-  const boxKey = scopedThreadKey(scopeThreadRef(environmentId, threadId));
+export function forgetBox(chat: ScopedThreadRef): void {
+  const boxKey = boxKeyOf(chat);
   const { [boxKey]: _gone, ...others } = useBoxes.getState();
   useBoxes.setState(others, true);
   keep(boxKey, oneAgent);
   forgetStart(boxKey);
 }
 
-/** Forgets them for all chats of a project that is gone. A new chat may have moved to another one. */
-export function forgetBoxesOf(project: ScopedProjectRef, chats: readonly Chat[] = []): void {
-  const drafts = Object.values(useComposerDraftStore.getState().draftThreadsByThreadKey).filter(
-    ({ environmentId, projectId }) =>
-      environmentId === project.environmentId && projectId === project.projectId,
-  );
-  for (const draft of drafts) forgetBox(draft);
-  for (const { environmentId, id } of chats) forgetBox(scopeThreadRef(environmentId, id));
+/** Forgets them for all chats of a computer that was removed. */
+export function forgetBoxesOn(computer: EnvironmentId): void {
+  for (const boxKey of Object.keys(useBoxes.getState())) {
+    const chat = parseScopedThreadKey(boxKey);
+    if (chat?.environmentId === computer) forgetBox(chat);
+  }
 }
 
 /** The choice at this message box, and the way to change it. */

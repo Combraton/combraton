@@ -114,6 +114,15 @@ export function forgetStart(boxKey: string): void {
   if (choices.delete(boxKey)) tell();
 }
 
+/** Takes them along when the message box gets another name. An answer that is on its way stays behind. */
+export function moveStart(from: string, to: string): void {
+  const choice = choices.get(from);
+  if (!choice) return;
+  choices.delete(from);
+  choices.set(to, { ...choice, sending: false });
+  tell();
+}
+
 /**
  * What is kept for one message box, and the way to change it. `change` belongs to that box, so an
  * answer of the server that comes late never lands at another one.

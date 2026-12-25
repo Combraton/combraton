@@ -86,7 +86,7 @@ export { WorkOption } from "./sidebar/work-option.tsx";
 export { KindChoice, type StartKind } from "./start/kind-choice.tsx";
 export { StartHead } from "./start/start-head.tsx";
 export { ClosedChatNote, StartedNote } from "./start/started-note.tsx";
-export { forgetStart } from "./start/start-choices.ts";
+export { forgetStart, moveStart } from "./start/start-choices.ts";
 export { type Start, useStart } from "./start/use-start.ts";
 export type { Goal } from "./start/why-not-draw.ts";
 export { ChatFailure } from "./step/chat-failure.tsx";

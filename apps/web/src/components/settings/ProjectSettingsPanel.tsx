@@ -20,7 +20,7 @@ import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
 import { T, useGT, useMessages, plural, part } from "gt-react";
 
 import { BeforeARunSettings } from "../../combraton/BeforeARunSettings";
-import { forgetBoxesOf } from "../../combraton/startBoxes";
+import { forgetBoxesOf } from "../../combraton/forgetBoxesOf";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { releaseProjectDraftUploads } from "../../lib/composerDraftUploads";
 import { persistClientSettingsUpdate, useClientSettings } from "../../hooks/useSettings";
