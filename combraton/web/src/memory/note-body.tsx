@@ -67,7 +67,7 @@ function Uses({ memory, rows }: { readonly memory: MemoryRow; readonly rows: rea
 }
 
 const Files = ({ files }: { readonly files: readonly string[] }) => (
-  <span className="font-mono text-xs break-all">{files.map(showSigns).join(", ")}</span>
+  <span className="font-mono text-xs wrap-anywhere">{files.map(showSigns).join(", ")}</span>
 );
 
 function Outdated({
