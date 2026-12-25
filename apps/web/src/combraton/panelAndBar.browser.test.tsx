@@ -108,3 +108,16 @@ it.each(["permission", "agent-failed", "done"])(
     for (const one of buttons) expect(one.getBoundingClientRect().right).toBeLessThan(edge);
   },
 );
+
+it("no card shows through the buttons beside the strip, in dark either", async () => {
+  await using _screen = await liveExample("edit").show({ stepId: "build" }, 1184, 800);
+  const { classList } = document.documentElement;
+  classList.add("dark");
+  try {
+    const row = page.getByRole("button", { name: "Name and summary" }).element().parentElement!;
+    // A colour that lets something through is written with its share, such as "0 0 0 / 0.3".
+    expect(getComputedStyle(row).backgroundColor).not.toMatch(/\/|rgba|transparent/);
+  } finally {
+    classList.remove("dark");
+  }
+});

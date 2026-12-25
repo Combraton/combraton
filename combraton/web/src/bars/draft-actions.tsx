@@ -19,7 +19,8 @@ export function DraftActions({
 }) {
   const [naming, setNaming] = useState(false);
   return (
-    <div className="flex max-w-full shrink-0 flex-wrap gap-1.5">
+    // On the colour of the ground, because the buttons let a card under them through in dark.
+    <div className="flex max-w-full shrink-0 flex-wrap gap-1.5 rounded-(--control-radius) bg-ground">
       <Button size="small" title="Change the name and the summary" onClick={() => setNaming(true)}>
         Name and summary
       </Button>
