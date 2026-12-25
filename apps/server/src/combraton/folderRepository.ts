@@ -4,6 +4,7 @@ import { RunnerError, START_POINT } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import * as Schedule from "effect/Schedule";
 
 import {
   alternatesLine,
@@ -83,11 +84,23 @@ export const isOfProject = Effect.fn("combraton.folders.isOfProject")(
   Effect.mapError((cause) => failed("The project of this run could not be found.", cause)),
 );
 
-/** Takes the pin of a run out again. It does not matter when the repository is gone. */
-export const unpinCommit = (project: string, runId: string) =>
-  git({ cwd: project, args: ["update-ref", "-d", `refs/combraton/runs/${runId}`] }).pipe(
-    Effect.ignore,
+/**
+ * Takes the pin of a run out again. It does not matter when the repository is gone. The person's own
+ * git can hold a lock just then, so it tries for a while.
+ */
+export const unpinCommit = Effect.fn("combraton.folders.unpinCommit")(function* (
+  project: string,
+  runId: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  if (!(yield* fs.exists(project).pipe(Effect.orElseSucceed(() => true)))) return;
+  yield* git({ cwd: project, args: ["update-ref", "-d", `refs/combraton/runs/${runId}`] }).pipe(
+    Effect.retry({ times: 8, schedule: Schedule.spaced("250 millis") }),
+    Effect.catch((error) =>
+      Effect.logWarning("The commit that a run began with is still held", { error }),
+    ),
   );
+});
 
 // The settings that decide which bytes git writes and which files it sees, and who commits.
 const settingsToCopy =

@@ -29,6 +29,8 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - The database here is our own file. Never use the tables of the app.
 - **The database is the truth.** Change it through `Store`, then call `Live.refresh`. Pages get the difference between what
   they were sent last and what is there now. A slow page gets all it missed at once, and nobody waits for it.
+- **What an agent does now is only shown.** It is laid over what a page is sent (`src/doing.ts`), at most once a second for
+  each run. It is never saved, and the rows, the notices and Telegram do not have it.
 - **A run keeps the drawing it started with.** An edit during a run is saved and is for the next run. The page shows the new
   drawing as the draft, and the answer says that the run goes on with the old one.
 - **A call that changes something is done to its end**, also when the page goes away in the middle of it (`toItsEnd` in
@@ -243,6 +245,8 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
 - `src/project-file.ts`: how a file of a project is read.
 - `src/rules.ts`: the project's own rules for every drawing.
 - `src/following.ts`: gets a run's folder ready, starts the run and follows it.
+- `src/files-while-asking.ts`: counts the files that a step changed when its agent asks the person. A step that ended has
+  the number from its end.
 - `src/view.ts`: a drawing and its events in, what the page shows out. `progress.ts` and `happen.ts` go through the events, `happen-asks.ts` those that ask the person,
   `taken-over.ts` puts in what came from the first path, `proof.ts` and `standing.ts` say what a command has proved, `not-proved.ts` has the list, `permissions-view.ts` says what was asked and allowed and names the folders in short, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.
 - `src/memory.ts`: the calls of the memory page. `src/step-notes.ts`: the notes that steps write down, on their way into the
@@ -251,7 +255,7 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
   `src/persons-words.ts`: what the person wrote for a run, before it and since, and whether an agent points at it. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
 - `src/project-contents.ts`: whether a project holds work, notes, drawing rules or an answer to "Before a run". An agent may delete only one
   without any.
-- `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates.
+- `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates. `src/doing.ts`: what the agents of open steps do now.
 - `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
 - `src/run-past.ts`: reads the events of a run again, for its details and its receipt.
 - `src/errors.ts`: errors that several calls share.

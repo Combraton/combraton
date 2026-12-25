@@ -91,6 +91,31 @@ export const saidEvent = (input: Input, text: string, at: DateTime.Utc): Event =
   },
 });
 
+/** A command of the agent, which goes on or has ended. */
+export const commandEvent = (
+  input: Input,
+  command: string,
+  startedAt: DateTime.Utc,
+  completedAt: DateTime.Utc | null,
+): Event => ({
+  type: "turn_item.updated",
+  driver,
+  turnItem: {
+    ...about(input),
+    id: TurnItemId.make(`command:${input.attemptId}:${command}`),
+    nodeId: input.rootNodeId,
+    parentItemId: null,
+    ordinal: input.runOrdinal * 100 + 2,
+    status: completedAt === null ? "running" : "completed",
+    title: null,
+    startedAt,
+    completedAt,
+    updatedAt: completedAt ?? startedAt,
+    type: "command_execution",
+    input: command,
+  },
+});
+
 /** The turn is over. */
 export const ended = (input: Input, how: "completed" | "interrupted"): Event => ({
   type: "turn.terminal",

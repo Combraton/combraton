@@ -10,6 +10,8 @@ import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
+import * as VcsProcess from "../vcs/VcsProcess.ts";
+import { unpinCommit } from "./folderRepository.ts";
 import {
   git,
   instead,
@@ -70,6 +72,31 @@ it.live(
       expect(yield* git(home, "for-each-ref", "refs/combraton")).toBe("");
       // Once more is fine, also when nothing is there any more.
       yield* folders.remove(folder);
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
+  "lets go of the person's commit also when another git works in the project just then",
+  () =>
+    Effect.gen(function* () {
+      const { folder: home } = yield* makeProject();
+      yield* makeRun(home);
+      const lock = ".git/refs/combraton/runs/run-1.lock";
+      write(home, lock, "");
+      const real = yield* VcsProcess.VcsProcess;
+      // The other git is done right after ours was refused.
+      const refusedOnce: typeof real = {
+        ...real,
+        run: (call) =>
+          Effect.tap(real.run(call), ({ exitCode }) =>
+            Effect.sync(() => exitCode !== 0 && NodeFS.rmSync(NodePath.join(home, lock))),
+          ),
+      };
+      yield* unpinCommit(home, "run-1").pipe(
+        Effect.provideService(VcsProcess.VcsProcess, refusedOnce),
+      );
+      expect(yield* git(home, "for-each-ref", "refs/combraton")).toBe("");
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

@@ -123,6 +123,8 @@ interface PanelProps {
   readonly stepId: string;
   /** A normal chat that is shown as a drawing. */
   readonly plainChat?: PlainChat | null;
+  /** Whether the drawing beside it shows both paths. */
+  readonly isBoth?: boolean;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
   readonly onClose: () => void;
 }
@@ -201,14 +203,15 @@ function Content({ of, chatId, problems, whole, ...panel }: ContentProps) {
  * then its chat, changes and brief. Before the step has started it shows the plan.
  */
 export function StepPanel(props: PanelProps) {
-  const { work, run, stepId, plainChat = null, onClose } = props;
+  const { work, run, stepId, plainChat = null, isBoth = false, onClose } = props;
   const { ChatProblems, openChat } = useHost();
   const workflow = shownWorkflow(work, run);
   const step = workflow?.steps.find((one) => one.id === stepId);
   const view = run?.steps.find((one) => one.stepId === stepId);
   const from = work.startedFromChat;
   const chatId = view?.chatId ?? (from?.stepId === stepId ? from.chatId : null);
-  const of = run && view ? { work, run, view, step, who: agentOf(step, plainChat) } : null;
+  const who = agentOf(step, plainChat);
+  const of = run && view ? { work, run, view, step, who, isBoth } : null;
   const agent = plainChat?.agent ?? (step && "agent" in step ? step.agent : null);
   const full =
     chatId === null ? null : (
