@@ -103,6 +103,13 @@ describe("the page", () => {
     expect(view).toMatchObject({ state: "needsYou", requests: [{ requestId: "request-2" }] });
     expect(view).not.toHaveProperty("allowedByItself");
   });
+
+  it("asks nobody and does not count it when the person had answered in the full chat", () => {
+    const late = { type: "permissionAnswered", requestId: "request-2", allowed: null } as const;
+    const view = viewOf(asked, yes, allowedAgain("request-2"), late);
+    expect(view).toMatchObject({ state: "running", requests: [] });
+    expect(view).not.toHaveProperty("allowedByItself");
+  });
 });
 
 describe("the receipt", () => {

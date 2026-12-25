@@ -13,7 +13,7 @@ const readHost = Schema.decodeUnknownOption(
   { onExcessProperty: "error" },
 );
 
-const somethingElse = "do something more that Combraton cannot name. Look into its chat first.";
+const somethingElse = "do something more that Combraton cannot name.";
 
 function placeName(place: Place): string {
   if (place.type === "path") return place.path;

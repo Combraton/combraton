@@ -161,6 +161,47 @@ describe("while a yes by itself does not arrive", () => {
 });
 
 describe("a yes by itself that never arrived", () => {
+  live("asks nobody when the person has answered in the chat meanwhile", () =>
+    provided(
+      Effect.gen(function* () {
+        const onItsWay = Deferred.makeUnsafe<void>();
+        const withdrawn = Deferred.makeUnsafe<void>();
+        const answersInChat: FakeAgent = Effect.fnUntraced(function* (step, chat) {
+          yield* asks(step, chat);
+          const requestId = yield* chat.ask(wants);
+          yield* Deferred.await(onItsWay);
+          yield* chat.withdraw(requestId);
+          yield* Deferred.succeed(withdrawn, undefined);
+          return yield* Effect.never;
+        });
+        const run = yield* makeRun([agent("a")], { a: answersInChat }, [], (runner) => {
+          let answers = 0;
+          return {
+            ...runner,
+            answerRequest: (to) =>
+              (answers += 1) === 1
+                ? runner.answerRequest(to)
+                : Deferred.succeed(onItsWay, undefined).pipe(
+                    Effect.andThen(Deferred.await(withdrawn)),
+                    Effect.andThen(runner.answerRequest(to)),
+                  ),
+          };
+        });
+        yield* Effect.gen(function* () {
+          const runs = yield* DrawingRuns;
+          yield* runs.start(run.input);
+          const requestId = idOf(yield* run.until("permissionAsked"));
+          yield* runs.answer({ runId: "run-1", requestId, answer: forRun });
+          const yes = yield* run.until("allowedByItself");
+          // It says that this yes was not the answer, and opens no question.
+          const last = yield* run.until("permissionAnswered", 2);
+          expect(last).toMatchObject({ requestId: idOf(yes), allowed: null });
+          expect(kinds(run.events()).filter((type) => type === "permissionAsked")).toHaveLength(1);
+        }).pipe(Effect.provide(run.layer));
+      }),
+    ),
+  );
+
   it.effect("is not asked for any more when its step has ended meanwhile", () =>
     provided(
       Effect.gen(function* () {

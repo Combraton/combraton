@@ -182,7 +182,7 @@ import {
   MCP_APP_RESOURCE_SCHEME,
 } from "@combraton-base/shared/mcpApp";
 import { snapshotMcpApp } from "../../mcpApps/McpAppSnapshot.ts";
-import { keepCommand } from "../../combraton/wholeCommands.ts";
+import { keepCommand, withMayAlso } from "../../combraton/wholeCommands.ts";
 import {
   ProviderAdapterDriverCreateError,
   type ProviderAdapterDriverCreateInput,
@@ -7066,7 +7066,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               nativeItemId: payload.itemId,
               nativeRequestId,
               requestKind: "command",
-              prompt: codexCommandApprovalPrompt(payload) ?? null,
+              prompt: withMayAlso(codexCommandApprovalPrompt(payload), raw),
               reason: payload.reason,
             });
             keepCommand(artifacts.request.id, raw);

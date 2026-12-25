@@ -109,6 +109,18 @@ describe("the log of a run", () => {
     expect(told(permission, say(null))).toEqual([]);
   });
 
+  it("tells what more was allowed with a yes", () => {
+    const more = { ...permission, mayAlso: ["read /etc\n", "use the network"] };
+    const say = (allowed: boolean): RunEvent => ({
+      type: "permissionAnswered",
+      requestId: "request-1",
+      allowed,
+    });
+    const text = "Allowed: npm install. The agent may also: read /etc<U+000A>, use the network";
+    expect(told(more, say(true))).toEqual([{ type: "answered", stepId: "build", text }]);
+    expect(told(more, say(false))).toMatchObject([{ text: "Did not allow: npm install" }]);
+  });
+
   it("tells what was allowed for the run, each yes by the app itself, and that it was taken back", () => {
     const back: RunEvent = { type: "permissionTakenBack", requestId: "request-1" };
     const events = [asksForCommand("request-1"), allowsForRun("request-1")];
@@ -122,6 +134,9 @@ describe("the log of a run", () => {
     // This yes did not arrive, so the person was asked.
     const lost = [allowedAgain("request-2"), asksForCommand("request-2")];
     expect(told(...events, ...lost)).toHaveLength(1);
+    // Here the person had answered in the full chat before it came.
+    const late: RunEvent = { type: "permissionAnswered", requestId: "request-2", allowed: null };
+    expect(told(...events, allowedAgain("request-2"), late)).toHaveLength(1);
   });
 
   it("names each chat with the time in which its step worked in it", () => {

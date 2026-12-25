@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { RuntimeRequestId } from "@combraton-base/contracts";
 
-import { keepCommand, mayAlsoOf, wholeCommandOf } from "./wholeCommands.ts";
+import { keepCommand, mayAlsoOf, promptOf, wholeCommandOf, withMayAlso } from "./wholeCommands.ts";
 
 const command = "/bin/zsh -lc 'npm run db:migrate'";
 const cwd = "/a project é/runs/run-1";
@@ -137,6 +137,20 @@ describe("a command that Codex asks about", () => {
     expect(mayAlsoOf(requestId)).toHaveLength(1);
     keepCommand(requestId, real);
     expect(mayAlsoOf(requestId)).toEqual([]);
+  });
+
+  it("says in the chat what it wants more, and our own panel gets the text without that", () => {
+    const more = { ...real, additionalPermissions: { fileSystem: { write: ["/out\n"] } } };
+    const inChat = withMayAlso(shown, more);
+    const words = "If you allow this, the agent may also:\n- change /out<U+000A>";
+    expect(inChat).toBe(`${shown}\n\n${words}`);
+    expect(promptOf(keep(more), inChat ?? "")).toBe(shown);
+    expect(withMayAlso(undefined, more)).toBe(words);
+    expect(promptOf(keep(more), words)).toBe("");
+    // After a restart nothing is known of it, and then the text still says it.
+    expect(promptOf("another request", inChat ?? "")).toBe(inChat);
+    expect(withMayAlso(shown, real)).toBe(shown);
+    expect(withMayAlso(undefined, real)).toBeNull();
   });
 
   it("is forgotten when many came after it", () => {

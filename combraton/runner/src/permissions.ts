@@ -88,11 +88,14 @@ const saveYes = Effect.fnUntraced(function* (runId: string, asked: Asked) {
   ]);
 });
 
+const append = Effect.fnUntraced(function* (runId: string, event: RunEvent) {
+  yield* (yield* RunLog).append(runId, [event]);
+});
+
 /** Its step may have ended meanwhile, and then nobody waits for an answer. */
 const askThePerson = Effect.fnUntraced(function* (runId: string, step: StepHandle, asked: Asked) {
-  const log = yield* RunLog;
-  const now = agentAtWork(runId, asked.stepId, yield* log.read(runId));
-  if (now?.key === step.key) yield* log.append(runId, [asked]);
+  const now = agentAtWork(runId, asked.stepId, yield* (yield* RunLog).read(runId));
+  if (now?.key === step.key) yield* append(runId, asked);
 });
 
 /**
@@ -111,7 +114,13 @@ export const allowByItself = Effect.fn("allowByItself")(function* (
   // For a step that the person has stopped, nobody says yes in their place.
   if (stopped === undefined || (yield* Deferred.isDone(stopped))) return false;
   if (!(yield* inTurn(saveYes(runId, asked)))) return false;
-  yield* handOver({ step, requestId: asked.requestId, allowed: true }).pipe(
+  const { requestId } = asked;
+  yield* handOver({ step, requestId, allowed: true }).pipe(
+    // The person answered in the chat before it came. So nobody waits, and this yes did not count.
+    Effect.catchIf(
+      ({ why }) => why === "notNow" || why === "notFound",
+      () => inTurn(append(runId, { type: "permissionAnswered", requestId, allowed: null })),
+    ),
     // Also after a mistake in our own code, because the agent would wait and nobody would know.
     Effect.catchCause((cause) =>
       Effect.logWarning("An agent did not get a yes that was allowed", cause).pipe(

@@ -37,6 +37,8 @@ function ask(progress: Progress, request: OpenRequest, at: string) {
 
 // The step works on when nothing of it is open any more.
 function stopAsking(progress: Progress, requestId: string) {
+  // A yes by the app itself did not arrive when its request is asked or closed after it.
+  progress.allowedByItself = progress.allowedByItself.filter((yes) => yes.requestId !== requestId);
   const request = progress.requests.find((open) => open.requestId === requestId);
   if (!request) return;
   closeRequests(progress, (open) => open === request);
@@ -45,19 +47,16 @@ function stopAsking(progress: Progress, requestId: string) {
 }
 
 function askPermission(progress: Progress, event: EventOf<"permissionAsked">, at: string) {
-  // A yes by the app itself did not arrive when its request is asked after it.
-  progress.allowedByItself = progress.allowedByItself.filter(
-    ({ requestId }) => requestId !== event.requestId,
-  );
+  stopAsking(progress, event.requestId);
   ask(progress, permissionOf(event), at);
 }
 
 function allowedByItself(progress: Progress, event: EventOf<"allowedByItself">, at: string) {
   const { requestId, stepId } = event;
   const { command, folder } = event.wholeCommand;
+  stopAsking(progress, requestId);
   const yes = { requestId, stepId, command, folder, at };
   progress.allowedByItself = [...progress.allowedByItself, yes];
-  stopAsking(progress, requestId);
 }
 
 function stepStarted(progress: Progress, event: EventOf<"stepStarted">, at: string) {

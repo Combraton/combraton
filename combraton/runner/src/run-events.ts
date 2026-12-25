@@ -91,7 +91,7 @@ export const RunEvent = Schema.Union([
   Schema.Struct({
     type: Schema.Literal("permissionAnswered"),
     requestId: Schema.String,
-    /** `null` when nobody answered here and it is no longer asked. */
+    /** `null` when nobody answered here and it is no longer asked. So a yes before it did not count. */
     allowed: Schema.NullOr(Schema.Boolean),
     /** The person allowed the same command for the rest of this run too. */
     forRun: Schema.optionalKey(Schema.Boolean),

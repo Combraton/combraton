@@ -1,6 +1,6 @@
 // The commands that Codex asks about, as it sent them. A chat keeps only a text for the person: the
 // command and its folder cannot be told apart in it for sure, and more rights are not in it at all.
-import { replaceUnseen } from "@combraton/drawing";
+import { ifAllowed, replaceUnseen, showSigns } from "@combraton/drawing";
 import type { WholeCommand } from "@combraton/runner";
 import type { RuntimeRequestId } from "@combraton-base/contracts";
 import * as Option from "effect/Option";
@@ -77,3 +77,22 @@ export function wholeCommandOf(requestId: string, shown: string): WholeCommand |
 /** What a request wants beyond its command, in words for the person. Mostly nothing. */
 export const mayAlsoOf = (requestId: string): readonly string[] =>
   known.get(requestId)?.mayAlso ?? [];
+
+const inWords = (mayAlso: readonly string[]) =>
+  [ifAllowed, ...mayAlso.map((one) => `- ${showSigns(one)}`)].join("\n");
+
+/** The text of a request for the chat, with what it wants beyond its command. `sent` as above. */
+export function withMayAlso(shown: string | undefined, sent: unknown): string | null {
+  const mayAlso = moreRights(sent, fields);
+  if (mayAlso.length === 0) return shown ?? null;
+  return [...(shown ? [shown] : []), inWords(mayAlso)].join("\n\n");
+}
+
+/** The text of a request without what `mayAlsoOf` says, for a place that shows both. */
+export function promptOf(requestId: string, shown: string): string {
+  const mayAlso = mayAlsoOf(requestId);
+  if (mayAlso.length === 0) return shown;
+  const words = inWords(mayAlso);
+  if (shown === words) return "";
+  return shown.endsWith(`\n\n${words}`) ? shown.slice(0, -words.length - 2) : shown;
+}

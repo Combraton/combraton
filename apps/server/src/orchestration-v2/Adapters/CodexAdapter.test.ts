@@ -1434,8 +1434,11 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
         runtimePolicy: { runtimeMode: "approval-required" },
       });
       const request = yield* turn.awaitRequest(() => true);
-      assert.isTrue(harness.turnItems().some((item) => item.type === "approval_request"));
-      assert.isUndefined(wholeCommandOf(request.id, "npm run db:migrate\ncwd /repo"));
+      const asked = harness.turnItems().find((item) => item.type === "approval_request");
+      const shown = "npm run db:migrate\ncwd /repo";
+      const more = "If you allow this, the agent may also:\n- use the network";
+      assert.equal(asked?.type === "approval_request" && asked.prompt, `${shown}\n\n${more}`);
+      assert.isUndefined(wholeCommandOf(request.id, shown));
       assert.deepEqual(mayAlsoOf(request.id), ["use the network"]);
       yield* turn.respond({ requestId: request.id, decision: "decline" });
       assert.equal((yield* turn.awaitTerminal()).status, "completed");
@@ -7401,7 +7404,10 @@ describe("CodexAdapter file-change approval paths", () => {
               "write /w/out\nwrite / (entire filesystem)\nread /w/docs/**/*.md\nwrite unknown path\nnetwork",
               reason,
             ],
-            ["pnpm install\ncwd /w/app\nnetwork https example.com", reason],
+            [
+              "pnpm install\ncwd /w/app\nnetwork https example.com\n\nIf you allow this, the agent may also:\n- reach example.com over https",
+              reason,
+            ],
             [[...manyFiles.map((file) => `add ${file.path}`), "write /w"].join("\n"), reason],
             ["pnpm run build\ncwd /w/app", reason],
           ],

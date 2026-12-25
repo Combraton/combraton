@@ -12,7 +12,7 @@ import * as Stream from "effect/Stream";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { cannot } from "./stepChats.ts";
-import { mayAlsoOf, wholeCommandOf } from "./wholeCommands.ts";
+import { mayAlsoOf, promptOf, wholeCommandOf } from "./wholeCommands.ts";
 
 const titles: Partial<Record<OrchestrationV2RuntimeRequest["kind"], string>> = {
   command: "May I run this command?",
@@ -45,7 +45,7 @@ const requestOf = (
     kind: "permission",
     requestId: id,
     title: why === "" ? title : `${title} It says why: "${why}"`,
-    detail: prompt,
+    detail: promptOf(id, prompt),
     ...(wholeCommand === undefined ? {} : { wholeCommand }),
     ...(mayAlso.length === 0 ? {} : { mayAlso }),
   };

@@ -176,6 +176,12 @@ describe("a permission", () => {
     ["the text shows all of it", "ls\ncwd /a", {}, { wholeCommand }],
     ["none of it was cut", "ls\ncwd", {}, {}],
     ["it asks for no more", "ls\ncwd /a", more, { mayAlso: ["use the network"] }],
+    [
+      "it asks for no more, which our panel does not say twice",
+      "ls\ncwd /a\n\nIf you allow this, the agent may also:\n- use the network",
+      more,
+      { mayAlso: ["use the network"], detail: "ls\ncwd /a" },
+    ],
   ] as const)("is known as a whole only when %s", ([, what, more, known]) =>
     withTurns(
       () => [

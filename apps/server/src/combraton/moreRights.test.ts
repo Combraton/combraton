@@ -16,7 +16,7 @@ const plain = { command: "npm install", cwd: "/a", kind: "command", environmentI
 const wants = (more: object) => moreRights({ ...plain, ...more }, known);
 const rights = (additionalPermissions: object) => wants({ additionalPermissions });
 const special = (value: object) => ({ access: "write", path: { type: "special", value } });
-const cannotSay = "do something more that Combraton cannot name. Look into its chat first.";
+const cannotSay = "do something more that Combraton cannot name.";
 
 describe("what a request wants beyond its command", () => {
   it("is nothing for a plain one, also when Codex offers a rule for later", () => {
