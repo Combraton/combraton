@@ -66,9 +66,18 @@ const readModels = Schema.decodeUnknownOption(
     Schema.Struct({ data: Schema.Array(Schema.Struct({ id: Schema.String })) }),
   ),
 );
-/** 2 means used up. The week counts for every model, the 5 hours only for some. */
+/**
+ * 2 means used up. MiniMax has a quota for 5 hours and one for the week, and refuses every text model
+ * when one of them is used up. "general" is for text; others, such as "video", say nothing about it.
+ */
 const Quota = Schema.Struct({
-  model_remains: Schema.Array(Schema.Struct({ current_weekly_status: Schema.Number })),
+  model_remains: Schema.Array(
+    Schema.Struct({
+      model_name: Schema.String,
+      current_interval_status: Schema.Number,
+      current_weekly_status: Schema.Number,
+    }),
+  ),
 });
 
 // Both requests are free: no model works for them. No redirect is followed, so that the key
@@ -99,7 +108,8 @@ const checkQuota = Effect.fnUntraced(
   function* (address: string, key: string) {
     const response = yield* ask(address, "/backend/account/token_plan/remains_percent", key);
     const { model_remains: quotas } = yield* HttpClientResponse.schemaBodyJson(Quota)(response);
-    const usedUp = quotas.length > 0 && quotas.every((quota) => quota.current_weekly_status === 2);
+    const forText = quotas.find(({ model_name: name }) => name === "general");
+    const usedUp = [forText?.current_interval_status, forText?.current_weekly_status].includes(2);
     return usedUp ? ("noQuota" as const) : undefined;
   },
   waitAtMost,

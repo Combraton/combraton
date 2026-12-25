@@ -53,7 +53,7 @@ describe("the person", () => {
     ),
   );
 
-  live("is heard by the later steps when they write in a chat, also in one that crashed", () =>
+  live("is heard by the agent after a crash and by the later steps when they write in a chat", () =>
     provided(
       Effect.gen(function* () {
         let tries = 0;
@@ -68,6 +68,17 @@ describe("the person", () => {
           yield* (yield* DrawingRuns).start(run.input);
           yield* run.until("finished");
         }).pipe(Effect.provide(run.layer));
+        const [first, second] = run.told.map(({ brief }) => brief.replaceAll(/words-\w+/g, "mark"));
+        const words = `# What the person said later\n`;
+        expect(first).not.toContain(words);
+        expect(second).toContain(
+          "\n\nThe person said to your step: Wish 1\n\nWhat this work changed",
+        );
+        // Nothing else is different.
+        const [start, rest] = second!.split(words);
+        expect(start + rest!.slice(rest!.indexOf("What this work changed"))).toBe(first);
+        const restarted = run.events().find(({ type }) => type === "agentRestarted");
+        expect(restarted).toMatchObject({ brief: run.told[1]?.brief });
         const lines = [1, 2].map((wish) => `The person said to the step "build": Wish ${wish}`);
         expect(run.told.at(-1)?.brief).toContain(lines.join("\n\n"));
       }),

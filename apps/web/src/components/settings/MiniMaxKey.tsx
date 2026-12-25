@@ -51,7 +51,8 @@ function MiniMaxKeyField({
   };
   return (
     <form
-      className="grid w-full gap-1.5"
+      // Not wider, or the sentence below the field leaves no room for the name of the row.
+      className="grid w-full gap-1.5 @min-[32rem]/settings-row:max-w-xs"
       onSubmit={(event) => {
         event.preventDefault();
         if (key.trim() !== "" && !saving) void submit();
