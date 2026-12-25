@@ -122,6 +122,28 @@ describe("the words of many loops", () => {
   });
 });
 
+describe("the line of a loop", () => {
+  it("does not pass behind the words of a loop, also when a card was put aside", () => {
+    const workflow = drawingOf("edit");
+    const [target] = workflow.loops.map(({ backTo }) => backTo);
+    for (const x of [0, 150, 310, 700]) {
+      const { loops } = layoutOf(workflow, new Map(), 1, new Map([[target ?? "", { x, y: 0 }]]));
+      expect(loops.length).toBeGreaterThan(0);
+      const right = loops.filter(({ side }) => side === "right");
+      const words = Math.min(...right.map((line) => line.words.x));
+      for (const { path } of right) {
+        const numbers = [...path.matchAll(/-?\d+/g)].map(Number);
+        const [a = 0, , b = 0, , c = 0, , d = 0] = numbers;
+        const reached = Array.from({ length: 101 }, (_, at) => {
+          const [to, from] = [at / 100, 1 - at / 100];
+          return a * from ** 3 + 3 * b * from ** 2 * to + 3 * c * from * to ** 2 + d * to ** 3;
+        });
+        expect(Math.max(...reached)).toBeLessThan(words);
+      }
+    }
+  });
+});
+
 describe("the box of a loop", () => {
   it("is around the steps it repeats, and no other", () => {
     const { frames, cards } = layoutOf(drawingOf("draft"), new Map());

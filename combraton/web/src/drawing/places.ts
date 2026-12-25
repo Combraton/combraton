@@ -172,6 +172,9 @@ function loopLines(
   return placeLoopWords(lines, text);
 }
 
+// So much air has a card that made room for another in a run. The arrow between them can be seen.
+const airApart = 40;
+
 // The box around the steps that a loop repeats: from the one it goes back to, to its own.
 function loopFrame(workflow: Workflow, target: string, places: ReadonlyMap<string, Box>): Box {
   const own = workflow.loops.filter(({ backTo }) => backTo === target).map(({ from }) => from);
@@ -218,7 +221,14 @@ export function layoutOf(
   apart = false,
 ): Layout {
   const { order, cards: put } = placesOf(workflow, heights, text, places);
-  const first = apart ? keptApart(put, places) : put;
+  const first = apart
+    ? keptApart({
+        cards: put,
+        usual: placesOf(workflow, new Map(), text, places).cards,
+        moved: places,
+        air: airApart * text,
+      })
+    : put;
   const wide = loopWordsWidth * text;
   const words = loopLines(workflow, first, text).map(({ side, words: { x, y } }) => ({
     left: side === "right" ? x : x - wide,

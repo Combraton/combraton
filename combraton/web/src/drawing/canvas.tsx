@@ -16,7 +16,7 @@ import type { CanvasEdits } from "../edit/use-canvas-edits.ts";
 import { ArrowHands, DraggedArrow } from "./arrow-hands.tsx";
 import { Card } from "./card.tsx";
 import { type CardModel, spokenLabel } from "./cards.ts";
-import type { Edge } from "./geometry.ts";
+import { type Edge, usualHeight } from "./geometry.ts";
 import { HandWords } from "./hand-words.tsx";
 import { Lines } from "./lines.tsx";
 import { LoopWords } from "./loop-words.tsx";
@@ -56,7 +56,8 @@ interface CanvasProps {
 // The column of the three zoom buttons with some room around it, at the usual size of the text.
 const zoomHeight = 130;
 
-// Lower than about this on the screen, a card is too small for a handle that a hand can hit.
+// Where a usual card is lower than this on the screen, handles would hide it. It is asked of the zoom
+// and not of each card, so that all cards of a drawing have their handles, or none.
 const lowest = 44;
 
 // Where to look when the drawing does not fit: at the open card, at the one that stands out, or at
@@ -105,8 +106,9 @@ function useCanvas(props: CanvasProps) {
     dropAgent: (at) => hands.dropAgent(at, null),
     aimAt: hands.aimAt,
   }));
+  const hasPorts = canChange && usualHeight * text * seen.view.scale >= lowest;
   const isLow = seen.screen.height - covered.top - covered.bottom < zoomHeight * text;
-  return { ground, root, layout, places, seen, roving, hands, canTidy, isLow };
+  return { ground, root, layout, places, seen, roving, hands, canTidy, hasPorts, isLow };
 }
 
 /** The ground with the drawing on it. It can be moved and zoomed, and the arrow keys go from card to card. */
@@ -247,14 +249,13 @@ function Cards({
   openId,
   onOpen,
   answers,
-  canChange,
   layout,
   places,
   roving: { tabbable, setFocused, move },
   hands,
-  seen: { view },
+  hasPorts,
 }: CanvasProps &
-  Pick<ReturnType<typeof useCanvas>, "layout" | "places" | "roving" | "hands" | "seen">) {
+  Pick<ReturnType<typeof useCanvas>, "layout" | "places" | "roving" | "hands" | "hasPorts">) {
   const nameOf = (id: string) => workflow.steps.find((step) => step.id === id)?.name ?? id;
   return (
     <div className="contents" onKeyDown={move} {...hands.press}>
@@ -276,8 +277,7 @@ function Cards({
             mark={hands.markOf(id)}
             isMoved={places.has(id)}
             port={
-              canChange &&
-              (place.bottom - place.top) * view.scale >= lowest && (
+              hasPorts && (
                 <Port name={nameOf(id)} tabbable={tabbable === id} {...hands.portOf(id)} />
               )
             }

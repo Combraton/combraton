@@ -183,14 +183,16 @@ export function loopLineOf(
   const outermost = Math.max(...beside.map((box) => (edge(box) - start.x) * sign));
   const reach = outermost + swing + lane * farther;
   // A curve reaches three quarters of the way to the points that pull it.
-  const far = start.x + (sign * reach) / 0.75;
+  const far = (start.x + sign * reach - (start.x + end.x - 8 * sign) / 8) / 0.75;
+  const curve: Curve = [start, { x: far, y: start.y }, { x: far, y: end.y }, end];
+  const outside = Math.max(...parts.map((part) => (pointOn(curve, part).x - start.x) * sign));
   const point = (out: number, up: number) => `${edge(to) + out * sign} ${end.y + up}`;
   return {
     loop,
     side,
-    path: `M ${written(start)} C ${written({ x: far, y: start.y })}, ${written({ x: far, y: end.y })}, ${written(end)}`,
+    path: `M ${written(start)} ${bent(curve)}`,
     head: `M ${point(14, -5)} L ${point(7, 0)} L ${point(14, 5)}`,
-    words: { x: start.x + sign * (reach + 14), y: (start.y + end.y) / 2 },
+    words: { x: start.x + sign * Math.max(reach + 14, outside + 8), y: (start.y + end.y) / 2 },
   };
 }
 

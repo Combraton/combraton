@@ -84,6 +84,18 @@ describe("a card that was moved very far", () => {
     await expect.poll(inSight).toEqual(steps());
   });
 
+  it("is on a ground whose cards all have handles, or none", async () => {
+    await using screen = await showDrawing();
+    const seen: number[] = [];
+    for (let count = 0; count < 8; count += 1) {
+      await screen.getByRole("button", { name: "Zoom out" }).click();
+      seen.push(document.querySelectorAll("[data-port]").length);
+    }
+    expect(seen[0]).toBe(7);
+    expect(seen.at(-1)).toBe(0);
+    expect(seen.filter((handles) => handles !== 0 && handles !== 7)).toEqual([]);
+  });
+
   it("has no handles that hide a small card", async () => {
     await using _screen = await showMoved("edit", { tests: { x: 9000, y: 0 } });
     const handles = () => document.querySelectorAll("[data-port]").length;
