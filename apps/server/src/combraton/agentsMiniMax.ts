@@ -73,10 +73,10 @@ const readModels = Schema.decodeUnknownOption(
 const Quota = Schema.Struct({
   model_remains: Schema.Array(
     Schema.Struct({
-      model_name: Schema.String,
-      // An entry without one of them must not hide what the others say.
-      current_interval_status: Schema.optionalKey(Schema.Number),
-      current_weekly_status: Schema.optionalKey(Schema.Number),
+      // Only "general" and 2 count. An entry with anything else must not hide what the others say.
+      model_name: Schema.optionalKey(Schema.Unknown),
+      current_interval_status: Schema.optionalKey(Schema.Unknown),
+      current_weekly_status: Schema.optionalKey(Schema.Unknown),
     }),
   ),
 });
