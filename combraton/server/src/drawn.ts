@@ -8,7 +8,7 @@ import {
   withChatInFront,
   type Workflow,
 } from "@combraton/drawing";
-import type { CallError } from "@combraton/drawing/views";
+import type { CallError, DrawingCheck } from "@combraton/drawing/views";
 import * as Equal from "effect/Equal";
 
 import { cardOfChat, titleOf } from "./goal.ts";
@@ -37,6 +37,17 @@ export const withChat = (work: WorkRecord, chatId: string): WorkRecord => {
     copies: copies.map((copy) => (copy.drawingId === drawingId ? { ...copy, chatId } : copy)),
   });
 };
+
+/** The work whose drawing the checker reads now. */
+export const withCheckerAtWork = (work: WorkRecord): WorkRecord =>
+  withAgent(work, { checker: { found: work.byAgent?.checker?.found ?? null, isAtWork: true } });
+
+/** The work whose drawing went back to its agent for the first or second time. */
+export const withSentBack = (
+  work: WorkRecord,
+  sentBack: number,
+  found: DrawingCheck["found"],
+): WorkRecord => ({ ...withAgent(work, { checker: { isAtWork: false, found } }), sentBack });
 
 /** The work with a trouble. A drawing that was there before stays, and can still run. */
 export const withTrouble = (

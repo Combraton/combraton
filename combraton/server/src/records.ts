@@ -2,6 +2,7 @@
 import { AgentId, Workflow } from "@combraton/drawing";
 import {
   BranchedFrom,
+  DrawingCheck,
   FileChange,
   Origin,
   PathName,
@@ -46,6 +47,8 @@ export const ByAgent = Schema.Struct({
   startedAt: Schema.String,
   /** Its copy of the project, and those of drawings before it that could not go yet. */
   copies: Schema.Array(DrawingCopy),
+  /** What the checker did with its drawing. Missing before its first answer. */
+  checker: Schema.optionalKey(DrawingCheck),
   /** Why no drawing came out of it. */
   trouble: Schema.NullOr(Schema.Struct({ message: Schema.String, nextAction: Schema.String })),
 });

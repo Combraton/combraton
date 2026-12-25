@@ -1,4 +1,4 @@
-import type { AgentId, Workflow } from "@combraton/drawing";
+import { type AgentId, rules, type Workflow } from "@combraton/drawing";
 import type { WorkView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 import type { ComponentProps, ReactNode } from "react";
@@ -92,10 +92,21 @@ describe("over a drawing that has not run", () => {
     expect(bar("drawing-new")).not.toContain("Open its chat");
   });
 
-  it("says that the drawing went back, and keeps the old one while it is changed", () => {
-    expect(bar("drawing-again")).toContain("Claude Code corrects its drawing.");
-    expect(bar("drawing-again")).toContain("went back twice");
+  it("says what the checker does, and keeps the old drawing while it is changed", () => {
+    expect(bar("drawing")).toContain(`then the checker goes through ${rules.length} rules`);
+    expect(bar("drawing-checked")).toContain(`Checking ${rules.length} rules.`);
+    expect(bar("drawing-checked")).toContain("The checker reads what Claude Code drew.");
     expect(bar("drawing-change")).toContain("The drawing below stays");
+  });
+
+  it("says why the drawing went back, and that the agent draws again", () => {
+    const page = bar("drawing-again");
+    expect(page).toContain("Claude Code draws again.");
+    expect(page).toContain("The checker sent it back a second time: &quot;Review the change&quot;");
+    expect(page).toContain("from 1 to 5. And 1 more problem.");
+    // What an agent wrote into a name cannot hide anything.
+    expect(bar("drawing-back")).toContain("The checker sent it back: The drawing has no summary.");
+    expect(bar("drawing-back")).not.toContain("more problem");
   });
 
   it("lets a failed drawing be tried again", () => {
