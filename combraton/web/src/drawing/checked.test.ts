@@ -111,3 +111,18 @@ describe("a check that waits", () => {
     expect(card(works, "tests")).toMatchObject({ says: "Working", showsCommand: true });
   });
 });
+
+describe("how many files a step changed", () => {
+  it("stands on its card, and is heard", () => {
+    const build = card(cards("done", withStep("build", { changedFiles: 2 })), "build");
+    expect(build.files).toBe("2 files");
+    expect(spokenLabel(build, [])).toContain("It changed 2 files");
+    expect(card(cards("done", withStep("build", { changedFiles: 1 })), "build").files).toBe(
+      "1 file",
+    );
+  });
+
+  it("is nothing where the server does not say it", () => {
+    expect(card(cards("done"), "read").files).toBeNull();
+  });
+});

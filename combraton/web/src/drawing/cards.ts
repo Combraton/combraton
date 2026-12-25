@@ -42,7 +42,7 @@ export interface CardModel {
   readonly requests: readonly OpenRequest[];
   /** When it began and ended, in this round. */
   readonly times: Pick<StepView, "startedAt" | "endedAt"> | null;
-  /** How many files it changed, such as "2 files". Only the card of a normal chat says it. */
+  /** How many files it changed, such as "2 files". `null` when it changed none, or nobody knows. */
   readonly files: string | null;
 }
 
@@ -166,6 +166,8 @@ const hasTimes = ({ startedAt, endedAt, reused, state }: StepView): boolean =>
   !reused &&
   (endedAt !== null || state === "working" || state === "needsYou");
 
+const filesOf = (count: number | undefined) => (count ? counted(count, "file") : null);
+
 /** The cards of a drawing, in the order it is written. */
 export function cardsOf(of: Cards): readonly CardModel[] {
   const { workflow, run, problems, plainChat } = of;
@@ -197,7 +199,7 @@ export function cardsOf(of: Cards): readonly CardModel[] {
       loud: null,
       requests,
       times: view && hasTimes(view) ? view : null,
-      files: plainChat?.files ? counted(plainChat.files, "file") : null,
+      files: filesOf(plainChat?.files ?? view?.changedFiles),
     };
     return { card, urgent: broken ? ("failed" as const) : urgency(card, view, run) };
   });

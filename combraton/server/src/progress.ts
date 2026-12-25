@@ -38,6 +38,8 @@ export interface Progress {
   readonly outputs: Map<string, string>;
   /** The last words of each agent, and of a review that wants changes what must change. */
   readonly lastWords: Map<string, string>;
+  /** How many files each step changed in its last round, where it changed any. */
+  readonly changedFiles: Map<string, number>;
   /** How that command ended. */
   readonly exitCodes: Map<string, number | null>;
   /** The checks that failed and the reviews that did not approve, as long as they stand. */
@@ -80,6 +82,7 @@ export const newProgress = (workflow: Workflow): Progress => ({
   endingAnswer: null,
   outputs: new Map(),
   lastWords: new Map(),
+  changedFiles: new Map(),
   exitCodes: new Map(),
   complaints: new Set(),
   letThrough: new Set(),
@@ -98,11 +101,12 @@ export const change = (progress: Progress, stepId: string, changed: Partial<Step
   if (step) progress.steps.set(stepId, { ...step, ...changed });
 };
 
-/** The step is done anew, so what it said about the work before counts no more. */
+/** The step is done anew, so what it said and did before counts no more. */
 export function forgetVerdict(
-  { approved, complaints, letThrough }: Progress,
+  { approved, complaints, letThrough, changedFiles }: Progress,
   stepId: string,
 ): void {
+  changedFiles.delete(stepId);
   approved.delete(stepId);
   letThrough.delete(stepId);
   complaints.delete(stepId);
