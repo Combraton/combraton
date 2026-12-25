@@ -35,7 +35,7 @@ export function wordsMean(request: AnyQuestion): "note" | "answer" | null {
 }
 
 const replies = {
-  note: "Or reply to this message, and your words go back with it as a note.",
+  note: "Or reply to this message, and your words go back with it as a note. If you write one of the answers, it counts as that answer.",
   answer: "Or reply to this message with your own answer.",
 };
 

@@ -31,7 +31,7 @@ Before this:
 - Build it: Sundays are counted from 0 now.
 - Run the tests: 12 tests passed.
 
-Or reply to this message, and your words go back with it as a note.`,
+Or reply to this message, and your words go back with it as a note. If you write one of the answers, it counts as that answer.`,
         entities: [{ type: "bold", offset: 0, length: 14 }],
         reply_markup: {
           inline_keyboard: [
