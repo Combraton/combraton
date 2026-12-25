@@ -1,8 +1,10 @@
 // The commands that Claude Code asks about. Its question does not say in which folder a command runs,
 // so a hook that comes before every question keeps that.
-import type { CanUseTool, HookCallback } from "@anthropic-ai/claude-agent-sdk";
+import type { CanUseTool, HookCallback, PermissionMode } from "@anthropic-ai/claude-agent-sdk";
 import type { RuntimeRequestId } from "@combraton-base/contracts";
+import * as Effect from "effect/Effect";
 
+import { leadsInto } from "./folderLinks.ts";
 import { somethingElse } from "./moreRights.ts";
 import { asWhole, inChat, keepNewest, remember } from "./wholeCommands.ts";
 
@@ -18,6 +20,14 @@ export const keepFolder: HookCallback = (input) => {
   }
   return Promise.resolve({ continue: true });
 };
+
+/** The chat in which it asks. */
+interface Chat {
+  /** The folder that the app gave to the chat. The folder of the hook follows a `cd` out of it. */
+  readonly runFolder: string | null;
+  /** The mode in which Claude Code really runs. */
+  readonly mode: PermissionMode;
+}
 
 interface Fields {
   /** These say nothing about what the command does, or are read on their own. */
@@ -40,6 +50,8 @@ const ofQuestion: Fields = {
     "displayName",
     "description",
     "decisionReason",
+    "decisionReasonType",
+    "blockedPath",
   ],
   switches: ["defaultToNo", "suppressAlwaysAllowRule"],
 };
@@ -54,12 +66,36 @@ const isPlain = (sent: object, { harmless, switches }: Fields) =>
       (value === false && switches.includes(name)),
   );
 
+/** The reason that Claude Code gives when it asks only because it asks for every command. */
+export const plainReason = "This command requires approval";
+
+/**
+ * Whether Claude Code asks only because it asks for every command. In the mode "auto" it asks for what
+ * its checker or a rule stopped, and for `a && b` it does not name a rule that stopped one part.
+ */
+const isPlainQuestion = Effect.fnUntraced(function* (options: Options, chat: Chat) {
+  const { blockedPath: place, decisionReason: reason } = options;
+  // The SDK passes the kind on, but its type does not name it.
+  const kind: unknown = Reflect.get(options, "decisionReasonType");
+  const isAboutPlace = reason === undefined && kind === undefined && place !== undefined;
+  const isUsual = isAboutPlace || (reason === plainReason && kind === "other");
+  if (chat.mode !== "default" || !isUsual || !isPlain(options, ofQuestion)) return false;
+  if (place === undefined) return true;
+  const { runFolder } = chat;
+  if (runFolder === null) return false;
+  return yield* Effect.tryPromise({
+    try: () => leadsInto(runFolder, place),
+    catch: () => "Nobody can tell where it is.",
+  }).pipe(Effect.orElseSucceed(() => false));
+});
+
 function mayAlsoIn(toolName: string, input: ToolInput): readonly string[] {
-  if (toolName !== "Bash") return [];
-  const { dangerouslyDisableSandbox: isFree = false } = input;
+  if (toolName !== "Bash" && toolName !== "PowerShell") return [];
+  const isOn = (name: string) => ![undefined, null, false].some((off) => off === input[name]);
   const known = [...ofInput.harmless, ...ofInput.switches];
   return [
-    ...(isFree === false || isFree === null ? [] : ["run without the sandbox"]),
+    ...(isOn("run_in_background") ? ["go on in the background"] : []),
+    ...(isOn("dangerouslyDisableSandbox") ? ["run without the sandbox"] : []),
     ...(isPlain(input, { harmless: known, switches: [] }) ? [] : [somethingElse]),
   ];
 }
@@ -69,20 +105,24 @@ export const withMoreOfClaude = (shown: string, toolName: string, input: ToolInp
   inChat(shown, mayAlsoIn(toolName, input));
 
 /** Keeps what a request is about, as Claude Code asked it. */
-export function keepClaudeCommand(
+export const keepClaudeCommand = Effect.fn("combraton.keepClaudeCommand")(function* (
   requestId: RuntimeRequestId,
-  toolName: string,
-  input: ToolInput,
-  options: Options,
-): void {
+  asked: Chat & {
+    readonly toolName: string;
+    readonly toolInput: ToolInput;
+    readonly options: Options;
+  },
+) {
+  const { toolName, toolInput, options } = asked;
   const { toolUseID, decisionReason: reason } = options;
   const folder = folders.get(toolUseID);
   folders.delete(toolUseID);
-  const { command } = input;
-  const isWhole = toolName === "Bash" && isPlain(input, ofInput) && isPlain(options, ofQuestion);
+  const { command } = toolInput;
+  const isWhole =
+    toolName === "Bash" && isPlain(toolInput, ofInput) && (yield* isPlainQuestion(options, asked));
   remember(requestId, {
     whole: isWhole ? asWhole({ command, folder, reason }) : undefined,
     shown: String(command),
-    mayAlso: mayAlsoIn(toolName, input),
+    mayAlso: mayAlsoIn(toolName, toolInput),
   });
-}
+});

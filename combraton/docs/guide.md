@@ -118,10 +118,14 @@ When an agent asks for a permission, the numbers are the same everywhere:
   before. It ends with the run, and a new path begins without it.
 
 **Allow for this run** is in the panel of the step, in **Needs you** and in Telegram, not on the card. It is there only for
-commands of Codex and Claude Code, because the other agents do not say in which folder a command runs. It is also missing when a
-command of Claude Code goes on in the background, when a helper of Claude Code asks, and when a rule of yours says that you want
-to be asked. Codex checks most commands itself in a
-run, so its questions reach you rarely. When an agent wants more than to run the command, such as other files, the network or no sandbox, you
+commands of Codex and Claude Code, because the other agents do not say in which folder a command runs. **You see it rarely.** Codex
+checks most commands itself in a run. With Claude Code it is there only when Claude Code asks for
+every command, which happens where it cannot run in its auto mode. In auto mode it asks only for what its own check or a rule of
+yours stopped, and that you answer each time. Even then it is missing for commands joined with `&&`, for one that touches a file
+outside the folder of the run or goes on in the background, when Claude Code warns of something, when a helper of Claude Code asks,
+and when a rule of yours says that you want to be asked.
+
+When an agent wants more than to run the command, such as other files, the network, no sandbox or to go on in the background, you
 read what it wants above the buttons, also in the full chat, and can allow it only once, and Telegram sends you to the app. The panel of every step of that run lists what
 you allowed, with **Take back**. Each yes that the app gave is named there, in **All steps** and in the receipt. Only the command is
 compared: when a file that it starts has changed, the same command does something else.

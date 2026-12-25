@@ -1688,13 +1688,20 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
 
   it.effect("knows a command as a whole in the folder that the hook named before it", () =>
     Effect.gen(function* () {
-      const h = yield* makeClaudeHarness({ runtimePolicy: { runtimeMode: "approval-required" } });
+      const fileSystem = yield* FileSystem.FileSystem;
+      const top = yield* fileSystem.makeTempDirectoryScoped({ prefix: "claude-commands-" });
+      const h = yield* makeClaudeHarness({
+        // As in a run. Claude Code says itself in which mode it really is.
+        runtimePolicy: { runtimeMode: "auto", cwd: top },
+      });
       yield* h.startTurn("Migrate.");
       const seen: string[] = [];
       const ask = Effect.fnUntraced(function* (
         toolUseID: string,
         cwd: string,
         toolInput: Record<string, unknown>,
+        /** The SDK passes more fields than its type names. */
+        fields: Record<string, unknown> = {},
       ) {
         yield* Effect.forEach(
           (h.claude.latestOptions()?.hooks?.PreToolUse ?? []).flatMap(({ hooks }) => hooks),
@@ -1715,9 +1722,10 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
               ),
             ),
         );
-        const decision = yield* h.claude
-          .requestToolPermission({ toolName: "Bash", toolInput, toolUseID })
-          .pipe(Effect.forkScoped);
+        const canUseTool = h.claude.latestOptions()?.canUseTool;
+        const decision = yield* Effect.promise(async (signal) =>
+          canUseTool?.("Bash", toolInput, { signal, toolUseID, requestId: toolUseID, ...fields }),
+        ).pipe(Effect.forkScoped);
         const request = yield* h.harness.awaitRequest(({ id }) => !seen.includes(id));
         seen.push(request.id);
         const { turnItem } = yield* h.harness.awaitEventOf(
@@ -1730,12 +1738,22 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
         return { prompt, whole: wholeCommandOf(request.id, prompt) };
       });
       const command = "npm run db:migrate";
-      const first = yield* ask("first", "/repo", { command, description: "Change it" });
-      assert.deepEqual(first.whole, { command, folder: "/repo", hasReason: false });
+      // As the real Claude Code asked it.
+      const plain = {
+        decisionReason: "This command requires approval",
+        decisionReasonType: "other",
+      };
+      yield* h.claude.emitAndWait(F.status(null, { permissionMode: "auto" }));
+      const stopped = yield* ask("stopped", top, { command }, plain);
+      assert.isUndefined(stopped.whole);
+      yield* h.claude.emitAndWait(F.status(null, { permissionMode: "default" }));
+      const first = yield* ask("first", top, { command, description: "Change it" }, plain);
+      assert.deepEqual(first.whole, { command, folder: top, hasReason: true });
       // The folder follows a `cd` of the agent.
-      const second = yield* ask("second", "/repo/web", { command, description: "Once more" });
-      assert.deepEqual(second.whole, { command, folder: "/repo/web", hasReason: false });
-      const free = yield* ask("free", "/repo", { command, dangerouslyDisableSandbox: true });
+      const blockedPath = `${top}/a.txt`;
+      const second = yield* ask("second", `${top}/web`, { command }, { blockedPath });
+      assert.deepEqual(second.whole, { command, folder: `${top}/web`, hasReason: false });
+      const free = yield* ask("free", top, { command, dangerouslyDisableSandbox: true });
       assert.isUndefined(free.whole);
       const more = "If you allow this, the agent may also:\n- run without the sandbox";
       assert.equal(free.prompt, `${command}\n\n${more}`);

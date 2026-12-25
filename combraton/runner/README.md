@@ -113,7 +113,7 @@ does it and saves new events. So a move that was cut off can be made again.
   person can take it back. It says nothing about the files: the same command does something else when a script that it
   starts was changed meanwhile.
 - Only a command that is known as a whole can be allowed like that (`wholeCommand` of a request). Codex sends the command and its
-  folder, and for Claude Code a hook names the folder. MiniMax does not say in which folder a command runs, and Gemini can cut it, so
+  folder, and for Claude Code a hook names the folder, but only when it asks for every command. MiniMax does not say in which folder a command runs, and Gemini can cut it, so
   there the person is asked each time.
 - The app says no yes by itself for a step that the person has stopped. An answer that has not reached the agent after 10 seconds
   counts as lost: the person is told, or asked when it was a yes of the app. Each run has two rows for this. `answers`

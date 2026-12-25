@@ -1,15 +1,19 @@
-import type { CanUseTool } from "@anthropic-ai/claude-agent-sdk";
+import type { CanUseTool, PermissionMode } from "@anthropic-ai/claude-agent-sdk";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import { RuntimeRequestId } from "@combraton-base/contracts";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 
-import { keepClaudeCommand, keepFolder, withMoreOfClaude } from "./claudeCommands.ts";
+import { keepClaudeCommand, keepFolder, plainReason, withMoreOfClaude } from "./claudeCommands.ts";
 import { mayAlsoOf, promptOf, wholeCommandOf } from "./wholeCommands.ts";
 
-/** With a field that a later version could send. */
-type Options = Parameters<CanUseTool>[2] & { readonly sandbox?: boolean };
+type Options = Parameters<CanUseTool>[2];
 
 const command = "npm run db:migrate";
 const folder = "/a project é/runs/run-1";
+const whole = { command, folder, hasReason: true };
+const plain = { decisionReason: plainReason, decisionReasonType: "other" };
 const signal = new AbortController().signal;
 let count = 0;
 
@@ -29,105 +33,267 @@ const hook = (toolUseID: string, cwd: string, tool = "Bash") =>
     { signal },
   );
 
-const asks = (input: Record<string, unknown> = {}, options: Partial<Options> = {}) => {
+/** Asks without the hook. */
+const keep = Effect.fnUntraced(function* (
+  toolUseID: string,
+  input: Record<string, unknown> = {},
+  /** All that a question can bring, also what the type of the SDK does not name. */
+  fields: Record<string, unknown> = {},
+  chat: { readonly runFolder?: string; readonly mode?: PermissionMode; toolName?: string } = {},
+) {
   const requestId = RuntimeRequestId.make(`request-${(count += 1)}`);
-  const toolUseID = `tool-${count}`;
-  void hook(toolUseID, folder);
-  const all = { signal, requestId: "control-1", toolUseID, ...options };
-  keepClaudeCommand(requestId, "Bash", { command, ...input }, all);
+  const options: Options = { signal, requestId: "control-1", toolUseID };
+  // Without a place or a reason of its own a question comes with the usual sentence.
+  const isUsual = !("blockedPath" in fields) && !("decisionReasonType" in fields);
+  Object.assign(options, isUsual ? plain : {}, fields);
+  const toolInput = { command, ...input };
+  const usual = { toolName: "Bash", runFolder: folder, mode: "default" } as const;
+  yield* keepClaudeCommand(requestId, { ...usual, ...chat, toolInput, options });
   return requestId;
-};
-const whole = { command, folder, hasReason: false };
+});
+
+const asks = Effect.fnUntraced(function* (
+  input: Record<string, unknown> = {},
+  fields: Record<string, unknown> = {},
+  runFolder = folder,
+) {
+  const toolUseID = `tool-${(count += 1)}`;
+  yield* Effect.promise(() => hook(toolUseID, runFolder));
+  return yield* keep(toolUseID, input, fields, { runFolder });
+});
+const isKnown = Effect.fnUntraced(function* (...question: Parameters<typeof asks>) {
+  return wholeCommandOf(yield* asks(...question), command) !== undefined;
+});
+
+const makeFolder = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const home = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "a run é " }));
+  const top = `${home}/run`;
+  yield* fs.makeDirectory(`${top}/src`, { recursive: true });
+  yield* fs.writeFileString(`${top}/a.txt`, "");
+  yield* fs.makeDirectory(`${home}/run-2`);
+  yield* fs.symlink(`${home}/run-2`, `${top}/out`);
+  yield* fs.symlink(`${home}/not there`, `${top}/later`);
+  yield* fs.symlink(top, `${home}/same`);
+  return { home, top };
+});
+// What the real Claude Code gave in its mode "default" on 25 December 2026. The folder of the run is /p.
+const knownAsked = `
+touch a.txt               {"blockedPath":"/p/a.txt"}
+npm test                  {"decisionReason":"This command requires approval","decisionReasonType":"other"}
+git init -q .             {"decisionReason":"This command requires approval","decisionReasonType":"other"}
+git add -A                {"decisionReason":"This command requires approval","decisionReasonType":"other"}
+node -e "console.log(1)"  {"decisionReason":"This command requires approval","decisionReasonType":"other"}
+npm test > out.txt 2>&1   {"blockedPath":"/p/out.txt"}
+rm a.txt                  {"blockedPath":"/p/a.txt"}`;
+// The last three with a rule of the person that asks for "npm test". The third does not name it.
+const alwaysAsked = `
+cd . && npm test            {"decisionReasonType":"subcommandResults"}
+npm test                    {"decisionReasonType":"rule","serverPolicyAskOnly":false}
+cd . && npm test            {"decisionReasonType":"rule","serverPolicyAskOnly":false}
+npm run other && npm test   {"decisionReasonType":"subcommandResults"}`;
+
+const linesOf = (text: string) => text.trim().split("\n");
+/** Asks what such a line says, with the real folder of a run for /p. */
+const askedInRun = Effect.fnUntraced(function* (line: string) {
+  const { top } = yield* makeFolder;
+  const [real = "", sent = ""] = line.split(/ {2,}(?=\{)/);
+  const fields: Record<string, unknown> = JSON.parse(sent.replace("/p/", `${top}/`));
+  const found = wholeCommandOf(yield* asks({ command: real }, fields, top), real);
+  return { found, asked: { command: real, folder: top, hasReason: "decisionReason" in fields } };
+});
+
+describe("what the real Claude Code asked", () => {
+  it.effect.each(linesOf(knownAsked))("is known as a whole: %s", (line) =>
+    Effect.gen(function* () {
+      const { found, asked } = yield* askedInRun(line);
+      expect(found).toEqual(asked);
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect.each(linesOf(alwaysAsked))("is asked each time: %s", (line) =>
+    Effect.gen(function* () {
+      expect((yield* askedInRun(line)).found).toBeUndefined();
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+});
 
 describe("a command that Claude Code asks about", () => {
-  it("is known as a whole, with the folder that the hook named", () => {
-    expect(wholeCommandOf(asks(), command)).toEqual(whole);
-  });
+  it.effect("is the same one whatever it says about it, and however long it may take", () =>
+    Effect.gen(function* () {
+      const off = { run_in_background: false, dangerouslyDisableSandbox: false };
+      // The model words the description anew each time.
+      for (const input of [{}, { description: "Change the database" }, { timeout: 60_000 }, off]) {
+        expect(wholeCommandOf(yield* asks(input), command)).toEqual(whole);
+      }
+    }),
+  );
 
-  it("is the same one whatever it says about it, and however long it may take", () => {
-    // The model words the description anew each time.
-    expect(wholeCommandOf(asks({ description: "Change the database" }), command)).toEqual(whole);
-    expect(wholeCommandOf(asks({ timeout: 60_000 }), command)).toEqual(whole);
-    const off = { run_in_background: false, dangerouslyDisableSandbox: false };
-    expect(wholeCommandOf(asks(off), command)).toEqual(whole);
-  });
+  it.effect("is the same one when the question names fields without a value", () =>
+    Effect.gen(function* () {
+      const words = { title: "Claude wants to run it", displayName: "Bash", suggestions: [] };
+      const off = { defaultToNo: false, suppressAlwaysAllowRule: false };
+      const none = { blockedPath: undefined, agentID: undefined, matchedAskRule: undefined };
+      expect(yield* isKnown({}, { ...plain, ...words, ...off, ...none })).toBe(true);
+    }),
+  );
 
-  it("is the same one when the question names fields without a value", () => {
-    const options = { title: "Claude wants to run it", displayName: "Bash", suggestions: [] };
-    const empty = { defaultToNo: false, suppressAlwaysAllowRule: false };
-    const none = Object.fromEntries(["blockedPath", "agentID"].map((name) => [name, undefined]));
-    expect(wholeCommandOf(asks({}, { ...options, ...empty, ...none }), command)).toEqual(whole);
-  });
-
-  it("is another one when only one of them came with a reason", () => {
-    const why = asks({}, { decisionReason: "This command requires approval" });
-    expect(wholeCommandOf(why, command)).toEqual({ ...whole, hasReason: true });
-  });
-
-  it.each<[string, Record<string, unknown>]>([
+  it.effect.each<[string, Record<string, unknown>]>([
     ["runs without the sandbox", { dangerouslyDisableSandbox: true }],
     ["goes on in the background", { run_in_background: true }],
     ["has a field that nobody here knows", { sandbox: false }],
     ["is no text", { command: ["ls"] }],
     ["is blank", { command: " \n" }],
     ["has a sign that cannot be seen", { command: `${command}\u200b` }],
-  ])("is not known as a whole when it %s", (_, input) => {
-    const shown = String({ command, ...input }.command);
-    expect(wholeCommandOf(asks(input), shown)).toBeUndefined();
-  });
+  ])("is not known as a whole when it %s", ([, input]) =>
+    Effect.gen(function* () {
+      const shown = String({ command, ...input }.command);
+      expect(wholeCommandOf(yield* asks(input), shown)).toBeUndefined();
+    }),
+  );
 
-  it.each<[string, Partial<Options>]>([
+  it.effect.each<[string, Record<string, unknown>]>([
     ["wants no as the first answer", { defaultToNo: true }],
     ["allows no answer for later", { suppressAlwaysAllowRule: true }],
-    ["is about a place outside", { blockedPath: "/etc" }],
     ["comes from a rule of the person", { matchedAskRule: { source: "user", toolName: "Bash" } }],
     ["comes from a helper of the agent", { agentID: "agent-1" }],
+    ["has a code for its reason", { decisionReasonCode: "a-code" }],
+    ["wants the person at the card", { requiresUserInteraction: true }],
+    ["comes from a server that only asks", { serverPolicyAskOnly: true }],
     ["has a field that nobody here knows", { sandbox: false }],
-  ])("is not known as a whole when its question %s", (_, options) => {
-    expect(wholeCommandOf(asks({}, options), command)).toBeUndefined();
+  ])("is not known as a whole when its question %s", ([, fields]) =>
+    Effect.gen(function* () {
+      expect(yield* isKnown({}, fields)).toBe(false);
+    }),
+  );
+
+  it.effect.each<[string, Record<string, unknown>]>([
+    ["nothing at all", {}],
+    ["a reason without a kind", { decisionReason: plainReason }],
+    ["a kind without a reason", { decisionReasonType: "other" }],
+    ["a warning", { decisionReason: "Dangerous rm", decisionReasonType: "other" }],
+    ["more words", { decisionReason: `${plainReason}. Look`, decisionReasonType: "other" }],
+    ...[
+      "rule",
+      "mode",
+      "hook",
+      "classifier",
+      "safetyCheck",
+      "subcommandResults",
+      "workingDir",
+      "sandboxOverride",
+      "permissionPromptTool",
+      "asyncAgent",
+      "a new word",
+    ].map((kind): [string, Record<string, unknown>] => [
+      `the kind ${kind}`,
+      { decisionReason: plainReason, decisionReasonType: kind },
+    ]),
+  ])("is not known as a whole when its question gives %s", ([, fields]) =>
+    Effect.gen(function* () {
+      const { top } = yield* makeFolder;
+      const none = { decisionReason: undefined, decisionReasonType: undefined };
+      expect(yield* isKnown({}, { ...none, ...fields }, top)).toBe(false);
+      if (Object.keys(fields).length === 0) return;
+      const blockedPath = `${top}/a.txt`;
+      expect(yield* isKnown({}, { ...none, ...fields, blockedPath }, top)).toBe(false);
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect.each(["auto", "acceptEdits", "plan", "dontAsk", "bypassPermissions"] as const)(
+    "is not known as a whole in the mode %s, where a checker or a rule stopped it",
+    (mode) =>
+      Effect.gen(function* () {
+        yield* Effect.promise(() => hook(mode, folder));
+        expect(wholeCommandOf(yield* keep(mode, {}, {}, { mode }), command)).toBeUndefined();
+      }),
+  );
+
+  it.effect.each<[string, boolean]>([
+    ["run", true],
+    ["run/src/new/deep.txt", true],
+    ["same/a.txt", true],
+    ["run-2/a.txt", false],
+    ["run/out/a.txt", false],
+    ["run/out/new/deep.txt", false],
+    ["run/later", false],
+    ["run/later/a.txt", false],
+    ["run/out/../a.txt", false],
+    ["", false],
+  ])("that is about the place %s: %s", ([place, known]) =>
+    Effect.gen(function* () {
+      const { home, top } = yield* makeFolder;
+      expect(yield* isKnown({}, { blockedPath: `${home}/${place}` }, top)).toBe(known);
+      // The folder of the run can be named over a link too.
+      expect(yield* isKnown({}, { blockedPath: `${home}/${place}` }, `${home}/same`)).toBe(known);
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("is not known as a whole when nobody can tell where its place is", () =>
+    Effect.gen(function* () {
+      const { top } = yield* makeFolder;
+      expect(yield* isKnown({}, { blockedPath: "a.txt" }, top)).toBe(false);
+      expect(yield* isKnown({}, { blockedPath: `${folder}/a.txt` })).toBe(false);
+      expect(yield* isKnown({}, { blockedPath: `${top}/a\0.txt` }, top)).toBe(false);
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("is not known as a whole without its folder, and a folder counts only once", () =>
+    Effect.gen(function* () {
+      const found = (toolUseID: string, toolName = "Bash") =>
+        Effect.map(keep(toolUseID, {}, {}, { toolName }), (id) => wholeCommandOf(id, command));
+      expect(yield* found("no hook")).toBeUndefined();
+      yield* Effect.promise(() => hook("one", folder));
+      expect(yield* found("one")).toEqual(whole);
+      expect(yield* found("one")).toBeUndefined();
+      yield* Effect.promise(() => hook("other tool", folder, "Monitor"));
+      expect(yield* found("other tool", "Monitor")).toBeUndefined();
+    }),
+  );
+
+  it.effect("is not known as a whole when the chat shows another text", () =>
+    Effect.gen(function* () {
+      expect(wholeCommandOf(yield* asks(), command.slice(0, -2))).toBeUndefined();
+    }),
+  );
+
+  it("says that it goes on in the background, and the same for PowerShell", () => {
+    const more = `${command}\n\nIf you allow this, the agent may also:\n- `;
+    const later = { command, run_in_background: true };
+    const free = { command, dangerouslyDisableSandbox: true };
+    for (const tool of ["Bash", "PowerShell"]) {
+      expect(withMoreOfClaude(command, tool, later)).toBe(`${more}go on in the background`);
+      expect(withMoreOfClaude(command, tool, free)).toBe(`${more}run without the sandbox`);
+    }
   });
 
-  it("is not known as a whole without its folder, and a folder counts for one question", () => {
-    const keep = (toolUseID: string, tool = "Bash") => {
-      const requestId = RuntimeRequestId.make(`request-${(count += 1)}`);
-      keepClaudeCommand(requestId, tool, { command }, { signal, requestId: "c", toolUseID });
-      return wholeCommandOf(requestId, command);
-    };
-    expect(keep("no hook")).toBeUndefined();
-    void hook("one", folder);
-    expect(keep("one")).toEqual(whole);
-    expect(keep("one")).toBeUndefined();
-    void hook("other tool", folder, "Monitor");
-    expect(keep("other tool", "Monitor")).toBeUndefined();
-  });
+  it.effect("says in the chat what it wants more, and our own panel gets only the command", () =>
+    Effect.gen(function* () {
+      const input = { dangerouslyDisableSandbox: true, sandbox: "none" };
+      const inChat = withMoreOfClaude(command, "Bash", { command, ...input });
+      expect(inChat).toBe(
+        `${command}\n\nIf you allow this, the agent may also:\n- run without the sandbox\n- do something more that Combraton cannot name.`,
+      );
+      const requestId = yield* asks(input);
+      expect(mayAlsoOf(requestId)).toHaveLength(2);
+      expect(promptOf(requestId, inChat)).toBe(command);
+      expect(withMoreOfClaude(command, "Bash", { command })).toBe(command);
+      expect(withMoreOfClaude("Read a", "Read", { file_path: "a" })).toBe("Read a");
+    }),
+  );
+});
 
-  it("is not known as a whole when the chat shows another text", () => {
-    expect(wholeCommandOf(asks(), command.slice(0, -2))).toBeUndefined();
-  });
-
-  it("says in the chat what it wants more, and our own panel gets the text without that", () => {
-    const input = { dangerouslyDisableSandbox: true, sandbox: "none" };
-    const inChat = withMoreOfClaude(command, "Bash", { command, ...input });
-    expect(inChat).toBe(
-      `${command}\n\nIf you allow this, the agent may also:\n- run without the sandbox\n- do something more that Combraton cannot name.`,
-    );
-    const requestId = asks(input);
-    expect(mayAlsoOf(requestId)).toHaveLength(2);
-    expect(promptOf(requestId, inChat)).toBe(command);
-    expect(withMoreOfClaude(command, "Bash", { command })).toBe(command);
-    expect(withMoreOfClaude("Read a", "Read", { file_path: "a" })).toBe("Read a");
-  });
-
-  it("lets the hook decide nothing", async () => {
+describe("the hook", () => {
+  it("decides nothing", async () => {
     expect(await hook("tool", folder)).toEqual({ continue: true });
   });
 
-  it("forgets a folder when many came after it", () => {
-    void hook("first", folder);
-    for (let index = 0; index < 500; index += 1) void hook(`later-${index}`, folder);
-    const requestId = RuntimeRequestId.make("request-first");
-    const options = { signal, requestId: "c", toolUseID: "first" };
-    keepClaudeCommand(requestId, "Bash", { command }, options);
-    expect(wholeCommandOf(requestId, command)).toBeUndefined();
-  });
+  it.effect("forgets a folder when many came after it", () =>
+    Effect.gen(function* () {
+      for (const id of ["first", ...Array.from({ length: 500 }, (_, index) => `later-${index}`)]) {
+        yield* Effect.promise(() => hook(id, folder));
+      }
+      expect(wholeCommandOf(yield* keep("first"), command)).toBeUndefined();
+    }),
+  );
 });

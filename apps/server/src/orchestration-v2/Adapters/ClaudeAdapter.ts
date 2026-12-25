@@ -14712,7 +14712,13 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               callbackOptions,
             }),
           });
-          keepClaudeCommand(artifacts.request.id, toolName, toolInput, callbackOptions);
+          yield* keepClaudeCommand(artifacts.request.id, {
+            toolName,
+            toolInput,
+            options: callbackOptions,
+            runFolder: context.input.runtimePolicy.cwd,
+            mode: activePermissionMode,
+          });
           const decision = yield* Deferred.make<ClaudeApprovalResponse, never>();
           yield* Ref.update(pendingRuntimeRequests, (current) => {
             const updated = new Map(current);

@@ -7,7 +7,7 @@ import * as NodePath from "node:path";
 import * as Effect from "effect/Effect";
 
 import { seenFrom } from "./folderDifference.ts";
-import { hasCode } from "./folderDisk.ts";
+import { hasCode, lookAt } from "./folderDisk.ts";
 import { failed, git, gitNames, type Place } from "./folderGit.ts";
 
 /** Whether a path is a folder or something below it, by its name only. */
@@ -22,6 +22,22 @@ export const realPlace = (path: string) =>
     if (hasCode(error, "ENOENT", "ENOTDIR", "ELOOP")) return null;
     throw error;
   });
+
+/**
+ * Whether a path leads into a folder, over all links. For one that is not there yet, the nearest
+ * folder above it that is there counts.
+ */
+export const leadsInto = async (folder: string, path: string): Promise<boolean> => {
+  // ".." behind a link leads somewhere else than the names say.
+  if (!NodePath.isAbsolute(path) || NodePath.normalize(path) !== path) return false;
+  const top = await realPlace(folder);
+  if (top === null) return false;
+  const place = await realPlace(path);
+  if (place !== null) return isBelow(top, place);
+  // A link to nothing: a command can make what it leads to, wherever that is.
+  if ((await lookAt(path)) !== null) return false;
+  return leadsInto(folder, NodePath.dirname(path));
+};
 
 /**
  * Whether a link is one to a program of a Python environment, as `.venv/bin/python` is. Some do not
