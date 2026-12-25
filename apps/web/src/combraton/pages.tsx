@@ -83,7 +83,7 @@ export function WorkRoutePage({
   );
 }
 
-/** The memory, the templates, the drawing rules or the answer before a run of a project. */
+/** The memory of a project, or its templates, also at the rules for drawing or at the answer before a run. */
 export function ProjectRoutePage({
   environmentId,
   projectId,

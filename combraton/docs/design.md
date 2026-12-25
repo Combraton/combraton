@@ -173,8 +173,9 @@ it works? What is happening now, or what went wrong?
 ### One piece of work, two views
 
 A chat is a drawing with one step. The header has `Chat | Drawing`. It is the same line above both, so
-nothing moves when the person switches, and it leads to "Needs you", Memory and Templates from both. In the sidebar a workflow is one row, with
-its agents' chats folded under it. A step's chat offers no Workflow, and its box says who gets the
+nothing moves when the person switches, and it leads to "Needs you", Memory and Templates from both. Above those
+two pages, and above a template that is changed, stands the same line, with an arrow that goes back. In the
+sidebar a workflow is one row, with its agents' chats folded under it. A step's chat offers no Workflow, and its box says who gets the
 message: "Steer Codex" only while a message goes into the running work, else "Write to Codex". Choosing Workflow inside a chat makes that chat step one of the drawing: a
 card of its own that is done already, in front of every step of the template or of the agent that draws. A
 step's panel looks like the chat, not like a terminal. A chat at rest can also grow by itself: the first step
@@ -300,7 +301,7 @@ can be saved. Shared templates are plain files in the project (`.combraton/workf
 through git.
 
 A short text per project is added every time an agent draws, for example "Always run the tests before
-asking me".
+asking me". It stands at the end of the page Templates. The answer that makes a new copy ready for a run stands after it.
 
 ## Folders
 

@@ -1,0 +1,84 @@
+// What every page of a project has: the top line, the way back, and beside the page what waits.
+import { ArrowLeftIcon } from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
+
+import { type ProjectPage, useHost } from "../host.ts";
+import { NeedsYou } from "../needs-you/needs-you.tsx";
+import { Button } from "../parts/button.tsx";
+import { WholeName } from "../parts/whole-name.tsx";
+import { PageLinks } from "../work/page-links.tsx";
+import { useKeyboardBack } from "../work/use-keyboard-back.ts";
+import { useEscapeBack } from "./use-escape-back.ts";
+
+// The way back, the project, and the page in it. As high as the line above a drawing. With large
+// letters on a phone only the page is named.
+function Where({ projectId, name }: { readonly projectId: string; readonly name: string }) {
+  const { projectName, back } = useHost();
+  const project = projectName(projectId);
+  return (
+    <div className="@container flex min-h-8.5 min-w-0 flex-1 basis-80 items-center text-sm">
+      <Button look="quiet" size="icon" aria-label="Back" className="-ms-1.5 me-1" onClick={back}>
+        <ArrowLeftIcon aria-hidden />
+      </Button>
+      <WholeName name={project}>
+        <span className="min-w-0 truncate text-muted-foreground @max-[13rem]:hidden">
+          {project}
+        </span>
+      </WholeName>
+      <span aria-hidden className="mx-2.25 text-line-strong @max-[13rem]:hidden">
+        /
+      </span>
+      <h1 className="shrink-0 font-bold">{name}</h1>
+    </div>
+  );
+}
+
+/** The list of what waits, as the page beside it sees it. */
+export interface ListBeside {
+  readonly isOpen: boolean;
+  readonly close: () => void;
+}
+
+/** A page of a project with its top line. "Needs you" opens beside the page, as on a chat. */
+export function ProjectFrame({
+  projectId,
+  name,
+  page = null,
+  closePanel = null,
+  children,
+}: {
+  readonly projectId: string;
+  /** What the page is called in the top line. */
+  readonly name: string;
+  /** The page whose link is lit. */
+  readonly page?: ProjectPage | null;
+  /** Closes the panel that the page itself has open. */
+  readonly closePanel?: (() => void) | null;
+  readonly children: (list: ListBeside) => ReactNode;
+}) {
+  const { PageHeader } = useHost();
+  const [isOpen, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const box = useRef<HTMLDivElement>(null);
+  useKeyboardBack(isOpen ? "needsYou" : null);
+  useEscapeBack(box, isOpen ? close : closePanel);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
+      <PageHeader>
+        <Where projectId={projectId} name={name} />
+        <PageLinks
+          {...{ projectId, page }}
+          needsYou={isOpen}
+          onNeedsYou={() => setOpen(!isOpen)}
+          className="flex-wrap"
+        />
+      </PageHeader>
+      <div ref={box} className="@container/work relative flex min-h-0 flex-1">
+        {children({ isOpen, close })}
+        {isOpen ? (
+          <NeedsYou work={null} runId={null} onPlace={() => undefined} onClose={close} />
+        ) : null}
+      </div>
+    </div>
+  );
+}

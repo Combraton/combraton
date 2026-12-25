@@ -1,16 +1,9 @@
-import type { CallError, NoteKind } from "@combraton/drawing/views";
-import { useId, useState } from "react";
+import type { CallError } from "@combraton/drawing/views";
+import { useId } from "react";
 
 import { Button, Choice, ProblemNote } from "../parts/index.ts";
-import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
+import type { TypedNote, WrittenNote } from "./kept-notes.ts";
 import { kindNames } from "./memory-words.ts";
-
-/** What the person writes down: a kind, a text and the files that it is about. */
-export interface WrittenNote {
-  readonly kind: NoteKind;
-  readonly text: string;
-  readonly files: readonly string[];
-}
 
 /** An agent is given at most this much of a note, so a longer one does not reach it whole. */
 const mostForAnAgent = 600;
@@ -84,33 +77,40 @@ const kinds = (["decision", "finding", "rejected"] as const).map((value) => ({
   label: kindNames[value],
 }));
 
-// An empty field, or one with the text that it began with, holds nothing that could be lost.
-function useHeldBack(first: WrittenNote, text: string, files: string) {
-  const isTyped = (now: string, before: string) => now.trim() !== "" && now !== before;
-  const typed = isTyped(text, first.text) || isTyped(files, first.files.join("\n"));
-  useWarnBeforeClose(typed, "Your note for the memory");
+function KindField({
+  kind,
+  onChange,
+}: Pick<TypedNote, "kind"> & { readonly onChange: (part: Partial<TypedNote>) => void }) {
+  return (
+    <div className="flex">
+      <Choice
+        label="What it is"
+        value={kind}
+        onChange={(next) => onChange({ kind: next })}
+        options={kinds}
+      />
+    </div>
+  );
 }
 
 /** The fields of a note. A note keeps its kind for good, so `kindIsFixed` leaves the choice out. */
 export function NoteForm({
-  first,
+  typed: { kind, text, files },
+  onChange,
   kindIsFixed = false,
   sending,
   problem,
   onSave,
   onCancel,
 }: {
-  readonly first: WrittenNote;
+  readonly typed: TypedNote;
+  readonly onChange: (part: Partial<TypedNote>) => void;
   readonly kindIsFixed?: boolean;
   readonly sending: boolean;
   readonly problem: CallError | null;
   readonly onSave: (note: WrittenNote) => void;
   readonly onCancel: () => void;
 }) {
-  const [kind, setKind] = useState(first.kind);
-  const [text, setText] = useState(first.text);
-  const [files, setFiles] = useState(first.files.join("\n"));
-  useHeldBack(first, text, files);
   const save = () => {
     const paths = files.split("\n").flatMap((line) => line.trim() || []);
     onSave({ kind, text: text.trim(), files: [...new Set(paths)] });
@@ -123,13 +123,9 @@ export function NoteForm({
         save();
       }}
     >
-      {kindIsFixed ? null : (
-        <div className="flex">
-          <Choice label="What it is" value={kind} onChange={setKind} options={kinds} />
-        </div>
-      )}
-      <TextField text={text} onChange={setText} />
-      <FilesField files={files} onChange={setFiles} />
+      {kindIsFixed ? null : <KindField kind={kind} onChange={onChange} />}
+      <TextField text={text} onChange={(next) => onChange({ text: next })} />
+      <FilesField files={files} onChange={(next) => onChange({ files: next })} />
       {problem ? <ProblemNote problem={problem} /> : null}
       <div className="flex justify-end gap-2">
         <Button look="quiet" onClick={onCancel}>

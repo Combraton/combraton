@@ -13,9 +13,10 @@ import {
   plainDrawing,
 } from "@combraton/web";
 import { useAtomValue } from "@effect/atom-react";
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { createContext, lazy, type ReactNode, Suspense, use } from "react";
 
+import { ESCAPE_LAYER_SELECTOR } from "../components/chat/composerFocusRedirect";
 import { ProviderInstanceIcon } from "../components/chat/ProviderInstanceIcon";
 import { MiniMaxMark } from "../components/settings/MiniMaxMark";
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
@@ -30,7 +31,7 @@ import { PageHeader } from "./PageHeader";
 import { ChatProblems, StepChat } from "./StepChat";
 import { useChangeGoal } from "./changeGoal";
 import { useProjectName } from "./projectName";
-import { templateSearchOf } from "./templateAddress";
+import { useProjectWays } from "./projectWays";
 import { searchOf } from "./workAddress";
 
 // The diff brings a lot of code, and most of our screens show none.
@@ -106,9 +107,9 @@ export function useOpenWork(environmentId: EnvironmentId): Host["openWork"] {
 
 function useAppHost(environmentId: EnvironmentId): Host {
   const navigate = useNavigate();
-  const router = useRouter();
   const agents = useReadyAgents(environmentId);
   const openWork = useOpenWork(environmentId);
+  const projectWays = useProjectWays(environmentId);
   const versions = useVersions(environmentId);
   const changeGoal = useChangeGoal(environmentId);
   const usualModel = useUsualModel(environmentId);
@@ -125,16 +126,11 @@ function useAppHost(environmentId: EnvironmentId): Host {
       }),
     openWork,
     homeFolder,
-    openProject: (projectId, page, template) =>
-      void navigate({
-        to: "/project/$environmentId/$projectId/$page",
-        params: { environmentId, projectId, page },
-        search: templateSearchOf(template ?? null),
-      }),
+    ...projectWays,
     LeaveGuard,
     changeGoal,
     openAgentSettings: () => void navigate({ to: "/settings/providers" }),
-    back: () => router.history.back(),
+    isCovered: () => document.querySelector(ESCAPE_LAYER_SELECTOR) !== null,
     copyText: async (text) => {
       await writeTextToClipboard(text);
     },

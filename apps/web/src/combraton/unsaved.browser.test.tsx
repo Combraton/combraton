@@ -26,20 +26,24 @@ const open = async (at: "setup" | "rules" | "memory", calls = callsOf(at)) => {
 };
 
 const notes = { name: /^notes\.local\.md/ };
+type Screen = Awaited<ReturnType<typeof open>>;
+const rules = (screen: Screen) => screen.getByRole("textbox", { name: "Your rules for drawing" });
+const saveRules = (screen: Screen) => screen.getByRole("button", { name: "Save rules" });
+const saveAnswer = (screen: Screen) => screen.getByRole("button", { name: "Save answer" });
 
 it("names the drawing rules until they are as they were", async () => {
   {
     await using screen = await open("rules");
-    const text = screen.getByRole("textbox");
+    const text = rules(screen);
     const before = (text.element() as HTMLTextAreaElement).value;
     await text.fill(`${before} And more.`);
-    await expect.poll(places).toEqual(["The drawing rules of Fernpost"]);
+    await expect.poll(places).toEqual(["Your rules for drawing in Fernpost"]);
     await text.fill(before);
     await expect.poll(places).toEqual([]);
     await text.fill(`${before} And more.`);
   }
   await using _ = await open("memory");
-  expect(places()).toEqual(["The drawing rules of Fernpost"]);
+  expect(places()).toEqual(["Your rules for drawing in Fernpost"]);
   expect(isHeldBack()).toBe(true);
 });
 
@@ -57,7 +61,7 @@ it("names the setup until it is saved, also when a tick went there and back mean
 
   await using screen = await open("setup", calls);
   await expect.element(screen.getByRole("checkbox", notes)).toBeChecked();
-  await screen.getByRole("button", { name: "Save" }).click();
+  await saveAnswer(screen).click();
   await screen.getByRole("checkbox", notes).click();
   await screen.getByRole("checkbox", notes).click();
   expect(places()).toContain("Before a run in Fernpost");
@@ -100,19 +104,19 @@ it("keeps the rules that went back to the old text while others were being saved
   const { drawingRules: before } = await calls.getProject({ projectId: "pickup" });
   {
     await using screen = await open("rules", calls);
-    const text = screen.getByRole("textbox");
+    const text = rules(screen);
     await text.fill("Others.");
-    await screen.getByRole("button", { name: "Save" }).click();
+    await saveRules(screen).click();
     await text.fill(before);
   }
   await using screen = await open("rules", calls);
   await aMoment();
   arrive();
-  await expect.element(screen.getByRole("textbox")).toHaveValue(before);
+  await expect.element(rules(screen)).toHaveValue(before);
   await expect.element(screen.getByText("Not saved yet.")).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "Save" })).toBeEnabled();
-  expect(places()).toEqual(["The drawing rules of Fernpost"]);
-  await screen.getByRole("button", { name: "Save" }).click();
+  await expect.element(saveRules(screen)).toBeEnabled();
+  expect(places()).toEqual(["Your rules for drawing in Fernpost"]);
+  await saveRules(screen).click();
   arrive();
   await expect.poll(places).toEqual([]);
 });
@@ -122,7 +126,7 @@ it("keeps the setup that went back while another one was being saved", async () 
   {
     await using screen = await open("setup", calls);
     await screen.getByRole("checkbox", notes).click();
-    await screen.getByRole("button", { name: "Save" }).click();
+    await saveAnswer(screen).click();
     await screen.getByRole("checkbox", notes).click();
   }
   await using screen = await open("setup", calls);
@@ -131,7 +135,7 @@ it("keeps the setup that went back while another one was being saved", async () 
   await expect.element(screen.getByRole("checkbox", notes)).not.toBeChecked();
   await expect.element(screen.getByText("Not saved yet.")).toBeVisible();
   expect(places()).toEqual(["Before a run in Fernpost"]);
-  await screen.getByRole("button", { name: "Save" }).click();
+  await saveAnswer(screen).click();
   arrive();
   await expect.poll(places).toEqual([]);
 });
@@ -212,17 +216,19 @@ it("forgets a note once it was sent", async () => {
 
 it("names a note for the memory once its words are not the ones it began with", async () => {
   await using screen = await render(
-    <CallsContext value={callsOf("memory")}>
-      <SaveNote projectId="pickup" text="Cash only." onClose={() => undefined} />
-    </CallsContext>,
+    <HostContext value={fakeHost(() => undefined)}>
+      <CallsContext value={callsOf("memory")}>
+        <SaveNote projectId="pickup" text="Cash only." onClose={() => undefined} />
+      </CallsContext>
+    </HostContext>,
   );
   const text = screen.getByLabelText("What agents should know");
   await expect.element(text).toHaveValue("Cash only.");
   expect(places()).toEqual([]);
   await text.fill("Cash and cards.");
-  await expect.poll(places).toEqual(["Your note for the memory"]);
+  await expect.poll(places).toEqual(["Your note for the memory of pickup"]);
   await text.fill("");
   await expect.poll(places).toEqual([]);
   await screen.getByLabelText("Files it is about").fill("src/pay.ts");
-  await expect.poll(places).toEqual(["Your note for the memory"]);
+  await expect.poll(places).toEqual(["Your note for the memory of pickup"]);
 });
