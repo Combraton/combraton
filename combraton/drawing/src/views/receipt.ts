@@ -25,6 +25,13 @@ export const Receipt = Schema.Struct({
     Schema.Struct({ name: Schema.String, command: Schema.String, line: Schema.String }),
   ),
   notProved: Schema.Array(Schema.String),
+  /**
+   * The commands that the app allowed by itself, because the person had allowed them for the run, and
+   * how often in this step. Missing when there are none.
+   */
+  allowedByItself: Schema.optionalKey(
+    Schema.Array(Schema.Struct({ name: Schema.String, command: Schema.String, times: Schema.Int })),
+  ),
   decisions: Schema.Array(NoteView),
   /** So many notes are not in `decisions` because the person dropped them. Missing when none are. */
   notesDropped: Schema.optionalKey(Schema.Int),

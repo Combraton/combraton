@@ -38,6 +38,7 @@ const make = Effect.gen(function* () {
   const runs = DrawingRuns.of({
     start: (input) => record({ order: "start", input }),
     answer: (input) => record({ order: "answer", input }),
+    takeBackPermission: (input) => record({ order: "takeBackPermission", input }),
     stopStep: (input) => record({ order: "stopStep", input }),
     continueRun: (input) => record({ order: "continueRun", input }),
     endRun: (input) => record({ order: "endRun", input }),

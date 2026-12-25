@@ -157,6 +157,32 @@ export const reviewed: readonly RunEvent[] = [
   ended("review", { verdict: "approved", result: "All good" }),
 ];
 
+const wholeCommand = { command: "npm install", folder: "/runs/run-1" };
+/** Codex asks for a command that is known as a whole, in the request with this id. */
+export const asksForCommand = (requestId: string): RunEvent => ({
+  type: "permissionAsked",
+  requestId,
+  stepId: "build",
+  chatId: "chat-build",
+  title: "Codex wants to run a command",
+  detail: "npm install\ncwd /runs/run-1",
+  wholeCommand,
+});
+/** The person allows it for the run. */
+export const allowsForRun = (requestId: string): RunEvent => ({
+  type: "permissionAnswered",
+  requestId,
+  allowed: true,
+  forRun: true,
+});
+/** The app allows it by itself in a later request. */
+export const allowedAgain = (requestId: string, stepId = "build"): RunEvent => ({
+  type: "allowedByItself",
+  requestId,
+  stepId,
+  wholeCommand,
+  because: "request-1",
+});
 /** Codex asks whether it may run a command. */
 export const permission: RunEvent = {
   type: "permissionAsked",

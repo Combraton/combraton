@@ -8,7 +8,7 @@ import type { AgentRequest, PersonSaid } from "../slot.ts";
 
 /** What a made up agent can ask for. */
 export type FakeRequest =
-  | { readonly kind: "permission"; readonly title: string; readonly detail: string }
+  | Omit<Extract<AgentRequest, { readonly kind: "permission" }>, "requestId">
   | { readonly kind: "question"; readonly title: string };
 
 /** The made up agent's side of its chat. */

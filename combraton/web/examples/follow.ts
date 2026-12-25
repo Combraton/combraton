@@ -246,6 +246,7 @@ const latestRound = (runId: string, stepId: string): number =>
 export const followAnswers = {
   startRun: fails("This project was never run.", "Say how to prepare its folder.", "setupNeeded"),
   answer: nothing,
+  takeBackPermission: nothing,
   stopStep: nothing,
   continueRun: nothing,
   endRun: nothing,

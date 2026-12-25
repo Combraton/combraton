@@ -104,6 +104,7 @@ const makeCalls = (server: EnvironmentId): Calls => ({
   archiveWork: ask(server, "archiveWork"),
   startRun: ask(server, "startRun"),
   answer: ask(server, "answer"),
+  takeBackPermission: ask(server, "takeBackPermission"),
   stopStep: ask(server, "stopStep"),
   continueRun: ask(server, "continueRun"),
   endRun: ask(server, "endRun"),

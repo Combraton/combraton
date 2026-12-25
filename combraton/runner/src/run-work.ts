@@ -14,8 +14,17 @@ import type * as FileSystem from "effect/FileSystem";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Semaphore from "effect/Semaphore";
 
-import { agentAtWork, agentsLeftAtWork, keyOf, placeOf, type Stops } from "./at-work.ts";
+import {
+  agentAtWork,
+  agentsLeftAtWork,
+  keyOf,
+  placeOf,
+  type Shared,
+  stoppable,
+  type Stops,
+} from "./at-work.ts";
 import { RunnerError } from "./errors.ts";
 import type { RunFolders } from "./folders.ts";
 import { readHistory, type RunHistory } from "./history.ts";
@@ -50,6 +59,8 @@ export class RunWork extends Context.Service<
       readonly runId: string;
       readonly stepId: string;
     }) => Effect.Effect<void, RunnerError>;
+    /** No answer of the person is given or taken back while the app may say yes by itself. */
+    readonly oneByOne: Shared["oneByOne"];
   }
 >()("@combraton/runner/run-work/RunWork") {}
 
@@ -64,24 +75,13 @@ const isAgentStep = (step: Step): step is AgentStep | ReviewStep =>
 const save = (runId: string, ...events: readonly RunEvent[]) =>
   Effect.flatMap(RunLog, (log) => log.append(runId, events));
 
-/** Lets the person stop a step from its first moment to its last. */
-const stoppable = Effect.fnUntraced(function* <A, E, R>(
-  stops: Stops,
-  place: string,
-  work: (stopped: Deferred.Deferred<void>) => Effect.Effect<A, E, R>,
-) {
-  const stopped = Deferred.makeUnsafe<void>();
-  stops.set(place, stopped);
-  return yield* work(stopped).pipe(Effect.ensuring(Effect.sync(() => stops.delete(place))));
-});
-
 type AgentEnd = Effect.Success<ReturnType<typeof workOn>>;
 
 /** Lets the agents of these steps work side by side, and ends when the last of them has. */
 const doWork = Effect.fn("RunWork.work")(function* (
   { input, history }: Place,
   stepIds: readonly string[],
-  stops: Stops,
+  { stops, oneByOne }: Shared,
 ) {
   const { runId } = input;
   const steps = input.workflow.steps.filter(isAgentStep).filter(({ id }) => stepIds.includes(id));
@@ -103,7 +103,7 @@ const doWork = Effect.fn("RunWork.work")(function* (
   });
   const work = Effect.fnUntraced(function* (step: AgentStep | ReviewStep) {
     const agentEnd = yield* stoppable(stops, placeOf(runId, step.id), (stopped) =>
-      workOn({ input, history, step, filesBefore: before, stopped }),
+      workOn({ input, history, step, filesBefore: before, stopped, oneByOne }),
     );
     const { chatId, ...how } = agentEnd;
     ended.push(agentEnd);
@@ -205,7 +205,7 @@ const stopLeft = Effect.fnUntraced(function* (runId: string) {
   );
 });
 
-const doMove = Effect.fnUntraced(function* (place: Place, next: Move, stops: Stops) {
+const doMove = Effect.fnUntraced(function* (place: Place, next: Move, shared: Shared) {
   const { runId } = place.input;
   switch (next.type) {
     case "over":
@@ -224,12 +224,12 @@ const doMove = Effect.fnUntraced(function* (place: Place, next: Move, stops: Sto
       return yield* doAsk(place, yield* stepOf(place, next.stepId, "question"));
     case "check": {
       const step = yield* stepOf(place, next.stepId, "check");
-      return yield* stoppable(stops, placeOf(runId, step.id), (stopped) =>
+      return yield* stoppable(shared.stops, placeOf(runId, step.id), (stopped) =>
         doCheck(place, step, stopped),
       ).pipe(Effect.catch((error) => save(runId, pauseFor(step.id, error))));
     }
     case "work":
-      return yield* doWork(place, next.stepIds, stops).pipe(
+      return yield* doWork(place, next.stepIds, shared).pipe(
         Effect.catch((error) => save(runId, pauseFor(next.stepIds[0], error))),
       );
   }
@@ -248,12 +248,12 @@ const pauseAtFault = (runId: string) => (cause: Cause.Cause<RunnerError>) => {
   );
 };
 
-const move = (stops: Stops) =>
+const move = (shared: Shared) =>
   Effect.fn("RunWork.move")(function* (input: RunInput) {
     const makeMove = Effect.gen(function* () {
       const history = readHistory(input, yield* (yield* RunLog).read(input.runId));
       const next = nextMove(input, history);
-      yield* doMove({ input, history }, next, stops);
+      yield* doMove({ input, history }, next, shared);
       return next.type === "over" || next.type === "wait" ? next.type : ("again" as const);
     });
     return yield* makeMove.pipe(Effect.catchCause(pauseAtFault(input.runId)));
@@ -283,8 +283,10 @@ export const layerRunWork = Layer.effect(
   Effect.gen(function* () {
     const here = Effect.provideContext(yield* Effect.context<Needs>());
     const stops: Stops = new Map();
+    const oneByOne = Semaphore.makeUnsafe(1).withPermits(1);
     return RunWork.of({
-      move: flow(move(stops), here),
+      oneByOne,
+      move: flow(move({ stops, oneByOne }), here),
       stop: flow(stop(stops), here),
     });
   }),

@@ -107,6 +107,13 @@ does it and saves new events. So a move that was cut off can be made again.
 - "stepStarting" is saved before each start of an agent. When nothing follows it, the app stopped at that moment: the
   move is made again with the same key, so the same agent goes on, and no file is put back under it.
 - A mistake in our own code pauses the run with a sentence for the person. It never ends it without a word.
+- **A command can be allowed for the whole run.** The same command in the same folder, sign by sign, is then not asked again
+  in any step and round. The app says yes, and saves "allowedByItself" before it does. `src/permissions.ts` reads what is
+  allowed from the events of this run alone, so it holds after a restart, and neither another run nor a new path has it. The
+  person can take it back. It says nothing about the files: the same command does something else when a script that it
+  starts was changed meanwhile.
+- Only a command that is known as a whole can be allowed like that (`wholeCommand` of a request). Codex sends the command and its
+  folder. Claude and MiniMax do not say in which folder a command runs, and Gemini can cut it, so there the person is asked each time.
 - A question of the drawing can end the run or send the work back with a note. That does not count for the loop.
 
 ## When the version test fails
@@ -136,6 +143,7 @@ above, can change at any time: it is read anew with each move.
 
 - `src/slot.ts`: `StepRunner`, which runs one step with an agent.
 - `src/folders.ts`: `RunFolders`, the separate folders of the runs.
+- `src/permissions.ts`: what the person allowed for a whole run, and the yes that the app gives because of it.
 - `src/step-memory.ts`: `StepMemory`, the two texts that memory adds to a brief: what the person confirmed, and what
   only agents said.
 - `src/runs.ts`: `DrawingRuns`, which runs a whole drawing.

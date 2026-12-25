@@ -1,4 +1,4 @@
-import type { Receipt } from "@combraton/drawing/views";
+import type { Receipt, RunView } from "@combraton/drawing/views";
 import type { NumberedRunEvent } from "@combraton/runner";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -31,6 +31,14 @@ const costOf = (rounds: readonly EndedRound[]) => {
     cost: known.length === 0 ? null : known.reduce((sum, one) => sum + one, 0),
     costMissingFor: [...new Set(missing)],
   };
+};
+
+const allowedIn = ({ workflow, allowedByItself = [] }: RunView): Partial<Receipt> => {
+  const allowed = allowedByItself.flatMap(({ stepId, command, at }) => {
+    const step = workflow.steps.find(({ id }) => id === stepId);
+    return step ? [{ name: step.name, command, times: at.length }] : [];
+  });
+  return allowed.length === 0 ? {} : { allowedByItself: allowed };
 };
 
 /** The account of a run, made only from its drawing, what happened and the files that differ. */
@@ -74,6 +82,7 @@ export function receiptOf(
         : [],
     ),
     notProved: notProved(past, older),
+    ...allowedIn(view),
     decisions: rounds.flatMap(({ step, end }) => notesOf(run, step, end)),
     files,
     ...costOf(rounds),

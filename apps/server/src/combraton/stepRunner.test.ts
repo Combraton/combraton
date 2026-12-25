@@ -169,4 +169,22 @@ describe("a permission", () => {
       }),
     ),
   );
+
+  it.live.each([
+    ["the text shows all of it", "ls\ncwd /a", true],
+    ["the text was cut", "ls\ncwd", false],
+  ] as const)("is known as a whole only when %s", ([, what, isWhole]) =>
+    withTurns(
+      () => [({ mayI }) => Effect.as(mayI(what, "Look", { command: "ls", cwd: "/a" }), said)],
+      Effect.fnUntraced(function* (folder) {
+        const runner = yield* StepRunner;
+        const handle = yield* runner.startStep(step(folder));
+        const [request] = yield* runner.requests(handle).pipe(Stream.take(1), Stream.runCollect);
+        const wholeCommand = { command: "ls", folder: "/a" };
+        expect(request).toMatchObject({ detail: what, ...(isWhole ? { wholeCommand } : {}) });
+        if (!isWhole) expect(request).not.toHaveProperty("wholeCommand");
+        yield* runner.stopStep(handle);
+      }),
+    ),
+  );
 });

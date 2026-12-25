@@ -92,6 +92,10 @@ export const ChatPoint = Schema.Struct({
 });
 export type ChatPoint = typeof ChatPoint.Type;
 
+/** The whole of a command that an agent wants to run, word for word, and the folder it runs in. */
+export const WholeCommand = Schema.Struct({ command: Schema.String, folder: Schema.String });
+export type WholeCommand = typeof WholeCommand.Type;
+
 /** Something an agent waits for while it works. */
 export type AgentRequest =
   | {
@@ -100,6 +104,11 @@ export type AgentRequest =
       readonly title: string;
       /** The command, file or tool itself, and never the agent's own reason. May be empty. */
       readonly detail: string;
+      /**
+       * Only for a command that is known as a whole, and of which `detail` shows all. Without it, the
+       * person can allow this once, but not for the whole run.
+       */
+      readonly wholeCommand?: WholeCommand;
     }
   /** A question in words. The person answers it in the agent's chat, not through the runner. */
   | { readonly kind: "question"; readonly requestId: string; readonly title: string }

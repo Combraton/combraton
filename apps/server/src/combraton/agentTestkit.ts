@@ -32,11 +32,14 @@ import {
   turnIdOf,
   turnStarted,
 } from "./agentTestkitEvents.ts";
+import { keepWholeCommand } from "./wholeCommands.ts";
 
 /** How a turn of the made up agent ends: with words, or broken off. */
 export type MadeUpEnd =
   | { readonly said: string }
   | { readonly failure: Pick<OrchestrationV2ProviderFailure, "class" | "message"> };
+
+type Sent = Parameters<typeof keepWholeCommand>[1];
 
 /** One turn, as the made up agent sees it. */
 export interface MadeUpTurn {
@@ -44,8 +47,11 @@ export interface MadeUpTurn {
   readonly folder: string;
   /** Everything it was told in this turn. */
   readonly text: string;
-  /** Asks for a permission and waits for the answer. Without `what`, the agent names no command. */
-  readonly mayI: (what: string, why?: string) => Effect.Effect<boolean>;
+  /**
+   * Asks for a permission and waits for the answer. Without `what`, the agent names no command. With
+   * `sent`, it is Codex that sent this.
+   */
+  readonly mayI: (what: string, why?: string, sent?: Sent) => Effect.Effect<boolean>;
   /** Asks the person something in words. It does not wait for the answer. */
   readonly ask: (
     question: OrchestrationV2UserInputQuestion,
@@ -80,11 +86,12 @@ const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, 
   >();
   const waiting = new Map<RuntimeRequestId, Deferred.Deferred<boolean>>();
   const mayI = (input: Input) =>
-    Effect.fnUntraced(function* (what: string, why?: string) {
+    Effect.fnUntraced(function* (what: string, why?: string, sent?: Sent) {
       const requestId = RuntimeRequestId.make(`request:${input.attemptId}:${what}`);
       const now = yield* DateTime.now;
       const answer = Deferred.makeUnsafe<boolean>();
       waiting.set(requestId, answer);
+      if (sent !== undefined) keepWholeCommand(requestId, sent);
       // In the order of Claude: the words come a moment after the request.
       yield* send(...requestEvents(input, session, requestId, now));
       yield* Effect.sleep("300 millis");

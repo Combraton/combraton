@@ -43,6 +43,23 @@ function stopAsking(progress: Progress, requestId: string) {
   change(progress, request.stepId, next ? { line: next.title } : { state: "working", line: "" });
 }
 
+function askPermission(progress: Progress, event: EventOf<"permissionAsked">, at: string) {
+  const { type: _type, wholeCommand, ...request } = event;
+  // A yes by the app itself did not arrive when its request is asked after it.
+  progress.allowedByItself = progress.allowedByItself.filter(
+    ({ requestId }) => requestId !== request.requestId,
+  );
+  const canAllowForRun = wholeCommand === undefined ? {} : { canAllowForRun: true };
+  ask(progress, { kind: "permission", ...request, ...canAllowForRun }, at);
+}
+
+function allowedByItself(progress: Progress, event: EventOf<"allowedByItself">, at: string) {
+  const { requestId, stepId, wholeCommand } = event;
+  const yes = { requestId, stepId, command: wholeCommand.command, at };
+  progress.allowedByItself = [...progress.allowedByItself, yes];
+  stopAsking(progress, requestId);
+}
+
 function stepStarted(progress: Progress, event: EventOf<"stepStarted">, at: string) {
   const { stepId, round, chatId } = event;
   const before = progress.steps.get(stepId);
@@ -235,8 +252,9 @@ function warn(progress: Progress, stepId: string, sentence: string) {
 /** Takes in one more event. */
 export function happen(progress: Progress, { at, event }: NumberedRunEvent): void {
   switch (event.type) {
-    // For the runner alone, after a restart.
+    // For the runner alone.
     case "stepStarting":
+    case "permissionTakenBack":
       return;
     case "stepStarted":
       return stepStarted(progress, event, at);
@@ -248,10 +266,8 @@ export function happen(progress: Progress, { at, event }: NumberedRunEvent): voi
       return asked(progress, event, at);
     case "answered":
       return answered(progress, event, at);
-    case "permissionAsked": {
-      const { type: _type, ...request } = event;
-      return ask(progress, { kind: "permission", ...request }, at);
-    }
+    case "permissionAsked":
+      return askPermission(progress, event, at);
     case "agentAsked": {
       const { type: _type, ...request } = event;
       return ask(progress, { kind: "agentQuestion", ...request }, at);
@@ -259,6 +275,8 @@ export function happen(progress: Progress, { at, event }: NumberedRunEvent): voi
     case "permissionAnswered":
     case "agentAnswered":
       return stopAsking(progress, event.requestId);
+    case "allowedByItself":
+      return allowedByItself(progress, event, at);
     case "sentBack":
       return sentBack(progress, event);
     case "agentRestarted":

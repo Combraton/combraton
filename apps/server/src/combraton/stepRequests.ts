@@ -12,6 +12,7 @@ import * as Stream from "effect/Stream";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { cannot } from "./stepChats.ts";
+import { wholeCommandOf } from "./wholeCommands.ts";
 
 const titles: Partial<Record<OrchestrationV2RuntimeRequest["kind"], string>> = {
   command: "May I run this command?",
@@ -38,11 +39,13 @@ const requestOf = (
   const { prompt = "", reason = "" } = item?.type === "approval_request" ? item : {};
   // The reason is only what the agent says. It must never stand where the command stands.
   const why = reason.replaceAll(/\s+/g, " ").trim();
+  const wholeCommand = kind === "command" ? wholeCommandOf(id, prompt) : undefined;
   return {
     kind: "permission",
     requestId: id,
     title: why === "" ? title : `${title} It says why: "${why}"`,
     detail: prompt,
+    ...(wholeCommand === undefined ? {} : { wholeCommand }),
   };
 };
 

@@ -228,11 +228,10 @@ const apply = (draft: Draft, event: RunEvent) => {
     }
     case "agentRestarted": {
       const working = draft.steps.get(event.stepId)?.working ?? null;
-      const { chatId } = event;
       return change(draft, event.stepId, {
-        chatId,
+        chatId: event.chatId,
         starting: null,
-        working: working && { ...working, chatId, restarted: true },
+        working: working && { ...working, chatId: event.chatId, restarted: true },
       });
     }
     case "asked": {
@@ -248,6 +247,7 @@ const apply = (draft: Draft, event: RunEvent) => {
     case "agentAsked":
       return draft.openRequests.set(event.requestId, { stepId: event.stepId, kind: event.type });
     case "permissionAnswered":
+    case "allowedByItself":
     case "agentAnswered":
       return draft.openRequests.delete(event.requestId);
     case "sentBack":
@@ -259,6 +259,7 @@ const apply = (draft: Draft, event: RunEvent) => {
     case "finished":
     case "ended":
       return void (draft.over = true);
+    case "permissionTakenBack":
     case "changesUndone":
       return;
   }

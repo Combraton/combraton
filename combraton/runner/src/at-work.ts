@@ -1,5 +1,6 @@
 // Who is at work in a run now, read from its events.
-import type * as Deferred from "effect/Deferred";
+import * as Deferred from "effect/Deferred";
+import * as Effect from "effect/Effect";
 
 import type { NumberedRunEvent } from "./run-events.ts";
 import type { StepHandle } from "./slot.ts";
@@ -10,8 +11,28 @@ import type { StepHandle } from "./slot.ts";
  */
 export type Stops = Map<string, Deferred.Deferred<void>>;
 
+/** Lets only one work of its kind go on at a time. */
+export type OneByOne = <A, E, R>(work: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
+
+/** What the moves of all runs share. */
+export interface Shared {
+  readonly stops: Stops;
+  readonly oneByOne: OneByOne;
+}
+
 /** Names a step of a run in `Stops`. */
 export const placeOf = (runId: string, stepId: string) => `${runId}/${stepId}`;
+
+/** Lets the person stop a step from its first moment to its last. */
+export const stoppable = Effect.fnUntraced(function* <A, E, R>(
+  stops: Stops,
+  place: string,
+  work: (stopped: Deferred.Deferred<void>) => Effect.Effect<A, E, R>,
+) {
+  const stopped = Deferred.makeUnsafe<void>();
+  stops.set(place, stopped);
+  return yield* work(stopped).pipe(Effect.ensuring(Effect.sync(() => stops.delete(place))));
+});
 
 /** Names the work of one round. The second agent after a crash does new work, so it gets its own. */
 export const keyOf = (runId: string, stepId: string, round: number, again: boolean) =>

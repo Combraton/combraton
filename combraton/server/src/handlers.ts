@@ -14,7 +14,7 @@ import { listOldFolders } from "./old-folders.ts";
 import { getProject, saveProjectSetup } from "./project-setup.ts";
 import { receipt } from "./receipt.ts";
 import { removeOldFolder } from "./remove-folder.ts";
-import { answer, continueRun, endRun, startRun, stopStep } from "./runs.ts";
+import { answer, continueRun, endRun, startRun, stopStep, takeBackPermission } from "./runs.ts";
 import { saveDrawingRules } from "./rules.ts";
 import { stepDetails } from "./step-details.ts";
 import { describeTemplate, listTemplates, removeTemplate, saveTemplate } from "./templates.ts";
@@ -40,6 +40,7 @@ export type Handlers = {
 type Needs = Effect.Services<
   ReturnType<
     | typeof answer
+    | typeof takeBackPermission
     | typeof archiveWork
     | typeof askForChange
     | typeof branchFrom
@@ -84,7 +85,6 @@ export const makeHandlers = Effect.gen(function* () {
   return {
     watchAllWork,
     watchWork,
-
     createWork: flow(createWork, toItsEnd),
     changeWorkflow: flow(changeWorkflow, toItsEnd),
     askForChange: flow(askForChange, toItsEnd),
@@ -93,6 +93,7 @@ export const makeHandlers = Effect.gen(function* () {
 
     startRun: flow(startRun, toItsEnd),
     answer: flow(answer, toItsEnd),
+    takeBackPermission: flow(takeBackPermission, toItsEnd),
     stopStep: flow(stopStep, toItsEnd),
     continueRun: flow(continueRun, toItsEnd),
     endRun: flow(endRun, toItsEnd),

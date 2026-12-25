@@ -182,6 +182,7 @@ import {
   MCP_APP_RESOURCE_SCHEME,
 } from "@combraton-base/shared/mcpApp";
 import { snapshotMcpApp } from "../../mcpApps/McpAppSnapshot.ts";
+import { keepWholeCommand } from "../../combraton/wholeCommands.ts";
 import {
   ProviderAdapterDriverCreateError,
   type ProviderAdapterDriverCreateInput,
@@ -7068,6 +7069,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               prompt: codexCommandApprovalPrompt(payload) ?? null,
               reason: payload.reason,
             });
+            keepWholeCommand(artifacts.request.id, payload);
             const decision = yield* Deferred.make<ProviderApprovalDecision, never>();
             yield* Ref.update(pendingRuntimeRequests, (current) => {
               const updated = new Map(current);

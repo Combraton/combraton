@@ -1,0 +1,76 @@
+import { describe, expect, it } from "@effect/vitest";
+import { RuntimeRequestId } from "@combraton-base/contracts";
+
+import { keepWholeCommand, wholeCommandOf } from "./wholeCommands.ts";
+
+const command = "/bin/zsh -lc 'npm run db:migrate'";
+const cwd = "/a project é/runs/run-1";
+const shown = `${command}\ncwd ${cwd}`;
+/** As Codex sent it when it was recorded. */
+const real = { kind: "command", environmentId: "local", command, cwd } as const;
+
+let count = 0;
+const keep = (asked: Parameters<typeof keepWholeCommand>[1]) => {
+  const requestId = RuntimeRequestId.make(`request-${(count += 1)}`);
+  keepWholeCommand(requestId, asked);
+  return requestId;
+};
+
+describe("a command that Codex asks about", () => {
+  it("is known as a whole, with its folder", () => {
+    expect(wholeCommandOf(keep(real), shown)).toEqual({ command, folder: cwd });
+    const older = keep({ command, cwd });
+    expect(wholeCommandOf(older, shown)).toEqual({ command, folder: cwd });
+  });
+
+  it.each([
+    ["was cut", shown.slice(0, -3)],
+    ["has only the command", command],
+    ["has a line more", `${shown}\nnetwork https example.com`],
+    ["has other white space", shown.replace(" -lc", "  -lc")],
+    ["is missing", ""],
+  ])("is not, when the text for the person %s", (_, text) => {
+    expect(wholeCommandOf(keep(real), text)).toBeUndefined();
+  });
+
+  it.each([
+    ["it is input for a program at work", { kind: "writeStdin" }],
+    ["it is only a part of a command", { approvalId: "part-1" }],
+    ["it would run on another computer", { environmentId: "cloud" }],
+    [
+      "it is about the network",
+      { networkApprovalContext: { host: "example.com", protocol: "https" } },
+    ],
+    ["there is no command", { command: null }],
+    ["the command is blank", { command: " \n" }],
+    ["there is no folder", { cwd: null }],
+    ["the folder is blank", { cwd: "" }],
+    ["a sign in the command cannot be seen", { command: `${command}\u200b` }],
+    ["the command goes back to the start of its line", { command: `rm -rf .\r${command}` }],
+    ["the text runs from right to left", { command: `\u202e${command}` }],
+    ["a sign in the folder cannot be seen", { cwd: `${cwd}\u2060` }],
+  ] as const)("is not, when %s", (_, change) => {
+    const asked = { ...real, ...change };
+    expect(wholeCommandOf(keep(asked), `${asked.command}\ncwd ${asked.cwd}`)).toBeUndefined();
+  });
+
+  it("cannot pretend to be another command in another folder", () => {
+    // Both show the same text, but the second one runs something else somewhere else.
+    const one = keep({ ...real, command: "ls\ncwd /a", cwd: "/b" });
+    const other = keep({ ...real, command: "ls", cwd: "/a\ncwd /b" });
+    const text = "ls\ncwd /a\ncwd /b";
+    expect(wholeCommandOf(one, text)).toEqual({ command: "ls\ncwd /a", folder: "/b" });
+    expect(wholeCommandOf(other, text)).toEqual({ command: "ls", folder: "/a\ncwd /b" });
+  });
+
+  it("is not known for a request of before a restart, or of another agent", () => {
+    expect(wholeCommandOf("another request", shown)).toBeUndefined();
+  });
+
+  it("is forgotten when many came after it", () => {
+    const first = keep(real);
+    const last = Array.from({ length: 500 }, () => keep(real)).at(-1) ?? "";
+    expect(wholeCommandOf(first, shown)).toBeUndefined();
+    expect(wholeCommandOf(last, shown)).toBeDefined();
+  });
+});

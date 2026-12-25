@@ -3,6 +3,7 @@ import * as CodexSampleUsage from "../../usage/CodexSampleUsage.ts";
 import { ServerConfig } from "../../config.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import { historyResponseItems } from "@combraton-base/provider-core/server/handoffBudget";
+import { wholeCommandOf } from "../../combraton/wholeCommands.ts";
 import { recordCodexSteers } from "./CodexSteerReceipts.ts";
 import {
   makeProviderTextDeltaCoalescer,
@@ -1358,6 +1359,48 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       const params = start.params as { readonly turnTrigger?: string };
       if (expected === undefined) assert.notProperty(params, "turnTrigger");
       else assert.equal(params.turnTrigger, expected);
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect("keeps the whole command of each request, also when one item asks twice", () =>
+    Effect.gen(function* () {
+      const commands = ["npm run db:migrate", "npm run db:migrate -- --force"];
+      const { harness, thread } = yield* openCodexHarness({
+        scenario: "whole-command",
+        client: {
+          onTurnStart: ({ threadId, turnId, controller }) =>
+            Effect.gen(function* () {
+              for (const command of commands) {
+                yield* controller.sendServerRequest("item/commandExecution/requestApproval", {
+                  kind: "command",
+                  environmentId: "local",
+                  threadId,
+                  turnId,
+                  itemId: "exec-1",
+                  command,
+                  cwd: "/repo",
+                  startedAtMs: 0,
+                });
+              }
+              yield* controller.completeTurn({ threadId, turnId, status: "completed" });
+            }),
+        },
+      });
+      const turn = yield* thread.startTurn("Migrate.", {
+        runtimePolicy: { runtimeMode: "approval-required" },
+      });
+      const ids: string[] = [];
+      for (const command of commands) {
+        const request = yield* turn.awaitRequest(({ id }) => !ids.includes(id));
+        const asked = harness
+          .turnItems()
+          .findLast((item) => item.type === "approval_request" && item.requestId === request.id);
+        const prompt = asked?.type === "approval_request" ? (asked.prompt ?? "") : "";
+        assert.deepEqual(wholeCommandOf(request.id, prompt), { command, folder: "/repo" });
+        ids.push(request.id);
+        yield* turn.respond({ requestId: request.id, decision: "accept" });
+      }
+      assert.equal((yield* turn.awaitTerminal()).status, "completed");
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 

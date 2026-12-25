@@ -8,6 +8,7 @@ export { readHistory, saidIn } from "./history.ts";
 export { migrations } from "./migration.ts";
 export { CommandEnvironment } from "./run-check.ts";
 export { asOneLine, NOT_ONE_LINE, notKnown } from "./one-line.ts";
+export { allowedForRun, isSameCommand } from "./permissions.ts";
 export * from "./run-drawing.ts";
 export * from "./run-events.ts";
 export { layerRunLog, RunLog } from "./run-log.ts";
