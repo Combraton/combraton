@@ -8,6 +8,8 @@ import { onWindows } from "@combraton/runner/testing";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
+import { placeOf } from "./folderGit.ts";
+import { lockRepository } from "./folderRepository.ts";
 import { addSubmodule, makeNotFetched, prepareCommand } from "./folderSubmodules.testkit.ts";
 import {
   git,
@@ -49,6 +51,27 @@ it.live(
       }
       const after = [sumsOf(home), ...remotes.map(sumsOf)];
       expect(after.map((sums, at) => namesChanged(before[at] ?? {}, sums))).toEqual([pins, [], []]);
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
+  "has the last word in a submodule whose settings include others",
+  () =>
+    Effect.gen(function* () {
+      const { home } = yield* makeNotFetched;
+      const include = "git -C libs/other config include.path ../theirs";
+      const theirs = "git config --file .git/modules/libs/theirs core.hooksPath theirs";
+      const command = [prepareCommand, include, theirs].join(" && ");
+      const { folder } = yield* makeRun(home, { prepareCommand: command });
+      const sub = NodePath.join(folder, "libs/other");
+      const hooks = git(sub, "config", "core.hooksPath");
+      expect(yield* git(sub, "config", "--get-all", "core.hooksPath")).toContain("theirs\n");
+      expect(yield* hooks).toMatch(/modules.libs.other.hooks\n$/);
+      yield* lockRepository(yield* placeOf(folder), sub);
+      expect(yield* hooks).toMatch(/modules.libs.other.hooks\n$/);
+      const all = yield* settingsOf(sub);
+      expect(all).toEqual([...new Set(all)]);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

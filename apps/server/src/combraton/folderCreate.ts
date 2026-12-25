@@ -4,7 +4,6 @@ import {
   CommandEnvironment,
   type FilePoint,
   type NewRunFolder,
-  NOT_ONE_LINE,
   RunnerError,
 } from "@combraton/runner";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
@@ -109,14 +108,14 @@ export const prepareFolder = Effect.fn("combraton.folders.prepareFolder")(functi
 ) {
   const runner = yield* ProcessRunner.ProcessRunner;
   const isWindows = yield* HostProcess.isWindows;
-  const line = isWindows ? asOneLine(command) : `exec </dev/null\n${command}`;
-  if (line === null) return yield* prepareFailed(NOT_ONE_LINE);
+  const read = isWindows ? asOneLine(command) : { line: `exec </dev/null\n${command}` };
+  if ("whyNot" in read) return yield* prepareFailed(read.whyNot);
   const result = yield* runner
     .run({
       command: isWindows ? "cmd.exe" : "/bin/sh",
       // Nobody can answer a question. The server does not write an empty answer itself, because
       // that fails when the command is over by then. Only Windows has no way to say it here.
-      args: [line],
+      args: [read.line],
       ...(isWindows ? { stdin: "" } : {}),
       shell: true,
       cwd: folder,

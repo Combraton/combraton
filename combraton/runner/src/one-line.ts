@@ -1,9 +1,17 @@
-// `cmd.exe` on Windows runs only the first line of what it is given. A green check would then prove
-// less than it says, so several lines become one here, or the command does not run at all.
+// `cmd.exe` on Windows runs only the first line of what it is given, and signs that only `sh` knows are
+// plain words for it. A green check would then prove less than it says, so several lines become one
+// here, or the command does not run at all.
 
 /** What the person reads when their lines cannot run on Windows. */
 export const NOT_ONE_LINE =
   "The command could not run. Windows cannot read these lines one after the other. Write it on one line, with && between the parts.";
+
+/** What the person reads when Windows does not know a sign in their command. */
+export const notKnown = (sign: string) =>
+  `The command could not run. It is written for macOS or Linux: Windows does not know ${sign} here. Write && between the parts, and put plain text in double quotes.`;
+
+// After `echo start;` the rest would only be printed, `#` begins no comment and `$NAME` is no value.
+const ONLY_SH = /;(?=[\s&]|$)|(?<!\S)#|\$(?:\w+|[?{(])|`/;
 
 // These hold several lines together, or `cmd.exe` would not see what comes after them on one line.
 const HOLDING =
@@ -34,11 +42,8 @@ const standsAlone = (line: string) => {
   return !(HOLDING.test(text) || endsOpen || /^[&|]|<</.test(text) || /%[^%\s]+%/.test(line));
 };
 
-/**
- * Several lines as one for `cmd.exe`, which runs them as `sh` does: one after the other, with the
- * exit code of the last. `null` when it could read them in another way.
- */
-export const asOneLine = (command: string): string | null => {
+/** The lines of a command as one, or `null` when `cmd.exe` could read them in another way. */
+const joined = (command: string) => {
   if (!/[\r\n]/.test(command)) return command;
   const lines = command
     .split(/[\r\n]+/)
@@ -50,4 +55,17 @@ export const asOneLine = (command: string): string | null => {
   if (!lines.every(standsAlone)) return null;
   // Without a space: `set CI=true & npm test` would put the space into the variable.
   return others.reduce((all, line) => `${all}${goesOn(all) ? " " : "&"}${line}`, first);
+};
+
+/**
+ * A command as one line for `cmd.exe`, which runs its lines as `sh` does: one after the other, with
+ * the exit code of the last. Or the sentence that says why it cannot run on Windows.
+ */
+export const asOneLine = (
+  command: string,
+): { readonly line: string } | { readonly whyNot: string } => {
+  const line = joined(command);
+  if (line === null) return { whyNot: NOT_ONE_LINE };
+  const sign = ONLY_SH.exec(outsideQuotes(line))?.[0];
+  return sign === undefined ? { line } : { whyNot: notKnown(sign) };
 };

@@ -2,7 +2,7 @@ import * as NodeURL from "node:url";
 
 import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { expect, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -11,7 +11,7 @@ import * as Option from "effect/Option";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import { NOT_ONE_LINE } from "../src/one-line.ts";
+import { NOT_ONE_LINE, notKnown } from "../src/one-line.ts";
 import { type CommandEnd, runCommand as run } from "../src/run-check.ts";
 import { commandEnvironment as environment, onWindows } from "../src/testing/index.ts";
 
@@ -162,6 +162,49 @@ it.live("runs a block over several lines, and on Windows says that it cannot", (
     }),
   ),
 );
+
+describe.runIf(onWindows)("signs that only sh knows", () => {
+  /** What `cmd.exe` makes of it by itself: the second command is only words, and the first is happy. */
+  const alone = Effect.fnUntraced(function* (command: string, folder: string) {
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    return yield* spawner.exitCode(ChildProcess.make(command, [], { cwd: folder, shell: true }));
+  });
+
+  it.live.each([
+    [`echo start; ${writes("a", 3)}`, ";", 0],
+    [`mkdir out; ${batch}`, ";", 0],
+    [`${writes("b", 3)}\nexit $?`, "$?", null],
+    [`${writes("b", 3)}\nexit $code`, "$code", null],
+    [`${writes("b")} # all`, "#", null],
+    [`cd $DIR\n${writes("b")}`, "$DIR", null],
+    [`cd \`pwd\` && ${writes("b")}`, "`", null],
+  ] as const)("never runs on Windows what only sh knows: %s", ([command, sign, before]) =>
+    inFolder(
+      Effect.fnUntraced(function* (folder) {
+        const fs = yield* FileSystem.FileSystem;
+        const refused = { exitCode: null, output: notKnown(sign) };
+        expect(yield* runCommand(command, folder)).toEqual(refused);
+        // A refusal is not turned round, so "Fix a bug" does not take it for a test that fails.
+        expect(yield* runCommand(`! (${command}\n)`, folder)).toEqual(refused);
+        expect(yield* fs.readDirectory(folder)).toEqual([]);
+        if (before === null) return;
+        expect(yield* alone(command, folder)).toBe(before);
+        expect(yield* fs.exists(`${folder}/a`)).toBe(false);
+      }),
+    ),
+  );
+
+  it.live.each([
+    ['powershell -NoProfile -c "$x = 3; exit $x"', 3, ""],
+    [`"${process.execPath}" -p "process.argv[1]" /t:Clean;Build me#2 c$`, 0, "/t:Clean;Build\n"],
+  ] as const)("still runs on Windows what cmd.exe knows: %s", ([command, exitCode, output]) =>
+    inFolder(
+      Effect.fnUntraced(function* (folder) {
+        expect(yield* runCommand(command, folder)).toEqual({ exitCode, output });
+      }),
+    ),
+  );
+});
 
 it.live("ends with its command, and stops what the command left running", () =>
   inFolder(

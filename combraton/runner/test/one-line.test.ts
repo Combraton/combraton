@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { asOneLine } from "../src/one-line.ts";
+import { asOneLine, NOT_ONE_LINE, notKnown } from "../src/one-line.ts";
 
 describe("several lines for cmd.exe", () => {
   it.each([
@@ -13,7 +13,7 @@ describe("several lines for cmd.exe", () => {
     ["brackets and signs in quotes", "node -e \"f('(')\"\n(a && b)", "node -e \"f('(')\"&(a && b)"],
     ["a name that begins like a word", "do-it.cmd\nformat a", "do-it.cmd&format a"],
   ])("%s", (_what, command, line) => {
-    expect(asOneLine(command)).toBe(line);
+    expect(asOneLine(command)).toEqual({ line });
   });
 
   it.each([
@@ -38,6 +38,36 @@ describe("several lines for cmd.exe", () => {
     ["an exit code that is read too early", "npm test\nexit %errorlevel%"],
     ["only a comment", "# npm test\n"],
   ])("refuses %s", (_what, command) => {
-    expect(asOneLine(command)).toBeNull();
+    expect(asOneLine(command)).toEqual({ whyNot: NOT_ONE_LINE });
+  });
+
+  it.each([
+    ["echo start; npm test", ";"],
+    ["npm ci\necho start; npm test", ";"],
+    ["mkdir out;\nnpm test", ";"],
+    ["npm test\nexit $?", "$?"],
+    ["npm test\nexit $code", "$code"],
+    ["npm test # all", "#"],
+    ["cd $DIR\nnpm test", "$DIR"],
+    ["cd ${DIR} && npm test", "${"],
+    ["cd $(git rev-parse --show-toplevel) && npm test", "$("],
+    ["cd `git rev-parse --show-toplevel` && npm test", "`"],
+    ['echo "a; b"; npm test', ";"],
+    ["# npm test", "#"],
+  ])("refuses what only sh knows: %s", (command, sign) => {
+    expect(asOneLine(command)).toEqual({ whyNot: notKnown(sign) });
+  });
+
+  it.each([
+    "msbuild /t:Clean;Build",
+    'powershell -c "$x = 1; exit $x"',
+    'node -e "a(); b()"',
+    "npm install me/tool#v2",
+    "dir \\\\server\\c$ && npm test",
+    'findstr /r "end$" a.txt',
+    'sh -c "npm ci; npm test # all"',
+  ])("keeps %s", (command) => {
+    expect(asOneLine(command)).toEqual({ line: command });
+    expect(asOneLine(`npm ci\n${command}`)).toEqual({ line: `npm ci&${command}` });
   });
 });

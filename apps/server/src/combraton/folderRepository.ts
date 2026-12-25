@@ -160,6 +160,8 @@ const makeLocks = Effect.fnUntraced(function* (gitDir: string) {
   ] satisfies Setting[];
 });
 
+const notLocked = "Pushing could not be turned off in a submodule.";
+
 /** Locks a repository that is in the folder of a run already, such as a submodule. */
 export const lockRepository = Effect.fn("combraton.folders.lockRepository")(
   function* (run: Place, folder: string) {
@@ -170,13 +172,19 @@ export const lockRepository = Effect.fn("combraton.folders.lockRepository")(
     // A command can also bring in a worktree of a repository elsewhere, and that one is not ours.
     if (!isBelow(yield* fs.realPath(run.top), gitDir)) return;
     const file = path.join(gitDir, "config");
-    for (const lock of yield* makeLocks(gitDir)) {
-      yield* git({ cwd: folder, args: ["config", "--file", file, "--replace-all", ...lock] });
+    const locks = yield* makeLocks(gitDir);
+    for (const [name] of locks) {
+      const args = ["config", "--file", file, "--unset-all", name];
+      const { exitCode, stderr } = yield* askGit({ cwd: folder, args });
+      // Git says 5 when the setting is not there.
+      if (exitCode !== 0 && exitCode !== 5) return yield* failed(notLocked, stderr);
     }
+    // At the end of the file ours also win over those of another file that it includes.
+    const text = locks.map(([name, value]) => settingText(name, value)).join("");
+    yield* fs.writeFileString(file, `\n${text}`, { flag: "a" });
   },
   Effect.catchTags({
-    PlatformError: (cause) =>
-      Effect.fail(failed("Pushing could not be turned off in a submodule.", cause)),
+    PlatformError: (cause) => Effect.fail(failed(notLocked, cause)),
   }),
 );
 
