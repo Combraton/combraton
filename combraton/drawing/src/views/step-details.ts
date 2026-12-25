@@ -16,9 +16,16 @@ export const ChatRound = Schema.Struct({
   /** The message with which it begins in the chat of the step. */
   messageId: Schema.String,
   round: Schema.Int,
-  by: Schema.Literals(["review", "check", "you"]),
-  /** What the review wants changed, or the command that failed. */
-  why: Schema.String,
+  /** Who sent it back. Two reviews side by side can both do that. */
+  reasons: Schema.Array(
+    Schema.Struct({
+      by: Schema.Literals(["review", "check", "you"]),
+      /** The name of the step that sent it back. */
+      name: Schema.String,
+      /** What the review wants changed, or the command that failed. */
+      why: Schema.String,
+    }),
+  ),
 });
 export type ChatRound = typeof ChatRound.Type;
 

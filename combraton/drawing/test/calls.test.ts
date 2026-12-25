@@ -65,7 +65,11 @@ const examples: Examples = {
   stepDetails: { input: { ...step, round: null }, answer: example.stepDetails },
   chatRounds: {
     input: { chatId: "chat-1" },
-    answer: { rounds: [{ messageId: "m-1", round: 2, by: "check", why: "npm test" }] },
+    answer: {
+      rounds: [
+        { messageId: "m-1", round: 2, reasons: [{ by: "check", name: "Tests", why: "npm test" }] },
+      ],
+    },
   },
   branchFrom: {
     input: { ...step, kind: "redo", note: "No cache", by: { agent: "codex", model: null } },

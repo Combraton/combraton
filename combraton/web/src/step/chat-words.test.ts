@@ -32,10 +32,22 @@ describe("what is said above the lines of a chat", () => {
 
 describe("the line where a later round begins", () => {
   it("says who sent the work back, and never that a review did what the person did", () => {
+    const name = "Review the change";
     const why = "the expiry message still sends directly";
-    expect(roundWords({ round: 2, by: "review", why })).toBe(
+    expect(roundWords({ round: 2, reasons: [{ by: "review", name, why }] })).toBe(
       "Round 2, sent back by the review: the expiry message still sends directly",
     );
-    expect(roundWords({ round: 3, by: "you", why: "" })).toBe("Round 3, sent back by you");
+    expect(roundWords({ round: 3, reasons: [{ by: "you", name, why: "" }] })).toBe(
+      "Round 3, sent back by you",
+    );
+  });
+  it("names both reviews when two of them sent the same work back", () => {
+    const reasons = [
+      { by: "review", name: "Read the words", why: "Add the owl." },
+      { by: "review", name: "Read the code", why: "Use one key." },
+    ] as const;
+    expect(roundWords({ round: 2, reasons })).toBe(
+      "Round 2, sent back by “Read the words”: Add the owl. Also by “Read the code”: Use one key.",
+    );
   });
 });
