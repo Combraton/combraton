@@ -50,7 +50,7 @@ import * as ServerConfig from "../config.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { layerFromPath } from "./database.ts";
 import { layerRunFolders } from "./folders.ts";
-import { makeProject, write } from "./folderTestkit.ts";
+import { makeProject, removeAtEnd, write } from "./folderTestkit.ts";
 import { layerChatsOf } from "./noAgentsTestkit.ts";
 
 type Handlers = Context.Service.Shape<typeof CombratonServer>;
@@ -167,6 +167,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
   const fs = yield* FileSystem.FileSystem;
   const project = yield* makeProject();
   const data = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "the app é " }));
+  yield* removeAtEnd(data);
   const told: StartStep[] = [];
   const chats = new Map<string, ChatNow>();
   const chatsAtWork = new Set<string>();

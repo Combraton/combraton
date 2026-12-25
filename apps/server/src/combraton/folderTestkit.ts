@@ -22,12 +22,28 @@ import { layerRunFolders } from "./folders.ts";
 // The setup of all server tests tells git to look at no file mode, and a run must keep the modes.
 process.env.GIT_CONFIG_COUNT = "0";
 
+/** Removes a folder at the end. Windows refuses that for as long as a program that ends works in it. */
+export const removeAtEnd = (folder: string) =>
+  Effect.addFinalizer(() =>
+    Effect.promise(() =>
+      NodeFS.promises.rm(folder, { recursive: true, force: true, maxRetries: 10 }),
+    ),
+  );
+
+const layerConfig = (data: string | { readonly prefix: string }) => {
+  const layer = ServerConfig.layerTest(process.cwd(), data);
+  // The next start of the app needs a folder that the test gave.
+  if (typeof data === "string") return layer;
+  const removed = Effect.flatMap(ServerConfig.ServerConfig, ({ baseDir }) => removeAtEnd(baseDir));
+  return Layer.effectDiscard(removed).pipe(Layer.provideMerge(layer));
+};
+
 /** The real service with its data in this folder, or in a new one that begins like this. */
 export const layerFoldersIn = (data: string | { readonly prefix: string }) =>
   layerRunFolders.pipe(
     Layer.provideMerge(layerFromPath(":memory:")),
     Layer.provideMerge(VcsProcess.layer),
-    Layer.provideMerge(ServerConfig.layerTest(process.cwd(), data)),
+    Layer.provideMerge(layerConfig(data)),
     Layer.provideMerge(NodeServices.layer),
   );
 
@@ -126,6 +142,7 @@ export const readProject = Effect.fn("readProject")(function* (folder: string) {
 export const makeProject = Effect.fn("makeProject")(function* (prefix = "a project é ") {
   const fs = yield* FileSystem.FileSystem;
   const parent = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix }));
+  yield* removeAtEnd(parent);
   const folder = NodePath.join(parent, "home");
   const remote = NodePath.join(parent, "remote.git");
   yield* git(parent, "init", "--quiet", "--bare", "-b", "main", remote);
