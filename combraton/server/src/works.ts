@@ -68,7 +68,7 @@ export const createWork = Effect.fn("createWork")(function* (input: CallInput<"c
   const { projectId, chatId } = input;
   yield* projectFolderOf(projectId);
   const start = yield* startOf(input);
-  // Empty in a drawing of a chat, whose goal is what the chat says when the first run starts.
+  // Empty in a drawing of a chat, whose goal is what the chat says when a run starts.
   const goal = input.goal.trim();
   const { workflow } = start;
   const workId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
