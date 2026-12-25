@@ -14,9 +14,7 @@ import {
   useClientSettings,
   useClientSettingsHydrationStatus,
 } from "../hooks/useSettings";
-import { cn } from "../lib/utils";
 import { hasDesktopNotifications, hasNotificationSound } from "../threadNotifications";
-import { COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS } from "../workspaceTitlebar";
 import { useWorkRows } from "./allWork";
 
 const ANSWERED_KEY = "combraton:tell-me-answered";
@@ -59,10 +57,7 @@ async function turnOn(answered: () => void, say: (note: string | null) => void):
 const Line = ({ children }: { readonly children: ReactNode }) => (
   <div
     role="status"
-    className={cn(
-      "flex shrink-0 flex-wrap items-center gap-2 border-b bg-card px-3 py-1.5 text-sm text-card-foreground",
-      COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
-    )}
+    className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-card py-1.5 ps-(--workspace-gutter-start) pe-(--workspace-gutter-end) text-sm text-card-foreground"
   >
     {children}
   </div>

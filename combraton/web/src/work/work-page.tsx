@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 import { type Host, HostContext, useHost, type WorkPlace } from "../host.ts";
 import { Button, EmptyPlace, ProblemNote } from "../parts/index.ts";
@@ -20,10 +20,12 @@ interface PageProps {
   readonly place: WorkPlace;
   /** Another word each time the person wrote in the chat that the work began with. Empty: not known. */
   readonly news?: string;
+  /** What the app has to say or ask at this work, in a line of its own under the top line. */
+  readonly note?: ReactNode;
 }
 
 /** The page of one piece of work, by its address. It follows the work while it is open. */
-export function WorkPage({ workId, place, news = "" }: PageProps) {
+export function WorkPage({ workId, place, news = "", note }: PageProps) {
   const { state: work, problem, again } = useWork(workId);
   useAgainAt(news, again);
   const host = useHost();
@@ -40,6 +42,7 @@ export function WorkPage({ workId, place, news = "" }: PageProps) {
           place={place}
           problem={problem}
           plainChat={null}
+          note={note}
           onRetry={again}
           onPlace={(next) => openWork(workId, next)}
         />
@@ -51,6 +54,7 @@ export function WorkPage({ workId, place, news = "" }: PageProps) {
       <PageHeader>
         <span className="flex-1" />
       </PageHeader>
+      {note}
       {problem === null ? (
         <EmptyPlace>Loading the drawing…</EmptyPlace>
       ) : (

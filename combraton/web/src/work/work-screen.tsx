@@ -1,4 +1,4 @@
-import type { ComponentProps, KeyboardEvent } from "react";
+import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
 
 import { CommandsInSight } from "../bars/commands-to-read.tsx";
 import { ComparePage } from "../compare/compare-page.tsx";
@@ -26,9 +26,11 @@ export function WorkScreen(
   given: WorkScreenProps & {
     /** Watches the work again. Left out where nothing is watched. */
     readonly onRetry?: () => void;
+    /** Stands under the top line, which so is at the same place as above a chat. */
+    readonly note?: ReactNode;
   },
 ) {
-  const { work, problem, onRetry } = given;
+  const { work, problem, onRetry, note } = given;
   const paths = useShownPaths(given);
   const { place } = paths;
   const props = { ...given, place, paths };
@@ -36,6 +38,7 @@ export function WorkScreen(
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
       <WorkHeader {...props} />
+      {note}
       <ArchivedNote workId={work.workId} />
       {problem === null ? null : (
         <div className="p-3">

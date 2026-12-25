@@ -35,7 +35,7 @@ export { ProblemNote } from "./parts/problem-note.tsx";
 export { type StateLook, StateWord, workLook } from "./parts/state-word.tsx";
 export { ViewSwitch } from "./parts/view-switch.tsx";
 export { watchUnsaved } from "./parts/warn-before-close.ts";
-export { type NameTip, NameTipContext } from "./parts/whole-name.tsx";
+export { type NameTip, NameTipContext, nameWidth } from "./parts/whole-name.tsx";
 export { asCallError, connectionLost, noServer, outcomeUnknown } from "./problems.ts";
 export { EarlierRows } from "./sidebar/earlier-rows.tsx";
 export {
@@ -80,4 +80,7 @@ export { type RoundBegins, RoundDivider } from "./step/round-divider.tsx";
 export { allWorkStore } from "./use-all-work.ts";
 export { LeaveQuestion } from "./template-edit/leave-question.tsx";
 export type { Watched, WatchedStore } from "./watched.ts";
+export { keepsWords } from "./work/keeps-words.ts";
+export { PageLinks } from "./work/page-links.tsx";
 export { plainDrawing } from "./work/reading.ts";
+export { useKeyboardBack } from "./work/use-keyboard-back.ts";

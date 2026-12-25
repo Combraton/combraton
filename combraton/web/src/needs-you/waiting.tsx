@@ -53,10 +53,10 @@ function useFirstSeen(waiting: readonly Waiting[], runId: string | null): readon
 }
 
 /**
- * The requests of `own` and of the works in `others`, which each need a `Follow` with `onWork`. Those
+ * The requests of `own`, if there is one, and of the works in `others`, which each need a `Follow` with `onWork`. Those
  * of `runId` stand first.
  */
-export function useWaiting(own: WorkView, others: readonly string[], runId: string | null) {
+export function useWaiting(own: WorkView | null, others: readonly string[], runId: string | null) {
   const [followed, setFollowed] = useState<ReadonlyMap<string, WorkView>>(new Map());
   const onWork = useCallback<Keep>(
     (workId, work) =>
@@ -68,6 +68,9 @@ export function useWaiting(own: WorkView, others: readonly string[], runId: stri
       }),
     [],
   );
-  const waiting = [own, ...others.flatMap((workId) => followed.get(workId) ?? [])];
+  const waiting = [
+    ...(own ? [own] : []),
+    ...others.flatMap((workId) => followed.get(workId) ?? []),
+  ];
   return { waiting: useFirstSeen(waiting.flatMap(waitingIn), runId), onWork };
 }

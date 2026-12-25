@@ -1,0 +1,119 @@
+// What we put on the page of every chat: the links in its top line, and the list of what waits for
+// the person, over the right side of the chat.
+import { scopedThreadKey } from "@combraton-base/client-runtime/environment";
+import type { EnvironmentProject } from "@combraton-base/client-runtime/state/shell";
+import type { ScopedThreadRef } from "@combraton-base/contracts";
+import { chatInWork, keepsWords, PageLinks, useKeyboardBack } from "@combraton/web";
+import { NeedsYouOnChat } from "@combraton/web/needs-you";
+import { type ReactNode, useEffect, useEffectEvent, useRef } from "react";
+import { create } from "zustand";
+
+import { ESCAPE_LAYER_SELECTOR } from "../components/chat/composerFocusRedirect";
+import { useWorkRows } from "./allWork";
+import { CombratonScreens } from "./host";
+import { useIsQuickChat } from "./plainChat";
+
+// The chat over which the list is open. The top line and the page below it both ask.
+const useListOver = create<{ readonly chat: string | null }>(() => ({ chat: null }));
+const close = () => useListOver.setState({ chat: null });
+
+/**
+ * The app's own line of a chat, `children`, with our links after it. Without room for both they go
+ * on a second line, as above a drawing. The app's small buttons lie in the corner of the first line.
+ */
+export function ChatTop({
+  threadRef,
+  project,
+  oneButton,
+  children,
+}: {
+  /** `null` where the links are left out: a chat in a window of its own leads nowhere else. */
+  readonly threadRef: ScopedThreadRef | null;
+  readonly project: EnvironmentProject | null;
+  /** Only one of the app's buttons is in the corner, because a panel beside the chat has the rest. */
+  readonly oneButton: boolean;
+  readonly children: ReactNode;
+}) {
+  if (threadRef === null) return children;
+  return (
+    <div className="@container min-w-0 flex-1">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+        {children}
+        <CombratonScreens environmentId={threadRef.environmentId}>
+          <Links {...{ threadRef, project, oneButton }} />
+        </CombratonScreens>
+      </div>
+    </div>
+  );
+}
+
+function Links({
+  threadRef,
+  project,
+  oneButton,
+}: Pick<Parameters<typeof ChatTop>[0], "project" | "oneButton"> & {
+  readonly threadRef: ScopedThreadRef;
+}) {
+  const isQuick = useIsQuickChat(threadRef.environmentId, project?.id ?? null);
+  const chat = scopedThreadKey(threadRef);
+  const isOpen = useListOver((over) => over.chat === chat);
+  // The line of the app keeps clear of its buttons itself. In one line ours stand in that room.
+  const room = oneButton ? "@2xl:-ms-10 @2xl:me-10" : "@2xl:-ms-24 @2xl:me-24";
+  return (
+    <PageLinks
+      projectId={project === null || isQuick ? null : project.id}
+      needsYou={isOpen}
+      onNeedsYou={() => (isOpen ? close() : useListOver.setState({ chat }))}
+      className={`@max-2xl:w-full ${room}`}
+    />
+  );
+}
+
+/** The list over a chat. It stands in the box below the top line, and the chat stays as it is. */
+export function ChatNeedsYou({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
+  const chat = scopedThreadKey(threadRef);
+  return <OverChat key={chat} {...{ chat, threadRef }} />;
+}
+
+function OverChat({
+  chat,
+  threadRef,
+}: Parameters<typeof ChatNeedsYou>[0] & { readonly chat: string }) {
+  const isOpen = useListOver((over) => over.chat === chat);
+  useKeyboardBack(isOpen ? "needsYou" : null);
+  // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- closes the list when its chat leaves the page, so that no chat opens with it
+  useEffect(() => close, []);
+  return isOpen ? <List threadRef={threadRef} /> : null;
+}
+
+function List({ threadRef: { environmentId, threadId } }: { readonly threadRef: ScopedThreadRef }) {
+  const { step } = chatInWork(useWorkRows(environmentId), threadId);
+  const box = useRef<HTMLDivElement>(null);
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented || box.current === null) return;
+    const layers = [...document.querySelectorAll(ESCAPE_LAYER_SELECTOR)];
+    if (layers.some((layer) => layer !== box.current) || keepsWords(box.current)) return;
+    event.preventDefault();
+    close();
+  });
+  // It hears Escape also while the person writes in the message box. What lies above closes first.
+  // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- a listener of the window while the list is open
+  useEffect(() => {
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  return (
+    // To the app it is one of its popups: while it is open, no key goes to the message box by
+    // itself, and Escape does not stop the agent.
+    <div
+      ref={box}
+      data-slot="popover-popup"
+      data-open=""
+      className="pointer-events-none absolute inset-0 z-41 flex justify-end @container *:pointer-events-auto *:shadow-xl"
+    >
+      <CombratonScreens environmentId={environmentId}>
+        <NeedsYouOnChat chatId={threadId} workId={step?.workId ?? null} onClose={close} />
+      </CombratonScreens>
+    </div>
+  );
+}

@@ -21,8 +21,8 @@ import { useAgentOf } from "./agents";
 import { useWorkRows } from "./allWork";
 import { chatState } from "./chatState";
 
-// The app keeps the chats that belong to no project in a project of its own.
-function useIsQuickChat(environmentId: EnvironmentId, projectId: ProjectId | null): boolean {
+/** Whether a chat belongs to no project. The app keeps those in a project of its own. */
+export function useIsQuickChat(environmentId: EnvironmentId, projectId: ProjectId | null): boolean {
   const project = useProject(projectId === null ? null : scopeProjectRef(environmentId, projectId));
   const config = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   return (

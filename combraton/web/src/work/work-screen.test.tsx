@@ -49,14 +49,15 @@ describe("the page of a piece of work", () => {
     expect(links("two-paths")).toEqual(["Compare", "Receipt"]);
   });
 
-  it("leads to what needs the person from everywhere, with how many things wait", () => {
+  // How many things wait is counted from the list of all work, which only a browser gets.
+  it("leads to what needs the person from everywhere", () => {
     const top = (name: string, page = plainDrawing.page) => {
       const [, links = ""] = html(works.get(name), null, undefined, page).split("<nav");
-      return /Needs you<span[^>]*>(\d+)</.exec(links.split("</nav>")[0] ?? "")?.[1];
+      return links.split("</nav>")[0] ?? "";
     };
-    expect(top("question")).toBe("1");
-    expect(top("done")).toBe("0");
-    expect(top("done", "needsYou")).toBe("0");
+    expect(top("question")).toContain("Needs you");
+    expect(top("done")).toContain("Needs you");
+    expect(top("done", "needsYou")).toContain("Needs you");
   });
 
   it("says why Run is off while an agent draws", () => {

@@ -74,8 +74,11 @@ export function WorkRoutePage({
   const news = useNewsOfChat(EnvironmentId.make(environmentId), workId);
   return (
     <Page environmentId={EnvironmentId.make(environmentId)}>
-      <TellMeLine environmentId={environmentId} workId={workId} />
-      <WorkPage key={workId} workId={workId} place={place} news={news} />
+      <WorkPage
+        key={workId}
+        {...{ workId, place, news }}
+        note={<TellMeLine environmentId={environmentId} workId={workId} />}
+      />
     </Page>
   );
 }

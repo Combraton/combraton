@@ -1,10 +1,8 @@
 import { useHost, type WorkPlace } from "../host.ts";
-import { Count } from "../bars/count.tsx";
 import { Button, ViewSwitch } from "../parts/index.ts";
-import { WholeName } from "../parts/whole-name.tsx";
-import { shownRows } from "../sidebar/rows.ts";
-import { useAllWork } from "../use-all-work.ts";
-import { chatToShow, openRequests, shownRun } from "./reading.ts";
+import { nameWidth, WholeName } from "../parts/whole-name.tsx";
+import { PageLinks } from "./page-links.tsx";
+import { chatToShow, shownRun } from "./reading.ts";
 import type { WorkScreenProps } from "./work-screen-props.ts";
 
 /** The top bar of a piece of work: where we are, the switch to the chat, and what needs you. */
@@ -22,7 +20,7 @@ export function WorkHeader({ work, place, onPlace, plainChat }: WorkScreenProps)
           /
         </span>
         <WholeName name={work.title}>
-          <h1 className="me-4.5 min-w-0 truncate font-bold">{work.title}</h1>
+          <h1 className={`me-4.5 min-w-0 truncate font-bold ${nameWidth}`}>{work.title}</h1>
         </WholeName>
         <ViewSwitch
           view="drawing"
@@ -41,38 +39,28 @@ export function WorkHeader({ work, place, onPlace, plainChat }: WorkScreenProps)
 type LinkProps = Pick<WorkScreenProps, "work" | "place" | "onPlace" | "plainChat">;
 
 function WorkLinks({ work, place, onPlace, plainChat }: LinkProps) {
-  const { openProject } = useHost();
-  // This work's own view is the newest; the other work is counted from the list of all work.
-  const others = shownRows(useAllWork().state).filter((row) => row.workId !== work.workId);
-  const waiting = others.reduce((count, row) => count + row.requests, openRequests(work));
   const { runId } = place;
   // Pressing the button of the page on screen goes back to the drawing.
+  const goTo = (page: WorkPlace["page"]) =>
+    onPlace({ runId, page: place.page === page ? "drawing" : page });
   const linkTo = (page: WorkPlace["page"]) => ({
     look: "quiet" as const,
     size: "small" as const,
     "aria-pressed": place.page === page,
-    onClick: () => onPlace({ runId, page: place.page === page ? "drawing" : page }),
+    onClick: () => goTo(page),
   });
   return (
-    <nav
-      aria-label="This work and its project"
-      className="-ms-2.5 flex min-w-0 items-center gap-1 overflow-x-auto"
+    <PageLinks
+      label="This work and its project"
+      projectId={plainChat?.inProject === false ? null : work.projectId}
+      needsYou={place.page === "needsYou"}
+      onNeedsYou={() => goTo("needsYou")}
     >
-      <Button {...linkTo("needsYou")}>
-        Needs you
-        <Count value={waiting} />
-      </Button>
       {plainChat === null && work.runs.length > 0 ? (
         <Button {...linkTo("steps")}>All steps</Button>
       ) : null}
       {work.runs.length > 1 ? <Button {...linkTo("compare")}>Compare</Button> : null}
       {shownRun(work, runId)?.endedAt ? <Button {...linkTo("receipt")}>Receipt</Button> : null}
-      <Button look="quiet" size="small" onClick={() => openProject(work.projectId, "memory")}>
-        Memory
-      </Button>
-      <Button look="quiet" size="small" onClick={() => openProject(work.projectId, "templates")}>
-        Templates
-      </Button>
-    </nav>
+    </PageLinks>
   );
 }

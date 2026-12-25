@@ -1,0 +1,114 @@
+// The whole app at one address, with made up chats and the work of the examples, for tests that look
+// at a page together with the app's own parts. The test itself puts in `fakeDriver`.
+import "../index.css";
+
+import { createMemoryHistory } from "@tanstack/react-router";
+import { DEFAULT_CLIENT_SETTINGS } from "@combraton-base/contracts/settings";
+import type { WorkRow, WorkView } from "@combraton/drawing/views";
+import { callsOf } from "@combraton/web/examples/fake-server.ts";
+import * as Effect from "effect/Effect";
+import * as Stream from "effect/Stream";
+import { page } from "vite-plus/test/browser";
+
+import { AppRoot } from "../AppRoot";
+import { __setClientSettingsForTests } from "../hooks/useSettings";
+import { getRouter } from "../router";
+import {
+  answerRpc,
+  ENVIRONMENT_ID,
+  type FakeThread,
+  installFakeEnvironment,
+  PROJECT_ID,
+} from "../../test/fakeEnvironment";
+import { render } from "../../test/render";
+
+/** The addresses of a chat, of its drawing and of a piece of work. */
+export const addressOf = {
+  chat: (chatId: string) => `/${ENVIRONMENT_ID}/${chatId}`,
+  drawing: (chatId: string) => `/drawing/${ENVIRONMENT_ID}/${chatId}`,
+  work: (workId: string) => `/work/${ENVIRONMENT_ID}/${workId}`,
+};
+
+const calls = callsOf("question");
+
+// Everything in the examples, in the one project of the made up server.
+function rowsOf(names: readonly string[], change: (row: WorkRow) => WorkRow): readonly WorkRow[] {
+  const found: WorkRow[] = [];
+  calls.watchAllWork(
+    {},
+    (update) => void (update.type === "whole" && found.push(...update.rows)),
+    () => undefined,
+  );
+  return found
+    .filter(({ workId }) => names.includes(workId))
+    .map((row) => change({ ...row, projectId: PROJECT_ID }));
+}
+
+/** The piece of work `workId` of the examples. */
+export function workOf(workId: string): WorkView {
+  const found: WorkView[] = [];
+  calls.watchWork(
+    { workId },
+    (update) => void (update.type === "whole" && found.push(update.work)),
+    () => undefined,
+  );
+  const [work] = found;
+  if (work === undefined) throw new Error(`There is no example "${workId}".`);
+  return { ...work, projectId: PROJECT_ID };
+}
+
+const forEver = <Update,>(first: Update) => Stream.concat(Stream.make(first), Stream.never);
+
+interface Given {
+  readonly threads: readonly FakeThread[];
+  /** The examples that its server has. */
+  readonly works?: readonly string[];
+  /** Another name for every piece of work. */
+  readonly title?: string;
+  readonly width?: number;
+  readonly height?: number;
+  readonly scratchWorkspaceRoot?: string;
+}
+
+// What the server says, until the test is over. `sent` gets the answers that the person gives.
+function serverOf({ threads, works = [], title, scratchWorkspaceRoot }: Given, sent: unknown[]) {
+  const named = title === undefined ? {} : { title };
+  const rows = rowsOf(works, (row) => ({ ...row, ...named }));
+  const folder = scratchWorkspaceRoot === undefined ? {} : { scratchWorkspaceRoot };
+  return [
+    installFakeEnvironment(threads, { acceptCommands: true, ...folder }),
+    answerRpc("combraton.watchAllWork", () => forEver({ type: "whole", rows })),
+    answerRpc("combraton.watchWork", ({ workId }: { readonly workId: string }) =>
+      forEver({ type: "whole", work: { ...workOf(workId), ...named } }),
+    ),
+    answerRpc("combraton.answer", (input: unknown) =>
+      Effect.sync(() => {
+        sent.push(input);
+        return {};
+      }),
+    ),
+  ];
+}
+
+/** Opens the app at `address`, in a window of 1440 by 900 if the test does not say another. */
+export async function wholeApp(address: string, given: Given) {
+  await page.viewport(given.width ?? 1440, given.height ?? 900);
+  const sent: unknown[] = [];
+  const answers = serverOf(given, sent);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(createMemoryHistory({ initialEntries: [address] }));
+  await router.load();
+  const screen = await render(<AppRoot router={router} />, { router: false });
+  const close = screen[Symbol.asyncDispose].bind(screen);
+  return Object.assign(screen, {
+    router,
+    sent,
+    [Symbol.asyncDispose]: async () => {
+      await close();
+      for (const answer of answers.toReversed()) answer[Symbol.dispose]();
+    },
+  });
+}

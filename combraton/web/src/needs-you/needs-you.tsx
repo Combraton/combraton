@@ -1,4 +1,4 @@
-import type { OpenRequest, WorkView } from "@combraton/drawing/views";
+import type { OpenRequest, RunView, WorkView } from "@combraton/drawing/views";
 import { useEffect, useRef } from "react";
 
 import { drawnPaths } from "../drawing/two-paths.ts";
@@ -15,7 +15,7 @@ import { Follow, useWaiting, type Waiting } from "./waiting.tsx";
 // The keys work at once, without a click first: the first request that is there on opening gets
 // the keyboard, and again when the person turns to the other path. One that comes later never
 // takes it. `runId` is the run that the page names, if it names one.
-function useKeyboardOnOpen({ runs }: WorkView, runId: string | null, nothingWaits: boolean) {
+function useKeyboardOnOpen(runs: readonly RunView[], runId: string | null, nothingWaits: boolean) {
   const list = useRef<HTMLDivElement>(null);
   const turned = useRef<string | null>(undefined);
   const placed = useRef<string | null>(undefined);
@@ -95,8 +95,8 @@ function Asked({
 }
 
 // What the person has answered in this work, so that they can look it up again.
-function Answered({ work }: { readonly work: WorkView }) {
-  const answers = work.runs.flatMap(({ runId, workflow, steps }) =>
+function Answered({ runs }: { readonly runs: readonly RunView[] }) {
+  const answers = runs.flatMap(({ runId, workflow, steps }) =>
     steps.flatMap(({ stepId, state, reused, line }) => {
       const step = workflow.steps.find(({ id }) => id === stepId);
       if (step?.kind !== "question" || state !== "done" || reused) return [];
@@ -120,14 +120,15 @@ function Answered({ work }: { readonly work: WorkView }) {
 }
 
 // The other work in which something waits.
-const othersThatWait = (rows: Parameters<typeof shownRows>[0], workId: string) =>
+const othersThatWait = (rows: Parameters<typeof shownRows>[0], workId: string | null) =>
   shownRows(rows)
     .filter((row) => row.requests > 0 && row.workId !== workId)
     .map((row) => row.workId);
 
 /**
  * Every open question and permission, of the path on the page first, then of this work and of all
- * other work, with the answers. The keys 1 to 9 answer only the one that has the keyboard.
+ * other work, with the answers. The keys 1 to 9 answer only the one that has the keyboard. `work` is
+ * `null` over a chat that belongs to none, and `runId` is the run that the page names.
  */
 export function NeedsYou({
   work,
@@ -135,8 +136,7 @@ export function NeedsYou({
   onPlace,
   onClose,
 }: {
-  readonly work: WorkView;
-  /** The run that the page names. */
+  readonly work: WorkView | null;
   readonly runId: string | null;
   /** Goes to the step that asks. */
   readonly onPlace: (place: Partial<WorkPlace>) => void;
@@ -144,12 +144,13 @@ export function NeedsYou({
 }) {
   const { openWork } = useHost();
   const rows = useAllWork().state;
-  const others = othersThatWait(rows, work.workId);
-  const { waiting, onWork } = useWaiting(work, others, shownRun(work, runId)?.runId ?? null);
+  const others = othersThatWait(rows, work?.workId ?? null);
+  const shownId = work && (shownRun(work, runId)?.runId ?? null);
+  const { waiting, onWork } = useWaiting(work, others, shownId);
   const nothing = waiting.length === 0 && others.length === 0;
-  const list = useKeyboardOnOpen(work, runId, nothing && rows.length > 0);
+  const list = useKeyboardOnOpen(work?.runs ?? [], runId, nothing && rows.length > 0);
   const openStep = ({ work: from, run }: Waiting, stepId: string) => {
-    if (from.workId === work.workId) onPlace({ runId: run.runId, stepId });
+    if (from.workId === work?.workId) onPlace({ runId: run.runId, stepId });
     else openWork(from.workId, { runId: run.runId, stepId });
   };
   return (
@@ -174,7 +175,7 @@ export function NeedsYou({
         {others.map((workId) => (
           <Follow key={workId} workId={workId} onWork={onWork} />
         ))}
-        <Answered work={work} />
+        <Answered runs={work?.runs ?? []} />
       </div>
     </SidePanel>
   );
