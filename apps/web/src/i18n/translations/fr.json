@@ -6745,10 +6745,9 @@
   "5fc39e81d8249875": "Environnements",
   "a20baba0c6f9c47f": "Connecter un environnement",
   "5480cdeb9795f7a1": "Aucun environnement connecté ne peut ajouter de projet",
-  "abd95723403df0ca": ["Nouveau fil dans ", ["project"]],
   "3294fb42cc7adf03": ["Nouvelle discussion dans ", ["project"]],
-  "7ad1ff3a368cfe88": "Nouveau fil dans...",
-  "571ffaa4bc0b1432": "Nouveau fil sans projet",
+  "e92e0563b3b0aadf": "Nouvelle discussion dans...",
+  "2bb777018c027fc2": "Nouvelle discussion sans projet",
   "f6386ab1adfc0f0a": "Rechercher dans le fil actuel",
   "0a11016604287688": "Rechercher dans la page du navigateur",
   "1e4799a24780496c": "Copier le lien du prompt",
@@ -6833,8 +6832,8 @@
   "265b5694c307f960": "Recherche dans les messages des fils…",
   "e51036642a853dac": "Impossible de rechercher dans les messages des fils.",
   "1fe6afb5ec4534b7": "Configuration requise",
-  "f94fbc833a41a38e": [
-    "Nouveau fil dans",
+  "1e3a6158867f2762": [
+    "Nouvelle discussion dans",
     " ",
     {
       "t": "span",
@@ -7978,7 +7977,7 @@
   "985e9f1dac7c604e": "Rechercher des projets",
   "c5411f9b4e5753a8": "Rechercher des projets...",
   "a39800db88f2d5c6": ["Paramètres du projet ", ["project"]],
-  "67869bdb794465ef": "Résultats de la recherche de fils",
+  "68d8b1bec216fe5d": "Résultats de la recherche de discussions",
   "234faf7d865dd9e7": "Impossible de rechercher dans les messages des fils",
   "783b07af89f80cc1": "Aucun fil trouvé",
   "ca631f58b4dc43da": "Aucun fil actif dans ces projets",

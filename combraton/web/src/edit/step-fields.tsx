@@ -42,7 +42,7 @@ function CommandField({
       {whole === step.command || Object.keys(drawing.values).length === 0 ? null : (
         <p className="text-xs">
           With your answers it runs:{" "}
-          <code className="font-mono break-all whitespace-pre-wrap">{whole}</code>
+          <code className="font-mono wrap-anywhere whitespace-pre-wrap">{whole}</code>
         </p>
       )}
     </>

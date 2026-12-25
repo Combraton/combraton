@@ -80,7 +80,7 @@ function Tried({ path }: { readonly path: Path }) {
 
 // A command of several lines keeps them.
 const code =
-  "block font-mono text-xs font-normal break-all whitespace-pre-wrap text-muted-foreground";
+  "block font-mono text-xs font-normal wrap-anywhere whitespace-pre-wrap text-muted-foreground";
 
 function Outcome({ cell, shared }: { readonly cell: CheckCell | null; readonly shared: boolean }) {
   if (cell === null) return <p className="text-muted-foreground">This path has no such check.</p>;
@@ -210,7 +210,7 @@ export function ComparisonTable({
       second={<Head run={two.run} />}
     >
       <Row
-        title={<span className="sr-only">How it stands</span>}
+        title="How it stands"
         first={<Now run={one.run} onPlace={onPlace} />}
         second={<Now run={two.run} onPlace={onPlace} />}
       />
@@ -225,7 +225,7 @@ export function ComparisonTable({
       />
       {merged === null ? null : (
         <Row
-          title={<span className="sr-only">Which you took</span>}
+          title="Which you took"
           first={<Became path={one} merged={merged} />}
           second={<Became path={two} merged={merged} />}
         />
