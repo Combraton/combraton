@@ -66,9 +66,9 @@ journey(
     await press(panel(page, "Add the bird"), "Open full chat");
     await see(page, "Which owl?");
     await page.getByRole("button", { name: "Snowy owl" }).click();
-    await see(page, "The owl is in the list now.");
     // What the agent did on its way stands open, also once the step is done.
     await see(page, "You answered: Snowy owl");
+    await see(page, "The owl is in the list now.");
   },
 );
 

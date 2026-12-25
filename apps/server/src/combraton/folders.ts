@@ -114,11 +114,15 @@ const refuseOpenRun = Effect.fnUntraced(function* (runId: string) {
 });
 
 const remove = Effect.fnUntraced(function* (runs: string, folder: string) {
+  const fs = yield* FileSystem.FileSystem;
   const { runId, home, top } = yield* findRun(runs, folder);
   yield* refuseOpenRun(runId);
   const left = yield* settleRun(home, "remove");
   if (left !== null) return yield* failed(left.sentence);
   const project = yield* projectOf(top);
+  if (project === null && (yield* fs.exists(top).pipe(Effect.orElseSucceed(() => false)))) {
+    yield* Effect.logWarning("The folder of a run does not say its project", { runId });
+  }
   const away = yield* moveAway(home, top);
   // From here on nothing can start from this folder again, also when a part of it stays.
   if (project !== null) yield* unpinCommit(project, runId);

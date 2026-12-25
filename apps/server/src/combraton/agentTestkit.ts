@@ -27,6 +27,7 @@ import {
   questionCard,
   requestCard,
   requestEvents,
+  ranOn,
   saidEvent,
   threadAtWork,
   threadOf,
@@ -37,7 +38,7 @@ import { keepCommand } from "./wholeCommands.ts";
 
 /** How a turn of the made up agent ends: with words, or broken off. */
 export type MadeUpEnd =
-  | { readonly said: string }
+  | { readonly said: string; readonly model?: string }
   | { readonly failure: Pick<OrchestrationV2ProviderFailure, "class" | "message"> };
 
 /** One turn, as the made up agent sees it. */
@@ -123,16 +124,14 @@ const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, 
       return yield* Deferred.await(answer);
     });
   const work = Effect.fnUntraced(function* (input: Input) {
-    const end = yield* agent({
-      chatId: input.threadId,
-      folder: input.runtimePolicy.cwd ?? session.cwd,
-      text: input.message.text,
-      mayI: mayI(input),
-      ask: questions.ask(input),
-      runs: runs(input, send),
-    });
+    const { threadId: chatId, message, runtimePolicy } = input;
+    const place = { chatId, folder: runtimePolicy.cwd ?? session.cwd, text: message.text };
+    const ways = { mayI: mayI(input), ask: questions.ask(input), runs: runs(input, send) };
+    const end = yield* agent({ ...place, ...ways });
     if ("failure" in end) return yield* send(brokenOff(input, end.failure));
-    return yield* send(saidEvent(input, end.said, yield* DateTime.now), ended(input, "completed"));
+    const now = yield* DateTime.now;
+    if (end.model !== undefined) yield* send(ranOn(input, end.model, now));
+    return yield* send(saidEvent(input, end.said, now), ended(input, "completed"));
   });
   return {
     start: Effect.fnUntraced(function* (input: Input) {
