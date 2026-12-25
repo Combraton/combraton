@@ -1,7 +1,19 @@
-import type { Told } from "./changes-told.ts";
+import type { Workflow } from "@combraton/drawing";
 
-/** So wide must the ground be, so that the list and the drawing have room beside each other. */
-export const roomForChanges = 1000;
+import type { Told } from "./changes-told.ts";
+import { layoutOf } from "./places.ts";
+import { freeGround, readable } from "./view.ts";
+
+// As wide as `Stage` makes the list, with the room at its left.
+const listWidth = (ground: number) => 16 + Math.max(196, Math.min(ground / 2 - 400, 290));
+
+/** Whether the drawing can be read beside the list on a ground of this width, with no card below it. */
+export function hasRoomForChanges(workflow: Workflow, width: number): boolean {
+  if (width < 1000) return false;
+  const covered = { top: 0, bottom: 0, left: listWidth(width) };
+  const free = freeGround({ width, height: 0 }, covered);
+  return layoutOf(workflow, new Map()).width * readable <= free.width;
+}
 
 /** What the steps of a run told, newest first, beside its drawing. The cards say all of it too. */
 export function WhatChanged({

@@ -8,6 +8,17 @@ import type { WorkPlace } from "../host.ts";
 /** The drawing with nothing chosen, where every page of a work starts. */
 export const plainDrawing: WorkPlace = { page: "drawing", runId: null, stepId: null };
 
+/**
+ * The place on screen. A drawing of two paths without an open step is of one of them only when the
+ * person chose that. Otherwise every button above it means the newest path.
+ */
+export const placeShown = (work: WorkView, place: WorkPlace): WorkPlace => {
+  const isOpen = place.page !== "drawing" || place.stepId !== null;
+  return isOpen || place.paths === "one" || work.runs.length < 2
+    ? place
+    : { ...place, runId: null };
+};
+
 /** The run on screen: the one the page asks for, or else the newest. `null` before the first. */
 export const shownRun = (work: WorkView, runId: string | null): RunView | null =>
   work.runs.find((run) => run.runId === runId) ?? work.runs.at(-1) ?? null;

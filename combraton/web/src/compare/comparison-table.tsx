@@ -59,7 +59,7 @@ function Now({
           size="small"
           className="-ml-2.5"
           aria-label={`Open the drawing of the ${run.path} path`}
-          onClick={() => onPlace({ runId: run.runId })}
+          onClick={() => onPlace({ runId: run.runId, paths: "one" })}
         >
           Open the drawing
         </Button>

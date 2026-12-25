@@ -137,7 +137,9 @@ different, or leave it empty. When you redo an agent or a review, you can choose
 has a folder of its own, and the first one stays as it is. There is room for one second path.
 
 The drawing then shows both: the steps they share on top, and below them the first path in grey beside the
-**New path**. The switch above it shows one of them alone. A narrow window opens on the new path.
+**New path**. The switch above it shows one of them alone, and a reload keeps your choice. A narrow window
+opens on the new path. A check among the shared steps passed only on the first path. It proves nothing for the
+new one.
 
 **Compare** puts both side by side: what each tried, each check, what is not proved, size, time and cost.
 Press **Take this path** to merge one. With only one path, press **Merge into your folder**. You see the files

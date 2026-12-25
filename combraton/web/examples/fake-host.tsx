@@ -29,6 +29,7 @@ export function fakeHost(go: (address: string) => void): Host {
           page: place.page ?? null,
           run: place.runId ?? null,
           step: place.stepId ?? null,
+          paths: place.paths ?? null,
         }),
       ),
     openProject: (_projectId, page) => go(addressOf(page)),

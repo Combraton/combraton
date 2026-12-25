@@ -1,6 +1,6 @@
 import type { Loop, Workflow } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
-import { type ReactNode, useRef } from "react";
+import type { ReactNode } from "react";
 
 import { problemsBeforeRun } from "../edit/checks.ts";
 import { setLoop } from "../edit/step-edits.ts";
@@ -23,7 +23,7 @@ import { type Covered, groundDots, Stage } from "./stage.tsx";
 import { Story } from "./story.tsx";
 import { cardKey, drawnPaths } from "./two-paths.ts";
 import { useShownPaths } from "./use-shown-paths.ts";
-import { roomForChanges, WhatChanged } from "./what-changed.tsx";
+import { hasRoomForChanges, WhatChanged } from "./what-changed.tsx";
 import { filled, inTurnSentence } from "./words.ts";
 
 // The answers inside the card that asks, with the way to what a question is asked about.
@@ -80,8 +80,7 @@ type DrawingProps = WorkScreenProps & {
 /** The drawing on its ground, with what is said about it above, and what can be done below. */
 export function Drawing(props: DrawingProps) {
   const { above, work, place } = props;
-  const ground = useRef<HTMLDivElement>(null);
-  const { runs, isBoth, width, onShow } = useShownPaths(props, ground);
+  const { runs, isBoth, width, ground, onShow } = useShownPaths(props);
   const { drawing } = useDrawingEdits(work);
   const run = shownRun(work, place.runId);
   const { values, ...edited } = withEdits(work, run, drawing);
@@ -116,11 +115,11 @@ export function Drawing(props: DrawingProps) {
       </Stage>
     );
   }
-  const shown = { ...props, run, workflow, values };
-  const beside = width >= roomForChanges ? <Changes {...shown} /> : null;
+  const drawn = { ...props, run, workflow, values };
+  const beside = hasRoomForChanges(workflow, width) ? <Changes {...drawn} /> : null;
   return (
-    <Stage place={ground} top={top} beside={beside} bottom={<Below {...shown} />}>
-      {(covered) => <Steps {...shown} covered={covered} />}
+    <Stage place={ground} top={top} beside={beside} bottom={<Below {...drawn} />}>
+      {(covered) => <Steps {...drawn} covered={covered} />}
     </Stage>
   );
 }
@@ -174,7 +173,7 @@ function Changes({ work, place, onPlace, plainChat, run }: DrawingProps & Shown)
 function BothSteps(props: DrawingProps & { readonly both: BothPaths; readonly covered: Covered }) {
   const { work, place, onPlace, both, covered } = props;
   const run = shownRun(work, place.runId) ?? both.runs.second;
-  const open = ({ runId }: RunView, stepId: string) => onPlace({ runId, stepId });
+  const open = ({ runId }: RunView, stepId: string) => onPlace({ runId, stepId, paths: "both" });
   const openKey = (stepId: string) => cardKey(both.shared.has(stepId) ? "both" : run.path, stepId);
   return (
     <>

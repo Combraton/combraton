@@ -12,19 +12,22 @@ import { SetupQuestion } from "../setup/setup-question.tsx";
 import { AllSteps } from "../step/all-steps.tsx";
 import { StepPanel } from "../step/step-panel.tsx";
 import { ArchivedNote } from "./archived-note.tsx";
-import { plainDrawing, shownRun } from "./reading.ts";
+import { PathSwitch } from "./path-switch.tsx";
+import { placeShown, plainDrawing, shownRun } from "./reading.ts";
 import { useStartRun } from "./use-start-run.ts";
 import { WorkHeader } from "./work-header.tsx";
 import type { WorkScreenProps } from "./work-screen-props.ts";
 
 /** The page of a piece of work: its header, and the drawing, the comparison or the receipt. */
 export function WorkScreen(
-  props: WorkScreenProps & {
+  given: WorkScreenProps & {
     /** Watches the work again. Left out where nothing is watched. */
     readonly onRetry?: () => void;
   },
 ) {
-  const { work, place, problem, onRetry } = props;
+  const { work, problem, onRetry } = given;
+  const place = placeShown(work, given.place);
+  const props = { ...given, place };
   const run = shownRun(work, place.runId);
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
@@ -59,7 +62,7 @@ function DrawingWithPanel(props: WorkScreenProps) {
   const draft = plainChat === null && work.runs.length === 0;
   // Closing a panel stays on the page it was opened from.
   const stays = place.page === "steps" ? place.page : plainDrawing.page;
-  const close = () => onPlace({ ...plainDrawing, page: stays, runId: place.runId });
+  const close = () => onPlace({ page: stays, runId: place.runId });
   const escape = (event: KeyboardEvent) => {
     const open = place.stepId !== null || place.page === "needsYou";
     if (event.key !== "Escape" || event.defaultPrevented || !open) return;
@@ -129,8 +132,16 @@ function Shown(props: ComponentProps<typeof Drawing>) {
   const run = shownRun(work, place.runId);
   if (place.page !== "steps" || run === null) return <Drawing {...props} />;
   return (
-    <div className="min-h-0 flex-1 overflow-auto">
+    <div className="min-h-0 flex-1 overflow-auto scrollbar-gutter-both">
       {above}
+      {work.runs.length > 1 ? (
+        <div className="mx-auto flex w-full max-w-4xl px-4 pt-3">
+          <PathSwitch
+            label="Which path these steps are of"
+            {...{ runs: work.runs, run, page: "steps", onPlace }}
+          />
+        </div>
+      ) : null}
       <AllSteps
         work={work}
         run={run}

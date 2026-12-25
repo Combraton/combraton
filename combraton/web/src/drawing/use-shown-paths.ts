@@ -1,11 +1,10 @@
-import { type RefObject, useState } from "react";
+import { useState } from "react";
 
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import { type BothPaths, twoRuns } from "./path-cards.ts";
 import type { ShownPaths } from "./path-line.tsx";
 import { pathsLayout } from "./paths-layout.ts";
 import { sharedSteps } from "./two-paths.ts";
-import { useSize } from "./use-ground.ts";
 import { textSize } from "./use-heights.ts";
 import { readable } from "./view.ts";
 
@@ -18,31 +17,39 @@ function hasRoom({ first, second }: BothPaths["runs"], width: number): boolean {
   return drawing.width * readable <= width - 32;
 }
 
-/**
- * Which paths a drawing shows. It opens on both where there is room for them, and stays with that
- * when a panel opens beside it, until the person chooses.
- */
-export function useShownPaths(
-  { work, place, onPlace }: Pick<WorkScreenProps, "work" | "place" | "onPlace">,
-  ground: RefObject<HTMLElement | null>,
-) {
-  const runs = twoRuns(work);
-  const size = useSize(ground);
+// How wide the ground is. It is measured whenever a ground appears, because the drawing can come
+// long after the page.
+function useGroundWidth() {
+  const [width, setWidth] = useState(0);
+  const [ground] = useState(() => (element: HTMLDivElement | null) => {
+    if (!element) return undefined;
+    const measure = () => setWidth(element.clientWidth);
+    measure();
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(element);
+    return () => sizes.disconnect();
+  });
   // Large text needs more room for the same words. Without a width there is no page to ask yet.
-  const width = size.width === 0 ? 0 : size.width / textSize();
-  // "picked" is one path that the person chose. The address then names it.
-  const [mode, setMode] = useState<"both" | "narrow" | "picked" | null>(null);
-  const [named, setNamed] = useState(place.runId);
-  // The way back in the browser leads to a place that names no path, so it opens anew.
-  if (named !== place.runId) {
-    setNamed(place.runId);
-    if (mode === "picked" && place.runId === null) setMode(null);
-  } else if (mode === null && runs !== null && width > 0) {
-    setMode(hasRoom(runs, width) ? "both" : "narrow");
-  }
+  return { ground, width: width === 0 ? 0 : width / textSize() };
+}
+
+/**
+ * Which paths a drawing shows. The address says it once the person has chosen. Until then it opens
+ * on both where there is room for them, and stays with that when a panel opens beside it.
+ */
+export function useShownPaths({
+  work,
+  place,
+  onPlace,
+}: Pick<WorkScreenProps, "work" | "place" | "onPlace">) {
+  const runs = twoRuns(work);
+  const { ground, width } = useGroundWidth();
+  const [isRoomy, setRoomy] = useState<boolean | null>(null);
+  if (isRoomy === null && runs !== null && width > 0) setRoomy(hasRoom(runs, width));
+  const isBoth = runs !== null && (place.paths ? place.paths === "both" : isRoomy === true);
   const onShow = (shown: ShownPaths) => {
-    setMode(shown === "both" ? "both" : "picked");
-    onPlace({ runId: shown === "both" || runs === null ? null : runs[shown].runId });
+    if (runs === null) return;
+    onPlace(shown === "both" ? { paths: "both" } : { runId: runs[shown].runId, paths: "one" });
   };
-  return { runs, isBoth: runs !== null && mode === "both", width, onShow };
+  return { runs, isBoth, width, ground, onShow };
 }

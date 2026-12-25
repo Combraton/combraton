@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type Ref, type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 /** How much of the ground is covered at the top, at the bottom and at the left, in pixels. */
 export interface Covered {
@@ -52,7 +52,7 @@ export function Stage({
   children,
 }: {
   /** The whole place, for who must know how wide it is. */
-  readonly place?: RefObject<HTMLDivElement | null>;
+  readonly place?: Ref<HTMLDivElement>;
   readonly top: ReactNode;
   readonly bottom: ReactNode;
   readonly beside?: ReactNode;
