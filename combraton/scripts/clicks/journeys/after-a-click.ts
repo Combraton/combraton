@@ -48,7 +48,7 @@ journey(
       .click();
     await see(panel(page, "Add the bird"), "birds.mjs");
     await page.keyboard.press("Escape");
-    await expect(card(page, "Add the bird. Claude Code. Finished.")).toBeFocused();
+    await expect(card(page, "Add the bird. Claude Code. Its check passed.")).toBeFocused();
 
     await press(page, "All steps");
     await press(page, "Try another plan");
