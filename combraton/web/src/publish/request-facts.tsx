@@ -84,7 +84,7 @@ export function Hooks({ hooks }: Pick<ToPullRequest, "hooks">) {
     <div className="text-sm">
       <p>Before it sends, git runs the push hooks of this project on your computer: {names}.</p>
       {hooks.commands.map(({ name, command }) => (
-        <code key={name} className="mt-1 block font-mono text-xs break-all whitespace-pre-wrap">
+        <code key={name} className="mt-1 block font-mono text-xs wrap-anywhere whitespace-pre-wrap">
           $ {showCommand(command)}
         </code>
       ))}

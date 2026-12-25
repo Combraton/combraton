@@ -38,12 +38,12 @@ export function OpenedNote({
           href={url}
           target="_blank"
           rel="noreferrer"
-          className="rounded-sm text-sm font-medium break-all underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-sm text-sm font-medium wrap-anywhere underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {url}
         </a>
       ) : (
-        <p className="text-sm break-all">{url}</p>
+        <p className="text-sm wrap-anywhere">{url}</p>
       )}
       <div className="flex justify-end">
         <Button onClick={onClose}>Close</Button>

@@ -209,7 +209,7 @@ describe("the second path", () => {
           const input = { runId, stepId: "build", kind: "branch", note: "", by: null } as const;
           yield* lastStart(place, (yield* server.branchFrom(input)).runId);
           expect(yield* Effect.flip(server.branchPlaces({ runId }))).toMatchObject({
-            message: "There is a second path already.",
+            message: "There is a new path already.",
           });
         }),
       );
