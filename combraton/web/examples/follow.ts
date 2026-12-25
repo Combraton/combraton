@@ -10,7 +10,7 @@ import { loops, notes, patch, projectId, runAt, step, work } from "./story.ts";
 import { couldNotPrepare, failed, otherTroubles, stopped } from "./stuck.ts";
 
 /** Both agents of the start read side by side. */
-const running = runAt("Claude and Codex read at the same time.", [
+const running = runAt("Claude Code and Codex read at the same time.", [
   step("read", "working", { line: "Reading send.ts" }),
   step("errors", "working", { line: "Counting the failures by reason" }),
 ]);
@@ -63,7 +63,7 @@ const asksPermission = runAt(
 
 /** An agent asks something in words. The person answers it in the chat of that step. */
 const agentAsks = runAt(
-  "Claude asks you something.",
+  "Claude Code asks you something.",
   [step("plan", "needsYou", { line: "Asks about old messages" })],
   {
     state: "needsYou",

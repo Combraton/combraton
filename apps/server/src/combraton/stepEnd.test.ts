@@ -74,7 +74,7 @@ describe("trouble", () => {
       () => [],
       Effect.fnUntraced(function* (folder) {
         const error = yield* Effect.flip(doStep(step(folder, { agent: "claude" })));
-        expect(error).toMatchObject({ message: "Claude is not set up in the settings." });
+        expect(error).toMatchObject({ message: "Claude Code is not set up in the settings." });
       }),
     ),
   );

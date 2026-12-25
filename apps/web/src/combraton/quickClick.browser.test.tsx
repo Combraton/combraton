@@ -70,7 +70,7 @@ describe("a quick click after the rows have jumped", () => {
 
   it("opens a found workflow", async () => {
     await using screen = await openSidebar(calmChats, [retry, speed]);
-    await userEvent.fill(screen.getByRole("combobox", { name: "Search threads" }), "label");
+    await userEvent.fill(screen.getByRole("combobox", { name: "Search chats" }), "label");
     await expect.element(screen.getByRole("option", { name: /^Why does/ })).toBeVisible();
     await screen.changeWork([retry, stamps, speed]);
     click(document.body);

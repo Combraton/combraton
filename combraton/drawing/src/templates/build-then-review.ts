@@ -8,7 +8,7 @@ export const buildThenReview: Template = {
     format: "combraton.workflow/1",
     name: "Build, then review",
     summary:
-      "Claude builds what you ask for. Codex reviews it and can send it back. Your command proves that it works, then you decide whether to keep it.",
+      "Claude Code builds what you ask for. Codex reviews it and can send it back. Your command proves that it works, then you decide whether to keep it.",
     useWhen: "You know what you want to have built, and a command can show that it works.",
     blanks: [
       {

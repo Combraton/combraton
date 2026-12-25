@@ -2975,6 +2975,7 @@
   "a9406cb603a18154": "Bifogade bilder",
   "d18a37db2d462005": ["Fil: ", ["name"]],
   "27a6b1d0f7d6626c": "Ny tråd",
+  "a959d634705a5dc5": "Ny chatt",
   "65a50986c7272583": "Skrivskyddad",
   "9de35f14a75f98a8": "Du har kontrollen",
   "643c9b87c32198a6": "Agenten har kontrollen",
@@ -6641,6 +6642,7 @@
   "a20baba0c6f9c47f": "Anslut en miljö",
   "5480cdeb9795f7a1": "Ingen ansluten miljö kan lägga till ett projekt",
   "abd95723403df0ca": ["Ny tråd i ", ["project"]],
+  "3294fb42cc7adf03": ["Ny chatt i ", ["project"]],
   "7ad1ff3a368cfe88": "Ny tråd i...",
   "571ffaa4bc0b1432": "Ny tråd utan projekt",
   "f6386ab1adfc0f0a": "Sök i aktuell tråd",
@@ -9442,8 +9444,8 @@
   "5ccdfad88d67abce": "Trådens sökväg",
   "e250dd3ecc9f364a": ["Öppna överordnad tråd: ", ["title"]],
   "8db02b98d4297404": ["Trådåtgärder för ", ["title"]],
-  "6776c8c65bce6d94": [
-    "Ny tråd i ",
+  "a74d10faefe66b63": [
+    "Ny chatt i ",
     {
       "i": 1,
       "v": "v"
@@ -18642,6 +18644,7 @@
   "1a1bbef01a4c2aaf": "Mål",
   "5c4e7c23312b0d86": "Måltråd",
   "8b479a8cc85ec5d8": "Sök trådar",
+  "30c41e21bd8c338b": "Sök chattar",
   "93b04434101c9bf1": "Sök bland alla trådar...",
   "541e21fa1e96b792": "Den schemalagda uppgiften är ofullständig",
   "e27927a14d0cbb8a": "Lägg till en titel, prompt, ett projekt och en modell.",
@@ -21362,12 +21365,12 @@
   "67f766e89d72d0c8": "Dela upp gruppen",
   "fff4e0dabbb7668d": "Ny tråd i gruppen",
   "3054a3b9fe618eeb": ["I gruppen ", ["name"]],
-  "689aaab6a2ebc383": ["Ny tråd (", ["shortcut"], ")"],
+  "7b50568dcea631f1": ["Ny chatt (", ["shortcut"], ")"],
   "ec7b0cdfbad3781b": "Senaste sökningar",
   "864ca44018ff0359": "Rensa sökhistorik",
-  "fb3e47fd490abb12": "Rensa trådsökningen",
-  "dc86c8aff6df73a3": ["Ny tråd i aktuellt projekt: Shift+klick (", ["shortcut"], ")"],
-  "632c589328065f7f": "Ny tråd i aktuellt projekt: Shift+klick",
+  "144d73af25abf48b": "Rensa chattsökningen",
+  "e5795969e208bed5": ["Ny chatt i aktuellt projekt: Shift+klick (", ["shortcut"], ")"],
+  "f72320687449eb49": "Ny chatt i aktuellt projekt: Shift+klick",
   "0470729a34dd357e": [
     "Använder ",
     ["usage"],

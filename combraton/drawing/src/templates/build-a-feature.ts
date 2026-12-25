@@ -8,7 +8,7 @@ export const buildAFeature: Template = {
     format: "combraton.workflow/1",
     name: "Build a feature",
     summary:
-      "Codex reads how your project works, and Claude writes a plan. You agree to it. Then Claude builds it, your tests prove it, Codex reviews it, and you decide whether to keep it.",
+      "Codex reads how your project works, and Claude Code writes a plan. You agree to it. Then Claude Code builds it, your tests prove it, Codex reviews it, and you decide whether to keep it.",
     useWhen:
       "You want something new that touches several places, and you want to see the plan first.",
     blanks: [

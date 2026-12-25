@@ -121,7 +121,7 @@ describe("starting a second path", () => {
       const html = redoForm(stepId);
       expect(html).toContain("Who does it this time?");
       expect(html).toContain("The same as before");
-      expect(html).toContain("Claude, its usual model (Claude Opus 5.6)");
+      expect(html).toContain("Claude Code, its usual model (Claude Opus 5.6)");
     }
     expect(redoForm("tests")).not.toContain("Who does it this time?");
     expect(redoForm("window")).not.toContain("Who does it this time?");

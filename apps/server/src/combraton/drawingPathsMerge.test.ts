@@ -109,8 +109,8 @@ describe("a merge", () => {
             const list = yield* Effect.flip(server.toMerge({ runId: ids.first }));
             const other = yield* Effect.flip(server.merge({ runId: ids.first, seen: "" }));
             expect([list.message, other.message]).toEqual([
-              "The second path is in your folder already, so this one cannot go there too.",
-              "The second path is in your folder already, so this one cannot go there too.",
+              "The new path is in your folder already, so this one cannot go there too.",
+              "The new path is in your folder already, so this one cannot go there too.",
             ]);
             const third = yield* Effect.flip(server.branchFrom(branch(ids.first)));
             expect(third.message).toContain("so another one could never go there");

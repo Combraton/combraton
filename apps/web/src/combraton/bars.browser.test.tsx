@@ -45,12 +45,16 @@ describe("the strip over a draft", () => {
     await using _screen = await changing("edit").show();
     await button("Name and summary").click();
     const summary = page.getByRole("textbox", { name: "Summary" });
-    await summary.fill("Claude builds it, and Codex reads it.");
+    await summary.fill("Claude Code builds it, and Codex reads it.");
     await button("Close").click();
-    await expect.element(page.getByText("Claude builds it, and Codex reads it.")).toBeVisible();
+    await expect
+      .element(page.getByText("Claude Code builds it, and Codex reads it."))
+      .toBeVisible();
     await button("Read the goal").click();
     const goal = page.getByRole("dialog", { name: "The goal" });
-    await expect.element(goal.getByText("Claude builds it, and Codex reads it.")).toBeVisible();
+    await expect
+      .element(goal.getByText("Claude Code builds it, and Codex reads it."))
+      .toBeVisible();
   });
 
   it("says in the window of the name that it is not saved", async () => {

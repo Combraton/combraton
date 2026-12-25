@@ -14,12 +14,12 @@ describe("a drawing that breaks off", () => {
       const place = yield* makeTestPlace;
       const { startStep, waitForStep } = place.steps;
       const ends = [
-        ["signedOut", "Claude is signed out. Sign in to it, then let it draw again."],
+        ["signedOut", "Claude Code is signed out. Sign in to it, then let it draw again."],
         [
           "limitReached",
-          "Claude has reached its usage limit. Let another agent draw, or draw again when the limit is reset.",
+          "Claude Code has reached its usage limit. Let another agent draw, or draw again when the limit is reset.",
         ],
-        ["crashed", "Claude broke off in the middle of the drawing. Let it draw again."],
+        ["crashed", "Claude Code broke off in the middle of the drawing. Let it draw again."],
       ] as const;
       for (const [why, sentence] of ends) {
         Object.assign(place.steps, {
@@ -81,14 +81,14 @@ describe("a drawing that breaks off", () => {
           Effect.fail(
             new RunnerError({
               why: "agentFailed",
-              message: "Claude is not installed on this computer.",
+              message: "Claude Code is not installed on this computer.",
             }),
           ),
       });
       const work = yield* drawnWith(place);
       expect(work.problems).toMatchObject([
         {
-          text: "Claude is not installed on this computer. Let it draw again, or let another agent draw.",
+          text: "Claude Code is not installed on this computer. Let it draw again, or let another agent draw.",
         },
       ]);
     }).pipe(Effect.scoped),
@@ -126,7 +126,7 @@ describe("a drawing that breaks off", () => {
           const { workId } = yield* ask(server);
           const work = yield* watchUntil(server, workId, isDrawn);
           expect(work.problems[0]?.text).toBe(
-            "Claude asked something instead of drawing: Which login? Write the answer into your goal, then let it draw again.",
+            "Claude Code asked something instead of drawing: Which login? Write the answer into your goal, then let it draw again.",
           );
         }),
       );
@@ -149,7 +149,7 @@ describe("a drawing that breaks off", () => {
           const work = yield* Fiber.join(shown);
           yield* Fiber.interrupt(time);
           expect(work.problems[0]?.text).toBe(
-            "Claude gave no answer for 10 minutes. Let it draw again.",
+            "Claude Code gave no answer for 10 minutes. Let it draw again.",
           );
           const [step] = place.agents.asked;
           const end = yield* place.steps.waitForStep({ key: step!.key, chatId: "chat-1" });
@@ -177,7 +177,9 @@ describe("a drawing that breaks off", () => {
           expect(cutOff).toMatchObject({
             state: "couldNotDraw",
             problems: [
-              { text: "Combraton was started again while Claude was drawing. Let it draw again." },
+              {
+                text: "Combraton was started again while Claude Code was drawing. Let it draw again.",
+              },
             ],
           });
           // The app can go on with the chat after its start, and nobody reads that answer.
@@ -205,7 +207,7 @@ describe("a drawing that breaks off", () => {
           yield* server.archiveWork({ workId, archived: true });
           const work = yield* watchUntil(server, workId, () => true);
           expect(work.problems[0]?.text).toBe(
-            "You stopped Claude before the drawing was there. Let it draw again.",
+            "You stopped Claude Code before the drawing was there. Let it draw again.",
           );
           const end = yield* place.steps.waitForStep({
             key: place.agents.asked[0]!.key,

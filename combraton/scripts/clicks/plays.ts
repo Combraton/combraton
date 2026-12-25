@@ -29,7 +29,7 @@ export const approve: readonly Move[] = [
 const drawingWith = (builder: string) => ({
   format: "combraton.workflow/1",
   name: "Add the owl",
-  summary: "Claude adds the owl to the list. The tests prove it.",
+  summary: "Claude Code adds the owl to the list. The tests prove it.",
   useWhen: "You want one more bird in the list.",
   blanks: [],
   steps: [
