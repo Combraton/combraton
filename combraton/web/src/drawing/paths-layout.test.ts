@@ -2,7 +2,7 @@ import type { RunView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { works } from "../../examples/works.ts";
-import type { Box } from "./geometry.ts";
+import type { Box, Point } from "./geometry.ts";
 import { layoutOf } from "./places.ts";
 import { type PathsLayout, pathsLayout } from "./paths-layout.ts";
 import { askedKey, cardKey, joined, sharedSteps } from "./two-paths.ts";
@@ -35,7 +35,44 @@ const examples = [
   "paths-question",
   "paths-review-again",
   "paths-from-start",
+  "paths-shared-check",
 ];
+
+// Points on a line that is written with M, C, V, H and Q.
+function pointsOn(path: string): readonly Point[] {
+  let at: Point = { x: 0, y: 0 };
+  return [...path.matchAll(/([MCVHQ])([^MCVHQ]*)/g)].flatMap(([, kind, words = ""]) => {
+    const numbers = (words.match(/-?[\d.]+/g) ?? []).map(Number);
+    const start = at;
+    const [one = 0, two = 0] = numbers.slice(-2);
+    at =
+      kind === "V"
+        ? { x: at.x, y: two || one }
+        : kind === "H"
+          ? { x: two || one, y: at.y }
+          : { x: one, y: two };
+    if (kind === "M") return [at];
+    const pulls = [start.x, start.y, ...(kind === "C" || kind === "Q" ? numbers : [at.x, at.y])];
+    const on = (part: number, axis: 0 | 1) => {
+      let line = pulls.filter((_, index) => index % 2 === axis);
+      while (line.length > 1)
+        line = line.slice(1).map((next, index) => (line[index] ?? 0) * (1 - part) + next * part);
+      return line[0] ?? 0;
+    };
+    return Array.from({ length: 41 }, (_, index) => ({
+      x: on(index / 40, 0),
+      y: on(index / 40, 1),
+    }));
+  });
+}
+
+// The cards that lie over a line.
+const cardsOver = (path: string, { cards }: PathsLayout) =>
+  [...cards]
+    .filter(([, { left, right, top, bottom }]) =>
+      pointsOn(path).some(({ x, y }) => x > left && x < right && y > top + 1 && y < bottom - 1),
+    )
+    .map(([key]) => key);
 
 describe.each(examples)("two paths on one drawing: %s", (name) => {
   const { first, second, shared, layout, drawings } = drawn(name);
@@ -60,6 +97,12 @@ describe.each(examples)("two paths on one drawing: %s", (name) => {
       expect(Math.min(one.left, one.top)).toBeGreaterThanOrEqual(0);
       expect(one.right).toBeLessThanOrEqual(layout.width);
       expect(one.bottom).toBeLessThanOrEqual(layout.height);
+    }
+  });
+
+  it("leads no loop behind a card", () => {
+    for (const { loop, path } of layout.loops) {
+      expect(cardsOver(path, layout), `${loop.from} to ${loop.backTo}`).toEqual([]);
     }
   });
 
@@ -95,6 +138,32 @@ describe.each(examples)("two paths on one drawing: %s", (name) => {
 });
 
 describe("the places of two paths", () => {
+  it("lead no arrow over the corner of a high card in the row that it starts in", () => {
+    const [{ workflow }] = runsOf("two-paths");
+    const [like] = workflow.steps;
+    const waits = {
+      s0: [],
+      s1: ["s0"],
+      s2: ["s0"],
+      s3: ["s0", "s1"],
+      s4: ["s1", "s2"],
+      s5: ["s3"],
+    };
+    const steps = Object.entries(waits).map(([id, after]) => ({ ...like!, id, after }));
+    const loops = [
+      { from: "s5", backTo: "s3", max: 2 },
+      { from: "s1", backTo: "s0", max: 2 },
+    ];
+    const drawing = { ...workflow, steps, loops };
+    const shared = new Set(["s0", "s1", "s2", "s3"]);
+    const high = { s0: 200, s1: 168, s2: 232, s3: 218, "second:s4": 112, "second:s5": 494 };
+    const heights = new Map(Object.entries(high));
+    const layout = pathsLayout({ first: drawing, second: drawing }, shared, heights, 2);
+    for (const { from, to, path } of layout.arrows) {
+      expect(cardsOver(path, layout), `${from} to ${to}`).toEqual([]);
+    }
+  });
+
   it("set the same step of both at the same height, also when one card is higher", () => {
     const high = new Map([[cardKey("second", "build"), 180]]);
     const { layout } = drawn("two-paths", high);

@@ -5,11 +5,12 @@ import { compare } from "./compare.ts";
 import { follow } from "./follow.ts";
 import type { Lane } from "./lane.ts";
 import { memory } from "./memory.ts";
+import { sharedCheck } from "./shared-check.ts";
 import { start } from "./start.ts";
 import { twoPaths } from "./two-paths.ts";
 
 /** The files of examples, one for each part of the product. */
-export const lanes: readonly Lane[] = [start, follow, compare, memory, twoPaths];
+export const lanes: readonly Lane[] = [start, follow, compare, memory, twoPaths, sharedCheck];
 
 const all = lanes.flatMap((lane) => lane.works);
 
