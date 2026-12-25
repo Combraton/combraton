@@ -1050,9 +1050,13 @@ function markdownLinkTailScanner(markdown: string) {
 // link's opening parenthesis while that parenthesis counts toward this depth.
 const MAX_BARE_DESTINATION_PAREN_DEPTH = 32;
 
-function bareMarkdownLinkDestinationEnd(markdown: string, start: number): number | null {
+function bareMarkdownLinkDestinationEnd(
+  markdown: string,
+  start: number,
+  spaces = false,
+): number | null {
   // Destinations end at ASCII spaces and controls but not NUL, which micromark reads as U+FFFD.
-  const delimiter = /[\x01-\x20\x7f()\\]/g;
+  const delimiter = spaces ? /[\x01-\x1f\x7f()\\]/g : /[\x01-\x20\x7f()\\]/g;
   delimiter.lastIndex = start;
   let depth = 0;
   while (true) {
@@ -1069,6 +1073,78 @@ function bareMarkdownLinkDestinationEnd(markdown: string, start: number): number
       return depth === 0 ? index : null;
     }
   }
+}
+
+const SPACED_DESTINATION_ROOT_PATTERN = /^(?:file:\/\/\/|\/(?!\/)|~\/|[A-Za-z]:[\\/])/i;
+
+// Prose and commands in brackets (`[x](/etc and /usr)`, `[x](/usr/bin/node a.js)`) are not a path.
+function isSpacedFileDestination(href: string): boolean {
+  const path = href.includes(" ") ? parseMarkdownFileLink(href)?.path : undefined;
+  if (path === undefined || / -+\p{L}/u.test(path)) return false;
+  const names = path.split(PATH_SEPARATOR_PATTERN).slice(1);
+  if (names.some((name) => name !== name.trim())) return false;
+  // `/compact my notes.md` is a command of an agent.
+  if (path.startsWith("/") && names.length < 2) return false;
+  const spaced = names.findIndex((name) => name.includes(" "));
+  if (names.slice(0, spaced).some((name) => name === "bin" || name === "sbin")) return false;
+  const last = names.at(-1)!;
+  // `/tmp/a.md and b.md` names two files.
+  return !last.includes(" ") || (FILE_EXTENSION_PATTERN.test(last) && !/\.[A-Za-z]\w* /.test(last));
+}
+
+// Agents write `[a.ts](/My Disk/a.ts)`, which Markdown takes only between `<` and `>`.
+function spacedFileDestination(markdown: string, hrefStart: number) {
+  if (!SPACED_DESTINATION_ROOT_PATTERN.test(markdown.slice(hrefStart, hrefStart + 8))) return null;
+  const close = bareMarkdownLinkDestinationEnd(markdown, hrefStart, true);
+  if (close === null || markdown[close] !== ")") return null;
+  const written = markdown.slice(hrefStart, close).trimEnd();
+  const href = written.replace(/ (?:"[^"]*"|'[^']*')$/, "").trimEnd();
+  if (!isSpacedFileDestination(href)) return null;
+  return { hrefStart, hrefEnd: hrefStart + href.length, end: close + 1 };
+}
+
+const FILE_LINK_SPACE = "\uE002";
+
+/**
+ * Markdown whose file links hold a stand-in for each space, so that a parser reads them. Every
+ * character keeps its offset. `restoreFileLinkSpaces` puts the spaces back into what it wrote.
+ */
+export function holdFileLinkSpaces(markdown: string): string {
+  if (!markdown.includes("](") || markdown.includes(FILE_LINK_SPACE)) return markdown;
+  const scanDestination = markdownLinkDestinationScanner(markdown);
+  let held = "";
+  let copied = 0;
+  for (let at = markdown.indexOf("]("); at >= 0; at = markdown.indexOf("](", at + 2)) {
+    const found = scanDestination(at + 1);
+    if (!found || found.hrefStart < copied || markdown[found.hrefStart - 1] === "<") continue;
+    const href = markdown.slice(found.hrefStart, found.hrefEnd);
+    held += markdown.slice(copied, found.hrefStart) + href.replaceAll(" ", FILE_LINK_SPACE);
+    copied = found.hrefEnd;
+  }
+  return held + markdown.slice(copied);
+}
+
+/** Text or an address that a parser made from `holdFileLinkSpaces`, with its spaces again. */
+export function restoreFileLinkSpaces(text: string): string {
+  return text.replace(/\uE002|%EE%80%82/g, (space) => (space === FILE_LINK_SPACE ? " " : "%20"));
+}
+
+/** The tree of `markdown` from a remark parser, with links to files whose path has a space. */
+export function parseFileLinkSpaces<Tree extends object>(
+  markdown: string,
+  parse: (markdown: string) => Tree,
+): Tree {
+  const held = holdFileLinkSpaces(markdown);
+  const tree = parse(held);
+  if (held === markdown) return tree;
+  const visit = (node: Record<string, unknown>) => {
+    for (const [key, value] of Object.entries(node)) {
+      if (typeof value === "string") node[key] = restoreFileLinkSpaces(value);
+      else if (key === "children") (value as Record<string, unknown>[]).forEach(visit);
+    }
+  };
+  visit(tree as Record<string, unknown>);
+  return tree;
 }
 
 export function markdownLinkDestinationScanner(markdown: string) {
@@ -1088,9 +1164,10 @@ export function markdownLinkDestinationScanner(markdown: string) {
       }
     }
     const hrefEnd = bareMarkdownLinkDestinationEnd(markdown, hrefStart);
-    if (hrefEnd === null) return null;
-    const end = bareTail(hrefEnd);
-    return end === null ? null : { hrefStart, hrefEnd, end };
+    const end = hrefEnd === null ? null : bareTail(hrefEnd);
+    return hrefEnd === null || end === null
+      ? spacedFileDestination(markdown, hrefStart)
+      : { hrefStart, hrefEnd, end };
   };
 }
 
