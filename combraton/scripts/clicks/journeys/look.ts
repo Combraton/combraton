@@ -24,9 +24,9 @@ journey(
     await card(page, "Add the bird. Claude Code. Its check passed.").click();
     const step = panel(page, "Add the bird");
     await see(step, "The owl is in the list now.");
-    await step.getByRole("button", { name: /^Worked for/ }).click();
-    await step.getByRole("button", { name: "Changed 1 file and ran 1 command" }).click();
-    await see(step, PROOF);
+    // The work of a step stands open, each command on its own line.
+    await see(step, `Ran ${PROOF}`);
+    await expect(step.getByText("birds.mjs", { exact: true })).toBeVisible();
     const search = step.getByRole("searchbox", { name: "Search this chat" });
     await search.fill("nobody said this");
     await see(step, 'Nothing found for "nobody said this".');
@@ -36,6 +36,12 @@ journey(
     await expect(search).toHaveValue("");
     await step.getByText("Changes", { exact: true }).click();
     await see(step, "birds.mjs");
+    await step.getByRole("application", { name: "The lines of the change" }).focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Why a snowy one?");
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await see(step, "1 comment waits in your message.");
     await press(step, "Open full chat");
     await expect(page).not.toHaveURL(/\/work\//);
     await see(page, "The owl is in the list now.");

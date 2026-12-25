@@ -20,6 +20,7 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 | looks at all projects               | `components/sidebar/SidebarProjectScopeMenu.tsx` | `AllProjectsButton.tsx`, `allProjects.ts`               |
 | sees work in the sidebar            | `components/Sidebar.tsx`                         | `SidebarWork.tsx`, `projectRows.ts`, `sideRowParts.tsx` |
 | reads or searches a step's chat     | `components/chat/ThreadTimeline.tsx`             | `StepChatLines.tsx`, `FoundLines.tsx`                   |
+| reads what a step's agent did       | `components/chat/TimelineWorkEntryRow.tsx`       | `StepWork.tsx`, `openWork.ts`, `smallActions.ts`        |
 | goes on from a finished chat        | `components/chat/MessagesTimeline.tsx`           | `ChatEnd.tsx`, `plainChat.ts`                           |
 | saves an answer to the memory       | `components/chat/TimelineAssistantRows.tsx`      | `AnswerActions.tsx`                                     |
 | looks at archived work              | `components/settings/ArchivedThreadsPanel.tsx`   | `ArchivedWork.tsx`, `archiveWork.ts`                    |
@@ -36,6 +37,11 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
   `lineReader.ts` reads it from the server when the person searches. `RoundLine.tsx` asks the server where
   a round begins, because a person can write the same words. `ChatPageHead.tsx` is above the chat on its page.
   `AgentQuestion.tsx` shows the question of a step's agent in its chat, or leaves it to T3 Code's own card.
+- `GivenNotes.tsx` puts "Given 2 notes from memory" below the message with which a step began. It shows it only where
+  the server says that the agent was told exactly these words. `memoryAnswer.ts` reads what an agent looked up itself.
+- `LineComments.tsx` draws the changes of a step with the app's own comments on lines. They wait in the draft of
+  the step's chat, and go with its next message. `commentDrafts.ts` keeps what is typed and not added yet, and
+  `LeftComments.tsx` shows it when its line is gone. `changeLines.ts` is the change as the keyboard goes through it.
 - `runLog/` puts the lines of all chats of a run into one list, with the app's own timeline rows.
   `useLogChats.ts` loads one chat after the other, only those that are looked at.
 - `calls.ts` sends our calls over the app's own connection to the server. `allWork.ts` keeps the rows of

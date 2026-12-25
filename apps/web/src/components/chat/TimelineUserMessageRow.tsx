@@ -90,6 +90,7 @@ import {
 } from "@combraton-base/shared/composerContextClipboard";
 import { chatMarkdownClipboardPayload } from "@combraton-base/shared/markdownClipboard";
 import type { ChatMarkdownContextReference } from "../ChatMarkdown";
+import { GivenBelow } from "../../combraton/GivenNotes";
 import { RoundLine } from "../../combraton/RoundLine";
 import { cn } from "~/lib/utils";
 import { markdownProseDirection, textDirection } from "~/textDirection";
@@ -423,6 +424,7 @@ export function UserMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mes
       ) : (
         <UserTimelineRow row={row} note={note} />
       )}
+      <GivenBelow message={row.message} rowId={row.id} />
     </>
   );
 }

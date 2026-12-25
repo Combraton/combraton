@@ -1,14 +1,8 @@
 // One line of a chat in the log of all steps. The app's own timeline draws it, so that it looks as it
 // does in the chat. Beside it stands what the timeline shows only when a line is opened.
 import { scopedThreadKey, scopeThreadRef } from "@combraton-base/client-runtime/environment";
-import {
-  type EnvironmentId,
-  type OrchestrationV2TurnItem,
-  ThreadId,
-} from "@combraton-base/contracts";
-import { fileChangeOperation } from "@combraton-base/shared/toolActivity";
-import { HowItEnded, LinesChanged, LogRow, NeverEnded, useHost, Who } from "@combraton/web";
-import * as DateTime from "effect/DateTime";
+import { type EnvironmentId, ThreadId } from "@combraton-base/contracts";
+import { LogRow, useHost, Who } from "@combraton/web";
 import type { ReactNode } from "react";
 
 import type { ExpandedImagePreview } from "../../components/chat/ExpandedImagePreview";
@@ -20,6 +14,7 @@ import {
 } from "../../components/chat/timelineRowContext";
 import { useTheme } from "../../hooks/useTheme";
 import { problemsOf } from "../chatProblems";
+import { ItemFacts } from "../ItemFacts";
 import { type ChatRow, rowsForEntries } from "./chatLogRows";
 
 /** What the lines of a log keep while they scroll out of sight, and what a click in one does. */
@@ -114,46 +109,6 @@ function InItsChat({
   );
 }
 
-const lasted = ({ startedAt, completedAt }: OrchestrationV2TurnItem): number | null =>
-  startedAt && completedAt
-    ? DateTime.toEpochMillis(completedAt) - DateTime.toEpochMillis(startedAt)
-    : null;
-
-// How a command ended, or how much an edit changed.
-function Facts({ item }: { readonly item: OrchestrationV2TurnItem }) {
-  // The word that a run was stopped has that status too, and is itself no work that was cut short.
-  if (item.type === "run_interrupt_request" || item.type === "run_interrupt_result") return null;
-  if (item.status === "interrupted") return <NeverEnded />;
-  if (item.type === "command_execution") {
-    return (
-      <>
-        <HowItEnded exitCode={item.exitCode ?? null} milliseconds={lasted(item)} />
-        {/* What the agent called it. The line has the command itself, so this waits until it is open. */}
-        {item.description === undefined ? null : (
-          <span className="hidden text-xs text-muted-foreground group-has-[[aria-expanded=true]]/line:inline">
-            {item.description}
-          </span>
-        )}
-      </>
-    );
-  }
-  if (item.type !== "file_change") return null;
-  const { fileName, additions, deletions } = item;
-  // The words of the line name a file that was made or edited. All else is named here.
-  const action = fileChangeOperation(item);
-  const isNamed = action === "create" || action === "edit";
-  // An open edit says it itself.
-  return (
-    <span className="contents group-has-[[aria-expanded=true]]/line:hidden">
-      <LinesChanged
-        {...(isNamed ? {} : { file: fileName })}
-        added={additions}
-        removed={deletions}
-      />
-    </span>
-  );
-}
-
 /** A line of a chat with its time and its step. */
 export function ChatLine({
   row,
@@ -182,7 +137,7 @@ export function ChatLine({
         </div>
         {isGroup || !first ? null : (
           <span className="flex min-h-6.5 min-w-0 items-center gap-2 empty:hidden">
-            <Facts item={first.item} />
+            <ItemFacts item={first.item} />
           </span>
         )}
       </div>

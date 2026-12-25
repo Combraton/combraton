@@ -14,6 +14,7 @@ export {
   type ChatShow,
   type Host,
   HostContext,
+  type LineCommentsProps,
   type OldDraft,
   type LogChat,
   type LogLine,
@@ -26,7 +27,13 @@ export {
 } from "./host.ts";
 export { DayLine, dayOf } from "./log/day-line.tsx";
 export { ranWords } from "./log/event-words.ts";
-export { HowItEnded, LinesChanged, NeverEnded } from "./log/how-it-ended.tsx";
+export {
+  editInWords,
+  endInWords,
+  HowItEnded,
+  LinesChanged,
+  NeverEnded,
+} from "./log/how-it-ended.tsx";
 export { LogRow } from "./log/log-row.tsx";
 export { LinesHeldBack, NoLinesYet } from "./log/missing-lines.tsx";
 export { StepRowOfChat } from "./log/step-row.tsx";
@@ -34,6 +41,7 @@ export { Who } from "./log/who.tsx";
 export { saveToMemory } from "./memory/memory-words.ts";
 export { ChatQuestion } from "./needs-you/chat-question.tsx";
 export { DrawingIcon } from "./parts/drawing-icon.tsx";
+export { KeptUnsaved } from "./parts/kept-unsaved.ts";
 export { ProblemNote } from "./parts/problem-note.tsx";
 export { type StateLook, StateWord, workLook } from "./parts/state-word.tsx";
 export { ViewSwitch } from "./parts/view-switch.tsx";
@@ -83,6 +91,7 @@ export type { Goal } from "./start/why-not-draw.ts";
 export { ChatFailure } from "./step/chat-failure.tsx";
 export { ChatReport } from "./step/chat-report.tsx";
 export { ChatTools } from "./step/chat-tools.tsx";
+export { GivenLine } from "./step/given-line.tsx";
 export { LinesFound, type NotSearched } from "./step/lines-found.tsx";
 export { type RoundBegins, RoundDivider } from "./step/round-divider.tsx";
 export { allWorkStore } from "./use-all-work.ts";

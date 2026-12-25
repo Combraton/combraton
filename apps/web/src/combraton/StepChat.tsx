@@ -15,8 +15,11 @@ import { threadEnvironment } from "../state/threads";
 import { useAtomCommand } from "../state/use-atom-command";
 import { historyControlsOf, isWhole } from "./chatHistory";
 import { problemsOf } from "./chatProblems";
-import { type ChatFilter, ChatFilterContext, FoundLines } from "./FoundLines";
+import { type ChatFilter, ChatFilterContext, FoundLines, showsAll } from "./FoundLines";
 import { RoundsOfChat } from "./RoundLine";
+import { useIsStepChat } from "./stepBox";
+import { useStepMessage } from "./stepMessage";
+import { StepWorkContext } from "./StepWork";
 
 // The chat brings a lot of code, and most of our screens show none.
 const ChatPane = lazy(() => import("../components/workflows/WorkflowThreadPane"));
@@ -49,37 +52,35 @@ function LinesToRead({
     reportFailure: false,
   });
   const [image, setImage] = useState<ExpandedImagePreview | null>(null);
+  const isStep = useIsStepChat(environmentId, threadId);
   if (!projection) return null;
-  const { visibleTurnItems: items } = projection;
+  const items = projection.visibleTurnItems;
   return (
-    <RoundsOfChat threadRef={threadRef}>
-      <FoundLines
-        threadRef={threadRef}
-        items={items}
-        whole={isWhole(history, items)}
-        filter={filter}
-      >
-        {(visibleTurnItems, key) => (
-          <Lines
-            key={key}
-            // The timeline remembers where the person was, by this key.
-            threadKey={key}
-            projection={{ ...projection, visibleTurnItems }}
-            historyControls={historyControlsOf(history, threadId, (input) =>
-              loadEarlier({ environmentId, input }),
-            )}
-            turnItemSource={sourceOf(environmentId)}
-            attachmentUrls={noAttachments}
-            onImageExpand={setImage}
-            onFileOpen={nothing}
-            renderHtmlRender={nothing}
-          >
-            {nothing}
-          </Lines>
-        )}
-      </FoundLines>
-      {image ? <ExpandedImageDialog preview={image} onClose={() => setImage(null)} /> : null}
-    </RoundsOfChat>
+    <StepWorkContext value={isStep}>
+      <RoundsOfChat threadRef={threadRef} isWhole={showsAll(filter)}>
+        <FoundLines {...{ threadRef, items, filter }} whole={isWhole(history, items)}>
+          {(visibleTurnItems, key) => (
+            <Lines
+              key={key}
+              // The timeline remembers where the person was, by this key.
+              threadKey={key}
+              projection={{ ...projection, visibleTurnItems }}
+              historyControls={historyControlsOf(history, threadId, (input) =>
+                loadEarlier({ environmentId, input }),
+              )}
+              turnItemSource={sourceOf(environmentId)}
+              attachmentUrls={noAttachments}
+              onImageExpand={setImage}
+              onFileOpen={nothing}
+              renderHtmlRender={nothing}
+            >
+              {nothing}
+            </Lines>
+          )}
+        </FoundLines>
+        {image ? <ExpandedImageDialog preview={image} onClose={() => setImage(null)} /> : null}
+      </RoundsOfChat>
+    </StepWorkContext>
   );
 }
 
@@ -92,9 +93,11 @@ export function StepChat({
   asked = 0,
   askedAbove,
   readOnly = false,
+  step = null,
 }: ComponentProps<Host["StepChat"]> & { readonly environmentId: EnvironmentId }) {
   const threadRef = scopeThreadRef(environmentId, ThreadId.make(chatId));
   const filter: ChatFilter = { show, query, asked, askedAbove };
+  useStepMessage(threadRef, readOnly ? null : step);
   return (
     <Suspense fallback={null}>
       {readOnly ? (

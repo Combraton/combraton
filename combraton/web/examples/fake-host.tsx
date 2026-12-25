@@ -1,6 +1,6 @@
 import type { AgentId } from "@combraton/drawing";
 
-import type { Host } from "../src/index.ts";
+import type { Host, LineCommentsProps } from "../src/index.ts";
 import { guarded, LeaveGuard } from "./fake-guard.tsx";
 import { FakeChat, partlyLoaded, problemsOfChat } from "./fake-chat.tsx";
 import { addressOf, exampleFor, exampleOf } from "./place.ts";
@@ -14,6 +14,27 @@ const letters: Readonly<Record<AgentId, string>> = {
   codex: "X",
   minimax: "M",
   gemini: "G",
+};
+
+// The app draws the same changes with its own field for a comment.
+function FakeLineComments({ chatId, canSend, onChat, children }: LineCommentsProps) {
+  if (!canSend) return children;
+  return (
+    <>
+      <p className="text-sm">The app takes comments for {chatId} here.</p>
+      <button type="button" onClick={onChat}>
+        Go to the message
+      </button>
+      {children}
+    </>
+  );
+}
+
+const changes: Pick<Host, "Patch" | "LineComments"> = {
+  Patch: ({ patch }) => (
+    <pre className="overflow-auto rounded-lg border p-3 font-mono text-xs">{patch}</pre>
+  ),
+  LineComments: FakeLineComments,
 };
 
 const ofProject: Pick<Host, "projectFolder" | "isProjectGone" | "ProjectChats" | "usualModel"> = {
@@ -84,8 +105,6 @@ export function fakeHost(go: (address: string) => void): Host {
       children(problemsOfChat[chatId ?? ""] ?? [], !partlyLoaded.has(chatId ?? "")),
     homeFolder: null,
     versions: (agent) => (agent === null ? "Combraton 0.0.0" : `Combraton 0.0.0, ${agent} 1.0.0`),
-    Patch: ({ patch }) => (
-      <pre className="overflow-auto rounded-lg border p-3 font-mono text-xs">{patch}</pre>
-    ),
+    ...changes,
   };
 }

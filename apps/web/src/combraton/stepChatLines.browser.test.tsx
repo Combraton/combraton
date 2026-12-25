@@ -12,7 +12,7 @@ import {
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { RegistryProvider } from "@effect/atom-react";
 import * as DateTime from "effect/DateTime";
-import { useEffect } from "react";
+import { use, useEffect } from "react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { render } from "../../test/render";
@@ -21,6 +21,7 @@ import { makeThreadProjectionFixture } from "../test-fixtures";
 import { callsFor } from "./calls";
 import { type ChatFilter, ChatFilterContext } from "./FoundLines";
 import { StepChatLines } from "./StepChatLines";
+import { StepWorkContext } from "./StepWork";
 
 const at = DateTime.makeUnsafe("2026-12-24T10:00:00.000Z");
 const threadId = ThreadId.make("chat");
@@ -91,6 +92,22 @@ it("leaves a chat that belongs to no step as it is", async () => {
   await using screen = await render(page(null));
   await expect.element(screen.getByText("The whole chat")).toBeVisible();
   await expect.element(screen.getByRole("searchbox")).not.toBeInTheDocument();
+});
+
+// The work of a step's chat stands open.
+function Work() {
+  return <p>{use(StepWorkContext) ? "Open" : "Folded"}</p>;
+}
+
+it("folds the work of a chat that belongs to no step, also in the panel beside a drawing", async () => {
+  await using screen = await render(
+    <ChatFilterContext value={{ show: "everything", query: "", asked: 0 }}>
+      <StepChatLines threadRef={threadRef} items={[]} entriesInput={{ optimisticMessages: [] }}>
+        {() => <Work />}
+      </StepChatLines>
+    </ChatFilterContext>,
+  );
+  await expect.element(screen.getByText("Folded")).toBeVisible();
 });
 
 describe("the page of a chat", () => {

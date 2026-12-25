@@ -1,7 +1,7 @@
 // What our screens need from the app around them. The app fills it in, and the examples page fakes it.
 import type { AgentId } from "@combraton/drawing";
 import type { KeyName, KeyPlace } from "@combraton/drawing/keys";
-import type { StartFrom } from "@combraton/drawing/views";
+import type { StartFrom, StepDetails } from "@combraton/drawing/views";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
 import type { ProjectChat } from "./project/project-cards.ts";
@@ -99,6 +99,22 @@ export interface LogProps {
   /** The classes that make every line as wide as the page wants it. */
   readonly lane: string;
   /** Stands after the last line. */
+  readonly children: ReactNode;
+}
+
+/** The changed files of a step on whose lines the person can comment. */
+export interface LineCommentsProps {
+  /** The chat whose next message takes the comments along. */
+  readonly chatId: string;
+  /** The step in its run, from `stepInRun`. It stays when the step gets another chat. */
+  readonly step: string;
+  /** All files of the change, or none while nobody can say what is in it. */
+  readonly files: StepDetails["changedFiles"];
+  /** False when no message can be sent any more. What was typed before still stands there then. */
+  readonly canSend: boolean;
+  /** Opens the chat with that message. */
+  readonly onChat: () => void;
+  /** Stands here instead when there is no line to comment on, or nobody to send it to. */
   readonly children: ReactNode;
 }
 
@@ -200,6 +216,8 @@ export interface Host {
     readonly askedAbove?: readonly string[];
     /** Without the message box, because its agent has no folder to work in any more. */
     readonly readOnly?: boolean;
+    /** The step in its run, whose message goes along when it gets another chat. */
+    readonly step?: string | null;
   }>;
   /**
    * Hands what went wrong in a chat, oldest first, to `children`. Empty without a chat. `whole` is
@@ -220,6 +238,8 @@ export interface Host {
   readonly versions: (agent: AgentId | null) => string;
   /** The difference of one or more files, with colours for its language. */
   readonly Patch: ComponentType<{ readonly patch: string }>;
+  /** The differences of these files, where a click on a line opens a field for a comment. */
+  readonly LineComments: ComponentType<LineCommentsProps>;
 }
 
 /** The project of the fields below it, for what depends on the project, such as the usual model. */

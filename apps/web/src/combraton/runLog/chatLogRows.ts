@@ -1,6 +1,5 @@
 // The lines of one chat for the log: which of them belong there, and what the timeline draws for each.
 import type { OrchestrationV2ProjectedTurnItem } from "@combraton-base/contracts";
-import { toolGroupAction } from "@combraton-base/client-runtime/work-log/presentation";
 import { resolveCombratonMcpToolId } from "@combraton-base/shared/combratonMcpToolPresentation";
 import type { ChatShow, LogChat } from "@combraton/web";
 import * as DateTime from "effect/DateTime";
@@ -17,6 +16,7 @@ import {
 import type { EarlierInput } from "../chatHistory";
 import { shownItems } from "../chatProblems";
 import { linesWith, type ReadLines } from "../chatSearch";
+import { grouped } from "../smallActions";
 import { withRan } from "./ranCommand";
 import { withShortPaths } from "./shortPaths";
 
@@ -55,9 +55,7 @@ export interface Asked {
 
 // A start is written down a moment after the agent has begun.
 const early = 5000;
-const together = 3;
 const atWork = ["idle", "pending", "running", "waiting"];
-const small = ["read", "code-search", "file-search", "search"];
 
 const isBrief = ({ item }: Item): boolean =>
   item.type === "user_message" &&
@@ -101,24 +99,6 @@ export function itemsOfRun({ chat, items, folder }: LoadedChat): readonly Item[]
 /** The lines that a filter or a search looks through. */
 export const lookedThrough = (loaded: LoadedChat, show: ChatShow): readonly Item[] =>
   shownItems(itemsOfRun(loaded), show);
-
-const isSmall = (entry: TimelineEntry): boolean =>
-  entry.kind === "work" &&
-  !entry.entry.projectedItem?.item.deferredWork &&
-  small.includes(toolGroupAction(entry.entry));
-
-// Small actions that follow each other stand together from three on. All else stands alone.
-function grouped(entries: readonly TimelineEntry[], isWhole: boolean): readonly TimelineEntry[][] {
-  const groups: TimelineEntry[][] = [];
-  for (const entry of entries) {
-    const last = groups.at(-1);
-    if (isWhole && last?.[0] && isSmall(entry) && isSmall(last[0])) last.push(entry);
-    else groups.push([entry]);
-  }
-  return groups.flatMap((group) =>
-    group.length < together ? group.map((entry) => [entry]) : [group],
-  );
-}
 
 const noDiffs: readonly never[] = [];
 
@@ -175,7 +155,8 @@ export function createChatRows() {
     // A chat keeps its own order, also when two lines have times that say otherwise.
     let at = loaded.chat.from;
     const isWhole = show === "everything" && query === "";
-    return grouped(before.entries, isWhole).flatMap((entries) => {
+    const groups = isWhole ? grouped(before.entries) : before.entries.map((entry) => [entry]);
+    return groups.flatMap((entries) => {
       const began = entries[0]?.createdAt ?? at;
       if (began > at) at = began;
       return rowOf(loaded, entries, at) ?? [];

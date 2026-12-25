@@ -7,6 +7,7 @@ import {
   ConnectedContext,
   type Host,
   HostContext,
+  type LineCommentsProps,
   type LogProps,
   NameTipContext,
   plainDrawing,
@@ -69,6 +70,19 @@ function ServerRunLines(props: LogProps) {
   return environmentId === null ? null : (
     <Suspense fallback={<div className="min-h-0 flex-1" />}>
       <RunLines environmentId={environmentId} {...props} />
+    </Suspense>
+  );
+}
+
+const LineCommentsView = lazy(() => import("./LineComments"));
+
+function ServerLineComments(props: LineCommentsProps) {
+  const environmentId = use(ServerContext);
+  return environmentId === null ? (
+    props.children
+  ) : (
+    <Suspense fallback={null}>
+      <LineCommentsView environmentId={environmentId} {...props} />
     </Suspense>
   );
 }
@@ -143,6 +157,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
     RunLines: ServerRunLines,
     versions,
     Patch,
+    LineComments: ServerLineComments,
   };
 }
 

@@ -11,17 +11,14 @@ import {
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { ChatTools } from "@combraton/web";
 import { rows } from "@combraton/web/examples/works.ts";
-import { RegistryProvider, useAtomMount } from "@effect/atom-react";
 import * as DateTime from "effect/DateTime";
-import type { Atom } from "effect/reactivity";
-import { type ComponentProps, type ReactNode, useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { render, type Screen } from "../../test/render";
-import { makeThreadProjectionFixture } from "../test-fixtures";
-import { environmentThreadDetails } from "../state/threads";
 import { callsFor } from "./calls";
+import { KnownChat } from "./knownChat";
 import { StepChat } from "./StepChat";
 
 type Line = OrchestrationV2TurnItem;
@@ -82,12 +79,6 @@ const gapWords = {
 
 type Filter = Pick<ComponentProps<typeof ChatTools>, "show" | "query">;
 
-// Keeps what the server said while the code of the timeline is still on its way.
-function Keep({ atom, children }: { readonly atom: Atom.Atom<unknown>; children?: ReactNode }) {
-  useAtomMount(atom);
-  return children;
-}
-
 function Chat() {
   const [filter, setFilter] = useState<Filter>({ show: "everything", query: "" });
   return (
@@ -103,32 +94,22 @@ function Chat() {
 }
 
 /** The chat with these lines, as the app has them from its server, and whether there are more. */
-function show(items: readonly Line[], more = false) {
-  const threadRef = scopeThreadRef(environmentId, threadId);
-  const visibleTurnItems = items.map((item, position) => ({
-    position,
-    visibility: "local" as const,
-    sourceThreadId: threadId,
-    sourceItemId: item.id,
-    item,
-  }));
-  const projection = { ...makeThreadProjectionFixture(), visibleTurnItems };
-  const thread = environmentThreadDetails.threadAtom(threadRef);
-  const history = environmentThreadDetails.historyAtom(threadRef);
-  const known = [
-    [thread, { projection }],
-    [history, { hasMoreHistory: more, loading: false, error: null }],
-  ] as const;
-  return render(
-    <RegistryProvider initialValues={known}>
-      <Keep atom={thread}>
-        <Keep atom={history}>
-          <Chat />
-        </Keep>
-      </Keep>
-    </RegistryProvider>,
+const show = (items: readonly Line[], more = false) =>
+  render(
+    <KnownChat
+      threadRef={scopeThreadRef(environmentId, threadId)}
+      items={items.map((item, position) => ({
+        position,
+        visibility: "local" as const,
+        sourceThreadId: threadId,
+        sourceItemId: item.id,
+        item,
+      }))}
+      more={more}
+    >
+      <Chat />
+    </KnownChat>,
   );
-}
 
 const search = (screen: Screen, words: string) =>
   userEvent.fill(screen.getByRole("searchbox", { name: "Search this chat" }), words);

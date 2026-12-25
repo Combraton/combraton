@@ -44,6 +44,10 @@ interface DiffCommentAnnotationProps {
   pending?: boolean;
   secondaryAction?: DiffCommentSecondaryAction;
   focusOnMount?: boolean;
+  /** Says what the keys do, in place of the words about sending. */
+  hint?: string;
+  /** What Escape does, where it does not cancel. */
+  onEscape?: () => void;
   /** Set only for pull request comments, where `@` completes the repository's users. */
   completionScope?: PullRequestCompletionScope | null;
 }
@@ -64,6 +68,8 @@ export function DiffCommentAnnotation({
   pending = false,
   secondaryAction,
   focusOnMount = true,
+  hint,
+  onEscape = onCancel,
   completionScope = null,
 }: DiffCommentAnnotationProps) {
   const gt = useGT();
@@ -146,7 +152,7 @@ export function DiffCommentAnnotation({
         event.preventDefault();
         event.stopPropagation();
         if (speech && speech.state.phase !== "idle") speech.cancel();
-        else onCancel();
+        else onEscape();
       }}
     >
       <TextFieldDictationCover speech={speech}>
@@ -179,9 +185,13 @@ export function DiffCommentAnnotation({
         />
       </TextFieldDictationCover>
       <div className="mt-1.5 flex flex-wrap items-center gap-1">
-        <span className="mr-auto text-3xs text-muted-foreground/70">
-          {gt`${{ shortcut }} to send`}
-        </span>
+        {hint ? (
+          <span className="mr-auto text-xs text-muted-foreground">{hint}</span>
+        ) : (
+          <span className="mr-auto text-3xs text-muted-foreground/70">
+            {gt`${{ shortcut }} to send`}
+          </span>
+        )}
         {speech ? <TextFieldSpeechControls speech={speech} disabled={pending} /> : null}
         <Button variant="ghost-muted" size="xs" onClick={onCancel}>
           <T>Cancel</T>

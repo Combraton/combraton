@@ -19,6 +19,7 @@ import {
   type Looking,
   openTab,
   Recorded,
+  stepInRun,
   StepTabs,
   theChanges,
   theWholeChat,
@@ -58,6 +59,25 @@ const withButtons = ({ requests }: RunView) =>
     one.kind === "agentQuestion" && one.answers !== undefined ? [one.requestId] : [],
   );
 
+// The chat of a step, or a normal chat, which belongs to no step.
+function ChatOf({
+  run,
+  view,
+  plain,
+  ...props
+}: BodyProps & { readonly chatId: string; readonly who: string }) {
+  const { chatId, who, looking, onLook, folderRemoved, copy, failure } = props;
+  const own = plain ? undefined : view;
+  return (
+    <ChatTab
+      {...{ chatId, who, looking, onLook, folderRemoved, copy, failure }}
+      stepOfRun={run && own ? stepInRun(run.runId, own) : null}
+      ended={own !== undefined && isOver(own)}
+      askedAbove={run ? withButtons(run) : []}
+    />
+  );
+}
+
 // What has happened in the step: its chat, or its command. Before that there is only the plan.
 function Body(props: BodyProps) {
   const { run, view, step, chatId, looking, onLook, folderRemoved, given, copy, failure } = props;
@@ -80,17 +100,21 @@ function Body(props: BodyProps) {
     }
     const tab = openTab(view, looking);
     if (step.kind !== "question" && tab !== "chat") {
-      return <Recorded key={step.id} runId={run.runId} {...{ view, tab, given, failure, copy }} />;
+      return (
+        <Recorded
+          key={step.id}
+          runId={run.runId}
+          {...{ view, tab, given, failure, copy }}
+          comments={{
+            canSend: !folderRemoved,
+            onChat: () => onLook({ ...looking, tab: "chat", go: false }),
+          }}
+        />
+      );
     }
   }
   // A normal chat, and the chat a piece of work started from, have nothing but their chat.
-  if (chatId !== null) {
-    const ended = !props.plain && view !== undefined && isOver(view);
-    const looks = { looking, folderRemoved, copy, failure, onLook };
-    return (
-      <ChatTab {...{ chatId, who, ended, ...looks }} askedAbove={run ? withButtons(run) : []} />
-    );
-  }
+  if (chatId !== null) return <ChatOf {...props} chatId={chatId} who={who} />;
   return (
     <div className={bodyLook}>
       <StepPlan step={step} workflow={props.workflow} values={props.values} />

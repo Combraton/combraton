@@ -7,7 +7,10 @@ import type { ChatProblem, ChatShow } from "@combraton/web";
 
 const cutOff = ["failed", "cancelled", "interrupted"];
 
-function commandFailed(item: Extract<OrchestrationV2TurnItem, { type: "command_execution" }>) {
+/** Whether a command went wrong: by its exit code, or because its output or the agent says so. */
+export function commandFailed(
+  item: Extract<OrchestrationV2TurnItem, { type: "command_execution" }>,
+): boolean {
   const { exitCode, outputIndicatesFailure, status } = item;
   if (exitCode !== undefined && exitCode !== 0) return true;
   return outputIndicatesFailure === true || status === "failed";
