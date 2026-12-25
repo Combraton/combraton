@@ -5,7 +5,7 @@ import { keepKeyboard } from "../parts/keep-keyboard.ts";
 
 // Never more than this much of the drawing. The words scroll first, so that the buttons stay.
 const card = [
-  "flex max-h-[max(6rem,(100dvh-5.5rem)*0.3)] min-h-16 max-w-full items-center gap-x-3.5 gap-y-2",
+  "flex max-h-[max(6rem,(100dvh-5.5rem)*0.35)] min-h-16 max-w-full items-center gap-x-3.5 gap-y-2",
   "overflow-auto rounded-2xl border bg-card py-2.25 ps-3.5 pe-2.5 text-card-foreground shadow-raised",
   "@max-lg:w-full @max-lg:flex-col @max-lg:items-stretch",
   breakButtons,
