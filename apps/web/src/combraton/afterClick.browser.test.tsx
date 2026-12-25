@@ -6,6 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
+import { port } from "./drawnExample";
 import { aMoment, liveExample } from "./liveExample";
 
 const build = { name: /^Build the retry queue\. / };
@@ -60,6 +61,20 @@ describe("Escape beside an open panel", () => {
     await expect.poll(card).toBe("first:build");
   });
 
+  it("ends an arrow that is being drawn first, and then closes the panel", async () => {
+    await using screen = await liveExample("draft").show({ stepId: "build" });
+    await expect.element(panel).toBeVisible();
+    await userEvent.click(port("read"));
+    const next = screen.getByText(/Choose the step after/);
+    await expect.element(next).toBeVisible();
+    letGo();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(next).not.toBeInTheDocument();
+    await expect.element(panel).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(panel).not.toBeInTheDocument();
+  });
+
   it("leaves a menu of the app its Escape", async () => {
     const host = { isCovered: () => true };
     await using _ = await liveExample("done", undefined, { host }).show({ stepId: "build" });
@@ -73,6 +88,8 @@ describe("Escape beside an open panel", () => {
 
 describe("Escape on the pages beside the drawing", () => {
   const ground = page.getByRole("group", { name: "Zoom" });
+  // The card that Tab reaches, so that the arrow keys go on from there.
+  const isOnCard = () => document.activeElement?.matches("[data-step] > button[tabindex='0']");
 
   it("leads from the receipt back to the drawing", async () => {
     await using screen = await liveExample("done").show({ page: "receipt" });
@@ -81,6 +98,7 @@ describe("Escape on the pages beside the drawing", () => {
     await userEvent.keyboard("{Escape}");
     await expect.element(title).not.toBeInTheDocument();
     await expect.element(screen.getByRole("button", build)).toBeVisible();
+    await expect.poll(isOnCard).toBe(true);
   });
 
   it("leads from the comparison back to the drawing", async () => {
@@ -88,6 +106,7 @@ describe("Escape on the pages beside the drawing", () => {
     await expect.element(page.getByRole("button", { name: /^Take the new path/ })).toBeVisible();
     await userEvent.keyboard("{Escape}");
     await expect.element(ground).toBeVisible();
+    await expect.poll(isOnCard).toBe(true);
   });
 
   it("closes an open question first", async () => {

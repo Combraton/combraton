@@ -124,7 +124,7 @@ function Drawn(props: DrawingProps & Shown) {
       said={<Said {...said} />}
     />
   );
-  const beside = hasRoomForChanges(workflow, paths.width) ? <Changes {...props} /> : null;
+  const beside = <Changes {...props} hasRoom={hasRoomForChanges(workflow, paths.width)} />;
   return (
     <Stage place={paths.ground} top={<Over {...props} />} beside={beside} bottom={bottom}>
       {(covered) => (

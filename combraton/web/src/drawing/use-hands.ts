@@ -7,6 +7,7 @@ import { cardWidth, type Point, usualHeight } from "./geometry.ts";
 import { withAdded } from "./moved.ts";
 import { movedWords } from "./moved-words.ts";
 import { cardUnder, type NewArrow, ownPoint, type Parts, useDragging } from "./use-dragging.ts";
+import { useGiveUp } from "./use-give-up.ts";
 import { cornerOf } from "./use-moved.ts";
 
 /** How a card looks while something is dragged or connected. */
@@ -99,6 +100,11 @@ export function useHands(parts: Parts, focus: (stepId: string) => void) {
   const { add, dropAgent } = adding(parts);
   const arrows = useNewArrow(parts, dropAgent);
   const { arrow, connectFrom, giveUp } = arrows;
+  // One that is dragged is given up with its press.
+  useGiveUp(arrow !== null && arrow.to === null, () => {
+    giveUp();
+    if (arrow) focus(arrow.from);
+  });
 
   const moveBy = (stepId: string, by: Point) => {
     const box = layout.cards.get(stepId);
@@ -119,11 +125,8 @@ export function useHands(parts: Parts, focus: (stepId: string) => void) {
     if (event.defaultPrevented || target.matches("input, textarea, select")) return;
     const card = target.closest<HTMLElement>("[data-step]")?.dataset.step ?? null;
     const asked = editKey(event);
-    if (event.key === "Escape" && arrow) {
-      giveUp();
-      focus(arrow.from);
-    } else if (asked === null) return;
-    else if (card !== null) doOnCard(asked, card);
+    if (asked === null) return;
+    if (card !== null) doOnCard(asked, card);
     else if (asked === "agent" || asked === "review" || asked === "check") add(asked, openId);
     else return;
     event.preventDefault();

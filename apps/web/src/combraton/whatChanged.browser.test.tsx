@@ -62,6 +62,23 @@ describe("the list of a run whose work went back", () => {
   });
 });
 
+it("does not begin anew with fewer lines each time a panel closes", async () => {
+  let asked = 0;
+  const runLog = ({ runId }: { readonly runId: string }) => {
+    asked += 1;
+    // Strict pages ask twice at the start. Every later answer is slow.
+    return asked > 2 ? new Promise<never>(() => undefined) : callsOf("sent-back").runLog({ runId });
+  };
+  await using _ = await liveExample("sent-back", () => ({ runLog })).show();
+  await expect.poll(heads).toHaveLength(9);
+  await list.getByRole("button", { name: /^Sent the work back/ }).click();
+  await expect.element(panel).toBeVisible();
+  await expect.element(list).not.toBeInTheDocument();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(list).toBeVisible();
+  expect(heads()).toHaveLength(9);
+});
+
 describe("a line of the list", () => {
   it("opens the changes of a step that changed files, and the keyboard finds its card", async () => {
     await using screen = await liveExample("sent-back").show();

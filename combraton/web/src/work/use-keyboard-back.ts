@@ -1,7 +1,7 @@
 // Where the keyboard goes when what stands beside the drawing closes while it holds it.
 import { useLayoutEffect, useRef } from "react";
 
-const cardInLine = "[data-step] > button[tabindex='0']";
+import { cardInLine } from "../drawing/focus-card.ts";
 
 /**
  * Gives the keyboard back to the button that opened the list or the panel, or to the drawing when
@@ -18,7 +18,7 @@ export function useKeyboardBack(open: string | null): void {
     opener.current = open === null ? null : isLost ? from : now;
     if (open !== null || !isLost) return;
     const isThere = from.isConnected && from !== document.body;
-    const back = isThere ? from : document.querySelector(cardInLine);
+    const back = isThere ? from : cardInLine();
     if (back instanceof HTMLElement) back.focus({ preventScroll: true });
   }, [open]);
 }
