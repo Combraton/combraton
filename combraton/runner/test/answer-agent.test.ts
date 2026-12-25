@@ -2,8 +2,9 @@
 import { describe, expect } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Stream from "effect/Stream";
 
-import { DrawingRuns, type RunEvent, RunnerError } from "../src/index.ts";
+import { type AgentRequest, DrawingRuns, type RunEvent, RunnerError } from "../src/index.ts";
 import type { FakeAgent } from "../src/testing/index.ts";
 import { agent } from "./drawings.ts";
 import { live, makeRun, provided } from "./run-kit.ts";
@@ -123,6 +124,40 @@ describe("a question of an agent", () => {
           type: "agentAnswered",
           requestId: expect.any(String),
         });
+      }),
+    ),
+  );
+
+  live("is saved anew when an older version saved it without its answers", () =>
+    provided(
+      Effect.gen(function* () {
+        const goOn = Deferred.makeUnsafe<void>();
+        const run = yield* makeRun(
+          [agent("a")],
+          {
+            a: (_, chat) => Effect.as(Effect.andThen(chat.ask(question), Deferred.await(goOn)), {}),
+          },
+          [],
+          (runner) => ({
+            ...runner,
+            // The first time as that version named it, and then as a restart names it again, twice.
+            requests: (step) =>
+              Stream.flatMap(runner.requests(step), (request): Stream.Stream<AgentRequest> => {
+                if (request.kind !== "question") return Stream.make(request);
+                const { answers: _answers, canSay: _canSay, ...old } = request;
+                return Stream.make<AgentRequest[]>(old, old, request, request);
+              }),
+          }),
+        );
+        yield* Effect.gen(function* () {
+          yield* (yield* DrawingRuns).start(run.input);
+          expect(yield* run.until("agentAsked", 2)).toMatchObject({ title, answers, canSay: true });
+          yield* Deferred.succeed(goOn, undefined);
+          yield* run.until("agentAnswered");
+        }).pipe(Effect.provide(run.layer));
+        const asked = run.events().filter(({ type }) => type === "agentAsked");
+        expect(asked).toHaveLength(2);
+        expect(asked[0]).not.toHaveProperty("answers");
       }),
     ),
   );

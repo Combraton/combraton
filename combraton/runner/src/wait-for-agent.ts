@@ -9,7 +9,7 @@ import type { Shared } from "./at-work.ts";
 import type { RunnerError } from "./errors.ts";
 import { readHistory } from "./history.ts";
 import { allowByItself } from "./permissions.ts";
-import type { RunEvent } from "./run-events.ts";
+import type { NumberedRunEvent, RunEvent } from "./run-events.ts";
 import { RunLog } from "./run-log.ts";
 import type { RunInput } from "./runs.ts";
 import { type AgentRequest, type StepEnd, type StepHandle, StepRunner } from "./slot.ts";
@@ -28,6 +28,15 @@ const closed = (
     ? { type: "permissionAnswered", requestId, allowed: null }
     : { type: "agentAnswered", requestId, ...(answer === undefined ? {} : { answer }) };
 
+// An older version saved a question without its answers. The person needs them to answer it.
+const hasNewAnswers = (request: AgentRequest, events: readonly NumberedRunEvent[]) => {
+  if (request.kind !== "question" || request.answers === undefined) return false;
+  const asked = events
+    .flatMap(({ event }) => (event.type === "agentAsked" ? [event] : []))
+    .findLast(({ requestId }) => requestId === request.requestId);
+  return asked !== undefined && asked.answers === undefined;
+};
+
 /** The step that an agent works in. */
 interface Place {
   readonly input: RunInput;
@@ -41,13 +50,14 @@ const saveRequest = ({ input, step, shared }: Place, handle: StepHandle) => {
     const { runId } = input;
     const log = yield* RunLog;
     // After a restart the runner names the open ones again.
-    const known = readHistory(input, yield* log.read(runId)).openRequests.get(requestId);
+    const events = yield* log.read(runId);
+    const known = readHistory(input, events).openRequests.get(requestId);
     const about = { requestId, stepId: step.id, chatId: handle.chatId };
     if (request.kind === "gone") {
       if (known === undefined) return;
       return yield* log.append(runId, [closed(requestId, known, request.answer)]);
     }
-    if (known !== undefined) return;
+    if (known !== undefined && !hasNewAnswers(request, events)) return;
     if (request.kind === "question") {
       const { kind: _kind, ...what } = request;
       return yield* log.append(runId, [{ type: "agentAsked", ...what, ...about }]);
