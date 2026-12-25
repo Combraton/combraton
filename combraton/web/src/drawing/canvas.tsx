@@ -17,6 +17,7 @@ import { ArrowHands, DraggedArrow } from "./arrow-hands.tsx";
 import { Card } from "./card.tsx";
 import { type CardModel, spokenLabel } from "./cards.ts";
 import type { Edge } from "./geometry.ts";
+import { HandWords } from "./hand-words.tsx";
 import { Lines } from "./lines.tsx";
 import { LoopWords } from "./loop-words.tsx";
 import { type Layout, layoutOf } from "./places.ts";
@@ -52,6 +53,9 @@ interface CanvasProps {
   readonly hand: RefObject<CanvasHand | null>;
 }
 
+// The column of the three zoom buttons with some room around it, at the usual size of the text.
+const zoomHeight = 130;
+
 // Where to look when the drawing does not fit: at the open card, or at the one that stands out.
 function cardToShow({ cards, openId }: CanvasProps, { cards: places }: Layout) {
   const place = places.get(openId ?? cards.find((card) => card.loud)?.step.id ?? "");
@@ -71,9 +75,11 @@ function useCanvas(props: CanvasProps) {
     () => layoutOf(workflow, heights, text, places),
     [workflow, heights, text, places],
   );
-  const asked = cards.flatMap(({ requests }) => requests.map(({ requestId }) => requestId));
+  const asked = new Map(
+    cards.map(({ step, requests }) => [step.id, requests.map((one) => one.requestId).join(" ")]),
+  );
   const follow = cardToShow(props, layout);
-  const seen = useView(ground, { drawing: layout, covered, follow, asked: asked.join(" ") });
+  const seen = useView(ground, { drawing: layout, covered, follow, asked });
   const first = cards.find((card) => card.loud)?.step.id ?? layout.order[0];
   const roving = useRoving(root, layout.rows, first, openId);
   const hands = useHands({ edits, moved, seen, layout, text, ground, root, openId }, roving.focus);
@@ -85,7 +91,8 @@ function useCanvas(props: CanvasProps) {
     dropAgent: (at) => hands.dropAgent(at, null),
     aimAt: hands.aimAt,
   }));
-  return { ground, root, layout, places, seen, roving, hands, canTidy };
+  const isLow = seen.screen.height - covered.top - covered.bottom < zoomHeight * text;
+  return { ground, root, layout, places, seen, roving, hands, canTidy, isLow };
 }
 
 /** The ground with the drawing on it. It can be moved and zoomed, and the arrow keys go from card to card. */
@@ -122,43 +129,15 @@ export function Canvas(props: CanvasProps) {
         ) : null}
         <DraggedArrow layout={layout} arrow={hands.arrow} />
       </Ground>
-      <Zoom bottom={covered.bottom + 14} onZoom={seen.zoom} onFit={seen.fit} />
-      {canvas.canTidy ? <Tidy bottom={covered.bottom + 14} onTidy={hands.tidy} /> : null}
+      <Zoom
+        bottom={covered.bottom + 14}
+        flat={canvas.isLow}
+        onZoom={seen.zoom}
+        onFit={seen.fit}
+        beside={canvas.canTidy ? <Tidy onTidy={hands.tidy} /> : null}
+      />
       {canChange ? <HandWords hands={hands} edits={edits} bottom={covered.bottom + 14} /> : null}
     </div>
-  );
-}
-
-// What to do next while an arrow is drawn with the keys, and what a screen reader hears of a move.
-function HandWords({
-  hands: { arrow, told },
-  edits,
-  bottom,
-}: {
-  readonly hands: ReturnType<typeof useHands>;
-  readonly edits: CanvasEdits;
-  readonly bottom: number;
-}) {
-  const isChoosing = arrow !== null && arrow.to === null;
-  return (
-    <>
-      <p role="status" className="sr-only">
-        {told}
-      </p>
-      <p
-        role="status"
-        style={{ bottom }}
-        className={
-          isChoosing
-            ? "pointer-events-none absolute left-1/2 z-10 w-max max-w-[min(600px,calc(100%-140px))] -translate-x-1/2 rounded-[10px] border border-primary bg-card px-3.5 py-2 text-sm shadow-raised"
-            : "sr-only"
-        }
-      >
-        {isChoosing
-          ? `Choose the step after ${edits.nameOf(arrow.from)}, with a click or with the arrow keys and Enter. Escape ends this.`
-          : ""}
-      </p>
-    </>
   );
 }
 
@@ -199,7 +178,9 @@ function Ground({
 }) {
   // While a note is written on a card, the card may grow, but nothing moves under the hand.
   const focused = (event: FocusEvent) => {
-    if ((event.target as Element).matches("input, textarea")) holdStill();
+    const field = (event.target as Element).closest("input, textarea");
+    const card = field?.closest<HTMLElement>("[data-step]");
+    if (card?.dataset.step) holdStill(card.dataset.step);
   };
   const { size, place } = groundStyles(layout, view, around);
   return (

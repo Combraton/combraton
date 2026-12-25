@@ -34,7 +34,10 @@ export function Said({
       {words}
       {undo ? (
         <Button
+          look="quiet"
           size="small"
+          // The colours of the message, which are those of the page turned round.
+          className="border-background/40! text-background! hover:bg-background/15!"
           onClick={() => {
             undo();
             onGone();

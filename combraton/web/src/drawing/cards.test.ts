@@ -139,9 +139,11 @@ describe("the one line that is seen on a card", () => {
       'Waits for "Read how sending works" and "Look at sending errors"',
     );
     expect(seen("running", "review")).toBe('Waits for "Build the retry queue"');
-    expect(spokenLabel(card("running", "review"), ["Build the retry queue"])).not.toContain(
-      "After",
-    );
+    const review = card("running", "review");
+    expect(spokenLabel(review, ["Build the retry queue"])).not.toContain("After");
+    // Of many steps the line says only how many, so the names are still told.
+    const many = { ...review, says: "Waits for 3 steps" };
+    expect(spokenLabel(many, ["A", "B", "C"])).toContain("After A and B and C");
   });
 
   it("says what an agent waits for", () => {
@@ -162,6 +164,17 @@ describe("the one line that is seen on a card", () => {
         expect(one.requests.length > 0 || words.includes(state)).toBe(true);
       }
     }
+  });
+
+  it("tells no time of a step that was cut off without an end", () => {
+    const cut =
+      (state: "stopped" | "working") =>
+      (run: RunView): RunView => ({
+        ...run,
+        steps: run.steps.map((one) => ({ ...one, state, endedAt: null })),
+      });
+    expect(card("running", "read", cut("stopped")).times).toBeNull();
+    expect(card("running", "read", cut("working")).times).not.toBeNull();
   });
 
   it("says a state once, also when the line of the server says it too", () => {

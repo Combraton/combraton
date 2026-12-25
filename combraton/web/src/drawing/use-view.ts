@@ -21,8 +21,8 @@ interface Shown {
   readonly covered: Covered;
   /** The card to show where the drawing does not fit. */
   readonly follow: Box | null;
-  /** What the person is asked now. A note that they write on a card answers it. */
-  readonly asked: string;
+  /** What each step asks the person now. A note that they write on its card answers it. */
+  readonly asked: ReadonlyMap<string, string>;
 }
 
 // "whole" is what the person asked for with Fit, and `null` is how a drawing opens. A view says which
@@ -53,7 +53,7 @@ export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
   const seen = isChosen ? { x: 0, y: 0 } : middle;
   const around = aroundOf(view, drawing, screen, seen);
   const from = { x: around.left - seen.x, y: around.top - seen.y };
-  const isMoved = usePlaced(ground, { ...view, turn }, screen, from, settle);
+  const movedSince = usePlaced(ground, { ...view, turn }, screen, from, settle);
 
   // Where the ground really stands now: the person may have scrolled it since.
   const now = (): View => {
@@ -68,7 +68,11 @@ export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
     const { scale } = before;
     choose(zoomed(before, by, { x: before.x + at.x / scale, y: before.y + at.y / scale }));
   };
-  useWheel(ground, zoom, () => scroll(isMoved() ? now() : null), settle);
+  const scrolled = () => {
+    const isMoved = movedSince();
+    if (isMoved !== null) scroll(isMoved ? now() : null);
+  };
+  useWheel(ground, zoom, scrolled, settle);
   return {
     view,
     screen,
@@ -79,23 +83,28 @@ export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
     open: () => choose(null),
     /** Nothing is fitted by itself any more: the person has the drawing under the pointer. */
     hold: () => (isChosen ? settle() : choose(now())),
-    holdStill: () => write(now()),
+    holdStill: (stepId: string) => write(stepId, now()),
     drag: useDrag(ground),
   };
 }
 
+// A note that the person writes on a card, what it answers, and what they saw when they began.
+interface Writing {
+  readonly stepId: string;
+  readonly asked: string | undefined;
+  readonly at: View;
+}
+
 // What the person has chosen to see.
-function useChosen(asked: string) {
+function useChosen(asked: Shown["asked"]) {
   const [picked, setPicked] = useState<Chosen>(null);
   // While a note is written nothing moves under the hand. After the answer it goes on as before.
-  const [writing, setWriting] = useState<{ readonly asked: string; readonly at: View } | null>(
-    null,
-  );
+  const [writing, setWriting] = useState<Writing | null>(null);
   // Counts what they chose. The same place chosen again puts the ground there again.
   const [turn, setTurn] = useState(0);
   // Where they have scrolled to, until the ground stands still. Then it is chosen.
   const scrolledTo = useRef<View | null>(null);
-  const isWriting = writing?.asked === asked;
+  const isWriting = writing !== null && asked.get(writing.stepId) === writing.asked;
   const chosen = isWriting ? writing.at : picked;
   const choose = (next: Chosen) => {
     scrolledTo.current = null;
@@ -107,8 +116,9 @@ function useChosen(asked: string) {
     chosen,
     turn,
     choose,
-    write: (at: View) => {
-      if (chosen === null || chosen === "whole") setWriting({ asked, at });
+    write: (stepId: string, at: View) => {
+      const isFree = chosen === null || chosen === "whole";
+      if (isFree) setWriting({ stepId, asked: asked.get(stepId), at });
     },
     scroll: (to: View | null) => {
       scrolledTo.current = to;
@@ -120,14 +130,15 @@ function useChosen(asked: string) {
       // The field may have come into sight by itself, which is no choice.
       if (isWriting) {
         setPicked(picked);
-        setWriting({ asked, at });
+        setWriting({ ...writing, at });
       }
     },
   };
 }
 
 // Scrolls the ground to where the view is, before it is painted. It answers whether the person has
-// moved it since.
+// moved it since, and `null` while the ground has a new size that is not measured yet: then the
+// browser may have moved it.
 function usePlaced(
   ground: RefObject<HTMLElement | null>,
   { x, y, scale, turn }: View & { readonly turn: number },
@@ -151,10 +162,9 @@ function usePlaced(
     stands.current = { left: element.scrollLeft, top: element.scrollTop };
     stayWithThem();
   }, [ground, goal]);
-  return () => {
+  return (): boolean | null => {
     const element = ground.current;
-    // A ground that has just become wider is scrolled by the browser, not by the person.
-    if (element?.clientWidth !== width || element.clientHeight !== height) return false;
+    if (element?.clientWidth !== width || element.clientHeight !== height) return null;
     const { left: wasLeft, top: wasTop } = stands.current;
     return Math.abs(element.scrollLeft - wasLeft) + Math.abs(element.scrollTop - wasTop) > 3;
   };
