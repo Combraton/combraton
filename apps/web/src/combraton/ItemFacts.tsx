@@ -27,10 +27,13 @@ function factsOf(item: OrchestrationV2TurnItem) {
   return { is: "edit", edit } as const;
 }
 
+// The line of a step's chat is one row. Of a long path only the start shows there, the rest stays whole.
+const alone = "flex min-w-0 shrink-[999]";
+
 // Without `isOpen` the line is a `group/line`, and its button says whether it is open.
 const looks = (isOpen: boolean | undefined) => {
   if (isOpen !== undefined) {
-    return { whenOpen: isOpen ? "inline" : "hidden", whenClosed: isOpen ? "hidden" : "contents" };
+    return { whenOpen: isOpen ? "inline" : "hidden", whenClosed: isOpen ? "hidden" : alone };
   }
   return {
     whenOpen: "hidden group-has-[[aria-expanded=true]]/line:inline",
@@ -53,7 +56,7 @@ export function ItemFacts({
   if (facts.is === "edit") {
     return (
       <span className={whenClosed}>
-        <LinesChanged {...facts.edit} />
+        <LinesChanged {...facts.edit} inOneRow={isOpen !== undefined} />
       </span>
     );
   }

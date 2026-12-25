@@ -13,7 +13,7 @@ import { callsFor } from "./calls";
 import { KnownChat } from "./knownChat";
 import { item, runs, says, told } from "./runLog/fixtures/logExamples";
 import { StepChat } from "./StepChat";
-import { StepWorkContext } from "./StepWork";
+import { stepLabel, StepWorkContext } from "./StepWork";
 
 const here = EnvironmentId.make("here");
 Object.assign(callsFor(here), callsOf("agent-failed"));
@@ -97,6 +97,25 @@ describe("the chat of a step", () => {
     ]) {
       await expect.element(screen.getByRole("button", { name, exact: true })).toBeVisible();
     }
+  });
+
+  it("shows the whole line of an edit, also when its agent gave a long path", async () => {
+    const folder = `/work/${"a-long-name/".repeat(9)}run`;
+    const fileName = `${folder}/src/queue.ts`;
+    const edit = { type: "file_change", fileName, additions: 58, deletions: 3 };
+    await using screen = await timeline("long", true, inTurn([item("chat", 5, edit as never)]));
+    const label = screen.getByText("Changed 1 file");
+    await expect.element(label).toBeVisible();
+    const { scrollWidth, clientWidth } = label.element();
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+    const box = screen.container.firstElementChild?.getBoundingClientRect();
+    const numbers = screen.getByText("−3").element().getBoundingClientRect();
+    expect(numbers.right).toBeLessThanOrEqual(box?.right ?? 0);
+    // From the folder of the step on, where the app knows it.
+    const entry = { projectedItem: item("chat", 5, edit as never) } as never;
+    expect(stepLabel("Changed 1 file", entry, false, folder)).toBe(
+      "Changed 1 file, src/queue.ts, 58 lines added, 3 removed",
+    );
   });
 
   it("says that a command ran, and what the agent called it once the line is open", async () => {

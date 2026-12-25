@@ -67,8 +67,7 @@ journey(
     await see(page, "Which owl?");
     await page.getByRole("button", { name: "Snowy owl" }).click();
     await see(page, "The owl is in the list now.");
-    // The chat folds what the agent said on its way once the step is done.
-    await page.getByRole("button", { name: /^Worked for/ }).click();
+    // What the agent did on its way stands open, also once the step is done.
     await see(page, "You answered: Snowy owl");
   },
 );
@@ -88,7 +87,6 @@ journey(
     await press(page, "Close");
     await card(page, "Add the bird. Claude Code.").click();
     const step = panel(page, "Add the bird");
-    await step.getByRole("button", { name: /^Worked for/ }).click();
     await see(step, "You answered: Snowy owl");
   },
 );

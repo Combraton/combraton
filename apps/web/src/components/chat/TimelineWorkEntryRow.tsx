@@ -716,7 +716,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         role: "button" as const,
         tabIndex: 0 as const,
         "aria-label": inStep
-          ? stepLabel(accessibleDisplayText, workEntry, expanded)
+          ? stepLabel(accessibleDisplayText, workEntry, expanded, workspaceRoot)
           : accessibleDisplayText,
         "aria-expanded": expanded,
         onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
@@ -821,7 +821,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               </span>
             ) : null}
             {mcpSignIn}
-            {inStep ? <StepFacts entry={workEntry} isOpen={expanded} /> : null}
+            {inStep ? (
+              <StepFacts entry={workEntry} isOpen={expanded} folder={workspaceRoot} />
+            ) : null}
           </p>
         </div>
       }

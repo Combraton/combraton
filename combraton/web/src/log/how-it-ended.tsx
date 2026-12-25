@@ -55,11 +55,21 @@ export function NeverEnded() {
   return <span className="text-xs text-muted-foreground">It did not end.</span>;
 }
 
-/** What an edit changed, with how many lines it put in and took out where somebody counted. */
-export function LinesChanged({ file, added, removed = 0 }: Edit) {
+/**
+ * What an edit changed, with how many lines it put in and took out where somebody counted. A long
+ * path takes several rows, or is cut short when there is only one.
+ */
+export function LinesChanged({
+  file,
+  added,
+  removed = 0,
+  inOneRow = false,
+}: Edit & { readonly inOneRow?: boolean }) {
   return (
-    <span className="min-w-0 font-mono text-xs wrap-anywhere">
-      {file === undefined ? null : <span className="text-soft">{file} </span>}
+    <span className={`min-w-0 font-mono text-xs ${inOneRow ? "flex gap-1.5" : "wrap-anywhere"}`}>
+      {file === undefined ? null : (
+        <span className={`text-soft ${inOneRow ? "truncate" : ""}`}>{file} </span>
+      )}
       {added === undefined ? null : (
         <span className="whitespace-nowrap">
           <span className="text-success-foreground">+{added}</span>{" "}

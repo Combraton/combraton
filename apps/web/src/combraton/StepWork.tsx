@@ -14,6 +14,7 @@ import { commandFailed } from "./chatProblems";
 import { factsInWords, ItemFacts } from "./ItemFacts";
 import { isKeptOpen, keepAlone, keepOpen } from "./openWork";
 import { ranLabel } from "./runLog/ranCommand";
+import { withShortPaths } from "./runLog/shortPaths";
 
 type LiveRow = Extract<TimelineRow, { kind: "work-live" }>;
 
@@ -54,9 +55,18 @@ export function useLiveRow({ groupedEntries, expanded }: LiveRow): () => void {
   };
 }
 
+// An agent may give the whole path of a file. Here it begins in the folder of the step.
+const itemOf = ({ projectedItem }: WorkLogEntry, folder: string | undefined) =>
+  projectedItem && withShortPaths(projectedItem, folder ?? null).item;
+
 /** The label of a line in a step's chat: `label`, and what stands beside it. */
-export function stepLabel(label: string, entry: WorkLogEntry, isOpen: boolean): string {
-  const item = entry.projectedItem?.item;
+export function stepLabel(
+  label: string,
+  entry: WorkLogEntry,
+  isOpen: boolean,
+  folder: string | undefined,
+): string {
+  const item = itemOf(entry, folder);
   return [label, item ? factsInWords(item, isOpen) : ""].filter(Boolean).join(", ");
 }
 
@@ -64,10 +74,13 @@ export function stepLabel(label: string, entry: WorkLogEntry, isOpen: boolean): 
 export function StepFacts({
   entry,
   isOpen,
+  folder,
 }: {
   readonly entry: WorkLogEntry;
   readonly isOpen: boolean;
+  /** The folder that the agent works in. */
+  readonly folder: string | undefined;
 }) {
-  const item = entry.projectedItem?.item;
+  const item = itemOf(entry, folder);
   return item ? <ItemFacts item={item} isOpen={isOpen} /> : null;
 }
