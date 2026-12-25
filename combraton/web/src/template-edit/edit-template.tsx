@@ -1,14 +1,7 @@
 // The page on which a person changes a template: its header, its drawing and the panel of a step.
 import { checkWorkflow, type Problem } from "@combraton/drawing";
 import type { CallAnswer } from "@combraton/drawing/views";
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { useCalls } from "../calls.ts";
 import { wrongModels } from "../edit/checks.ts";
@@ -16,17 +9,22 @@ import { History } from "../edit/history.tsx";
 import { StepForm } from "../edit/step-form.tsx";
 import { type TemplatePlace, useHost } from "../host.ts";
 import { Button, EmptyPlace, ProblemNote } from "../parts/index.ts";
+import { type ListBeside, ProjectFrame } from "../project/project-frame.tsx";
 import { wayTexts, wayTicks } from "../templates/kept.ts";
 import { useAnswer } from "../use-answer.ts";
-import { keepsWords } from "../work/keeps-words.ts";
+import { savedAsTyped } from "../work/keeps-words.ts";
 import { changesOf, closeTemplate, isNewId, openTemplate } from "./open-templates.ts";
 import { TemplateCanvas } from "./template-canvas.tsx";
 import type { TemplateEdits, TemplateStore } from "./template-store.ts";
 import { useSaveTemplate } from "./use-save-template.ts";
 
+const ground = "flex min-h-0 min-w-0 flex-1 flex-col";
+
 interface PageProps {
   readonly projectId: string;
   readonly place: TemplatePlace;
+  /** What waits. While it is open it has the place of a step's panel. */
+  readonly list: ListBeside;
 }
 
 /** What the rules say of the template, with what only the server could find. */
@@ -53,7 +51,7 @@ function StepSaid({ edits, store }: { edits: TemplateEdits; store: TemplateStore
   );
 }
 
-function Editor({ projectId, place, store }: PageProps & { readonly store: TemplateStore }) {
+function Editor({ projectId, place, list, store }: PageProps & { readonly store: TemplateStore }) {
   const { openProject, LeaveGuard } = useHost();
   const edits = useSyncExternalStore(store.subscribe, store.read, store.read);
   const { id, stepId } = place;
@@ -69,16 +67,15 @@ function Editor({ projectId, place, store }: PageProps & { readonly store: Templ
     }
     cancel();
   });
-  const open = (next: string | null) => openProject(projectId, "templates", { id, stepId: next });
-  const escape = (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || event.defaultPrevented || stepId === null) return;
-    if (!keepsWords(event.currentTarget)) open(null);
+  const open = (next: string | null) => {
+    list.close();
+    openProject(projectId, "templates", { id, stepId: next });
   };
   const shared = { edits, store, problems: problemsOf(edits), onOpen: open };
   return (
-    <div className="@container/work relative flex min-h-0 flex-1" onKeyDown={escape}>
+    <>
       <LeaveGuard isUnsaved={isUnsaved} isSaving={saved.busy} onLeave={forget} />
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <main {...(isUnsaved() ? {} : savedAsTyped)} className={ground}>
         <TemplateCanvas
           {...shared}
           id={`template ${projectId} ${id}`}
@@ -87,39 +84,44 @@ function Editor({ projectId, place, store }: PageProps & { readonly store: Templ
         />
       </main>
       {stepId === null ? null : (
-        <StepForm
-          {...{ ...shared, projectId, stepId }}
-          drawing={edits.mine}
-          saved={<StepSaid edits={edits} store={store} />}
-          onClose={() => open(null)}
-        />
+        // It stays as it is behind the list, with what is typed in it.
+        <div hidden={list.isOpen} className="contents">
+          <StepForm
+            {...{ ...shared, projectId, stepId }}
+            drawing={edits.mine}
+            saved={<StepSaid edits={edits} store={store} />}
+            onClose={() => open(null)}
+          />
+        </div>
       )}
-    </div>
+    </>
   );
 }
 
 function Gone({ projectId, children }: { readonly projectId: string; readonly children: string }) {
   const { openProject } = useHost();
   return (
-    <EmptyPlace>
-      <span className="flex flex-col items-center gap-3">
-        {children}
-        <Button onClick={() => openProject(projectId, "templates")}>See the templates</Button>
-      </span>
-    </EmptyPlace>
+    <main className={ground}>
+      <EmptyPlace>
+        <span className="flex flex-col items-center gap-3">
+          {children}
+          <Button onClick={() => openProject(projectId, "templates")}>See the templates</Button>
+        </span>
+      </EmptyPlace>
+    </main>
   );
 }
 
 // Opens what the server has, or goes on with what this window changed before.
-function Saved({ list, ...props }: PageProps & { readonly list: CallAnswer<"listTemplates"> }) {
+function Saved({ found, ...props }: PageProps & { readonly found: CallAnswer<"listTemplates"> }) {
   const { projectId, place } = props;
   const [store] = useState(() => {
-    const template = list.templates.find(({ templateId }) => templateId === place.id);
+    const template = found.templates.find(({ templateId }) => templateId === place.id);
     return changesOf(projectId, place.id) ?? (template ? openTemplate(projectId, template) : null);
   });
-  useEffect(() => store?.compare(list), [store, list]);
+  useEffect(() => store?.compare(found), [store, found]);
   if (store) return <Editor {...props} store={store} />;
-  const fault = list.broken.find(({ file }) => file === place.id);
+  const fault = found.broken.find(({ file }) => file === place.id);
   const why = fault
     ? `The file of this template cannot be read. ${fault.text}`
     : "This template is no longer here.";
@@ -133,16 +135,21 @@ function FromList(props: PageProps) {
   const ask = useCallback(() => listTemplates({ projectId }), [listTemplates, projectId]);
   const [again, setAgain] = useState(0);
   const { value, problem } = useAnswer(ask, String(again));
-  if (value) return <Saved {...props} list={value} />;
-  if (problem === null) return <EmptyPlace>Loading the template…</EmptyPlace>;
+  if (value) return <Saved {...props} found={value} />;
   return (
-    <div className="p-3">
-      <ProblemNote problem={problem}>
-        <Button size="small" onClick={() => setAgain(again + 1)}>
-          Try again
-        </Button>
-      </ProblemNote>
-    </div>
+    <main className={ground}>
+      {problem === null ? (
+        <EmptyPlace>Loading the template…</EmptyPlace>
+      ) : (
+        <div className="p-3">
+          <ProblemNote problem={problem}>
+            <Button size="small" onClick={() => setAgain(again + 1)}>
+              Try again
+            </Button>
+          </ProblemNote>
+        </div>
+      )}
+    </main>
   );
 }
 
@@ -154,38 +161,19 @@ function NewOne(props: PageProps) {
   );
 }
 
-function Header({ projectId }: { readonly projectId: string }) {
-  const { PageHeader, projectName, openProject } = useHost();
-  const link = (page: "memory" | "templates", name: string): ReactNode => (
-    <Button look="quiet" size="small" onClick={() => openProject(projectId, page)}>
-      {name}
-    </Button>
-  );
-  return (
-    <PageHeader>
-      <div className="flex min-w-0 flex-1 basis-60 items-center text-sm">
-        <span className="truncate text-muted-foreground">{projectName(projectId)}</span>
-        <span aria-hidden className="mx-2.25 text-line-strong">
-          /
-        </span>
-        <h1 className="shrink-0 font-bold">Edit template</h1>
-      </div>
-      <nav aria-label="This project" className="-ms-2.5 flex items-center gap-1">
-        {link("memory", "Memory")}
-        {link("templates", "Templates")}
-      </nav>
-    </PageHeader>
-  );
-}
-
 /** One template of a project, or a new one that is not saved yet, on the canvas. */
-export function EditTemplate(props: PageProps) {
-  const { projectId, place } = props;
-  const Opens = isNewId(place.id) ? NewOne : FromList;
+export function EditTemplate({ projectId, place }: Omit<PageProps, "list">) {
+  const { openProject } = useHost();
+  const { id, stepId } = place;
+  const closeStep = () => openProject(projectId, "templates", { id, stepId: null });
+  const Opens = isNewId(id) ? NewOne : FromList;
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
-      <Header projectId={projectId} />
-      <Opens key={`${projectId} ${place.id}`} {...props} />
-    </div>
+    <ProjectFrame
+      projectId={projectId}
+      name="Edit template"
+      closePanel={stepId === null ? null : closeStep}
+    >
+      {(list) => <Opens key={`${projectId} ${id}`} {...{ projectId, place, list }} />}
+    </ProjectFrame>
   );
 }

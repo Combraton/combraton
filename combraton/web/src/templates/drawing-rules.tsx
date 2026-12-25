@@ -1,21 +1,29 @@
+// The person's own text for every agent that draws in a project.
 import { longestDrawingRules } from "@combraton/drawing";
 import type { CallError } from "@combraton/drawing/views";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { useHost } from "../host.ts";
 import { asCallError } from "../problems.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { KeptUnsaved } from "../parts/kept-unsaved.ts";
-import { PageColumn, PageTop, pageCard } from "../parts/page.tsx";
 import { fieldLook } from "../parts/field.tsx";
-import { useAnswer } from "../use-answer.ts";
+import { savedAsTyped } from "../work/keeps-words.ts";
 
 // Text that was typed and not saved yet, by project, so that a look elsewhere loses nothing.
 const drafts = new KeptUnsaved<string>();
 
 const placeIn = (project: string) =>
-  project ? `The drawing rules of ${project}` : "The drawing rules";
+  project ? `Your rules for drawing in ${project}` : "Your rules for drawing";
+
+/** Waits for a save of the rules that is on its way. */
+export const rulesSaved = (projectId: string) => drafts.saved(projectId);
+
+// Two rules of the kind that help. They go away with the first letter.
+const example = `For example:
+Every change is reviewed by an agent that did not make it.
+Ask me before anything is published or deleted.`;
 
 interface Sent {
   readonly saving: boolean;
@@ -67,7 +75,7 @@ function SaveRow({
       {problem ? <ProblemNote problem={problem} /> : null}
       <div className="flex items-center gap-3">
         <Button look="main" disabled={!unsaved || tooLong || saving} onClick={onSave}>
-          Save
+          Save rules
         </Button>
         <p role="status" className="text-sm text-muted-foreground">
           {word}
@@ -81,9 +89,12 @@ function SaveRow({
 export function RulesEditor({
   projectId,
   rules,
+  headingId,
 }: {
   readonly projectId: string;
   readonly rules: string;
+  /** The heading above it, which names it. */
+  readonly headingId: string;
 }) {
   const [saved, setSaved] = useState(rules);
   const [text, setText] = useState(() => drafts.get(projectId) ?? rules);
@@ -99,22 +110,15 @@ export function RulesEditor({
   };
   return (
     <div className="flex flex-col gap-3">
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
-        Your rules for drawings in this project
-        <textarea
-          rows={6}
-          value={text}
-          onChange={(event) => type(event.target.value)}
-          className={`${fieldLook} field-sizing-content max-h-96 min-h-36 font-normal`}
-        />
-      </label>
-      <div className="text-sm text-muted-foreground">
-        <p>For example:</p>
-        <ul className="list-disc ps-5">
-          <li>Every change is reviewed by an agent that did not make it.</li>
-          <li>Ask me before anything is published or deleted.</li>
-        </ul>
-      </div>
+      <textarea
+        rows={3}
+        aria-labelledby={headingId}
+        placeholder={example}
+        value={text}
+        onChange={(event) => type(event.target.value)}
+        {...(unsaved ? {} : savedAsTyped)}
+        className={`${fieldLook} field-sizing-content max-h-96 min-h-19.5`}
+      />
       <SaveRow
         text={text}
         unsaved={unsaved}
@@ -122,69 +126,5 @@ export function RulesEditor({
         onSave={() => void sending.save(text, () => setSaved(text))}
       />
     </div>
-  );
-}
-
-function Loaded({
-  projectId,
-  onAgain,
-  changes,
-}: {
-  readonly projectId: string;
-  readonly changes: number;
-  readonly onAgain: () => void;
-}) {
-  const { getProject } = useCalls();
-  const ask = useCallback(async () => {
-    await drafts.saved(projectId);
-    return getProject({ projectId });
-  }, [getProject, projectId]);
-  const { value, problem } = useAnswer(ask, String(changes));
-  if (problem) return <Failed problem={problem} onAgain={onAgain} />;
-  if (value === null) {
-    return (
-      <p role="status" className="text-sm text-muted-foreground">
-        Loading your rules…
-      </p>
-    );
-  }
-  return (
-    <div className={`max-w-2xl ${pageCard}`}>
-      <RulesEditor key={projectId} projectId={projectId} rules={value.drawingRules} />
-    </div>
-  );
-}
-
-function Failed({
-  problem,
-  onAgain,
-}: {
-  readonly problem: CallError;
-  readonly onAgain: () => void;
-}) {
-  return (
-    <ProblemNote problem={problem}>
-      <Button size="small" onClick={onAgain}>
-        Try again
-      </Button>
-    </ProblemNote>
-  );
-}
-
-/** The person's own text for every agent that draws in a project. */
-export function DrawingRulesPage({ projectId }: { readonly projectId: string }) {
-  const [changes, setChanges] = useState(0);
-  return (
-    <PageColumn>
-      <PageTop
-        title="Drawing rules"
-        sentence="What you write here goes to every agent that draws a workflow in this project."
-      />
-      <Loaded
-        projectId={projectId}
-        changes={changes}
-        onAgain={() => setChanges((now) => now + 1)}
-      />
-    </PageColumn>
   );
 }

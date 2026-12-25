@@ -11,6 +11,27 @@ const pages: readonly (readonly [ProjectPage, string])[] = [
   ["templates", "Templates"],
 ];
 
+function ProjectLinks({
+  projectId,
+  shown,
+}: {
+  readonly projectId: string;
+  readonly shown: ProjectPage | null;
+}) {
+  const { openProject, back } = useHost();
+  return pages.map(([page, name]) => (
+    <Button
+      key={page}
+      look="quiet"
+      size="small"
+      aria-pressed={page === shown}
+      onClick={() => (page === shown ? back() : openProject(projectId, page))}
+    >
+      {name}
+    </Button>
+  ));
+}
+
 /**
  * The links at the right of the top line, the same above a drawing and above a chat. The number is
  * counted here, from all work together, so that no two pages can say a different one.
@@ -18,6 +39,7 @@ const pages: readonly (readonly [ProjectPage, string])[] = [
 export function PageLinks({
   label = "What waits for you, and this project",
   projectId,
+  page: shown = null,
   needsYou,
   onNeedsYou,
   className = "",
@@ -27,6 +49,8 @@ export function PageLinks({
   readonly label?: string;
   /** `null` without a project: then there is no memory and are no templates. */
   readonly projectId: string | null;
+  /** The page of the project that is on the screen. Its link goes back to where the person was. */
+  readonly page?: ProjectPage | null;
   /** Whether the list of what waits is open. */
   readonly needsYou: boolean;
   readonly onNeedsYou: () => void;
@@ -34,7 +58,6 @@ export function PageLinks({
   /** The links of a piece of work alone. */
   readonly children?: ReactNode;
 }) {
-  const { openProject } = useHost();
   const rows = useAllWork().state;
   const waiting = rows === notHereYet ? null : (waitingForYou(rows)?.count ?? 0);
   return (
@@ -47,18 +70,7 @@ export function PageLinks({
         <Count value={waiting} />
       </Button>
       {children}
-      {projectId === null
-        ? null
-        : pages.map(([page, name]) => (
-            <Button
-              key={page}
-              look="quiet"
-              size="small"
-              onClick={() => openProject(projectId, page)}
-            >
-              {name}
-            </Button>
-          ))}
+      {projectId === null ? null : <ProjectLinks projectId={projectId} shown={shown} />}
     </nav>
   );
 }

@@ -11,7 +11,7 @@ interface Checkout {
   readonly workspaceRoot: string;
 }
 
-/** In the settings of a project: the way to its page "Before a run", which the search leads here for. */
+/** In the settings of a project: the way to "Before a run" on its page Templates, which the search leads here for. */
 export function BeforeARunSettings({ checkouts }: { readonly checkouts: readonly Checkout[] }) {
   const navigate = useNavigate();
   return (
