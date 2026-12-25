@@ -21,6 +21,7 @@ export const chat = (stepId: string, from = 0): LogChat => ({
   name: stepId,
   chatId: `chat-${stepId}`,
   from: second(from),
+  isWorking: false,
 });
 
 type What<Item extends OrchestrationV2TurnItem = OrchestrationV2TurnItem> =
@@ -92,7 +93,7 @@ export const loaded = (
   one: LogChat,
   items: LoadedChat["items"],
   change: Partial<LoadedChat> = {},
-): LoadedChat => ({ chat: one, items, state: "there", earlier: null, ...change });
+): LoadedChat => ({ chat: one, items, state: "there", earlier: null, folder: null, ...change });
 
 /** A line of the run itself. */
 export const ownLine = (key: string, at: number, is: LogLine["is"] = "other"): LogLine => ({
@@ -100,5 +101,6 @@ export const ownLine = (key: string, at: number, is: LogLine["is"] = "other"): L
   at: second(at),
   words: key,
   is,
+  isCut: false,
   node: key,
 });

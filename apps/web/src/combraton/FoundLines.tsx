@@ -9,6 +9,7 @@ import {
   type ReactNode,
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -17,10 +18,12 @@ import {
 import { orchestrationEnvironment } from "../state/orchestration";
 import { environmentPresentations } from "../state/presentation";
 import { useAtomQueryRunner } from "../state/use-atom-query-runner";
+import { heldBackIn } from "./chatHistory";
 import { markWords } from "./chatMarks";
 import { shownItems } from "./chatProblems";
 import { linesWith, notSearched } from "./chatSearch";
 import { createLineReader } from "./lineReader";
+import { HeldLines } from "./runLog/MissingLines";
 
 type Lines = readonly OrchestrationV2ProjectedTurnItem[];
 
@@ -97,6 +100,40 @@ export function Marked({
   );
 }
 
+// The lines of this chat that the server holds back, so that nobody takes "nothing" for more than it is.
+function HeldInChat({
+  threadRef: { environmentId, threadId },
+  items,
+}: {
+  readonly threadRef: ScopedThreadRef;
+  readonly items: Lines;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const held = heldBackIn(items);
+  const wasAsked = useRef(false);
+  // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- keeps the keyboard here when the pressed button is gone
+  useLayoutEffect(() => {
+    if (held.length > 0 || !wasAsked.current) return;
+    wasAsked.current = false;
+    if (document.activeElement === document.body) box.current?.focus();
+  });
+  return (
+    <div ref={box} tabIndex={-1} className="shrink-0 px-4 outline-none">
+      {held.map(({ workAnchorId, count }) => (
+        <HeldLines
+          key={workAnchorId}
+          {...{ environmentId, count }}
+          of="this chat"
+          ask={{ threadId, workAnchorId, detach: true }}
+          onLoad={() => {
+            wasAsked.current = true;
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 /**
  * Hands the lines that `filter` asks for to `children`, with a key that names the question. Above
  * them it says how many there are. In them it marks the words and opens what is folded around one.
@@ -130,6 +167,7 @@ export function FoundLines({
         {...{ show, query, count, whole }}
         gaps={query === "" ? null : notSearched(kind, held)}
       />
+      {showsAll(filter) ? null : <HeldInChat threadRef={threadRef} items={items} />}
       {/* With more to load, the chat stays: it is where the rest is asked for. */}
       {count === 0 && whole ? (
         <div className="min-h-0 flex-1" />

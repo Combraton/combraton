@@ -16,6 +16,7 @@ import {
 import type { EarlierInput } from "../chatHistory";
 import { shownItems } from "../chatProblems";
 import { linesWith, type ReadLines } from "../chatSearch";
+import { withShortPaths } from "./shortPaths";
 
 type Item = OrchestrationV2ProjectedTurnItem;
 
@@ -27,6 +28,8 @@ export interface LoadedChat {
   readonly state: "closed" | "loading" | "there" | "failed" | "deleted";
   /** What to ask for when the chat has older turns that are not loaded. */
   readonly earlier: EarlierInput | null;
+  /** The folder in which it works, when it is known. */
+  readonly folder: string | null;
 }
 
 /** One line of a chat, or some small ones together, and what the timeline draws for it. */
@@ -35,6 +38,7 @@ export interface ChatRow {
   readonly key: string;
   readonly at: string;
   readonly chat: LogChat;
+  readonly folder: string | null;
   readonly items: readonly Item[];
   readonly entries: readonly TimelineEntry[];
   readonly rows: readonly MessagesTimelineRow[];
@@ -62,14 +66,26 @@ const isBrief = ({ item }: Item): boolean =>
 export const timeOf = ({ item }: Item): string =>
   DateTime.formatIso(item.startedAt ?? item.updatedAt);
 
+const isAtWork = ({ item }: Item): boolean =>
+  item.type !== "assistant_message" && atWork.includes(item.status);
+
+// The timeline leaves out what still works while nobody works. After its step is over such a line was
+// cut short. An item never changes, so each gets one such copy.
+const cutShort = new WeakMap<Item, Item>();
+function asCutShort(one: Item): Item {
+  const made = cutShort.get(one) ?? { ...one, item: { ...one.item, status: "interrupted" } };
+  cutShort.set(one, made);
+  return made;
+}
+
 /** The lines of a chat that tell what its step did in this run. */
-export function itemsOfRun({ chat, items }: LoadedChat): readonly Item[] {
+export function itemsOfRun({ chat, items, folder }: LoadedChat): readonly Item[] {
   const from = Date.parse(chat.from) - early;
-  return items.filter((one) => {
-    if (one.visibility === "inherited" || Date.parse(timeOf(one)) < from) return false;
+  return items.flatMap((one) => {
+    if (one.visibility === "inherited" || Date.parse(timeOf(one)) < from || isBrief(one)) return [];
+    if (!isAtWork(one)) return [withShortPaths(one, folder)];
     // What an agent does this moment stands at the end of the log, and no chat shows it twice.
-    const isNow = one.item.type !== "assistant_message" && atWork.includes(one.item.status);
-    return !isBrief(one) && !isNow;
+    return chat.isWorking ? [] : [withShortPaths(asCutShort(one), folder)];
   });
 }
 
@@ -122,15 +138,20 @@ export function createChatRows() {
   let before: TimelineEntriesProjection | null = null;
   const made = new Map<string, ChatRow>();
 
-  const rowOf = (chat: LogChat, entries: readonly TimelineEntry[], at: string): ChatRow | null => {
+  const rowOf = (
+    { chat, folder }: LoadedChat,
+    entries: readonly TimelineEntry[],
+    at: string,
+  ): ChatRow | null => {
     const key = `${chat.chatId} ${entries.map(({ id }) => id).join(" ")}`;
     const old = made.get(key);
     const isSame = old?.entries.every((entry, index) => entry === entries[index]);
-    if (old && isSame && old.at === at && old.chat.stepId === chat.stepId) return old;
+    const isSamePlace = old?.chat.stepId === chat.stepId && old.folder === folder;
+    if (old && isSame && old.at === at && isSamePlace) return old;
     const rows = rowsForEntries(entries);
     if (rows.length === 0) return null;
     const items = entries.map(itemOf).filter((one) => one !== undefined);
-    const row: ChatRow = { kind: "chat", key, at, chat, items, entries, rows };
+    const row: ChatRow = { kind: "chat", key, at, chat, folder, items, entries, rows };
     made.set(key, row);
     return row;
   };
@@ -148,7 +169,7 @@ export function createChatRows() {
     return grouped(before.entries, isWhole).flatMap((entries) => {
       const began = entries[0]?.createdAt ?? at;
       if (began > at) at = began;
-      return rowOf(loaded.chat, entries, at) ?? [];
+      return rowOf(loaded, entries, at) ?? [];
     });
   };
 }

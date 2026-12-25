@@ -2,15 +2,18 @@
 // choose another one.
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import { ChevronLeftIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useCallback } from "react";
 
+import { useCalls } from "../calls.ts";
 import { useHost, type WorkPlace } from "../host.ts";
 import { breakButtons, Button } from "../parts/button.tsx";
+import { useAnswer } from "../use-answer.ts";
 import { useWork } from "../use-work.ts";
 import { PathSwitch } from "../work/path-switch.tsx";
-import { placeOfChat, stepOptions } from "./log-steps.ts";
+import { earlierTryOf, placeOfChat, stepOptions } from "./log-steps.ts";
 
 const allSteps = "";
+const thisTry = "this try";
 
 /** Where a step is: its chat, or its place in the drawing when it has none. */
 export function useOpenStep(run: RunView, onPlace: (place: Partial<WorkPlace>) => void) {
@@ -26,24 +29,30 @@ function StepList({
   work,
   run,
   stepId,
+  isEarlier,
   onAll,
   onStep,
 }: {
   readonly work: WorkView;
   readonly run: RunView;
   readonly stepId: string | null;
+  readonly isEarlier: boolean;
   readonly onAll: () => void;
   readonly onStep: (stepId: string) => void;
 }) {
+  const options = stepOptions(work, run);
+  const tried = isEarlier ? options.find((option) => option.stepId === stepId) : undefined;
   return (
     <select
       aria-label="Which step to look at"
-      value={stepId ?? allSteps}
+      value={tried ? thisTry : (stepId ?? allSteps)}
       onChange={({ target }) => (target.value === allSteps ? onAll() : onStep(target.value))}
       className="h-7.5 w-80 max-w-full min-w-32 shrink rounded-(--control-radius) border border-input bg-popover px-2 text-[0.8125rem] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:w-full"
     >
       <option value={allSteps}>All steps</option>
-      {stepOptions(work, run).map((option) => (
+      {/* The step itself stays in the list too, and leads to its newest try. */}
+      {tried ? <option value={thisTry}>{`${tried.name}, earlier try`}</option> : null}
+      {options.map((option) => (
         <option key={option.stepId} value={option.stepId}>
           {option.label}
         </option>
@@ -56,6 +65,8 @@ interface RowProps {
   readonly work: WorkView;
   readonly run: RunView;
   readonly stepId: string | null;
+  /** The chat below is of an earlier try of the step, and not its newest. */
+  readonly isEarlier?: boolean;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
 }
 
@@ -81,7 +92,7 @@ export function StepRow({
   /** What else can be chosen here, at the right. */
   readonly children?: ReactNode;
 }) {
-  const { work, run, stepId, onPlace } = props;
+  const { work, run, stepId, isEarlier = false, onPlace } = props;
   const openStep = useOpenStep(run, onPlace);
   const { runId } = run;
   const count = run.workflow.steps.length;
@@ -97,10 +108,14 @@ export function StepRow({
         Back to the drawing
       </Button>
       <span className="text-[0.8125rem] whitespace-nowrap text-muted-foreground">
-        {at > 0 ? `Step ${at} of ${count}` : count === 1 ? "1 step" : `${count} steps`}
+        {at > 0
+          ? `Step ${at} of ${count}${isEarlier ? ", earlier try" : ""}`
+          : count === 1
+            ? "1 step"
+            : `${count} steps`}
       </span>
       <StepList
-        {...{ work, run, stepId }}
+        {...{ work, run, stepId, isEarlier }}
         onAll={() => onPlace({ page: "steps", runId })}
         onStep={openStep}
       />
@@ -116,6 +131,28 @@ export function StepRow({
   );
 }
 
+// Only the log of a run knows the chats of earlier tries, so each run of the work is asked.
+function StepRowOfEarlierTry({
+  work,
+  chatId,
+  onPlace,
+}: Pick<RowProps, "work" | "onPlace"> & { readonly chatId: string }) {
+  const { runLog } = useCalls();
+  const runIds = work.runs.map(({ runId }) => runId).join("\n");
+  const ask = useCallback(
+    () =>
+      Promise.all(
+        runIds.split("\n").map(async (runId) => ({ ...(await runLog({ runId })), runId })),
+      ),
+    [runLog, runIds],
+  );
+  const { value } = useAnswer(ask);
+  const place = value && earlierTryOf(value, chatId);
+  const run = work.runs.find(({ runId }) => runId === place?.runId);
+  if (!place || !run) return null;
+  return <StepRow {...{ work, run, onPlace }} stepId={place.stepId} isEarlier />;
+}
+
 /** The row over the page of one chat. Nothing until the work is there that the chat belongs to. */
 export function StepRowOfChat({
   workId,
@@ -126,14 +163,9 @@ export function StepRowOfChat({
 }) {
   const { openWork } = useHost();
   const work = useWork(workId).state;
-  const place = work && placeOfChat(work, chatId);
-  if (!place) return null;
-  return (
-    <StepRow
-      work={work}
-      run={place.run}
-      stepId={place.stepId}
-      onPlace={(next) => openWork(workId, next)}
-    />
-  );
+  if (!work) return null;
+  const onPlace = (next: Partial<WorkPlace>) => openWork(workId, next);
+  const place = placeOfChat(work, chatId);
+  if (place === null) return <StepRowOfEarlierTry {...{ work, chatId, onPlace }} />;
+  return <StepRow {...{ work, onPlace }} run={place.run} stepId={place.stepId} />;
 }

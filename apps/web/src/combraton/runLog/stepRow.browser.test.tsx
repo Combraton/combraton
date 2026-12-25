@@ -2,7 +2,7 @@
 import "../../index.css";
 
 import { EnvironmentId, ThreadId } from "@combraton-base/contracts";
-import { CallsContext, HostContext, StepRowOfChat } from "@combraton/web";
+import { type Calls, CallsContext, HostContext, StepRowOfChat } from "@combraton/web";
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { rows } from "@combraton/web/examples/works.ts";
@@ -18,7 +18,7 @@ const rowOf = "The steps of this work";
 const list = { name: "Which step to look at" };
 
 /** The row over a chat, with where its clicks lead. */
-async function overChat(name: string, chatId: string, width = 1100) {
+async function overChat(name: string, chatId: string, width = 1100, calls: Partial<Calls> = {}) {
   await browser.viewport(Math.max(width, 360), 800);
   const went: unknown[] = [];
   const host = {
@@ -28,7 +28,7 @@ async function overChat(name: string, chatId: string, width = 1100) {
   };
   const screen = await render(
     <HostContext value={host}>
-      <CallsContext value={callsOf(name)}>
+      <CallsContext value={{ ...callsOf(name), ...calls }}>
         <div style={{ width }}>
           <StepRowOfChat workId={name} chatId={chatId} />
         </div>
@@ -56,7 +56,7 @@ describe("over the page of a chat", () => {
     const { screen, went } = await overChat("done", "done-chat-build");
     await using _ = screen;
     const steps = screen.getByRole("combobox", list);
-    await userEvent.selectOptions(steps, "Plan the retry rules · Claude");
+    await userEvent.selectOptions(steps, "Plan the retry rules · Claude Code");
     await userEvent.selectOptions(steps, "Notification tests · check, no chat");
     await userEvent.selectOptions(steps, "All steps");
     const place = { workId: "done", runId: "done-run-1" };
@@ -65,6 +65,21 @@ describe("over the page of a chat", () => {
       { ...place, stepId: "tests" },
       { ...place, page: "steps" },
     ]);
+  });
+
+  it("says over the chat of an earlier try that it is one, and leads to the newest", async () => {
+    const { screen, went } = await overChat("done", "first-try", 1100, {
+      runLog: async () => ({
+        chats: [{ stepId: "build", chatId: "first-try", from: "", to: "" }],
+        lines: [],
+      }),
+    });
+    await using _ = screen;
+    await expect.element(screen.getByText("Step 5 of 7, earlier try")).toBeVisible();
+    const steps = screen.getByRole("combobox", list);
+    await expect.element(steps).toHaveDisplayValue("Build the retry queue · Codex, earlier try");
+    await userEvent.selectOptions(steps, "Build the retry queue · Codex");
+    expect(went).toEqual(["done-chat-build"]);
   });
 
   it("offers no receipt while the run goes on", async () => {

@@ -5,7 +5,14 @@ import { roundWords } from "./round-divider.tsx";
 
 const found = { show: "everything", query: "queue", count: 0, whole: true } as const;
 
-const allRead = { waiting: 0, missed: 0, running: false, edits: false, cut: false };
+const allRead = {
+  waiting: 0,
+  missed: 0,
+  running: false,
+  edits: false,
+  cut: false,
+  outputs: 0,
+};
 
 describe("what is said above the lines of a chat", () => {
   it("is nothing while nothing is asked for", () => {
@@ -16,6 +23,32 @@ describe("what is said above the lines of a chat", () => {
   it("does not say that there is nothing while an output is still to be read", () => {
     expect(foundWords({ ...found, gaps: { ...allRead, waiting: 2 } })).toBe(
       'Looking for "queue". Still reading 2 lines.',
+    );
+  });
+
+  it("never says that there is nothing while lines are on their way, or could not be loaded", () => {
+    const problems = { ...found, query: "", show: "problems" } as const;
+    expect(foundWords({ ...found, whole: false, state: "loading" })).toBe('Looking for "queue".');
+    expect(foundWords({ ...problems, whole: false, state: "loading" })).toBe(
+      "Looking for what went wrong.",
+    );
+    expect(foundWords({ ...found, whole: false, state: "failed" })).toBe(
+      'Not all lines could be loaded. In the others "queue" does not stand.',
+    );
+    expect(foundWords({ ...problems, whole: false, state: "failed" })).toBe(
+      "Not all lines could be loaded, so nobody knows yet whether something went wrong.",
+    );
+    expect(foundWords({ ...found, count: 2, whole: false, state: "loading" })).toBe(
+      '2 lines with "queue" in the part that is loaded.',
+    );
+  });
+
+  it("names the outputs of checks of which only the end is there", () => {
+    expect(foundWords({ ...found, gaps: { ...allRead, outputs: 1 } })).toBe(
+      'Nothing found for "queue". Of 1 long output of a check only the end was searched.',
+    );
+    expect(foundWords({ ...found, gaps: { ...allRead, outputs: 2 } })).toBe(
+      'Nothing found for "queue". Of 2 long outputs of checks only the end was searched.',
     );
   });
 

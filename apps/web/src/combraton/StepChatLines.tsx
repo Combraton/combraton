@@ -45,7 +45,7 @@ function Entries({
 }
 
 function Found({ threadRef, items, entriesInput, children, filter }: FoundProps) {
-  const whole = isWhole(useThreadHistory(threadRef));
+  const whole = isWhole(useThreadHistory(threadRef), items);
   return (
     <FoundLines {...{ threadRef, items, whole, filter }}>
       {(found, key) => (

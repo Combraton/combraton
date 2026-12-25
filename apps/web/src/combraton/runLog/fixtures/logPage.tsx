@@ -19,13 +19,17 @@ const environmentId = EnvironmentId.make("here");
 type Items = readonly OrchestrationV2ProjectedTurnItem[];
 type State = typeof EMPTY_ENVIRONMENT_THREAD_STATE;
 
-/** The state of a chat that is loaded with these lines. */
-export const stateOf = (items: Items, change: Partial<State> = {}): State => ({
-  ...EMPTY_ENVIRONMENT_THREAD_STATE,
-  data: Option.some({ ...makeThreadProjectionFixture(), visibleTurnItems: [...items] }),
-  status: "live",
-  ...change,
-});
+/** The state of a chat that is loaded with these lines, and that works in `worktreePath`. */
+export function stateOf(
+  items: Items,
+  change: Partial<State> = {},
+  worktreePath: string | null = null,
+): State {
+  const made = makeThreadProjectionFixture();
+  const thread = { ...made.thread, worktreePath };
+  const data = Option.some({ ...made, thread, visibleTurnItems: [...items] });
+  return { ...EMPTY_ENVIRONMENT_THREAD_STATE, data, status: "live", ...change };
+}
 
 /** Gives the app these chats, by their id. */
 function withChats(chats: Readonly<Record<string, State>>) {

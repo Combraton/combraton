@@ -1,6 +1,6 @@
 // The steps of a run as the row over a chat names them, and which of them a chat belongs to.
 import { agentNames, type Step, stepsAfter, type Workflow } from "@combraton/drawing";
-import type { RunView, WorkView } from "@combraton/drawing/views";
+import type { RunLog, RunView, WorkView } from "@combraton/drawing/views";
 
 import { pathOfStep } from "../drawing/path-word.tsx";
 
@@ -9,6 +9,8 @@ export interface StepOption {
   readonly stepId: string;
   /** Its name, who does it, and whether it has no chat. */
   readonly label: string;
+  /** The same without the word that it has no chat. */
+  readonly name: string;
   /** `null` for a step without a chat, which has its place in the drawing alone. */
   readonly chatId: string | null;
 }
@@ -32,8 +34,9 @@ export const stepOptions = (work: Pick<WorkView, "runs">, run: RunView): readonl
     const none = step.kind === "check" || step.kind === "question" ? ", no chat" : ", no chat yet";
     const path = pathWhereBoth(work, run, step.id);
     const ofPath = path === null ? "" : ` · ${path}`;
-    const label = `${step.name} · ${whoDoes(step)}${chatId === null ? none : ""}${ofPath}`;
-    return { stepId: step.id, label, chatId };
+    const name = `${step.name} · ${whoDoes(step)}`;
+    const label = `${name}${chatId === null ? none : ""}${ofPath}`;
+    return { stepId: step.id, label, name: `${name}${ofPath}`, chatId };
   });
 
 /** The run and the step that a chat belongs to: where it worked, and not where it was taken over. */
@@ -44,6 +47,18 @@ export function placeOfChat(work: WorkView, chatId: string) {
       .map(({ stepId, reused }) => ({ run, stepId, reused })),
   );
   return places.find(({ reused }) => !reused) ?? places[0] ?? null;
+}
+
+/** The run and the step of a chat in which an earlier try worked. A step names only its newest chat. */
+export function earlierTryOf(
+  logs: readonly (Pick<RunLog, "chats"> & { readonly runId: string })[],
+  chatId: string,
+) {
+  for (const { runId, chats } of logs) {
+    const found = chats.find((chat) => chat.chatId === chatId);
+    if (found) return { runId, stepId: found.stepId };
+  }
+  return null;
 }
 
 /** The step from which another plan is tried: the last one before the first that changes files. */

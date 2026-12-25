@@ -128,7 +128,7 @@ export function notSearched(
   items: readonly Line[],
   { read, failed }: { readonly read: ReadLines; readonly failed: ReadonlySet<string> },
 ): NotSearched {
-  const gaps = { waiting: 0, missed: 0, running: false, edits: false, cut: false };
+  const gaps = { waiting: 0, missed: 0, running: false, edits: false, cut: false, outputs: 0 };
   for (const line of items) {
     const { item } = line;
     if (canBeRead(line)) {

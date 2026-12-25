@@ -73,7 +73,7 @@ function DrawingWithPanel(props: WorkScreenProps & { readonly paths: PathsOnScre
   // Closing a panel stays on the page it was opened from.
   const stays = place.page === "steps" ? place.page : plainDrawing.page;
   const close = () => onPlace({ page: stays, runId: place.runId });
-  useKeyboardBack(place.page === "needsYou");
+  useKeyboardBack(place.page === "needsYou" ? place.page : place.stepId);
   const escape = (event: KeyboardEvent) => {
     const open = place.stepId !== null || place.page === "needsYou";
     if (event.key !== "Escape" || event.defaultPrevented || !open) return;

@@ -1,5 +1,5 @@
 // What the log of a run is told besides the lines of its chats.
-import type { RunEvent } from "@combraton/runner";
+import { MOST_OUTPUT, type RunEvent } from "@combraton/runner";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -39,12 +39,26 @@ describe("the log of a run", () => {
         exitCode: 1,
         milliseconds: 60_000,
         output: "38\nfailed",
+        missing: 0,
+        cutOff: false,
       },
     });
     const long = Array.from({ length: 90 }, (_, line) => `line ${line}`).join("\n");
     const [after] = told(started("tests"), checked(0, long));
     expect(after?.type === "check" && after.output.split("\n")).toHaveLength(40);
     expect(after?.type === "check" && after.output.endsWith("line 89")).toBe(true);
+    // Who shows or searches it has to say how much is not there.
+    expect(after).toMatchObject({ missing: 50, cutOff: false });
+    const [most] = told(started("tests"), checked(0, "x".repeat(MOST_OUTPUT)));
+    expect(most).toMatchObject({ missing: 0, cutOff: true });
+  });
+
+  it("sends the whole output of a check that ran again in the same round", () => {
+    // `stepDetails` could bring only the output of the last one.
+    const long = Array.from({ length: 90 }, (_, line) => `line ${line}`).join("\n");
+    const [first, last] = told(started("tests"), checked(1, long), checked(0, long));
+    expect(first).toMatchObject({ output: long, missing: 0 });
+    expect(last).toMatchObject({ missing: 50 });
   });
 
   it("tells why a later round of an agent began, and that a check runs again after it", () => {

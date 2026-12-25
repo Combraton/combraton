@@ -3,9 +3,10 @@ import type { EnvironmentId } from "@combraton-base/contracts";
 import { LinesHeldBack, NoLinesYet } from "@combraton/web";
 import { useEffect, useState } from "react";
 
+import type { EarlierInput } from "../chatHistory";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
-import type { ClosedRow, HeldRow } from "./logRows";
+import type { ClosedRow } from "./logRows";
 
 /** Stands for a chat that is not loaded. While it is in sight, its chat is wanted. */
 export function ClosedChat({
@@ -31,10 +32,19 @@ const page = 150;
 /** Says how many lines the server holds back here, and gets the next of them. */
 export function HeldLines({
   environmentId,
-  row: { chat, count, ask },
+  of,
+  count,
+  ask,
+  onLoad,
 }: {
   readonly environmentId: EnvironmentId;
-  readonly row: HeldRow;
+  /** What they are of: a step, or "this chat". */
+  readonly of: string;
+  /** `null` when nobody knows how many. */
+  readonly count: number | null;
+  readonly ask: EarlierInput;
+  /** They were asked for. */
+  readonly onLoad?: () => void;
 }) {
   const load = useAtomCommand(threadEnvironment.loadEarlierHistory, {
     label: "load more lines of a step",
@@ -42,10 +52,11 @@ export function HeldLines({
   });
   const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
   const more = async () => {
+    onLoad?.();
     setState("busy");
     const answer = await load({ environmentId, input: ask });
     const isFine = answer._tag === "Success" && answer.value._tag !== "error";
     setState(isFine ? "idle" : "failed");
   };
-  return <LinesHeldBack {...{ count, page, state }} name={chat.name} onMore={() => void more()} />;
+  return <LinesHeldBack {...{ of, count, page, state }} onMore={() => void more()} />;
 }

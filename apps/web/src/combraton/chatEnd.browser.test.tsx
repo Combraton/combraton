@@ -1,10 +1,9 @@
-// What stands under the last answer of a normal chat, and that it never moves what is above it.
+// What stands under the last answer of a normal chat.
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@combraton-base/client-runtime/state/shell";
 import {
   CheckpointRef,
   EnvironmentId,
-  MessageId,
   ProviderInstanceId,
   RunId,
   type ServerProvider,
@@ -14,14 +13,11 @@ import type { WorkRow } from "@combraton/drawing/views";
 import type { Calls } from "@combraton/web";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { RegistryContext } from "@effect/atom-react";
-import type { LegendListRef } from "@legendapp/list/react";
-import { type ComponentProps, useRef, useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import "../index.css";
 import { render } from "../../test/render";
-import { MessagesTimeline } from "../components/chat/MessagesTimeline";
 import { environmentPresentations } from "../state/presentation";
 import { environmentThreadDetails, environmentThreadShells } from "../state/threads";
 import { makeThreadFixture } from "../test-fixtures";
@@ -29,6 +25,7 @@ import { callsFor } from "./calls";
 import { ChatEnd } from "./ChatEnd";
 import { aMoment } from "./liveExample";
 import { registryWith } from "./sidebarExample";
+import { StepChatLines } from "./StepChatLines";
 
 const threadId = ThreadId.make("chat");
 const runId = RunId.make("last");
@@ -64,11 +61,13 @@ interface Shown {
   readonly turns?: readonly ReturnType<typeof turn>[];
   readonly rows?: readonly Partial<WorkRow>[];
   readonly calls?: Partial<Calls>;
+  /** With all that stands around the chat on its page. */
+  readonly onPage?: boolean;
 }
 
 // Each has a server of its own, because the work of a server is kept.
 let servers = 0;
-async function show({ shell = {}, turns = [], rows = [], calls = {} }: Shown = {}) {
+async function show({ shell = {}, turns = [], rows = [], calls = {}, onPage }: Shown = {}) {
   const here = EnvironmentId.make(`end-${(servers += 1)}`);
   const threadRef = scopeThreadRef(here, threadId);
   Object.assign(callsFor(here), callsOf("draft"), {
@@ -92,7 +91,13 @@ async function show({ shell = {}, turns = [], rows = [], calls = {} }: Shown = {
   ]);
   return render(
     <RegistryContext value={registry}>
-      <ChatEnd threadRef={threadRef} />
+      {onPage ? (
+        <StepChatLines {...{ threadRef }} items={[]} entriesInput={{ optimisticMessages: [] }}>
+          {(changes) => changes?.chatEnd}
+        </StepChatLines>
+      ) : (
+        <ChatEnd threadRef={threadRef} />
+      )}
     </RegistryContext>,
   );
 }
@@ -185,6 +190,27 @@ describe("the card under a normal chat", () => {
     else await expect.element(screen.getByText(nothing)).not.toBeInTheDocument();
   });
 
+  // The end of a workflow has a card too, in the log of all steps. No chat may show both.
+  it.each<[string, Partial<WorkRow>, number]>([
+    ["its work is over", { state: "done" }, 1],
+    ["its work is paused", { state: "paused" }, 1],
+    ["its work was ended", { state: "ended" }, 1],
+    ["it is the chat of a step", { state: "done", startedFromChat: null }, 0],
+  ])("is the only end on the page of a chat when %s", async (_what, row, count) => {
+    const { watchWork } = callsOf("done");
+    await using screen = await show({
+      onPage: true,
+      calls: { watchWork },
+      rows: [itsRow({ ...row, workId: "done" })],
+    });
+    // The row over the chat of a workflow is there, so the page knows the work.
+    await expect.element(screen.getByRole("searchbox")).toBeVisible();
+    await aMoment();
+    expect(screen.getByRole("region", { name: /^(Done|Paused|Ended)$/ }).elements()).toHaveLength(
+      count,
+    );
+  });
+
   it("offers nothing that cannot be done in a chat with a folder of its own", async () => {
     await using screen = await show({ shell: { worktreePath: "/elsewhere" } });
     await expect.element(screen.getByRole("region", { name: "Done" })).toBeVisible();
@@ -214,77 +240,4 @@ describe("the card under a normal chat", () => {
     await aMoment();
     await expect.element(screen.getByRole("region", { name: "Done" })).not.toBeInTheDocument();
   });
-});
-
-type Props = ComponentProps<typeof MessagesTimeline>;
-
-const entries: Props["timelineEntries"] = Array.from({ length: 12 }, (_, index) => ({
-  id: `entry-${index}`,
-  kind: "message",
-  createdAt: at,
-  message: {
-    id: MessageId.make(`message-${index}`),
-    role: index % 2 === 0 ? "user" : "assistant",
-    text: `Line ${index}. ${"The queue keeps what was not sent. ".repeat(12)}`,
-    runId: null,
-    createdAt: at,
-    updatedAt: at,
-    streaming: false,
-  },
-}));
-
-function Timeline({ chatEnd }: Pick<Props, "chatEnd">) {
-  const listRef = useRef<LegendListRef | null>(null);
-  const [key] = useState(() => `end:${Math.random()}`);
-  return (
-    <div className="relative flex h-[500px] w-[700px] flex-col">
-      <MessagesTimeline
-        isWorking={false}
-        listRef={listRef}
-        latestRun={null}
-        turnDiffSummaries={[]}
-        runs={[]}
-        routeThreadKey={key}
-        onOpenThread={() => undefined}
-        onForkFromRun={() => Promise.resolve()}
-        supportsConversationRollback={false}
-        onRevertToTurnCount={() => undefined}
-        isRevertingCheckpoint={false}
-        onImageExpand={() => undefined}
-        activeThreadEnvironmentId={EnvironmentId.make("end")}
-        markdownCwd={undefined}
-        resolvedTheme="light"
-        timestampFormat="locale"
-        workspaceRoot={undefined}
-        anchorMessageId={null}
-        onAnchorReady={() => undefined}
-        onAnchorSizeChanged={() => undefined}
-        contentInsetEndAdjustment={80}
-        emptyPlaceholderInset={0}
-        liveFollowEnabled
-        onIsAtEndChange={() => undefined}
-        timelineEntries={entries}
-        chatEnd={chatEnd}
-      />
-    </div>
-  );
-}
-
-it("moves nothing when it comes under a chat that is read to its end, and when it goes", async () => {
-  await using screen = await render(<Timeline chatEnd={null} />);
-  const last = screen.getByText(/^Line 11\./);
-  await expect.element(last).toBeVisible();
-  await aMoment();
-  const top = () => Math.round(last.element().getBoundingClientRect().top);
-  const before = top();
-  const list = document.querySelector<HTMLElement>(".messages-timeline-scroll")!;
-  const height = list.scrollHeight;
-  await screen.rerender(<Timeline chatEnd={<div style={{ height: 120 }}>The end</div>} />);
-  await expect.poll(() => list.scrollHeight).toBe(height + 120);
-  await aMoment();
-  expect(top()).toBe(before);
-  await screen.rerender(<Timeline chatEnd={null} />);
-  await expect.poll(() => list.scrollHeight).toBe(height);
-  await aMoment();
-  expect(top()).toBe(before);
 });

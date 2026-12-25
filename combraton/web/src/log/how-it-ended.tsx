@@ -29,6 +29,11 @@ export function HowItEnded({
   );
 }
 
+/** Stands at a line that was still at work when its step was over. */
+export function NeverEnded() {
+  return <span className="text-xs text-muted-foreground">It did not end.</span>;
+}
+
 /** What an edit changed, with how many lines it put in and took out where somebody counted. */
 export function LinesChanged({
   file,

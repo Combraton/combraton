@@ -1,11 +1,11 @@
 // The text a person copies to ask someone for help. It goes out of the app, so `cleanerOf` hides
 // what may open a door or name the person, and the person reads it before it goes.
-import { cleanerOf } from "@combraton/drawing";
 import type { StepDetails } from "@combraton/drawing/views";
 
 import type { ChatProblem } from "../host.ts";
 import { lastLines } from "./output.ts";
 import { problemSentence } from "./problem-sentence.ts";
+import { safeText } from "./safe-text.ts";
 
 /** What a report is written from. */
 export interface ReportFacts {
@@ -32,59 +32,41 @@ export interface ReportFacts {
 const MOST_PROBLEMS = 5;
 const MOST_LINES = 40;
 
-// Every text is cleaned whole, before a part of it is cut off, which could leave half a key.
-function cleaned(facts: ReportFacts): ReportFacts {
-  const { goal, step, line, warning, brief, command, problems, home } = facts;
-  const told = problems.flatMap((one) => [one.subject, one.output]);
-  const texts = [goal, step, line, warning, brief, command?.command, command?.output, ...told];
-  const clean = cleanerOf(
-    texts.filter((text) => typeof text === "string"),
-    home,
-  );
-  const maybe = (text: string | null) => (text === null ? null : clean(text));
-  return {
-    ...facts,
-    goal: clean(goal),
-    step: clean(step),
-    line: clean(line),
-    warning: maybe(warning),
-    brief: maybe(brief),
-    command: command && {
-      ...command,
-      command: clean(command.command),
-      output: clean(command.output),
-    },
-    problems: problems.map((one) => ({
-      ...one,
-      subject: clean(one.subject),
-      output: maybe(one.output),
-    })),
-  };
-}
-
-function failures({ command, problems }: ReportFacts): readonly string[] {
+function failures(
+  { command }: ReportFacts,
+  problems: ReportFacts["problems"],
+  clean: (text: string) => string,
+) {
   const told = problems.slice(-MOST_PROBLEMS).map((one) => `- ${problemSentence(one)}`);
   if (command === null) return told;
   const code = command.exitCode === null ? "did not run to its end" : `exit ${command.exitCode}`;
-  return [...told, `- Command: ${command.command} (${code})`];
+  return [...told, `- Command: ${clean(command.command)} (${code})`];
 }
 
-/** The report about one step, as plain text, safe to paste anywhere. */
-export function debugReport(raw: ReportFacts): string {
-  const facts = cleaned(raw);
-  const { goal, step, who, round, state, line, warning, brief, command, problems } = facts;
-  const failed = failures(facts);
+function write(facts: ReportFacts, clean: (text: string) => string): string {
+  const { goal, step, who, round, state, line, warning, brief, command } = facts;
+  const problems = facts.problems.map((one) => ({
+    ...one,
+    subject: clean(one.subject),
+    output: one.output && clean(one.output),
+  }));
+  const failed = failures(facts, problems, clean);
   const where = facts.whole ? "" : ", in the part of the chat that was loaded";
-  const output = command?.output ?? problems.findLast((one) => one.output)?.output ?? null;
+  const output =
+    (command && clean(command.output)) ?? problems.findLast((one) => one.output)?.output ?? null;
   const parts = [
-    `Goal: ${goal}`,
-    `Step: ${step} (${who}), round ${round}`,
-    `State: ${state}. ${line}`.trimEnd(),
-    warning === null ? null : `Warning: ${warning}`,
-    brief === null ? null : `\nWhat it was told:\n${brief}`,
+    `Goal: ${clean(goal)}`,
+    `Step: ${clean(step)} (${who}), round ${round}`,
+    `State: ${state}. ${clean(line)}`.trimEnd(),
+    warning === null ? null : `Warning: ${clean(warning)}`,
+    brief === null ? null : `\nWhat it was told:\n${clean(brief)}`,
     failed.length === 0 ? null : `\nWhat failed${where}:\n${failed.join("\n")}`,
     output ? `\nLast lines of the output:\n${lastLines(output, MOST_LINES)}` : null,
     `\nVersions: ${facts.versions}`,
   ];
   return parts.filter((part) => part !== null).join("\n");
 }
+
+/** The report about one step, as plain text, safe to paste anywhere. */
+export const debugReport = (facts: ReportFacts): string =>
+  safeText(facts.home, (clean) => write(facts, clean));

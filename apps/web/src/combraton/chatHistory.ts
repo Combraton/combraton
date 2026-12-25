@@ -3,18 +3,33 @@ import {
   shouldShowLoadEarlierControl,
   type ThreadHistoryMeta,
 } from "@combraton-base/client-runtime/state/threads";
-import type { ThreadId } from "@combraton-base/contracts";
+import type { OrchestrationV2ProjectedTurnItem, ThreadId } from "@combraton-base/contracts";
 
 import type { MessagesTimelineHistoryControls } from "../components/chat/MessagesTimeline";
 
-/** Whether every line of the chat is loaded, so that "nothing" can be said about all of it. */
-export const isWhole = (history: ThreadHistoryMeta): boolean =>
+const hasAllTurns = (history: ThreadHistoryMeta): boolean =>
   !shouldShowLoadEarlierControl(history) && (history.gaps?.length ?? 0) === 0;
+
+/** Where the server holds back what a long turn did: the line that stands for it, and how many are missing. */
+export const heldBackIn = (items: readonly OrchestrationV2ProjectedTurnItem[]) =>
+  items.flatMap(({ item, sourceItemId }) =>
+    // The line itself is one of those that the server has counted.
+    item.deferredWork
+      ? [{ workAnchorId: sourceItemId, count: item.deferredWork.itemCount - 1 }]
+      : [],
+  );
+
+/** Whether every line of the chat is loaded, so that "nothing" can be said about all of it. */
+export const isWhole = (
+  history: ThreadHistoryMeta,
+  items: readonly OrchestrationV2ProjectedTurnItem[],
+): boolean => hasAllTurns(history) && heldBackIn(items).length === 0;
 
 /** What to ask the server for, to see more of a chat. */
 export interface EarlierInput {
   readonly threadId: ThreadId;
   readonly throughEntryId?: string;
+  /** With `workAnchorId`: one page, and not all of them. */
   readonly detach?: boolean;
   readonly runId?: Exclude<
     Parameters<MessagesTimelineHistoryControls["onLoadEarlier"]>[1],
@@ -31,7 +46,7 @@ export function historyControlsOf(
   threadId: ThreadId,
   load: (input: EarlierInput) => unknown,
 ): MessagesTimelineHistoryControls | undefined {
-  if (isWhole(history)) return undefined;
+  if (hasAllTurns(history)) return undefined;
   return {
     hasMoreHistory: history.hasMoreHistory,
     loading: history.loading,
