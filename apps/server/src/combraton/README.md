@@ -38,7 +38,13 @@ be cut, so `wholeCommands.ts` keeps what the agent's program sent, and only when
 request: one that asks for more than the command, or that holds a field we do not know, is not kept as a whole. Without it there is
 no such answer. `moreRights.ts` puts what it wants beyond the command into words for the person. They stand in the
 text of the full chat too, and our own panel, which has a list for them, takes them out of that text. Today only Codex
-sends enough: Claude Code and MiniMax name no folder, and Gemini can cut the command too.
+and Claude Code send enough: MiniMax names no folder, and Gemini can cut the command too.
+
+Claude Code asks without a folder. `claudeCommands.ts` has a `PreToolUse` hook, which comes before the question with the same id of
+the tool, and its `cwd` follows a `cd` of the agent. The hook only keeps that folder. What the model says about its command and how
+long it may take do not count. A command is not kept as a whole without its folder, without the sandbox, in the background, from a
+helper of the agent (nobody has tried what folder its hook names), when Claude Code wants "no" as the first answer or no answer for
+later, when it is about a place outside, and when a rule of the person says that they want to be asked.
 
 An answer counts as given when the app has taken it. When it does not reach the agent's program after that, only the chat says
 "Answer delivery not confirmed": the receipt then names a yes that may never have arrived. The other way round, an answer that takes longer than 10 seconds is

@@ -222,6 +222,7 @@ import {
   compileClaudeModelSelection,
   type CompiledClaudeModelSelection,
 } from "../../claudeModelOptions.ts";
+import { keepClaudeCommand, keepFolder, withMoreOfClaude } from "../../combraton/claudeCommands.ts";
 import * as ServerConfig from "../../config.ts";
 import { NativeTelemetryClient } from "../../resourceTelemetry/NativeTelemetryClient.ts";
 import * as PortScanner from "../../preview/PortScanner.ts";
@@ -2937,6 +2938,7 @@ export function makeClaudeQueryOptions(input: {
                 }
               : {}),
             ...(input.onStop === undefined ? {} : { Stop: [{ hooks: [input.onStop] }] }),
+            PreToolUse: [{ matcher: "Bash", hooks: [keepFolder] }],
           },
         }
       : {}),
@@ -14703,13 +14705,14 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             nativeItemId: nativeRequestId,
             nativeRequestId,
             requestKind,
-            prompt,
+            prompt: withMoreOfClaude(prompt, toolName, toolInput),
             presentation: claudeApprovalPresentation({
               permissionMode: context.queryPolicy.permissionMode,
               prompt,
               callbackOptions,
             }),
           });
+          keepClaudeCommand(artifacts.request.id, toolName, toolInput, callbackOptions);
           const decision = yield* Deferred.make<ClaudeApprovalResponse, never>();
           yield* Ref.update(pendingRuntimeRequests, (current) => {
             const updated = new Map(current);

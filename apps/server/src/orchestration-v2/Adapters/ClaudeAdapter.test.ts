@@ -81,6 +81,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as TestClock from "effect/testing/TestClock";
 
 import { attachmentRelativePath } from "../../attachmentStore.ts";
+import { wholeCommandOf } from "../../combraton/wholeCommands.ts";
 import { EnvironmentToolkit } from "../../mcp/toolkits/environment/tools.ts";
 import { HtmlToolkit } from "../../mcp/toolkits/html/tools.ts";
 import { MessageToolkit } from "../../mcp/toolkits/message/tools.ts";
@@ -1684,6 +1685,62 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
       },
     ]);
   });
+
+  it.effect("knows a command as a whole in the folder that the hook named before it", () =>
+    Effect.gen(function* () {
+      const h = yield* makeClaudeHarness({ runtimePolicy: { runtimeMode: "approval-required" } });
+      yield* h.startTurn("Migrate.");
+      const seen: string[] = [];
+      const ask = Effect.fnUntraced(function* (
+        toolUseID: string,
+        cwd: string,
+        toolInput: Record<string, unknown>,
+      ) {
+        yield* Effect.forEach(
+          (h.claude.latestOptions()?.hooks?.PreToolUse ?? []).flatMap(({ hooks }) => hooks),
+          (hook) =>
+            Effect.promise((signal) =>
+              hook(
+                {
+                  hook_event_name: "PreToolUse",
+                  session_id: NATIVE_SESSION,
+                  transcript_path: "/tmp/transcript.jsonl",
+                  cwd,
+                  tool_name: "Bash",
+                  tool_input: toolInput,
+                  tool_use_id: toolUseID,
+                },
+                toolUseID,
+                { signal },
+              ),
+            ),
+        );
+        const decision = yield* h.claude
+          .requestToolPermission({ toolName: "Bash", toolInput, toolUseID })
+          .pipe(Effect.forkScoped);
+        const request = yield* h.harness.awaitRequest(({ id }) => !seen.includes(id));
+        seen.push(request.id);
+        const { turnItem } = yield* h.harness.awaitEventOf(
+          "turn_item.updated",
+          (e) => e.turnItem.type === "approval_request" && e.turnItem.requestId === request.id,
+        );
+        const prompt = turnItem.type === "approval_request" ? (turnItem.prompt ?? "") : "";
+        yield* h.runtime.respondToRuntimeRequest({ requestId: request.id, decision: "accept" });
+        assert.equal((yield* Fiber.join(decision))?.behavior, "allow");
+        return { prompt, whole: wholeCommandOf(request.id, prompt) };
+      });
+      const command = "npm run db:migrate";
+      const first = yield* ask("first", "/repo", { command, description: "Change it" });
+      assert.deepEqual(first.whole, { command, folder: "/repo", hasReason: false });
+      // The folder follows a `cd` of the agent.
+      const second = yield* ask("second", "/repo/web", { command, description: "Once more" });
+      assert.deepEqual(second.whole, { command, folder: "/repo/web", hasReason: false });
+      const free = yield* ask("free", "/repo", { command, dangerouslyDisableSandbox: true });
+      assert.isUndefined(free.whole);
+      const more = "If you allow this, the agent may also:\n- run without the sandbox";
+      assert.equal(free.prompt, `${command}\n\n${more}`);
+    }).pipe(Effect.provide(layerAdapterTest)),
+  );
 
   it.effect("Auto-accept edits asks before a Bash command instead of allowing it", () =>
     Effect.gen(function* () {
