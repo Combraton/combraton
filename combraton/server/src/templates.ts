@@ -8,7 +8,7 @@ import {
   Workflow,
 } from "@combraton/drawing";
 import type { CallInput } from "@combraton/drawing/views";
-import { type StepHandle, StepRunner } from "@combraton/runner";
+import { oneByOne, type StepHandle, StepRunner } from "@combraton/runner";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
@@ -21,7 +21,6 @@ import { askToDraw } from "./ask-to-draw.ts";
 import { wordsForAgent } from "./draw.ts";
 import { makeCopy, putBack, removeCopy } from "./drawing-copy.ts";
 import { broken, notFound, notNow, wrongInput } from "./errors.ts";
-import { oneByOne } from "./following.ts";
 import { modelProblems } from "./models.ts";
 import { folderToRunIn, projectFolderOf } from "./project-setup.ts";
 import type { DrawingCopy } from "./records.ts";

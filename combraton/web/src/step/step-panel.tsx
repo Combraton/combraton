@@ -22,6 +22,7 @@ import {
   StepTabs,
   theWholeChat,
 } from "./agent-body.tsx";
+import { Permissions } from "./allowed.tsx";
 import { CheckBody } from "./check-body.tsx";
 import { notStartedWords } from "./facts.tsx";
 import { Failure } from "./failure.tsx";
@@ -172,6 +173,7 @@ function Content({ of, chatId, problems, whole, ...panel }: ContentProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-auto">
       {of ? <Asks {...of} onPlace={onPlace} /> : null}
+      {run && byAgent ? <Permissions run={run} stepId={stepId} /> : null}
       {of && !plain ? <Row {...{ of, looking, onLook, onPlace }} copy={copy} /> : null}
       {workflow && step ? (
         <Body

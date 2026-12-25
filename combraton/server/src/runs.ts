@@ -142,7 +142,10 @@ const openRun = Effect.fnUntraced(function* (runId: string) {
 /** Whether an answer is one of those that the request offers. */
 const fits = (request: OpenRequest, answer: RequestAnswer): boolean => {
   if (request.kind === "agentQuestion") return false;
-  if (request.kind === "permission") return answer.kind === "allow" || answer.kind === "refuse";
+  if (request.kind === "permission") {
+    if (answer.kind === "allowForRun") return request.canAllowForRun === true;
+    return answer.kind === "allow" || answer.kind === "refuse";
+  }
   if (answer.kind === "sendBack") return request.canSendBack;
   return answer.kind === "choose" && request.answers[answer.index] !== undefined;
 };
@@ -165,6 +168,16 @@ export const answer = Effect.fn("answer")(function* (input: {
     return yield* wrongInput("This answer does not fit the question.", "Pick one of the answers.");
   }
   yield* (yield* DrawingRuns).answer(input).pipe(Effect.catch(fromRunner));
+  return {};
+});
+
+/** From now on the person is asked again for a command that they had allowed for the run. */
+export const takeBackPermission = Effect.fn("takeBackPermission")(function* (input: {
+  readonly runId: string;
+  readonly requestId: string;
+}) {
+  yield* openRun(input.runId);
+  yield* (yield* DrawingRuns).takeBackPermission(input).pipe(Effect.catch(fromRunner));
   return {};
 });
 

@@ -8,7 +8,7 @@ import { Field, fieldLook } from "../parts/field.tsx";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { ModelSelect } from "../parts/model-select.tsx";
 import { useSend } from "../use-send.ts";
-import { wayTexts } from "./kept.ts";
+import { useNewPlace, wayTexts } from "./kept.ts";
 
 function NoAgent({ onSignIn }: { readonly onSignIn: () => void }) {
   return (
@@ -128,7 +128,7 @@ export function DescribeWay({
 }) {
   const { describeTemplate } = useCalls();
   const { agents, openAgentSettings } = useHost();
-  const [words, setWords] = wayTexts.useKept(`${projectId} describe`);
+  const [words, setWords] = wayTexts.useKept(`${projectId} describe`, useNewPlace(projectId));
   const { writer, gone, setPicked } = useWriter();
   const sending = useSend();
   if (writer === null) return <NoAgent onSignIn={openAgentSettings} />;

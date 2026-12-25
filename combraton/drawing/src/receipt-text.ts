@@ -1,3 +1,4 @@
+import { byItself, howOften, inFolder } from "./permission-words.ts";
 import { oneLine } from "./signs.ts";
 import type { NoteView, Receipt } from "./views/receipt.ts";
 import { agentNames, listed } from "./words.ts";
@@ -78,6 +79,10 @@ export function receiptText(
   const proved = receipt.proved.map(
     ({ name, command, line }) => `${oneLine(name)}: ${oneLine(line)} (${oneLine(command)})`,
   );
+  const allowed = (receipt.allowedByItself ?? []).map(
+    ({ name, command, folder, times }) =>
+      `${oneLine(name)}: ${byItself} ${oneLine(command)} ${inFolder(folder)}${howOften(times)}`,
+  );
   const own = receipt.decisions.filter(({ by }) => by === "person");
   const fromAgents = receipt.decisions.filter(({ by }) => by !== "person");
   const dropped = droppedLine(receipt) ?? [];
@@ -88,6 +93,7 @@ export function receiptText(
     part("Proved", proved, "Nothing. No command checked the result."),
     part("Not proved", unproved, "No command checked this work."),
     part("Decisions", own.map(noteLine), "None."),
+    ...(allowed.length === 0 ? [] : [part("Permissions", allowed, "")]),
     part(
       "Notes from the agents",
       fromAgents.map(noteLine).concat(dropped),

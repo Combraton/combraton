@@ -1,5 +1,13 @@
 // The parts of a receipt, in the order a colleague who was not there needs them.
-import { asSentence, commandLimit, droppedLine, timeLine } from "@combraton/drawing";
+import {
+  asSentence,
+  byItself,
+  commandLimit,
+  droppedLine,
+  howOften,
+  inFolder,
+  timeLine,
+} from "@combraton/drawing";
 import type { Receipt, RunView } from "@combraton/drawing/views";
 import { type ReactNode, useId } from "react";
 
@@ -153,6 +161,25 @@ function Decisions({ told, as, receipt }: Told & { readonly receipt: Receipt }) 
   );
 }
 
+// Each yes that the app gave in the place of the person.
+function Permissions({ allowedByItself = [] }: Pick<Receipt, "allowedByItself">) {
+  if (allowedByItself.length === 0) return null;
+  return (
+    <Section title="Permissions">
+      <ul className={points}>
+        {allowedByItself.map(({ stepId, name, command, folder, times }) => (
+          <li key={`${stepId}\n${folder}\n${command}`} className="wrap-anywhere">
+            <span className="font-medium">{asSentence(name)}</span> {byItself}{" "}
+            <code className="font-mono text-xs whitespace-pre-wrap">{command}</code>{" "}
+            {inFolder(folder)}
+            {howOften(times)}
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
 function Cost({ receipt, run }: { readonly receipt: Receipt; readonly run: RunView }) {
   const isSecond = run.path === "second";
   return (
@@ -188,6 +215,7 @@ export function Sections({
       <Proved receipt={receipt} />
       <NotProved receipt={receipt} />
       <Decisions told={told} as={as} receipt={receipt} />
+      <Permissions {...receipt} />
       <Section title="Notes from the agents">
         {notes.length === 0 && dropped !== null ? null : (
           <Notes notes={notes} decided={decided} onDecided={onDecided} />

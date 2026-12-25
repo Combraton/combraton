@@ -1,4 +1,5 @@
 // What a line of the run says, for the page and for the search, so that both know the same words.
+import { byItself, inFolder, showCommand } from "@combraton/drawing";
 import type { RunLogEvent } from "@combraton/drawing/views";
 
 import { roundWords } from "../step/round-divider.tsx";
@@ -12,6 +13,8 @@ export function sentenceOf(event: Said): string {
       return `Asked you: ${event.text}`;
     case "answered":
       return event.text;
+    case "allowedByItself":
+      return `${byItself} ${showCommand(event.command)} ${inFolder(event.folder)}`;
     case "note":
       return `Saved a note: ${event.text}`;
     case "undone":

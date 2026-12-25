@@ -67,6 +67,11 @@ export class DrawingRuns extends Context.Service<
       readonly requestId: string;
       readonly answer: RequestAnswer;
     }) => Effect.Effect<void, RunnerError>;
+    /** The command that was allowed for the run in this request is asked again from now on. */
+    readonly takeBackPermission: (to: {
+      readonly runId: string;
+      readonly requestId: string;
+    }) => Effect.Effect<void, RunnerError>;
     readonly stopStep: (step: {
       readonly runId: string;
       readonly stepId: string;

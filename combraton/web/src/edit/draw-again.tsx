@@ -8,6 +8,7 @@ import { useHost } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { useSend } from "../use-send.ts";
 
 // Why there is no drawing, and the chat where the agent tried.
@@ -37,6 +38,7 @@ export function DrawAgain({ work }: { readonly work: WorkView }) {
   const { askForChange } = useCalls();
   const sending = useSend();
   const [words, setWords] = useState("");
+  useWarnBeforeClose(words.trim() !== "" && !sending.sent, "Your words to add to the goal");
   return (
     <Strip edge="bad">
       <Reason work={work} />

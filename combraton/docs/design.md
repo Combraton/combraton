@@ -94,7 +94,7 @@ The runner is a fixed set of calls, so that the part behind it can be replaced.
 | `waitForStep`   | Return how it ended and why, what it said and its structured notes                                    |
 | `stopStep`      | Stop it                                                                                               |
 | `requests`      | What the agent asks for while it works: a permission, or a question in its chat                       |
-| `answerRequest` | Allow or refuse a permission                                                                          |
+| `answerRequest` | Allow or refuse a permission. "Allow for this run" is the app's own, and an agent hears only a yes    |
 | `savePoint`     | The place that the conversation of a chat has reached. A later round in it does not move this place   |
 | `branchFrom`    | Copy the conversation of a chat once per key, to go on in another folder. No file changes             |
 

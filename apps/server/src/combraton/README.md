@@ -24,12 +24,25 @@ tools before the run has saved in which chat its step began.
 
 `stepWords.ts` reads what the person wrote in the chat of a step while its agent worked. All later agents are told that it
 counts more than the goal, so nothing else may get in: no text of the app, of another agent, of the program of an agent, or of
-a timer, no command to the app such as `/compact`, and no "Allow". A message that they took back does not count. Of an answered
+a timer, no command to the app such as `/compact`, and no answer to a permission. A message that they took back does not count. Of an answered
 question the answer counts, and the question is kept apart as the agent's. The message of a guest is the guest's.
 
 What waits in the queue of a chat counts in the same way, so an agent may not touch what the person wrote there: no tool changes,
 moves or removes it, or puts another message in front of it. `waitingWords.ts` says which messages a command touches, and the
 one place where all commands of tools pass asks it.
+
+## A command that an agent asks about
+
+"Allow for this run" compares the whole command, its folder and whether it came with a reason. The text of a request in a chat can
+be cut, so `wholeCommands.ts` keeps what the agent's program sent, and only when the person reads exactly that. It reads the raw
+request: one that asks for more than the command, or that holds a field we do not know, is not kept as a whole. Without it there is
+no such answer. `moreRights.ts` puts what it wants beyond the command into words for the person. They stand in the
+text of the full chat too, and our own panel, which has a list for them, takes them out of that text. Today only Codex
+sends enough: Claude Code and MiniMax name no folder, and Gemini can cut the command too.
+
+An answer counts as given when the app has taken it. When it does not reach the agent's program after that, only the chat says
+"Answer delivery not confirmed": the receipt then names a yes that may never have arrived. The other way round, an answer that takes longer than 10 seconds is
+called lost and can still arrive. The person then reads "Try it once more", and a second press says that it was answered already.
 
 ## The key of MiniMax
 

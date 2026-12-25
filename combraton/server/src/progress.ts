@@ -9,6 +9,15 @@ export interface Progress {
   /** How often each loop went back since the person last decided where to go on. */
   readonly timesBack: Map<Loop, number>;
   requests: readonly OpenRequest[];
+  /** Each yes that the app gave in the place of the person, the oldest first. */
+  allowedByItself: readonly {
+    readonly requestId: string;
+    readonly stepId: string;
+    readonly command: string;
+    /** Its whole path, as in the event. */
+    readonly folder: string;
+    readonly at: string;
+  }[];
   pause: Omit<Pause, "actions"> | null;
   state: Extract<RunState, "running" | "done" | "ended">;
   /** The last way back, for the sentence at the top. `loop` is `null` when the person chose it. */
@@ -52,6 +61,7 @@ export const newProgress = (workflow: Workflow): Progress => ({
   steps: new Map(workflow.steps.map(({ id }) => [id, newStep(id)])),
   timesBack: new Map(workflow.loops.map((loop) => [loop, 0])),
   requests: [],
+  allowedByItself: [],
   pause: null,
   state: "running",
   sentBack: null,

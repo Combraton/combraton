@@ -36,7 +36,8 @@ function useWayBack() {
 export function LeaveGuard({ isUnsaved, isSaving, onLeave }: ComponentProps<Host["LeaveGuard"]>) {
   const blocked = useBlocker({
     shouldBlockFn: ({ current, next }) => isUnsaved() && !isSamePage(current, next),
-    enableBeforeUnload: isUnsaved,
+    // A close or a reload is held back where the changes are kept, as for everything unsaved.
+    enableBeforeUnload: false,
     withResolver: true,
   });
   const goBack = useWayBack();

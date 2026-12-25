@@ -41,8 +41,8 @@ interface Chosen {
 }
 
 // The text of the field, and what the file that was chosen last did to it.
-function useFileText(kept: string) {
-  const [text, setText] = wayTexts.useKept(kept);
+function useFileText(kept: string, place: string) {
+  const [text, setText] = wayTexts.useKept(kept, place);
   const [file, setFile] = useState<Chosen | null>(null);
   const read = (chosen: File) =>
     chosen.text().then(
@@ -62,13 +62,15 @@ function useFileText(kept: string) {
 /** A file from the person's computer, or a text they paste, that holds a template. */
 export function FileWay({
   kept,
+  place,
   onFound,
 }: {
   /** Names the field, so that its text is still there on the way back. */
   readonly kept: string;
+  readonly place: string;
   readonly onFound: (found: CheckResult) => void;
 }) {
-  const { text, setText, file, read, back } = useFileText(kept);
+  const { text, setText, file, read, back } = useFileText(kept, place);
   return (
     <form
       className="flex flex-col gap-3"
@@ -109,9 +111,11 @@ export function FileWay({
 /** A text to copy into any other agent, and the place to paste what it answers. */
 export function OwnAgentWay({
   kept,
+  place,
   onFound,
 }: {
   readonly kept: string;
+  readonly place: string;
   readonly onFound: (found: CheckResult) => void;
 }) {
   const { copyText } = useHost();
@@ -144,7 +148,7 @@ export function OwnAgentWay({
         </p>
       </div>
       <p className="text-sm font-medium">2. Bring back what it answers</p>
-      <FileWay kept={kept} onFound={onFound} />
+      <FileWay kept={kept} place={place} onFound={onFound} />
     </div>
   );
 }
