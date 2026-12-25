@@ -39,19 +39,18 @@ it("lead no line behind a card", () => {
 });
 
 it("lay no two loops on each other", () => {
-  const onEachOther = layouts.flatMap(({ loops }, index) =>
-    loops.flatMap((one, place) =>
-      loops.slice(place + 1).flatMap((other) => {
-        const points = pointsOn(one.path);
-        const others = pointsOn(other.path);
-        const near = points.filter(({ x, y }) =>
-          others.some((point) => Math.hypot(point.x - x, point.y - y) < 2.5),
+  const onEachOther = layouts.flatMap(({ loops }, index) => {
+    const lines = loops.map((loop) => ({ name: nameOf(loop), points: pointsOn(loop.path) }));
+    return lines.flatMap((one, place) =>
+      lines.slice(place + 1).flatMap((other) => {
+        const near = one.points.filter(({ x, y }) =>
+          other.points.some((point) => Math.hypot(point.x - x, point.y - y) < 2.5),
         );
-        return near.length > points.length * 0.3
-          ? [`${index}: ${nameOf(one)}, ${nameOf(other)}`]
+        return near.length > one.points.length * 0.3
+          ? [`${index}: ${one.name}, ${other.name}`]
           : [];
       }),
-    ),
-  );
+    );
+  });
   expect(onEachOther).toEqual([]);
 });
