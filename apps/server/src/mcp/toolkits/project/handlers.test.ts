@@ -25,6 +25,7 @@ import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 
 import * as McpToolkitSupport from "../../../../testkit/McpToolkitSupport.ts";
+import { layerHolding } from "../../../combraton/emptyProjectTestkit.ts";
 import { OrchestratorRuntimeModeAboveCeilingError } from "../../../orchestration-v2/Orchestrator.ts";
 import * as ProjectStore from "../../../orchestration-v2/ProjectStore.ts";
 import * as ThreadImportService from "../../../orchestration-v2/ThreadImportService.ts";
@@ -63,6 +64,8 @@ const clientLaunchHarness = (input: {
   /** A thread making the call, instead of a client. */
   readonly callerThread?: OrchestrationV2ThreadShell;
   readonly isScratchProject?: (projectId: ProjectId) => boolean;
+  /** Whether the project holds work or notes of ours. Nothing of it when a test does not say. */
+  readonly holdsOurs?: Parameters<typeof layerHolding>[0];
   readonly onDeleteProject?: (projectId: ProjectId) => void;
   readonly importThread?: ThreadImportService.ThreadImportService["Service"]["importThread"];
 }) => {
@@ -249,6 +252,7 @@ const clientLaunchHarness = (input: {
     layerWrappedProjects,
     layerWrappedManagedFolders,
     layerWrappedImport,
+    layerHolding(input.holdsOurs ?? false),
     Layer.succeed(McpInvocationContext.McpInvocationContext, {
       environmentId,
       requestNamespace: "client:session-1",
@@ -1081,7 +1085,7 @@ it.effect("an agent deletes an empty project, but none with a chat, even with fo
       expect(refused.at(-1)?.result).toMatchObject({
         code: "invalid_request",
         message:
-          "The project has chats, so only the user can delete it, in the project's settings.",
+          "The project is not empty, so only the user can delete it, in the project's settings.",
       });
       expect(Option.isSome(yield* projects.getById(projectId))).toBe(true);
 
@@ -1092,6 +1096,28 @@ it.effect("an agent deletes an empty project, but none with a chat, even with fo
       });
       yield* call("combraton_project_delete", { projectId });
       expect(Option.isNone(yield* projects.getById(projectId))).toBe(true);
+    }),
+  ),
+);
+
+it.effect("an agent cannot delete a project without chats that may hold work or notes", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const answers = [
+        [true, "The project is not empty, so only the user can delete it"],
+        ["cannotRead", "Combraton could not see whether the project is empty"],
+      ] as const;
+      for (const [answer, words] of answers) {
+        const { projectId, built, call } = yield* clientLaunchHarness({
+          runtimeModeCeiling: "full-access",
+          launched: [],
+          holdsOurs: answer,
+        });
+        const refused = yield* call("combraton_project_delete", { projectId });
+        expect(refused.at(-1)?.result).toMatchObject({ message: expect.stringContaining(words) });
+        const projects = Context.get(built, Project.ProjectService);
+        expect(Option.isSome(yield* projects.getById(projectId))).toBe(true);
+      }
     }),
   ),
 );

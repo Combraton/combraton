@@ -189,6 +189,7 @@ a folder without a run is found by nobody.
 - `src/memory.ts`: the calls of the memory page. `src/step-notes.ts`: the notes that steps write down, on their way into the
   memory and onto a receipt. `src/step-memory.ts`: what a step is given. `src/other-paths.ts`: whose notes are
   left out of that, and from which runs the person's words count. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
+- `src/project-contents.ts`: whether a project holds work or notes. An agent may delete only one without any.
 - `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates.
 - `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
 - `src/run-past.ts`: reads the events of a run again, for its details and its receipt.

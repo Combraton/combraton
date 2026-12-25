@@ -27,6 +27,7 @@ import {
   OrchestratorMcpThreadImportResult,
 } from "@combraton-base/contracts";
 import * as FileSystem from "effect/FileSystem";
+import { ProjectContents } from "../../../combraton/emptyProject.ts";
 import * as DocumentText from "../../../provider/DocumentText.ts";
 import * as ServerConfig from "../../../config.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
@@ -108,8 +109,7 @@ const ProjectUpdateTool = Tool.make("combraton_project_update", {
 }).annotate(Tool.Destructive, true);
 const ProjectDeleteTool = Tool.make("combraton_project_delete", {
   ...shared,
-  description:
-    "Delete one project without chats. Only the user can delete a project that has chats. Folder on disk stays.",
+  description: "Delete one empty project: no chats, workflows or notes. Folder on disk stays.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     projectId: ProjectId,
@@ -118,6 +118,7 @@ const ProjectDeleteTool = Tool.make("combraton_project_delete", {
     ...shared.dependencies,
     ProjectCloneTracker.ProjectCloneTracker,
     ManagedProjectFolders.ManagedProjectFolders,
+    ProjectContents,
   ],
 }).annotate(Tool.Destructive, true);
 const ProjectCloneTool = Tool.make("combraton_project_clone", {
