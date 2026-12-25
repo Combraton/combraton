@@ -16,6 +16,7 @@ import {
   calmWork,
   chatsIn,
   chatWaits,
+  inProjects,
   projectRows,
   projectsOf,
   type SideRow,
@@ -639,8 +640,18 @@ function useSidebarThreads(input: {
   );
   const waitingProjects = projectsOf(waiting);
   const waitingThreads = chatsIn(waiting);
-  const pinnedThreads = partition.pinnedThreads.filter((thread) => !waits(thread));
-  const calmThreads = partition.activeThreads.filter((thread) => !waits(thread));
+  // The open thread keeps a row when it no longer waits, also outside of the chosen projects.
+  const calm = (list: "pinnedThreads" | "activeThreads") => {
+    const chosen = partition[list];
+    const open = everywhere[list].filter(
+      (thread) => threadShellKey(thread) === routeRowThreadKey && !chosen.includes(thread),
+    );
+    return [...chosen, ...open].filter((thread) => !waits(thread));
+  };
+  const pinnedThreads = calm("pinnedThreads");
+  const calmThreads = calm("activeThreads");
+  const placedWork = calmWork(work, scopedProjectKeys, onScreen);
+  const workOf = (group: SidebarProjectSnapshot) => inProjects(placedWork, projectKeysOf(group));
   const activeThreads = [...waitingThreads, ...calmThreads];
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
@@ -683,8 +694,10 @@ function useSidebarThreads(input: {
           calmThreads,
           (group) =>
             keepEmpty(group) ||
-            calmWork(work, projectKeysOf(group)).length > 0 ||
-            [...projectKeysOf(group)].some((key) => waitingProjects.has(key)),
+            workOf(group).length > 0 ||
+            [...projectKeysOf(group)].some(
+              (key) => waitingProjects.has(key) && (scopedProjectKeys?.has(key) ?? true),
+            ),
         ).map((folder) => {
           const collapsed = !resolveProjectExpanded(
             projectExpandedById,
@@ -697,7 +710,7 @@ function useSidebarThreads(input: {
             showsEarlier,
             ...projectRows({
               chats: folder.threads,
-              work: calmWork(work, projectKeysOf(folder.group)),
+              work: workOf(folder.group),
               open: onScreen,
               closed: collapsed,
               showsEarlier,
@@ -1328,6 +1341,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       key === routeRowThreadKey
         ? threads.find((candidate) => threadShellKey(candidate) === key)
         : undefined,
+    isShownOutsideScope: (thread) => sidebarByProjectEnabled && chatWaits(thread),
   });
   const projectScopeKeys = revealWidensScope ? [] : chosenProjectScopeKeys;
   const projectScopeKey = JSON.stringify([projectScopeKeys, excludedIds]);
@@ -1552,10 +1566,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ? scopedProjectGroups.length === 0
         ? // An archived project keeps a folder for its active threads, below the rest.
           [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
-        : scopedProjectGroups
+        : // The others show only a row that is on screen.
+          [
+            ...scopedProjectGroups,
+            ...projectGroups.filter((project) => !scopedProjectGroups.includes(project)),
+          ]
       : null,
     keepEmptyFolders: (group) =>
-      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
+      scopedProjectGroups.length > 0
+        ? scopedProjectGroups.includes(group)
+        : group.pinned && !group.archived,
   });
 
   const setThreadGroups = useSetThreadGroups();

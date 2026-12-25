@@ -3,12 +3,21 @@ import { minuteTick } from "@combraton-base/client-runtime/clock";
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@combraton-base/client-runtime/state/shell";
 import { RegistryContext } from "@effect/atom-react";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+  type AnyRouter,
+} from "@tanstack/react-router";
 import type { Atom } from "effect/reactivity";
-import { vi } from "vite-plus/test";
-import { type Locator, page } from "vite-plus/test/browser";
+import { expect, vi } from "vite-plus/test";
+import { type Locator, page, userEvent } from "vite-plus/test/browser";
 
 import { act, render } from "../../test/render";
 import Sidebar from "../components/Sidebar";
+import type { SidebarRouteReveal } from "../components/sidebar/routeReveal";
 import { SidebarProvider } from "../components/ui/sidebar";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentThreadShells } from "../state/threads";
@@ -17,6 +26,28 @@ import { useUiStateStore } from "../uiStateStore";
 import { placedRowsAtom } from "./allWork";
 import * as example from "./sidebarExample";
 import type { PlacedRow } from "./sidebarRows";
+
+// The places that a row opens, as in the app, so that the sidebar knows what is on screen.
+function routerOf(reveal: SidebarRouteReveal): AnyRouter {
+  const root = createRootRoute({
+    component: () => (
+      <SidebarProvider>
+        {/* As in the app, the width does not grow with the letters. */}
+        <div data-app-sidebar className="flex h-[900px] w-[256px] flex-col bg-sidebar">
+          <Sidebar routeReveal={reveal} />
+        </div>
+      </SidebarProvider>
+    ),
+  });
+  const places = ["/", "/$environmentId/$threadId", "/work/$environmentId/$workId"];
+  return createRouter({
+    routeTree: root.addChildren(
+      places.map((path) => createRoute({ getParentRoute: () => root, path })),
+    ),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+    disableGlobalCatchBoundary: true,
+  });
+}
 
 /** The sidebar on screen. `changeChats` and `changeWork` are news from the server. */
 export async function openSidebar(
@@ -33,16 +64,13 @@ export async function openSidebar(
     useUiStateStore.getState().setSidebarProjectScopeKeys([]);
   });
   await page.viewport(900, 1000);
+  const router = routerOf({ observedKey: null, pendingKey: null });
   const screen = stack.use(
     await render(
       <RegistryContext value={registry}>
-        <SidebarProvider>
-          {/* As in the app, the width does not grow with the letters. */}
-          <div data-app-sidebar className="flex h-[900px] w-[256px] flex-col bg-sidebar">
-            <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
-          </div>
-        </SidebarProvider>
+        <RouterProvider router={router} />
       </RegistryContext>,
+      { router: false },
     ),
   );
   // These atoms follow a server, so only the registry itself can give them a value.
@@ -51,6 +79,8 @@ export async function openSidebar(
   };
   const app = stack.move();
   return Object.assign(screen, {
+    goTo: (href: string) => act(() => router.navigate({ href })),
+    placeNow: () => router.state.location.href,
     changeChats: (next: readonly EnvironmentThreadShell[]) =>
       act(() => {
         nodes.ensureNode(environmentThreadShells.visibleThreadShellsAtom).setValue(next);
@@ -79,3 +109,11 @@ export const orderOf = (screen: SidebarScreen) =>
 /** The row whose name begins with these words. */
 export const rowOf = (screen: SidebarScreen, title: string): Locator =>
   screen.getByRole("button", { name: new RegExp(`^${title}`) });
+
+/** Chooses the project parcelbay in the menu below the list, as a person does. */
+export async function chooseParcelbay(screen: SidebarScreen) {
+  await screen.getByRole("combobox", { name: "All projects" }).click();
+  await page.getByRole("option", { name: /parcelbay/ }).click();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(screen.getByRole("combobox", { name: /parcelbay/ })).toBeVisible();
+}

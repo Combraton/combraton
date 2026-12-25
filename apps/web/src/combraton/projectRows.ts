@@ -46,15 +46,18 @@ const chatRow = (chat: Chat, open: OnScreen): SideRow => {
   };
 };
 
+// Its own page is on screen, or the chat of one of its steps.
+const isOpenWork = (work: PlacedRow, open: OnScreen) =>
+  workKey(work) === open.work ||
+  work.row.chats.some(({ chatId }) => `${work.environmentId}:${chatId}` === open.chat);
+
 const workRow = (work: PlacedRow, open: OnScreen): SideRow => ({
   kind: "work",
   key: workKey(work),
   work,
   at: work.row.updatedAt,
   finished: isOver(work.row),
-  open:
-    workKey(work) === open.work ||
-    work.row.chats.some(({ chatId }) => `${work.environmentId}:${chatId}` === open.chat),
+  open: isOpenWork(work, open),
 });
 
 /** Every chat and piece of work that waits for the person, the newest on top. */
@@ -74,9 +77,21 @@ export const inProjects = (work: readonly PlacedRow[], projectKeys: ReadonlySet<
     ? work
     : work.filter(({ environmentId, row }) => projectKeys.has(`${environmentId}:${row.projectId}`));
 
-/** The work of some projects that has its place there: not archived, not under "Waiting for you". */
-export const calmWork = (work: readonly PlacedRow[], projectKeys: ReadonlySet<string> | null) =>
-  inProjects(work, projectKeys).filter(({ row }) => !row.archived && !waitsForPerson(row));
+/**
+ * The work of some projects that has its place there: not archived, not under "Waiting for you".
+ * What is on screen is always among it, so that it does not vanish when it no longer waits.
+ */
+export const calmWork = (
+  work: readonly PlacedRow[],
+  projectKeys: ReadonlySet<string> | null,
+  open: OnScreen,
+) => {
+  const chosen = new Set(inProjects(work, projectKeys));
+  return work.filter(
+    (one) =>
+      (chosen.has(one) || isOpenWork(one, open)) && !one.row.archived && !waitsForPerson(one.row),
+  );
+};
 
 // Found work stands above the found chats, so it must leave them in reach.
 const foundInView = 10;

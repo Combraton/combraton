@@ -72,13 +72,21 @@ describe("calmWork", () => {
   it("shows only the chosen projects, and tells two servers apart", () => {
     const here = work("here", 1);
     const there = { ...work("there", 1), environmentId: server };
-    expect(calmWork([here, there], new Set(["server:shop"]))).toEqual([there]);
-    expect(calmWork([here, there], null)).toHaveLength(2);
+    expect(calmWork([here, there], new Set(["server:shop"]), nothing)).toEqual([there]);
+    expect(calmWork([here, there], null, nothing)).toHaveLength(2);
   });
 
   it("leaves out what is archived and what stands under `Waiting for you`", () => {
     const rows = [work("gone", 1, { archived: true }), work("asks", 1, { requests: 1 })];
-    expect(calmWork(rows, null)).toEqual([]);
+    expect(calmWork(rows, null, nothing)).toEqual([]);
+  });
+
+  it("keeps what is on screen, also outside of the chosen projects", () => {
+    const rows = [work("open", 1), work("other", 1), work("asks", 1, { requests: 1 })];
+    const shown = (id: string) =>
+      calmWork(rows, new Set(["server:shop"]), { chat: null, work: `laptop:${id}` });
+    expect(shown("open")).toEqual([rows[0]]);
+    expect(shown("asks")).toEqual([]);
   });
 });
 

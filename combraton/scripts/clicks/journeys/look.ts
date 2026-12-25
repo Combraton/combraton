@@ -50,7 +50,7 @@ journey(
     await see(threads, "Waiting for you");
     await threads.getByRole("button", { name: new RegExp(`^${GOAL}`) }).click();
     await see(page, "Waiting for your answer: Decide what happens.");
-    await press(page, "Answer what waits");
+    await page.getByRole("button", { name: /^Needs you/ }).click();
     const list = panel(page, "Needs you");
     await see(list, GOAL);
     await press(list, "Keep it");

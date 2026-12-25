@@ -157,8 +157,8 @@ function useProjectName(): (placed: PlacedRow) => string | null {
 
 /** The work of the projects in view, over a chat list that is not by project. `null`: all of them. */
 export function SidebarWork({ projectKeys }: { readonly projectKeys: ReadonlySet<string> | null }) {
-  const work = calmWork(useSidebarWork(), projectKeys);
   const open = { chat: null, work: useOpenWorkKey() };
+  const work = calmWork(useSidebarWork(), projectKeys, open);
   const [showsEarlier, setShowsEarlier] = useState(false);
   const projectName = useProjectName();
   const { recent, earlier } = projectRows({ chats: [], work, open, closed: false, showsEarlier });
@@ -245,5 +245,8 @@ export function FoundWork({
 /** Whether the sidebar lists work of these projects. It is then not empty, whatever the chats. */
 export function useHasWork(projectKeys: ReadonlySet<string> | null): boolean {
   const work = useSidebarWork();
-  return calmWork(work, projectKeys).length > 0 || work.some(({ row }) => waitsForPerson(row));
+  const open = { chat: null, work: useOpenWorkKey() };
+  return (
+    calmWork(work, projectKeys, open).length > 0 || work.some(({ row }) => waitsForPerson(row))
+  );
 }

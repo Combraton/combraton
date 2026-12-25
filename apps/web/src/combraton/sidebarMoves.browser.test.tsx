@@ -1,27 +1,19 @@
 import "../index.css";
 import { DEFAULT_CLIENT_SETTINGS } from "@combraton-base/contracts";
 import { describe, expect, it } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser";
+import { userEvent } from "vite-plus/test/browser";
 
 import { __setClientSettingsForTests } from "../hooks/useSettings";
 import * as example from "./sidebarExample";
-import { openSidebar, orderOf, rowOf, type SidebarScreen } from "./sidebarScreen";
+import { chooseParcelbay, openSidebar, orderOf, rowOf, type SidebarScreen } from "./sidebarScreen";
 
 const [retry, stamps, speed] = example.placedWork;
 if (!retry || !stamps || !speed) throw new Error("The example has lost its work.");
 
 const asks = { state: "needsYou", requests: 1 } as const;
-const placeOf = (screen: SidebarScreen) => screen.router?.state.location.href;
 const field = (screen: SidebarScreen) => screen.getByRole("combobox", { name: "Search threads" });
 const count = (screen: SidebarScreen, name: string) =>
   orderOf(screen).filter((one) => one === name).length;
-
-async function chooseParcelbay(screen: SidebarScreen) {
-  await screen.getByRole("combobox", { name: "All projects" }).click();
-  await page.getByRole("option", { name: /parcelbay/ }).click();
-  await userEvent.keyboard("{Escape}");
-  await expect.element(screen.getByRole("combobox", { name: /parcelbay/ })).toBeVisible();
-}
 
 describe("a row that begins to wait", () => {
   it("goes to the top and comes back, a chat and a workflow alike, and is never there twice", async () => {
@@ -91,7 +83,7 @@ describe("a row that waits", () => {
   it("opens the drawing of its workflow", async () => {
     await using screen = await openSidebar();
     await rowOf(screen, "Print two").click();
-    await expect.poll(() => placeOf(screen)).toBe("/work/local/stamps");
+    await expect.poll(() => screen.placeNow()).toBe("/work/local/stamps");
   });
 
   it("leaves its project its heading and its plus", async () => {
@@ -125,9 +117,9 @@ describe("a search", () => {
     await expect.element(chat).toHaveAttribute("aria-selected", "true");
     await expect.element(work).toHaveAttribute("aria-selected", "false");
     await userEvent.keyboard("{ArrowUp}{Enter}");
-    await expect.poll(() => placeOf(screen)).toBe("/work/local/stamps");
+    await expect.poll(() => screen.placeNow()).toBe("/work/local/stamps");
     await userEvent.keyboard("{ArrowDown}{Enter}");
-    await expect.poll(() => placeOf(screen)).toBe("/local/flaky");
+    await expect.poll(() => screen.placeNow()).toBe("/local/flaky");
   });
 
   it("keeps to the chosen project, for workflows as for chats", async () => {

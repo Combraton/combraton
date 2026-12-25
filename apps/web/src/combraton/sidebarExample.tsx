@@ -28,8 +28,8 @@ import type { Project } from "../types";
 import { placedRowsAtom } from "./allWork";
 import type { PlacedRow } from "./sidebarRows";
 
-/** The server of the example. */
-export const here = EnvironmentId.make("local");
+// The server of the example.
+const here = EnvironmentId.make("local");
 
 /** The time of the example. */
 export const now = "2026-12-25T12:00";
