@@ -5,10 +5,10 @@ import { WholeName } from "../parts/whole-name.tsx";
 import { Cards, Ground, useOpenInSight } from "./canvas.tsx";
 import type { CardModel } from "./cards.ts";
 import { Lines } from "./lines.tsx";
-import { type BothPaths, keyedCards, type PathCard } from "./path-cards.ts";
+import { type BothPaths, keyedCards, type PathCard, pathSays } from "./path-cards.ts";
 import type { Covered } from "./stage.tsx";
 import { type PathsLayout, pathsLayout } from "./paths-layout.ts";
-import { drawnPaths, type Whose } from "./two-paths.ts";
+import { cardKey, drawnPaths, type Whose } from "./two-paths.ts";
 import { useHeights } from "./use-heights.ts";
 import { useView } from "./use-view.ts";
 import { loopNow, loopWords } from "./words.ts";
@@ -54,7 +54,7 @@ export function BothCanvas(props: BothCanvasProps) {
   return (
     <Ground {...{ ground, root, layout, text, seen, covered }}>
       <Lines layout={layout} run={progress} whoseOf={whoseOf} />
-      <Heads layout={layout} goal={goal} />
+      <Heads layout={layout} goal={goal} says={pathSays(runs)} />
       <SaidLoops both={both} whoseOf={whoseOf} />
       <Cards
         workflow={workflow}
@@ -63,6 +63,7 @@ export function BothCanvas(props: BothCanvasProps) {
         layout={layout}
         root={root}
         whoseOf={whoseOf}
+        heirOf={(key) => cardKey("second", key)}
         openId={openKey}
         onOpen={(key) => withCard(key, ({ run, card }) => onOpen(run, card.step.id))}
         answers={({ step }) => withCard(step.id, ({ run, card }) => answers(run, card))}
@@ -71,15 +72,15 @@ export function BothCanvas(props: BothCanvasProps) {
   );
 }
 
-const said = { first: "kept as it was", second: "your change" } as const;
-
 // The names of the paths over their cards, and the goal where the two part before any step.
 function Heads({
   layout: { heads, asked },
   goal,
+  says,
 }: {
   readonly layout: PathsLayout;
   readonly goal: string;
+  readonly says: ReturnType<typeof pathSays>;
 }) {
   // With very large text they take two lines, and never stand on each other.
   const maxWidth = heads.second.x - heads.first.x - 12;
@@ -110,7 +111,7 @@ function Heads({
           <b className={path === "second" ? "text-primary" : "text-foreground"}>
             {drawnPaths[path]}
           </b>
-          {said[path]}
+          {says[path]}
         </p>
       ))}
     </>

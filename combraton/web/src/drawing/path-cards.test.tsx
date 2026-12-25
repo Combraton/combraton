@@ -1,3 +1,4 @@
+import type { PathName, RunView, StepView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -5,10 +6,13 @@ import { fakeHost } from "../../examples/fake-host.tsx";
 import { works } from "../../examples/works.ts";
 import { HostContext } from "../host.ts";
 import { Card } from "./card.tsx";
-import { type BothPaths, bothPaths, cardsToSay, twoRuns } from "./path-cards.ts";
+import { spokenLabel } from "./cards.ts";
+import { type BothPaths, bothPaths, cardsToSay, pathSays, twoRuns } from "./path-cards.ts";
 
-const bothOf = (name: string): BothPaths => {
-  const work = works.get(name);
+type Change = (run: RunView) => RunView;
+const bothOf = (name: string, change: Change = (run) => run): BothPaths => {
+  const example = works.get(name);
+  const work = example && { ...example, runs: example.runs.map(change) };
   const runs = work ? twoRuns(work) : null;
   if (!work || !runs) throw new Error(`There is no example "${name}" with two paths.`);
   return bothPaths(work, runs);
@@ -36,7 +40,71 @@ const seenOn = ({ card, whose }: BothPaths["cards"][number]) =>
     </HostContext>,
   ).replaceAll(/<[^>]+>/g, " ");
 
+// Changes one step of one path.
+const stepIs =
+  (path: PathName, stepId: string, view: Partial<StepView>): Change =>
+  (run) =>
+    run.path !== path
+      ? run
+      : {
+          ...run,
+          steps: run.steps.map((one) => (one.stepId === stepId ? { ...one, ...view } : one)),
+        };
+const loudOf = ({ cards }: BothPaths) =>
+  cards.filter(({ card }) => card.loud !== null).map(({ key }) => key);
+
+describe("a step that both paths share", () => {
+  it("keeps the word that a later note of the new path counts more than an answer", () => {
+    const { card } = cardAt(bothOf("two-paths"), "window");
+    expect(card.says).toBe("You chose 6 hours.");
+    expect(card.warning).toBe("Your note for the new path came later and counts more there.");
+    expect(spokenLabel(card, [])).toContain("Your note for the new path");
+    const without = bothOf("two-paths", (run) =>
+      run.branchedFrom ? { ...run, branchedFrom: { ...run.branchedFrom, note: " " } } : run,
+    );
+    expect(cardAt(without, "window").card.warning).toBeNull();
+  });
+
+  it("is no proof for the new path when it is a check", () => {
+    const one = cardAt(bothOf("paths-shared-check"), "lint");
+    expect(one.whose).toBe("both");
+    expect(one.card.state?.tone).toBe("quiet");
+    expect(one.card.says).toBe("Passed on the first path");
+    expect(seenOn(one)).toContain("Passed on the first path");
+    expect(spokenLabel(one.card, [])).toMatch(/Passed on the first path.*not run on the new path/i);
+  });
+});
+
 describe("the cards of two paths", () => {
+  it("say to the eye too that the new path took a step over", () => {
+    // The first path did the plan again after the branch, so each path has its own.
+    const later = stepIs("first", "plan", { startedAt: "2026-12-24T11:30:00.000Z" });
+    expect(seenOn(cardAt(bothOf("two-paths", later), "second:plan"))).toContain(
+      "From the first path. One key",
+    );
+  });
+
+  it("let no failure of the first path take the attention from the new one", () => {
+    const failed = stepIs("first", "build", { state: "failed", line: "It broke." });
+    expect(loudOf(bothOf("paths-both-work", failed))).toEqual(["second:build"]);
+    expect(loudOf(bothOf("paths-question", failed))).toEqual(["second:window"]);
+    expect(loudOf(bothOf("two-paths", failed))).toEqual(["first:build"]);
+  });
+
+  it("stand below the name of their path, which says how the first one is", () => {
+    const state = (name: string, next: RunView["state"], endedAt: string | null) =>
+      pathSays(
+        bothOf(name, (run) => (run.path === "first" ? { ...run, state: next, endedAt } : run)).runs,
+      );
+    expect(state("paths-both-work", "running", null)).toEqual({
+      first: "still working",
+      second: "your change",
+    });
+    expect(state("paths-both-work", "needsYou", null).first).toBe("waits for you");
+    expect(state("paths-both-work", "paused", null).first).toBe("paused");
+    expect(state("two-paths", "done", "2026-12-24T10:30:00.000Z").first).toBe("kept as it was");
+  });
+
   it("belong to the run of their path, and a shared one to the first", () => {
     const both = bothOf("two-paths");
     expect(cardAt(both, "plan").run).toBe(both.runs.first);

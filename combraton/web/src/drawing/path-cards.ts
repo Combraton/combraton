@@ -1,8 +1,8 @@
 // What the cards of a drawing of two paths say, and which run each of them belongs to.
 import type { Workflow } from "@combraton/drawing";
-import type { RunView, WorkView } from "@combraton/drawing/views";
+import type { PathName, RunView, WorkView } from "@combraton/drawing/views";
 
-import { type CardModel, cardsOf } from "./cards.ts";
+import { type CardModel, cardsOf, isOlderAnswer } from "./cards.ts";
 import { askedKey, cardKey, drawnPaths, joined, sharedSteps, type Whose } from "./two-paths.ts";
 import type { Progress } from "./words.ts";
 
@@ -31,8 +31,39 @@ export function twoRuns({ runs }: Pick<WorkView, "runs">): BothPaths["runs"] | n
   return first && second ? { first, second } : null;
 }
 
-// A card at work does not stand out while another one waits for the person or has failed.
-function quieter(cards: readonly PathCard[]): readonly PathCard[] {
+/** What stands beside the name of each path. */
+export function pathSays({ first }: BothPaths["runs"]): Readonly<Record<PathName, string>> {
+  const goesOn = {
+    running: "still working",
+    needsYou: "waits for you",
+    paused: "paused",
+    done: "kept as it was",
+    ended: "kept as it was",
+  } as const;
+  return { first: goesOn[first.state], second: "your change" };
+}
+
+// Both paths have the step, but the new one has not done it. What passed there proves nothing here,
+// and a later note may say otherwise than an answer.
+function sharedCard(card: CardModel, second: RunView): CardModel {
+  const { step, state } = card;
+  if (step.kind === "check" && state?.tone === "proved") {
+    const word = "Passed on the first path";
+    const line = "It did not run on the new path";
+    return { ...card, state: { word, tone: "quiet" }, says: word, during: null, line };
+  }
+  const view = second.steps.find(({ stepId }) => stepId === step.id);
+  if (!isOlderAnswer(step, view, second)) return card;
+  return { ...card, warning: "Your note for the new path came later and counts more there." };
+}
+
+// A card at work does not stand out while another one waits for the person or has failed. While the
+// new path goes on, an old failure of the first one does not stand out either.
+function quieter(all: readonly PathCard[], second: RunView): readonly PathCard[] {
+  const cards = all.map((one) => {
+    const isOld = one.run !== second && one.card.loud === "failed" && second.endedAt === null;
+    return isOld ? { ...one, card: { ...one.card, loud: null } } : one;
+  });
   const isUrgent = cards.some(({ card }) => card.loud === "needsYou" || card.loud === "failed");
   if (!isUrgent) return cards;
   return cards.map((one) =>
@@ -53,10 +84,12 @@ export function bothPaths(
     const cards = cardsOf({ workflow, run, values, problems, plainChat: null, startedFromChat });
     return cards.map((card): PathCard => {
       const whose = shared.has(card.step.id) ? "both" : run.path;
-      return { key: cardKey(whose, card.step.id), whose, run, card };
+      const own = whose === "both" ? sharedCard(card, second) : card;
+      return { key: cardKey(whose, card.step.id), whose, run, card: own };
     });
   };
-  const cards = quieter([...of(first), ...of(second).filter(({ whose }) => whose !== "both")]);
+  const own = of(second).filter(({ whose }) => whose !== "both");
+  const cards = quieter([...of(first), ...own], second);
   const states = cards.map(({ key, card, run }) => ({
     stepId: key,
     state: run.steps.find(({ stepId }) => stepId === card.step.id)?.state ?? "waiting",

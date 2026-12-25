@@ -77,7 +77,10 @@ function Who({ card }: { readonly card: CardModel }) {
   );
 }
 
-// A small card has only its state or its result, on one line. That it is at work is told in words too.
+// A small card with a result needs no word for these. That it is at work, or was taken over, it says.
+const plainEnds = ["Finished", "Answered"];
+
+// A small card has only its state or its result, on one line.
 function Words({ card, whose }: Pick<CardProps, "card" | "whose">) {
   const { state, during, command, says, requests, warning, step } = card;
   // A check that has not run shows its command, and its state only when there is something to say.
@@ -93,7 +96,7 @@ function Words({ card, whose }: Pick<CardProps, "card" | "whose">) {
       {small ? null : <Who card={card} />}
       {quiet ? null : (
         <span className={`wrap-anywhere ${small ? "line-clamp-1" : clamps[tone]} ${look}`}>
-          {small && tone === "working" && during ? `${during}. ${says}` : says}
+          {small && during !== null && !plainEnds.includes(during) ? `${during}. ${says}` : says}
         </span>
       )}
       {command === null ? null : (

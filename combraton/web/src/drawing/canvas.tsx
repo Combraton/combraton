@@ -158,6 +158,16 @@ export function useOpenInSight(
   }, [root, openId, width]);
 }
 
+type CardsProps = Omit<CanvasProps, "covered" | "onMax" | "run"> & {
+  readonly run: Progress | null;
+  readonly layout: Layout;
+  readonly root: RefObject<HTMLDivElement | null>;
+  /** On a drawing of two paths: whose card this is. */
+  readonly whoseOf?: (id: string) => Whose;
+  /** On a drawing of two paths: the card that the keyboard goes to when this one is no longer there. */
+  readonly heirOf?: (id: string) => string;
+};
+
 /** The cards, in the order in which the keyboard and a screen reader go through them. */
 export function Cards({
   workflow,
@@ -169,16 +179,11 @@ export function Cards({
   layout,
   root,
   whoseOf,
-}: Omit<CanvasProps, "covered" | "onMax" | "run"> & {
-  readonly run: Progress | null;
-  readonly layout: Layout;
-  readonly root: RefObject<HTMLDivElement | null>;
-  /** On a drawing of two paths: whose card this is. */
-  readonly whoseOf?: (id: string) => Whose;
-}) {
+  heirOf,
+}: CardsProps) {
   const { rows, cards: places } = layout;
   const first = cards.find((card) => card.loud)?.step.id ?? rows[0]?.[0];
-  const { tabbable, setFocused, move } = useRoving(root, layout, first, openId);
+  const { tabbable, setFocused, move } = useRoving(root, layout, { first, openId, heirOf });
   const nameOf = (id: string) => workflow.steps.find((step) => step.id === id)?.name ?? id;
   return (
     <div className="contents" onKeyDown={move}>

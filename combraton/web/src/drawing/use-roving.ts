@@ -20,9 +20,17 @@ function useFocusReturn(openId: string | null, focus: (stepId: string) => void) 
 export function useRoving(
   root: RefObject<HTMLElement | null>,
   { rows, cards }: Pick<Layout, "rows" | "cards">,
-  /** The card that Tab reaches before any was chosen. */
-  first: string | undefined,
-  openId: string | null,
+  {
+    first,
+    openId,
+    heirOf,
+  }: {
+    /** The card that Tab reaches before any was chosen. */
+    readonly first: string | undefined;
+    readonly openId: string | null;
+    /** Where the keyboard goes when the card that it is on is no longer there. */
+    readonly heirOf?: ((stepId: string) => string) | undefined;
+  },
 ) {
   const [focused, setFocused] = useState<string | null>(null);
   const [focus] = useState(() => (stepId: string) => {
@@ -44,5 +52,9 @@ export function useRoving(
     focus(next);
   };
   const known = focused !== null && rows.some((row) => row.includes(focused));
+  const heir = known || focused === null ? undefined : heirOf?.(focused);
+  useEffect(() => {
+    if (heir !== undefined && document.activeElement === document.body) focus(heir);
+  }, [heir, focus]);
   return { tabbable: known ? focused : first, setFocused, move };
 }
