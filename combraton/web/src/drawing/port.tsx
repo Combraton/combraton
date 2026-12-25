@@ -2,7 +2,7 @@ import { WholeName } from "../parts/whole-name.tsx";
 
 /**
  * The small round handle below a card. Dragged to another card it draws an arrow. A click or Enter
- * begins one too, and the next card that is chosen ends it.
+ * begins one too, and the next card that is chosen ends it. A finger cannot hover, so it always sees it.
  */
 export function Port({
   name,
@@ -25,7 +25,7 @@ export function Port({
         aria-pressed={isOn}
         tabIndex={tabbable ? 0 : -1}
         onClick={onConnect}
-        className="group/port absolute bottom-0 left-1/2 flex size-(--hit) -translate-x-1/2 translate-y-1/2 cursor-crosshair touch-none items-center justify-center rounded-full opacity-0 outline-none group-focus-within/card:opacity-100 group-hover/card:opacity-100 group-data-open/card:opacity-100 focus-visible:opacity-100 data-shown:opacity-100"
+        className="group/port absolute bottom-0 left-1/2 flex size-(--hit) -translate-x-1/2 translate-y-1/2 cursor-crosshair touch-none items-center justify-center rounded-full opacity-0 outline-none group-focus-within/card:opacity-100 group-hover/card:opacity-100 group-data-open/card:opacity-100 focus-visible:opacity-100 data-shown:opacity-100 pointer-coarse:opacity-100"
         data-shown={isOn || undefined}
       >
         <span className="size-[17px] rounded-full border-2 border-line-loud bg-card group-hover/port:border-primary group-focus-visible/port:border-primary group-focus-visible/port:ring-2 group-focus-visible/port:ring-ring group-aria-pressed/port:border-primary group-aria-pressed/port:bg-primary" />
