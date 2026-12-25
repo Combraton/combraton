@@ -53,8 +53,8 @@ export function SidebarThreadHeader({
   const activeResultExists =
     activeSearchResultIndex >= 0 && activeSearchResultIndex < searchResultCount;
   const newThreadLabel = newThreadShortcutLabel
-    ? gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
-    : gt`New thread`;
+    ? gt`New chat (${{ shortcut: newThreadShortcutLabel }})`
+    : gt`New chat`;
 
   return (
     <div className="isolate flex flex-wrap items-center gap-1.5">
@@ -70,7 +70,7 @@ export function SidebarThreadHeader({
           onFocus={onSearchFocus}
           onKeyDown={onSearchKeyDown}
           placeholder={gt({ context: "search field placeholder" })`Search`}
-          aria-label={gt`Search threads`}
+          aria-label={gt`Search chats`}
           role="combobox"
           aria-autocomplete="list"
           aria-expanded={resultsVisible}
@@ -88,7 +88,7 @@ export function SidebarThreadHeader({
             size="icon-micro"
             variant="ghost-muted"
             className="shrink-0"
-            aria-label={gt`Clear thread search`}
+            aria-label={gt`Clear chat search`}
             onClick={() => {
               onClearSearch();
               searchInputRef.current?.focus();
@@ -100,15 +100,15 @@ export function SidebarThreadHeader({
       </div>
       <div className="ms-auto flex shrink-0 items-center">
         <SidebarHeaderIconButton
-          label={gt`New thread`}
+          label={gt`New chat`}
           tooltip={
             showNewThreadInProjectHint ? (
               <span className="flex flex-col gap-0.5">
                 <span>{newThreadLabel}</span>
                 <span className="text-muted-foreground">
                   {newThreadInProjectShortcutLabel
-                    ? gt`New thread in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
-                    : gt`New thread in current project: Shift+click`}
+                    ? gt`New chat in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
+                    : gt`New chat in current project: Shift+click`}
                 </span>
               </span>
             ) : (

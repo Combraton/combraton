@@ -69,10 +69,10 @@ describe("who made the drawing", () => {
   });
 
   it("tells of the first drawing only that the checker sent it back", () => {
-    expect(by({ sentBack: 1 })).toBe("Drawn by Claude. The checker sent it back once.");
-    expect(by({ sentBack: 2 })).toBe("Drawn by Claude. The checker sent it back twice.");
+    expect(by({ sentBack: 1 })).toBe("Drawn by Claude Code. The checker sent it back once.");
+    expect(by({ sentBack: 2 })).toBe("Drawn by Claude Code. The checker sent it back twice.");
     // The number then belongs to a change that came later, or that failed.
-    expect(by({ sentBack: 2, lastChange: "Codex reviews too." })).toBe("Drawn by Claude.");
+    expect(by({ sentBack: 2, lastChange: "Codex reviews too." })).toBe("Drawn by Claude Code.");
     expect(by({ sentBack: 1, origin: { kind: "person" } })).toBe("Drawn by you.");
   });
 });

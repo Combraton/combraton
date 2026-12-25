@@ -11,7 +11,7 @@ export const fixABug: Template = {
     format: "combraton.workflow/1",
     name: "Fix a bug",
     summary:
-      "Your test command runs first. Claude writes a test that fails because of the bug, then fixes the cause. The same command proves both, Codex reviews the fix, and you decide.",
+      "Your test command runs first. Claude Code writes a test that fails because of the bug, then fixes the cause. The same command proves both, Codex reviews the fix, and you decide.",
     useWhen: "Something goes wrong, and you want proof that it is really fixed.",
     blanks: [
       {

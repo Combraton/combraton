@@ -85,7 +85,7 @@ const running = secondRun(
     review: ["waiting"],
     tests: ["waiting"],
   },
-  { state: "running", now: "Codex works on the second path.", endedAt: null },
+  { state: "running", now: "Codex works on the new path.", endedAt: null },
 );
 
 const failedSecond = secondRun(

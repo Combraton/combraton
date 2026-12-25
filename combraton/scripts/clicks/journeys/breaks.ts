@@ -9,7 +9,7 @@ const play = { drawing: [draw("claude")], "Add the bird": [neverEnds, buildOwl] 
 journey("a step is stopped at work, and goes on", play, async ({ page }) => {
   await letAgentDraw(page);
   await runFirst(page);
-  await expect(card(page, "Add the bird. Claude. Working.")).toBeVisible();
+  await expect(card(page, "Add the bird. Claude Code. Working.")).toBeVisible();
   await card(page, "Add the bird.").click();
   await see(panel(page, "Add the bird"), "Running sleep");
   await press(panel(page, "Add the bird"), "Stop");
@@ -32,6 +32,6 @@ journey("the server is cut off in a run, and the page finds back", play, async (
   // Nobody loads the page again or presses anything: the run goes on by itself.
   await see(page, '"Run the tests" passed.');
   await expect(page.getByText("The connection is lost.")).toBeHidden();
-  await card(page, "Add the bird. Claude. Finished.").click();
+  await card(page, "Add the bird. Claude Code. Finished.").click();
   await see(panel(page, "Add the bird"), "The owl is in the list now.");
 });

@@ -1,7 +1,7 @@
 {
   "format": "combraton.workflow/1",
   "name": "Prepare npm 2.0 release",
-  "summary": "Claude checks the release files, then Codex updates the changelog and version. Claude reviews, all tests prove the change, and you approve before publishing to npm.",
+  "summary": "Claude Code checks the release files, then Codex updates the changelog and version. Claude Code reviews, all tests prove the change, and you approve before publishing to npm.",
   "useWhen": "Pick this when preparing and publishing the 2.0 release to npm.",
   "blanks": [
     {

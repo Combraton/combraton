@@ -1,5 +1,5 @@
 // Both paths of a piece of work beside each other: only facts, and never which one is better.
-import { agentNames, oneLine, stepsAfter } from "@combraton/drawing";
+import { agentNames, capital, oneLine, stepsAfter, thePath } from "@combraton/drawing";
 import type { Comparison, FileChange, PathSummary } from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
 
@@ -77,7 +77,7 @@ const sameUntil = ({ branchedFrom: from, plan }: RunRecord) => {
 
 const lookAtPath = Effect.fnUntraced(function* (run: RunRecord) {
   if (run.folder !== null) return yield* lookAndKeep(run, run.folder);
-  const message = `The ${run.path} path has no folder, so there is nothing to compare yet.`;
+  const message = `${capital(thePath[run.path])} has no folder, so there is nothing to compare yet.`;
   return yield* notNow(message, "Look at its drawing: it says what it waits for.");
 });
 

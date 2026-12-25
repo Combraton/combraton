@@ -39,7 +39,7 @@ const notLookedYet: ServerProvider = {
   version: null,
   status: "warning",
   auth: { status: "unknown" },
-  message: "Claude has not been checked in this session yet.",
+  message: "Claude Code has not been checked in this session yet.",
 };
 
 type Look = Effect.Effect<readonly ServerProvider[]>;
@@ -87,7 +87,7 @@ describe("an agent", () => {
       const asked = yield* Effect.forkChild(Effect.flip(ask(notLookedYet, Effect.never)));
       yield* TestClock.adjust("31 seconds");
       expect((yield* Fiber.join(asked)).message).toBe(
-        "The app is still looking for Claude on this computer. Try again in a moment.",
+        "The app is still looking for Claude Code on this computer. Try again in a moment.",
       );
     }),
   );
@@ -95,7 +95,7 @@ describe("an agent", () => {
   it.effect("that is really missing or signed out is still refused", () =>
     Effect.gen(function* () {
       const missing = yield* Effect.flip(ask(notLookedYet, Effect.succeed([notLookedYet])));
-      expect(missing.message).toBe("Claude is not installed on this computer.");
+      expect(missing.message).toBe("Claude Code is not installed on this computer.");
       const out: ServerProvider = { ...ready, auth: { status: "unauthenticated" } };
       expect((yield* Effect.flip(ask(out, Effect.succeed([out])))).why).toBe("signedOut");
       expect((yield* ask(out, Effect.succeed([ready]))).auth.status).toBe("authenticated");
@@ -107,7 +107,7 @@ describe("an agent", () => {
       const looked: string[] = [];
       yield* ask(ready, Effect.never, looked);
       const off = yield* Effect.flip(ask({ ...ready, enabled: false }, Effect.never, looked));
-      expect(off.message).toBe("Claude is switched off in the settings.");
+      expect(off.message).toBe("Claude Code is switched off in the settings.");
       expect(looked).toEqual([]);
     }),
   );
@@ -223,16 +223,18 @@ describe("the agents that can work now", () => {
   const among = (...known: readonly ServerProvider[]) =>
     readyAgents.pipe(inApp(known, () => Effect.succeed(known)));
 
-  it.effect("are found by their set-up agent, so a second Claude does no step of MiniMax", () =>
-    Effect.gen(function* () {
-      const providers = [as("claudeAgent"), as("claude_work"), as("codex"), as("antigravity")];
-      expect(yield* among(...providers)).toEqual(["claude", "codex", "gemini"]);
-      expect(agentNow("minimax", providers)).toEqual({
-        why: "agentFailed",
-        message: "MiniMax is not set up in the settings.",
-      });
-      expect(agentNow("gemini", providers)).toMatchObject({ instanceId: "antigravity" });
-    }),
+  it.effect(
+    "are found by their set-up agent, so a second Claude Code does no step of MiniMax",
+    () =>
+      Effect.gen(function* () {
+        const providers = [as("claudeAgent"), as("claude_work"), as("codex"), as("antigravity")];
+        expect(yield* among(...providers)).toEqual(["claude", "codex", "gemini"]);
+        expect(agentNow("minimax", providers)).toEqual({
+          why: "agentFailed",
+          message: "MiniMax is not set up in the settings.",
+        });
+        expect(agentNow("gemini", providers)).toMatchObject({ instanceId: "antigravity" });
+      }),
   );
 
   it.effect("leave out one that is switched off, signed out, missing or broken", () =>

@@ -17,10 +17,12 @@ export { cleanAnswers, cleanLine, cleanText, replaceUnseen } from "./unseen.ts";
 export {
   agentNames,
   asSentence,
+  capital,
   goingOn,
   listed,
   redoSentence,
   stoppedHalfway,
+  thePath,
   youStopped,
 } from "./words.ts";
 export * from "./workflow.ts";

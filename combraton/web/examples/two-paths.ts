@@ -18,7 +18,8 @@ const stepOf = (workflow: Workflow, id: string): Step => {
 /** The drawing of the design: two agents beside each other, a review loop, and the tests. */
 const designed: Workflow = {
   ...pickupWorkflow,
-  summary: "Claude reads and plans. Two agents build, Claude reviews, and the tests prove it.",
+  summary:
+    "Claude Code reads and plans. Two agents build, Claude Code reviews, and the tests prove it.",
   steps: [
     { ...stepOf(pickupWorkflow, "read") },
     { ...stepOf(pickupWorkflow, "plan"), after: ["read"] },
@@ -195,7 +196,7 @@ export const twoPaths: Lane = {
           review: ["working", "Reading the work"],
         },
         redo("build"),
-        works("Claude reviews on the new path."),
+        works("Claude Code reviews on the new path."),
       ),
     ]),
     pair("paths-permission", [
@@ -270,7 +271,7 @@ export const twoPaths: Lane = {
           review: ["working", "Reading the work"],
         },
         redo("review"),
-        works("Claude reviews on the new path."),
+        works("Claude Code reviews on the new path."),
       ),
     ]),
     {
