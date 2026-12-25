@@ -66,7 +66,7 @@ async function openSearchApp(history: ReadonlyArray<string> = []) {
     app: stack.move(),
     router,
     search: screen.getByRole("combobox", { name: "Search chats" }),
-    results: screen.getByRole("listbox", { name: "Thread search results" }),
+    results: screen.getByRole("listbox", { name: "Chat search results" }),
     recent: screen.getByRole("listbox", { name: "Recent searches" }),
     clearHistory: screen.getByRole("button", { name: "Clear search history" }),
     clearSearch: screen.getByRole("button", { name: "Clear chat search" }),

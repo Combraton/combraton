@@ -6570,10 +6570,9 @@
   "5fc39e81d8249875": "Environments",
   "a20baba0c6f9c47f": "Connect an environment",
   "5480cdeb9795f7a1": "No connected environment can add a project",
-  "abd95723403df0ca": ["New thread in ", ["project"]],
   "3294fb42cc7adf03": ["New chat in ", ["project"]],
-  "7ad1ff3a368cfe88": "New thread in...",
-  "571ffaa4bc0b1432": "New thread without a project",
+  "e92e0563b3b0aadf": "New chat in...",
+  "2bb777018c027fc2": "New chat without a project",
   "f6386ab1adfc0f0a": "Find in current thread",
   "0a11016604287688": "Find on page in browser",
   "1e4799a24780496c": "Copy prompt link",
@@ -6658,8 +6657,8 @@
   "265b5694c307f960": "Searching thread messages…",
   "e51036642a853dac": "Couldn't search thread messages.",
   "1fe6afb5ec4534b7": "Setup Required",
-  "f94fbc833a41a38e": [
-    "New thread in",
+  "1e3a6158867f2762": [
+    "New chat in",
     " ",
     {
       "t": "span",
@@ -7794,7 +7793,7 @@
   "985e9f1dac7c604e": "Search projects",
   "c5411f9b4e5753a8": "Search projects...",
   "a39800db88f2d5c6": ["Project settings for ", ["project"]],
-  "67869bdb794465ef": "Thread search results",
+  "68d8b1bec216fe5d": "Chat search results",
   "234faf7d865dd9e7": "Couldn't search thread messages",
   "783b07af89f80cc1": "No threads found",
   "ca631f58b4dc43da": "No active threads in these projects",

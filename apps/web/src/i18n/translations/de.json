@@ -6771,10 +6771,9 @@
   "5fc39e81d8249875": "Umgebungen",
   "a20baba0c6f9c47f": "Umgebung verbinden",
   "5480cdeb9795f7a1": "Keine verbundene Umgebung kann ein Projekt hinzufügen",
-  "abd95723403df0ca": ["Neuer Thread in ", ["project"]],
   "3294fb42cc7adf03": ["Neuer Chat in ", ["project"]],
-  "7ad1ff3a368cfe88": "Neuer Thread in...",
-  "571ffaa4bc0b1432": "Neuer Thread ohne Projekt",
+  "e92e0563b3b0aadf": "Neuer Chat in...",
+  "2bb777018c027fc2": "Neuer Chat ohne Projekt",
   "f6386ab1adfc0f0a": "Im aktuellen Thread suchen",
   "0a11016604287688": "Auf der Seite im Browser suchen",
   "1e4799a24780496c": "Prompt-Link kopieren",
@@ -6859,8 +6858,8 @@
   "265b5694c307f960": "Thread-Nachrichten werden durchsucht…",
   "e51036642a853dac": "Thread-Nachrichten konnten nicht durchsucht werden.",
   "1fe6afb5ec4534b7": "Einrichtung erforderlich",
-  "f94fbc833a41a38e": [
-    "Neuer Thread in",
+  "1e3a6158867f2762": [
+    "Neuer Chat in",
     " ",
     {
       "t": "span",
@@ -7993,7 +7992,7 @@
   "985e9f1dac7c604e": "Projekte durchsuchen",
   "c5411f9b4e5753a8": "Projekte durchsuchen...",
   "a39800db88f2d5c6": ["Projekteinstellungen für ", ["project"]],
-  "67869bdb794465ef": "Suchergebnisse für Threads",
+  "68d8b1bec216fe5d": "Suchergebnisse für Chats",
   "234faf7d865dd9e7": "Thread-Nachrichten konnten nicht durchsucht werden",
   "783b07af89f80cc1": "Keine Threads gefunden",
   "ca631f58b4dc43da": "Keine aktiven Threads in diesen Projekten",

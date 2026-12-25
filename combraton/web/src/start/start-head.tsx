@@ -4,7 +4,7 @@ import { DrawingIcon } from "../parts/drawing-icon.tsx";
 
 // In a low window the choice of the project stands on one line, or it would lie under the bar at the top.
 const oneLine =
-  "[@media(max-height:34rem)]:[&_h1>span:first-child]:sr-only [@media(max-height:34rem)]:[&>div]:flex-row [@media(max-height:34rem)]:[&>div]:justify-center [@media(max-height:34rem)]:[&>div]:gap-x-3 [@media(max-height:34rem)]:[&>div>*]:w-auto [@media(max-height:34rem)]:[&>div>*]:mt-0";
+  "[@media(max-height:34rem)]:[&_h1>span:first-child]:sr-only [@media(max-height:34rem)]:[&>div]:flex-row [@media(max-height:34rem)]:[&>div]:justify-center [@media(max-height:34rem)]:[&>div]:gap-x-3 [@media(max-height:34rem)]:[&>div>*]:w-auto [@media(max-height:34rem)]:[&>div>:first-child]:min-w-0 [@media(max-height:34rem)]:[&>div>:not(:first-child)]:shrink-0 [@media(max-height:34rem)]:[&>div>*]:mt-0";
 const small =
   "[&_h1]:text-sm! [&_h1]:text-muted-foreground! [&_h1_*]:text-sm! [&_h1]:tracking-normal! [&_h1_*]:tracking-normal!";
 
