@@ -1,5 +1,4 @@
 import type { RunView } from "@combraton/drawing/views";
-import { Activity } from "react";
 
 import { useRunLog } from "../log/use-run-log.ts";
 import type { DrawingProps, Shown } from "./around.tsx";
@@ -9,17 +8,13 @@ import { WhatChanged } from "./what-changed.tsx";
 
 /**
  * "What changed" beside the drawing of one path. Only while no panel is open: it says what the panel
- * of a step says, and takes room from the drawing. It keeps what it knows, so that it comes back whole.
+ * of a step says, and takes room from the drawing.
  */
-export function Changes({ run, hasRoom, ...props }: DrawingProps & Shown & { hasRoom: boolean }) {
+export function Changes({ run, ...props }: DrawingProps & Shown) {
   const { place, plainChat } = props;
-  if (run === null || plainChat !== null) return null;
-  const isShown = hasRoom && place.page === "drawing" && place.stepId === null;
-  return (
-    <Activity mode={isShown ? "visible" : "hidden"}>
-      <ToldOfRun key={run.runId} {...props} run={run} />
-    </Activity>
-  );
+  if (run === null || plainChat !== null || place.page !== "drawing" || place.stepId !== null)
+    return null;
+  return <ToldOfRun {...props} run={run} />;
 }
 
 function ToldOfRun({
