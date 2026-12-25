@@ -34,6 +34,13 @@ describe("while the run goes on", () => {
     const waits = log(screen).getByRole("region", { name: "Needs you" });
     await expect.element(waits.getByRole("button", { name: "Allow", exact: true })).toBeVisible();
   });
+
+  it("says which path asks, where another one can ask the same", async () => {
+    await using screen = await logPage("paths-permission").show(steps);
+    const waits = log(screen).getByRole("region", { name: "Needs you" });
+    await expect.element(waits.getByText("New path", { exact: true })).toBeVisible();
+    await expect.element(waits.getByRole("group", { name: /^New path\. / })).toBeVisible();
+  });
 });
 
 describe("when the run is over", () => {
