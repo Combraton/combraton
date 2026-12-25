@@ -1,10 +1,10 @@
 // What we put on the page of every chat: the links in its top line, and the list of what waits for
-// the person, over the right side of the chat.
+// the person, beside the chat.
 import { scopedThreadKey } from "@combraton-base/client-runtime/environment";
 import type { EnvironmentProject } from "@combraton-base/client-runtime/state/shell";
 import type { ScopedThreadRef } from "@combraton-base/contracts";
 import { chatInWork, keepsWords, PageLinks, useKeyboardBack } from "@combraton/web";
-import { NeedsYouOnChat } from "@combraton/web/needs-you";
+import { NarrowPanelRoom, NeedsYouOnChat } from "@combraton/web/needs-you";
 import { type ReactNode, useEffect, useEffectEvent, useRef } from "react";
 import { create } from "zustand";
 
@@ -79,7 +79,10 @@ function Links({
   );
 }
 
-/** The list over a chat. It stands in the box below the top line, and the chat stays as it is. */
+/**
+ * The list beside a chat, or over it where there is no room for both. It stands in the box below the
+ * top line, and the chat only gets narrower: it stays the same page.
+ */
 export function ChatNeedsYou({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const chat = scopedThreadKey(threadRef);
   return <OverChat key={chat} {...{ chat, threadRef }} />;
@@ -115,15 +118,18 @@ function List({ threadRef: { environmentId, threadId } }: { readonly threadRef: 
   return (
     // To the app it is one of its popups: while it is open, no key goes to the message box by
     // itself, and Escape does not stop the agent.
-    <div
-      ref={box}
-      data-slot="popover-popup"
-      data-open=""
-      className="pointer-events-none absolute inset-0 z-41 flex justify-end @container *:pointer-events-auto *:shadow-xl"
-    >
-      <CombratonScreens environmentId={environmentId}>
-        <NeedsYouOnChat chatId={threadId} workId={step?.workId ?? null} onClose={close} />
-      </CombratonScreens>
-    </div>
+    <>
+      <NarrowPanelRoom />
+      <div
+        ref={box}
+        data-slot="popover-popup"
+        data-open=""
+        className="pointer-events-none absolute inset-0 z-41 flex justify-end @container *:pointer-events-auto"
+      >
+        <CombratonScreens environmentId={environmentId}>
+          <NeedsYouOnChat chatId={threadId} workId={step?.workId ?? null} onClose={close} />
+        </CombratonScreens>
+      </div>
+    </>
   );
 }

@@ -3,6 +3,8 @@ import { placeOfChat } from "../log/log-steps.ts";
 import { useWork } from "../use-work.ts";
 import { NeedsYou } from "./needs-you.tsx";
 
+export { NarrowPanelRoom } from "../work/side-panel.tsx";
+
 interface OnChatProps {
   readonly chatId: string;
   readonly onClose: () => void;

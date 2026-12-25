@@ -97,6 +97,7 @@ import {
 } from "./folderDrop";
 import { splitTransferredFiles } from "./workspaceFileDrop";
 import { createModelSelection, normalizeModelSlug } from "@combraton-base/shared/model";
+import { useStepWords } from "../../combraton/stepBox";
 import { useGoalWords } from "../../combraton/WorkflowFrame";
 import { boxOffers } from "../../combraton/workflowBox";
 import { USAGE_LIMITS_COMMAND } from "@combraton-base/shared/usageLimits";
@@ -3180,6 +3181,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   // After /clear the next message starts a fresh session that cannot see what the suggestion refers to.
   const freshSessionArmed = useFreshSessionArmed(scopedThreadKey(routeThreadRef));
   const goalWords = useGoalWords();
+  const stepWords = useStepWords({
+    environmentId,
+    chatId: activeThreadId,
+    chosen: selectedInstanceId,
+    atWork: activeThread?.modelSelection.instanceId,
+    send: resolveComposerDispatchMode({
+      running: phase === "running" || phase === "connecting",
+      alternateModifier: false,
+      activeTurnDefault: followUpBehavior,
+      canSteer,
+    }),
+  });
   // Offered only where the default placeholder would show, so it never hides a pending question.
   const offeredPromptSuggestion =
     goalWords === null &&
@@ -4998,7 +5011,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       {offeredPromptSuggestion}
                     </span>
                   ) : (
-                    (goalWords ?? gt`Ask anything...`)
+                    (goalWords ?? stepWords ?? gt`Ask anything...`)
                   )}
                 </button>
                 {collapsedComposerImagePreviews}
@@ -5201,6 +5214,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                               ? gt`Enable a provider in Settings to send a message`
                               : (goalWords ??
                                 offeredPromptSuggestion ??
+                                stepWords ??
                                 m(DEFAULT_COMPOSER_PLACEHOLDER))
                     }
                     placeholderSuffix={

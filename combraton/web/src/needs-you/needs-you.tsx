@@ -119,6 +119,8 @@ function Answered({ runs }: { readonly runs: readonly RunView[] }) {
   );
 }
 
+const allWaits = "Everything waiting for you, in all projects.";
+
 // The other work in which something waits.
 const othersThatWait = (rows: Parameters<typeof shownRows>[0], workId: string | null) =>
   shownRows(rows)
@@ -155,10 +157,9 @@ export function NeedsYou({
   };
   return (
     <SidePanel
+      isNarrow
       title="Needs you"
-      about={
-        <p>{nothing ? "Nothing is waiting." : "Everything waiting for you, in all projects."}</p>
-      }
+      about={<p>{nothing ? "Nothing is waiting." : allWaits}</p>}
       onClose={onClose}
     >
       <div

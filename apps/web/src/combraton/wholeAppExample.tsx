@@ -68,6 +68,8 @@ interface Given {
   readonly width?: number;
   readonly height?: number;
   readonly scratchWorkspaceRoot?: string;
+  /** What the person has set differently. */
+  readonly settings?: Partial<typeof DEFAULT_CLIENT_SETTINGS>;
 }
 
 // What the server says, until the test is over. `sent` gets the answers that the person gives.
@@ -98,6 +100,7 @@ export async function wholeApp(address: string, given: Given) {
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+    ...given.settings,
   });
   const router = getRouter(createMemoryHistory({ initialEntries: [address] }));
   await router.load();
