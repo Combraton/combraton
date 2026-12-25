@@ -9,11 +9,8 @@ import * as Path from "effect/Path";
 
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 
-// Without hooks: nothing of ours may start a program that the person or an agent put into a folder.
 const safeSettings = [
   ...VcsProcess.WORKSPACE_GIT_HARDENED_CONFIG_ARGS,
-  "-c",
-  "core.hooksPath=/dev/null",
   "-c",
   "core.safecrlf=false",
   "-c",
@@ -90,6 +87,14 @@ const largeFilesInRun = ({ GIT_OBJECT_DIRECTORY: objects }: NodeJS.ProcessEnv = 
   return settings.flatMap((setting) => ["-c", setting]);
 };
 
+// Without hooks: nothing of ours may start a program that the person or an agent put into a folder.
+// It has to be a file that is there, or Git LFS makes a folder of that name for hooks of its own.
+// Windows has no `/dev/null`, but it lets nobody remove the program that runs this.
+const withoutHooks = Effect.map(HostProcess.isWindows, (isWindows) => [
+  "-c",
+  `core.hooksPath=${isWindows ? process.execPath : "/dev/null"}`,
+]);
+
 /** Runs git and gives everything it said, also when it failed. */
 export const askGit = Effect.fn("combraton.folders.askGit")(function* (call: GitCall) {
   const processes = yield* VcsProcess.VcsProcess;
@@ -98,7 +103,7 @@ export const askGit = Effect.fn("combraton.folders.askGit")(function* (call: Git
       operation: "combraton.folders",
       command: "git",
       cwd: call.cwd,
-      args: [...safeSettings, ...largeFilesInRun(call.env), ...call.args],
+      args: [...safeSettings, ...(yield* withoutHooks), ...largeFilesInRun(call.env), ...call.args],
       // With `git replace`, an agent could show one content under the name of another.
       env: {
         ...call.env,
