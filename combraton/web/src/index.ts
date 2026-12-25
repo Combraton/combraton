@@ -78,6 +78,7 @@ export type { Goal } from "./start/why-not-draw.ts";
 export { ChatFailure } from "./step/chat-failure.tsx";
 export { ChatReport } from "./step/chat-report.tsx";
 export { ChatTools } from "./step/chat-tools.tsx";
+export { GivenLine } from "./step/given-line.tsx";
 export { LinesFound, type NotSearched } from "./step/lines-found.tsx";
 export { type RoundBegins, RoundDivider } from "./step/round-divider.tsx";
 export { allWorkStore } from "./use-all-work.ts";

@@ -27,7 +27,7 @@ it("asks again when the connection is back", async () => {
   const registry = AtomRegistry.make({ initialValues: [[phase, "reconnecting"]] });
   await using screen = await render(
     <RegistryContext value={registry}>
-      <RoundsOfChat threadRef={scopeThreadRef(environmentId, ThreadId.make(chatId))}>
+      <RoundsOfChat isWhole threadRef={scopeThreadRef(environmentId, ThreadId.make(chatId))}>
         <p>The chat</p>
         <RoundLine messageId="second" />
       </RoundsOfChat>

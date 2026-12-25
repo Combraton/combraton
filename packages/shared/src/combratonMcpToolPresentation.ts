@@ -488,7 +488,7 @@ const COMBRATON_MCP_TOOL_DEFINITIONS = {
     ["Update", "Updating", "Updated", "environment preferences"],
     "environment-update",
   ),
-  memory_ask: tool(["Ask", "Asking", "Asked", "the project's memory"], "memory-ask"),
+  memory_ask: tool(["Look up", "Looking up", "Looked up", "memory"], "memory-ask"),
   memory_note: tool(["Write", "Writing", "Wrote", "into the project's memory"], "memory-note"),
   combraton_theme_read: tool(["Read", "Reading", "Read", "themes"], "theme-read"),
   combraton_theme_set: tool(["Set", "Setting", "Set", "the theme"], "theme-set"),

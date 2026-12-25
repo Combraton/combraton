@@ -96,7 +96,7 @@ export function StepChatLines({
         />
       ) : null}
       <StepWorkContext value={ofPanel !== null || isStep}>
-        <RoundsOfChat threadRef={threadRef}>
+        <RoundsOfChat threadRef={threadRef} isWhole={showsAll(filter)}>
           {threadRef === null || showsAll(filter) ? (
             // The panel beside a drawing has the drawing for what comes next.
             props.children(

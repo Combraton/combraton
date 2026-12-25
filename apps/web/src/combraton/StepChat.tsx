@@ -15,7 +15,7 @@ import { threadEnvironment } from "../state/threads";
 import { useAtomCommand } from "../state/use-atom-command";
 import { historyControlsOf, isWhole } from "./chatHistory";
 import { problemsOf } from "./chatProblems";
-import { type ChatFilter, ChatFilterContext, FoundLines } from "./FoundLines";
+import { type ChatFilter, ChatFilterContext, FoundLines, showsAll } from "./FoundLines";
 import { RoundsOfChat } from "./RoundLine";
 import { StepWorkContext } from "./StepWork";
 
@@ -54,7 +54,7 @@ function LinesToRead({
   const { visibleTurnItems: items } = projection;
   return (
     <StepWorkContext value>
-      <RoundsOfChat threadRef={threadRef}>
+      <RoundsOfChat threadRef={threadRef} isWhole={showsAll(filter)}>
         <FoundLines
           threadRef={threadRef}
           items={items}

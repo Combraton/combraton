@@ -88,6 +88,16 @@ export const runs = (chatId: string, at: number, input: string, exitCode = 0) =>
 export const searches = (chatId: string, at: number) =>
   item(chatId, at, { type: "file_search", pattern: `word ${at}`, results: [] });
 
+/** An agent asks the memory of the project. */
+export const asked = (chatId: string, at: number, question: string, change: object = {}) =>
+  item(chatId, at, {
+    type: "dynamic_tool",
+    toolName: "combraton.memory_ask",
+    input: { question },
+    output: [{ type: "text", text: JSON.stringify({ known: "1. Decision: Use Postgres only." }) }],
+    ...change,
+  } as What);
+
 /** A chat that is there with all of its lines. */
 export const loaded = (
   one: LogChat,
