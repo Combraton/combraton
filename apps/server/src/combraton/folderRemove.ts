@@ -5,7 +5,7 @@ import * as NodePath from "node:path";
 
 import * as Effect from "effect/Effect";
 
-import { hasCode } from "./folderDisk.ts";
+import { hasCode, lookAt } from "./folderDisk.ts";
 import { failed } from "./folderGit.ts";
 import { hasNote } from "./folderNotes.ts";
 
@@ -57,13 +57,13 @@ export const moveAway = Effect.fn("combraton.folders.moveAway")(function* (
   top: string,
 ) {
   const away = NodePath.join(home, "removed");
-  yield* Effect.tryPromise({
-    try: () =>
-      NodeFSP.rename(top, away).catch((error: unknown) => {
-        // An earlier try has moved it already.
-        if (!hasCode(error, "ENOENT")) throw error;
-      }),
-    catch: cannotRemove,
-  });
+  const move = async () => {
+    const isMoved = (await lookAt(away)) !== null;
+    if (isMoved || (await lookAt(top)) === null) return isMoved;
+    await NodeFSP.rename(top, away);
+    return false;
+  };
+  // An earlier try can have moved it. What is at the old place since then is no work of the run.
+  if (yield* Effect.tryPromise({ try: move, catch: cannotRemove })) yield* removeFolder(top);
   return away;
 });

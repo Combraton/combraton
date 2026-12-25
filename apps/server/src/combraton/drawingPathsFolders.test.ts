@@ -243,4 +243,58 @@ describe("the folders of old runs", () => {
       }).pipe(onThisComputer),
     slow,
   );
+
+  it.live(
+    "can still go when a program wrote there again after a removal that was cut off",
+    () =>
+      Effect.gen(function* () {
+        const { project, told, open } = yield* makePlace(agents);
+        const { workId, runId } = yield* open((app) =>
+          Effect.gen(function* () {
+            const ids = yield* startWork(app, steps);
+            yield* app.until(ids.workId, "first", isOver);
+            return ids;
+          }),
+        );
+        const [folder = ""] = foldersOf(told);
+        const home = NodePath.dirname(folder);
+        const isRest = Effect.fnUntraced(function* (app: OpenApp) {
+          const [work] = yield* listOf(app);
+          expect(work?.folders.map(({ holds }) => holds)).toEqual(["rest"]);
+          const details = yield* app.server.stepDetails(build(runId));
+          expect(details.changedFiles[0]?.patch).toContain("+more");
+        });
+        const failingClick = (app: OpenApp) =>
+          Effect.scoped(
+            Effect.gen(function* () {
+              yield* instead("rm", (real) => (path, options) => {
+                if (!`${path}`.startsWith(home)) return real(path, options);
+                return Promise.reject(Object.assign(new Error("no"), { code: "EIO" }));
+              });
+              yield* Effect.flip(removeAll(app));
+            }),
+          );
+        yield* open((app) =>
+          Effect.gen(function* () {
+            yield* failingClick(app);
+            NodeFS.mkdirSync(NodePath.join(folder, "logs"), { recursive: true });
+            NodeFS.writeFileSync(NodePath.join(folder, "logs/dev.log"), "still running");
+            yield* isRest(app);
+            yield* failingClick(app);
+            yield* isRest(app);
+          }),
+        );
+        yield* open((app) =>
+          Effect.gen(function* () {
+            yield* isRest(app);
+            yield* removeAll(app);
+            expect(yield* listOf(app)).toEqual([]);
+            expect((yield* app.until(workId, "first", isOver)).folderRemoved).toBe(true);
+          }),
+        );
+        expect(NodeFS.existsSync(home)).toBe(false);
+        expect(yield* git(project.folder, "for-each-ref", "refs/combraton")).toBe("");
+      }).pipe(onThisComputer),
+    slow,
+  );
 });

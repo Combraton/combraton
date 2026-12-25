@@ -68,6 +68,8 @@ it.live(
       yield* folders.remove(folder);
       expect(NodeFS.existsSync(NodePath.dirname(folder))).toBe(false);
       expect(yield* git(home, "for-each-ref", "refs/combraton")).toBe("");
+      // Once more is fine, also when nothing is there any more.
+      yield* folders.remove(folder);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

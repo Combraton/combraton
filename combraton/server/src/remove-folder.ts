@@ -8,7 +8,7 @@ import { fromRunner, notNow } from "./errors.ts";
 import { Following } from "./following.ts";
 import { Live } from "./live.ts";
 import { refuseAtWork } from "./merge.ts";
-import { homeOf, isWorkOver, nameOf } from "./old-folders.ts";
+import { homeOf, isStillWhole, isWorkOver, nameOf } from "./old-folders.ts";
 import { keepReceipt, lookAndKeep } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
 import { Store } from "./store.ts";
@@ -38,16 +38,29 @@ const keepWhatItSays = Effect.fnUntraced(function* (run: RunRecord, folder: stri
   if (changes !== null) yield* store.keepChanges(run.runId, changes);
 });
 
+/** The path without links, or as it is when nothing is there. */
+const realPathOf = Effect.fnUntraced(function* (place: string) {
+  const fs = yield* FileSystem.FileSystem;
+  return yield* fs.realPath(place).pipe(Effect.orElseSucceed(() => place));
+});
+
+/** Whether a run still has its folder, and its project is in this place or below it. */
+const needsPlace = Effect.fnUntraced(function* ({ plan, folder }: RunRecord, place: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  if (folder === null || !(yield* fs.exists(folder).pipe(Effect.orElseSucceed(() => true)))) {
+    return false;
+  }
+  const way = path.relative(place, yield* realPathOf(plan.projectFolder));
+  return !path.isAbsolute(way) && way.split(path.sep)[0] !== "..";
+});
+
 /** A project of another run can lie in this folder. That run needs its files, and git its commits. */
 const refuseHome = Effect.fnUntraced(function* (runId: string, folder: string) {
-  const path = yield* Path.Path;
-  const home = homeOf(runId, folder);
-  const isInside = ({ plan, folder: theirs, folderRemoved }: RunRecord) => {
-    const way = path.relative(home, plan.projectFolder);
-    const isBelow = !path.isAbsolute(way) && way.split(path.sep)[0] !== "..";
-    return isBelow && theirs !== null && folderRemoved !== "done";
-  };
-  if (!(yield* (yield* Store).runs).some(isInside)) return;
+  const place = yield* realPathOf(homeOf(runId, folder));
+  const others = (yield* (yield* Store).runs).filter((run) => run.folderRemoved !== "done");
+  const inside = yield* Effect.filter(others, (run) => needsPlace(run, place));
+  if (inside.length === 0) return;
   return yield* notNow(
     "Another run started from inside this folder and still needs it.",
     "Remove the folder of that run first.",
@@ -56,15 +69,12 @@ const refuseHome = Effect.fnUntraced(function* (runId: string, folder: string) {
 
 /** It is marked before, so that nobody goes on in half a folder, or merges one, after a crash. */
 const takeAway = Effect.fnUntraced(function* (runId: string, folder: string) {
-  const fs = yield* FileSystem.FileSystem;
   yield* setRemoved(runId, "begun");
   yield* (yield* RunFolders).remove(folder).pipe(
     Effect.catch(fromRunner),
-    // It goes as a whole or not at all, so one that is still there can be used as before.
     Effect.tapError(() =>
-      fs.exists(folder).pipe(
-        Effect.orElseSucceed(() => false),
-        Effect.flatMap((isThere) => (isThere ? setRemoved(runId, null) : Effect.void)),
+      Effect.flatMap(isStillWhole(runId, folder), (isWhole) =>
+        isWhole ? setRemoved(runId, null) : Effect.void,
       ),
     ),
   );

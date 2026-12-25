@@ -3,6 +3,7 @@ import type { FolderHolds, OldFolders } from "@combraton/drawing/views";
 import type { FolderChanges } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 
 import { sizeOf } from "./folder-size.ts";
 import { changesOf } from "./look.ts";
@@ -64,15 +65,28 @@ export const listOldFolders = Effect.fn("listOldFolders")(function* () {
 });
 
 /**
+ * Whether a removal that failed or was cut off left the folder as it was. It gets the name "removed"
+ * first. What is at its old place after that was written there later, and is not the work of the run.
+ */
+export const isStillWhole = Effect.fn("isStillWhole")(
+  function* (runId: string, folder: string) {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    if (yield* fs.exists(path.join(homeOf(runId, folder), "removed"))) return false;
+    return yield* fs.exists(folder);
+  },
+  Effect.orElseSucceed(() => false),
+);
+
+/**
  * Takes back the mark of a removal that began and never touched the folder, because the app was ended
- * right then. The folder goes as a whole, so one that is there can be used as before.
+ * right then.
  */
 export const unmarkWholeFolders = Effect.fn("unmarkWholeFolders")(function* () {
   const store = yield* Store;
-  const fs = yield* FileSystem.FileSystem;
   const begun = (yield* store.runs).filter(({ folderRemoved }) => folderRemoved === "begun");
   for (const { runId, folder } of begun) {
-    const isThere = yield* fs.exists(folder ?? "").pipe(Effect.orElseSucceed(() => false));
-    if (isThere) yield* store.changeRun(runId, (run) => ({ ...run, folderRemoved: null }));
+    if (folder === null || !(yield* isStillWhole(runId, folder))) continue;
+    yield* store.changeRun(runId, (run) => ({ ...run, folderRemoved: null }));
   }
 });

@@ -9,7 +9,7 @@ import { answers, asks, proved, started } from "./examples.ts";
 import { finish, lastStart } from "./second-path.ts";
 import { pushAll, startWork, watchUntil } from "./testkit.ts";
 
-import { holdsIn, inDatabase, listOf, stateOf, test, withChange } from "./old-folders.ts";
+import { holdsIn, listOf, stateOf, test, withChange } from "./old-folders.ts";
 
 describe("the list of old folders", () => {
   test(
@@ -160,31 +160,6 @@ describe("removing a folder", () => {
       yield* pushAll(place, second.runId, [{ type: "finished" }]);
       yield* watchUntil(server, workId, ({ state }) => state === "done");
       expect(yield* holdsIn(server)).toEqual(["first: changes", "second: changes"]);
-    }),
-  );
-
-  test(
-    "waits for a run that started from inside this folder",
-    Effect.fnUntraced(function* (place, server) {
-      const outer = yield* finish(place, server);
-      const { folder } = yield* lastStart(place, outer.runId);
-      const inner = yield* finish(place, server);
-      const { state: seen } = yield* place.folders.changes(folder);
-      yield* inDatabase(
-        place,
-        (sql) => sql`UPDATE runs SET input_json = json_set(input_json, '$.projectFolder', ${folder})
-          WHERE run_id = ${inner.runId}`,
-      );
-      const refused = yield* Effect.flip(server.removeOldFolder({ runId: outer.runId, seen }));
-      expect(refused.message).toBe(
-        "Another run started from inside this folder and still needs it.",
-      );
-      yield* server.removeOldFolder({
-        runId: inner.runId,
-        seen: yield* stateOf(server, inner.runId),
-      });
-      yield* server.removeOldFolder({ runId: outer.runId, seen });
-      expect(yield* listOf(server)).toEqual([]);
     }),
   );
 

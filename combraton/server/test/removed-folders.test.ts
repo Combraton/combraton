@@ -3,11 +3,13 @@ import { describe, expect, it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import type { PlatformError } from "effect/PlatformError";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import { sizeOf } from "../src/folder-size.ts";
-import { finish } from "./second-path.ts";
-import { makeTestPlace, watchUntil } from "./testkit.ts";
+import type { Handlers } from "../src/index.ts";
+import { finish, lastStart } from "./second-path.ts";
+import { makeTestPlace, type TestPlace, watchUntil } from "./testkit.ts";
 
 import {
   holdsIn,
@@ -48,6 +50,59 @@ describe("work that no file shows", () => {
       yield* fs.symlink(`${place.project}/large`, `${folder}/link`);
       expect(yield* sizeOf(folder)).toBe(0);
     }, Effect.provide(NodeServices.layer)),
+  );
+});
+
+describe("a run that started from inside the folder of another", () => {
+  /** Two runs. The project of the inner one is in the folder of the outer one, by this way to it. */
+  const nested = Effect.fnUntraced(function* (
+    place: TestPlace,
+    server: Handlers,
+    wayTo: (folder: string) => Effect.Effect<string, PlatformError, FileSystem.FileSystem>,
+  ) {
+    const { runId } = yield* finish(place, server);
+    const { folder } = yield* lastStart(place, runId);
+    const inner = yield* finish(place, server);
+    const project = yield* wayTo(folder);
+    yield* inDatabase(
+      place,
+      (sql) => sql`UPDATE runs SET input_json = json_set(input_json, '$.projectFolder', ${project})
+        WHERE run_id = ${inner.runId}`,
+    );
+    const outer = { runId, seen: yield* stateOf(server, runId) };
+    const refused = yield* Effect.flip(server.removeOldFolder(outer));
+    expect(refused.message).toBe("Another run started from inside this folder and still needs it.");
+    return { outer, inner: inner.runId };
+  });
+
+  test(
+    "keeps it until its own folder is removed",
+    Effect.fnUntraced(function* (place, server) {
+      const { outer, inner } = yield* nested(place, server, Effect.succeed);
+      yield* server.removeOldFolder({ runId: inner, seen: yield* stateOf(server, inner) });
+      yield* server.removeOldFolder(outer);
+      expect(yield* listOf(server)).toEqual([]);
+    }),
+  );
+
+  test(
+    "keeps it also when its project was opened through a link",
+    Effect.fnUntraced(function* (place, server) {
+      const fs = yield* FileSystem.FileSystem;
+      const link = `${place.project}/a link`;
+      yield* nested(place, server, (folder) => Effect.as(fs.symlink(folder, link), link));
+    }),
+  );
+
+  test(
+    "keeps it no longer when somebody deleted its own folder by hand",
+    Effect.fnUntraced(function* (place, server) {
+      const { outer, inner } = yield* nested(place, server, Effect.succeed);
+      const fs = yield* FileSystem.FileSystem;
+      yield* fs.remove((yield* lastStart(place, inner)).folder, { recursive: true });
+      yield* server.removeOldFolder(outer);
+      expect(yield* listOf(server)).toEqual([]);
+    }),
   );
 });
 
