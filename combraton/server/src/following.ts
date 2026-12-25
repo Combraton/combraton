@@ -123,14 +123,19 @@ const whatIsSeen = Effect.fnUntraced(function* (run: RunRecord, { event }: Numbe
 // The person sees the question at once, and the number of files as soon as they are counted.
 const tellWhileAsking = Effect.fnUntraced(
   function* (known: Known, runId: string, events: readonly NumberedRunEvent[]) {
-    const whileAsking = yield* countWhileAsking(runId, events);
-    if (whileAsking === null) return;
+    const counted = yield* countWhileAsking(runId, events);
+    if (counted === null) return;
+    const { stepId, ...changed } = counted;
     const store = yield* Store;
     yield* store.changeRun(runId, (run) => {
       // The run can have ended since. Without its events nothing can be made of it any more.
       const now = known.get(runId);
-      const counted = { ...run, seen: { ...run.seen, whileAsking } };
-      return now === undefined ? run : { ...counted, view: runView(counted, now) };
+      const before = run.seen.changedWhenAsked ?? {};
+      // A count of an earlier question can take longer than that of a later one.
+      if (now === undefined || (before[stepId]?.event ?? 0) > changed.event) return run;
+      const changedWhenAsked = { ...before, [stepId]: changed };
+      const next = { ...run, seen: { ...run.seen, changedWhenAsked } };
+      return { ...next, view: runView(next, now) };
     });
     yield* (yield* Live).refresh((yield* store.run(runId)).workId);
   },

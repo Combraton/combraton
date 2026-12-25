@@ -7,6 +7,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 
+import { nothingSeen } from "../src/records.ts";
 import { runView } from "../src/view.ts";
 import {
   allowsForRun,
@@ -52,32 +53,84 @@ describe("how many files a step changed", () => {
 const filesOf = (work: WorkView) =>
   work.runs[0]?.steps.find(({ stepId }) => stepId === "build")?.changedFiles;
 
+describe("the files of a step that asks", () => {
+  const counted = { build: { event: 2, changedFiles: 3 } };
+  const seen = { ...nothingSeen, changedWhenAsked: counted };
+  const one = [started("build"), asksForCommand("request-1")];
+  const both = [...one, asksForCommand("request-2")];
+  it.each([
+    [one, 3],
+    [[...both, allowsForRun("request-1")], 3],
+    [[...both, allowsForRun("request-2")], 3],
+    [[...one, allowsForRun("request-1")], undefined],
+    // It worked in between, so nobody knows until they are counted again.
+    [[...one, allowsForRun("request-1"), asksForCommand("request-2")], undefined],
+  ])("are known until no question of it is open any more: %#", (events, files) => {
+    const { steps } = runView(runRecord({ seen }), numbered(events));
+    expect(steps.find(({ stepId }) => stepId === "build")?.changedFiles).toBe(files);
+  });
+});
+
+const requestsOf = (work: WorkView) => work.runs[0]?.requests.length;
+
+/** A step at work whose folder a test can change, in an open app. */
+const atWork = <A, E, R>(
+  test: (step: {
+    readonly happens: (...events: readonly RunEvent[]) => ReturnType<typeof pushAll>;
+    readonly write: (file: string) => ReturnType<FileSystem.FileSystem["writeFileString"]>;
+    readonly until: (is: (work: WorkView) => boolean) => ReturnType<typeof watchUntil>;
+  }) => Effect.Effect<A, E, R>,
+) =>
+  Effect.gen(function* () {
+    const files = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const place = yield* makeTestPlace;
+    yield* place.whileOpen((server) =>
+      Effect.gen(function* () {
+        const { workId, runId } = yield* startWork(server);
+        const [order] = (yield* place.runner.orders).filter((one) => one.order === "start");
+        const folder = order?.order === "start" ? order.input.folder : "";
+        const filesBefore = yield* place.folders.save(folder);
+        yield* pushAll(place, runId, [{ ...started("build"), filesBefore } as RunEvent]);
+        yield* test({
+          happens: (...events) => pushAll(place, runId, events),
+          write: (file) => files.writeFileString(path.join(folder, file), "new"),
+          until: (is) => watchUntil(server, workId, is),
+        });
+      }),
+    );
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
+
 describe("a step that waits for the person", () => {
   it.effect("says how many files it changed so far, and nothing once it works again", () =>
-    Effect.gen(function* () {
-      const place = yield* makeTestPlace;
-      yield* place.whileOpen((server) =>
-        Effect.gen(function* () {
-          const { workId, runId } = yield* startWork(server);
-          const [order] = (yield* place.runner.orders).filter((one) => one.order === "start");
-          const folder = order?.order === "start" ? order.input.folder : "";
-          const filesBefore = yield* place.folders.save(folder);
-          yield* pushAll(place, runId, [{ ...started("build"), filesBefore } as RunEvent]);
-          const file = (yield* Path.Path).join(folder, "login.ts");
-          yield* (yield* FileSystem.FileSystem).writeFileString(file, "new");
-          yield* pushAll(place, runId, [asksForCommand("request-1")]);
-          const asking = yield* watchUntil(server, workId, (work) => filesOf(work) !== undefined);
-          expect(filesOf(asking)).toBe(1);
-          expect(asking.runs[0]?.state).toBe("needsYou");
-          yield* pushAll(place, runId, [allowsForRun("request-1")]);
-          const works = yield* watchUntil(
-            server,
-            workId,
-            (work) => work.runs[0]?.state === "running",
-          );
-          expect(filesOf(works)).toBeUndefined();
-        }),
-      );
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+    atWork(({ happens, write, until }) =>
+      Effect.gen(function* () {
+        yield* write("login.ts");
+        yield* happens(asksForCommand("request-1"));
+        const asking = yield* until((work) => filesOf(work) !== undefined);
+        expect(filesOf(asking)).toBe(1);
+        expect(asking.runs[0]?.state).toBe("needsYou");
+        yield* happens(allowsForRun("request-1"));
+        const works = yield* until((work) => work.runs[0]?.state === "running");
+        expect(filesOf(works)).toBeUndefined();
+      }),
+    ),
+  );
+
+  it.effect("says it for as long as any of its questions is open", () =>
+    atWork(({ happens, write, until }) =>
+      Effect.gen(function* () {
+        yield* write("login.ts");
+        yield* happens(asksForCommand("request-1"));
+        yield* until((work) => filesOf(work) === 1);
+        yield* write("login.test.ts");
+        yield* happens(asksForCommand("request-2"));
+        yield* until((work) => filesOf(work) === 2);
+        yield* happens(allowsForRun("request-2"));
+        const asking = yield* until((work) => requestsOf(work) === 1);
+        expect(asking.runs[0]?.state).toBe("needsYou");
+        expect(filesOf(asking)).toBe(2);
+      }),
+    ),
   );
 });

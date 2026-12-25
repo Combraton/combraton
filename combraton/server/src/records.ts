@@ -164,9 +164,9 @@ export const Seen = Schema.Struct({
   now: textOrNull,
   /** The steps whose agent got the earlier chat only as a text about it. */
   chatAsText: Schema.Array(Schema.String),
-  /** How many files a step had changed when its agent asked this. Missing until they are counted. */
-  whileAsking: Schema.optionalKey(
-    Schema.Struct({ requestId: Schema.String, changedFiles: Schema.Int }),
+  /** How many files each step had changed when it asked something with this event, by its id. */
+  changedWhenAsked: Schema.optionalKey(
+    Schema.Record(Schema.String, Schema.Struct({ event: Schema.Int, changedFiles: Schema.Int })),
   ),
   /** A merge began, and nobody saw its end yet. After a crash only the person can clear this up. */
   merging: Schema.Boolean,

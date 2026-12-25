@@ -3,7 +3,7 @@ import { isWriter } from "@combraton/drawing";
 import { type FilePoint, type NumberedRunEvent, RunFolders } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
-import type { RunRecord, Seen } from "./records.ts";
+import type { RunRecord } from "./records.ts";
 import { Store } from "./store.ts";
 
 type Asking = Extract<
@@ -41,11 +41,8 @@ export const countWhileAsking = Effect.fn("countWhileAsking")(
     const from = startOf(run, asking, events);
     if (from === null || run.folder === null) return null;
     const { changed, added } = yield* (yield* RunFolders).since({ folder: run.folder, from });
-    const counted: NonNullable<Seen["whileAsking"]> = {
-      requestId: asking.requestId,
-      changedFiles: changed.length + added.length,
-    };
-    return counted;
+    const event = events.at(-1)?.number ?? 0;
+    return { stepId: asking.stepId, event, changedFiles: changed.length + added.length };
   },
   Effect.catch((error) =>
     Effect.logWarning("The files of a step that asks could not be counted", error).pipe(

@@ -4,7 +4,7 @@ import type { NumberedRunEvent } from "@combraton/runner";
 
 import { happen } from "./happen.ts";
 import { permissionsOf, requestsOf } from "./permissions-view.ts";
-import { newProgress, type Progress } from "./progress.ts";
+import { newProgress, noteAsking, type Progress } from "./progress.ts";
 import { isAfter, type Proof, proofOf } from "./proof.ts";
 import type { RunRecord, Seen } from "./records.ts";
 import { withTaken } from "./run-past.ts";
@@ -96,13 +96,11 @@ function warnAboutChats(
   }
 }
 
-// What it changed so far is known only while the question stands at which it was counted.
+// What it changed so far is known only from a question on, until none of the step is open any more.
 function changedFilesOf(progress: Progress, { stepId, state, reused }: StepView, seen: Seen) {
-  const { whileAsking } = seen;
-  const asks = progress.requests.some(
-    (one) => one.stepId === stepId && one.requestId === whileAsking?.requestId,
-  );
-  if (asks) return whileAsking?.changedFiles ?? 0;
+  const since = progress.askingSince.get(stepId);
+  const counted = seen.changedWhenAsked?.[stepId];
+  if (since !== undefined && counted && counted.event >= since) return counted.changedFiles;
   const isOver = state === "done" || state === "failed" || state === "stopped";
   return isOver && !reused ? (progress.changedFiles.get(stepId) ?? 0) : 0;
 }
@@ -140,7 +138,10 @@ export function progressOf(
 ): { readonly progress: Progress; readonly proof: Proof } {
   const progress = newProgress(run.plan.workflow);
   takeOver(progress, run.plan);
-  for (const event of events) happen(progress, event);
+  for (const event of events) {
+    happen(progress, event);
+    noteAsking(progress, event.number);
+  }
   const proof = proofOf(run, events, [...progress.steps.values()]);
   finishReviews(progress, withTaken(run, events), proof);
   finishChecks(progress, proof);
