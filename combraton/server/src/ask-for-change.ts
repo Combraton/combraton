@@ -11,10 +11,27 @@ import { ReadyAgents } from "./ready-agents.ts";
 import type { WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
 
+/** Says that the model is gone, and forgets it, so that the next try takes the usual one. */
+const refuseGone = Effect.fnUntraced(function* (workId: string, model: string) {
+  yield* (yield* Store).changeWork(workId, (now) =>
+    Effect.succeed({ ...now, byAgent: now.byAgent && { ...now.byAgent, model: null } }),
+  );
+  return yield* new CallError({
+    reason: "agentFailed",
+    message: `${model} is not offered any more.`,
+    nextAction: "Ask again, and the usual model draws.",
+  });
+});
+
 /** The agent that drew here last, or the first one that is ready. */
-const whoDraws = Effect.fnUntraced(function* ({ byAgent }: WorkRecord) {
-  const ready = yield* (yield* ReadyAgents).list;
-  if (byAgent !== null && ready.includes(byAgent.agent)) return byAgent;
+const whoDraws = Effect.fnUntraced(function* ({ workId, byAgent }: WorkRecord) {
+  const agents = yield* ReadyAgents;
+  const ready = yield* agents.list;
+  if (byAgent !== null && ready.includes(byAgent.agent)) {
+    const { agent, model } = byAgent;
+    const isGone = model !== null && !(yield* agents.offers(agent, model));
+    return isGone ? yield* refuseGone(workId, model) : byAgent;
+  }
   const [agent] = ready;
   if (agent !== undefined) return { agent, model: null };
   return yield* new CallError({

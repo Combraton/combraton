@@ -33,7 +33,10 @@ export const layerChatsOf = (
 
 /** What our server needs from the app, for tests in which no agent is ready and there is no chat. */
 export const layerNoAgents = Layer.mergeAll(
-  Layer.succeed(ReadyAgents, { list: Effect.succeed([]) }),
+  Layer.succeed(ReadyAgents, {
+    list: Effect.succeed([]),
+    offers: Effect.fn("ReadyAgents.offers")(() => Effect.succeed(true)),
+  }),
   layerChatsOf(new Map()),
   layerFakeStepRunner(() => Effect.succeed({})),
   layerNoMemory,

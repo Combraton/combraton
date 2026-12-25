@@ -99,6 +99,9 @@ With an arrow back, a failed check or review sends the work back by itself, up t
 pauses. Without an arrow back, a failed check pauses it at once. **A review without an arrow back does not
 stop the run:** its card says Finished, and its line says Not approved.
 
+At its limit you see both sides: what the review asks for, and what the agent said last. They can disagree, for
+example when the review wants more than your goal says. Then you decide.
+
 | What happened                                   | What you can press                                                            |
 | ----------------------------------------------- | ----------------------------------------------------------------------------- |
 | **Stop**, a restart, or an agent did not finish | **Continue** or **Redo with a note**                                          |

@@ -62,6 +62,12 @@ export function TroubleNote({
       <ChatProblems chatId={limited ? chatId : null}>
         {(problems) => <Next run={run} pause={pause} resetsAt={latestReset(problems)} />}
       </ChatProblems>
+      {pause.sides?.map(({ title, text }) => (
+        <section key={title} className="w-full text-sm">
+          <h3 className="font-medium">{title}</h3>
+          <p className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap">{text}</p>
+        </section>
+      ))}
       <TroubleActions key={pauseKey(run, pause)} run={run} pause={pause} projectId={projectId} />
       {pause.output === null ? null : (
         <details className="w-full text-xs" open={pause.why === "prepareFailed"}>

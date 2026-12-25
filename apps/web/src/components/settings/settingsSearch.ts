@@ -1550,6 +1550,13 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "before-a-run",
+    // oxlint-disable-next-line combraton/no-untranslated-copy -- our words are plain English everywhere
+    title: "Before a run",
+    to: "/settings/projects",
+    searchTerms: ["workflow new folder prepare command npm install copy files env"],
+  },
+  {
     id: "project-repositories",
     title: msg("Repositories"),
     to: "/settings/projects",

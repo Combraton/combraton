@@ -11,10 +11,13 @@ type Answers = (field: string, next: (now: readonly Answer[]) => readonly Answer
 // One button under the question: what it says, and whether the work goes on after it.
 function AnswerRow({
   answer,
+  givesUp,
   index,
   answers,
 }: {
   readonly answer: Answer;
+  /** Whether "end" stops the work here. Where no answer goes on, each one lets it go to its end. */
+  readonly givesUp: boolean;
   readonly index: number;
   readonly answers: Answers;
 }) {
@@ -40,7 +43,7 @@ function AnswerRow({
         className={`${fieldLook} w-auto`}
       >
         <option value="continue">Work goes on</option>
-        <option value="end">Work ends</option>
+        <option value="end">{givesUp ? "Work ends" : "Work goes to its end"}</option>
       </select>
       <Button
         look="quiet"
@@ -67,6 +70,7 @@ export function AnswerFields({
     type(field, (now) => (now.kind === "question" ? { ...now, answers: next(now.answers) } : now));
   const add = () =>
     answers(`add ${step.answers.length}`, (now) => [...now, { say: "", then: "continue" }]);
+  const givesUp = step.answers.some(({ then }) => then === "continue");
   return (
     <>
       <Field label="What you are asked">
@@ -84,7 +88,7 @@ export function AnswerFields({
         <legend className="mb-1 text-sm font-medium">Answers you can give</legend>
         {step.answers.map((answer, index) => (
           // oxlint-disable-next-line react/no-array-index-key -- An answer has no id, its place names it.
-          <AnswerRow key={index} answer={answer} index={index} answers={answers} />
+          <AnswerRow key={index} {...{ answer, index, answers }} givesUp={givesUp} />
         ))}
         <div>
           <Button size="small" onClick={add}>

@@ -61,6 +61,40 @@ describe("a check that did not pass", () => {
   });
 });
 
+describe("a loop that has used its rounds", () => {
+  const refuses = { verdict: "sendBack", result: "A bird is missing" } as const;
+  const twoBirds = ended("build", { said: "I drew two birds.", result: "Two birds" });
+
+  it("shows what the review asks for and what the agent said last", () => {
+    const pauseOf = (...events: readonly RunEvent[]) => viewOf(events).pause;
+    const refused = [
+      started("build"),
+      twoBirds,
+      started("review"),
+      ended("review", { ...refuses, said: "I looked.", mustChange: "Draw two more." }),
+      sentBack("review", 2),
+      started("build", 2),
+      ended("build", { said: "The goal says two, so I draw no third.", result: "Done" }, 2),
+      started("review", 2),
+      ended("review", { ...refuses, said: "I looked again.", mustChange: "Draw a third." }, 2),
+    ];
+    expect(pauseOf(...refused, paused("loopLimit", "review"))?.sides).toEqual([
+      { title: '"Review the change" asks for this', text: "Draw a third." },
+      { title: '"Mend the login" said last', text: "The goal says two, so I draw no third." },
+    ]);
+    expect(pauseOf(...refused, paused("youStopped", "review"))).not.toHaveProperty("sides");
+  });
+
+  it("shows only the words of the agent after a check, which has none", () => {
+    const events = [started("build"), twoBirds, started("tests"), checked(1, "1 failed")];
+    const { pause } = viewOf([...events, paused("loopLimit", "tests")]);
+    expect(pause).toMatchObject({
+      output: "1 failed",
+      sides: [{ title: '"Mend the login" said last', text: "I drew two birds." }],
+    });
+  });
+});
+
 describe("loops", () => {
   const roundsOf = (events: readonly RunEvent[]) => viewOf(events).loops.map(({ round }) => round);
   const twice = [...failedOnce, sentBack("tests", 2), started("build", 2)];

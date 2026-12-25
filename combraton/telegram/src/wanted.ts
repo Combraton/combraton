@@ -230,7 +230,10 @@ function tellPause(work: WorkView, run: RunView, pause: Pause): Waiting {
   const step = run.steps.find(({ stepId }) => stepId === pause.stepId);
   const place = pause.stepId === null ? "Paused." : `Paused at "${nameOf(run, pause.stepId)}".`;
   const title = heading(work, run);
-  const body = cut(`${place} ${pause.text.trim()}`, longestText - title.words.length - 1);
+  // Each side is short here, so that a long one cannot push the other out of the message.
+  const sides = (pause.sides ?? []).map((one) => `\n\n${one.title}:\n${cut(one.text.trim(), 800)}`);
+  const said = `${place} ${pause.text.trim()}${sides.join("")}`;
+  const body = cut(said, longestText - title.words.length - 1);
   const ended: Choice = {
     decision: { call: "endRun", input: { runId } },
     did: "ended the run",
@@ -289,5 +292,8 @@ export function finishedMessage(work: WorkView, run: RunView, receipt: Receipt |
     ),
     part("Not proved", unproved, "No command checked this work."),
   ];
-  return write([title, `\nThe work is finished.\n\n${cut(parts.join("\n\n"), 3600)}`]);
+  // After one path went into the person's folder, the other one never can.
+  const isWaiting = receipt.files.length > 0 && work.runs.every((one) => one.mergedAt === null);
+  const first = `The work is finished.${isWaiting ? " Not in your folder yet." : ""}`;
+  return write([title, `\n${first}\n\n${cut(parts.join("\n\n"), 3600)}`]);
 }
