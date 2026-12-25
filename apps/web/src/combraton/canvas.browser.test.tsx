@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
-import { liveExample } from "./liveExample";
+import { aMoment, liveExample } from "./liveExample";
 
 const drawing = () => document.querySelector<HTMLElement>("[aria-label='The drawing']")!;
 const ground = () => drawing().parentElement!.parentElement!;
@@ -92,5 +92,26 @@ describe("the ground of a drawing", () => {
     last.querySelector("button")!.click();
     await expect.element(screen.getByRole("button", { name: "Close" })).toBeVisible();
     await expect.poll(() => inSight(last.dataset.step ?? "")).toBe(true);
+  });
+
+  it("stands in the middle again after a panel was opened and closed", async () => {
+    await using screen = await liveExample("one-step").show({}, 1100);
+    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    const card = document.querySelector<HTMLElement>("[data-step]")!;
+    const middle = () => {
+      const [one, all] = [card.getBoundingClientRect(), ground().getBoundingClientRect()];
+      return Math.round((one.left + one.right - all.left - all.right) / 2);
+    };
+    await expect.poll(middle).toBe(0);
+    for (const _again of [1, 2, 3]) {
+      card.querySelector("button")!.click();
+      const close = screen.getByRole("button", { name: "Close" });
+      await expect.element(close).toBeVisible();
+      await expect.poll(middle).toBe(0);
+      await close.click();
+      await expect.poll(() => ground().clientWidth).toBe(1100);
+      await aMoment();
+      expect(middle()).toBe(0);
+    }
   });
 });
