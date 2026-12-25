@@ -7,6 +7,7 @@ import {
   plainDrawing,
   ProblemNote,
   type ProjectPage,
+  type TemplatePlace,
   type WorkPlace,
 } from "@combraton/web";
 import { PlainChatScreen } from "@combraton/web/plain-chat";
@@ -84,14 +85,16 @@ export function ProjectRoutePage({
   environmentId,
   projectId,
   page,
+  template,
 }: {
   readonly environmentId: string;
   readonly projectId: string;
   readonly page: ProjectPage;
+  readonly template: TemplatePlace | null;
 }) {
   return (
     <Page environmentId={EnvironmentId.make(environmentId)}>
-      <ProjectScreen projectId={projectId} page={page} />
+      <ProjectScreen projectId={projectId} page={page} template={template} />
     </Page>
   );
 }

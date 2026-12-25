@@ -119,7 +119,26 @@ function draft(workId: string, workflow: Workflow, change: Partial<WorkView> = {
 }
 
 const drafts = {
-  edit: draft("edit", pickupWorkflow),
+  edit: draft("edit", pickupWorkflow, {
+    changedByHand: false,
+    drawnBy: {
+      agent: "claude",
+      model: "claude-opus-5-6",
+      isDrawing: false,
+      chatId: null,
+      startedAt: "2026-12-24T10:31:00.000Z",
+    },
+  }),
+  "edit-from-chat": draft("edit-from-chat", pickupWorkflow, {
+    origin: { kind: "chat", chatId: "a-chat" },
+    startedFromChat: { chatId: "a-chat", stepId: "build" },
+    drawnBy: null,
+  }),
+  "edit-by-hand": draft("edit-by-hand", pickupWorkflow, { changedByHand: true }),
+  // It was drawn for a new goal, and the draft before it could not go.
+  "edit-stays": draft("edit-stays", pickupWorkflow, {
+    oldDraftStays: "“Send pickup messages” was changed in the meantime, so it stays.",
+  }),
   "edit-broken": draft("edit-broken", broken),
   "edit-blanks": draft("edit-blanks", simple),
   "edit-long": draft("edit-long", longWorkflow),
@@ -155,6 +174,9 @@ export const edit: Pick<Lane, "works" | "answers"> = {
   works: Object.values(drafts),
   answers: {
     edit: liveDraft(drafts.edit, redraw),
+    "edit-from-chat": liveDraft(drafts["edit-from-chat"], redraw),
+    "edit-by-hand": liveDraft(drafts["edit-by-hand"], redraw),
+    "edit-stays": liveDraft(drafts["edit-stays"], redraw),
     "edit-broken": liveDraft(drafts["edit-broken"], redraw),
     "edit-blanks": liveDraft(drafts["edit-blanks"], redraw),
     "edit-long": liveDraft(drafts["edit-long"], redraw),

@@ -3,7 +3,8 @@ import type { Workflow } from "@combraton/drawing";
 import { filled } from "../drawing/words.ts";
 import { Button } from "../parts/button.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
-import type { Drawing, DrawingStore } from "./drawing-store.ts";
+import type { Drawing } from "./drawing-store.ts";
+import type { Changes } from "./store-state.ts";
 import { usesBlank } from "./step-edits.ts";
 
 const blanksOf = ({ blanks, steps }: Workflow, stepId: string) => {
@@ -46,7 +47,7 @@ export function BlankAnswers({
   onOpen,
 }: {
   readonly drawing: Drawing;
-  readonly store: DrawingStore;
+  readonly store: Changes;
   readonly stepId?: string;
   /** Over the drawing: goes to the step that an answer is still missing for. */
   readonly onOpen?: (stepId: string) => void;

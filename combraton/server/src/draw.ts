@@ -18,13 +18,14 @@ import { endDrawing, olderCopies, removeCopies } from "./drawing-end.ts";
 import { promptFor } from "./drawing-prompt.ts";
 import { withChat, withChatCard, withCopy, withDrawing, withTrouble } from "./drawn.ts";
 import { wrongInput } from "./errors.ts";
-import { oneByOne } from "./following.ts";
+import { type Following, oneByOne } from "./following.ts";
 import { chatBefore } from "./from-chat.ts";
 import { goalNow } from "./goal-now.ts";
 import { LONGEST_WORDS } from "./goal.ts";
 import { Live } from "./live.ts";
 import { projectFolderOf } from "./project-setup.ts";
 import type { Projects } from "./projects.ts";
+import { putOldAway } from "./put-old-away.ts";
 import type { ReadyAgents } from "./ready-agents.ts";
 import type { ByAgent, WorkRecord } from "./records.ts";
 import { Store } from "./store.ts";
@@ -34,6 +35,7 @@ const number = new Intl.NumberFormat("en-US");
 type Needs =
   | Chats
   | FileSystem.FileSystem
+  | Following
   | Live
   | Path.Path
   | Projects
@@ -54,6 +56,8 @@ export class Drawings extends Context.Service<
     readonly stop: (workId: string) => Effect.Effect<void, CallError>;
     /** The same, and then removes the copies of the project. Nobody waits for that. */
     readonly archive: (workId: string) => Effect.Effect<void, CallError>;
+    /** Archives the draft whose place a work takes, once that has a drawing. Nobody waits for it. */
+    readonly putOldAway: (workId: string) => Effect.Effect<void>;
   }
 >()("@combraton/server/draw/Drawings") {}
 
@@ -171,6 +175,8 @@ const draw = Effect.fn("Drawings.draw")(function* (
   );
 });
 
+type LaterFor = (workId: string) => Later;
+
 /** For each work a `Later`: a copy can go only when the agent in it has ended. */
 const makeLater = Effect.map(Effect.context<Needs>(), (services) => {
   const inTurn = oneByOne();
@@ -185,11 +191,27 @@ const makeLater = Effect.map(Effect.context<Needs>(), (services) => {
       );
 });
 
+/** The draft goes first, and then the copies in which agents drew it. */
+const putAwayWith = (laterFor: LaterFor) => (workId: string) =>
+  laterFor(workId)(
+    Effect.gen(function* () {
+      const old = yield* putOldAway(workId);
+      if (old?.byAgent) yield* laterFor(old.workId)(removeCopies(old.workId, old.byAgent.copies));
+    }),
+  );
+
+// The draft goes also when a stop comes in the moment in which the new drawing is there.
+const drawAndPutAway = (work: WorkRecord, byAgent: ByAgent, laterFor: LaterFor) =>
+  Effect.interruptible(draw(work, byAgent, laterFor(work.workId))).pipe(
+    Effect.ensuring(putAwayWith(laterFor)(work.workId)),
+  );
+
 const make = Effect.gen(function* () {
   const here = Effect.provideContext(yield* Effect.context<Needs>());
   const store = yield* Store;
   const fibers = yield* FiberMap.make<string>();
   const laterFor = yield* makeLater;
+  const putAway = putAwayWith(laterFor);
   const locks = oneByOne();
   // A stop must not come between a look at the work and the start of its drawing.
   const inTurn = <A, E, R>(todo: Effect.Effect<A, E, R>, workId: string) => locks(workId)(todo);
@@ -206,6 +228,7 @@ const make = Effect.gen(function* () {
 
   for (const { workId, byAgent, archived } of yield* store.works) {
     yield* cutOff(workId, "restarted");
+    yield* putAway(workId);
     if (byAgent === null) continue;
     // Those that could not go before the app was stopped.
     yield* laterFor(workId)(removeCopies(workId, archived ? byAgent.copies : olderCopies(byAgent)));
@@ -216,8 +239,7 @@ const make = Effect.gen(function* () {
       // It can have been stopped before it began.
       if (work.byAgent === null || work.drawingState !== "drawing") return;
       // The call that starts it cannot be interrupted, but the drawing can.
-      const drawing = Effect.interruptible(here(draw(work, work.byAgent, laterFor(workId))));
-      yield* FiberMap.run(fibers, workId, drawing);
+      yield* FiberMap.run(fibers, workId, here(drawAndPutAway(work, work.byAgent, laterFor)));
     }, inTurn),
     stop: Effect.fn("Drawings.stop")(function* (workId) {
       yield* FiberMap.remove(fibers, workId);
@@ -230,6 +252,7 @@ const make = Effect.gen(function* () {
       yield* cutOff(workId, "youStopped");
       yield* laterFor(workId)(removeCopies(workId, copies));
     }, inTurn),
+    putOldAway: putAway,
   });
 });
 

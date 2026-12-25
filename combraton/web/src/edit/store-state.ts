@@ -55,6 +55,15 @@ export interface Asked {
 /** Saves a drawing. `basedOn` is the number of the one the server had. Gives the new number. */
 export type Save = (basedOn: number, next: Drawing) => Promise<{ readonly version: number }>;
 
+/** What the parts that change a drawing need: they know nothing of who keeps it, or how. */
+export interface Changes {
+  readonly change: (edit: Edit, options?: ChangeOptions) => void;
+  readonly undo: () => void;
+  readonly redo: () => void;
+  /** The person has left the field they typed in. */
+  readonly leaveField: () => void;
+}
+
 /** A store before it has seen a drawing. */
 export const nothing: Edits = {
   mine: null,

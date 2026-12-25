@@ -1,5 +1,4 @@
 import type { Workflow } from "@combraton/drawing";
-import type { WorkView } from "@combraton/drawing/views";
 import { useEffect, useRef } from "react";
 
 import type { Edge } from "../drawing/geometry.ts";
@@ -18,8 +17,8 @@ import {
 import { takeAdded } from "./just-added.ts";
 import { focusNeighbour } from "./step-order.tsx";
 import { removeStep } from "./step-edits.ts";
-import type { Drawing, DrawingStore } from "./drawing-store.ts";
-import { useDrawingEdits } from "./use-drawing-edits.ts";
+import type { Drawing } from "./drawing-store.ts";
+import type { Changes } from "./store-state.ts";
 
 /** A short word to the person about something they just did, with the way back where there is one. */
 export interface Message {
@@ -31,9 +30,11 @@ export interface Message {
 export type CanvasEdits = ReturnType<typeof useCanvasEdits>;
 
 interface Editing {
+  /** The work it is the drawing of. A template has none. */
+  readonly workId?: string;
   /** `null` while it is no draft: nothing is asked of it then, and nothing written to it. */
   readonly drawing: Drawing | null;
-  readonly store: DrawingStore;
+  readonly store: Changes;
   readonly openId: string | null;
   /** Opens the panel of a step, or closes it. */
   readonly onOpen: (stepId: string | null) => void;
@@ -91,11 +92,11 @@ const removing =
   };
 
 // The panel of a step that was just added opens with the keyboard in its name.
-function useNameOfAdded(workId: string, openId: string | null) {
+function useNameOfAdded(workId: string | undefined, openId: string | null) {
   const added = useRef<string | null>(null);
   useEffect(() => {
     if (openId === null) return;
-    const isNew = takeAdded(workId, openId) || added.current === openId;
+    const isNew = (workId !== undefined && takeAdded(workId, openId)) || added.current === openId;
     if (!isNew) return;
     added.current = null;
     const name = document.querySelector<HTMLInputElement>(
@@ -111,20 +112,10 @@ function useNameOfAdded(workId: string, openId: string | null) {
 }
 
 /** The changes a person makes right on the drawing. */
-export function useCanvasEdits({
-  work,
-  canChange,
-  ...asked
-}: Omit<Editing, "drawing" | "store"> & {
-  readonly work: WorkView;
-  /** It is a draft that this person may change. */
-  readonly canChange: boolean;
-}) {
-  const { openId, onOpen, onMessage } = asked;
-  const { store, drawing: now } = useDrawingEdits(work);
-  const drawing = canChange ? now : null;
+export function useCanvasEdits(editing: Editing) {
+  const { drawing, store, openId, onOpen, onMessage } = editing;
   const ready = useHost().agents.map(({ agent }) => agent);
-  const writeNameOf = useNameOfAdded(work.workId, openId);
+  const writeNameOf = useNameOfAdded(editing.workId, openId);
   const add = (made: WithStep | { readonly refused: string }): WithStep | null => {
     if ("refused" in made) {
       onMessage({ words: made.refused });
@@ -135,7 +126,6 @@ export function useCanvasEdits({
     onOpen(made.stepId);
     return made;
   };
-  const editing = { ...asked, drawing, store };
   return {
     /**
      * The drawing with every change, also one that the server has not heard of yet. `null` while it

@@ -69,6 +69,7 @@ export function Over(props: DrawingProps & Shown) {
       summary={filled(workflow.summary, workflow, values)}
       says={isBoth ? "Two paths. The first one is kept." : grows ? ofChat : undefined}
       hints={hints}
+      inStrip={canChange}
     >
       {run && plainChat === null ? (
         <SaveAsTemplate projectId={projectId} {...templateOf(work, run)} />
