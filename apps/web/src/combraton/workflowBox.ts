@@ -15,6 +15,14 @@ const hidden = [
   "[&_[data-slot=separator]:has(+[data-composer-shortcut='composer.workspace'])]:hidden",
 ];
 
+// Without a provider, upstream shows a button there that never gets smaller, and it would lie over our
+// choice. So it goes to a row of its own where both have no room.
+const noProvider = [
+  "[&_[data-chat-composer-footer]:has([data-chat-provider-unavailable])]:flex-wrap",
+  "[&_[data-chat-composer-footer]:has([data-chat-provider-unavailable])]:gap-y-1.5",
+  "[&_[data-chat-composer-actions]:has([data-chat-provider-unavailable])]:min-w-max",
+];
+
 // A run starts from the project's folder. A branch chosen for a worktree plays no part in it.
 const noBranch = [
   "workflow-box-no-branch",
@@ -26,9 +34,12 @@ const noBranch = [
  * `ownWorkspace` says that the chat works in a worktree and not in the project's folder.
  */
 export const workflowBoxClass = (isWorkflow: boolean, ownWorkspace = false): string =>
-  ["relative", ...(isWorkflow ? hidden : []), ...(isWorkflow && ownWorkspace ? noBranch : [])].join(
-    " ",
-  );
+  [
+    "relative",
+    ...noProvider,
+    ...(isWorkflow ? hidden : []),
+    ...(isWorkflow && ownWorkspace ? noBranch : []),
+  ].join(" ");
 
 /** Whether a key of the message box still has its control in sight. A key without one does nothing. */
 export function boxOffers(
