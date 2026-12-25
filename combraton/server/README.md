@@ -150,6 +150,18 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **A second path knows what the person said in the first one until the place where it left it.** The note at its start is the
   newest. All its agents are told. A redo also knows all that they said to this same step, in its rounds and after them, so that
   nothing they asked of it gets lost. What they said later to other steps, or answered later, stays in the first path.
+- **What the person changes of what a step was given goes only with a redo** (`given.ts`): its text, the goal, what a step before
+  it handed on, and notes from memory, which can only be left out. It is kept once, as `given` in the plan of the second path, next
+  to the note. Only that step is told it, in each of its rounds. The drawing, the goal of the work and the memory stay as they are.
+  Each part has to be one that the step was given in its last round. When more than its own text changed, it starts in a new chat,
+  because the one before it still holds what was there.
+  An agent easily notes another goal or another text as a decision of the person. So what such a step notes as decided or rejected
+  is told to no agent before the person's yes (`unsureSteps` in `other-paths.ts`).
+- `stepDetails` gives what a step was told part by part, worked out from the events before its round, as the runner does it. A part
+  that was left out is there too, marked.
+- When the person changed or removed the goal, the text of the step or an answer of theirs, or wrote a hand-off anew, no note of
+  the work counts as their own words (`words-now.ts`): nobody can tell which words that took back. A hand-off of an agent or a
+  check, or a note from memory, that is only left out takes none back.
 - The first path never changes. Its events, its folder and its receipt are only read.
 - **A chat is copied only for the same agent**: for the steps right after the one it branched from, and for a step that a loop goes
   back to. A review always starts a new chat. Everybody else gets the results from before as text. The card says so when a

@@ -7,8 +7,8 @@ import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { Button } from "../parts/button.tsx";
 import { WholeName } from "../parts/whole-name.tsx";
 import { PageLinks } from "../work/page-links.tsx";
+import { useEscape } from "../work/use-escape.ts";
 import { useKeyboardBack } from "../work/use-keyboard-back.ts";
-import { useEscapeBack } from "./use-escape-back.ts";
 
 // The way back, the project, and the page in it. As high as the line above a drawing. With large
 // letters on a phone only the page is named.
@@ -56,12 +56,12 @@ export function ProjectFrame({
   readonly closePanel?: (() => void) | null;
   readonly children: (list: ListBeside) => ReactNode;
 }) {
-  const { PageHeader } = useHost();
+  const { PageHeader, back } = useHost();
   const [isOpen, setOpen] = useState(false);
   const close = () => setOpen(false);
   const box = useRef<HTMLDivElement>(null);
   useKeyboardBack(isOpen ? "needsYou" : null);
-  useEscapeBack(box, isOpen ? close : closePanel);
+  useEscape(box, isOpen ? close : closePanel, back);
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
       <PageHeader>

@@ -4,7 +4,7 @@ import * as NodeCrypto from "node:crypto";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
-import type { DoneRun, Memory, NewMemory, Use } from "./memory.ts";
+import type { DoneRun, Memory, NewMemory, StepOfRun, Use } from "./memory.ts";
 import { sameText, wordsOf } from "./words.ts";
 
 /** A line of the table `memories`. */
@@ -89,26 +89,40 @@ const isOpen = (sql: SqlClient.SqlClient, id: string) =>
     (rows) => rows.length > 0,
   );
 
-// The person has said it again, so the note is from today and not from the first time.
+interface FromRuns {
+  readonly doneRun: DoneRun | null;
+  readonly unsureSteps: readonly StepOfRun[];
+}
+
+// A note that is still open is from now on this one, of its step or chat and of today: when the person
+// has said it again in another run, and when only a step for one try had noted it until now.
 const takeOver = (
   sql: SqlClient.SqlClient,
   id: string,
-  { by, quote, source }: NoteToWrite,
+  { kind, by, quote, source }: NoteToWrite,
   savedAt: string,
-  { startedAt, branchedFrom }: DoneRun,
-) =>
-  sql`UPDATE memories SET quote = ${quote ?? null}, author = ${by}, saved_at = ${savedAt},
+  { doneRun, unsureSteps }: FromRuns,
+) => {
+  const isUnsure = unsureSteps.some(
+    ({ runId, stepId }) => runId === source.runId && stepId === source.stepId,
+  );
+  const wasUnsure = JSON.stringify(kind === "finding" || isUnsure ? [] : unsureSteps);
+  const saidIn = quote === undefined ? null : doneRun;
+  return sql`UPDATE memories SET quote = ${quote ?? null}, author = ${by}, saved_at = ${savedAt},
       work_id = ${source.workId}, run_id = ${source.runId}, step_id = ${source.stepId},
       chat_id = ${source.chatId}
-    WHERE memory_id = ${id} AND dropped_at IS NULL AND confirmed = 0 AND saved_at < ${startedAt}
-      AND run_id IS NOT ${source.runId} AND run_id IS NOT ${branchedFrom}`;
+    WHERE memory_id = ${id} AND dropped_at IS NULL AND confirmed = 0
+      AND ((saved_at < ${saidIn?.startedAt ?? ""} AND run_id IS NOT ${source.runId} AND run_id IS NOT ${saidIn?.branchedFrom ?? null})
+        OR EXISTS (SELECT 1 FROM json_each(${wasUnsure}) WHERE value ->> '$.runId' = run_id
+          AND value ->> '$.stepId' = step_id))`;
+};
 
 const makeWrite = (sql: SqlClient.SqlClient) => {
   const writeNote = Effect.fn("combraton.memory.writeNote")(function* (
     projectId: string,
     note: NoteToWrite,
     savedAt: string,
-    doneRun: DoneRun | null,
+    from: FromRuns,
   ) {
     const id = idOf(projectId, note);
     const { workId, runId, stepId, chatId } = note.source;
@@ -129,8 +143,7 @@ const makeWrite = (sql: SqlClient.SqlClient) => {
       // Words of another run would still be told when that run is the path that was not taken.
       yield* sql`UPDATE memories SET quote = ${quote} WHERE memory_id = ${id} AND run_id = ${runId}
         AND (quote IS NOT NULL OR (dropped_at IS NULL AND confirmed = 0))`;
-      if (doneRun !== null && quote !== null)
-        yield* takeOver(sql, id, { ...note, quote }, savedAt, doneRun);
+      yield* takeOver(sql, id, note, savedAt, from);
       if (!(yield* isOpen(sql, id))) return id;
     }
     for (const { path, hash } of note.files) {
@@ -145,11 +158,9 @@ const makeWrite = (sql: SqlClient.SqlClient) => {
     projectId: string,
     notes: readonly NoteToWrite[],
     savedAt: string,
-    doneRun: DoneRun | null = null,
+    from: FromRuns = { doneRun: null, unsureSteps: [] },
   ) =>
-    sql.withTransaction(
-      Effect.forEach(notes, (note) => writeNote(projectId, note, savedAt, doneRun)),
-    );
+    sql.withTransaction(Effect.forEach(notes, (note) => writeNote(projectId, note, savedAt, from)));
 };
 
 const makeReads = (sql: SqlClient.SqlClient) => {

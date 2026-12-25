@@ -1,5 +1,5 @@
 // The list "What changed" beside a drawing: only what the run itself says, newest first.
-import { isWriter, showSentence } from "@combraton/drawing";
+import { showSentence } from "@combraton/drawing";
 import type { RunLog, RunView, StepView, WorkView } from "@combraton/drawing/views";
 
 import { type Happened, inLog } from "./changes-log.ts";
@@ -70,7 +70,8 @@ export function changesTold(
     .toSorted((one, other) => other.at.localeCompare(one.at))
     .map(({ key, step, says, more }) => {
       const [head, rest] = firstSentence(showSentence(says));
-      const opens = isWriter(step) ? "changes" : "chat";
+      const { changedFiles = 0 } = run.steps.find(({ stepId }) => stepId === step.id) ?? {};
+      const opens = changedFiles > 0 ? "changes" : "chat";
       const name = showSentence(step.name);
       return { key, stepId: step.id, opens, head, rest: rest || showSentence(more), name };
     });

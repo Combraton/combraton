@@ -56,6 +56,7 @@ journey(
     await expect(question.getByLabel("What should be different this time?")).toBeFocused();
     await page.keyboard.type("Put the owl first.");
     await press(question, "Redo this step");
+    await see(page, "New path started. The first path is kept.");
     await expect(card(page, "New path. Add the bird. Claude Code.")).toBeVisible();
     await expect(page).toHaveURL(/paths=both/);
   },

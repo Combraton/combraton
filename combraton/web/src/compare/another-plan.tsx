@@ -1,8 +1,9 @@
 // "Try another plan" at the end of a run: the question about the new path opens at once.
 import type { Step } from "@combraton/drawing";
-import type { BranchKind, RunView, WorkView } from "@combraton/drawing/views";
+import type { BranchedFrom, BranchKind, RunView, WorkView } from "@combraton/drawing/views";
 import { Activity, type ComponentProps, useEffect, useRef, useState } from "react";
 
+import { showNewPath } from "../drawing/new-path.tsx";
 import { ProjectContext, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { Dialog } from "../parts/dialog.tsx";
@@ -18,7 +19,7 @@ export interface WayAgain {
 
 interface QuestionProps {
   readonly run: RunView;
-  readonly onStarted: (runId: string) => void;
+  readonly onStarted: (runId: string, stepId: string) => void;
   readonly onClose: () => void;
 }
 
@@ -26,7 +27,11 @@ interface QuestionProps {
 function RedoDialog({
   onClose,
   ...props
-}: QuestionProps & { readonly step: Step; readonly isTooLate: boolean }) {
+}: QuestionProps & {
+  readonly step: Step;
+  readonly isTooLate: boolean;
+  readonly began: BranchedFrom | null;
+}) {
   const box = useRef<HTMLDivElement>(null);
   // A dialog that opens gives the keyboard to its first field, which here is who does it.
   useEffect(() => box.current?.querySelector("textarea")?.focus(), []);
@@ -48,17 +53,7 @@ function Redo({ isOpen, ...props }: ComponentProps<typeof RedoDialog> & { isOpen
   );
 }
 
-/**
- * The button, with the question it asks. What the person wrote there stays when they close it, and
- * when another window starts the new path meanwhile. Then the button compares the two.
- */
-export function AnotherPlan({
-  work,
-  run,
-  way,
-  onCompare,
-  onPlace,
-}: {
+interface AnotherPlanProps {
   readonly work: WorkView;
   readonly run: RunView;
   /** `null` where no other plan can start. */
@@ -66,7 +61,13 @@ export function AnotherPlan({
   /** `null` while there is one path. */
   readonly onCompare: (() => void) | null;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
-}) {
+}
+
+/**
+ * The button, with the question it asks. What the person wrote there stays when they close it, and
+ * when another window starts the new path meanwhile. Then the button compares the two.
+ */
+export function AnotherPlan({ work, run, way, onCompare, onPlace }: AnotherPlanProps) {
   const [asked, setAsked] = useState<WayAgain | null>(null);
   const [isOpen, setOpen] = useState(false);
   const [chosen, setChosen] = useState(noChoice);
@@ -78,8 +79,7 @@ export function AnotherPlan({
     run,
     isTooLate: onCompare !== null,
     onClose: () => setOpen(false),
-    // The drawing shows the new path begin beside the first one.
-    onStarted: (runId: string) => onPlace({ page: "drawing", runId, paths: "both" }),
+    onStarted: showNewPath(onPlace),
   };
   return (
     <ProjectContext value={work.projectId}>
@@ -89,7 +89,14 @@ export function AnotherPlan({
           {onCompare ? "Compare paths" : "Try another plan"}
         </Button>
       )}
-      {asked?.kind === "redo" ? <Redo {...question} step={asked.step} isOpen={isOpen} /> : null}
+      {asked?.kind === "redo" ? (
+        <Redo
+          {...question}
+          step={asked.step}
+          isOpen={isOpen}
+          began={work.runs[1]?.branchedFrom ?? null}
+        />
+      ) : null}
       {asked?.kind === "branch" && isOpen ? (
         <BranchDialog
           {...question}

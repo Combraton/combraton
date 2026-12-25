@@ -91,6 +91,19 @@ export function placeName(place: Place, rows: readonly WorkRow[]): string | null
   return step ? `the step “${step}” of “${work.title}”` : `“${work.title}”`;
 }
 
+/** Where a note is from, in the few words beside its badge, or `null` when nobody knows. */
+export function sourceWords(
+  { by, source }: Partial<Pick<MemoryRow, "by" | "source">>,
+  rows: readonly WorkRow[],
+): string | null {
+  if (by === "person") return "You added this";
+  if (source === undefined) return null;
+  const work = rows.find((row) => row.workId === source.workId);
+  if (!work) return source.workId === null && source.chatId !== null ? "A chat" : null;
+  const step = work.chats.find((chat) => chat.stepId === source.stepId)?.name;
+  return step === undefined ? work.title : `${work.title} · ${step}`;
+}
+
 const did: Readonly<Record<MemoryUse["how"], string>> = {
   given: "was given it",
   lookedUp: "looked it up",

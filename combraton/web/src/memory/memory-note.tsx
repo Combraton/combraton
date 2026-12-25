@@ -1,27 +1,21 @@
-import type { MemoryRow, NoteKind, WorkRow } from "@combraton/drawing/views";
+import type { MemoryRow, WorkRow } from "@combraton/drawing/views";
 import { useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { Button, Dialog, ProblemNote } from "../parts/index.ts";
 import { useDoing } from "../telegram/use-doing.ts";
 import { ChangeNote } from "./change-note.tsx";
-import { filters, kindNames } from "./memory-words.ts";
+import { badgeLook, KindBadge } from "./kind-badge.tsx";
+import { filters } from "./memory-words.ts";
 import { NoteBody } from "./note-body.tsx";
-
-const kindLooks: Readonly<Record<NoteKind, string>> = {
-  decision: "border-primary/45 text-primary",
-  finding: "border-line-strong text-soft",
-  rejected: "border-dashed border-line-strong text-soft",
-};
 
 // What the note is, and whether the person has yet to say yes to it.
 function Kind({ memory }: { readonly memory: MemoryRow }) {
-  const pill = "rounded-full border px-2 text-xs leading-4.5 font-semibold whitespace-nowrap";
   return (
     <div className="flex flex-wrap content-start gap-1.5 self-start pt-0.5">
-      <span className={`${pill} ${kindLooks[memory.kind]}`}>{kindNames[memory.kind]}</span>
+      <KindBadge kind={memory.kind} />
       {filters.unconfirmed.has(memory) ? (
-        <span className={`${pill} border-warning bg-warning/10 text-warning-foreground`}>
+        <span className={`${badgeLook} border-warning bg-warning/10 text-warning-foreground`}>
           Not confirmed
         </span>
       ) : null}

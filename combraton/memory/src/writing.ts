@@ -34,6 +34,7 @@ export const makeSave = (store: Store, files: ProjectFiles): Service["save"] =>
     notes,
     personAsked = false,
     doneRun = null,
+    unsureSteps = [],
   }) {
     const isOn = personAsked || (yield* store.isOn(project.id));
     const ready = yield* Effect.forEach(
@@ -41,7 +42,7 @@ export const makeSave = (store: Store, files: ProjectFiles): Service["save"] =>
       (note) =>
         Effect.map(makeReady(files, project.folder, note), (kept) => ({ ...note, ...kept })),
     );
-    const ids = yield* store.write(project.id, ready, yield* now, doneRun);
+    const ids = yield* store.write(project.id, ready, yield* now, { doneRun, unsureSteps });
     return yield* inUse(store, project.id, ids);
   }, saying("The notes could not be saved."));
 

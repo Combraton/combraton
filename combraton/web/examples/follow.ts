@@ -3,8 +3,8 @@ import type { Workflow } from "@combraton/drawing";
 import type { CallError, ProjectView, StepDetails, WorkUpdate } from "@combraton/drawing/views";
 
 import { connectionLost } from "../src/index.ts";
+import { givenIn } from "./given.ts";
 import { type Answers, fails, type Lane, nothing, oneByOne } from "./lane.ts";
-import { dictated } from "./memory.ts";
 import { allowedForRun, asksForMore, asksPermission, receiptOfAllowed } from "./permissions.ts";
 import { sentBack, sentBackLog } from "./on-the-way.ts";
 import { oneStep, pickupWorkflow } from "./pickup.ts";
@@ -136,35 +136,11 @@ const testsResult = (runId: string) =>
       ? { command: "npm test -- notify", exitCode: 1, output: failedTests }
       : { command: "npm test -- notify", exitCode: 0, output: "Tests  38 passed (38)\n" };
 
-/** What one step was given in one of its rounds, and what came out of it. */
 const stepDetails = (runId: string, stepId: string, round: number): StepDetails => ({
   runId,
   stepId,
   round,
-  brief: "Build the retry queue to the approved plan. Write tests. Use Postgres only.",
-  memoryGiven: [
-    {
-      memoryId: "memory-1",
-      text: "All pickup messages go through src/notify/send.ts.",
-      confirmed: true,
-      maybeOutdated: true,
-    },
-    {
-      memoryId: "memory-2",
-      text: "Use Postgres only. No second datastore.",
-      confirmed: true,
-      maybeOutdated: false,
-    },
-    {
-      memoryId: "memory-4",
-      text: "Write to customers in English and Hindi.",
-      confirmed: false,
-      maybeOutdated: false,
-      quote: dictated,
-    },
-  ],
-  memoryText:
-    "What this project already knows:\n1. All pickup messages go through src/notify/send.ts.\n2. Use Postgres only.",
+  ...givenIn(stepId, round),
   notSearched: ["Chats that were deleted"],
   command: stepId === "tests" ? testsResult(runId) : null,
   changedFiles: [{ path: "src/notify/send.ts", how: "changed", patch }],

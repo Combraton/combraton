@@ -13,8 +13,8 @@ import { Question } from "../receipt/question-parts.tsx";
 import { Reading } from "../receipt/reading.tsx";
 import { noChoice } from "../receipt/typed.ts";
 import { type Asking, useAsking, useLook } from "../receipt/use-asking.ts";
+import { NotAlong, TooLate } from "./changes-list.tsx";
 import { firstChoice, isAgents, KeptAndAgain } from "./branch-lists.tsx";
-import { TooLate } from "./too-late.tsx";
 
 /** What the person picked and wrote. It stays when the places are read again. */
 export interface BranchChoice {
@@ -123,6 +123,7 @@ function Form({
         again={again}
       />
       {isRead ? <NoteField {...{ chosen, atNote, onChosen }} /> : null}
+      <NotAlong run={run} />
       <p className="text-sm text-muted-foreground">
         The new path gets its own copy of the files. The first path stays on the drawing, as it is.
         There is room for one.
@@ -137,7 +138,7 @@ function Late({ chosen, asking, onCancel }: Pick<FormProps, "chosen" | "asking" 
   return (
     <>
       {/* Without an answer to what was sent, nobody knows here whose path it is. */}
-      <TooLate hasNote={hasNote && asking.notice !== "lost"} />
+      <TooLate isBegun hasChanges={false} hasNote={hasNote && asking.notice !== "lost"} />
       {hasNote ? <NoteField chosen={chosen} /> : null}
       <div className="flex justify-end">
         <Button onClick={onCancel}>Close</Button>
@@ -185,7 +186,7 @@ export function BranchDialog({
   /** Another window has started the new path while this question was open. */
   readonly isTooLate?: boolean;
   readonly onChosen: (chosen: BranchChoice) => void;
-  readonly onStarted: (runId: string) => void;
+  readonly onStarted: (runId: string, stepId: string) => void;
   readonly onClose: () => void;
 }) {
   const { branchFrom } = useCalls();
@@ -196,7 +197,7 @@ export function BranchDialog({
     asking.send(async () => {
       const made = await branchFrom({ runId: run.runId, stepId, kind: "branch", note, by: null });
       onChosen(noChoice);
-      onStarted(made.runId);
+      onStarted(made.runId, stepId);
       return "done";
     });
   return (

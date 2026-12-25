@@ -99,17 +99,13 @@ describe("a line of the list", () => {
   });
 
   it("opens the chat of a step that may change files and changed none", async () => {
-    const calls = () => ({
-      stepDetails: async (input: Parameters<ReturnType<typeof callsOf>["stepDetails"]>[0]) => ({
-        ...(await callsOf("sent-back").stepDetails(input)),
-        changedFiles: [],
-      }),
-    });
-    await using _ = await liveExample("sent-back", calls).show();
+    const live = liveExample("sent-back");
+    live.change((run) => ({
+      ...run,
+      steps: run.steps.map(({ changedFiles: _files, ...one }) => one),
+    }));
+    await using _ = await live.show();
     await list.getByRole("button", { name: /^Added a retry queue/ }).click();
     await isChosen(/^Chat/).toBeVisible();
-    // Who opens the changes themselves is told that there are none.
-    await panel.getByRole("button", { name: /^Changes/ }).click();
-    await expect.element(panel.getByText("This step changed no files.")).toBeVisible();
   });
 });

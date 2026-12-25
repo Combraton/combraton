@@ -1,5 +1,5 @@
 import { Workflow } from "@combraton/drawing";
-import type { RequestAnswer } from "@combraton/drawing/views";
+import { GivenChange, type RequestAnswer } from "@combraton/drawing/views";
 import * as Context from "effect/Context";
 import type * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -50,6 +50,13 @@ export const RunInput = Schema.Struct({
   beganInChat: Schema.optionalKey(Schema.Boolean),
   /** What the person said when this path began. These steps are told it as an answer to them. */
   note: Schema.NullOr(Schema.Struct({ stepIds: Schema.Array(Schema.String), text: Schema.String })),
+  /**
+   * What the person changed of what one step is given on this path. Only that step is told it, in each
+   * of its rounds. The drawing and the goal of the run stay as they are.
+   */
+  given: Schema.optionalKey(
+    Schema.Struct({ stepId: Schema.String, changes: Schema.Array(GivenChange) }),
+  ),
   /** The steps whose agents go on in a copy of an earlier chat. */
   continueChats: Schema.Array(Schema.Struct({ stepId: Schema.String, from: ChatPoint })),
 });
