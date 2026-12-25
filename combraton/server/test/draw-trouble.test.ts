@@ -128,6 +128,9 @@ describe("a drawing that breaks off", () => {
           expect(work.problems[0]?.text).toBe(
             "Claude Code asked something instead of drawing: Which login? Write the answer into your goal, then let it draw again.",
           );
+          expect(yield* rowOf(server)).toMatchObject({
+            chats: [{ stepId: null, state: "failed", endedAt: expect.any(String) }],
+          });
         }),
       );
       expect(allowed).toEqual([false]);

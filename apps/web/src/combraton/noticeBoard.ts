@@ -44,19 +44,33 @@ export function reachOf(
 /** Shows a message, or gives `null` when none is shown now. */
 export type Tell = (placed: PlacedRow, words: Words) => { close(): void } | null;
 
-/** Looks at one row of work, each time it may have changed: never two messages for one. */
+/** The messages that are up. */
+export interface NoticeBoard {
+  /** Looks at one row of work, each time it may have changed: never two messages for one. */
+  readonly look: (placed: PlacedRow) => void;
+  /** Takes back what the page says on which the person is now. */
+  readonly arrive: (where: Where) => void;
+}
+
+interface Open {
+  readonly message: { close(): void };
+  readonly about: About;
+  readonly placed: PlacedRow;
+}
+
+/** Shows messages with `tell`, and remembers what each row showed. */
 export function noticeBoard(
   tell: Tell,
   projectName: (placed: PlacedRow) => string | null,
-): (placed: PlacedRow) => void {
+): NoticeBoard {
   const seen = new Map<string, Seen>();
-  const open = new Map<string, { readonly message: { close(): void }; readonly about: About }>();
+  const open = new Map<string, Open>();
   let shown = 0;
   const close = (key: string) => {
     open.get(key)?.message.close();
     open.delete(key);
   };
-  return (placed) => {
+  const look = (placed: PlacedRow) => {
     const key = `${placed.environmentId}:${placed.row.workId}`;
     const held = open.get(key);
     if (held && !stillHolds(held.about, placed.row)) close(key);
@@ -67,6 +81,12 @@ export function noticeBoard(
     shown += 1;
     const { about, title, body } = news;
     const message = tell(placed, { about, title, body, tag: `${key}:${shown}` });
-    if (message) open.set(key, { message, about });
+    if (message) open.set(key, { message, about, placed });
   };
+  const arrive = (where: Where) => {
+    for (const [key, { about, placed }] of open) {
+      if (reachOf(about, placed, where) === null) close(key);
+    }
+  };
+  return { look, arrive };
 }

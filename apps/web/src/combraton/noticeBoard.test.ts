@@ -28,7 +28,7 @@ const row = (change: Partial<WorkRow>): PlacedRow =>
 // A board whose messages are written down, and a way to say what a row shows next.
 function watching() {
   const shown: (Words & { closed: boolean })[] = [];
-  const look = noticeBoard(
+  const { look, arrive } = noticeBoard(
     (_placed, words) => {
       const message = { ...words, closed: false };
       shown.push(message);
@@ -37,7 +37,7 @@ function watching() {
     () => "fernpost",
   );
   const see = (change: Partial<WorkRow>) => look(row(change));
-  return { see, shown };
+  return { see, shown, arrive };
 }
 
 const asking = { state: "needsYou", requests: 1, requestIds: ["first"] } as const;
@@ -69,6 +69,18 @@ describe("the system messages about a workflow", () => {
     see({});
     see(asking);
     see({});
+    expect(shown.map(({ closed }) => closed)).toEqual([true]);
+  });
+
+  it("go when the person opens the page of that work, and stay on any other", () => {
+    const { see, shown, arrive } = watching();
+    const page = { environmentId: "server-1", workId: "work-1" };
+    see({ state: "drawing" });
+    see({ state: "draft" });
+    arrive({ inFront: true, page: { ...page, workId: "another" } });
+    arrive({ inFront: false, page });
+    expect(shown.map(({ about, closed }) => [about, closed])).toEqual([["drawn", false]]);
+    arrive({ inFront: true, page });
     expect(shown.map(({ closed }) => closed)).toEqual([true]);
   });
 
@@ -111,8 +123,8 @@ describe("how a message reaches the person", () => {
     expect(reach("asks", true, { ...here, threadId: "chat-1" })).toBeNull();
   });
 
-  it("is the app's small message on another page when it finished or stopped by itself", () => {
-    for (const about of ["finished", "paused"] as const) {
+  it("is the app's small message on another page when it is drawn, finished or stopped by itself", () => {
+    for (const about of ["finished", "paused", "drawn", "notDrawn"] as const) {
       expect(reach(about, true)).toBe("app");
       expect(reach(about, true, { ...here, workId: "another" })).toBe("app");
       expect(reach(about, true, { ...here, threadId: "chat-1" })).toBe("app");

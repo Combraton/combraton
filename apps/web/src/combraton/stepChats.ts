@@ -9,8 +9,9 @@ type Chat = Pick<OrchestrationV2ThreadShell, "createdBy" | "latestRunRequestedAt
 };
 
 /**
- * Whether what happens in this chat belongs to a step of a workflow, which speaks for its run with
- * its own notice. Once the step ended and the person writes there again, it is a chat like any other.
+ * Whether what happens in this chat belongs to a workflow, which speaks with its own notice: to a
+ * step, or to the drawing, over which the app would else say that a chat is completed. What the
+ * person asks there after the end makes it a chat like any other.
  */
 export function isStepChat(
   placed: () => readonly PlacedRow[],
@@ -28,9 +29,7 @@ export function isStepChat(
   return placed().some(
     (one) =>
       one.environmentId === environmentId &&
-      one.row.chats.some(
-        (step) => step.chatId === chat.id && step.stepId !== null && isOfStep(step),
-      ),
+      one.row.chats.some((step) => step.chatId === chat.id && isOfStep(step)),
   );
 }
 

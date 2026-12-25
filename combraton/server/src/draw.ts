@@ -16,7 +16,7 @@ import type { Chats } from "./chats.ts";
 import { makeCopy } from "./drawing-copy.ts";
 import { endDrawing, olderCopies, removeCopies } from "./drawing-end.ts";
 import { promptFor } from "./drawing-prompt.ts";
-import { withChat, withChatCard, withCopy, withDrawing, withTrouble } from "./drawn.ts";
+import { withChat, withChatCard, withCopy, withDrawing, withTime, withTrouble } from "./drawn.ts";
 import { wrongInput } from "./errors.ts";
 import type { Following } from "./following.ts";
 import { chatBefore } from "./from-chat.ts";
@@ -101,7 +101,7 @@ const change = Effect.fnUntraced(function* (
   yield* (yield* Store).changeWork(workId, (work) =>
     Effect.succeed(
       work.drawingState === "drawing" && work.byAgent?.drawingId === drawingId
-        ? { ...how(work), updatedAt }
+        ? withTime(how(work), updatedAt)
         : work,
     ),
   );

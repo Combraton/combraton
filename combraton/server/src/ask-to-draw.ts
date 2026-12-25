@@ -92,6 +92,10 @@ function troubleOf(agent: AgentId, why: Trouble | null, reason: string | null): 
 export const drawingCutOff = (agent: AgentId, why: "restarted" | "youStopped") =>
   troubleOf(agent, why, null);
 
+/** Whether this trouble is the person's own stop. The words of it are made in one place only. */
+export const isOwnStop = (agent: AgentId, { message }: Pick<CallError, "message">) =>
+  message === drawingCutOff(agent, "youStopped").message;
+
 const ownWords = new Set(["signedOut", "limitReached", "crashed", "restarted", "youStopped"]);
 const isKnown = (why: string): why is Trouble => ownWords.has(why);
 

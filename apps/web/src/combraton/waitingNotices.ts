@@ -40,7 +40,7 @@ function sound() {
   );
 }
 
-// Where a message leads: to what waits, to the end, or to the path that stopped.
+// Where a message leads: to what waits, to the end, to the path that stopped, or to the drawing.
 function placeFor(about: About, { requests, pausedRunIds }: PlacedRow["row"]): WorkSearch {
   if (about === "finished") return { page: "receipt" };
   if (requests > 0) return { page: "needsYou" };
@@ -77,7 +77,7 @@ function showInApp(router: AppRouter, placed: PlacedRow, { about }: Words) {
   const { title, button } = wordsInApp(about, placed.row);
   const id: ReturnType<typeof toastManager.add> = toastManager.add({
     // Not green: only a check that passed is, and the end says nothing of that.
-    type: about === "finished" ? "info" : "warning",
+    type: about === "finished" || about === "drawn" ? "info" : "warning",
     title,
     data: { hideCopyButton: true },
     actionProps: {
@@ -96,11 +96,13 @@ export function startWaitingNotices(
   registry: AtomRegistry.AtomRegistry,
   router: AppRouter,
 ): () => void {
-  const look = noticeBoard(
+  const where = () => {
+    const page = router.state.matches.at(-1)?.params ?? {};
+    return whereThePersonIs(document, page, useThreadPopoutStore.getState().popouts);
+  };
+  const board = noticeBoard(
     (placed, words) => {
-      const page = router.state.matches.at(-1)?.params ?? {};
-      const { popouts } = useThreadPopoutStore.getState();
-      const reach = reachOf(words.about, placed, whereThePersonIs(document, page, popouts));
+      const reach = reachOf(words.about, placed, where());
       if (reach === null) return null;
       sound();
       return (reach === "system" ? showSystem : showInApp)(router, placed, words);
@@ -111,14 +113,19 @@ export function startWaitingNotices(
         .find((one) => one.environmentId === environmentId && one.id === row.projectId)?.title ??
       null,
   );
-  const stopRows = registry.subscribe(placedRowsAtom, (rows) => rows.forEach(look), {
+  const stopRows = registry.subscribe(placedRowsAtom, (rows) => rows.forEach(board.look), {
     immediate: true,
   });
+  const arrive = () => board.arrive(where());
+  const stopRoute = router.subscribe("onResolved", arrive);
+  window.addEventListener("focus", arrive);
   const report = countReporter(window.combratonDesktop);
   const stopCounts = registry.subscribe(countsAtom, report, { immediate: true });
   const stopUnsaved = watchUnsaved(unsavedReporter(window.combratonDesktop));
   return () => {
     stopRows();
+    stopRoute();
+    window.removeEventListener("focus", arrive);
     stopCounts();
     stopUnsaved();
   };

@@ -128,7 +128,8 @@ works, and after that the last one that finished.
 
 With **In-app notifications** on in **Settings**, a small message says when a workflow finished while you are on
 another page of the app, and leads to the receipt. One that stopped and waits for you leads to its drawing.
-There is no message for what you ended or stopped yourself. The switch is off at first.
+A drawing that is there, or that could not be drawn, says so too. There is no message for what you ended or
+stopped yourself. The switch is off at first.
 
 ## Answer a question
 

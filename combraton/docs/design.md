@@ -273,7 +273,7 @@ same agent about what it did. Run and Escape close the panel, and the keyboard g
 
 "What changed", beside a wide drawing, is the short form of "All steps", from the same source: one line for each
 thing that happened, also a check that failed and a review that sent the work back. A small message says that
-a workflow finished, or stopped by itself, while the person is on another page and wants such messages.
+a workflow is drawn, finished, or stopped by itself, while the person is on another page and wants such messages.
 
 "All steps" is one log of what every agent, every check and the person did, in the order of time, with the
 same filters and search. Its lines look as they do in the chat. It loads the chat of a step when its place

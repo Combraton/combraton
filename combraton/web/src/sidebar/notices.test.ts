@@ -22,6 +22,58 @@ const paused = row({
 });
 const done = row({ state: "done", now: "Finished. All 3 checks passed." });
 
+const chatThatDraws = { stepId: null, name: "The drawing", chatId: "chat-1", endedAt: null };
+const drawing = row({ state: "drawing", chats: [{ ...chatThatDraws, state: "working" }] });
+const drawn = (
+  state: WorkRow["chats"][number]["state"],
+  work: WorkRow["state"] = "draft",
+): WorkRow => row({ state: work, chats: [{ ...chatThatDraws, state }] });
+
+describe("telling how a drawing ended", () => {
+  const about = (before: WorkRow, now: WorkRow) => noticeFor(seenOf(before), now, "fernpost");
+
+  it("says once that it is there", () => {
+    expect(about(drawing, drawn("done"))).toEqual({
+      about: "drawn",
+      title: "fernpost: a workflow is drawn",
+      body: "",
+    });
+    expect(about(drawn("done"), drawn("done"))).toBeNull();
+    expect(wordsInApp("drawn", drawn("done"))).toEqual({
+      title: "“Retry messages” is drawn. Look at it, then run it.",
+      button: "Open it",
+    });
+  });
+
+  it("says that none came out of it, also when the agent never got a chat", () => {
+    const failed = drawn("failed", "couldNotDraw");
+    expect(about(drawing, failed)).toMatchObject({
+      about: "notDrawn",
+      title: "fernpost: a workflow could not be drawn",
+    });
+    const noChat = { chats: [] };
+    const before = row({ ...noChat, state: "drawing" });
+    expect(about(before, row({ ...noChat, state: "couldNotDraw" }))?.about).toBe("notDrawn");
+    expect(wordsInApp("notDrawn", failed)).toEqual({
+      title: "“Retry messages” could not be drawn.",
+      button: "Open it",
+    });
+  });
+
+  it("says the same of a change to a drawing that is there already", () => {
+    expect(about(drawing, drawn("failed"))?.about).toBe("notDrawn");
+    expect(about(drawn("done"), drawing)).toBeNull();
+    expect(about(drawing, drawn("done"))?.about).toBe("drawn");
+  });
+
+  it("says nothing when the person stopped it, or while a run goes on with the old one", () => {
+    expect(about(drawing, drawn("stopped", "couldNotDraw"))).toBeNull();
+    expect(about(drawing, drawn("stopped"))).toBeNull();
+    const during = drawn("working", "running");
+    expect(about(during, drawn("done", "running"))).toBeNull();
+  });
+});
+
 describe("telling a person who looks elsewhere", () => {
   it.each([
     ["asks", asks, "fernpost: a workflow needs you"],
@@ -93,6 +145,12 @@ describe("telling a person who looks elsewhere", () => {
   });
 
   it("takes a notice back once what it said is no longer so", () => {
+    expect([stillHolds("drawn", drawn("done")), stillHolds("drawn", row())]).toEqual([true, false]);
+    const failed = drawn("failed", "couldNotDraw");
+    expect([stillHolds("notDrawn", failed), stillHolds("notDrawn", drawing)]).toEqual([
+      true,
+      false,
+    ]);
     expect([stillHolds("asks", asks), stillHolds("asks", row())]).toEqual([true, false]);
     expect([stillHolds("paused", paused), stillHolds("paused", row())]).toEqual([true, false]);
     expect([stillHolds("finished", done), stillHolds("finished", row())]).toEqual([true, false]);

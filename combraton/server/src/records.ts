@@ -44,6 +44,8 @@ export const ByAgent = Schema.Struct({
   words: Schema.String,
   chatId: textOrNull,
   startedAt: Schema.String,
+  /** When it was through, with a drawing or without one. It is missing while it draws. */
+  endedAt: Schema.optionalKey(Schema.String),
   /** Its copy of the project, and those of drawings before it that could not go yet. */
   copies: Schema.Array(DrawingCopy),
   /** Why no drawing came out of it. */
