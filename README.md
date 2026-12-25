@@ -20,10 +20,9 @@ one chat. It can also show the work as a simple drawing that you can read, chang
 
 > **Combraton is early.** The chat and the drawing work. There is no release yet.
 
-![A chat in Combraton: the message, what the agent did, and its answer](combraton/docs/chat.png)
+![A chat in Combraton: the message, the answer, the file that changed, and that nothing was proved](combraton/docs/chat.png)
 
-The app today. The agent in the picture is a free test agent that plays a recorded answer about a made up
-project.
+The app today. In all pictures here, made up agents work on a made up project.
 
 ## The idea
 
@@ -32,9 +31,9 @@ sketch of one, not a picture of the app:
 
 ![Your goal, Claude Code builds, the tests run, Codex reads it, you decide, receipt. When the tests fail, Claude Code tries again, at most 3 times](combraton/docs/idea.svg)
 
-This is one at work in the app. Codex has made the plan, and Claude Code makes the change now:
+This is one at work in the app. Claude Code has made the plan, and Codex makes the change now:
 
-![A drawing in Combraton with five steps: the plan is finished, Claude Code is adding a bird, then come a review, the tests and a question](combraton/docs/drawing.png)
+![A drawing in Combraton with seven steps: two agents have read, the plan is made and a question is answered, Codex builds now, then come a review and the tests](combraton/docs/drawing.png)
 
 - **You can follow it.** Click a step to see everything the agent did.
 - **You can try another way.** Go back to a finished step, take a new path, and compare both.
@@ -109,9 +108,9 @@ not ask before each command of a drawing. The [guide](combraton/docs/guide.md) s
 5. Press **Receipt** and read **Proved** and **Not proved**.
 6. To try a second way, click the card **Build it**, press **Redo this step**, say what should be different
    and press **Redo this step** again. Answer what it asks you.
-7. Press **Compare**, **Take this path**, then **Merge into your folder** (or **Merge with N things not proved**).
+7. Press **Compare**, **Take the new path**, then **Merge into your folder** (or **Merge with N things not proved**).
 
-Two paths side by side, and the receipt of the new one. Real agents worked on a small made up project:
+Two paths side by side, and a receipt:
 
 ![The page Compare: what each path tried, that the tests passed in both, and what you leave out when you take one](combraton/docs/compare.png)
 
