@@ -3,7 +3,7 @@ import { XIcon } from "lucide-react";
 
 import { Button } from "../parts/button.tsx";
 import { Field, fieldLook, fieldName } from "../parts/field.tsx";
-import type { DrawingStore } from "./drawing-store.ts";
+import type { Changes } from "./store-state.ts";
 import { useTextOfStep } from "./use-text-of-step.ts";
 
 type Answers = (field: string, next: (now: readonly Answer[]) => readonly Answer[]) => void;
@@ -63,7 +63,7 @@ export function AnswerFields({
   store,
 }: {
   readonly step: QuestionStep;
-  readonly store: DrawingStore;
+  readonly store: Changes;
 }) {
   const type = useTextOfStep(store, step.id);
   const answers: Answers = (field, next) =>

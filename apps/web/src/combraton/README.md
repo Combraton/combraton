@@ -9,7 +9,7 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 | The person                          | T3 Code's file                                 | Ours                                                    |
 | ----------------------------------- | ---------------------------------------------- | ------------------------------------------------------- |
 | chooses controls at the message box | `components/chat/ChatComposer.tsx`             | `workflowBox.ts`                                        |
-| picks "One agent" or "Workflow"     | `components/ChatView.tsx`                      | `WorkflowStart.tsx`, `sendGoal.ts`                      |
+| picks "One agent" or "Workflow"     | `components/ChatView.tsx`                      | `WorkflowStart.tsx`, `startBoxes.ts`, `sendGoal.ts`     |
 | draws a workflow with Send          | `components/chat/ComposerPrimaryActions.tsx`   | `WorkflowFrame.tsx`                                     |
 | has no project yet                  | `components/NoProjectsHero.tsx`                | `OpenProject.tsx`                                       |
 | switches between chat and drawing   | `components/chat/ChatHeader.tsx`               | `ChatDrawingSwitch.tsx`                                 |

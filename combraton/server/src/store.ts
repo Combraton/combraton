@@ -83,7 +83,9 @@ const inOneGo =
   <A>(steps: Answer<A>): Answer<A> =>
     sql.withTransaction(steps).pipe(Effect.catchTags({ SqlError: cannotSave }));
 
-const isSameDrawing = (one: WorkRecord, other: WorkRecord) =>
+type Drawn = Pick<WorkRecord, "workflow" | "values">;
+/** Whether two drawings and the answers in them are the same. */
+export const isSameDrawing = (one: Drawn, other: Drawn) =>
   Equal.equals(one.workflow, other.workflow) && Equal.equals(one.values, other.values);
 
 const storeWorks = (sql: SqlClient.SqlClient) => {

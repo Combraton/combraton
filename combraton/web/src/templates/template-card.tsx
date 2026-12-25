@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { filled } from "../drawing/words.ts";
+import { useHost } from "../host.ts";
 import { Button, Dialog, ProblemNote } from "../parts/index.ts";
 import { StepsPicture } from "../parts/steps-picture.tsx";
 import { useSend } from "../use-send.ts";
@@ -73,19 +74,32 @@ function RemoveDialog({
 type Open = "use" | "look" | "remove" | null;
 
 function CardButtons({
+  projectId,
   template,
   onOpen,
 }: {
+  readonly projectId: string;
   readonly template: Template;
   readonly onOpen: (open: Open) => void;
 }) {
+  const { openProject } = useHost();
   const { name } = template.workflow;
+  const edit = () => openProject(projectId, "templates", { id: template.templateId, stepId: null });
   return (
     <div className="mt-auto flex flex-wrap gap-2 pt-1.5">
       <Button look="main" size="small" aria-label={`Use ${name}`} onClick={() => onOpen("use")}>
         Use
       </Button>
-      <Button size="small" aria-label={`Look at ${name}`} onClick={() => onOpen("look")}>
+      <Button size="small" aria-label={`Edit ${name}`} onClick={edit}>
+        Edit
+      </Button>
+      <Button
+        size="small"
+        look="quiet"
+        aria-label={`Look at ${name}`}
+        title="Every step in full"
+        onClick={() => onOpen("look")}
+      >
         Look
       </Button>
       {template.from === "yours" ? (
@@ -124,7 +138,7 @@ export function TemplateCard({
       <h4 className="text-[0.9375rem] font-bold wrap-anywhere">{workflow.name}</h4>
       <p className="text-[0.8125rem] text-soft wrap-anywhere">{whenToUse(workflow)}</p>
       <p className="text-[0.8125rem] text-muted-foreground">{whatIsInIt(template)}</p>
-      <CardButtons template={template} onOpen={setOpen} />
+      <CardButtons projectId={projectId} template={template} onOpen={setOpen} />
       {open === "use" ? <UseDialog projectId={projectId} {...dialog} /> : null}
       {open === "look" ? <LookDialog {...dialog} /> : null}
       {open === "remove" ? (

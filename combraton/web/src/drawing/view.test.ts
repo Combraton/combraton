@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { aroundOf, fitted, freeGround, readable, wholeFitted, zoomed } from "./view.ts";
+import { aroundOf, coveredFor, fitted, freeGround, readable, wholeFitted, zoomed } from "./view.ts";
 
 const drawing = { width: 600, height: 1200 };
 
@@ -47,6 +47,24 @@ describe("how a drawing opens", () => {
     const card = { left: 60, right: 540, top: 0, bottom: 80 };
     const { x, scale } = fitted(drawing, { width: 255, height: 510 }, readable, card);
     expect(x - 255 / scale / 2).toBe(60);
+  });
+});
+
+describe("a column in the corner", () => {
+  const covered = { top: 300, bottom: 80, left: 0, corner: { right: 260, top: 120 } };
+
+  it("leaves the room beside it to a drawing that does not reach it", () => {
+    const { top } = coveredFor(drawing, { width: 1200, height: 900 }, covered);
+    expect(top).toBe(120);
+  });
+
+  it("keeps the whole height from a drawing that would lie under it", () => {
+    expect(coveredFor(drawing, { width: 900, height: 900 }, covered)).toBe(covered);
+    expect(coveredFor({ ...drawing, width: 1100 }, { width: 1200, height: 900 }, covered)).toBe(
+      covered,
+    );
+    const without = { top: 300, bottom: 80, left: 0 };
+    expect(coveredFor(drawing, { width: 1200, height: 900 }, without)).toBe(without);
   });
 });
 

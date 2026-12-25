@@ -35,9 +35,15 @@ const reading: ReadonlySet<RuleId> = new Set([14, 15, 16, 17]);
 /** Whether a problem is only about how easily the drawing reads, and changes nothing in a run. */
 export const isReading = ({ rule }: Problem): boolean => reading.has(rule);
 
+/** What a mistake in a drawing keeps from happening. */
+export type Until = "run" | "saved";
+
+/** The end of a sentence about it: "before it can …". */
+export const untilWords: Readonly<Record<Until, string>> = { run: "run", saved: "be saved" };
+
 /** How much keeps the drawing from running, a missing answer of the person included. */
-export const toFixWords = (count: number): string =>
-  `${count === 1 ? "1 thing" : `${count} things`} to fix before it can run.`;
+export const toFixWords = (count: number, until: Until = "run"): string =>
+  `${count === 1 ? "1 thing" : `${count} things`} to fix before it can ${untilWords[until]}.`;
 
 /** One rule in the list, with what was found against it. */
 export interface RuleResult {

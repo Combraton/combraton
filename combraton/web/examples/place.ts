@@ -1,11 +1,20 @@
 // The address of the examples page says what it shows, so that a picture can be taken again.
-import { plainDrawing, type ProjectPage, type WorkPlace } from "../src/index.ts";
+import {
+  plainDrawing,
+  type ProjectPage,
+  type TemplatePlace,
+  type WorkPlace,
+} from "../src/index.ts";
 import { pages as named } from "./works.ts";
 
 /** What the page shows, and the `example` that its address names: a piece of work, a page of the project, or our small parts. */
 export type Shown =
   | { readonly kind: "work"; readonly workId: string; readonly place: WorkPlace }
-  | { readonly kind: "project"; readonly page: ProjectPage }
+  | {
+      readonly kind: "project";
+      readonly page: ProjectPage;
+      readonly template: TemplatePlace | null;
+    }
   | { readonly kind: "chat"; readonly chatId: string }
   | { readonly kind: "start"; readonly example: string }
   | { readonly kind: "parts" };
@@ -22,7 +31,11 @@ export function readAddress(address: string): Shown {
   const example = exampleOf(address);
   const page = named[example];
   if (page === "start") return { kind: "start", example };
-  if (page !== undefined) return { kind: "project", page };
+  if (page !== undefined) {
+    const id = query.get("template");
+    const template = id === null ? null : { id, stepId: query.get("step") };
+    return { kind: "project", page, template };
+  }
   if (example === "parts") return { kind: "parts" };
   if (example === "chat") return { kind: "chat", chatId: query.get("chat") ?? "running-chat-read" };
   const paths = (["both", "one"] as const).find((one) => one === query.get("paths"));
@@ -33,6 +46,12 @@ export function readAddress(address: string): Shown {
     ...(paths ? { paths } : {}),
   };
   return { kind: "work", workId: example, place };
+}
+
+/** The example on screen, where it is one of that page. Else the plain one. */
+export function exampleFor(page: ProjectPage): string {
+  const here = exampleOf(location.search);
+  return named[here] === page ? here : page;
 }
 
 /** Writes the address for one of the examples, and leaves light or dark as it is. */
