@@ -1,5 +1,6 @@
 import {
   canonicalJsonDigest,
+  COMBRATON_KEYBINDINGS,
   type KeybindingRule,
   type KeybindingShortcut,
   type KeybindingWhenNode,
@@ -131,7 +132,7 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   {
     key: "ctrl+enter",
     command: "thread.steerQueuedMessage",
-    when: "!terminalFocus && (!editableFocus || composerFocus) && (isMac || !composerFocus || composerEmpty)",
+    when: "!terminalFocus && (!editableFocus || composerFocus) && (isMac || !composerFocus || composerEmpty) && !drawingEditable",
   },
   { key: "mod+n", command: "chat.new", when: "!terminalFocus" },
   { key: "mod+shift+o", command: "chat.new", when: "!terminalFocus" },
@@ -189,6 +190,7 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+shift+4", command: "usage.period.quarter", when: "usagePageOpen && !isMac" },
   { key: "mod+alt+3", command: "usage.period.month", when: "usagePageOpen && isMac" },
   { key: "mod+alt+4", command: "usage.period.quarter", when: "usagePageOpen && isMac" },
+  ...COMBRATON_KEYBINDINGS,
 ];
 
 function normalizeKeyToken(token: string): string {

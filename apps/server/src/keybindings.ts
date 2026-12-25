@@ -104,6 +104,7 @@ function defaultKeybinding(command: KeybindingRule["command"], key: string): Key
   return rule;
 }
 
+const STEER_BY_CTRL_ENTER = defaultKeybinding("thread.steerQueuedMessage", "ctrl+enter");
 const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
   readonly id: string;
   readonly match: KeybindingRule;
@@ -128,7 +129,17 @@ const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
   {
     id: "thread.steerQueuedMessage:ctrl+enter",
     match: defaultKeybinding("thread.steerQueuedMessage", "mod+shift+enter"),
-    add: defaultKeybinding("thread.steerQueuedMessage", "ctrl+enter"),
+    add: STEER_BY_CTRL_ENTER,
+  },
+  // On a drawing that can be changed, Ctrl+Enter runs it.
+  {
+    id: "drawing.run:ctrl+enter",
+    match: {
+      key: "ctrl+enter",
+      command: "thread.steerQueuedMessage",
+      when: "!terminalFocus && (!editableFocus || composerFocus) && (isMac || !composerFocus || composerEmpty)",
+    },
+    replaceWith: STEER_BY_CTRL_ENTER,
   },
   // Saved configs keep the old Cmd+Shift+3/4 defaults, which macOS takes for screenshots; they
   // would also outrank the new Mac rule as the shortcut the Usage page shows.
@@ -569,6 +580,7 @@ const make = Effect.gen(function* () {
       for (const { add } of matchedDefaults) {
         if (
           add &&
+          !matchedDefaults.some((late) => late.replaceWith === add) &&
           !customConfig.some(
             (entry) =>
               hasSameShortcutContext(entry, add) ||

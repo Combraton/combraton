@@ -15,6 +15,7 @@
     "./save-note": "./src/memory/save-note.tsx",
     "./start-panel": "./src/start/start-panel.tsx",
     "./telegram-settings": "./src/telegram/telegram-settings.tsx",
+    "./use-template": "./src/templates/use-dialog.tsx",
     "./work-page": "./src/work/work-page.tsx"
   },
   "scripts": {

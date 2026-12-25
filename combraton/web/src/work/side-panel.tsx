@@ -1,6 +1,7 @@
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { useHost } from "../host.ts";
 import { Button } from "../parts/index.ts";
 
 /**
@@ -49,10 +50,12 @@ export function SidePanel({
   readonly isNarrow?: boolean;
   readonly children: ReactNode;
 }) {
+  const { PanelRoom } = useHost();
   return (
     <aside
       className={`absolute inset-y-0 right-0 z-10 flex w-full max-w-full min-w-0 flex-col border-l bg-card [container:panel/size] @max-beside:shadow-xl @min-beside:relative @min-beside:shrink-0 ${isNarrow ? "@min-[640px]:w-110" : "@min-[640px]:w-125 @min-beside-wide:w-140"}`}
     >
+      {isNarrow ? null : <PanelRoom isNarrow={false} />}
       {/* Without room for the head and a part below it, both scroll, and only Close stays. */}
       <div className="flex min-h-0 flex-1 flex-col [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:mt-11 [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:block [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:overflow-auto [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:border-t">
         <header className="flex shrink-0 items-start gap-2.5 py-3 ps-4 pe-3.5 [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:flex-col">

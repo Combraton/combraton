@@ -118,6 +118,11 @@ close the panel or the line changes. When **Redo with a note** gives the step a 
 commands and what they printed, and names of files. It works together with **Everything**, **Problems** and
 **Messages only**. Escape empties it. **Copy for debugging** makes a text to share. Read it before you share it.
 
+Keys work on a drawing without a click first: the arrow keys go from card to card, **F** fits it, **N** opens **Needs
+you**, and Cmd+Enter (Ctrl+Enter on Windows and Linux) runs a draft. **?** or the button **?** at the top shows them
+all. They do nothing while you type, and in a chat a letter goes into the message box. When a panel leaves little
+room for the drawing, the sidebar folds until you close the panel.
+
 ## Answer a question
 
 An answer puts nothing into your folder, also not **Keep it**. Only a merge does.

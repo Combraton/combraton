@@ -40,6 +40,7 @@ export { StepRowOfChat } from "./log/step-row.tsx";
 export { Who } from "./log/who.tsx";
 export { saveToMemory } from "./memory/memory-words.ts";
 export { ChatQuestion } from "./needs-you/chat-question.tsx";
+export { DrawingIcon } from "./parts/drawing-icon.tsx";
 export { KeptUnsaved } from "./parts/kept-unsaved.ts";
 export { ProblemNote } from "./parts/problem-note.tsx";
 export { type StateLook, StateWord, workLook } from "./parts/state-word.tsx";
@@ -48,6 +49,7 @@ export { watchUnsaved } from "./parts/warn-before-close.ts";
 export { type NameTip, NameTipContext, nameWidth } from "./parts/whole-name.tsx";
 export { asCallError, connectionLost, noServer, outcomeUnknown } from "./problems.ts";
 export { EarlierRows } from "./sidebar/earlier-rows.tsx";
+export { foundWords } from "./sidebar/found-words.ts";
 export {
   type About,
   noticeFor,
@@ -96,3 +98,4 @@ export { keepsWords } from "./work/keeps-words.ts";
 export { PageLinks } from "./work/page-links.tsx";
 export { plainDrawing } from "./work/reading.ts";
 export { useKeyboardBack } from "./work/use-keyboard-back.ts";
+export { useAnswer } from "./use-answer.ts";

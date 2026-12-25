@@ -53,6 +53,7 @@ journey(
     expect(changesIn(folder)).toBe(" M birds.mjs\n?? owl.md\n");
     expect(await NodeFSP.readFile(NodePath.join(folder, "birds.mjs"), "utf8")).toBe(SORTED);
 
+    await press(page, "Back to the drawing");
     await press(page, "Receipt");
     await see(page, "The new path was merged into your folder.");
   },

@@ -1,4 +1,5 @@
 // Combraton's own calls, made from the list in `@combraton/drawing/views`, so none is named twice.
+import { keyNames, ownKeys } from "@combraton/drawing/keys";
 import { CallError, type CallName, calls } from "@combraton/drawing/views";
 import * as Schema from "effect/Schema";
 import * as Rpc from "effect/rpc/Rpc";
@@ -10,6 +11,7 @@ import {
   AuthOrchestrationReadScope,
   EnvironmentAuthorizationError,
 } from "./auth.ts";
+import type { KeybindingRule } from "./keybindings.ts";
 
 type Calls = typeof calls;
 type NamesWith<Property> = {
@@ -79,4 +81,9 @@ export const COMBRATON_OPERATE_SCOPES = everyMethod<
 export const COMBRATON_RPC_AGGREGATES = everyMethod<CombratonMethod, "combraton">(
   "combraton",
   () => true,
+);
+
+/** Our own keys as rules of the app's list of shortcuts. Each works only where its page is open. */
+export const COMBRATON_KEYBINDINGS: ReadonlyArray<KeybindingRule> = keyNames.flatMap((command) =>
+  ownKeys[command].keys.map((key) => ({ key, command, when: ownKeys[command].place })),
 );

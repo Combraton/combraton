@@ -173,6 +173,7 @@ export function EditTemplate({ projectId, place }: Omit<PageProps, "list">) {
     <ProjectFrame
       projectId={projectId}
       name="Edit template"
+      inTemplate
       closePanel={stepId === null ? null : closeStep}
     >
       {(list) => <Opens key={`${projectId} ${id}`} {...{ projectId, place, list }} />}
