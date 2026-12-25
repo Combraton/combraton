@@ -2,8 +2,17 @@
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@combraton-base/client-runtime/state/shell";
 import { ThreadId } from "@combraton-base/contracts";
-import { EarlierRows, NameTipContext, SideHeading, waitsForPerson, WorkItem } from "@combraton/web";
+import {
+  EarlierRows,
+  NameTipContext,
+  SideHeading,
+  waitsForPerson,
+  WorkItem,
+  WorkOption,
+} from "@combraton/web";
+import { useAtom } from "@effect/atom-react";
 import { useNavigate, useParams } from "@tanstack/react-router";
+import { Atom } from "effect/reactivity";
 import { useGT } from "gt-react";
 import { type ReactNode, useState } from "react";
 
@@ -17,9 +26,8 @@ import { useUiStateStore } from "../uiStateStore";
 import { placedRowsAtom, useHeldChats, usePlacedRows } from "./allWork";
 import { archiveAfterAsking } from "./archiveWork";
 import { callsFor } from "./calls";
-import { useOpenWork } from "./host";
 import { nameTip } from "./NameTip";
-import { calmWork, projectRows, waitingRows, workKey } from "./projectRows";
+import { calmWork, foundWork, inProjects, projectRows, workKey } from "./projectRows";
 import { SideTime, useComputerName } from "./sideRowParts";
 import { type PlacedRow, withoutWorkChats } from "./sidebarRows";
 
@@ -45,6 +53,13 @@ export function useThreadsWithoutWork(
   return searching ? threads : withoutWorkChats(threads, held);
 }
 
+// Which chats the person folded or unfolded, by the key of the work: its row is made anew when it
+// moves to another part of the sidebar.
+const unfoldedAtom = Atom.make<ReadonlyMap<string, boolean>>(new Map()).pipe(
+  Atom.keepAlive,
+  Atom.withLabel("combraton:unfolded-work"),
+);
+
 // Asks first when the person wants to be asked before a chat is archived.
 function useArchive({ environmentId, row }: PlacedRow): () => Promise<void> {
   const asks = useClientSettings((settings) => settings.confirmThreadArchive);
@@ -65,6 +80,27 @@ function useArchive({ environmentId, row }: PlacedRow): () => Promise<void> {
     });
 }
 
+// On a phone the sidebar lies over the page that a row opens.
+function useLeaveSidebar(): () => void {
+  const { isMobile, setOpenMobile } = useSidebar();
+  return () => {
+    if (isMobile) setOpenMobile(false);
+  };
+}
+
+/** Opens the drawing of a piece of work. */
+export function useOpenSidebarWork(): (placed: PlacedRow) => void {
+  const navigate = useNavigate();
+  const leaveSidebar = useLeaveSidebar();
+  return ({ environmentId, row }) => {
+    leaveSidebar();
+    void navigate({
+      to: "/work/$environmentId/$workId",
+      params: { environmentId, workId: row.workId },
+    });
+  };
+}
+
 /** One piece of work, with what the app does when the person uses its row. */
 export function SidebarWorkRow({
   placed,
@@ -78,15 +114,14 @@ export function SidebarWorkRow({
 }) {
   const { environmentId, row } = placed;
   const onArchive = useArchive(placed);
-  const openWork = useOpenWork(environmentId);
+  const openWork = useOpenSidebarWork();
+  const [unfolded, setUnfolded] = useAtom(unfoldedAtom);
   const navigate = useNavigate();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const leaveSidebar = useLeaveSidebar();
   const params = useParams({ strict: false });
   const computer = useComputerName(environmentId);
   const here = params.environmentId === environmentId;
-  const leaveSidebar = () => {
-    if (isMobile) setOpenMobile(false);
-  };
+  const key = workKey(placed);
   return (
     <NameTipContext value={nameTip}>
       <WorkItem
@@ -97,10 +132,9 @@ export function SidebarWorkRow({
         open={here && params.workId === row.workId}
         openChatId={here ? (params.threadId ?? null) : null}
         onArchive={() => void onArchive()}
-        onOpenWork={() => {
-          leaveSidebar();
-          openWork(row.workId, row.requests > 0 ? { page: "needsYou" } : {});
-        }}
+        unfolded={unfolded.get(key) ?? null}
+        onUnfold={(next) => setUnfolded(new Map(unfolded).set(key, next))}
+        onOpenWork={() => openWork(placed)}
         onOpenChat={(chatId) => {
           leaveSidebar();
           void navigate({
@@ -114,11 +148,11 @@ export function SidebarWorkRow({
 }
 
 // The name of a work's project, as the person sees it where no project's heading is above.
-function NamedWorkRow({ placed }: { readonly placed: PlacedRow }) {
-  const project = useProjects().find(
-    (one) => one.environmentId === placed.environmentId && one.id === placed.row.projectId,
-  );
-  return <SidebarWorkRow placed={placed} projectName={project?.title ?? null} />;
+function useProjectName(): (placed: PlacedRow) => string | null {
+  const projects = useProjects();
+  return ({ environmentId, row }) =>
+    projects.find((one) => one.environmentId === environmentId && one.id === row.projectId)
+      ?.title ?? null;
 }
 
 /** The work of the projects in view, over a chat list that is not by project. `null`: all of them. */
@@ -126,10 +160,13 @@ export function SidebarWork({ projectKeys }: { readonly projectKeys: ReadonlySet
   const work = calmWork(useSidebarWork(), projectKeys);
   const open = { chat: null, work: useOpenWorkKey() };
   const [showsEarlier, setShowsEarlier] = useState(false);
+  const projectName = useProjectName();
   const { recent, earlier } = projectRows({ chats: [], work, open, closed: false, showsEarlier });
   const items = (rows: typeof recent) =>
     rows.map((row) =>
-      row.kind === "work" ? <NamedWorkRow key={row.key} placed={row.work} /> : null,
+      row.kind === "work" ? (
+        <SidebarWorkRow key={row.key} placed={row.work} projectName={projectName(row.work)} />
+      ) : null,
     );
   return (
     <>
@@ -157,43 +194,51 @@ export function WaitingPart({ children }: { readonly children: readonly ReactNod
   );
 }
 
-/** The work that waits for the person, over a chat list that is not by project. */
-export function SidebarWaiting() {
-  const rows = waitingRows([], useSidebarWork(), { chat: null, work: null });
-  return (
-    <WaitingPart>
-      {rows.map((row) =>
-        row.kind === "work" ? <NamedWorkRow key={row.key} placed={row.work} /> : null,
-      )}
-    </WaitingPart>
-  );
+/** The work of the chosen projects whose name or project has the words of a search in it. */
+export function useFoundWork(
+  query: string,
+  projectKeys: ReadonlySet<string> | null,
+): readonly PlacedRow[] {
+  const projectName = useProjectName();
+  return foundWork(inProjects(useSidebarWork(), projectKeys), query, projectName);
 }
 
-/** The work whose name or project has the words of a search in it. */
-export function useFoundWork(query: string): readonly PlacedRow[] {
-  const words = query.trim().toLowerCase();
-  const projects = useProjects();
-  const work = useSidebarWork();
-  if (words === "") return [];
-  return work.filter(({ environmentId, row }) => {
-    const project = projects.find(
-      (one) => one.environmentId === environmentId && one.id === row.projectId,
-    );
-    const said = `${row.title}\n${project?.title ?? ""}`.toLowerCase();
-    return !row.archived && said.includes(words);
-  });
-}
-
-/** What a search found among the pieces of work. */
-export function FoundWork({ work }: { readonly work: readonly PlacedRow[] }) {
-  const gt = useGT();
-  if (work.length === 0) return null;
+/** What a search found among the pieces of work, at the top of the list of its results. */
+export function FoundWork({
+  work,
+  active,
+  byKeyboard,
+  idOf,
+  onHighlight,
+  onSelect,
+}: {
+  readonly work: readonly PlacedRow[];
+  /** The place of the chosen result among all of them. */
+  readonly active: number;
+  readonly byKeyboard: boolean;
+  readonly idOf: (index: number) => string;
+  readonly onHighlight: (index: number) => void;
+  readonly onSelect: (placed: PlacedRow) => void;
+}) {
+  const projectName = useProjectName();
   return (
-    <ul aria-label={gt`Workflows found`} className="flex flex-col gap-px">
-      {work.map((placed) => (
-        <NamedWorkRow key={workKey(placed)} placed={placed} />
+    <NameTipContext value={nameTip}>
+      {work.map((placed, index) => (
+        <WorkOption
+          key={workKey(placed)}
+          row={placed.row}
+          time={<SideTime at={placed.row.updatedAt} />}
+          places={[projectName(placed)].filter((name) => name !== null)}
+          id={idOf(index)}
+          selected={active === index}
+          byKeyboard={active === index && byKeyboard}
+          onHighlight={() => {
+            if (active !== index) onHighlight(index);
+          }}
+          onSelect={() => onSelect(placed)}
+        />
       ))}
-    </ul>
+    </NameTipContext>
   );
 }
 

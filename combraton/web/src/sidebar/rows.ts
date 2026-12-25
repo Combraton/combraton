@@ -1,6 +1,8 @@
 // Which work the sidebar shows, and in what words.
 import type { WorkRow, WorkState } from "@combraton/drawing/views";
 
+import { type StateLook, workLook } from "../parts/state-word.tsx";
+
 /** The work to list: archived work is left out, and what changed last comes first. */
 export const shownRows = (rows: readonly WorkRow[]): readonly WorkRow[] =>
   rows.filter((row) => !row.archived).toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -42,6 +44,13 @@ export function progressWords({ state, steps, stepsDone }: WorkRow): string | nu
 /** Whether a piece of work stands still until the person does something. */
 export const waitsForPerson = ({ archived, requests, pausedRunIds }: WorkRow): boolean =>
   !archived && (requests > 0 || pausedRunIds.length > 0);
+
+/** The state of a row in a word. More than one open question is counted. */
+export const rowLook = ({ state, requests }: WorkRow): StateLook => {
+  if (requests < 2) return workLook(state);
+  const look = workLook("needsYou");
+  return { ...look, word: `${look.word} (${requests})` };
+};
 
 /** Whether nothing more happens in a piece of work unless the person asks for more. */
 export const isOver = ({ state }: WorkRow): boolean => state === "done" || state === "ended";

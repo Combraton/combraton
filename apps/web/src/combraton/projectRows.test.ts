@@ -3,7 +3,15 @@ import type { WorkRow } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { makeThreadFixture, type ThreadFixtureOverrides } from "../test-fixtures";
-import { calmWork, chatWaits, projectRows, type SideRow, waitingRows } from "./projectRows";
+import {
+  calmWork,
+  chatWaits,
+  foundWork,
+  projectRows,
+  projectsOf,
+  type SideRow,
+  waitingRows,
+} from "./projectRows";
 import type { PlacedRow } from "./sidebarRows";
 
 const laptop = EnvironmentId.make("laptop");
@@ -115,5 +123,38 @@ describe("projectRows", () => {
     const open = { ...nothing, chat: "laptop:step" };
     const { shown } = projectRows({ ...list, chats: [], work: [holds], closed: true, open });
     expect(names(shown)).toEqual(["holds"]);
+  });
+});
+
+describe("projectsOf", () => {
+  it("names the project of a chat and of a piece of work", () => {
+    const rows = waitingRows(
+      [chat("asks", 1, { hasPendingApprovals: true })],
+      [work("waits", 2, { requests: 1, projectId: "bakery" })],
+      nothing,
+    );
+    expect(projectsOf(rows)).toEqual(new Set(["laptop:shop", "laptop:bakery"]));
+  });
+});
+
+describe("foundWork", () => {
+  const found = (query: string, placed: readonly PlacedRow[]) =>
+    foundWork(placed, query, () => "The shop").map(({ row }) => row.workId);
+
+  it("looks in names and projects, and leaves out what is archived", () => {
+    const placed = [
+      work("old", 1),
+      work("new", 9, { title: "Print two stamps" }),
+      work("gone", 8, { archived: true }),
+    ];
+    expect(found("RETRY", placed)).toEqual(["old"]);
+    expect(found("the shop", placed)).toEqual(["new", "old"]);
+    expect(found("  ", placed)).toEqual([]);
+  });
+
+  it("stops at ten, so that found chats stay in reach", () => {
+    const placed = Array.from({ length: 12 }, (_, index) => work(`w${index}`, index + 1));
+    expect(found("retry", placed)).toHaveLength(10);
+    expect(found("retry", placed)[0]).toBe("w11");
   });
 });

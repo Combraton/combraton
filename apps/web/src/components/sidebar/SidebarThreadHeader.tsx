@@ -57,8 +57,8 @@ export function SidebarThreadHeader({
     : gt`New thread`;
 
   return (
-    <div className="isolate flex items-center gap-1.5">
-      <div className="flex h-8.5 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line-strong bg-card px-2.5 text-sm text-muted-foreground focus-within:text-foreground focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring">
+    <div className="isolate flex flex-wrap items-center gap-1.5">
+      <div className="flex h-8.5 min-w-0 grow basis-32 items-center gap-2 rounded-lg border border-line-strong bg-card px-2.5 text-sm text-muted-foreground focus-within:text-foreground focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring">
         <SearchIcon className="size-4 shrink-0" />
         <SidebarInput
           ref={searchInputRef}
@@ -98,7 +98,7 @@ export function SidebarThreadHeader({
           </Button>
         ) : null}
       </div>
-      <div className="flex shrink-0 items-center">
+      <div className="ms-auto flex shrink-0 items-center">
         <SidebarHeaderIconButton
           label={gt`New thread`}
           tooltip={

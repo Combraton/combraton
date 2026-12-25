@@ -3,6 +3,7 @@ import { describe, expect, it } from "@effect/vitest";
 
 import {
   progressWords,
+  rowLook,
   shownRows,
   splitRows,
   waitingForYou,
@@ -79,6 +80,14 @@ describe("progressWords", () => {
 
   it("says nothing while there is no drawing", () => {
     expect(progressWords(row("work", { state: "drawing", steps: 0, stepsDone: 0 }))).toBeNull();
+  });
+});
+
+describe("rowLook", () => {
+  it("counts the open questions when there is more than one", () => {
+    expect(rowLook(row("one", { state: "needsYou", requests: 1 })).word).toBe("Needs you");
+    expect(rowLook(row("three", { state: "needsYou", requests: 3 })).word).toBe("Needs you (3)");
+    expect(rowLook(row("runs")).word).toBe("Working");
   });
 });
 

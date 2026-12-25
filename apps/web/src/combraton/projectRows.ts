@@ -68,17 +68,36 @@ export const waitingRows = (
     ...work.filter(({ row }) => waitsForPerson(row)).map((one) => workRow(one, open)),
   ]);
 
-/**
- * The work of some projects, named as `server:project`, that has its place in their lists: not
- * archived, and not under "Waiting for you". `null` means every project.
- */
+/** The work of some projects, named as `server:project`. `null` means every project. */
+export const inProjects = (work: readonly PlacedRow[], projectKeys: ReadonlySet<string> | null) =>
+  projectKeys === null
+    ? work
+    : work.filter(({ environmentId, row }) => projectKeys.has(`${environmentId}:${row.projectId}`));
+
+/** The work of some projects that has its place there: not archived, not under "Waiting for you". */
 export const calmWork = (work: readonly PlacedRow[], projectKeys: ReadonlySet<string> | null) =>
-  work.filter(
-    ({ environmentId, row }) =>
-      !row.archived &&
-      !waitsForPerson(row) &&
-      (projectKeys === null || projectKeys.has(`${environmentId}:${row.projectId}`)),
+  inProjects(work, projectKeys).filter(({ row }) => !row.archived && !waitsForPerson(row));
+
+// Found work stands above the found chats, so it must leave them in reach.
+const foundInView = 10;
+
+/** The work whose name or project has some words in it, the newest on top. */
+export const foundWork = (
+  work: readonly PlacedRow[],
+  query: string,
+  projectName: (placed: PlacedRow) => string | null,
+): readonly PlacedRow[] => {
+  const words = query.trim().toLowerCase();
+  if (words === "") return [];
+  const found = work.filter(
+    (placed) =>
+      !placed.row.archived &&
+      `${placed.row.title}\n${projectName(placed) ?? ""}`.toLowerCase().includes(words),
   );
+  return found
+    .toSorted((a, b) => Date.parse(b.row.updatedAt) - Date.parse(a.row.updatedAt))
+    .slice(0, foundInView);
+};
 
 /** The rows of one project. A closed one shows only what is on screen now. */
 export function projectRows(input: {
@@ -99,6 +118,16 @@ export function projectRows(input: {
   const shown = [...recent, ...(showsEarlier ? earlier : [])];
   return { recent, earlier, shown, hidden: rows.filter((row) => !shown.includes(row)) };
 }
+
+/** The projects of some rows, named as `server:project`. */
+export const projectsOf = (rows: readonly SideRow[]): ReadonlySet<string> =>
+  new Set(
+    rows.map((row) =>
+      row.kind === "chat"
+        ? `${row.chat.environmentId}:${row.chat.projectId}`
+        : `${row.work.environmentId}:${row.work.row.projectId}`,
+    ),
+  );
 
 /** Only the chats among some rows. */
 export const chatsIn = (rows: readonly SideRow[]): readonly Chat[] =>

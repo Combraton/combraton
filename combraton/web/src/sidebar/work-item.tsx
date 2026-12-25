@@ -1,10 +1,10 @@
 import type { WorkRow } from "@combraton/drawing/views";
 import { ArchiveIcon, ChevronRightIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
-import { DrawingIcon, workLook } from "../parts/index.ts";
+import { DrawingIcon } from "../parts/index.ts";
 import { WholeName } from "../parts/whole-name.tsx";
-import { canArchive, progressWords } from "./rows.ts";
+import { canArchive, progressWords, rowLook } from "./rows.ts";
 import { sideNameLook, sideRowLook, SideLine, SideState } from "./side-line.tsx";
 import { WorkChats } from "./work-chats.tsx";
 
@@ -19,6 +19,9 @@ interface WorkItemProps {
   /** Whether this work is the page on screen. */
   readonly open: boolean;
   readonly openChatId: string | null;
+  /** Whether its chats are unfolded, as the person left them. `null`: they never touched the arrow. */
+  readonly unfolded: boolean | null;
+  readonly onUnfold: (unfolded: boolean) => void;
   readonly onOpenWork: () => void;
   readonly onOpenChat: (chatId: string) => void;
   /** The app archives it, offers to undo that, and says why when the server refuses. */
@@ -27,10 +30,9 @@ interface WorkItemProps {
 
 /** One piece of work in the sidebar. Its agents' chats are folded under it. */
 export function WorkItem(props: WorkItemProps) {
-  const { row, open, openChatId } = props;
+  const { row, open, openChatId, unfolded, onUnfold } = props;
   // The arrow keys of the sidebar go from one of these names to the next.
   const rowKey = `work:${row.workId}`;
-  const [unfolded, setUnfolded] = useState<boolean | null>(null);
   const chatOpen = row.chats.some((chat) => chat.chatId === openChatId);
   const showChats = unfolded ?? chatOpen;
   const isOpen = open || chatOpen;
@@ -47,7 +49,7 @@ export function WorkItem(props: WorkItemProps) {
             aria-label={`Chats of ${row.title}`}
             data-sidebar-action-for={rowKey}
             aria-expanded={showChats}
-            onClick={() => setUnfolded(!showChats)}
+            onClick={() => onUnfold(!showChats)}
             className="me-[3px] flex h-8 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-border hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           >
             <ChevronRightIcon aria-hidden className={`size-3.5 ${showChats ? "rotate-90" : ""}`} />
@@ -100,20 +102,36 @@ function WorkButton({
         onClick={onOpenWork}
         className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded-[0.5625rem] px-2 py-1.5 text-left text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
-        <span className="flex w-4.5 shrink-0 justify-center pt-0.5">
-          <DrawingIcon className="size-4 text-soft" />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex flex-wrap items-baseline gap-x-2">
-            <span className={sideNameLook}>{row.title}</span>
-            <span className={`shrink-0 text-xs text-muted-foreground ${makesRoom}`}>{time}</span>
-          </span>
-          <SideLine
-            state={<SideState look={workLook(row.state)} />}
-            words={[progressWords(row), ...places]}
-          />
-        </span>
+        <WorkWords row={row} time={time} places={places} timeLook={makesRoom} />
       </button>
     </WholeName>
+  );
+}
+
+/** What a row says of a piece of work: its sign, name, time and state. */
+export function WorkWords({
+  row,
+  time,
+  places,
+  timeLook = "",
+}: Pick<WorkItemProps, "row" | "time" | "places"> & { readonly timeLook?: string }) {
+  return (
+    <>
+      <span className="flex w-4.5 shrink-0 justify-center pt-0.5">
+        <DrawingIcon className="size-4 text-soft" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex flex-wrap items-baseline gap-x-2">
+          <span className={sideNameLook}>{row.title}</span>
+          <span className={`ms-auto shrink-0 text-xs text-muted-foreground ${timeLook}`}>
+            {time}
+          </span>
+        </span>
+        <SideLine
+          state={<SideState look={rowLook(row)} />}
+          words={[progressWords(row), ...places]}
+        />
+      </span>
+    </>
   );
 }

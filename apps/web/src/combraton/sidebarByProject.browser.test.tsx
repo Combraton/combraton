@@ -1,53 +1,19 @@
 // The sidebar by project, as a person sees and uses it.
 import "../index.css";
 
-import { minuteTick } from "@combraton-base/client-runtime/clock";
-import { RegistryContext } from "@effect/atom-react";
 import * as Effect from "effect/Effect";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { type Locator, page, userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
-import { render } from "../../test/render";
-import Sidebar from "../components/Sidebar";
-import { SidebarProvider } from "../components/ui/sidebar";
-import { appAtomRegistry } from "../rpc/atomRegistry";
 import { threadEnvironment } from "../state/threads";
 import { useThreadSelectionStore } from "../threadSelectionStore";
 import * as example from "./sidebarExample";
-
-async function open(chats = example.chats, work = example.placedWork) {
-  await using stack = new AsyncDisposableStack();
-  const registry = example.registryOf(chats, work);
-  // What the app reads outside of a component comes from the same state.
-  stack.use(vi.spyOn(appAtomRegistry, "get").mockImplementation((atom) => registry.get(atom)));
-  stack.use(vi.spyOn(minuteTick, "getSnapshot").mockReturnValue(example.now));
-  stack.defer(() => useThreadSelectionStore.getState().clearSelection());
-  await page.viewport(900, 1000);
-  const screen = stack.use(
-    await render(
-      <RegistryContext value={registry}>
-        <SidebarProvider>
-          <div data-app-sidebar className="flex h-[900px] w-64 min-w-0 flex-col bg-sidebar">
-            <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
-          </div>
-        </SidebarProvider>
-      </RegistryContext>,
-    ),
-  );
-  const app = stack.move();
-  return Object.assign(screen, { [Symbol.asyncDispose]: () => app.disposeAsync() });
-}
-
-type Screen = Awaited<ReturnType<typeof open>>;
-
-// The names of all rows and headings, from top to bottom.
-const order = (screen: Screen) =>
-  [...screen.container.querySelectorAll("h2, [data-sidebar-row]")].map((one) =>
-    (one.querySelector(".line-clamp-2") ?? one).textContent?.trim(),
-  );
-
-const rowOf = (screen: Screen, title: string): Locator =>
-  screen.getByRole("button", { name: new RegExp(`^${title}`) });
+import {
+  openSidebar as open,
+  orderOf as order,
+  rowOf,
+  type SidebarScreen as Screen,
+} from "./sidebarScreen";
 
 describe("the sidebar by project", () => {
   it("has what waits on top and only there, then each project with chats and work mixed", async () => {
@@ -120,16 +86,6 @@ describe("the sidebar by project", () => {
     await expect
       .element(screen.getByRole("button", { name: /Find the cause.*Finished/ }))
       .toBeVisible();
-  });
-
-  it("finds a workflow by its name", async () => {
-    await using screen = await open();
-    await userEvent.fill(
-      screen.getByRole("combobox", { name: "Search threads" }),
-      "parcels faster",
-    );
-    const found = screen.getByRole("list", { name: "Workflows found" });
-    await expect.element(found.getByText("Make the search of parcels faster")).toBeVisible();
   });
 });
 

@@ -74,7 +74,7 @@ Threads on a machine with an older server cannot join a group until you update i
 
 ### The sidebar by project
 
-The sidebar shows chats and workflows together under their project, the newest first. What waits for you stands on top, under **Waiting for you**, and only there. Below it come pinned chats, then the projects. **Earlier** under a project holds its older finished rows. Snoozed and Settled stay at the bottom, and **All projects** below the list chooses which projects you see.
+The sidebar shows chats and workflows together under their project, the newest first. What waits for you stands on top, under **Waiting for you**, and only there: from every project, also when you have chosen one. A workflow there says how many questions are open when it is more than one, and opens its drawing. Below it come pinned chats, then the projects. **Earlier** under a project holds its older finished rows. Snoozed and Settled stay at the bottom, and **All projects** below the list chooses which projects you see. A search looks through the chosen projects and lists workflows (at most ten, the newest) above threads.
 
 You cannot drag chats into order here. Pin, settle, snooze, archive and rename are in the menu of a row (right-click, or Shift+F10 on the keyboard). Dragging a chat onto the composer still works, and dropping it on another project's heading opens **Move to project…** with that project chosen.
 

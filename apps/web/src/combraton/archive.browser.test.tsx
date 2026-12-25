@@ -30,6 +30,8 @@ function Row({
     <ul className="w-60">
       <WorkItem
         row={row}
+        unfolded={null}
+        onUnfold={() => undefined}
         time="now"
         places={[]}
         open={false}

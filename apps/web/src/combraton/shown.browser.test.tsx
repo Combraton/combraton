@@ -210,11 +210,8 @@ describe("a name that is cut", () => {
         <ul className="w-60">
           <WorkItem
             row={row}
-            time="now"
-            places={[]}
-            open={false}
-            openChatId={null}
-            {...{ onOpenWork: nothing, onOpenChat: nothing, onArchive: nothing }}
+            {...{ time: "now", places: [], open: false, openChatId: null, unfolded: null }}
+            {...{ onOpenWork: nothing, onOpenChat: nothing, onArchive: nothing, onUnfold: nothing }}
           />
         </ul>
       </NameTipContext>,

@@ -2,11 +2,11 @@ import { thrownErrorMessage } from "@combraton-base/client-runtime/errors";
 import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
 import {
   FoundWork,
-  SidebarWaiting,
   SidebarWork,
   SidebarWorkRow,
   useFoundWork,
   useHasWork,
+  useOpenSidebarWork,
   useOpenWorkKey,
   useSidebarWork,
   useThreadsWithoutWork,
@@ -17,8 +17,10 @@ import {
   chatsIn,
   chatWaits,
   projectRows,
+  projectsOf,
   type SideRow,
   waitingRows,
+  workKey,
 } from "../combraton/projectRows";
 import { EarlierRows, SideHeading } from "../combraton/sideRowParts";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
@@ -607,7 +609,7 @@ function useSidebarThreads(input: {
       ? settledTail.count
       : THREAD_LIST_SETTLED_INITIAL_COUNT;
 
-  const partition = partitionSidebarThreads({
+  const listed = {
     threads,
     scopedProjectKeys,
     delegatedUnderParent,
@@ -617,17 +619,25 @@ function useSidebarThreads(input: {
     workingShelfEnabled,
     sortActiveBySend: folderGroups !== null,
     clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
-  });
+  };
+  const partition = partitionSidebarThreads(listed);
+  // What waits for the person is shown whatever project is chosen.
+  const everywhere =
+    folderGroups === null || scopedProjectKeys === null
+      ? partition
+      : partitionSidebarThreads({ ...listed, scopedProjectKeys: null });
 
   const { workingThreads, snoozedThreads, settledThreads } = partition;
   // By project, a thread that waits for the person stands on top of the list and only there.
   const waits = (thread: EnvironmentThreadShell) => folderGroups !== null && chatWaits(thread);
   const work = useSidebarWork();
   const onScreen = { chat: routeRowThreadKey, work: useOpenWorkKey() };
-  const waiting =
-    folderGroups === null
-      ? []
-      : waitingRows([...partition.pinnedThreads, ...partition.activeThreads], work, onScreen);
+  const waiting = waitingRows(
+    folderGroups === null ? [] : [...everywhere.pinnedThreads, ...everywhere.activeThreads],
+    work,
+    onScreen,
+  );
+  const waitingProjects = projectsOf(waiting);
   const waitingThreads = chatsIn(waiting);
   const pinnedThreads = partition.pinnedThreads.filter((thread) => !waits(thread));
   const calmThreads = partition.activeThreads.filter((thread) => !waits(thread));
@@ -671,7 +681,10 @@ function useSidebarThreads(input: {
       : groupSidebarThreadsByProject(
           folderGroups,
           calmThreads,
-          (group) => keepEmpty(group) || calmWork(work, projectKeysOf(group)).length > 0,
+          (group) =>
+            keepEmpty(group) ||
+            calmWork(work, projectKeysOf(group)).length > 0 ||
+            [...projectKeysOf(group)].some((key) => waitingProjects.has(key)),
         ).map((folder) => {
           const collapsed = !resolveProjectExpanded(
             projectExpandedById,
@@ -1262,7 +1275,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
   });
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
-  const foundWork = useFoundWork(threadSearchQuery);
   const showRecentSearches = searchFocused && !isSearchingThreads && recentSearches.length > 0;
   const showThreadList = !isSearchingThreads && !showRecentSearches;
   const allThreads = useThreadsWithoutWork(
@@ -1372,6 +1384,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
   const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
+  const foundWork = useFoundWork(threadSearchQuery, scopedProjectKeys);
+  const openWork = useOpenSidebarWork();
   const searchEnvironmentLabels =
     environmentLabelById.size > 1
       ? Object.fromEntries(
@@ -1647,9 +1661,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   const searchResultKeys = showRecentSearches
     ? recentSearches
-    : threadSearchResults.map((thread) =>
-        scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
-      );
+    : [
+        ...foundWork.map(workKey),
+        ...threadSearchResults.map((thread) =>
+          scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
+        ),
+      ];
 
   // The highlight follows its thread, so rows that arrive late do not move
   // it under Enter; a new query starts at the top.
@@ -1782,6 +1799,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     navigateToThread(ref);
     if (match) openThreadFindOnQuery(scopedThreadKey(ref), findForMessageMatch(match, query));
   };
+  const selectFoundWork = (placed: (typeof foundWork)[number]) => {
+    useSearchQueryHistoryStore.getState().remember(threadSearchQuery);
+    openWork(placed);
+  };
   const handleThreadSearchKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === "Escape" && !showThreadList) {
@@ -1810,7 +1831,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         changeThreadSearch(recentSearches[activeSearchResultIndex]!);
         return;
       }
-      const result = threadSearchResults[activeSearchResultIndex];
+      const found = foundWork[activeSearchResultIndex];
+      if (found) selectFoundWork(found);
+      const result = threadSearchResults[activeSearchResultIndex - foundWork.length];
       if (result) selectThreadSearchResult(result);
     }
   };
@@ -2607,6 +2630,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // Only order, section, or draft changes need layout reads and motion.
   const listMotionLayoutKey = [
     sidebarListItemsKey,
+    waiting.map(({ key }) => key).join(","),
     projectFolders
       ?.map(
         (folder) =>
@@ -3892,9 +3916,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               </div>
             </>
           ) : null}
-          {isSearchingThreads ? <FoundWork work={foundWork} /> : null}
           {isSearchingThreads ? (
-            threadSearchResults.length > 0 ? (
+            searchResultKeys.length > 0 ? (
               <DndContext
                 sensors={dndSensors}
                 autoScroll={false}
@@ -3909,7 +3932,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   aria-label={gt`Thread search results`}
                   className="flex flex-col gap-px"
                 >
-                  {threadSearchResults.map((thread, index) => {
+                  <FoundWork
+                    work={foundWork}
+                    active={activeSearchResultIndex}
+                    byKeyboard={isKeyboardSearchHighlight}
+                    idOf={threadSearchResultId}
+                    onHighlight={(index) => highlightSearchResult(index, false)}
+                    onSelect={selectFoundWork}
+                  />
+                  {threadSearchResults.map((thread, place) => {
+                    const index = foundWork.length + place;
                     const threadKey = scopedThreadKey(
                       scopeThreadRef(thread.environmentId, thread.id),
                     );
@@ -3965,7 +3997,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   })}
                 </ul>
               </DndContext>
-            ) : foundWork.length > 0 ? null : (
+            ) : (
               <p
                 role="status"
                 className="px-2 py-6 text-center text-xs text-sidebar-muted-foreground"
@@ -4233,19 +4265,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         onDraftContextMenu={handleDraftContextMenu}
                         onFileDropDraft={handleFileDrop}
                       />,
-                      ...(projectFolders === null
-                        ? [
-                            <SidebarWaiting key="waiting-for-you" />,
-                            <SidebarWork key="work" projectKeys={scopedProjectKeys} />,
-                          ]
-                        : [
-                            <WaitingPart key="waiting-for-you">
-                              {waiting.map((row) => renderSideRow(row, null))}
-                            </WaitingPart>,
-                            pinnedThreads.length > 0 ? (
-                              <SideHeading key="pinned">{gt`Pinned`}</SideHeading>
-                            ) : null,
-                          ]),
+                      <WaitingPart key="waiting-for-you">
+                        {waiting.map((row) => renderSideRow(row, null))}
+                      </WaitingPart>,
+                      projectFolders === null ? (
+                        <SidebarWork key="work" projectKeys={scopedProjectKeys} />
+                      ) : pinnedThreads.length > 0 ? (
+                        <SideHeading key="pinned">{gt`Pinned`}</SideHeading>
+                      ) : null,
                     ];
                     for (const item of sidebarListItems) {
                       if (item.kind === "group") {

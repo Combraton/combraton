@@ -33,12 +33,15 @@ const host = fakeHost(go);
 function Sidebar({ shown }: { readonly shown: Shown }) {
   const { openWork, openChat } = useHost();
   const { state: rows } = useAllWork();
+  const [unfolded, setUnfolded] = useState<Readonly<Record<string, boolean>>>({});
   return (
     <nav aria-label="Examples" className="w-72 shrink-0 overflow-auto border-r bg-sidebar p-2">
       <ul>
         {rows.map((row) => (
           <WorkItem
             onArchive={() => undefined}
+            unfolded={unfolded[row.workId] ?? null}
+            onUnfold={(next) => setUnfolded({ ...unfolded, [row.workId]: next })}
             key={row.workId}
             row={row}
             time="12 min"
