@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { agentNames } from "../parts/agent-mark.tsx";
 import { CommandBox } from "../parts/command-box.tsx";
+import { commandSentence } from "../drawing/cards.ts";
 import { answersSentence, filled } from "../drawing/words.ts";
 
 /** A short heading and what stands under it, in the panel of a step. */
@@ -36,9 +37,14 @@ export function StepPlan({
 }) {
   const fill = (text: string) => filled(text, workflow, values);
   if (step.kind === "check") {
+    const command = fill(step.command);
     return (
       <Part title="Command that must pass">
-        <CommandBox>{fill(step.command)}</CommandBox>
+        {command.trim() === "" ? (
+          <p className={textLook}>{commandSentence(command)}.</p>
+        ) : (
+          <CommandBox>{command}</CommandBox>
+        )}
       </Part>
     );
   }

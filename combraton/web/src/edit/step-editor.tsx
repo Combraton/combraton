@@ -5,7 +5,8 @@ import { useState } from "react";
 import { filledLabels } from "../drawing/words.ts";
 import { ProjectContext, type WorkPlace } from "../host.ts";
 import { keepKeyboard } from "../parts/keep-keyboard.ts";
-import { notStartedWords, StepMark } from "../step/step-mark.tsx";
+import { StepMark } from "../parts/step-mark.tsx";
+import { notStartedWords } from "../step/facts.tsx";
 import { StepPanel } from "../step/step-panel.tsx";
 import { savedAsTyped } from "../work/keeps-words.ts";
 import { stepName } from "../work/reading.ts";
@@ -162,7 +163,7 @@ export function StepEditor({ work, stepId, onPlace, onClose }: EditorProps) {
   const step = drawing.workflow.steps.find((one) => one.id === stepId);
   return (
     <SidePanel
-      mark={<StepMark step={step} />}
+      mark={step ? <StepMark agent={"agent" in step ? step.agent : null} kind={step.kind} /> : null}
       title={titleOf(drawing.workflow, drawing, stepId)}
       about={step ? <p>{notStartedWords(step)}</p> : null}
       onClose={onClose}

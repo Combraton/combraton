@@ -104,8 +104,11 @@ export function inTurnSentence({ steps }: Workflow, goal: string): string | null
   return "Steps that change files work one after the other, so that none overwrites the work of another.";
 }
 
-/** The words beside the arrow of a loop: why it goes back, and which round it is. */
+/** The words beside a loop: its name, why it goes back, and which round it is. */
 export interface LoopWords {
+  readonly title: string;
+  /** The reason in short, for the eye. */
+  readonly when: string;
   readonly why: string;
   readonly round: string;
   /** It has gone back at least once. */
@@ -122,13 +125,12 @@ export function loopNow(run: RunView | null, { from, backTo }: Loop): LoopView |
 
 /** `now` is what the run counts for the loop, and is missing until its first round is on. */
 export function loopWords(from: Step | undefined, loop: Loop, now?: LoopView): LoopWords {
-  const why =
-    from?.kind === "review"
-      ? "Goes back if the review finds problems."
-      : "Goes back if the check fails.";
+  const isReview = from?.kind === "review";
   return {
-    why,
-    round: now ? `Round ${now.round} of ${now.rounds}` : `Up to ${loop.max + 1} rounds`,
+    title: isReview ? "Review loop" : "Check loop",
+    when: isReview ? "if it finds problems" : "if it fails",
+    why: isReview ? "Goes back if the review finds problems." : "Goes back if the check fails.",
+    round: now ? `round ${now.round} of ${now.rounds}` : `max ${loop.max + 1} rounds`,
     gone: (now?.round ?? 1) > 1,
   };
 }

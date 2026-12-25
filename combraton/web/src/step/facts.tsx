@@ -1,9 +1,20 @@
+import type { Step } from "@combraton/drawing";
 import type { StepView } from "@combraton/drawing/views";
 import { TriangleAlertIcon } from "lucide-react";
 
 import { saysOnlyTheState } from "../drawing/cards.ts";
 import { StateWord, type StateLook } from "../parts/state-word.tsx";
 import { duration } from "./times.ts";
+
+const kinds: Readonly<Record<Step["kind"], string>> = {
+  agent: "Agent step",
+  review: "Review step, only reads",
+  check: "Check",
+  question: "Question to you",
+};
+
+/** What kind of step it is, before it has started. */
+export const notStartedWords = (step: Step): string => `${kinds[step.kind]}, not started`;
 
 /** One grey line with the state of a step, how long it took, what it cost and who did it. */
 export function Facts({

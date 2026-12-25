@@ -10,6 +10,7 @@ import { HostContext } from "../host.ts";
 import { plainDrawing } from "../work/reading.ts";
 import { WorkScreen } from "../work/work-screen.tsx";
 import { ChatTab, theWholeChat } from "./agent-body.tsx";
+import { StepPlan } from "./step-plan.tsx";
 import { AllSteps } from "./all-steps.tsx";
 import { Changes } from "./details.tsx";
 import { failingLine } from "./output.ts";
@@ -75,6 +76,15 @@ describe("the step panel", () => {
     expect(page).toContain("A command failed with exit code 1");
     expect(page).toContain("expected 1 text message, got 2");
     expect(page).toContain("Go to it");
+  });
+
+  it("says of a check without a command that it has none yet", () => {
+    const step = { kind: "check", id: "proof", name: "Prove it", after: [], command: " " } as const;
+    const draft = work("draft");
+    const workflow = { ...draft.workflow!, steps: [step] };
+    expect(
+      renderToStaticMarkup(<StepPlan step={step} workflow={workflow} values={{}} />),
+    ).toContain("It has no command yet.");
   });
 
   it("offers nothing to copy for a step that has not started", () => {

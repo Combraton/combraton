@@ -6,6 +6,7 @@ import { type ChatProblem, useHost, type WorkPlace } from "../host.ts";
 import { SecondPath } from "../compare/second-path.tsx";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
+import { StepMark } from "../parts/step-mark.tsx";
 import type { PlainChat } from "../work/plain-chat.ts";
 import { shownWorkflow, stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
@@ -21,10 +22,10 @@ import {
   theWholeChat,
 } from "./agent-body.tsx";
 import { CheckBody } from "./check-body.tsx";
+import { notStartedWords } from "./facts.tsx";
 import { Failure } from "./failure.tsx";
 import { RunChanges } from "./run-changes.tsx";
 import { Asks, Report, StepAbout, type StepOfRun, Stop } from "./status.tsx";
-import { notStartedWords, StepMark } from "./step-mark.tsx";
 import { StepPlan } from "./step-plan.tsx";
 
 interface BodyProps {
@@ -197,6 +198,7 @@ export function StepPanel(props: PanelProps) {
   const from = work.startedFromChat;
   const chatId = view?.chatId ?? (from?.stepId === stepId ? from.chatId : null);
   const of = run && view ? { work, run, view, step, who: agentOf(step, plainChat) } : null;
+  const agent = plainChat?.agent ?? (step && "agent" in step ? step.agent : null);
   const full =
     chatId === null ? null : (
       <Button size="small" onClick={() => openChat(chatId)}>
@@ -205,7 +207,7 @@ export function StepPanel(props: PanelProps) {
     );
   return (
     <SidePanel
-      mark={<StepMark step={step} agent={plainChat?.agent ?? null} />}
+      mark={step ? <StepMark agent={agent} kind={step.kind} /> : null}
       title={stepName(workflow, stepId)}
       about={
         of ? (

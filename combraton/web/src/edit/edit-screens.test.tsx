@@ -37,6 +37,7 @@ const drawing = (name: string) =>
       place={plainDrawing}
       onPlace={none}
       plainChat={null}
+      above={null}
       starting={false}
       problem={null}
       onRun={none}
@@ -121,6 +122,7 @@ describe("Run over a drawing", () => {
               place={plainDrawing}
               onPlace={none}
               plainChat={null}
+              above={null}
               starting={false}
               problem={null}
               onRun={none}

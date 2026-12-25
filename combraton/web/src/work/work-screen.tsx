@@ -69,14 +69,13 @@ function DrawingWithPanel(props: WorkScreenProps) {
   };
   return (
     <div className="relative flex min-h-0 flex-1" onKeyDown={escape}>
-      <main className="flex min-w-0 flex-1 flex-col overflow-auto">
-        {start.problem === null ? null : <ProblemNote problem={start.problem} />}
-        {draft ? (
-          <EditBar work={work} place={place} onPlace={onPlace} />
-        ) : (
-          <LeftUnsaved work={work} />
-        )}
-        <Shown {...props} starting={start.starting} onRun={() => void start.run()} />
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <Shown
+          {...props}
+          starting={start.starting}
+          onRun={() => void start.run()}
+          above={<Above {...props} draft={draft} problem={start.problem} />}
+        />
       </main>
       {place.page === "needsYou" ? (
         <NeedsYou work={work} onPlace={onPlace} onClose={close} />
@@ -102,17 +101,40 @@ function DrawingWithPanel(props: WorkScreenProps) {
   );
 }
 
+// What the person must know about the drawing before anything else, or can change in it.
+function Above({
+  work,
+  place,
+  onPlace,
+  draft,
+  problem,
+}: Pick<WorkScreenProps, "work" | "place" | "onPlace" | "problem"> & { readonly draft: boolean }) {
+  return (
+    <>
+      {problem === null ? null : <ProblemNote problem={problem} />}
+      {draft ? (
+        <EditBar work={work} place={place} onPlace={onPlace} />
+      ) : (
+        <LeftUnsaved work={work} />
+      )}
+    </>
+  );
+}
+
 // The drawing, or all its steps on one line of time.
 function Shown(props: ComponentProps<typeof Drawing>) {
-  const { work, place, onPlace } = props;
+  const { work, place, onPlace, above } = props;
   const run = shownRun(work, place.runId);
   if (place.page !== "steps" || run === null) return <Drawing {...props} />;
   return (
-    <AllSteps
-      work={work}
-      run={run}
-      openStepId={place.stepId}
-      onOpen={(stepId) => onPlace({ page: "steps", runId: place.runId, stepId })}
-    />
+    <div className="min-h-0 flex-1 overflow-auto">
+      {above}
+      <AllSteps
+        work={work}
+        run={run}
+        openStepId={place.stepId}
+        onOpen={(stepId) => onPlace({ page: "steps", runId: place.runId, stepId })}
+      />
+    </div>
   );
 }
