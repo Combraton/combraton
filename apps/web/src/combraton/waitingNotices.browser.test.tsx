@@ -34,11 +34,15 @@ const atWork = {
 } as const;
 const paused = { state: "paused", pausedRunIds: ["signed-out-run-1"] } as const;
 
-/** The app on a chat, with the messages started, while the work `name` shows `row` in the list. */
-async function onAnotherPage(name: string, row: Partial<WorkRow>, settings: Settings = {}) {
+/** The app on a chat, with the messages started, while each of these works shows `row` in the list. */
+async function onAnotherPage(
+  works: string | readonly string[],
+  row: Partial<WorkRow>,
+  settings: Settings = {},
+) {
   const screen = await wholeApp(addressOf.chat("plain"), {
     threads: [threadWithHistory("plain", 2)],
-    works: [name],
+    works: [works].flat(),
     title: "Retry messages",
     row,
     settings,
@@ -101,6 +105,18 @@ describe("a small message", () => {
     await expect.element(stopped).not.toBeInTheDocument();
     away.back();
     await expect.element(stopped).toBeVisible();
+  });
+
+  it("is one for more than three that came while the person was away", async () => {
+    const works = ["signed-out", "sent-back", "draft", "could-not-draw"];
+    await using screen = await onAnotherPage(works, atWork);
+    using away = lookAway();
+    await screen.changeRows(paused);
+    await aMoment();
+    away.back();
+    await expect.element(says("4 workflows stopped and wait for you.")).toBeVisible();
+    await expect.element(page.getByText(/ and 1 more$/)).toBeVisible();
+    await expect.element(stopped).not.toBeInTheDocument();
   });
 
   it("goes when another window has shown the work", async () => {
