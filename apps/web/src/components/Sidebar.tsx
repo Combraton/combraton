@@ -1131,7 +1131,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       );
     },
   });
-  const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
+  const sidebarByProjectEnabled = useClientSettings((settings) => settings.sidebarByProjectEnabled);
   const manualProjectOrder = useClientSettings(
     (settings) => settings.sidebarProjectSortOrder === "manual",
   );
@@ -1534,7 +1534,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     delegatedUnderParent,
     routeRowThreadKey,
     departingThreadKey,
-    folderGroups: boringSidebarEnabled
+    folderGroups: sidebarByProjectEnabled
       ? scopedProjectGroups.length === 0
         ? // An archived project keeps a folder for its active threads, below the rest.
           [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
@@ -3736,7 +3736,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       scopedProjectGroups:
         hasEnvironmentFilter && scopeGroups.length === 1
           ? scopeGroups
-          : boringSidebarEnabled
+          : sidebarByProjectEnabled
             ? []
             : scopedProjectGroups,
       viewed,

@@ -54,4 +54,16 @@ describe("clientPersistenceStorage", () => {
       expect(testWindow.localStorage.getItem("combraton:client-settings:v1")).toBe(value);
     },
   );
+
+  // Every browser that saved any setting before the sidebar went by project holds the old name.
+  it.each([
+    ['{"boringSidebarEnabled":false}', true],
+    ['{"sidebarByProjectEnabled":false}', false],
+  ])("shows the sidebar by project unless it was turned off: %s", async (value, byProject) => {
+    const testWindow = getTestWindow();
+    testWindow.localStorage.setItem("combraton:client-settings:v1", value);
+    const { readBrowserClientSettings } = await import("./clientPersistenceStorage");
+
+    expect(readBrowserClientSettings()).toMatchObject({ sidebarByProjectEnabled: byProject });
+  });
 });

@@ -545,8 +545,8 @@ function OpenCommandPaletteDialog(props: {
     setHighlightedItemValue(null);
   }
   const clientSettings = useClientSettings(selectCommandPaletteClientSettings);
-  const boringSidebarEnabled = useClientSettings((settings) =>
-    settings.labsWarningAccepted ? settings.boringSidebarEnabled : null,
+  const sidebarByProjectEnabled = useClientSettings((settings) =>
+    settings.labsWarningAccepted ? settings.sidebarByProjectEnabled : null,
   );
   const moveWorkspace = useAtomCommand(projectEnvironment.moveThreadWorkspace, {
     reportFailure: false,
@@ -1993,11 +1993,11 @@ function OpenCommandPaletteDialog(props: {
 
   actionItems.push(themeEditorItem);
 
-  if (boringSidebarEnabled !== null) {
+  if (sidebarByProjectEnabled !== null) {
     actionItems.push({
       kind: "action",
       value: "action:toggle-boring-sidebar",
-      title: boringSidebarEnabled
+      title: sidebarByProjectEnabled
         ? gt`Show the sidebar as one flat list`
         : gt`Show the sidebar by project`,
       searchTerms: [
@@ -2007,7 +2007,7 @@ function OpenCommandPaletteDialog(props: {
         gt`Sidebar by project`,
       ],
       icon: <FolderIcon className={ITEM_ICON_CLASS} />,
-      run: () => updateClientSettings({ boringSidebarEnabled: !boringSidebarEnabled }),
+      run: () => updateClientSettings({ sidebarByProjectEnabled: !sidebarByProjectEnabled }),
     });
   }
 
