@@ -10,6 +10,7 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 | ----------------------------------- | ---------------------------------------------- | ------------------------------------------------------- |
 | chooses controls at the message box | `components/chat/ChatComposer.tsx`             | `workflowBox.ts`                                        |
 | picks "One agent" or "Workflow"     | `components/ChatView.tsx`                      | `WorkflowStart.tsx`, `startBoxes.ts`, `sendGoal.ts`     |
+| writes to the agent of a step       | `components/chat/ChatComposer.tsx`             | `stepBox.ts`                                            |
 | draws a workflow with Send          | `components/chat/ComposerPrimaryActions.tsx`   | `WorkflowFrame.tsx`                                     |
 | has no project yet                  | `components/NoProjectsHero.tsx`                | `OpenProject.tsx`                                       |
 | switches between chat and drawing   | `components/chat/ChatHeader.tsx`               | `ChatDrawingSwitch.tsx`                                 |
