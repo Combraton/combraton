@@ -2,7 +2,17 @@
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
-import { arrow, arrows, ground, middleOf, opener, port, showDrawing, steps } from "./drawnExample";
+import {
+  arrow,
+  arrows,
+  card,
+  ground,
+  middleOf,
+  opener,
+  port,
+  showDrawing,
+  steps,
+} from "./drawnExample";
 import { aMoment } from "./liveExample";
 
 describe("the buttons that add to a drawing", () => {
@@ -11,8 +21,9 @@ describe("the buttons that add to a drawing", () => {
     await screen.getByRole("button", { name: "Add an agent" }).click();
     await expect.element(screen.getByRole("textbox", { name: "Name" })).toHaveFocus();
     expect(arrows()).toContain("tests agent");
-    await userEvent.keyboard("Write it down");
-    await expect.element(screen.getByText("Write it down").first()).toBeInTheDocument();
+    await userEvent.keyboard("notes");
+    await expect.element(screen.getByRole("textbox", { name: "Name" })).toHaveValue("notes");
+    await expect.poll(() => card("agent").textContent).toContain("notes");
   });
 
   it("say when every agent has a review loop already", async () => {

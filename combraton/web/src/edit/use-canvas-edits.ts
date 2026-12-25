@@ -98,7 +98,12 @@ export function useCanvasEdits({
   useEffect(() => {
     if (openId === null || added.current !== openId) return;
     added.current = null;
-    document.querySelector<HTMLElement>(`[data-step-name="${CSS.escape(openId)}"]`)?.focus();
+    const name = document.querySelector<HTMLInputElement>(
+      `[data-step-name="${CSS.escape(openId)}"]`,
+    );
+    // Chosen, so that the first letter takes the place of "New step".
+    name?.focus();
+    name?.select();
   }, [openId]);
   const add = (made: WithStep | { readonly refused: string }): WithStep | null => {
     if ("refused" in made) {

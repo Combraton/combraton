@@ -38,8 +38,10 @@ export function useSize(place: RefObject<HTMLElement | null>): Size {
 export function useWheel(
   ground: RefObject<HTMLElement | null>,
   zoom: (by: number, at: Point) => void,
-  /** The ground stands still after it was scrolled, by whatever way. */
-  onStill: (element: HTMLElement) => void,
+  /** The ground was scrolled a little, by whatever way. */
+  onScroll: () => void,
+  /** It stands still again. */
+  onStill: () => void,
 ) {
   const turned = useEffectEvent((event: WheelEvent) => {
     if (!event.ctrlKey && !event.metaKey) return;
@@ -48,6 +50,7 @@ export function useWheel(
     const by = Math.exp(-Math.max(-60, Math.min(60, event.deltaY)) * 0.008);
     zoom(by, { x: event.clientX - left, y: event.clientY - top });
   });
+  const moved = useEffectEvent(onScroll);
   const stopped = useEffectEvent(onStill);
   useEffect(() => {
     const element = ground.current;
@@ -58,8 +61,9 @@ export function useWheel(
     // Not every browser tells when a scroll has ended.
     let still: ReturnType<typeof setTimeout> | undefined;
     const scrolled = () => {
+      moved();
       clearTimeout(still);
-      still = setTimeout(() => stopped(element), 150);
+      still = setTimeout(() => stopped(), 150);
     };
     element.addEventListener("scroll", scrolled, { passive: true, signal });
     return () => {
@@ -70,13 +74,9 @@ export function useWheel(
 }
 
 /** Dragging the empty ground with the mouse moves it. A finger already does that by itself. */
-export function useDrag(ground: RefObject<HTMLElement | null>, keep: () => void) {
+export function useDrag(ground: RefObject<HTMLElement | null>) {
   const from = useRef<Point | null>(null);
-  const moved = useRef(false);
   const end = () => {
-    // A click on the empty ground moves nothing.
-    if (moved.current) keep();
-    moved.current = false;
     from.current = null;
     ground.current?.removeAttribute("data-moving");
   };
@@ -93,7 +93,6 @@ export function useDrag(ground: RefObject<HTMLElement | null>, keep: () => void)
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       if (!from.current) return;
       const { clientX: x, clientY: y } = event;
-      moved.current = true;
       event.currentTarget.scrollBy(from.current.x - x, from.current.y - y);
       from.current = { x, y };
     },

@@ -16,7 +16,7 @@ import type { CanvasEdits } from "../edit/use-canvas-edits.ts";
 import { ArrowHands, DraggedArrow } from "./arrow-hands.tsx";
 import { Card } from "./card.tsx";
 import { type CardModel, spokenLabel } from "./cards.ts";
-import { type Edge, middle } from "./geometry.ts";
+import type { Edge } from "./geometry.ts";
 import { Lines } from "./lines.tsx";
 import { LoopWords } from "./loop-words.tsx";
 import { type Layout, layoutOf } from "./places.ts";
@@ -53,14 +53,14 @@ interface CanvasProps {
 }
 
 // Where to look when the drawing does not fit: at the open card, or at the one that stands out.
-function pointToShow({ cards, openId }: CanvasProps, { cards: places }: Layout) {
+function cardToShow({ cards, openId }: CanvasProps, { cards: places }: Layout) {
   const place = places.get(openId ?? cards.find((card) => card.loud)?.step.id ?? "");
-  return place ? { x: middle(place), y: (place.top + place.bottom) / 2 } : null;
+  return place ?? null;
 }
 
 // The drawing laid out as it is seen now, and everything that can be done with it.
 function useCanvas(props: CanvasProps) {
-  const { workId, workflow, covered, openId, edits, canChange, hand } = props;
+  const { workId, workflow, cards, covered, openId, edits, canChange, hand } = props;
   const ground = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const measured = useHeights(root, workflow.steps.map(({ id }) => id).join(" "));
@@ -71,8 +71,10 @@ function useCanvas(props: CanvasProps) {
     () => layoutOf(workflow, heights, text, places),
     [workflow, heights, text, places],
   );
-  const seen = useView(ground, layout, covered, pointToShow(props, layout));
-  const first = props.cards.find((card) => card.loud)?.step.id ?? layout.order[0];
+  const asked = cards.flatMap(({ requests }) => requests.map(({ requestId }) => requestId));
+  const follow = cardToShow(props, layout);
+  const seen = useView(ground, { drawing: layout, covered, follow, asked: asked.join(" ") });
+  const first = cards.find((card) => card.loud)?.step.id ?? layout.order[0];
   const roving = useRoving(root, layout.rows, first, openId);
   const hands = useHands({ edits, moved, seen, layout, text, ground, root, openId }, roving.focus);
   useOpenInSight(root, openId, seen.screen.width);
@@ -184,7 +186,7 @@ function Ground({
   ground,
   root,
   layout,
-  seen: { view, around, hold, drag },
+  seen: { view, around, holdStill, drag },
   covered,
   children,
 }: {
@@ -196,15 +198,15 @@ function Ground({
   readonly children: ReactNode;
 }) {
   // While a note is written on a card, the card may grow, but nothing moves under the hand.
-  const holdStill = (event: FocusEvent) => {
-    if ((event.target as Element).matches("input, textarea")) hold();
+  const focused = (event: FocusEvent) => {
+    if ((event.target as Element).matches("input, textarea")) holdStill();
   };
   const { size, place } = groundStyles(layout, view, around);
   return (
     <div
       ref={ground}
       {...drag}
-      onFocus={holdStill}
+      onFocus={focused}
       style={{ scrollPadding: `${covered.top + 12}px 16px ${covered.bottom + 12}px` }}
       className="absolute inset-0 cursor-grab overflow-auto overscroll-none [scrollbar-width:none] data-moving:cursor-grabbing"
     >

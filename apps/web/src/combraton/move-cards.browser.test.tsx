@@ -42,7 +42,7 @@ describe("a card that is dragged", () => {
     await using screen = await showDrawing();
     await screen.getByRole("button", { name: "Zoom in" }).click();
     for (const [x, y] of [
-      [1000, 240],
+      [900, 240],
       [20, 300],
     ] as const) {
       const others = watchOthers("window");
