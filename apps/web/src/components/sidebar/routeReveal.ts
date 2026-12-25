@@ -16,6 +16,8 @@ export interface SidebarRouteReveal {
   pendingKey: string | null;
   // A draft's first send names its thread without navigating; the user is not looking for it.
   pendingInPlace?: boolean;
+  // The thread stood in the list outside of the scope when it was opened, so the scope stays.
+  keepsScope?: boolean;
 }
 
 function pendingSidebarRouteReveal(
@@ -28,6 +30,7 @@ function pendingSidebarRouteReveal(
     reveal.observedKey = routeKey;
     reveal.pendingKey = routeKey;
     reveal.pendingInPlace = inPlace;
+    reveal.keepsScope = false;
   }
   return reveal.pendingKey;
 }
@@ -118,14 +121,17 @@ export function resolveSidebarRouteReveal<T extends RevealableThread>(input: {
   readonly scopedProjectKeys: ReadonlySet<string> | null;
   readonly delegatedUnderParent: ReadonlySet<string>;
   readonly findThread: (key: string) => T | undefined;
+  readonly isShownOutsideScope?: (thread: T) => boolean;
 }): { readonly pendingKey: string | null; readonly widensScope: boolean } {
   const { reveal, routeKey, isSearching, scopedProjectKeys, delegatedUnderParent, findThread } =
     input;
   const pendingKey = pendingSidebarRouteReveal(reveal, routeKey, input.routeKeyInPlace);
   // Search results replace the thread list; the reveal waits for it to return.
   const thread = pendingKey === null || isSearching ? undefined : findThread(pendingKey);
+  if (thread !== undefined && input.isShownOutsideScope?.(thread)) reveal.keepsScope = true;
   const widensScope =
     thread !== undefined &&
+    reveal.keepsScope !== true &&
     scopedProjectKeys !== null &&
     filterVisibleThreadListThreads([thread], { scopedProjectKeys, delegatedUnderParent }).length ===
       0 &&
