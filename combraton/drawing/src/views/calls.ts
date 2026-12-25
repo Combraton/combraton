@@ -6,9 +6,10 @@ import { AgentId, Template, Workflow } from "../workflow.ts";
 import { Comparison, MergeResult, ToMerge } from "./comparison.ts";
 import { MemoryRow, NoteKind } from "./memory-view.ts";
 import { Change, OldFolders, ProjectSetup, ProjectView } from "./project.ts";
+import { BranchResult, PullRequestResult, ToBranch, ToPullRequest } from "./publish.ts";
 import { Receipt } from "./receipt.ts";
 import { RunLog } from "./run-log.ts";
-import { BranchKind } from "./run-view.ts";
+import { BranchKind, BranchPlace } from "./run-view.ts";
 import { ChatRound, StepDetails } from "./step-details.ts";
 import { TelegramView } from "./telegram-view.ts";
 import { WorkListUpdate, WorkUpdate } from "./work-view.ts";
@@ -150,6 +151,8 @@ export const calls = {
   /** What happened in a run that the chats of its agents do not tell, and which chats these are. */
   runLog: read({ runId: text }, RunLog),
 
+  /** From which steps a second path can go on now. Refused when none can start from this run. */
+  branchPlaces: read({ runId: text }, Schema.Struct({ places: Schema.Array(BranchPlace) })),
   /** `by` is who does the step of a "redo" this time. `null` is the same agent and model as before. */
   branchFrom: operate(
     {
@@ -167,6 +170,24 @@ export const calls = {
   /** `seen` is the `state` that the person saw. Anything else is never merged. */
   merge: operate({ runId: text, seen: text }, MergeResult),
   receipt: read({ runId: text }, Receipt),
+
+  /** What a branch with the changes of a path would hold. Only a person asks for one: no agent can. */
+  toBranch: read({ runId: text }, ToBranch),
+  /**
+   * Makes the branch in the person's repository, and touches neither their files nor the branch they
+   * are on. `seen` is the `state` that they saw, and `message` what its commit says.
+   */
+  keepBranch: operate({ runId: text, seen: text, branch: text, message: text }, BranchResult),
+  /** What a pull request would send. It asks the service where the project lies, so it can take long. */
+  toPullRequest: read({ runId: text }, ToPullRequest),
+  /**
+   * Pushes the branch and opens the pull request with just this title and text. This leaves the
+   * computer. `uncommittedToo` says that the person read which uncommitted lines of theirs go along.
+   */
+  openPullRequest: operate(
+    { runId: text, seen: text, title: text, body: text, uncommittedToo: Schema.Boolean },
+    PullRequestResult,
+  ),
 
   /** The folders of all runs that are over, on this server. It measures them, so it can take long. */
   listOldFolders: read({}, Schema.Struct({ works: Schema.Array(OldFolders) })),

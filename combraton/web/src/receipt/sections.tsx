@@ -109,7 +109,7 @@ function Proved({ receipt }: { readonly receipt: Receipt }) {
               <span className="font-medium">{name}</span>
             </span>
             <div className="mt-1 rounded-lg bg-muted px-2.5 py-2 text-xs leading-4.5">
-              <code className="block font-mono break-all whitespace-pre-wrap before:content-['$_']">
+              <code className="block font-mono wrap-anywhere whitespace-pre-wrap before:content-['$_']">
                 {command}
               </code>
               <span>{line}</span>

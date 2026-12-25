@@ -1,6 +1,7 @@
+import { calls } from "@combraton/drawing/views";
 import { layerNoMemory, RunnerError } from "@combraton/runner";
 import { layerFakeStepRunner } from "@combraton/runner/testing";
-import { type ChatNow, Chats, ReadyAgents } from "@combraton/server";
+import { type ChatNow, Chats, CombratonServer, ReadyAgents, RunBranches } from "@combraton/server";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -27,6 +28,7 @@ export const layerChatsOf = (
       if (chat) return chat;
       return yield* new RunnerError({ why: "notFound", message: "This chat was deleted." });
     }),
+    nameOf: Effect.fn("Chats.nameOf")(() => Effect.succeed(null)),
     messageOf: Effect.fn("Chats.messageOf")((key) => Effect.succeed(key)),
     cameAsText: Effect.fnUntraced(function* () {
       return yield* no;
@@ -46,4 +48,16 @@ export const layerNoAgents = Layer.mergeAll(
   layerChatsOf(new Map()),
   layerFakeStepRunner(() => Effect.succeed({})),
   layerNoMemory,
+  // A test that makes a branch or a pull request brings its own.
+  Layer.mock(RunBranches, {}),
 );
+
+const everyCall = Object.fromEntries(
+  Object.keys(calls).map((name) => [name, () => Effect.die(`${name} was called`)]),
+);
+
+/** Our server for a test that only asks which of its calls something can reach. */
+export const layerNoServer = Layer.effect(
+  CombratonServer,
+  Effect.map(CombratonServer, (server) => ({ ...everyCall, ...server })),
+).pipe(Layer.provide(Layer.mock(CombratonServer, {})));

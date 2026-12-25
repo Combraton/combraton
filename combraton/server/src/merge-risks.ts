@@ -9,14 +9,15 @@ import { Store } from "./store.ts";
 const MOST_FILES = 5;
 
 /** What an agent did in a submodule stays in the folder of its run, so the person must hear of it. */
-const inSubmodules = (names: readonly string[]) => {
+export const inSubmodules = (
+  names: readonly string[],
+  what = "That does not come into your folder, so what worked here may not work there.",
+) => {
   if (names.length === 0) return [];
   const more = names.length > MOST_FILES ? ` and ${names.length - MOST_FILES} more` : "";
   const which = `${names.slice(0, MOST_FILES).join(", ")}${more}`;
   const where = names.length === 1 ? "the submodule" : "these submodules:";
-  return [
-    `This work changed something in ${where} ${which}. That does not come into your folder, so what worked here may not work there.`,
-  ];
+  return [`This work changed something in ${where} ${which}. ${what}`];
 };
 
 /** The warnings as sentences, with at most five files. A warning too many is better than one too few. */

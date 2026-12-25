@@ -5,6 +5,7 @@ import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import * as Struct from "effect/Struct";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { layerDatabase } from "./database.ts";
@@ -39,9 +40,18 @@ const layerKeyPlace = Layer.effect(
   }),
 );
 
+/** Only what a message may do. The server can also merge, make branches and open pull requests. */
+export const layerTelegramCalls = Layer.effect(
+  TelegramCalls,
+  Effect.map(
+    CombratonServer,
+    Struct.pick(["watchAllWork", "watchWork", "answer", "continueRun", "endRun", "receipt"]),
+  ),
+);
+
 /** The four Telegram calls, which stand beside our server. Give it our server and our database. */
 export const layerTelegramOver = layer.pipe(
-  Layer.provide(Layer.effect(TelegramCalls, CombratonServer)),
+  Layer.provide(layerTelegramCalls),
   Layer.provide(layerKeyPlace),
   Layer.provide(ServerSecretStore.layer),
 );

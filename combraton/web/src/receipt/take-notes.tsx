@@ -85,7 +85,7 @@ export function MergedNote({
         <p>
           Some files were saved once more while they were being merged. The new files are in place,
           and the older ones from that moment are in{" "}
-          <code className="font-mono text-xs break-all">{showSigns(result.kept)}</code>.
+          <code className="font-mono text-xs wrap-anywhere">{showSigns(result.kept)}</code>.
         </p>
       ) : null}
       {result && result.files.length > 0 ? <FileNames files={result.files} boxed /> : null}
