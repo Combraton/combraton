@@ -2,7 +2,8 @@
 import { useEffect, useEffectEvent, useState } from "react";
 
 import { removedStep } from "../bars/run-words.ts";
-import type { DrawingStore, Edits } from "../edit/drawing-store.ts";
+import type { Edits } from "../edit/drawing-store.ts";
+import type { Changes } from "../edit/store-state.ts";
 import type { Message } from "../edit/use-canvas-edits.ts";
 import { Button } from "../parts/button.tsx";
 
@@ -16,7 +17,7 @@ const stays = 6000;
 export function useSaid({
   past,
   store,
-}: Pick<Edits, "past"> & { readonly store: Pick<DrawingStore, "undo"> }) {
+}: Pick<Edits, "past"> & { readonly store: Pick<Changes, "undo"> }) {
   const last = past.at(-1);
   // What was removed before this page opened is not news.
   const [now, setNow] = useState<{

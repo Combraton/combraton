@@ -136,6 +136,9 @@ describe("the app started again", () => {
     sql`ALTER TABLE runs DROP COLUMN folder_removed`,
     sql`DROP TABLE kept_changes`,
     sql`ALTER TABLE works DROP COLUMN written_json`,
-    sql`DELETE FROM combraton_server_migrations WHERE name IN ('old_folders', 'words_before_runs')`,
+    sql`ALTER TABLE works DROP COLUMN replaces_json`,
+    sql`ALTER TABLE works DROP COLUMN changed_by_hand`,
+    sql`DELETE FROM combraton_server_migrations
+        WHERE name IN ('old_folders', 'words_before_runs', 'new_goals')`,
   ]);
 });

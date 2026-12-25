@@ -54,7 +54,7 @@ export function DraftBar({ work, openId, onPlace }: DraftBarProps) {
     <section
       ref={bar}
       aria-label="Change the drawing"
-      className="flex flex-wrap items-start gap-x-3.5 gap-y-1.5"
+      className="pointer-events-none! flex flex-wrap items-start gap-x-3.5 gap-y-1.5 *:pointer-events-auto @5xl:flex-nowrap"
       onBlur={store.leaveField}
     >
       <Strip edge={broken.length > 0 ? "bad" : "quiet"}>
@@ -68,6 +68,7 @@ export function DraftBar({ work, openId, onPlace }: DraftBarProps) {
             held={whyNotAsk(edits, drawing)}
           />
         </div>
+        {work.oldDraftStays ? <p className="py-1.5">{work.oldDraftStays}</p> : null}
         {/* What will run comes before everything else that there is to say. */}
         <StripCommands workflow={drawing.workflow} values={drawing.values} />
         <div className="py-1.5 empty:hidden">

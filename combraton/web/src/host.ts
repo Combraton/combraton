@@ -1,5 +1,6 @@
 // What our screens need from the app around them. The app fills it in, and the examples page fakes it.
 import type { AgentId } from "@combraton/drawing";
+import type { StartFrom } from "@combraton/drawing/views";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
 /** An agent that is installed and signed in, with the models the person can pick for it. */
@@ -35,6 +36,24 @@ export interface ChatProblem {
   readonly output: string | null;
   /** When a usage limit ends, if the agent said so. */
   readonly resetsAt: string | null;
+}
+
+/** A template that is being changed: its name in the address, and the step that is open. */
+export interface TemplatePlace {
+  readonly id: string;
+  readonly stepId: string | null;
+}
+
+/** A draft for which the person wants to say another goal. A new drawing takes its place. */
+export interface OldDraft {
+  readonly workId: string;
+  readonly projectId: string;
+  readonly title: string;
+  readonly goal: string;
+  /** The `version` of the drawing that the person looked at. */
+  readonly seen: number;
+  /** The agent and model that drew it. */
+  readonly from: StartFrom;
 }
 
 /** A line of the log of all steps that comes from the run and not from a chat. */
@@ -90,7 +109,20 @@ export interface Host {
   readonly openChat: (chatId: string) => void;
   /** Without a place, or with a part of one, the rest is the plain drawing. */
   readonly openWork: (workId: string, place?: Partial<WorkPlace>) => void;
-  readonly openProject: (projectId: string, page: ProjectPage) => void;
+  /** With `template` it opens that one of the templates, to change it. */
+  readonly openProject: (projectId: string, page: ProjectPage, template?: TemplatePlace) => void;
+  /**
+   * While it is on the page, asks once before the person leaves with something that is not saved.
+   * Another step of the same template is no leaving. `onLeave` drops what was not saved.
+   */
+  readonly LeaveGuard: ComponentType<{
+    readonly isUnsaved: () => boolean;
+    /** It is being saved, so the question says that. */
+    readonly isSaving: boolean;
+    readonly onLeave: () => void;
+  }>;
+  /** Opens the start of a workflow in the same project, with the old goal in the message box. */
+  readonly changeGoal: (old: OldDraft) => void;
   /** Where the person signs in to an agent. */
   readonly openAgentSettings: () => void;
   readonly back: () => void;

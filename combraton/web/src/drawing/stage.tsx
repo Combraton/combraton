@@ -5,6 +5,8 @@ export interface Covered {
   readonly top: number;
   readonly bottom: number;
   readonly left: number;
+  /** Where only a corner at the left is covered down to `top`: how wide it is, and `top` beside it. */
+  readonly corner?: { readonly right: number; readonly top: number } | null | undefined;
 }
 
 /** The dots of the ground. They move with what stands on it. */
@@ -12,6 +14,25 @@ export const groundDots =
   "bg-[radial-gradient(var(--color-ground-dot)_1px,transparent_1.2px)] bg-size-[24px_24px]";
 
 const nothing: Covered = { top: 0, bottom: 0, left: 0 };
+
+// What stands beside a column at the left of the top. When all of it scrolls, it is one block.
+function cornerOf(above: HTMLElement): Covered["corner"] {
+  const column = above.querySelector<HTMLElement>("[data-corner]");
+  const [box, rest] = [column?.parentElement, column?.nextElementSibling];
+  if (!column || !box || !rest || box.scrollHeight > box.clientHeight + 1) return null;
+  const { left, top } = above.getBoundingClientRect();
+  return {
+    right: Math.ceil(column.getBoundingClientRect().right - left),
+    top: Math.ceil(rest.getBoundingClientRect().bottom - top) + 8,
+  };
+}
+
+const isSame = (one: Covered, other: Covered) =>
+  one.top === other.top &&
+  one.bottom === other.bottom &&
+  one.left === other.left &&
+  one.corner?.right === other.corner?.right &&
+  one.corner?.top === other.corner?.top;
 
 // Measured, because the strip grows with what it has to say.
 function useCovered(
@@ -25,14 +46,14 @@ function useCovered(
     if (!above || !below || !list) return undefined;
     const measure = () => {
       const left = list.offsetWidth === 0 ? 0 : list.offsetLeft + list.offsetWidth;
-      const next = { top: above.offsetHeight, bottom: below.offsetHeight, left };
-      setCovered((now) => {
-        const same = now.top === next.top && now.bottom === next.bottom && now.left === next.left;
-        return same ? now : next;
-      });
+      const corner = cornerOf(above);
+      const next = { top: above.offsetHeight, bottom: below.offsetHeight, left, corner };
+      setCovered((now) => (isSame(now, next) ? now : next));
     };
     const sizes = new ResizeObserver(measure);
     sizes.observe(above);
+    const besideCorner = above.querySelector("[data-corner]")?.nextElementSibling;
+    if (besideCorner) sizes.observe(besideCorner);
     sizes.observe(below);
     sizes.observe(list);
     return () => sizes.disconnect();

@@ -42,8 +42,8 @@ export const shownRuns = (runs: readonly RunRecord[]): readonly RunRecord[] => {
 
 const drawnBy = ({ byAgent, drawingState }: WorkRecord): WorkView["drawnBy"] => {
   if (byAgent === null) return null;
-  const { agent, chatId, startedAt } = byAgent;
-  return { agent, isDrawing: drawingState === "drawing", chatId, startedAt };
+  const { agent, model, chatId, startedAt } = byAgent;
+  return { agent, model, isDrawing: drawingState === "drawing", chatId, startedAt };
 };
 
 /**
@@ -89,6 +89,8 @@ export function workView(
     problems,
     canRun: work.drawingState === "draft" && problems.every(({ level }) => level === "look"),
     drawnBy: drawnBy(work),
+    changedByHand: work.changedByHand,
+    oldDraftStays: work.replaces?.stays ?? null,
     sentBack: work.sentBack,
     lastChange: work.lastChange,
     runs: views,

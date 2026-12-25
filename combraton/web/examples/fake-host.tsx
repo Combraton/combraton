@@ -1,9 +1,10 @@
 import type { AgentId } from "@combraton/drawing";
 
 import type { Host } from "../src/index.ts";
+import { guarded, LeaveGuard } from "./fake-guard.tsx";
 import { FakeChat, partlyLoaded, problemsOfChat } from "./fake-chat.tsx";
+import { addressOf, exampleFor } from "./place.ts";
 import { FakeRunLines } from "./fake-run-lines.tsx";
-import { addressOf } from "./place.ts";
 import { projectId } from "./story.ts";
 
 const letters: Readonly<Record<AgentId, string>> = {
@@ -33,7 +34,12 @@ export function fakeHost(go: (address: string) => void): Host {
           paths: place.paths ?? null,
         }),
       ),
-    openProject: (_projectId, page) => go(addressOf(page)),
+    openProject: (_projectId, page, template) => {
+      const place = template ? { template: template.id, step: template.stepId } : {};
+      guarded(template?.id ?? null, () => go(addressOf(exampleFor(page), place)));
+    },
+    LeaveGuard,
+    changeGoal: () => go(addressOf("start-goal")),
     openAgentSettings: () => go(addressOf("parts")),
     back: () => history.back(),
     copyText: (text) => navigator.clipboard.writeText(text),
