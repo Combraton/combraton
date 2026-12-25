@@ -55,7 +55,9 @@ describe("zoom", () => {
 
 describe("the free ground", () => {
   it("is what the strip and the bar leave", () => {
-    const free = freeGround({ width: 1000, height: 800 }, { top: 60, bottom: 100 });
+    const screen = { width: 1000, height: 800 };
+    const free = freeGround(screen, { top: 60, bottom: 100, left: 0 });
     expect(free).toEqual({ width: 968, height: 620 });
+    expect(freeGround(screen, { top: 60, bottom: 100, left: 212 }).width).toBe(756);
   });
 });

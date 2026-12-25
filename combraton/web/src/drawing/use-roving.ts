@@ -1,6 +1,8 @@
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
 
+import { middle } from "./geometry.ts";
 import { nextCard } from "./keys.ts";
+import type { Layout } from "./places.ts";
 
 // Back to the card when its panel closes and the keyboard has nowhere else to be.
 function useFocusReturn(openId: string | null, focus: (stepId: string) => void) {
@@ -17,7 +19,7 @@ function useFocusReturn(openId: string | null, focus: (stepId: string) => void) 
 /** Tab reaches one card of a drawing, and the arrow keys reach the others. */
 export function useRoving(
   root: RefObject<HTMLElement | null>,
-  rows: readonly (readonly string[])[],
+  { rows, cards }: Pick<Layout, "rows" | "cards">,
   /** The card that Tab reaches before any was chosen. */
   first: string | undefined,
   openId: string | null,
@@ -28,11 +30,15 @@ export function useRoving(
     card?.querySelector("button")?.focus();
   });
   useFocusReturn(openId, focus);
+  const middleOf = (id: string) => {
+    const place = cards.get(id);
+    return place ? middle(place) : 0;
+  };
   const move = (event: KeyboardEvent) => {
     const target = event.target as Element;
     const from = target.closest<HTMLElement>("[data-step]")?.dataset.step;
     if (from === undefined || target.matches("textarea, input")) return;
-    const next = nextCard(rows, from, event.key);
+    const next = nextCard(rows, from, event.key, middleOf);
     if (next === null) return;
     event.preventDefault();
     focus(next);

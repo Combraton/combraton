@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { type ChatProblem, useHost, type WorkPlace } from "../host.ts";
 import { SecondPath } from "../compare/second-path.tsx";
+import { PathWord } from "../drawing/path-word.tsx";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import type { PlainChat } from "../work/plain-chat.ts";
@@ -186,7 +187,12 @@ export function StepPanel(props: PanelProps) {
         Open full chat
       </Button>
     );
-  const title = stepName(shownWorkflow(work, run), stepId);
+  const title = (
+    <>
+      {stepName(shownWorkflow(work, run), stepId)}
+      <PathWord work={work} run={run} stepId={stepId} />
+    </>
+  );
   return (
     <SidePanel title={title} actions={full} onClose={onClose}>
       <ChatProblems chatId={chatId}>

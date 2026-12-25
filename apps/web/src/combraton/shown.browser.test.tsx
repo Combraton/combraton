@@ -79,8 +79,8 @@ describe("before an answer", () => {
         steps: run.workflow.steps.map((one) => (one.id === "read" ? { ...one, name } : one)),
       },
     }));
-    await using screen = await live.show();
-    await expect.element(screen.getByText(name, { exact: true })).toBeVisible();
+    await using _screen = await live.show();
+    await expect.poll(() => find("[data-step='read']")()?.textContent).toContain(name);
     const card = find("[data-step='read']")();
     expect(card === null ? null : card.scrollWidth - card.clientWidth).toBeLessThanOrEqual(0);
   });

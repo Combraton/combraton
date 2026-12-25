@@ -14,6 +14,18 @@ describe("moving between cards with the keyboard", () => {
     expect(nextCard(rows, "build", "Home")).toBe("read");
   });
 
+  it("goes to the nearest card above and below, where the places are known", () => {
+    const paths = [
+      ["a", "b", "c", "d"],
+      ["e", "f"],
+    ];
+    const middles: Readonly<Record<string, number>> = { a: 0, b: 1, c: 3, d: 4, e: 1, f: 4 };
+    const to = (from: string, key: string) => nextCard(paths, from, key, (id) => middles[id] ?? 0);
+    expect(["a", "b", "c", "d"].map((id) => to(id, "ArrowDown"))).toEqual(["e", "e", "f", "f"]);
+    expect(to("e", "ArrowUp")).toBe("b");
+    expect(to("f", "ArrowUp")).toBe("d");
+  });
+
   it("stays put at an edge and leaves other keys alone", () => {
     expect(nextCard(rows, "read", "ArrowUp")).toBeNull();
     expect(nextCard(rows, "read", "ArrowLeft")).toBeNull();

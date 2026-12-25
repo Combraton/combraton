@@ -8,7 +8,7 @@ import { useNow } from "../parts/use-now.ts";
 import { duration } from "../step/times.ts";
 import type { CardModel } from "./cards.ts";
 import type { Box } from "./geometry.ts";
-import { cardWidth } from "./places.ts";
+import { isSmall, type Whose } from "./two-paths.ts";
 
 // The card that stands out has a coloured edge, and a halo where it waits for the person.
 const loud: Readonly<Record<Tone, string>> = {
@@ -25,6 +25,14 @@ const lines: Readonly<Record<Tone, string>> = {
   working: "text-soft",
   quiet: "text-soft",
   proved: "text-success-foreground",
+};
+
+// On the grey cards of the first path. The green is darker there, so that it can be read.
+const paleLines: Readonly<Record<Tone, string>> = {
+  ...lines,
+  working: "",
+  quiet: "",
+  proved: "text-[color-mix(in_srgb,var(--color-success-foreground)_85%,var(--color-foreground))]",
 };
 
 const dots: Readonly<Record<Tone, string>> = {
@@ -66,15 +74,22 @@ function Who({ card }: { readonly card: CardModel }) {
   );
 }
 
-function Words({ card }: { readonly card: CardModel }) {
+// A small card has only its state or its result, on one line.
+function Words({ card, whose }: Pick<CardProps, "card" | "whose">) {
   const { state, command, says, requests, warning, step } = card;
   // A check that has not run shows its command, and its state only when there is something to say.
   const quiet = command !== null && state === null;
+  const small = isSmall(card, whose);
+  const tone = state?.tone ?? "quiet";
+  const pale = small && whose === "first";
+  const look = pale ? paleLines[tone] : lines[tone];
   return (
-    <span className="flex min-w-0 flex-col ps-[30px] text-[0.8125rem] leading-[1.35]">
-      <Who card={card} />
+    <span
+      className={`flex min-w-0 flex-col text-[0.8125rem] leading-[1.35] ${small ? "pt-px" : "ps-[30px]"}`}
+    >
+      {small ? null : <Who card={card} />}
       {quiet ? null : (
-        <span className={`line-clamp-2 wrap-anywhere ${lines[state?.tone ?? "quiet"]}`}>
+        <span className={`wrap-anywhere ${small ? "line-clamp-1" : "line-clamp-2"} ${look}`}>
           {says}
         </span>
       )}
@@ -82,7 +97,7 @@ function Words({ card }: { readonly card: CardModel }) {
         // A command gets one line more, and the drawing shows whole what is cut all the same.
         <span
           data-command-line={step.id}
-          className="line-clamp-3 font-mono wrap-anywhere text-soft"
+          className={`line-clamp-3 font-mono wrap-anywhere ${pale ? "" : "text-soft"}`}
         >
           {command.trim() === "" ? "No command yet" : command}
         </span>
@@ -113,6 +128,8 @@ function edgeOf({ card, draft, open }: Pick<CardProps, "card" | "draft" | "open"
 interface CardProps {
   readonly card: CardModel;
   readonly place: Box;
+  /** On a drawing of two paths: whose card it is. */
+  readonly whose?: Whose | undefined;
   /** What a screen reader says for it. */
   readonly label: string;
   /** Nothing of the drawing has run. */
@@ -127,34 +144,55 @@ interface CardProps {
 }
 
 const shapes = {
-  check: "min-h-14 rounded-lg bg-background",
-  other: "min-h-[74px] rounded-[14px] bg-card",
+  check: "min-h-14 rounded-lg bg-background text-card-foreground shadow-card",
+  other: "min-h-[74px] rounded-[14px] bg-card text-card-foreground shadow-card",
 } as const;
+
+// The first path is quiet beside a new one.
+function shapeOf({ card, whose }: CardProps): string {
+  const corners = card.step.kind === "check" ? "rounded-lg" : "rounded-[14px]";
+  if (!isSmall(card, whose)) return card.step.kind === "check" ? shapes.check : shapes.other;
+  if (whose === "first") return `min-h-14 bg-muted text-muted-foreground ${corners}`;
+  const ground = card.step.kind === "check" ? "bg-background" : "bg-card";
+  return `min-h-14 text-card-foreground shadow-card ${ground} ${corners}`;
+}
+
+// A long answer takes more lines, so that its button stays inside the card.
+const wrapping =
+  "[&_button]:h-auto [&_button]:min-h-7 [&_button]:max-w-full [&_button]:shrink [&_button]:py-0.5 [&_button]:text-left [&_button]:whitespace-normal";
 
 /** One step on the drawing. The whole card is one button, and answers can stand inside it. */
 export function Card(props: CardProps) {
-  const { card, place, children } = props;
-  const shape = card.step.kind === "check" ? shapes.check : shapes.other;
+  const { card, place, whose, children } = props;
+  const small = isSmall(card, whose);
   return (
     <div
       data-step={card.step.id}
       data-loud={card.loud ?? undefined}
+      data-path={whose}
       {...answering("card")}
-      style={{ left: place.left, top: place.top, width: cardWidth }}
-      className={`absolute flex flex-col justify-center border-[1.5px] text-card-foreground shadow-card transition-[border-color] ${shape} ${edgeOf(props)}`}
+      style={{ left: place.left, top: place.top, width: place.right - place.left }}
+      className={`absolute flex flex-col justify-center border-[1.5px] transition-[border-color] ${shapeOf(props)} ${edgeOf(props)}`}
     >
       <OpenButton {...props} />
-      <div aria-hidden className="pointer-events-none relative px-3 py-1.5">
+      <div
+        aria-hidden
+        className={`pointer-events-none relative py-1.5 ${small ? "px-2.5" : "px-3"}`}
+      >
         <span className="flex items-start gap-2">
           <StepMark agent={card.agent} kind={card.step.kind} />
-          <span className="line-clamp-2 min-w-0 pt-px text-sm leading-5 font-bold tracking-[-0.01em] wrap-anywhere">
+          <span
+            className={`line-clamp-2 min-w-0 pt-px leading-5 font-bold tracking-[-0.01em] wrap-anywhere ${small ? "text-[0.8125rem]" : "text-sm"}`}
+          >
             {card.step.name}
           </span>
           <Dot card={card} />
         </span>
-        <Words card={card} />
+        <Words card={card} whose={whose} />
       </div>
-      {children ? <div className="relative flex flex-col gap-3 px-3 pb-2.5">{children}</div> : null}
+      {children ? (
+        <div className={`relative flex flex-col gap-3 px-3 pb-2.5 ${wrapping}`}>{children}</div>
+      ) : null}
     </div>
   );
 }

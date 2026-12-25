@@ -1,35 +1,43 @@
-// Above a drawing with two paths: which one it shows, and how the second one came.
-import type { RunView, WorkView } from "@combraton/drawing/views";
+// Above a drawing with two paths: which of them it shows, and how the second one came.
+import type { PathName, RunView } from "@combraton/drawing/views";
 
+import { Choice } from "../parts/choice.tsx";
 import { shownRun } from "../receipt/shown.ts";
 import { branchWords } from "../receipt/words.ts";
-import { PathSwitch } from "../work/path-switch.tsx";
-import type { WorkScreenProps } from "../work/work-screen-props.ts";
+import { drawnPaths } from "./two-paths.ts";
+
+/** What a drawing with two paths can show: both of them, or one alone. */
+export type ShownPaths = "both" | PathName;
+
+const options = [
+  { value: "both", label: "Both" },
+  { value: "first", label: drawnPaths.first },
+  { value: "second", label: drawnPaths.second },
+] as const;
 
 /** The switch between the paths, with the person's note on the path that was tried beside the first. */
 export function PathLine({
-  work,
-  run,
-  onPlace,
+  shown,
+  second,
+  onShow,
 }: {
-  readonly work: WorkView;
-  readonly run: RunView;
-  readonly onPlace: WorkScreenProps["onPlace"];
+  readonly shown: ShownPaths;
+  readonly second: RunView;
+  readonly onShow: (shown: ShownPaths) => void;
 }) {
   // The note is shown as on the receipt, with no sign in it that hides or turns letters.
-  const { branchedFrom, workflow } = shownRun(run);
+  const { branchedFrom, workflow } = shownRun(second);
   return (
     <div className="flex flex-col gap-1 text-sm">
       <div className="flex">
-        <PathSwitch
+        <Choice
           label="Which path this drawing shows"
-          runs={work.runs}
-          run={run}
-          page="drawing"
-          onPlace={onPlace}
+          options={options}
+          value={shown}
+          onChange={onShow}
         />
       </div>
-      {branchedFrom ? (
+      {branchedFrom && shown !== "first" ? (
         <p className="text-muted-foreground">{branchWords(branchedFrom, workflow)}</p>
       ) : null}
     </div>

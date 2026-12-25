@@ -22,9 +22,9 @@ const largestFitted = 1.12;
 const between = (low: number, value: number, high: number) =>
   Math.max(low, Math.min(value, Math.max(low, high)));
 
-/** The ground that neither the strip nor the bar covers. */
+/** The ground that nothing covers: not the strip, the bar or the list at the left. */
 export const freeGround = (screen: Size, covered: Covered): Size => ({
-  width: Math.max(1, screen.width - 32),
+  width: Math.max(1, screen.width - covered.left - 32),
   height: Math.max(1, screen.height - covered.top - covered.bottom - 20),
 });
 

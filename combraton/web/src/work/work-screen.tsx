@@ -84,8 +84,9 @@ function DrawingWithPanel(props: WorkScreenProps) {
         <StepEditor work={work} stepId={place.stepId} onPlace={onPlace} onClose={close} />
       ) : (
         <StepPanel
-          // Another step opens on its own chat, not on what was looked at in the last one.
-          key={place.stepId}
+          // Another step opens on its own chat, not on what was looked at in the last one. So does
+          // the same step of the other path.
+          key={`${run?.runId} ${place.stepId}`}
           {...{ work, run, plainChat, onPlace }}
           stepId={place.stepId}
           onClose={close}

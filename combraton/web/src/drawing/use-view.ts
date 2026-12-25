@@ -35,7 +35,7 @@ export function useView(
         : chosen;
   const around = emptyAround(screen);
   // The middle of the free ground, from the corner of the ground.
-  const seen = { x: screen.width / 2, y: covered.top + free.height / 2 };
+  const seen = { x: (covered.left + screen.width) / 2, y: covered.top + free.height / 2 };
   const goal = usePlaced(ground, view, screen, { x: around.x - seen.x, y: around.y - seen.y });
 
   // Where the ground really stands now: the person may have scrolled it since.

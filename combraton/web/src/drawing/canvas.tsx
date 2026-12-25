@@ -16,9 +16,11 @@ import { Lines } from "./lines.tsx";
 import { LoopWords } from "./loop-words.tsx";
 import { type Layout, layoutOf } from "./places.ts";
 import type { Covered } from "./stage.tsx";
+import { drawnPaths, type Whose } from "./two-paths.ts";
 import { useHeights } from "./use-heights.ts";
 import { useRoving } from "./use-roving.ts";
 import { useView } from "./use-view.ts";
+import type { Progress } from "./words.ts";
 import { Zoom, zoomKey } from "./zoom.tsx";
 
 interface CanvasProps {
@@ -64,8 +66,12 @@ export function Canvas(props: CanvasProps) {
   );
 }
 
-// The dotted ground, much larger than the drawing, and the drawing on it as large as it is seen.
-function Ground({
+// A card that comes into sight keeps clear of what lies over the ground.
+const clearOf = ({ top, bottom, left }: Covered) =>
+  `${top + 12}px 16px ${bottom + 12}px ${left + 16}px`;
+
+/** The dotted ground, much larger than the drawing, and the drawing on it as large as it is seen. */
+export function Ground({
   ground,
   root,
   layout,
@@ -97,7 +103,7 @@ function Ground({
       ref={ground}
       {...drag}
       onKeyDown={zoomByKey}
-      style={{ scrollPadding: `${covered.top + 12}px 16px ${covered.bottom + 12}px` }}
+      style={{ scrollPadding: clearOf(covered) }}
       className="absolute inset-0 cursor-grab overflow-auto overscroll-none [scrollbar-width:none] data-moving:cursor-grabbing"
     >
       <div className={`relative select-none ${dots}`} style={size}>
@@ -115,8 +121,8 @@ function Ground({
   );
 }
 
-// A card that is opened comes into sight beside its panel.
-function useOpenInSight(
+/** Brings a card that is opened into sight beside its panel. */
+export function useOpenInSight(
   root: RefObject<HTMLElement | null>,
   openId: string | null,
   /** The panel takes some of it, a moment after the card was opened. */
@@ -129,7 +135,8 @@ function useOpenInSight(
   }, [root, openId, width]);
 }
 
-function Cards({
+/** The cards, in the order in which the keyboard and a screen reader go through them. */
+export function Cards({
   workflow,
   run,
   cards,
@@ -138,13 +145,17 @@ function Cards({
   answers,
   layout,
   root,
-}: CanvasProps & {
+  whoseOf,
+}: Omit<CanvasProps, "covered" | "onMax" | "run"> & {
+  readonly run: Progress | null;
   readonly layout: Layout;
   readonly root: RefObject<HTMLDivElement | null>;
+  /** On a drawing of two paths: whose card this is. */
+  readonly whoseOf?: (id: string) => Whose;
 }) {
   const { rows, cards: places } = layout;
   const first = cards.find((card) => card.loud)?.step.id ?? rows[0]?.[0];
-  const { tabbable, setFocused, move } = useRoving(root, rows, first, openId);
+  const { tabbable, setFocused, move } = useRoving(root, layout, first, openId);
   const nameOf = (id: string) => workflow.steps.find((step) => step.id === id)?.name ?? id;
   return (
     <div className="contents" onKeyDown={move}>
@@ -152,13 +163,16 @@ function Cards({
         const card = cards.find((one) => one.step.id === id);
         const place = places.get(id);
         if (!card || !place) return null;
+        const whose = whoseOf?.(id);
+        const said = spokenLabel(card, card.step.after.map(nameOf));
         return (
           <Card
             key={id}
             card={card}
             place={place}
             draft={run === null}
-            label={spokenLabel(card, card.step.after.map(nameOf))}
+            whose={whose}
+            label={whose ? `${drawnPaths[whose]}. ${said}` : said}
             open={openId === id}
             tabbable={tabbable === id}
             onOpen={() => onOpen(id)}
