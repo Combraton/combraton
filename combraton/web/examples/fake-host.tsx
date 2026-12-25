@@ -38,6 +38,7 @@ export function fakeHost(go: (address: string) => void): Host {
       const place = template ? { template: template.id, step: template.stepId } : {};
       guarded(template?.id ?? null, () => go(addressOf(exampleFor(page), place)));
     },
+    leaveTemplate: () => guarded(null, () => go(addressOf(exampleFor("templates")))),
     LeaveGuard,
     changeGoal: () => go(addressOf("start-goal")),
     openAgentSettings: () => go(addressOf("parts")),

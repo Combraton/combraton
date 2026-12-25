@@ -12,7 +12,7 @@ import { Button, EmptyPlace, ProblemNote } from "../parts/index.ts";
 import { type ListBeside, ProjectFrame } from "../project/project-frame.tsx";
 import { wayTexts, wayTicks } from "../templates/kept.ts";
 import { useAnswer } from "../use-answer.ts";
-import { savedAsTyped } from "../work/keeps-words.ts";
+import { unsavedMark } from "../work/keeps-words.ts";
 import { changesOf, closeTemplate, isNewId, openTemplate } from "./open-templates.ts";
 import { TemplateCanvas } from "./template-canvas.tsx";
 import type { TemplateEdits, TemplateStore } from "./template-store.ts";
@@ -52,11 +52,13 @@ function StepSaid({ edits, store }: { edits: TemplateEdits; store: TemplateStore
 }
 
 function Editor({ projectId, place, list, store }: PageProps & { readonly store: TemplateStore }) {
-  const { openProject, LeaveGuard } = useHost();
+  const { openProject, leaveTemplate, LeaveGuard } = useHost();
   const edits = useSyncExternalStore(store.subscribe, store.read, store.read);
+  const holdsMore = useSyncExternalStore(store.subscribe, store.isUnsaved, store.isUnsaved);
   const { id, stepId } = place;
   const forget = () => closeTemplate(projectId, id);
-  const cancel = () => openProject(projectId, "templates");
+  const cancel = () => leaveTemplate(projectId);
+  // For the moment of the question. While it is drawn, `holdsMore` says it, which tells its changes.
   const isUnsaved = () => changesOf(projectId, id) !== null;
   const saved = useSaveTemplate(projectId, store, () => {
     forget();
@@ -75,7 +77,7 @@ function Editor({ projectId, place, list, store }: PageProps & { readonly store:
   return (
     <>
       <LeaveGuard isUnsaved={isUnsaved} isSaving={saved.busy} onLeave={forget} />
-      <main {...(isUnsaved() ? {} : savedAsTyped)} className={ground}>
+      <main {...unsavedMark(holdsMore)} className={ground}>
         <TemplateCanvas
           {...shared}
           id={`template ${projectId} ${id}`}
@@ -99,13 +101,13 @@ function Editor({ projectId, place, list, store }: PageProps & { readonly store:
 }
 
 function Gone({ projectId, children }: { readonly projectId: string; readonly children: string }) {
-  const { openProject } = useHost();
+  const { leaveTemplate } = useHost();
   return (
     <main className={ground}>
       <EmptyPlace>
         <span className="flex flex-col items-center gap-3">
           {children}
-          <Button onClick={() => openProject(projectId, "templates")}>See the templates</Button>
+          <Button onClick={() => leaveTemplate(projectId)}>See the templates</Button>
         </span>
       </EmptyPlace>
     </main>

@@ -106,3 +106,63 @@ it("keeps typed rules and a typed setup while the person goes to Memory and come
   await page.getByRole("button", { name: "Save answer" }).click();
   await expect.poll(places).toEqual([]);
 });
+
+// A call that waits until the test lets it go.
+function held() {
+  let letGo = () => {};
+  const over = new Promise<void>((done) => (letGo = done));
+  return { over, letGo: () => letGo() };
+}
+
+const threads = [threadWithHistory("plain", 3)];
+const goTo = (name: string) => page.getByRole("button", { name, exact: true }).click();
+
+it.each([
+  { slow: "rules", save: "Save rules", waits: rules, there: command, typed: "typed command" },
+  { slow: "setup", save: "Save answer", waits: command, there: rules, typed: "Typed rules" },
+] as const)("hides only the $slow while they are being saved", async (one) => {
+  const saving = held();
+  const answer = () => saving.over.then(() => ({}));
+  const project = { saveDrawingRules: answer, saveProjectSetup: answer };
+  await using _ = await wholeApp(addressOf.project("templates"), { threads, project });
+  await rules().fill("Typed rules");
+  await command().fill("typed command");
+  await goTo(one.save);
+  await goTo("Memory");
+  await expect.element(rules()).not.toBeInTheDocument();
+  await goTo("Templates");
+  await expect.element(one.there()).toHaveValue(one.typed);
+  await expect.element(one.waits()).not.toBeInTheDocument();
+  saving.letGo();
+  await expect.element(one.waits()).toBeVisible();
+  await goTo(one.save === "Save rules" ? "Save answer" : "Save rules");
+  await expect.poll(places).toEqual([]);
+});
+
+it("says once that the server failed, and asks again for both parts", async () => {
+  const { getProject } = callsOf("setup");
+  let isAway = true;
+  let asked = 0;
+  const project = {
+    getProject: async (input: Parameters<typeof getProject>[0]) => {
+      asked += 1;
+      if (isAway) throw new Error("away");
+      return getProject(input);
+    },
+  };
+  await using _ = await wholeApp(addressOf.project("templates"), { threads, project });
+  const again = page.getByRole("button", { name: "Try again" });
+  await expect.element(again.first()).toBeVisible();
+  await expect.element(card()).toBeVisible();
+  expect(again.elements()).toHaveLength(1);
+  expect(page.getByRole("alert").elements()).toHaveLength(1);
+  expect(asked).toBe(1);
+  await expect.element(part("Your rules for drawing")).toBeVisible();
+  await expect.element(part("Before a run")).toBeVisible();
+  isAway = false;
+  await again.click();
+  await expect.element(rules()).toBeVisible();
+  await expect.element(command()).toBeVisible();
+  await expect.element(again).not.toBeInTheDocument();
+  expect(asked).toBe(2);
+});

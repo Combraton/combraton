@@ -10,6 +10,13 @@ const hasWords = (field: Element): boolean =>
 /** For the element around fields that are saved letter by letter: closing them loses nothing. */
 export const savedAsTyped = { "data-saved-as-typed": "" } as const;
 
+/**
+ * For the element around what the person changes: whether some of it is not saved now. A change can
+ * also leave every field empty, or be no words at all.
+ */
+export const unsavedMark = (isUnsaved: boolean) =>
+  isUnsaved ? ({ "data-unsaved": "" } as const) : savedAsTyped;
+
 const unsavedIn = (page: Element) =>
   [...page.querySelectorAll(field)].filter(
     (one) =>
@@ -23,8 +30,9 @@ const unsavedIn = (page: Element) =>
 export const keepsWords = (page: Element): boolean =>
   unsavedIn(page).some((one) => one.closest("aside"));
 
-/** Whether the person writes in a field now, or has written something in `page` that is not saved. */
+/** Whether the person writes in a field now, or something in `page` is not saved. */
 export function isTyping(page: Element): boolean {
   const now = document.activeElement;
-  return (now !== null && now.matches(field) && hasWords(now)) || unsavedIn(page).length > 0;
+  if (now !== null && now.matches(field) && hasWords(now)) return true;
+  return page.querySelector("[data-unsaved]") !== null || unsavedIn(page).length > 0;
 }

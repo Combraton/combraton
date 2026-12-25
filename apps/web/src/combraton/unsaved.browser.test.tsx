@@ -216,17 +216,19 @@ it("forgets a note once it was sent", async () => {
 
 it("names a note for the memory once its words are not the ones it began with", async () => {
   await using screen = await render(
-    <CallsContext value={callsOf("memory")}>
-      <SaveNote projectId="pickup" text="Cash only." onClose={() => undefined} />
-    </CallsContext>,
+    <HostContext value={fakeHost(() => undefined)}>
+      <CallsContext value={callsOf("memory")}>
+        <SaveNote projectId="pickup" text="Cash only." onClose={() => undefined} />
+      </CallsContext>
+    </HostContext>,
   );
   const text = screen.getByLabelText("What agents should know");
   await expect.element(text).toHaveValue("Cash only.");
   expect(places()).toEqual([]);
   await text.fill("Cash and cards.");
-  await expect.poll(places).toEqual(["Your note for the memory"]);
+  await expect.poll(places).toEqual(["Your note for the memory of pickup"]);
   await text.fill("");
   await expect.poll(places).toEqual([]);
   await screen.getByLabelText("Files it is about").fill("src/pay.ts");
-  await expect.poll(places).toEqual(["Your note for the memory"]);
+  await expect.poll(places).toEqual(["Your note for the memory of pickup"]);
 });
