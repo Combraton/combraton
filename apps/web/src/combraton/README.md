@@ -25,7 +25,7 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 | looks at archived work              | `components/settings/ArchivedThreadsPanel.tsx`   | `ArchivedWork.tsx`, `archiveWork.ts`                    |
 | looks for "Before a run"            | `components/settings/ProjectSettingsPanel.tsx`   | `BeforeARunSettings.tsx`                                |
 | sets up Telegram                    | `routes/_chat.settings.telegram.tsx`             | `TelegramSettingsPage.tsx`                              |
-| is away when work needs them        | `appInit.tsx`                                    | `waitingNotices*.ts*`, `noticeBoard.ts`                 |
+| is away when work needs them        | `appInit.tsx`                                    | `waitingNotices*.ts*`, `notice*.ts`                     |
 | reads the About page                | `components/settings/SettingsPanels.tsx`         | `AboutCredit.tsx`                                       |
 | opens Settings, Maintenance         | `components/settings/SettingsPanels.tsx`         | `OldFoldersSections.tsx`                                |
 

@@ -14,6 +14,7 @@ import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
+import * as SubscriptionRef from "effect/SubscriptionRef";
 import { page } from "vite-plus/test/browser";
 
 import { AppRoot } from "../AppRoot";
@@ -91,6 +92,8 @@ interface Given {
   readonly works?: readonly string[];
   /** Another name for every piece of work. */
   readonly title?: string;
+  /** What the rows of its work show at first. */
+  readonly row?: Partial<WorkRow>;
   readonly width?: number;
   readonly height?: number;
   readonly scratchWorkspaceRoot?: string;
@@ -102,17 +105,24 @@ interface Given {
   readonly settings?: Partial<typeof DEFAULT_CLIENT_SETTINGS>;
 }
 
+const firstRows = ({ works = [], title, row }: Given) =>
+  rowsOf(works, (one) => ({ ...one, ...(title === undefined ? {} : { title }), ...row }));
+
+type Rows = SubscriptionRef.SubscriptionRef<readonly WorkRow[]>;
+
 // What the server says, until the test is over. `sent` gets the answers that the person gives.
 function serverOf(
-  { threads, works = [], title, scratchWorkspaceRoot, project }: Given,
+  { threads, title, scratchWorkspaceRoot, project }: Given,
+  rows: Rows,
   sent: unknown[],
 ) {
   const named = title === undefined ? {} : { title };
-  const rows = rowsOf(works, (row) => ({ ...row, ...named }));
   const folder = scratchWorkspaceRoot === undefined ? {} : { scratchWorkspaceRoot };
   return [
     installFakeEnvironment(threads, { acceptCommands: true, ...folder }),
-    answerRpc("combraton.watchAllWork", () => forEver({ type: "whole", rows })),
+    answerRpc("combraton.watchAllWork", () =>
+      SubscriptionRef.changes(rows).pipe(Stream.map((now) => ({ type: "whole", rows: now }))),
+    ),
     answerRpc("combraton.watchWork", ({ workId }: { readonly workId: string }) =>
       forEver({ type: "whole", work: { ...workOf(workId), ...named } }),
     ),
@@ -172,7 +182,8 @@ function historyAt(address: string, inBrowser: boolean) {
 export async function wholeApp(address: string, given: Given) {
   await page.viewport(given.width ?? 1440, given.height ?? 900);
   const sent: unknown[] = [];
-  const answers = serverOf(given, sent);
+  const rows: Rows = await Effect.runPromise(SubscriptionRef.make(firstRows(given)));
+  const answers = serverOf(given, rows, sent);
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -186,6 +197,13 @@ export async function wholeApp(address: string, given: Given) {
   return Object.assign(screen, {
     router,
     sent,
+    /** Lets every row of work show something else from now on. */
+    changeRows: (change: Partial<WorkRow>, title = (row: WorkRow) => row.title) =>
+      Effect.runPromise(
+        SubscriptionRef.update(rows, (now) =>
+          now.map((row) => ({ ...row, title: title(row), ...change })),
+        ),
+      ),
     [Symbol.asyncDispose]: async () => {
       await close();
       history.destroy();

@@ -304,7 +304,15 @@ chat shows messages, files read, commands with exit code and output, edits, perm
 action is one line that opens. Filters: Everything, Problems, Messages only, and a search that also
 finds text in lines that are folded. A line says where a later round begins, and who sent the work back. A failed step shows what went
 wrong and leads to the line, also on the page of its chat. "Copy for debugging" gives a text report. After the step, the person can ask the
-same agent about what it did.
+same agent about what it did. Run and Escape close the panel, and the keyboard goes to the card.
+
+"What changed", beside a wide drawing, is the short form of "All steps", from the same source: one line for each
+thing that happened, also a check that failed and a review that sent the work back. A small message says that
+a workflow is drawn, finished, needs the person or stopped by itself, while they are on another page. It is on from
+the start, and the messages of the system are off until the person says yes. What came while the window was not in
+front, and no message of the system could tell, is told when it is in front again, if it is still so. One
+small message is up at a time, because the app lays its messages on top of each other. The
+sentence of a check that failed is made once, on the server, so it is the same on the card and in every list.
 
 "All steps" is one log of what every agent, every check and the person did, in the order of time, with the
 same filters and search. Its lines look as they do in the chat. It loads the chat of a step when its place

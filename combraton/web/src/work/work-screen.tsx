@@ -1,8 +1,9 @@
-import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useRef } from "react";
 
 import { CommandsInSight } from "../bars/commands-to-read.tsx";
 import { ComparePage } from "../compare/compare-page.tsx";
 import { Drawing } from "../drawing/drawing.tsx";
+import { useArrival } from "../drawing/use-arrival.ts";
 import { type PathsOnScreen, useShownPaths } from "../drawing/use-shown-paths.ts";
 import { EditBar } from "../edit/edit-bar.tsx";
 import { StepEditor } from "../edit/step-editor.tsx";
@@ -18,10 +19,11 @@ import { StepsPage } from "../log/steps-page.tsx";
 import { useCloseChanges } from "../step/kept-changes.ts";
 import { StepPanel } from "../step/step-panel.tsx";
 import { ArchivedNote } from "./archived-note.tsx";
-import { keepsWords } from "./keeps-words.ts";
-import { isOnlyPlan, plainDrawing, shownRun } from "./reading.ts";
+import { isOnlyPlan, shownRun } from "./reading.ts";
+import { useEscape } from "./use-escape.ts";
 import { useKeyboardBack } from "./use-keyboard-back.ts";
 import { useStartRun } from "./use-start-run.ts";
+import { waysBack } from "./ways-back.ts";
 import { WorkHeader } from "./work-header.tsx";
 import type { WorkScreenProps } from "./work-screen-props.ts";
 
@@ -40,23 +42,16 @@ export function WorkScreen(
   const { place } = paths;
   const props = { ...given, place, paths };
   const run = shownRun(work, place.runId);
+  const box = useRef<HTMLDivElement>(null);
+  const { close, leave } = waysBack(props);
+  useEscape(box, close, leave);
   return (
     <PageKeys>
-      <div className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
+      <div ref={box} className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
         <WorkHeader {...props} />
         {note}
         <ArchivedNote workId={work.workId} />
-        {problem === null ? null : (
-          <div className="p-3">
-            <ProblemNote problem={problem}>
-              {onRetry ? (
-                <Button size="small" onClick={onRetry}>
-                  Try again
-                </Button>
-              ) : null}
-            </ProblemNote>
-          </div>
-        )}
+        <Wrong {...{ problem, onRetry }} />
         {place.page === "compare" ? (
           <ComparePage {...props} />
         ) : place.page === "receipt" && run !== null ? (
@@ -68,7 +63,7 @@ export function WorkScreen(
             isDraft={props.plainChat === null && work.runs.length === 0}
           >
             <DrawnProjectContext value={plainChat?.inProject === false ? null : work.projectId}>
-              <DrawingWithPanel {...props} />
+              <DrawingWithPanel {...props} onClose={close} />
             </DrawnProjectContext>
           </CommandsInSight>
         )}
@@ -77,30 +72,55 @@ export function WorkScreen(
   );
 }
 
-function DrawingWithPanel(props: WorkScreenProps & { readonly paths: PathsOnScreen }) {
-  const { work, place, plainChat, onPlace } = props;
+// What went wrong with the page as a whole.
+function Wrong({
+  problem,
+  onRetry,
+}: Pick<WorkScreenProps, "problem"> & { readonly onRetry: (() => void) | undefined }) {
+  if (problem === null) return null;
+  return (
+    <div className="p-3">
+      <ProblemNote problem={problem}>
+        {onRetry ? (
+          <Button size="small" onClick={onRetry}>
+            Try again
+          </Button>
+        ) : null}
+      </ProblemNote>
+    </div>
+  );
+}
+
+function DrawingWithPanel(
+  props: WorkScreenProps & {
+    readonly paths: PathsOnScreen;
+    /** Closes the panel, and is `null` while none is open. */
+    readonly onClose: (() => void) | null;
+  },
+) {
+  const { work, place, plainChat, paths, onClose } = props;
   const start = useStartRun(work);
   const draft = plainChat === null && work.runs.length === 0;
-  // Closing a panel stays on the page it was opened from.
-  const stays = place.page === "steps" ? place.page : plainDrawing.page;
-  const close = () => onPlace({ page: stays, runId: place.runId });
   useKeyboardBack(place.page === "needsYou" ? place.page : place.stepId);
-  const escape = (event: KeyboardEvent) => {
-    const open = place.stepId !== null || place.page === "needsYou";
-    if (event.key !== "Escape" || event.defaultPrevented || !open) return;
-    if (!keepsWords(event.currentTarget)) close();
+  useArrival(work.runs, paths.width > 0);
+  // The panel makes room, so that the person sees the whole drawing begin.
+  const begin = () => {
+    if (place.stepId !== null) onClose?.();
+    void start.run();
   };
   return (
-    <div className="@container/work relative flex min-h-0 flex-1" onKeyDown={escape}>
+    <div className="@container/work relative flex min-h-0 flex-1">
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Shown
           {...props}
           starting={start.starting}
-          onRun={() => void start.run()}
+          onRun={begin}
           above={<Above {...props} draft={draft} problem={start.problem} />}
         />
       </main>
-      <Panel {...props} draft={draft} isBoth={props.paths.isBoth} onClose={close} />
+      {onClose === null ? null : (
+        <Panel {...props} draft={draft} isBoth={paths.isBoth} onClose={onClose} />
+      )}
       {start.setupNeeded ? (
         <SetupQuestion
           projectId={work.projectId}
@@ -142,6 +162,7 @@ function Panel(props: PanelProps) {
       // the same step of the other path.
       key={`${run?.runId} ${stepId}`}
       {...{ work, run, plainChat, stepId, isBoth, onPlace, onClose }}
+      opens={place.tab}
     />
   );
 }

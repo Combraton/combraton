@@ -1,5 +1,5 @@
 // The steps of a run as the row over a chat names them, and which of them a chat belongs to.
-import { agentNames, type Step, stepsAfter, type Workflow } from "@combraton/drawing";
+import { agentNames, isWriter, type Step, stepsAfter } from "@combraton/drawing";
 import type { RunLog, RunView, WorkView } from "@combraton/drawing/views";
 
 import { pathOfStep } from "../drawing/path-word.tsx";
@@ -61,11 +61,24 @@ export function earlierTryOf(
   return null;
 }
 
-/** The step from which another plan is tried: the last one before the first that changes files. */
-export function stepToTryAgain(workflow: Workflow): string | null {
+/**
+ * How another plan is tried: from the end of the last step before the first one that changes files.
+ * Without such a step that has finished, the plan or the build itself is done again. What a chat did
+ * before the run is never done again here: the new path goes on from it. `null` where there is no way.
+ */
+export function wayToTryAgain({ workflow, steps }: Pick<RunView, "workflow" | "steps">) {
+  const isBefore = ({ id }: Step, later: Step) => stepsAfter(workflow, id).has(later.id);
   const agents = workflow.steps.filter(({ kind }) => kind === "agent");
-  const builds = agents.find((step) => step.kind === "agent" && step.files === "changes");
-  if (builds === undefined) return agents.at(-1)?.id ?? null;
-  const plans = agents.filter(({ id }) => stepsAfter(workflow, id).has(builds.id));
-  return (plans.at(-1) ?? builds).id;
+  const taken = new Set(steps.flatMap(({ stepId, reused }) => (reused ? [stepId] : [])));
+  const own = agents.filter(({ id }) => !taken.has(id));
+  const builds = own.find(isWriter);
+  const plan = builds
+    ? agents.findLast((one) => isBefore(one, builds))
+    : agents.find((one) => taken.has(one.id) && stepsAfter(workflow, one.id).size > 0);
+  const step = plan ?? builds ?? own.at(-1);
+  const state = steps.find(({ stepId }) => stepId === step?.id)?.state;
+  if (step === undefined || state === undefined) return null;
+  if (step === plan && state === "done") return { step, kind: "branch" } as const;
+  const isOver = state === "done" || state === "failed" || state === "stopped";
+  return isOver ? ({ step, kind: "redo" } as const) : null;
 }

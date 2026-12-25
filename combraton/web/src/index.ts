@@ -47,10 +47,11 @@ export { foundWords } from "./sidebar/found-words.ts";
 export {
   type About,
   noticeFor,
-  openWords,
   type Seen,
   seenOf,
   stillHolds,
+  wordsForMany,
+  wordsInApp,
 } from "./sidebar/notices.ts";
 export { chatInWork } from "./sidebar/chat-in-work.ts";
 export {

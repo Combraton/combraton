@@ -21,6 +21,7 @@ export const isWrong = (event: RunLogEvent): boolean =>
 function howItWentWrong(event: RunLogEvent): string {
   if (event.type === "paused") return event.text;
   if (event.type !== "check") return "";
+  if (event.line !== undefined) return event.line;
   return event.exitCode === null
     ? "The check did not run to its end."
     : `The check failed with exit code ${event.exitCode}.`;

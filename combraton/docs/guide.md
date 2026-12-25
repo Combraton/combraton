@@ -114,6 +114,25 @@ shows what the agent was told. **Search this chat** shows only the lines with yo
 commands and what they printed, and names of files. It works together with **Everything**, **Problems** and
 **Messages only**. Escape empties it. **Copy for debugging** makes a text to share. Read it before you share it.
 
+**Run** closes an open step, so that you see the whole drawing begin. Escape closes it too, wherever the
+keyboard is, and the keyboard goes to the card of that step. Escape does not close it while you have words in
+a field there. What you typed and did not send is there again when you open the step. On the receipt and under
+**Compare**, Escape leads back to the drawing.
+
+**What changed**, at the left of a wide drawing, lists what happened, the newest on top: what each step gave,
+which check failed, and which review sent the work back. **All steps** tells the same with every detail. A line
+about a step that changed files opens its **Changes**. The other lines open its chat.
+
+**Chat** at the top opens the chat of the agent that asks you something. When none asks, it is the one that
+works, and after that the last one that finished.
+
+A small message says when a workflow finished while you are on another page of the app, and leads to the receipt.
+One that needs you, or that stopped by itself, leads to its drawing. A drawing that is there, or that could not
+be drawn, says so too. When you look at another program, the message waits until you are back. The
+messages come one at a time, first what needs you. If more than three wait, those of one kind become one, such as
+"10 workflows finished." There is no message for what you ended or
+stopped yourself. To have none, turn off **In-app notifications** in **Settings**.
+
 Keys work on a drawing without a click first: the arrow keys go from card to card, **F** fits it, **N** opens **Needs
 you**, and Cmd+Enter (Ctrl+Enter on Windows and Linux) runs a draft. **?** or the button **?** at the top shows them
 all. They do nothing while you type, and in a chat a letter goes into the message box. When a panel leaves little
@@ -200,7 +219,8 @@ since. The app names the time of a usage limit if it knows it.
 
 Open a step that is finished, failed or stopped, and press **Redo this step** to run it again. On a finished
 step with steps after it, **Branch from here** keeps it and runs only what comes after. Say what should be
-different, or leave it empty. When you redo an agent or a review, you can choose who does it. The new path
+different, or leave it empty. **Try another plan** at the end of **All steps** asks the same at once: it keeps
+the last step before the work was built, and you can choose another one. What you write there stays when you close it. When you redo an agent or a review, you can choose who does it. The new path
 has a folder of its own, and the first one stays as it is. There is room for one new path.
 
 You can also change what the step was given. In its tab **Given**, press **Edit** or **Remove** at its text, your

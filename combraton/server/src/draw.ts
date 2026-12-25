@@ -23,6 +23,7 @@ import {
   withCopy,
   withDrawing,
   withSentBack,
+  withTime,
   withTrouble,
 } from "./drawn.ts";
 import { wrongInput } from "./errors.ts";
@@ -109,7 +110,7 @@ const change = Effect.fnUntraced(function* (
   yield* (yield* Store).changeWork(workId, (work) =>
     Effect.succeed(
       work.drawingState === "drawing" && work.byAgent?.drawingId === drawingId
-        ? { ...how(work), updatedAt }
+        ? withTime(how(work), updatedAt)
         : work,
     ),
   );

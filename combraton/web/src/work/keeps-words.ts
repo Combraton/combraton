@@ -30,9 +30,17 @@ const unsavedIn = (page: Element) =>
 export const keepsWords = (page: Element): boolean =>
   unsavedIn(page).some((one) => one.closest("aside"));
 
-/** Whether the person writes in a field now, or something in `page` is not saved. */
-export function isTyping(page: Element): boolean {
+// The field with words in which the person writes now.
+function writtenIn(): Element | null {
   const now = document.activeElement;
-  if (now !== null && now.matches(field) && hasWords(now)) return true;
-  return page.querySelector("[data-unsaved]") !== null || unsavedIn(page).length > 0;
+  return now !== null && now.matches(field) && hasWords(now) ? now : null;
 }
+
+/** Whether the person writes in a field now, or something in `page` is not saved. */
+export const isTyping = (page: Element): boolean =>
+  writtenIn() !== null ||
+  page.querySelector("[data-unsaved]") !== null ||
+  unsavedIn(page).length > 0;
+
+/** Whether the person writes in a field that is not in the panel. */
+export const writesBeside = (): boolean => writtenIn()?.closest("aside") === null;

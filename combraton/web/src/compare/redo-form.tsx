@@ -65,6 +65,8 @@ interface FormProps {
   readonly isTooLate?: boolean;
   /** What that path began with. It can be this very form, when the answer to it was lost. */
   readonly began?: BranchedFrom | null;
+  /** Hears what the person writes, for who keeps the form while it is closed. */
+  readonly onNote?: (note: string) => void;
   readonly onStarted: (runId: string, stepId: string) => void;
   readonly onCancel: () => void;
 }
@@ -106,11 +108,15 @@ function FormButtons({
 }
 
 // What the person wrote here, which begins with what they wrote in the question of the tab "Given".
-function useWish({ run, step, kind }: FormProps) {
+function useWish({ run, step, kind, onNote }: FormProps) {
   const { workId, runId } = run;
   const kept = useKeptChanges({ workId, runId, stepId: step.id, name: step.name });
   const isRedo = kind === "redo";
-  const [note, setNote] = useState(isRedo ? kept.note : "");
+  const [note, setOwn] = useState(isRedo ? kept.note : "");
+  const setNote = (words: string) => {
+    setOwn(words);
+    onNote?.(words);
+  };
   const [by, setBy] = useState<Who | null>(isRedo ? kept.by : null);
   const { value, problem } = useChangesToSend(run, step, isRedo ? kept : { drafts: [] });
   const isOwn = note.trim() !== "" && !(isRedo && note === kept.note);

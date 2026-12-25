@@ -3,6 +3,7 @@ import { plainDrawing, type WorkPlace } from "@combraton/web";
 
 const pages = ["steps", "needsYou", "compare", "receipt"] as const;
 const choices = ["both", "one"] as const;
+const tabs = ["changes"] as const;
 
 /** What stands in the address. What is left out is as in the plain drawing. */
 export interface WorkSearch {
@@ -10,6 +11,7 @@ export interface WorkSearch {
   readonly run?: string | undefined;
   readonly step?: string | undefined;
   readonly paths?: (typeof choices)[number] | undefined;
+  readonly tab?: (typeof tabs)[number] | undefined;
 }
 
 const textOf = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
@@ -20,18 +22,20 @@ export const readSearch = (raw: Record<string, unknown>): WorkSearch => ({
   run: textOf(raw.run),
   step: textOf(raw.step),
   paths: choices.find((choice) => choice === raw.paths),
+  tab: tabs.find((tab) => tab === raw.tab),
 });
 
 /** The place that an address names. */
 export function placeOf(raw: Record<string, unknown>): WorkPlace {
-  const { page = plainDrawing.page, run = null, step = null, paths } = readSearch(raw);
-  return { page, runId: run, stepId: step, ...(paths ? { paths } : {}) };
+  const { page = plainDrawing.page, run = null, step = null, paths, tab } = readSearch(raw);
+  return { page, runId: run, stepId: step, ...(paths ? { paths } : {}), ...(tab ? { tab } : {}) };
 }
 
 /** The address of a place. */
-export const searchOf = ({ page, runId, stepId, paths }: WorkPlace): WorkSearch => ({
+export const searchOf = ({ page, runId, stepId, paths, tab }: WorkPlace): WorkSearch => ({
   ...(page === "drawing" ? {} : { page }),
   ...(runId === null ? {} : { run: runId }),
   ...(stepId === null ? {} : { step: stepId }),
   ...(paths ? { paths } : {}),
+  ...(tab ? { tab } : {}),
 });

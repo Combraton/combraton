@@ -2,6 +2,7 @@
 import { showSentence } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 
+import { AnotherPlan } from "../compare/another-plan.tsx";
 import { drawnPaths } from "../drawing/two-paths.ts";
 import type { WorkPlace } from "../host.ts";
 import { askFrame } from "../needs-you/answer-buttons.tsx";
@@ -11,7 +12,7 @@ import { breakButtons, Button } from "../parts/button.tsx";
 import { useReceipt } from "../receipt/use-receipt.ts";
 import { EndCard, Proof } from "./end-card.tsx";
 import { LogRow } from "./log-row.tsx";
-import { stepToTryAgain } from "./log-steps.ts";
+import { wayToTryAgain } from "./log-steps.ts";
 import { Who } from "./who.tsx";
 
 type OnPlace = (place: Partial<WorkPlace>) => void;
@@ -66,25 +67,21 @@ function Asks({
   ));
 }
 
-// Another path starts from a finished step, in its panel. After a merge no other one can go there.
+// Another path starts from a finished step. After a merge no other one can go there.
 function NextWays({ work, run, onPlace }: EndProps) {
   const { runId } = run;
-  const stepId = stepToTryAgain(run.workflow);
-  const isClosed = run.mergedAt !== null || run.folderRemoved === true || stepId === null;
+  const isClosed = run.mergedAt !== null || run.folderRemoved === true;
+  const compare = work.runs.length > 1 ? () => onPlace({ page: "compare", runId }) : null;
   return (
     <div className={`flex flex-wrap gap-2 pt-1 ${breakButtons}`}>
       <Button look="main" size="small" onClick={() => onPlace({ page: "receipt", runId })}>
         See the receipt
       </Button>
-      {work.runs.length > 1 ? (
-        <Button size="small" onClick={() => onPlace({ page: "compare", runId })}>
-          Compare paths
-        </Button>
-      ) : isClosed ? null : (
-        <Button size="small" onClick={() => onPlace({ runId, stepId })}>
-          Try another plan
-        </Button>
-      )}
+      <AnotherPlan
+        way={isClosed ? null : wayToTryAgain(run)}
+        onCompare={compare}
+        {...{ work, run, onPlace }}
+      />
     </div>
   );
 }

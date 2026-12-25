@@ -22,6 +22,8 @@ export interface WorkPlace {
   readonly stepId: string | null;
   /** Whether the drawing shows both paths or only that of `runId`, once the person has chosen. */
   readonly paths?: "both" | "one";
+  /** The panel of the step opens on its changes, if it has any, and else on its chat. */
+  readonly tab?: "changes";
 }
 
 /** What of a step's chat is shown: all of it, only what went wrong, or only what was said. */

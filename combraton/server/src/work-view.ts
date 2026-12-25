@@ -1,9 +1,10 @@
 import { agentNames, checkWorkflow, type Problem } from "@combraton/drawing";
 import type { RunState, RunView, WorkRow, WorkState, WorkView } from "@combraton/drawing/views";
 
+import { isOwnStop } from "./ask-to-draw.ts";
 import { mayBeMerged } from "./errors.ts";
 import { goalOf } from "./goal.ts";
-import type { RunRecord, WorkRecord } from "./records.ts";
+import type { ByAgent, RunRecord, WorkRecord } from "./records.ts";
 import { runView } from "./view.ts";
 
 // What to say about two runs together: first what needs the person, then what goes on.
@@ -122,6 +123,11 @@ const nowOf = (work: WorkRecord, { state, runs }: WorkView): string => {
   return work.drawingState === "drawing" ? `${now} ${drawing}` : now;
 };
 
+const stateOfDrawing = ({ agent, trouble }: ByAgent) => {
+  if (trouble === null) return "done";
+  return isOwnStop(agent, trouble) ? "stopped" : "failed";
+};
+
 /** The chat of the agent that drew. It belongs to no step. */
 const chatOfDrawing = ({ byAgent, drawingState }: WorkRecord): WorkRow["chats"] =>
   byAgent === null || byAgent.chatId === null
@@ -131,8 +137,8 @@ const chatOfDrawing = ({ byAgent, drawingState }: WorkRecord): WorkRow["chats"] 
           stepId: null,
           name: "The drawing",
           chatId: byAgent.chatId,
-          state: drawingState === "drawing" ? "working" : "done",
-          endedAt: null,
+          state: drawingState === "drawing" ? "working" : stateOfDrawing(byAgent),
+          endedAt: byAgent.endedAt ?? null,
         },
       ];
 

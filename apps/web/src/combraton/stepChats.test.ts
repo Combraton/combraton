@@ -13,6 +13,7 @@ const chats = [
   { ...atWork, stepId: "build", name: "Build", chatId: "chat-of-step" },
   { ...atWork, stepId: "look", name: "Look", chatId: "chat-it-began-in" },
   { ...atWork, stepId: null, name: "Drawing", chatId: "chat-that-drew" },
+  { ...ended, stepId: null, name: "Drawing", chatId: "chat-that-has-drawn" },
   { ...ended, stepId: "plan", name: "Plan", chatId: "chat-of-ended-step" },
   { ...waiting, stepId: "docs", name: "Docs", chatId: "chat-of-step-that-waits-again" },
   { ...atWork, state: "needsYou", stepId: "ask", name: "Ask", chatId: "chat-that-asks" },
@@ -46,9 +47,15 @@ describe("a chat the app's own notices leave out", () => {
     expect(of("chat-of-ended-step", "system")).toBe(true);
   });
 
-  it("is not the person's own chat, the chat that drew, or a chat of another server", () => {
+  it("is the chat that draws, until the person asks for something else there", () => {
+    expect(of("chat-that-drew", "system")).toBe(true);
+    expect(of("chat-that-has-drawn", "system")).toBe(true);
+    const later = { askedAt: "2026-12-24T10:05:00.000Z" };
+    expect(of("chat-that-has-drawn", "system", later)).toBe(false);
+  });
+
+  it("is not the person's own chat, or a chat of another server", () => {
     expect(of("chat-it-began-in", "user")).toBe(false);
-    expect(of("chat-that-drew", "system")).toBe(false);
     expect(of("another-chat", "system")).toBe(false);
     expect(of("chat-of-step", "system", { environmentId: EnvironmentId.make("server-2") })).toBe(
       false,

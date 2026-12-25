@@ -20,6 +20,7 @@ import {
   openTab,
   Recorded,
   StepTabs,
+  theChanges,
   theWholeChat,
 } from "./agent-body.tsx";
 import { Permissions } from "./allowed.tsx";
@@ -123,6 +124,8 @@ interface PanelProps {
   /** `null` while the drawing has not run. */
   readonly run: RunView | null;
   readonly stepId: string;
+  /** What it opens on, when that is not the chat. */
+  readonly opens?: WorkPlace["tab"];
   /** A normal chat that is shown as a drawing. */
   readonly plainChat?: PlainChat | null;
   /** Whether the drawing beside it shows both paths. */
@@ -172,7 +175,7 @@ function Row({
 // Everything under the panel's head, which is as new as what went wrong in the chat.
 function Content({ of, chatId, problems, whole, ...panel }: ContentProps) {
   const { work, run, stepId, plainChat = null, onPlace } = panel;
-  const [looking, onLook] = useState(theWholeChat);
+  const [looking, onLook] = useState(panel.opens === "changes" ? theChanges : theWholeChat);
   const workflow = shownWorkflow(work, run);
   const step = workflow?.steps.find((one) => one.id === stepId);
   const view = of?.view;
