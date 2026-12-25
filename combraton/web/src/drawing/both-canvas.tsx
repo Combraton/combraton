@@ -39,9 +39,11 @@ export function BothCanvas(props: BothCanvasProps) {
   const { heights, text } = useHeights(root, both.cards.map(({ key }) => key).join(" "));
   const drawings = { first: runs.first.workflow, second: runs.second.workflow };
   const layout = pathsLayout(drawings, shared, heights, text);
-  const asked = both.cards.flatMap(({ card }) => card.requests.map((one) => one.requestId));
+  const asked = new Map(
+    both.cards.map(({ key, card }) => [key, card.requests.map((one) => one.requestId).join(" ")]),
+  );
   const follow = cardToShow(props, layout);
-  const seen = useView(ground, { drawing: layout, covered, follow, asked: asked.join(" ") });
+  const seen = useView(ground, { drawing: layout, covered, follow, asked });
   useOpenInSight(root, openKey, seen.screen.width);
   const byKey = new Map(both.cards.map((one) => [one.key, one]));
   const whoseOf = (key: string): Whose => byKey.get(key)?.whose ?? "both";

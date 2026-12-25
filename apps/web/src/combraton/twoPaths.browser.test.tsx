@@ -156,6 +156,27 @@ describe("a path that needs the person", () => {
     expect(one!.bottom).toBeLessThanOrEqual(all!.bottom);
   });
 
+  it("stays where it is while a note is written on a card, and sends it for that path", async () => {
+    const live = liveExample("paths-question");
+    await using screen = await live.show();
+    await screen.getByRole("button", { name: "Send it back with a note" }).click();
+    const field = screen.getByRole("textbox");
+    await field.click();
+    const top = () => card("read").getBoundingClientRect().top;
+    const before = top();
+    await field.fill("Ask the shop first.");
+    await aMoment();
+    expect(Math.abs(top() - before)).toBeLessThan(2);
+    await screen.getByRole("button", { name: "Send back" }).click();
+    await expect.poll(() => live.sent).toHaveLength(1);
+    expect(live.sent[0]).toMatchObject({
+      input: {
+        runId: "paths-question-run-2",
+        answer: { kind: "sendBack", note: "Ask the shop first." },
+      },
+    });
+  });
+
   it("offers what can be done for each path that still goes on", async () => {
     const live = liveExample("paths-both-work");
     await using screen = await live.show();
