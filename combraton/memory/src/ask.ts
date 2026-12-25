@@ -7,7 +7,7 @@ import { oneSpace } from "./marks.ts";
 import type { Memory, Project, ProjectMemory, WordsOfRun } from "./memory.ts";
 import { makePack, outsideText, packThatWasKept, packToKeep, turnedOff } from "./pack.ts";
 import { makeSearch, possiblePaths } from "./search.ts";
-import type { Store } from "./store.ts";
+import { asList, type Store } from "./store.ts";
 import { mostWords } from "./words.ts";
 
 type Service = ProjectMemory["Service"];
@@ -33,6 +33,27 @@ const withWordsNow = Effect.fnUntraced(function* (
     // A confirmed note counts with its own text, and since the day on which it was saved.
     return memory.confirmed ? { ...memory, quote } : { ...memory, quote, savedAt };
   });
+});
+
+/**
+ * The notes with the words of now, without those that the person does not want told here. Each other
+ * note that would tell the same words of theirs goes too.
+ */
+const toldNow = Effect.fnUntraced(function* (
+  sql: Store["sql"],
+  found: readonly Memory[],
+  question: Pick<Question, "goal" | "settledRuns" | "wordsNow" | "without">,
+) {
+  const memories = yield* withWordsNow(found, question);
+  const { without: ids = [] } = question;
+  if (ids.length === 0) return memories;
+  const rows = yield* sql<{ run_id: string | null }>`
+    SELECT run_id FROM memories WHERE quote IS NOT NULL AND NOT confirmed
+      AND memory_id IN (SELECT value FROM json_each(${asList(ids)}))`;
+  const runs = new Set(rows.map((row) => row.run_id));
+  const tellsWords = ({ confirmed, quote, source }: Memory) =>
+    !confirmed && quote !== undefined && runs.has(source.runId);
+  return memories.filter((one) => !ids.includes(one.id) && !tellsWords(one));
 });
 
 type Round = Parameters<Service["show"]>[0];
@@ -68,7 +89,7 @@ export const makeAsk = (
     const { memories, leftOut, wordsLeftOut } = yield* search(where, goal, paths);
     const tooManyWords = `Only the first ${mostWords} different words of the goal were searched.`;
     return makePack({
-      found: yield* freshnessOf(project.folder, yield* withWordsNow(memories, question)),
+      found: yield* freshnessOf(project.folder, yield* toldNow(store.sql, memories, question)),
       leftOut,
       notSearched: [
         ...(wordsLeftOut > 0 ? [tooManyWords] : []),

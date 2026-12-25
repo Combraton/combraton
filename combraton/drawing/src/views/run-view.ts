@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { Answer, Workflow } from "../workflow.ts";
+import { GivenChange } from "./given.ts";
 
 /** Where a step is. "needsYou" also covers an agent that asks for a permission in its chat. */
 export const StepState = Schema.Literals([
@@ -157,6 +158,8 @@ export const BranchedFrom = Schema.Struct({
   stepId: Schema.String,
   kind: BranchKind,
   note: Schema.String,
+  /** What the person changed of what the step is given. Only a "redo" can have it. */
+  changes: Schema.optionalKey(Schema.Array(GivenChange)),
 });
 export type BranchedFrom = typeof BranchedFrom.Type;
 

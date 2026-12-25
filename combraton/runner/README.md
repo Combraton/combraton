@@ -61,6 +61,8 @@ does it and saves new events. So a move that was cut off can be made again.
   the same again where it judges. A step gets what was said to it in full, the others at most 4,000 letters of a text.
 - What the person writes in the chat of a step after the step has ended is not told to anybody else, and neither is what they
   write in the chat of a sub agent.
+- `given` in the input of a run changes what one step is told, in every round and after a restart. No other step is told it, also not
+  the review that judges this step. A part that was written anew is newer than the words of the first path, and older than the note.
 - An agent that takes over after a crash gets the brief of its round, and in it also what the person wrote to the one before it.
   The later steps hear what was said to both, also when the app stopped in between.
 - A question is never the person's words, only the answer is. So the brief quotes the question on one line.
@@ -161,7 +163,8 @@ above, can change at any time: it is read anew with each move.
 - `src/run-files.ts`: the files before and after a step. `src/wait-for-agent.ts`: an agent from its start to its end.
 - `src/at-work.ts`: who is at work now, how the person stops it, and what all runs share. `src/one-by-one.ts` is a row for each run.
 - `src/history.ts`: reads where a run is from its events. `src/next-move.ts` decides what comes next.
-- `src/brief.ts`: what an agent is told. `src/answer.ts`: what it hands back.
+- `src/brief.ts`: what an agent is told. `src/hand-offs.ts`: what the steps before it hand on. `src/given.ts`: the same part by part,
+  for the page, and what the person changed of it (`given` in `RunInput`). `src/answer.ts`: what it hands back.
 - `src/run-log.ts`: saves and follows the events.
 - `src/errors.ts`: `RunnerError`, with a sentence for the person.
 - `src/migration.ts`: the table of the events.
