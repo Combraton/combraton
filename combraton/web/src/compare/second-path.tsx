@@ -4,6 +4,7 @@ import type { BranchKind, RunView, WorkView } from "@combraton/drawing/views";
 import { GitBranchIcon, RotateCcwIcon } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 
+import { showNewPath } from "../drawing/new-path.tsx";
 import { ProjectContext, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { PanelRow } from "../step/panel-row.tsx";
@@ -133,7 +134,7 @@ export function SecondPath({
       <Ways
         key={`${run.runId} ${stepId}`}
         {...{ run, step, kinds, beside }}
-        onStarted={(runId) => onPlace({ page: "compare", runId })}
+        onStarted={showNewPath(onPlace)}
       />
     </ProjectContext>
   );
