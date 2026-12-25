@@ -42,10 +42,10 @@ export { EarlierRows } from "./sidebar/earlier-rows.tsx";
 export {
   type About,
   noticeFor,
-  openWords,
   type Seen,
   seenOf,
   stillHolds,
+  wordsInApp,
 } from "./sidebar/notices.ts";
 export { chatInWork } from "./sidebar/chat-in-work.ts";
 export {

@@ -2,7 +2,7 @@ import type { WorkRow } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { rows } from "../../examples/works.ts";
-import { noticeFor, seenOf, stillHolds } from "./notices.ts";
+import { noticeFor, seenOf, stillHolds, wordsInApp } from "./notices.ts";
 
 const row = (change: Partial<WorkRow> = {}): WorkRow => {
   const [first] = rows;
@@ -55,6 +55,41 @@ describe("telling a person who looks elsewhere", () => {
   it("says nothing about a row it has not seen before, or an archived one", () => {
     expect(noticeFor(undefined, paused, "fernpost")).toBeNull();
     expect(noticeFor(before, { ...paused, archived: true }, "fernpost")).toBeNull();
+  });
+
+  it("says nothing about an end that the person's own answer brought", () => {
+    // A question of the drawing waits: no agent asks in its chat.
+    const question = row({ ...waiting, stepsDone: 4, chats: [] });
+    const asked = seenOf(question, before);
+    const ended = { ...done, stepsDone: 5 };
+    expect(noticeFor(asked, ended, "fernpost")).toBeNull();
+    // The row may say for a moment that the run goes on.
+    const between = seenOf(row({ stepsDone: 5 }), asked);
+    expect(noticeFor(between, ended, "fernpost")).toBeNull();
+    // More was done after the answer, so this end is news.
+    expect(noticeFor(between, { ...done, stepsDone: 7 }, "fernpost")?.about).toBe("finished");
+  });
+
+  it("tells the end of a run whose agent asked last, because it went on to work", () => {
+    const chat = { stepId: "build", name: "Build", chatId: "chat-1", endedAt: null };
+    const asking = row({ ...waiting, stepsDone: 4, chats: [{ ...chat, state: "needsYou" }] });
+    const ended = { ...done, stepsDone: 5 };
+    expect(noticeFor(seenOf(asking, before), ended, "fernpost")?.about).toBe("finished");
+  });
+
+  it("names the work in the app itself, where no stranger reads it", () => {
+    expect(wordsInApp("finished", done)).toEqual({
+      title: "“Retry messages” finished. The receipt is ready.",
+      button: "See the receipt",
+    });
+    expect(wordsInApp("paused", paused)).toEqual({
+      title: "“Retry messages” stopped and waits for you.",
+      button: "Open it",
+    });
+    expect(wordsInApp("asks", { ...asks, title: "a\u202Eb" })).toEqual({
+      title: "“a<U+202E>b” needs you.",
+      button: "Open it",
+    });
   });
 
   it("takes a notice back once what it said is no longer so", () => {

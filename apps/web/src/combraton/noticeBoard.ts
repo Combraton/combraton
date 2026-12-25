@@ -25,7 +25,7 @@ export interface Where {
 
 /**
  * How a message reaches the person: as the system's while they look elsewhere, as the app's small
- * one when a step needs them on a page that does not show it, or not at all.
+ * one on a page that does not show it, or not at all.
  */
 export function reachOf(
   about: About,
@@ -33,11 +33,10 @@ export function reachOf(
   { inFront, page }: Where,
 ): "system" | "app" | null {
   if (!inFront) return "system";
-  if (about !== "asks") return null;
-  // The chat of another step does not show what is asked.
-  const asksHere = row.chats.some(
-    ({ chatId, state }) => chatId === page.threadId && state === "needsYou",
-  );
+  // The chat of a step shows what its agent asks, and nothing of the other steps or of the end.
+  const asksHere =
+    about === "asks" &&
+    row.chats.some(({ chatId, state }) => chatId === page.threadId && state === "needsYou");
   const isHere = page.environmentId === environmentId && (page.workId === row.workId || asksHere);
   return isHere ? null : "app";
 }
@@ -62,7 +61,7 @@ export function noticeBoard(
     const held = open.get(key);
     if (held && !stillHolds(held.about, placed.row)) close(key);
     const news = noticeFor(seen.get(key), placed.row, projectName(placed));
-    seen.set(key, seenOf(placed.row));
+    seen.set(key, seenOf(placed.row, seen.get(key)));
     if (news === null) return;
     close(key);
     shown += 1;

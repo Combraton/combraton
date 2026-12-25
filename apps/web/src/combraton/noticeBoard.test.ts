@@ -1,6 +1,8 @@
 import type { WorkRow } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
+import type { About } from "@combraton/web";
+
 import { noticeBoard, reachOf, type Words } from "./noticeBoard";
 import type { PlacedRow } from "./sidebarRows";
 
@@ -86,7 +88,7 @@ describe("how a message reaches the person", () => {
     { chatId: "chat-2", state: "working" },
   ] as unknown as WorkRow["chats"];
   const placed = row({ chats });
-  const reach = (about: "asks" | "finished", inFront: boolean, page: Record<string, string> = {}) =>
+  const reach = (about: About, inFront: boolean, page: Record<string, string> = {}) =>
     reachOf(about, placed, { inFront, page });
   const here = { environmentId: "server-1" };
 
@@ -104,9 +106,18 @@ describe("how a message reaches the person", () => {
     expect(reach("asks", true, { ...here, threadId: "chat-2" })).toBe("app");
   });
 
-  it("is nothing on the page of that work or of the chat that asks, or for other news", () => {
+  it("is nothing on the page of that work or of the chat that asks", () => {
     expect(reach("asks", true, { ...here, workId: "work-1" })).toBeNull();
     expect(reach("asks", true, { ...here, threadId: "chat-1" })).toBeNull();
-    expect(reach("finished", true)).toBeNull();
+  });
+
+  it("is the app's small message on another page when it finished or stopped by itself", () => {
+    for (const about of ["finished", "paused"] as const) {
+      expect(reach(about, true)).toBe("app");
+      expect(reach(about, true, { ...here, workId: "another" })).toBe("app");
+      expect(reach(about, true, { ...here, threadId: "chat-1" })).toBe("app");
+      expect(reach(about, true, { ...here, workId: "work-1" })).toBeNull();
+      expect(reach(about, true, { environmentId: "server-2", workId: "work-1" })).toBe("app");
+    }
   });
 });

@@ -1,7 +1,7 @@
 // A message about a workflow: the system's for a person whose window is not in front, the app's
 // small one for a person on another page. It speaks for the run, so the app's own messages for
 // chats say nothing about the chats of its steps that are at work.
-import { openWords, watchUnsaved } from "@combraton/web";
+import { type About, watchUnsaved, wordsInApp } from "@combraton/web";
 import { Atom, type AtomRegistry } from "effect/reactivity";
 
 import { toastManager } from "../components/ui/toast";
@@ -21,6 +21,7 @@ import { noticeBoard, reachOf, type Words } from "./noticeBoard";
 import type { PlacedRow } from "./sidebarRows";
 import { countReporter, unsavedReporter, workCounts } from "./waitingNoticesCounts";
 import { whereThePersonIs } from "./waitingNoticesWhere";
+import type { WorkSearch } from "./workAddress";
 
 // It changes also when a server comes or goes, which changes no row.
 const countsAtom = Atom.make((get) => {
@@ -39,14 +40,21 @@ function sound() {
   );
 }
 
-const open = (router: AppRouter, { environmentId, row }: PlacedRow) =>
+// Where a message leads: to what waits, to the end, or to the path that stopped.
+function placeFor(about: About, { requests, pausedRunIds }: PlacedRow["row"]): WorkSearch {
+  if (about === "finished") return { page: "receipt" };
+  if (requests > 0) return { page: "needsYou" };
+  return about === "paused" ? { run: pausedRunIds.at(-1) } : {};
+}
+
+const open = (router: AppRouter, { environmentId, row }: PlacedRow, about: About) =>
   void router.navigate({
     to: "/work/$environmentId/$workId",
     params: { environmentId, workId: row.workId },
-    search: row.requests > 0 ? { page: "needsYou" } : {},
+    search: placeFor(about, row),
   });
 
-function showSystem(router: AppRouter, placed: PlacedRow, { title, body, tag }: Words) {
+function showSystem(router: AppRouter, placed: PlacedRow, { about, title, body, tag }: Words) {
   if (!hasDesktopNotifications(getClientSettings().notificationMode)) return null;
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return null;
   try {
@@ -55,7 +63,7 @@ function showSystem(router: AppRouter, placed: PlacedRow, { title, body, tag }: 
       notification.close();
       window.focus();
       void window.desktopBridge?.revealWindow().catch(() => undefined);
-      open(router, placed);
+      open(router, placed, about);
     });
     return notification;
   } catch {
@@ -64,18 +72,19 @@ function showSystem(router: AppRouter, placed: PlacedRow, { title, body, tag }: 
   }
 }
 
-function showInApp(router: AppRouter, placed: PlacedRow, { title, body }: Words) {
+function showInApp(router: AppRouter, placed: PlacedRow, { about }: Words) {
   if (!getClientSettings().inAppNotificationsEnabled) return null;
+  const { title, button } = wordsInApp(about, placed.row);
   const id: ReturnType<typeof toastManager.add> = toastManager.add({
-    type: "warning",
+    // Not green: only a check that passed is, and the end says nothing of that.
+    type: about === "finished" ? "info" : "warning",
     title,
-    description: body,
     data: { hideCopyButton: true },
     actionProps: {
-      children: openWords,
+      children: button,
       onClick: () => {
         toastManager.close(id);
-        open(router, placed);
+        open(router, placed, about);
       },
     },
   });
