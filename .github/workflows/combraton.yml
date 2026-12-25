@@ -158,7 +158,7 @@ jobs:
           PART: ${{ matrix.part }}
       # The build step of `pnpm combraton`, and then a first and a second start.
       - if: ${{ !cancelled() && matrix.part == 'packages and start' }}
-        run: node combraton/scripts/build-app.ts
+        run: vp exec node combraton/scripts/build-app.ts
       - if: ${{ !cancelled() && matrix.part == 'packages and start' }}
         run: node combraton/scripts/check-start.ts
 
