@@ -1,7 +1,14 @@
 import type { StartFrom } from "@combraton/drawing/views";
 import { describe, expect, it } from "vite-plus/test";
 
-import { afterMaking, type Choice, choosing, ownAnswers, withOnly } from "./start-choices.ts";
+import {
+  afterMaking,
+  type Choice,
+  choosing,
+  openTemplate,
+  ownAnswers,
+  withOnly,
+} from "./start-choices.ts";
 
 const empty: Choice = {
   picked: null,
@@ -49,6 +56,14 @@ describe("the goal of the message box in a template", () => {
   it("is their own when they type it again after the box had another one", () => {
     const later = after(empty, template("one", "Goal A"), codex, template("one", "Goal B"));
     expect(ownAnswers(after(later, template("one", "Goal A")), "one")).toEqual({ what: "Goal A" });
+  });
+
+  it("is the goal of the draft that the new work replaces, not of the one before", () => {
+    const first = { ...empty, ...choosing(empty, template("one", "Goal of draft 1"), "first") };
+    const next = { ...first, ...choosing(first, template("one", "Goal of draft 2"), "second") };
+    expect(ownAnswers(next, "one")).toEqual({});
+    expect(openTemplate(next, "second")).toEqual(template("one", "Goal of draft 2"));
+    expect(openTemplate(next, "third")).toBeNull();
   });
 });
 

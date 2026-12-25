@@ -524,8 +524,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(combrato
 }
 
 @utility dialog-glass {
-  background: color-mix(in srgb, var(--background) var(--glass-opacity), transparent);
-  @apply glass-backdrop;
+  background: var(--popover);
   border-color: color-mix(
     in srgb,
     color-mix(in srgb, var(--contrast-foreground) 10%, transparent),

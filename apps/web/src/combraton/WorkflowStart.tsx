@@ -36,14 +36,14 @@ const takesPlaceOf = (
   old: OldDraft | null,
   box: MessageBox,
   change: (next: Partial<BoxState>) => void,
-  openWork: (workId: string) => void,
+  goBack: (workId: string) => void,
 ) => {
   if (old === null) return undefined;
   const onCancel = () => {
     const isUntouched = box.readText().trim() === old.goal.trim();
     if (isUntouched) box.write("");
     change({ replaces: null, ...(isUntouched ? { kind: "agent" } : {}) });
-    openWork(old.workId);
+    goBack(old.workId);
   };
   return { title: old.title, onCancel };
 };
@@ -128,12 +128,17 @@ export function useWorkflowStart(place: WorkflowPlace): WorkflowStart {
       if (open) openWork(workId);
     });
   };
+  // The template goes with the new goal that it was chosen for.
+  const goBack = (workId: string) => {
+    start.setFrom(null);
+    openWork(workId);
+  };
   const panel = (
     <Panel
       {...{ environmentId, projectId, note, start }}
       onDraw={() => void send()}
       goalSoFar={box.readText}
-      takesPlace={takesPlaceOf(replaces, box, change, openWork)}
+      takesPlace={takesPlaceOf(replaces, box, change, goBack)}
     />
   );
   const inSight = workflowBoxClass(true, ownWorkspace);

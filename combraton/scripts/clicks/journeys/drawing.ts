@@ -1,7 +1,7 @@
 import { expect } from "playwright/test";
 
 import { journey } from "../journey.ts";
-import { card, drawFromTemplate, letAgentDraw, press, runFirst, see } from "../on-screen.ts";
+import { card, drawFromTemplate, GOAL, letAgentDraw, press, runFirst, see } from "../on-screen.ts";
 import { approve, buildOwl, draw } from "../plays.ts";
 import { PROOF } from "../project.ts";
 
@@ -48,6 +48,37 @@ journey(
     await press(page.getByRole("dialog"), "Merge into your folder");
     await see(page, "This work was merged into your folder.");
     expect(asked()).toEqual(["Add the bird", "drawing"]);
+  },
+);
+
+journey(
+  "a new goal for a draft, given up with its template and then sent",
+  { drawing: [draw("claude"), draw("codex")] },
+  async ({ page }) => {
+    await letAgentDraw(page);
+    const start = page.getByRole("region", { name: "New workflow" });
+    const what = start.getByLabel("What should be built?");
+    const template = start.getByText("Build, then review", { exact: true });
+    await press(page, "Change the goal");
+    await see(start, /^This takes the place of “/);
+    await template.click();
+    await expect(what).toHaveValue(GOAL);
+    await press(start, "Cancel");
+    await expect(card(page, "Add the bird. Claude Code.")).toBeVisible();
+
+    // The next chat begins anew.
+    await press(page, "New chat");
+    await press(page, "Workflow");
+    await see(start, /^Write your goal below\./);
+    await template.click();
+    await expect(what).toHaveValue("");
+    await press(start, "Cancel the template");
+
+    await page.goBack();
+    await press(page, "Change the goal");
+    await page.getByRole("textbox").fill("Add the owl, and let Codex do it");
+    await press(page, "Draw the workflow");
+    await expect(card(page, "Add the bird. Codex.")).toBeVisible();
   },
 );
 

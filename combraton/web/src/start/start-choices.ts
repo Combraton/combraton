@@ -64,6 +64,10 @@ function tell() {
 
 const read = (boxKey: string) => choices.get(boxKey) ?? nothingChosen;
 
+/** The template that is open. One that was chosen for the new goal of another draft is not. */
+export const openTemplate = ({ picked }: Choice, oldId: string | null): FromTemplate | null =>
+  picked !== null && (oldId === null || picked.oldId === oldId) ? picked.from : null;
+
 /**
  * What changes when the person chooses `from`, for the new goal of the draft `oldId` or for none. The
  * goal in the message box becomes the first answer of a template. The app keeps the words of that
@@ -74,13 +78,13 @@ export function choosing(
   from: StartFrom | null,
   oldId: string | null,
 ): Partial<Choice> {
-  const { picked, drawers, typed, safe } = now;
+  const { drawers, typed, safe } = now;
   if (from === null) return { picked: null };
   if (from.kind !== "template")
     return { picked: null, drawers: { ...drawers, [oldId ?? ""]: from } };
   const { templateId: id, values } = from;
   const next = { picked: { from, oldId }, typed: { ...typed, [id]: values } };
-  if (picked?.from.templateId === id) return next;
+  if (openTemplate(now, oldId)?.templateId === id) return next;
   const own = ownAnswers(now, id);
   const given = Object.entries(values).filter(([blank, text]) => own[blank] !== text);
   return { ...next, safe: { ...safe, [id]: Object.fromEntries(given) } };

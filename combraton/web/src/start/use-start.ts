@@ -3,7 +3,14 @@ import type { CallError, StartFrom } from "@combraton/drawing/views";
 import type { Calls } from "../calls.ts";
 import type { OldDraft, ReadyAgent } from "../host.ts";
 import { asCallError } from "../problems.ts";
-import { afterMaking, choosing, ownAnswers, useChoice, withOnly } from "./start-choices.ts";
+import {
+  afterMaking,
+  choosing,
+  openTemplate,
+  ownAnswers,
+  useChoice,
+  withOnly,
+} from "./start-choices.ts";
 import { type Goal, whyAgentCannot, whyNotDraw } from "./why-not-draw.ts";
 
 /** What stands between the message box and a new piece of work. */
@@ -52,16 +59,15 @@ export function useStart({
   replaces = null,
 }: Box): Start {
   const [choice, change] = useChoice(boxKey);
-  const { picked, drawers, sending, problem } = choice;
+  const { drawers, sending, problem } = choice;
   // A new goal begins with the agent of the old draft, whatever was chosen at this box before.
   const oldId = replaces?.workId ?? null;
-  const chosen = oldId === null || picked?.oldId === oldId ? picked?.from : undefined;
   const drawer = drawers[oldId ?? ""];
   const agent = agents[0]?.agent;
   const usual = replaces?.from ?? null;
   const byAgent =
     drawer ?? usual ?? (agent ? { kind: "agent" as const, agent, model: null } : null);
-  const from = chosen ?? byAgent;
+  const from = openTemplate(choice, oldId) ?? byAgent;
   const off = whyAgentCannot(from, agents);
   const draw = async (goal: Goal) => {
     if (projectId === null || sending) return null;

@@ -256,7 +256,7 @@ export function StartPanel({
       aria-label="New workflow"
       data-scrolls=""
       data-low={isLow ? "" : undefined}
-      className={`group/panel flex max-h-[60vh] flex-col gap-2 overflow-auto border bg-card p-3.5 text-card-foreground ${template ? "rounded-2xl shadow-raised" : "rounded-t-2xl border-b-0 pb-1.5"}`}
+      className={`group/panel flex max-h-[60vh] flex-col gap-2 overflow-auto border border-(--box-edge,var(--border)) bg-card p-3.5 text-card-foreground ${template ? "rounded-2xl shadow-raised" : "rounded-t-2xl border-b-0 pb-1.5"}`}
     >
       {takesPlace ? <TakesPlace {...takesPlace} /> : null}
       <Ways {...{ start, templates, loading, goalSoFar }} onAgent={byAgent} />
