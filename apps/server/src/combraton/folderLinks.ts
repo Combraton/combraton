@@ -28,8 +28,8 @@ export const realPlace = (path: string) =>
  * folder above it that is there counts.
  */
 export const leadsInto = async (folder: string, path: string): Promise<boolean> => {
-  // ".." behind a link leads somewhere else than the names say.
-  if (!NodePath.isAbsolute(path) || NodePath.normalize(path) !== path) return false;
+  // ".." behind a link leads somewhere else than the names say. Windows takes both kinds of slashes.
+  if (!NodePath.isAbsolute(path) || path.split(/[\\/]/).includes("..")) return false;
   const top = await realPlace(folder);
   if (top === null) return false;
   const place = await realPlace(path);
