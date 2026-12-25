@@ -6,7 +6,7 @@ import { useHost } from "../host.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { KeptUnsaved } from "../parts/kept-unsaved.ts";
 import { useDoing } from "../telegram/use-doing.ts";
-import { savedAsTyped } from "../work/keeps-words.ts";
+import { unsavedMark } from "../work/keeps-words.ts";
 import { firstTyped, SetupFields, setupOf, type SetupTyped } from "./setup-fields.tsx";
 
 // What was changed and not saved yet, by project, so that a look elsewhere loses nothing.
@@ -67,7 +67,7 @@ export function SetupEditor({ project }: { readonly project: ProjectView }) {
         : "Saved. The next run takes this.";
   return (
     <form
-      {...(kept.isChanged ? {} : savedAsTyped)}
+      {...unsavedMark(kept.isChanged)}
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();

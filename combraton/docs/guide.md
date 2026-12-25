@@ -260,7 +260,8 @@ that project are given the notes that fit their work, whichever agent wrote them
   On the receipt, **Keep** or **Drop** them. What an agent notes reaches later agents before you confirm it.
 - Under an agent's answer in a chat, **Save to memory** keeps a marked part or the whole answer.
 - **Memory**, at the top of a drawing, opens the page of the project. There you can **Add a note**,
-  **Confirm**, **Change** or **Drop** one, and search.
+  **Confirm**, **Change** or **Drop** one, and search. A note that you typed and did not save is still there when
+  you open its window again. **Cancel** drops it.
 - When a note rests on something you wrote yourself, it says **You said** with all that you wrote for that work: your
   goal, the blanks you filled, your changes in words, your messages to its agents, and what you chose at its
   questions. When that work is done, later agents keep to those words without a click of yours, and what you

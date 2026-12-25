@@ -99,7 +99,7 @@ describe("Escape on a project's page", () => {
     await expect.element(page.getByRole("dialog")).toBeVisible();
     await userEvent.keyboard("{Escape}");
     await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
-    await userEvent.keyboard("{Meta>}k{/Meta}");
+    await userEvent.keyboard("{ControlOrMeta>}k{/ControlOrMeta}");
     const palette = page.getByRole("dialog");
     await expect.element(palette).toBeVisible();
     await userEvent.keyboard("{Escape}");

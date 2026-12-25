@@ -9,7 +9,7 @@ import { asCallError } from "../problems.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { KeptUnsaved } from "../parts/kept-unsaved.ts";
 import { fieldLook } from "../parts/field.tsx";
-import { savedAsTyped } from "../work/keeps-words.ts";
+import { unsavedMark } from "../work/keeps-words.ts";
 
 // Text that was typed and not saved yet, by project, so that a look elsewhere loses nothing.
 const drafts = new KeptUnsaved<string>();
@@ -116,7 +116,7 @@ export function RulesEditor({
         placeholder={example}
         value={text}
         onChange={(event) => type(event.target.value)}
-        {...(unsaved ? {} : savedAsTyped)}
+        {...unsavedMark(unsaved)}
         className={`${fieldLook} field-sizing-content max-h-96 min-h-19.5`}
       />
       <SaveRow

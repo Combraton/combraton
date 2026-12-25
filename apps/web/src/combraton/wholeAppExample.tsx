@@ -2,7 +2,7 @@
 // at a page together with the app's own parts. The test itself puts in `fakeDriver`.
 import "../index.css";
 
-import { createMemoryHistory } from "@tanstack/react-router";
+import { createBrowserHistory, createMemoryHistory } from "@tanstack/react-router";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   type OrchestrationV2ThreadStreamItem,
@@ -72,6 +72,8 @@ const ofProject = [
   "getProject",
   "saveDrawingRules",
   "saveProjectSetup",
+  "saveTemplate",
+  "saveMemory",
 ] as const;
 
 const setup = callsOf("setup");
@@ -91,6 +93,8 @@ interface Given {
   readonly width?: number;
   readonly height?: number;
   readonly scratchWorkspaceRoot?: string;
+  /** The browser's own history, with its Back, in the place of one in memory. */
+  readonly inBrowser?: boolean;
   /** What it answers differently on the pages of a project. */
   readonly project?: Partial<Pick<Calls, (typeof ofProject)[number]>>;
   /** What the person has set differently. */
@@ -148,6 +152,21 @@ export async function chatThatGoesOn() {
   };
 }
 
+// The page's own address changes with it, so the one of the test comes back at the end.
+function historyAt(address: string, inBrowser: boolean) {
+  if (!inBrowser) return createMemoryHistory({ initialEntries: [address] });
+  const before = window.location.href;
+  window.history.pushState(null, "", address);
+  const history = createBrowserHistory();
+  const destroy = history.destroy.bind(history);
+  return Object.assign(history, {
+    destroy: () => {
+      destroy();
+      window.history.pushState(null, "", before);
+    },
+  });
+}
+
 /** Opens the app at `address`, in a window of 1440 by 900 if the test does not say another. */
 export async function wholeApp(address: string, given: Given) {
   await page.viewport(given.width ?? 1440, given.height ?? 900);
@@ -158,7 +177,8 @@ export async function wholeApp(address: string, given: Given) {
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
     ...given.settings,
   });
-  const router = getRouter(createMemoryHistory({ initialEntries: [address] }));
+  const history = historyAt(address, given.inBrowser ?? false);
+  const router = getRouter(history);
   await router.load();
   const screen = await render(<AppRoot router={router} />, { router: false });
   const close = screen[Symbol.asyncDispose].bind(screen);
@@ -167,6 +187,7 @@ export async function wholeApp(address: string, given: Given) {
     sent,
     [Symbol.asyncDispose]: async () => {
       await close();
+      history.destroy();
       for (const answer of answers.toReversed()) answer[Symbol.dispose]();
     },
   });

@@ -23,6 +23,11 @@ const reached = {
   PanelRoom: () => null,
 };
 
+const waysOut = (go: (address: string) => void) => ({
+  newChat: () => go(addressOf("start")),
+  leaveTemplate: () => guarded(null, () => go(addressOf(exampleFor("templates")))),
+});
+
 /** Stands in for the app. `go` changes the address of the examples page. */
 export function fakeHost(go: (address: string) => void): Host {
   return {
@@ -52,7 +57,7 @@ export function fakeHost(go: (address: string) => void): Host {
     openAgentSettings: () => go(addressOf("parts")),
     back: () => history.back(),
     ...reached,
-    newChat: () => go(addressOf("start")),
+    ...waysOut(go),
     isCovered: () => false,
     copyText: (text) => navigator.clipboard.writeText(text),
     PageHeader: ({ children }) => (

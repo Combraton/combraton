@@ -1,15 +1,15 @@
 // The two parts at the end of the page of templates: what every drawing and every run follows.
-import type { ProjectView } from "@combraton/drawing/views";
-import { type ReactNode, type RefObject, useCallback, useId, useState } from "react";
+import type { CallError, ProjectView } from "@combraton/drawing/views";
+import { type ReactNode, type RefObject, useId } from "react";
 
-import { useCalls } from "../calls.ts";
 import { useHost } from "../host.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { pageCard } from "../parts/page.tsx";
-import { SetupEditor, setupSaved } from "../setup/setup-editor.tsx";
+import { SetupEditor } from "../setup/setup-editor.tsx";
 import { noRun } from "../setup/setup-fields.tsx";
-import { type Answered, useAnswer } from "../use-answer.ts";
-import { RulesEditor, rulesSaved } from "./drawing-rules.tsx";
+import type { Answered } from "../use-answer.ts";
+import { RulesEditor } from "./drawing-rules.tsx";
+import { useProject } from "./use-project.ts";
 
 interface PartProps {
   /** Takes the keyboard when the person is led to this part. */
@@ -37,28 +37,18 @@ function Part({ heading, title, sentence, children }: PartProps) {
   );
 }
 
-// What the server holds, or that it is on its way, or why it is not here.
+// What the server holds, or that it is on its way. Why it is not here stands once above both parts.
 function Asked({
   answer: { value, problem },
   loading,
-  onAgain,
   children,
 }: {
   readonly answer: Answered<ProjectView>;
   readonly loading: string;
-  readonly onAgain: () => void;
   readonly children: (project: ProjectView) => ReactNode;
 }) {
-  if (problem) {
-    return (
-      <ProblemNote problem={problem}>
-        <Button size="small" onClick={onAgain}>
-          Try again
-        </Button>
-      </ProblemNote>
-    );
-  }
   if (value !== null) return children(value);
+  if (problem !== null) return null;
   return (
     <p role="status" className="text-sm text-muted-foreground">
       {loading}
@@ -66,15 +56,22 @@ function Asked({
   );
 }
 
-// Both parts are in one answer of the server.
-function useProject(projectId: string) {
-  const { getProject } = useCalls();
-  const [tries, setTries] = useState(0);
-  const ask = useCallback(async () => {
-    await Promise.all([rulesSaved(projectId), setupSaved(projectId)]);
-    return getProject({ projectId });
-  }, [getProject, projectId]);
-  return { answer: useAnswer(ask, String(tries)), onAgain: () => setTries((now) => now + 1) };
+// One note for both parts, because one call brings both.
+function Failed({
+  problem,
+  onAgain,
+}: {
+  readonly problem: CallError | null;
+  readonly onAgain: () => void;
+}) {
+  if (problem === null) return null;
+  return (
+    <ProblemNote problem={problem}>
+      <Button size="small" onClick={onAgain}>
+        Try again
+      </Button>
+    </ProblemNote>
+  );
 }
 
 /** The person's rules for every agent that draws in a project, and how a copy for a run is made ready. */
@@ -87,17 +84,18 @@ export function ProjectParts({
   readonly rules: PartProps["heading"];
   readonly setup: PartProps["heading"];
 }) {
-  const asked = useProject(projectId);
+  const { problem, onAgain, ...asked } = useProject(projectId);
   const project = useHost().projectName(projectId) || "this project";
   return (
     <>
+      <Failed problem={problem} onAgain={onAgain} />
       <Part
         heading={rules}
         title="Your rules for drawing"
         sentence={`Given to the agent every time it draws a workflow in ${project}.`}
       >
         {(headingId) => (
-          <Asked {...asked} loading="Loading your rules…">
+          <Asked answer={asked.rules} loading="Loading your rules…">
             {({ drawingRules }) => (
               <RulesEditor key={projectId} rules={drawingRules} {...{ projectId, headingId }} />
             )}
@@ -110,7 +108,7 @@ export function ProjectParts({
         sentence="Each run works in its own new copy of your project. This says how the copy is made ready. Copies of earlier runs stay as they are, with the files that they got."
       >
         {() => (
-          <Asked {...asked} loading="Loading your answer…">
+          <Asked answer={asked.setup} loading="Loading your answer…">
             {(view) =>
               view.problem ? (
                 <p className="text-sm">{noRun[view.problem]}</p>
