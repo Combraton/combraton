@@ -28,11 +28,15 @@ interface WaysProps {
   readonly step: Step;
   readonly kinds: readonly BranchKind[];
   readonly beside: Beside;
-  readonly onStarted: (runId: string) => void;
+  /** The work has its second path, which leads to the comparison. */
+  readonly isBegun: boolean;
+  readonly onCompare: () => void;
+  readonly onStarted: (runId: string, stepId: string) => void;
 }
 
 // The two ways, one of which opens its form below. The keyboard goes back to the button on cancel.
-function Ways({ run, step, kinds, beside, onStarted }: WaysProps) {
+// A form stays open when another window starts the new path, with what the person wrote in it.
+function Ways({ run, step, kinds, beside, isBegun, onCompare, onStarted }: WaysProps) {
   const [open, setOpen] = useState<BranchKind | null>(null);
   const openers = useRef(new Map<BranchKind, HTMLButtonElement>());
   const ways = kinds.map((kind) => (
@@ -50,15 +54,32 @@ function Ways({ run, step, kinds, beside, onStarted }: WaysProps) {
       {wayNames[kind]}
     </Button>
   ));
+  const toCompare = useRef<HTMLButtonElement>(null);
   const cancel = () => {
-    if (open !== null) openers.current.get(open)?.focus();
+    const opener = open === null ? null : openers.current.get(open);
+    (toCompare.current ?? opener)?.focus();
     setOpen(null);
   };
+  const form =
+    open === null ? null : (
+      <NoteForm
+        key={open}
+        kind={open}
+        {...{ run, step, onStarted }}
+        isTooLate={isBegun}
+        onCancel={cancel}
+      />
+    );
+  const begun = <p className="text-muted-foreground">This work has its new path already.</p>;
+  const compare = (
+    <Button size="small" ref={toCompare} onClick={onCompare}>
+      Compare the two paths
+    </Button>
+  );
+  // One row for both, so that the open form is the same one and keeps its words.
   return (
-    <PanelRow {...beside} ways={ways}>
-      {open === null ? null : (
-        <NoteForm key={open} kind={open} {...{ run, step, onStarted }} onCancel={cancel} />
-      )}
+    <PanelRow {...beside} ways={isBegun ? compare : ways}>
+      {form ?? (isBegun ? begun : null)}
     </PanelRow>
   );
 }
@@ -87,20 +108,6 @@ function Closed({ kinds, beside, why }: Pick<WaysProps, "kinds" | "beside"> & { 
   );
 }
 
-// There can be only two paths. The second one leads to the comparison.
-function BothPaths({ beside, onCompare }: { beside: Beside; onCompare: () => void }) {
-  const compare = (
-    <Button size="small" onClick={onCompare}>
-      Compare the two paths
-    </Button>
-  );
-  return (
-    <PanelRow {...beside} ways={compare}>
-      <p className="text-muted-foreground">This work has its new path already.</p>
-    </PanelRow>
-  );
-}
-
 /**
  * The row under the head of a step's panel, with the ways to try it another way from here. They show
  * once the step has ended. With a second path there already, it leads to the comparison.
@@ -122,18 +129,17 @@ export function SecondPath({
   if (!step || (state !== "done" && state !== "failed" && state !== "stopped")) {
     return <PanelRow {...beside} />;
   }
-  if (work.runs.length > 1) {
-    return <BothPaths beside={beside} onCompare={() => onPlace({ page: "compare" })} />;
-  }
+  const isBegun = work.runs.length > 1;
   const hasNext = run.workflow.steps.some((one) => one.after.includes(stepId));
   const kinds: readonly BranchKind[] = state === "done" && hasNext ? ["branch", "redo"] : ["redo"];
-  const why = whyClosed(run);
+  const why = isBegun ? null : whyClosed(run);
   if (why !== null) return <Closed {...{ kinds, beside, why }} />;
   return (
     <ProjectContext value={work.projectId}>
       <Ways
         key={`${run.runId} ${stepId}`}
-        {...{ run, step, kinds, beside }}
+        {...{ run, step, kinds, beside, isBegun }}
+        onCompare={() => onPlace({ page: "compare" })}
         onStarted={showNewPath(onPlace)}
       />
     </ProjectContext>

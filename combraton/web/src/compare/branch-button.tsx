@@ -26,7 +26,7 @@ export function BranchButton({
   /** What the person picked and wrote in the question before. */
   readonly chosen: BranchChoice;
   readonly onChosen: (chosen: BranchChoice) => void;
-  readonly onStarted: (runId: string) => void;
+  readonly onStarted: (runId: string, stepId: string) => void;
 }) {
   const [asking, setAsking] = useState(false);
   return (

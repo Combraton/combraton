@@ -6,7 +6,7 @@ import { KindBadge } from "../memory/kind-badge.tsx";
 import { sourceWords } from "../memory/memory-words.ts";
 import { YouSaid } from "../memory/you-said.tsx";
 import type { Given } from "./given-card.tsx";
-import type { Draft } from "./kept-changes.ts";
+import { changesFrom, type Draft } from "./kept-changes.ts";
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -95,6 +95,38 @@ function noteCard(memory: GivenMemory, rows: readonly WorkRow[]): Given {
       </>
     ),
   };
+}
+
+/**
+ * The person's changes, sorted by whether the step was given these parts in this round: `given`, with
+ * the text of this round, and `gone`, which nothing can be done with but to take them back.
+ */
+export function sortDrafts(
+  { parts = [], memoryGiven }: Pick<StepDetails, "parts" | "memoryGiven">,
+  drafts: readonly Draft[],
+) {
+  const now = [
+    ...parts.map(({ part, from: id, text: was }) => ({ part, id, was })),
+    ...memoryGiven.map((one) => ({
+      part: "memory" as const,
+      id: one.memoryId,
+      was: showSentence(one.text),
+    })),
+  ];
+  const isAt = (draft: Draft) => (one: (typeof now)[number]) =>
+    one.part === draft.part && one.id === draft.id;
+  return {
+    given: now.flatMap((one) =>
+      drafts.filter((draft) => isAt(draft)(one)).map((draft) => ({ ...draft, was: one.was })),
+    ),
+    gone: drafts.filter((draft) => changesFrom([draft]).length > 0 && !now.some(isAt(draft))),
+  };
+}
+
+/** What a changed part is called where its own card is not. */
+export function draftName({ part, id, was }: Draft, workflow: Workflow): string {
+  if (part === "memory") return was;
+  return part === "handOff" ? handOffName(id, workflow) : names[part];
 }
 
 /** The cards of the tab, by the heading they stand under, with what the person did to them so far. */

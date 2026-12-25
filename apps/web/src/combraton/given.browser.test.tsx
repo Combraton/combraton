@@ -1,39 +1,22 @@
 // What a step was given, changed by the person for a second path, in a real browser.
-import type { CallInput } from "@combraton/drawing/views";
 import { describe, expect, it } from "vite-plus/test";
 
+import {
+  branch,
+  button,
+  finished,
+  openGiven,
+  type Screen,
+  theBrief,
+  unsentPlace,
+} from "./givenPage";
 import { aMoment, liveExample } from "./liveExample";
 import { places } from "./unsavedPlaces";
 
-const place = "Your changes to what “Build the retry queue” is given";
+const place = unsentPlace("Build the retry queue");
 const started = "New path started. The first path is kept.";
-
-type Screen = Awaited<ReturnType<ReturnType<typeof liveExample>["show"]>>;
-
-const button = (screen: Screen, name: string) => screen.getByRole("button", { name, exact: true });
-const openGiven = (screen: Screen) => screen.getByText("Given", { exact: true }).click();
-const theBrief = "Written for this step";
 const thePlan = "Retry rules, from Plan the retry rules";
-const branch = "Branch from here with these changes";
 const words = (screen: Screen) => screen.container.textContent;
-
-/** The finished run, with what a new path is asked for in `asked`. */
-function finished() {
-  const asked: CallInput<"branchFrom">[] = [];
-  const live = liveExample("done", () => ({
-    branchFrom: async (input) => {
-      asked.push(input);
-      return { runId: "done-run-2" };
-    },
-  }));
-  // The new path as the server sends it, a moment after it has answered.
-  const begin = () =>
-    live.changeWork((work) => ({
-      ...work,
-      runs: work.runs.flatMap((run) => [run, { ...run, runId: "done-run-2", path: "second" }]),
-    }));
-  return { ...live, asked, begin };
-}
 
 describe("what a step was given", () => {
   it("is changed, left out and put back, and stays crossed out on the page", async () => {

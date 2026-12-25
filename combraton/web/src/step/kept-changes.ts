@@ -1,10 +1,12 @@
 // What the person changed of what a step was given, and has not sent yet. The tab can be closed and
-// opened again, and the page asks before it closes, for as long as it is not sent.
+// opened again, and the page asks before it closes, for as long as it can still be sent. What was too
+// late stays to be read.
 import { oneLine } from "@combraton/drawing";
-import type { GivenChange, WorkView } from "@combraton/drawing/views";
+import type { BranchedFrom, GivenChange, WorkView } from "@combraton/drawing/views";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { type Calls, useCalls } from "../calls.ts";
+import type { Who } from "../compare/who-field.tsx";
 import { warnBeforeClose } from "../parts/warn-before-close.ts";
 
 /** One part of what a step was given, with what the person did to it. */
@@ -27,13 +29,17 @@ export interface About {
   readonly name: string;
 }
 
-/** All that is kept for one step: its changed parts, and the note for the new path. */
+/** All that is kept for one step: its changed parts, and the note and the agent for the new path. */
 export interface Kept {
   readonly drafts: readonly Draft[];
   readonly note: string;
+  /** Who does the step this time. `null` is "as before". */
+  readonly by: Who | null;
+  /** No path can start from this run any more, so it was not sent and never will be. */
+  readonly isLate: boolean;
 }
 
-const nothing: Kept = { drafts: [], note: "" };
+const nothing: Kept = { drafts: [], note: "", by: null, isLate: false };
 
 const isTyped = ({ was, text }: Draft) => text !== undefined && text !== was;
 
@@ -52,31 +58,84 @@ export const changesFrom = (drafts: readonly Draft[]): readonly GivenChange[] =>
     return [part === "handOff" ? { part, stepId: id, text: now } : { part, text: now }];
   });
 
-/** Makes the place that keeps the changes of all steps of one server. */
-export function keptChanges() {
-  const kept = new Map<string, { readonly about: About; now: Kept; letGo: (() => void) | null }>();
+const isEmpty = ({ drafts, note }: Kept) => changesFrom(drafts).length === 0 && note.trim() === "";
+
+// What the page warns of. Nothing is left to do about what came too late.
+function placeOf({ name }: About, now: Kept): string | null {
+  if (now.isLate || isEmpty(now)) return null;
+  const step = `“${oneLine(name)}”`;
+  return changesFrom(now.drafts).length > 0
+    ? `Your changes to what ${step} is given`
+    : `Your note for ${step}`;
+}
+
+// The server words a note from memory anew, so only its id counts.
+const keyOfChange = (change: GivenChange) =>
+  change.part === "memory"
+    ? `memory ${change.memoryId}`
+    : JSON.stringify([change.part, change.part === "handOff" ? change.stepId : "", change.text]);
+
+/** What the new path did not get. An answer can be lost though the path has started with all of it. */
+function notSent({ runId, stepId }: About, now: Kept, began: BranchedFrom | null): Kept {
+  const isOurs = began?.kind === "redo" && began.runId === runId && began.stepId === stepId;
+  if (!isOurs) return now;
+  const sent = new Set((began.changes ?? []).map(keyOfChange));
+  const drafts = now.drafts.filter(
+    (one) => !changesFrom([one]).some((it) => sent.has(keyOfChange(it))),
+  );
+  return { ...now, drafts, note: began.note.trim() === now.note.trim() ? "" : now.note };
+}
+
+interface Entry {
+  readonly about: About;
+  readonly now: Kept;
+  readonly place: string | null;
+  readonly letGo: (() => void) | null;
+}
+
+const keyOf = ({ runId, stepId }: About) => `${runId} ${stepId}`;
+
+// The entries, which are another object after each change, and who hears of it.
+function keptEntries() {
+  let entries: ReadonlyMap<string, Entry> = new Map();
   const listeners = new Set<() => void>();
-  const keyOf = ({ runId, stepId }: About) => `${runId} ${stepId}`;
-  const tell = () => listeners.forEach((listener) => listener());
-  const drop = (key: string) => {
-    kept.get(key)?.letGo?.();
-    kept.delete(key);
-  };
-  const keep = (about: About, now: Kept) => {
-    const key = keyOf(about);
-    const isEmpty = changesFrom(now.drafts).length === 0 && now.note.trim() === "";
-    const letGo = kept.get(key)?.letGo ?? null;
-    if (isEmpty) letGo?.();
-    const place = `Your changes to what “${oneLine(about.name)}” is given`;
-    kept.set(key, { about, now, letGo: isEmpty ? null : (letGo ?? warnBeforeClose(place)) });
-    tell();
-  };
-  const of = (about: About) => kept.get(keyOf(about))?.now ?? nothing;
   return {
+    all: () => entries,
+    put: (key: string, entry: Entry | null) => {
+      const next = new Map(entries);
+      if (entry === null) next.delete(key);
+      else next.set(key, entry);
+      entries = next;
+      listeners.forEach((listener) => listener());
+    },
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
+  };
+}
+
+/** Makes the place that keeps the changes of all steps of one server. */
+export function keptChanges() {
+  const { all, put, subscribe } = keptEntries();
+  const drop = (about: About) => {
+    const entry = all().get(keyOf(about));
+    if (entry === undefined) return;
+    entry.letGo?.();
+    put(keyOf(about), null);
+  };
+  const keep = (about: About, now: Kept) => {
+    const before = all().get(keyOf(about));
+    const place = placeOf(about, now);
+    const isSame = before !== undefined && before.place === place;
+    const letGo = isSame ? before.letGo : place === null ? null : warnBeforeClose(place);
+    if (!isSame) before?.letGo?.();
+    put(keyOf(about), { about, now, place, letGo });
+  };
+  const of = (about: About) => all().get(keyOf(about))?.now ?? nothing;
+  return {
+    all,
+    subscribe,
     of,
     change: (about: About, draft: Draft) => {
       const now = of(about);
@@ -84,18 +143,21 @@ export function keptChanges() {
       keep(about, { ...now, drafts: [...others, draft] });
     },
     write: (about: About, note: string) => keep(about, { ...of(about), note }),
+    choose: (about: About, by: Who | null) => keep(about, { ...of(about), by }),
     /** They were sent. */
-    drop: (about: About) => {
-      drop(keyOf(about));
-      tell();
-    },
-    /** Forgets what can never be sent: all of this work, but for the run that can still branch. */
-    forget: (workId: string, openRunId: string | null) => {
-      const gone = [...kept].filter(
-        ([, { about }]) => about.workId === workId && about.runId !== openRunId,
-      );
-      for (const [key] of gone) drop(key);
-      if (gone.length > 0) tell();
+    drop,
+    /**
+     * Only the run `openRunId` of this work can still branch. What is kept for another one came too
+     * late, but for what the new path `began` with.
+     */
+    close: (workId: string, openRunId: string | null, began: BranchedFrom | null = null) => {
+      for (const { about, now } of all().values()) {
+        const isLate = about.runId !== openRunId;
+        if (about.workId !== workId || now.isLate === isLate) continue;
+        const left = isLate ? notSent(about, now, began) : now;
+        if (isEmpty(left)) drop(about);
+        else keep(about, { ...left, isLate });
+      }
     },
   };
 }
@@ -119,8 +181,21 @@ export function useKeptChanges(about: About) {
     ...kept,
     change: (draft: Draft) => store.change(about, draft),
     write: (note: string) => store.write(about, note),
+    choose: (by: Who | null) => store.choose(about, by),
     drop: () => store.drop(about),
   };
+}
+
+/** What `useKeptChanges` gives, for the parts that show it and send it. */
+export type KeptChanges = ReturnType<typeof useKeptChanges>;
+
+/** What is kept for the steps of this run and can still be sent, step by step. */
+export function useUnsent(runId: string): readonly Pick<Entry, "about" | "now">[] {
+  const store = useStore();
+  const entries = useSyncExternalStore(store.subscribe, store.all, store.all);
+  return [...entries.values()].filter(
+    ({ about, now }) => about.runId === runId && !now.isLate && !isEmpty(now),
+  );
 }
 
 /** The run that a new path can still start from. At most one can, and none after a merge. */
@@ -130,10 +205,11 @@ export const runToBranch = ({ runs }: Pick<WorkView, "runs">) => {
   return isOpen ? run : null;
 };
 
-/** For the page of a work: forgets the changes that can never be sent, so that nothing warns of them. */
-export function useForgetChanges(work: WorkView): void {
-  const { forget } = useStore();
+/** For the page of a work: from its new path on, what is kept for the first one came too late. */
+export function useCloseChanges(work: WorkView): void {
+  const { close } = useStore();
   const { workId } = work;
   const runId = runToBranch(work)?.runId ?? null;
-  useEffect(() => forget(workId, runId), [forget, workId, runId]);
+  const began = work.runs[1]?.branchedFrom ?? null;
+  useEffect(() => close(workId, runId, began), [close, workId, runId, began]);
 }

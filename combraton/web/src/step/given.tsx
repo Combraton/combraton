@@ -2,7 +2,14 @@
 import { showSentence, type Step } from "@combraton/drawing";
 import type { RunView, StepDetails, StepView, WorkView } from "@combraton/drawing/views";
 import { GitBranchIcon } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { ChangesDialog } from "../compare/changes-dialog.tsx";
 import { ProjectContext, type WorkPlace } from "../host.ts";
@@ -10,8 +17,9 @@ import { Button } from "../parts/button.tsx";
 import { useAllWork } from "../use-all-work.ts";
 import { savedAsTyped } from "../work/keeps-words.ts";
 import { type Given as Card, GivenCard } from "./given-card.tsx";
-import { givenCards } from "./given-cards.tsx";
+import { givenCards, sortDrafts } from "./given-cards.tsx";
 import { changesFrom, type Draft, runToBranch, useKeptChanges } from "./kept-changes.ts";
+import { GoneParts, LateParts } from "./unsent-parts.tsx";
 
 interface GivenProps {
   readonly work: WorkView;
@@ -137,41 +145,85 @@ function Parts({
 
 const isAtWork = ({ state }: StepView) => state === "working" || state === "needsYou";
 
+// Only the first path can be left for another one, so what is kept is always kept for that.
+function useKeptFor({ workId, runs }: WorkView, { id: stepId, name }: Step) {
+  const runId = runs[0]?.runId ?? "";
+  return useKeptChanges({ workId, runId, stepId, name: showSentence(name) });
+}
+
+// The button that opened the question can be gone when it closes. Then the keyboard goes to the tab.
+function useKeyboardAfter(isAsking: boolean) {
+  const top = useRef<HTMLDivElement>(null);
+  const wasAsking = useRef(false);
+  useLayoutEffect(() => {
+    if (wasAsking.current && !isAsking && document.activeElement === document.body) {
+      top.current?.focus();
+    }
+    wasAsking.current = isAsking;
+  }, [isAsking]);
+  return top;
+}
+
 /** What the step was given in one round. The latest one can be changed for a new path. */
 export function Given({ work, run, view, step, details, isLatest, onPlace }: GivenProps) {
   const { state: rows } = useAllWork();
-  const { workId } = work;
-  const about = { workId, runId: run.runId, stepId: step.id, name: showSentence(step.name) };
-  const kept = useKeptChanges(about);
+  const kept = useKeptFor(work, step);
   const [isAsking, setAsking] = useState(false);
+  const top = useKeyboardAfter(isAsking);
   const { brief, parts = [], round } = details;
-  const canChange =
-    isLatest && parts.length > 0 && !view.reused && runToBranch(work)?.runId === run.runId;
+  const canBranch = runToBranch(work)?.runId === run.runId;
+  const canChange = isLatest && parts.length > 0 && !view.reused && canBranch;
   if (brief === null) return <p className={quiet}>It has not been told anything yet.</p>;
-  const cards = givenCards(details, run.workflow, rows, canChange ? kept.drafts : []);
-  const all = [...cards.brief, ...cards.handOffs, ...cards.memory];
-  const onChange = canChange ? kept.change : null;
+  const { given, gone } = sortDrafts(details, kept.drafts);
+  const cards = givenCards(details, run.workflow, rows, canChange ? given : []);
   const when = !isLatest ? `, in round ${round}` : round > 1 ? ", in its latest round" : "";
+  // The card goes with its button, so the keyboard goes to the top of the tab.
+  const takeBack = (draft: Draft) => {
+    top.current?.focus();
+    kept.change(draft);
+  };
   return (
-    <div {...savedAsTyped} className="flex flex-col gap-3">
+    <div {...savedAsTyped} ref={top} tabIndex={-1} className="flex flex-col gap-3 outline-none">
+      {kept.isLate ? (
+        <LateParts kept={kept} workflow={run.workflow} isBegun={work.runs.length > 1} />
+      ) : null}
       <p className={quiet}>
         Exactly what this agent received{when}.
         {canChange ? " Changes apply on the new path that you branch from here." : ""}
       </p>
-      <Parts {...{ cards, step, onChange }} hasParts={parts.length > 0} />
-      {canChange ? <Branch isOff={isAtWork(view)} onAsk={() => setAsking(true)} /> : null}
+      <Parts
+        {...{ cards, step }}
+        hasParts={parts.length > 0}
+        onChange={canChange ? kept.change : null}
+      />
+      {canChange ? (
+        <>
+          <GoneParts drafts={gone} workflow={run.workflow} onChange={takeBack} />
+          <Branch isOff={isAtWork(view)} onAsk={() => setAsking(true)} />
+        </>
+      ) : null}
       <Around {...details} />
       <WholeMessage brief={brief} isAll={parts.length === 0} />
-      {isAsking && canChange ? (
-        <ProjectContext value={work.projectId}>
-          <ChangesDialog
-            {...{ run, step, kept, onPlace }}
-            changes={changesFrom(all.map(({ draft }) => draft))}
-            onClose={() => setAsking(false)}
-          />
-        </ProjectContext>
+      {isAsking ? (
+        <Asks
+          {...{ work, run, step, kept, onPlace }}
+          isClosed={!canBranch}
+          changes={changesFrom(given)}
+          onClose={() => setAsking(false)}
+        />
       ) : null}
     </div>
+  );
+}
+
+function Asks({
+  work: { projectId, runs },
+  ...props
+}: Pick<GivenProps, "work"> & Omit<ComponentProps<typeof ChangesDialog>, "isBegun">) {
+  return (
+    <ProjectContext value={projectId}>
+      <ChangesDialog {...props} isBegun={runs.length > 1} />
+    </ProjectContext>
   );
 }
 

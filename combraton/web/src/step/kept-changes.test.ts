@@ -38,6 +38,24 @@ describe("what the person changed", () => {
     ]);
   });
 
+  it("came too late only where the new path began without it", () => {
+    const kept = keptChanges();
+    const note: Draft = { part: "memory", id: "memory-1", was: "Use UTC", isOff: true };
+    kept.change(about, { ...brief, text: "Build it fast." });
+    kept.change(about, note);
+    kept.write(about, "No new table.");
+    // The answer was lost on the way, and the path has begun with all but the note from memory.
+    const from = { runId: "run-1", stepId: "build", kind: "redo", note: "No new table." } as const;
+    kept.close("work-1", null, { ...from, changes: [{ part: "brief", text: "Build it fast." }] });
+    expect(kept.of(about)).toEqual({ drafts: [note], note: "", by: null, isLate: true });
+
+    const other = { ...about, runId: "run-9", workId: "work-9" };
+    kept.write(other, "No new table.");
+    kept.close("work-9", null, { ...from, runId: "run-9" });
+    expect(kept.of(other).isLate).toBe(false);
+    expect(kept.of(other).note).toBe("");
+  });
+
   it("is kept and warned about until it is sent, put back or cannot be sent any more", () => {
     const kept = keptChanges();
     const listener = vi.fn();
@@ -53,12 +71,14 @@ describe("what the person changed", () => {
     kept.write(about, "No new table.");
     expect(warned()).toHaveLength(1);
 
-    kept.forget("another work", null);
-    kept.forget("work-1", "run-1");
+    kept.close("another work", null);
+    kept.close("work-1", "run-1");
     expect(kept.of(about).note).toBe("No new table.");
     // The work has its new path, so nothing can start from here.
-    kept.forget("work-1", null);
-    expect(kept.of(about)).toEqual({ drafts: [], note: "" });
+    kept.close("work-1", null);
+    expect(kept.of(about)).toMatchObject({ note: "No new table.", isLate: true });
     expect(warned()).toEqual([]);
+    kept.drop(about);
+    expect(kept.of(about)).toMatchObject({ drafts: [], note: "", isLate: false });
   });
 });

@@ -12,7 +12,7 @@ import { Button, ProblemNote } from "../parts/index.ts";
 import { ReceiptPage } from "../receipt/receipt-page.tsx";
 import { SetupQuestion } from "../setup/setup-question.tsx";
 import { StepsPage } from "../log/steps-page.tsx";
-import { useForgetChanges } from "../step/kept-changes.ts";
+import { useCloseChanges } from "../step/kept-changes.ts";
 import { StepPanel } from "../step/step-panel.tsx";
 import { ArchivedNote } from "./archived-note.tsx";
 import { keepsWords } from "./keeps-words.ts";
@@ -33,7 +33,7 @@ export function WorkScreen(
 ) {
   const { work, problem, onRetry, note } = given;
   const paths = useShownPaths(given);
-  useForgetChanges(work);
+  useCloseChanges(work);
   const { place } = paths;
   const props = { ...given, place, paths };
   const run = shownRun(work, place.runId);
