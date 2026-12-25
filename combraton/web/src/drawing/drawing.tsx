@@ -2,13 +2,17 @@ import type { Loop, Workflow } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 import type { ReactNode } from "react";
 
+import { GoalLine } from "../bars/goal-line.tsx";
+import { topRoom } from "../bars/room.ts";
+import { SaveAsTemplate } from "../bars/save-as-template.tsx";
 import { problemsBeforeRun } from "../edit/checks.ts";
 import { setLoop } from "../edit/step-edits.ts";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
+import { TroubleNote } from "../errors/trouble-note.tsx";
 import { RequestButtons } from "../needs-you/request.tsx";
 import { Button } from "../parts/button.tsx";
 import { EmptyPlace } from "../parts/empty-place.tsx";
-import { ProblemNote } from "../parts/problem-note.tsx";
+import { SoftScroll } from "../parts/soft-scroll.tsx";
 import { changersOf } from "../step/run-changes.tsx";
 import { shownRun, shownWorkflow, withEdits } from "../work/reading.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
@@ -45,23 +49,6 @@ const answersOf =
       </>
     );
 
-// While there is nothing to draw yet, one plain sentence says why.
-function NoDrawing({ work }: Pick<WorkScreenProps, "work">) {
-  if (work.state !== "couldNotDraw") {
-    return <EmptyPlace>An agent is drawing the workflow.</EmptyPlace>;
-  }
-  return (
-    <div className="m-auto flex max-w-xl flex-col gap-2 p-6">
-      {work.problems.map((problem) => (
-        <ProblemNote
-          key={problem.text}
-          problem={{ message: problem.text, nextAction: "The button for that is above." }}
-        />
-      ))}
-    </div>
-  );
-}
-
 type DrawingProps = WorkScreenProps & {
   /** What stands over the drawing first, such as the changes of a draft. */
   readonly above: ReactNode;
@@ -73,7 +60,7 @@ type DrawingProps = WorkScreenProps & {
 
 /** The drawing on its ground, with what is said about it above, and what can be done below. */
 export function Drawing(props: DrawingProps) {
-  const { above, work, place, onPlace } = props;
+  const { above, work, place } = props;
   const { drawing } = useDrawingEdits(work);
   const run = shownRun(work, place.runId);
   const { values, ...edited } = withEdits(work, run, drawing);
@@ -86,21 +73,20 @@ export function Drawing(props: DrawingProps) {
             className={`absolute inset-0 flex overflow-y-auto ${groundDots}`}
             style={{ paddingTop: covered.top }}
           >
-            <NoDrawing work={work} />
+            <EmptyPlace>
+              {work.state === "couldNotDraw"
+                ? "Nothing is drawn yet."
+                : "An agent is drawing the workflow."}
+            </EmptyPlace>
           </div>
         )}
       </Stage>
     );
   }
-  const top = (
-    <>
-      {above}
-      {run && work.runs.length > 1 ? <PathLine work={work} run={run} onPlace={onPlace} /> : null}
-    </>
-  );
+  const shown = { ...props, run, workflow, values };
   return (
-    <Stage top={top} bottom={<Below {...props} {...{ run, workflow, values }} />}>
-      {(covered) => <Steps {...props} {...{ run, workflow, values, covered }} />}
+    <Stage top={<Over {...shown} />} bottom={<Below {...shown} />}>
+      {(covered) => <Steps {...shown} covered={covered} />}
     </Stage>
   );
 }
@@ -111,18 +97,38 @@ interface Shown {
   readonly values: WorkScreenProps["work"]["values"];
 }
 
-function Below({ work, run, workflow, values, plainChat, starting, onRun }: DrawingProps & Shown) {
+const howToChange = "Click a step in the drawing to change it, or to add a step after it.";
+
+// The strips with what there is to say, which path is shown, and what the drawing is for.
+function Over({ above, work, run, workflow, values, plainChat, onPlace }: DrawingProps & Shown) {
+  const { goal, projectId } = work;
+  const canChange = run === null && work.state === "draft";
+  const inTurn = run?.endedAt ? null : inTurnSentence(workflow, goal);
+  const hints = [canChange ? howToChange : null, inTurn].filter((hint) => hint !== null);
   return (
-    <Story
-      work={work}
-      run={run}
-      summary={filled(workflow.summary, workflow, values)}
-      inTurn={run?.endedAt ? null : inTurnSentence(workflow, work.goal)}
-      plain={plainChat !== null}
-      starting={starting}
-      onRun={onRun}
-    />
+    // In a small window, or with large letters, all of it scrolls: the drawing keeps its place.
+    <div data-covers className="pointer-events-none! -mx-3 -mt-2.5">
+      <SoftScroll
+        ground="ground"
+        inner={`flex flex-col gap-1.5 px-3 pt-2.5 pb-2 *:pointer-events-auto ${topRoom}`}
+      >
+        {above}
+        {run?.pause && plainChat === null ? (
+          <TroubleNote run={run} pause={run.pause} projectId={projectId} />
+        ) : null}
+        {run && work.runs.length > 1 ? <PathLine work={work} run={run} onPlace={onPlace} /> : null}
+        <GoalLine goal={goal} summary={filled(workflow.summary, workflow, values)} hints={hints}>
+          {run && plainChat === null ? (
+            <SaveAsTemplate projectId={projectId} workflow={work.workflow ?? workflow} />
+          ) : null}
+        </GoalLine>
+      </SoftScroll>
+    </div>
   );
+}
+
+function Below(props: DrawingProps & Shown) {
+  return <Story {...props} plain={props.plainChat !== null} />;
 }
 
 function Steps(props: DrawingProps & Shown & { readonly covered: Covered }) {

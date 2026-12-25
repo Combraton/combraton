@@ -49,6 +49,18 @@ describe("the cards of a drawing", () => {
     const command = card("build").querySelector("pre")!;
     expect(getComputedStyle(command).userSelect).toBe("text");
   });
+
+  it("leave the zoom buttons a place where the window is low", async () => {
+    using _large = textSize("32px");
+    await using screen = await liveExample("running").show({}, 360);
+    const zoom = screen.getByRole("group", { name: "Zoom" });
+    await expect.element(zoom).toBeVisible();
+    const ground = document.querySelector("[aria-label='The drawing']")!.parentElement!
+      .parentElement!;
+    const [all, column] = [ground.getBoundingClientRect(), zoom.element().getBoundingClientRect()];
+    expect(column.left).toBeGreaterThanOrEqual(all.left);
+    expect(column.top).toBeGreaterThanOrEqual(all.top);
+  });
 });
 
 describe("a drawing that could not be made", () => {
