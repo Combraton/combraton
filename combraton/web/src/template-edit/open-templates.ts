@@ -38,7 +38,8 @@ function remembered(key: string): KeptTemplate | null {
 
 function storeWith(key: string, kept: KeptTemplate): TemplateStore {
   const store: TemplateStore = new TemplateStore(kept, (now) =>
-    remember(key, holdsChanges(store.read()) ? now : null),
+    // One that was dropped can still hear from the server, but must not come back.
+    stores.get(key) === store ? remember(key, holdsChanges(now) ? now : null) : undefined,
   );
   stores.set(key, store);
   return store;
@@ -48,7 +49,7 @@ function storeWith(key: string, kept: KeptTemplate): TemplateStore {
 export function changesOf(projectId: string, id: string): TemplateStore | null {
   const key = keyOf(projectId, id);
   const here = stores.get(key);
-  if (here) return holdsChanges(here.read()) ? here : null;
+  if (here) return here.isUnsaved() ? here : null;
   const kept = remembered(key);
   return kept && storeWith(key, kept);
 }
@@ -62,7 +63,8 @@ export function openTemplate(projectId: string, saved: Template): TemplateStore 
     from === "builtIn" ? { ...workflow, name: `${workflow.name} (yours)` } : workflow;
   const found = { workflow: null, problems: [] };
   const share = from === "project";
-  return storeWith(keyOf(projectId, templateId), { from, saved, first, mine: first, found, share });
+  const kept = { from, saved, first, mine: first, found, share, sent: null };
+  return storeWith(keyOf(projectId, templateId), kept);
 }
 
 /** Opens a template that is not saved anywhere, and gives the name that its address has. */
@@ -79,6 +81,7 @@ export function openNewTemplate(
     mine: workflow,
     found: { workflow, problems },
     share: false,
+    sent: null,
   };
   remember(keyOf(projectId, id), kept);
   storeWith(keyOf(projectId, id), kept);

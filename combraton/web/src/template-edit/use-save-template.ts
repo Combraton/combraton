@@ -1,9 +1,9 @@
 import type { Template } from "@combraton/drawing";
-import type { CallError } from "@combraton/drawing/views";
-import { useState } from "react";
+import { CallError } from "@combraton/drawing/views";
+import { useEffect, useRef, useState } from "react";
 
 import { type Calls, useCalls } from "../calls.ts";
-import { asCallError } from "../problems.ts";
+import { asCallError, outcomeUnknown } from "../problems.ts";
 import { noteSaved } from "../templates/saved-note.ts";
 import type { TemplateStore } from "./template-store.ts";
 
@@ -27,19 +27,28 @@ type Asked = Pick<Calls, "saveTemplate" | "listTemplates"> & {
   readonly store: TemplateStore;
 };
 
-// What is there now, after the server found another one than this window opened, or none.
-async function meets({ listTemplates, projectId, store }: Asked, { templateId }: Template) {
-  const { templates } = await listTemplates({ projectId });
-  store.compare(templates.find((one) => one.templateId === templateId) ?? null);
-  return store.read().elsewhere !== null;
+const maybeSaved = () =>
+  new CallError({
+    reason: "failed",
+    message: "The connection was lost.",
+    nextAction: "It may be saved already. Press “Save template” again. That makes no second one.",
+  });
+
+// Looks at what the server has now. Gives the template when that is what this window sent.
+async function look({ listTemplates, projectId, store }: Asked) {
+  const list = await listTemplates({ projectId });
+  const mine = store.sentIn(list);
+  if (!mine) store.compare(list);
+  return mine ?? null;
 }
 
-// Gives the sentence about the saved one, or `null` where the strip now says why nothing is saved.
-async function send(asked: Asked): Promise<string | null> {
+// Gives the saved template, or `null` where the page now says why nothing is saved.
+async function send(asked: Asked): Promise<Template | null> {
   const { saveTemplate, projectId, store } = asked;
   const { mine, saved, share } = store.read();
   const { workflow } = mine;
   const over = saved?.from === "builtIn" ? null : saved;
+  store.send(workflow);
   try {
     const { template, problems } = await saveTemplate({
       projectId,
@@ -48,15 +57,33 @@ async function send(asked: Asked): Promise<string | null> {
       replaces: over?.templateId ?? null,
       ...(over ? { seen: over.workflow } : {}),
     });
-    if (template) return savedWords(saved, template.workflow.name);
+    if (template) return template;
     store.find({ workflow, problems });
-    return null;
   } catch (error) {
-    const { reason } = asCallError(error);
+    const { reason, message } = asCallError(error);
+    const isLost = message === outcomeUnknown().message;
     const mayBeOther = over !== null && (reason === "notNow" || reason === "notFound");
-    if (mayBeOther && (await meets(asked, over).catch(() => false))) return null;
-    throw error;
+    const there = isLost || mayBeOther ? await look(asked).catch(() => null) : null;
+    if (there) return there;
+    const isSaid = store.read().elsewhere !== null;
+    if (isLost && !isSaid) throw maybeSaved();
+    store.send(null);
+    if (!isSaid) throw error;
   }
+  store.send(null);
+  return null;
+}
+
+// Saves what is there, and gives the sentence about it. `null` when something is left to do.
+async function saveAll(asked: Asked): Promise<string | null> {
+  const { store } = asked;
+  const { saved, sent } = store.read();
+  const words = ({ workflow }: Template) => savedWords(saved, workflow.name);
+  // The last try had no answer. It may be there already, and then only what came later is new.
+  const before = sent === null ? null : await look(asked);
+  if (before && store.savedAs(before)) return words(before);
+  const template = await send(asked);
+  return template && store.savedAs(template) ? words(template) : null;
 }
 
 /** Saves a template that is being changed. It never goes over what somebody else did unasked. */
@@ -68,13 +95,21 @@ export function useSaveTemplate(
   const { saveTemplate, listTemplates } = useCalls();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<CallError | null>(null);
+  // Whoever has left the page meanwhile is not fetched back.
+  const isHere = useRef(false);
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+    };
+  }, []);
   const save = async () => {
     if (busy) return;
     setBusy(true);
     setProblem(null);
     try {
-      const words = await send({ saveTemplate, listTemplates, projectId, store });
-      if (words !== null) {
+      const words = await saveAll({ saveTemplate, listTemplates, projectId, store });
+      if (words !== null && isHere.current) {
         noteSaved(projectId, words);
         onSaved();
       }

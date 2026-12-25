@@ -21,6 +21,7 @@ import { askToDraw } from "./ask-to-draw.ts";
 import { wordsForAgent } from "./draw.ts";
 import { makeCopy, putBack, removeCopy } from "./drawing-copy.ts";
 import { broken, notFound, notNow, wrongInput } from "./errors.ts";
+import { oneByOne } from "./following.ts";
 import { modelProblems } from "./models.ts";
 import { folderToRunIn, projectFolderOf } from "./project-setup.ts";
 import type { DrawingCopy } from "./records.ts";
@@ -117,18 +118,18 @@ const removeOwn = Effect.fnUntraced(function* (templateId: string) {
   );
 });
 
-/**
- * Saves a drawing for reuse, for the person or as a file of the project, when the checker finds
- * nothing that must be fixed. Otherwise nothing is saved, and the answer says what is wrong.
- */
-export const saveTemplate = Effect.fn("saveTemplate")(function* (input: CallInput<"saveTemplate">) {
-  const { projectId, share, replaces } = input;
-  const folder = yield* projectFolderOf(projectId);
-  const { workflow: drawn, problems, canRun } = checkWorkflow(input.workflow, "person");
-  if (drawn === null || !canRun) return { template: null, problems };
-  const wrong = yield* modelProblems(drawn.steps);
-  if (wrong.length > 0) return { template: null, problems: wrong };
-  const workflow = withoutChatCard(drawn);
+const locks = oneByOne();
+
+/** One change of a template after the other. Many disks take "A.json" and "a.json" for one file. */
+const inTurn = (folder: string, templateId: string) =>
+  locks(isShared(templateId) ? `${folder} ${templateId}`.toLowerCase() : templateId);
+
+/** Writes a drawing that was checked, but not over one that the person has not seen. */
+const put = Effect.fnUntraced(function* (
+  { projectId, share, replaces, seen }: CallInput<"saveTemplate">,
+  folder: string,
+  workflow: Workflow,
+) {
   const old = replaces === null ? null : yield* templateOf(projectId, replaces);
   if (old?.from === "builtIn") {
     return yield* wrongInput(
@@ -137,7 +138,7 @@ export const saveTemplate = Effect.fn("saveTemplate")(function* (input: CallInpu
     );
   }
   // Somebody can have changed it in another window, or a shared file in the project.
-  if (old && input.seen && !Equal.equals(old.workflow, input.seen)) {
+  if (old && seen && !Equal.equals(old.workflow, seen)) {
     return yield* notNow(
       "This template was changed in the meantime.",
       "Look at it again, or save yours over it.",
@@ -148,10 +149,24 @@ export const saveTemplate = Effect.fn("saveTemplate")(function* (input: CallInpu
     const template = yield* writeSharedTemplate(folder, workflow, inPlace);
     // From now on it is shared. A second one, only for the person, would soon be different.
     if (old?.from === "yours") yield* removeOwn(old.templateId);
-    return { template, problems };
+    return template;
   }
   // A shared file belongs to everybody in the project, so it stays when one person saves their own.
-  const template = yield* saveOwn(workflow, old?.from === "yours" ? old.templateId : null);
+  return yield* saveOwn(workflow, old?.from === "yours" ? old.templateId : null);
+});
+
+/**
+ * Saves a drawing for reuse, for the person or as a file of the project, when the checker finds
+ * nothing that must be fixed. Otherwise nothing is saved, and the answer says what is wrong.
+ */
+export const saveTemplate = Effect.fn("saveTemplate")(function* (input: CallInput<"saveTemplate">) {
+  const folder = yield* projectFolderOf(input.projectId);
+  const { workflow: drawn, problems, canRun } = checkWorkflow(input.workflow, "person");
+  if (drawn === null || !canRun) return { template: null, problems };
+  const wrong = yield* modelProblems(drawn.steps);
+  if (wrong.length > 0) return { template: null, problems: wrong };
+  const write = put(input, folder, withoutChatCard(drawn));
+  const template = yield* input.replaces === null ? write : inTurn(folder, input.replaces)(write);
   return { template, problems };
 });
 
@@ -173,7 +188,8 @@ export const removeTemplate = Effect.fn("removeTemplate")(function* (
       "Delete the file in the project if nobody needs it any more.",
     );
   }
-  yield* removeOwn(templateId);
+  // A save that is under way must not bring it back.
+  yield* locks(templateId)(removeOwn(templateId));
   return {};
 });
 

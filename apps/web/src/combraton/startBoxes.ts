@@ -1,14 +1,9 @@
 // What each message box is to start: one agent, or a workflow, maybe in the place of an old draft.
-import {
-  scopedThreadKey,
-  scopeProjectRef,
-  scopeThreadRef,
-} from "@combraton-base/client-runtime/environment";
-import { type EnvironmentId, ProjectId } from "@combraton-base/contracts";
-import type { Host, OldDraft, StartKind } from "@combraton/web";
+import { StartFrom } from "@combraton/drawing/views";
+import type { OldDraft, StartKind } from "@combraton/web";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import { create } from "zustand";
-
-import { useNewThreadHandler } from "../hooks/useHandleNewThread";
 
 /** The choice at one message box. */
 export interface BoxState {
@@ -21,30 +16,62 @@ export interface BoxState {
 
 const oneAgent: BoxState = { kind: "agent", startedWorkId: null, replaces: null };
 
+const Workflow = Schema.Struct({
+  replaces: Schema.NullOr(
+    Schema.Struct({
+      workId: Schema.String,
+      projectId: Schema.String,
+      title: Schema.String,
+      goal: Schema.String,
+      seen: Schema.Number,
+      from: StartFrom,
+    }),
+  ),
+});
+const read = Schema.decodeUnknownOption(Schema.fromJsonString(Workflow));
+
+const keyOf = (boxKey: string) => `combraton.start ${boxKey}`;
+
+// The words in the box outlive a reload. Without the choice, Send would then give them to one agent
+// that works in the project's folder. A browser can forbid its storage, and then nothing is kept.
+function keep(boxKey: string, { kind, replaces }: BoxState) {
+  try {
+    if (kind === "agent") sessionStorage.removeItem(keyOf(boxKey));
+    else sessionStorage.setItem(keyOf(boxKey), JSON.stringify({ replaces }));
+  } catch {
+    // Full or forbidden.
+  }
+}
+
+function kept(boxKey: string): BoxState {
+  try {
+    const workflow = Option.getOrNull(read(sessionStorage.getItem(keyOf(boxKey))));
+    return workflow ? { ...oneAgent, kind: "workflow", ...workflow } : oneAgent;
+  } catch {
+    return oneAgent;
+  }
+}
+
 // Kept outside the chat page, so that the choice and the note are there after a look elsewhere.
 const useBoxes = create<Readonly<Record<string, BoxState>>>(() => ({}));
 
-const changeBox = (boxKey: string, next: Partial<BoxState>) =>
-  useBoxes.setState((boxes) => ({ [boxKey]: { ...(boxes[boxKey] ?? oneAgent), ...next } }));
+// What was read once stays the same object, as a screen that watches it needs.
+const readBoxes = new Map<string, BoxState>();
+function firstOf(boxKey: string): BoxState {
+  const first = readBoxes.get(boxKey) ?? kept(boxKey);
+  readBoxes.set(boxKey, first);
+  return first;
+}
+
+/** Changes the choice at a message box. It is still there after a reload. */
+export function changeBox(boxKey: string, next: Partial<BoxState>): void {
+  const box = { ...(useBoxes.getState()[boxKey] ?? firstOf(boxKey)), ...next };
+  useBoxes.setState({ [boxKey]: box });
+  keep(boxKey, box);
+}
 
 /** The choice at this message box, and the way to change it. */
 export function useBox(boxKey: string) {
-  const state = useBoxes((boxes) => boxes[boxKey]) ?? oneAgent;
+  const state = useBoxes((boxes) => boxes[boxKey]) ?? firstOf(boxKey);
   return [state, (next: Partial<BoxState>) => changeBox(boxKey, next)] as const;
-}
-
-/**
- * Opens a new chat with the old goal in its message box, where the next drawing takes the place of
- * the old draft. A box that holds other words of the person is left alone.
- */
-export function useChangeGoal(environmentId: EnvironmentId): Host["changeGoal"] {
-  const openNewChat = useNewThreadHandler();
-  return (old) => {
-    const project = scopeProjectRef(environmentId, ProjectId.make(old.projectId));
-    void openNewChat(project, { prompt: old.goal }).then((opened) => {
-      if (opened === null) return;
-      const boxKey = scopedThreadKey(scopeThreadRef(environmentId, opened.threadId));
-      changeBox(boxKey, { kind: "workflow", replaces: old });
-    });
-  };
 }

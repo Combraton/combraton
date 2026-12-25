@@ -6,8 +6,9 @@ import { useState } from "react";
 import { DrawingWords } from "../edit/drawing-words.tsx";
 import { Button } from "../parts/button.tsx";
 import { fieldLook } from "../parts/field.tsx";
+import { WholeName } from "../parts/whole-name.tsx";
 import { BlankDialog } from "./blank-dialog.tsx";
-import { addBlank } from "./blank-edits.ts";
+import { addBlank, written } from "./blank-edits.ts";
 import type { TemplateEdits, TemplateStore } from "./template-store.ts";
 
 interface HeadProps {
@@ -19,12 +20,14 @@ const quiet = "rounded-md bg-ground text-[0.8125rem] text-muted-foreground";
 const pill =
   "inline-flex max-w-full cursor-pointer items-center gap-1 rounded-full border border-line-strong bg-card px-2.5 py-0.5 text-start text-xs font-semibold text-foreground outline-none hover:border-line-loud focus-visible:ring-2 focus-visible:ring-ring";
 
-// One blank as a small pill.
+// One blank as a small pill. It shows its key to the mouse and to the keyboard.
 function Pill({ blank, onOpen }: { readonly blank: Blank; readonly onOpen: () => void }) {
   return (
-    <button type="button" className={pill} onClick={onOpen}>
-      <span className="wrap-anywhere">{blank.ask.trim() === "" ? blank.id : blank.ask}</span>
-    </button>
+    <WholeName name={written(blank.id)}>
+      <button type="button" className={pill} onClick={onOpen}>
+        <span className="wrap-anywhere">{blank.ask.trim() === "" ? blank.id : blank.ask}</span>
+      </button>
+    </WholeName>
   );
 }
 

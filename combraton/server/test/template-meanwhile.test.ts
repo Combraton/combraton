@@ -46,4 +46,44 @@ describe("a template that was opened to be changed", () => {
       );
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
+
+  it.live("is saved by one of two people in the same moment, and the other one hears of it", () =>
+    Effect.gen(function* () {
+      const { project, whileOpen } = yield* makeTestPlace;
+      const fs = yield* FileSystem.FileSystem;
+      yield* fs.makeDirectory(`${project}/.combraton/workflows`, { recursive: true });
+      yield* fs.writeFileString(`${project}/${shared}`, JSON.stringify(workflow));
+      yield* whileOpen(
+        Effect.fnUntraced(function* (server) {
+          const first = { projectId, workflow, share: false, replaces: null };
+          const own = (yield* server.saveTemplate(first)).template!.templateId;
+          for (const templateId of [own, shared]) {
+            for (let round = 0; round < 10; round += 1) {
+              const seen = (yield* workflowOf(server, templateId))!;
+              const save = (name: string) =>
+                server.saveTemplate({
+                  projectId,
+                  workflow: { ...workflow, name: `${name} ${round}` },
+                  share: templateId === shared,
+                  replaces: templateId,
+                  seen,
+                });
+              const both = yield* Effect.forEach(
+                ["One", "Two"],
+                (name) => Effect.result(save(name)),
+                {
+                  concurrency: "unbounded",
+                },
+              );
+              const saved = both.flatMap((one) =>
+                one._tag === "Success" ? [one.success.template?.workflow] : [],
+              );
+              expect(saved).toHaveLength(1);
+              expect(yield* workflowOf(server, templateId)).toEqual(saved[0]);
+            }
+          }
+        }),
+      );
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
 });

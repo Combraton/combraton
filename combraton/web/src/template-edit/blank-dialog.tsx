@@ -1,8 +1,7 @@
 import type { Workflow } from "@combraton/drawing";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { Drawing } from "../edit/drawing-store.ts";
-import type { Changes } from "../edit/store-state.ts";
 import { Button } from "../parts/button.tsx";
 import { Dialog } from "../parts/dialog.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
@@ -14,32 +13,56 @@ import {
   whyNotKey,
   written,
 } from "./blank-edits.ts";
+import type { TemplateStore } from "./template-store.ts";
+
+interface BlankProps {
+  readonly drawing: Drawing;
+  readonly store: TemplateStore;
+  readonly blankId: string;
+}
 
 // The name of a blank in the steps. It changes there too, and only when the whole new one is typed:
 // half of it could be the name of another blank.
+function useKey({ drawing, store, blankId }: BlankProps, onChange: (key: string) => void) {
+  const [typed, setTyped] = useState(blankId);
+  const input = useRef<HTMLInputElement>(null);
+  const next = typed.trim();
+  const problem = whyNotKey(drawing.workflow, blankId, next);
+  useEffect(() => () => store.typeHalf(false), [store]);
+  const type = (text: string) => {
+    setTyped(text);
+    store.typeHalf(text.trim() !== blankId);
+  };
+  // Gives `false` where it cannot be taken.
+  const take = () => {
+    if (problem !== null) return false;
+    store.typeHalf(false);
+    if (next !== blankId) onChange(next);
+    return true;
+  };
+  // Then the keyboard goes to it, so that it is not dropped without a word.
+  const finish = () => {
+    if (take()) return true;
+    input.current?.focus();
+    return false;
+  };
+  return { typed, input, problem, type, take, finish };
+}
+
 function KeyField({
   drawing: { workflow },
   blankId,
-  onChange,
-}: {
-  readonly drawing: Drawing;
-  readonly blankId: string;
-  readonly onChange: (key: string) => void;
-}) {
-  const [typed, setTyped] = useState(blankId);
-  const next = typed.trim();
-  const problem = whyNotKey(workflow, blankId, next);
-  const take = () => {
-    if (problem === null && next !== blankId) onChange(next);
-  };
+  changes: { typed, input, problem, type, take },
+}: Omit<BlankProps, "store"> & { readonly changes: ReturnType<typeof useKey> }) {
   return (
     <>
       <Field label="Key">
         <input
+          ref={input}
           value={typed}
           spellCheck={false}
           aria-invalid={problem !== null}
-          onChange={(event) => setTyped(event.target.value)}
+          onChange={(event) => type(event.target.value)}
           onBlur={take}
           onKeyDown={(event) => event.key === "Enter" && take()}
           className={`${fieldLook} font-mono`}
@@ -51,14 +74,15 @@ function KeyField({
             ? `The steps have ${written(blankId)} where the answer goes.`
             : `Write ${written(blankId)} into a step, where the answer goes.`)}
       </p>
+      {problem === null ? null : (
+        <div className="-mt-2">
+          <Button size="small" onClick={() => type(blankId)}>
+            Keep {written(blankId)}
+          </Button>
+        </div>
+      )}
     </>
   );
-}
-
-interface BlankProps {
-  readonly drawing: Drawing;
-  readonly store: Changes;
-  readonly blankId: string;
 }
 
 // Its question and its example, each letter like any other change.
@@ -75,6 +99,31 @@ function useBlankChanges({ store, blankId }: BlankProps) {
       change((now) => renameBlank(now, blankId, next), "Changed the key of a blank."),
     remove: () => change((now) => removeBlank(now, blankId), "Removed a blank."),
   };
+}
+
+function WordsField({
+  label,
+  name,
+  onType,
+  ...input
+}: {
+  readonly label: string;
+  readonly name: "ask" | "example";
+  readonly value: string;
+  readonly autoFocus?: boolean;
+  readonly onType: (name: "ask" | "example", text: string) => void;
+  readonly onBlur: () => void;
+}) {
+  return (
+    <Field label={label}>
+      <input
+        {...input}
+        placeholder={name === "ask" ? "For example: What should be built?" : undefined}
+        onChange={(event) => onType(name, event.target.value)}
+        className={fieldLook}
+      />
+    </Field>
+  );
 }
 
 function Remove({ stands, onRemove }: { readonly stands: string; readonly onRemove: () => void }) {
@@ -103,39 +152,32 @@ export function BlankDialog({
 }) {
   const { drawing, store, blankId } = props;
   const { type, rename, remove } = useBlankChanges(props);
+  const key = useKey(props, (next) => {
+    rename(next);
+    onRenamed(next);
+  });
   const blank = drawing.workflow.blanks.find(({ id }) => id === blankId);
   if (!blank) return null;
-  const onKey = (key: string) => {
-    rename(key);
-    onRenamed(key);
+  const close = () => {
+    if (key.finish()) onClose();
   };
   const onRemove = () => {
     remove();
     onClose();
   };
-  const field = (label: string, name: "ask" | "example", placeholder?: string) => (
-    <Field label={label}>
-      <input
-        autoFocus={name === "ask"}
-        value={blank[name]}
-        placeholder={placeholder}
-        onChange={(event) => type(name, event.target.value)}
-        onBlur={store.leaveField}
-        className={fieldLook}
-      />
-    </Field>
-  );
+  const words = { onType: type, onBlur: store.leaveField };
   return (
-    <Dialog title="What it asks each time" onClose={onClose}>
-      {field("Question", "ask", "For example: What should be built?")}
-      <KeyField drawing={drawing} blankId={blankId} onChange={onKey} />
-      {field("Example of an answer", "example")}
+    <Dialog title="What it asks each time" onClose={close}>
+      <p className="text-sm text-muted-foreground">Every blank has to be answered each time.</p>
+      <WordsField label="Question" name="ask" value={blank.ask} autoFocus {...words} />
+      <KeyField drawing={drawing} blankId={blankId} changes={key} />
+      <WordsField label="Example of an answer" name="example" value={blank.example} {...words} />
       <Remove
         stands={isUsed(drawing.workflow, blankId) ? blank.example.trim() : ""}
         onRemove={onRemove}
       />
       <div className="flex justify-end">
-        <Button look="main" onClick={onClose}>
+        <Button look="main" onClick={close}>
           Done
         </Button>
       </div>

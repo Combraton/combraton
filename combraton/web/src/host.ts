@@ -76,6 +76,8 @@ export interface Host {
    */
   readonly LeaveGuard: ComponentType<{
     readonly isUnsaved: () => boolean;
+    /** It is being saved, so the question says that. */
+    readonly isSaving: boolean;
     readonly onLeave: () => void;
   }>;
   /** Opens the start of a workflow in the same project, with the old goal in the message box. */

@@ -19,7 +19,7 @@ export function guarded(template: string | null, go: () => void): void {
 }
 
 /** The question, while a way out of the page waits for it. */
-export function LeaveGuard({ isUnsaved, onLeave }: GuardProps) {
+export function LeaveGuard({ isUnsaved, isSaving, onLeave }: GuardProps) {
   const [leave, setLeave] = useState<(() => void) | null>(null);
   useEffect(() => {
     guard = { isUnsaved, ask: (go) => setLeave(() => go) };
@@ -30,6 +30,7 @@ export function LeaveGuard({ isUnsaved, onLeave }: GuardProps) {
   if (leave === null) return null;
   return (
     <LeaveQuestion
+      isSaving={isSaving}
       onStay={() => setLeave(null)}
       onLeave={() => {
         setLeave(null);

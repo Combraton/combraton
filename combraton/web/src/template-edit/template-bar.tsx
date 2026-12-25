@@ -34,6 +34,9 @@ function Words({ edits, problems }: Pick<BarProps, "edits" | "problems">) {
       <p id="about-saving" className={`empty:hidden ${isOff ? "text-foreground" : barLine}`}>
         {words}
       </p>
+      <p role="status" className="empty:hidden text-foreground">
+        {edits.wentOn ? "Saved. What you changed since then is not saved yet." : null}
+      </p>
     </>
   );
 }

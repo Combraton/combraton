@@ -6,7 +6,20 @@ import { HintsInFull, RulesRow } from "../bars/draft-rules.tsx";
 import { Strip, stripRow } from "../bars/strip.tsx";
 import { ProblemList } from "../edit/problem-list.tsx";
 import { Button } from "../parts/button.tsx";
-import type { TemplateEdits, TemplateStore } from "./template-store.ts";
+import type { Elsewhere, TemplateEdits, TemplateStore } from "./template-store.ts";
+
+// What somebody else did, and the button that saves the person's own in spite of it.
+function wordsFor(elsewhere: Elsewhere, name: string) {
+  if (elsewhere.is === "changed") {
+    const others = elsewhere.template.workflow.name;
+    return [`Somebody changed “${others}” since you opened it.`, "Save mine over it"] as const;
+  }
+  const why =
+    elsewhere.is === "gone"
+      ? `“${name}” was removed since you opened it.`
+      : `The file of “${name}” cannot be read any more. ${elsewhere.text} Mend it, then try again.`;
+  return [why, "Save it as a new one"] as const;
+}
 
 // Nothing goes over what somebody else saved before the person has said so.
 function MetSomebody({
@@ -19,27 +32,27 @@ function MetSomebody({
   readonly onSave: () => void;
 }) {
   if (elsewhere === null) return null;
-  const isGone = elsewhere.is === "gone";
-  const { name } = isGone ? mine.workflow : elsewhere.template.workflow;
+  const [words, saveMine] = wordsFor(elsewhere, mine.workflow.name);
   const keep = () => {
     store.keepMine();
     onSave();
   };
   return (
     <div role="alert" className="flex flex-wrap items-center gap-x-2 gap-y-1.5 py-1.5">
-      <p className="min-w-0 flex-[1_1_16rem] font-semibold wrap-anywhere">
-        {isGone
-          ? `“${name}” was removed since you opened it.`
-          : `Somebody changed “${name}” since you opened it.`}
-      </p>
+      <p className="min-w-0 flex-[1_1_16rem] font-semibold wrap-anywhere">{words}</p>
+      {elsewhere.is === "broken" ? (
+        <Button size="small" onClick={onSave}>
+          Try again
+        </Button>
+      ) : null}
       <Button size="small" onClick={keep}>
-        {isGone ? "Save it as a new one" : "Save mine over it"}
+        {saveMine}
       </Button>
-      {isGone ? null : (
+      {elsewhere.is === "changed" ? (
         <Button size="small" onClick={store.takeTheirs}>
           Take theirs
         </Button>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -1,76 +1,10 @@
 // Changing a template on the canvas: its words, saving, and what is said before something is lost.
 import "../index.css";
 
-import { type Calls, CallsContext, HostContext } from "@combraton/web";
-import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
-import { callsOf } from "@combraton/web/examples/fake-server.ts";
-import { ProjectScreen } from "@combraton/web/project-screen";
-import { useRouter, useRouterState } from "@tanstack/react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { render } from "../../test/render";
-import { LeaveGuard } from "./LeaveGuard";
-import { templateOf, templateSearchOf } from "./templateAddress";
-
-const button = (name: string | RegExp) =>
-  page.getByRole("button", typeof name === "string" ? { name, exact: true } : { name });
-const nameField = () => page.getByRole("textbox", { name: "Template name" });
-const question = () => page.getByRole("dialog", { name: "Leave without saving?" });
-
-// The page of the app with its real addresses and its real question, over the pretend server.
-function Templates({ calls, projectId }: { readonly calls: Calls; readonly projectId: string }) {
-  const router = useRouter();
-  const search = useRouterState({ select: ({ location }) => location.search });
-  const host = {
-    ...fakeHost(() => undefined),
-    LeaveGuard,
-    openProject: (...[, , template]: Parameters<ReturnType<typeof fakeHost>["openProject"]>) => {
-      const place = Object.entries(templateSearchOf(template ?? null));
-      const query = new URLSearchParams(place).toString();
-      router.history.push(query === "" ? "/" : `/?${query}`);
-    },
-  };
-  return (
-    <HostContext value={host}>
-      <CallsContext value={calls}>
-        <div className="flex h-[900px] flex-col bg-background text-foreground">
-          <ProjectScreen
-            projectId={projectId}
-            page="templates"
-            template={templateOf({ ...search })}
-          />
-        </div>
-      </CallsContext>
-    </HostContext>
-  );
-}
-
-let opened = 0;
-
-// Each has a project of its own, because a window keeps what is not saved.
-async function open(
-  example: string,
-  template: string | null,
-  projectId = `project-${(opened += 1)}`,
-) {
-  const saved: Parameters<Calls["saveTemplate"]>[0][] = [];
-  const answers = callsOf(example);
-  const calls: Calls = {
-    ...answers,
-    saveTemplate: (input) => {
-      saved.push(input);
-      return answers.saveTemplate(input);
-    },
-  };
-  await page.viewport(1440, 900);
-  const at = template === null ? "/" : `/?template=${template}`;
-  const screen = await render(<Templates calls={calls} projectId={projectId} />, {
-    router: at,
-  });
-  const address = () => screen.router?.history.location.search ?? "";
-  return { saved, address, screen, [Symbol.asyncDispose]: () => screen[Symbol.asyncDispose]() };
-}
+import { button, nameField, openTemplates as open, question } from "./templatesExample";
 
 describe("a template on the canvas", () => {
   it("opens from its card, and a built-in one is saved as a copy", async () => {
@@ -109,8 +43,12 @@ describe("a template on the canvas", () => {
     await dialog.getByRole("textbox", { name: "Key" }).fill("two words");
     await userEvent.keyboard("{Enter}");
     await expect.element(dialog.getByText(/Use letters, numbers/)).toBeVisible();
-    await dialog.getByRole("textbox", { name: "Key" }).fill("wish");
+    // A key that cannot be taken is not dropped without a word.
     await dialog.getByRole("button", { name: "Done" }).click();
+    await expect.element(dialog.getByRole("textbox", { name: "Key" })).toHaveFocus();
+    await dialog.getByRole("textbox", { name: "Key" }).fill("wish");
+    await userEvent.keyboard("{Escape}");
+    await expect.element(dialog).not.toBeInTheDocument();
     await button("Which command proves it?").click();
     await dialog.getByRole("button", { name: "Remove this blank" }).click();
     await button("Save template").click();
@@ -119,6 +57,18 @@ describe("a template on the canvas", () => {
     expect(workflow.blanks).toMatchObject([{ id: "wish", ask: "What shall it do?" }]);
     expect(JSON.stringify(workflow.steps)).toContain("Build {{wish}}.");
     expect(JSON.stringify(workflow.steps)).toContain('"command":"npm test"');
+  });
+
+  it("shows the key of what it asks for to the mouse and to the keyboard", async () => {
+    await using _place = await open("templates", "build-then-review");
+    const pill = button("What should be built?");
+    await pill.hover();
+    await expect.element(page.getByText("{{what}}", { exact: true })).toBeVisible();
+    await nameField().click();
+    await expect.element(page.getByText("{{what}}", { exact: true })).not.toBeInTheDocument();
+    await userEvent.keyboard("{Tab}{Tab}");
+    await expect.element(pill).toHaveFocus();
+    await expect.element(page.getByText("{{what}}", { exact: true })).toBeVisible();
   });
 
   it("cannot be saved while a rule is broken, and says which", async () => {
@@ -210,7 +160,7 @@ describe("a new template", () => {
   });
 
   it("opens from one of the workflows, with its title and what the person ticked", async () => {
-    await using place = await open("templates", null, "fernpost");
+    await using place = await open("templates", null, { projectId: "fernpost" });
     await button("New template").click();
     await button("From one of your workflows").click();
     await page.getByRole("combobox", { name: "Which drawing?" }).selectOptions("edit");

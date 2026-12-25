@@ -1,5 +1,6 @@
 // The page on which a person changes a template: its header, its drawing and the panel of a step.
-import { checkWorkflow, type Problem, type Template } from "@combraton/drawing";
+import { checkWorkflow, type Problem } from "@combraton/drawing";
+import type { CallAnswer } from "@combraton/drawing/views";
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -58,6 +59,7 @@ function Editor({ projectId, place, store }: PageProps & { readonly store: Templ
   const { id, stepId } = place;
   const forget = () => closeTemplate(projectId, id);
   const cancel = () => openProject(projectId, "templates");
+  const isUnsaved = () => changesOf(projectId, id) !== null;
   const saved = useSaveTemplate(projectId, store, () => {
     forget();
     // The words, the file or the ticks that it was made from have done their work.
@@ -75,7 +77,7 @@ function Editor({ projectId, place, store }: PageProps & { readonly store: Templ
   const shared = { edits, store, problems: problemsOf(edits), onOpen: open };
   return (
     <div className="@container/work relative flex min-h-0 flex-1" onKeyDown={escape}>
-      <LeaveGuard isUnsaved={() => changesOf(projectId, id) !== null} onLeave={forget} />
+      <LeaveGuard isUnsaved={isUnsaved} isSaving={saved.busy} onLeave={forget} />
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TemplateCanvas
           {...shared}
@@ -109,33 +111,29 @@ function Gone({ projectId, children }: { readonly projectId: string; readonly ch
 }
 
 // Opens what the server has, or goes on with what this window changed before.
-function useOpened(projectId: string, template: Template | undefined, id: string) {
+function Saved({ list, ...props }: PageProps & { readonly list: CallAnswer<"listTemplates"> }) {
+  const { projectId, place } = props;
   const [store] = useState(() => {
-    const mine = changesOf(projectId, id);
-    return mine ?? (template ? openTemplate(projectId, template) : null);
+    const template = list.templates.find(({ templateId }) => templateId === place.id);
+    return changesOf(projectId, place.id) ?? (template ? openTemplate(projectId, template) : null);
   });
-  useEffect(() => store?.compare(template ?? null), [store, template]);
-  return store;
-}
-
-function Saved({ template, ...props }: PageProps & { readonly template: Template | undefined }) {
-  const store = useOpened(props.projectId, template, props.place.id);
+  useEffect(() => store?.compare(list), [store, list]);
   if (store) return <Editor {...props} store={store} />;
-  return <Gone projectId={props.projectId}>This template is no longer here.</Gone>;
+  const fault = list.broken.find(({ file }) => file === place.id);
+  const why = fault
+    ? `The file of this template cannot be read. ${fault.text}`
+    : "This template is no longer here.";
+  return <Gone projectId={projectId}>{why}</Gone>;
 }
 
 // One that is saved comes from the list, as it is now.
 function FromList(props: PageProps) {
-  const { projectId, place } = props;
+  const { projectId } = props;
   const { listTemplates } = useCalls();
   const ask = useCallback(() => listTemplates({ projectId }), [listTemplates, projectId]);
   const [again, setAgain] = useState(0);
   const { value, problem } = useAnswer(ask, String(again));
-  if (value) {
-    return (
-      <Saved {...props} template={value.templates.find((one) => one.templateId === place.id)} />
-    );
-  }
+  if (value) return <Saved {...props} list={value} />;
   if (problem === null) return <EmptyPlace>Loading the template…</EmptyPlace>;
   return (
     <div className="p-3">
@@ -152,9 +150,7 @@ function NewOne(props: PageProps) {
   const [store] = useState(() => changesOf(props.projectId, props.place.id));
   if (store) return <Editor {...props} store={store} />;
   return (
-    <Gone projectId={props.projectId}>
-      This template was never saved, and this window does not have it.
-    </Gone>
+    <Gone projectId={props.projectId}>It is saved, or this window does not have it any more.</Gone>
   );
 }
 

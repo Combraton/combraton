@@ -26,7 +26,7 @@ import { LeaveGuard } from "./LeaveGuard";
 import { nameTip } from "./NameTip";
 import { PageHeader } from "./PageHeader";
 import { ChatProblems, StepChat } from "./StepChat";
-import { useChangeGoal } from "./startBoxes";
+import { useChangeGoal } from "./changeGoal";
 import { templateSearchOf } from "./templateAddress";
 import { searchOf } from "./workAddress";
 

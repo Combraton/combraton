@@ -22,6 +22,8 @@ const rename = (store: TemplateStore, name: string, key?: string) =>
   );
 const nameIn = (store: TemplateStore) => store.read().mine.workflow.name;
 
+const listOf = (...templates: Template[]) => ({ templates, broken: [] });
+
 let last = 0;
 // Each test has a project of its own, because a window keeps what is changed.
 function open(template: Template = mine) {
@@ -62,7 +64,7 @@ describe("a template that is being changed", () => {
     expect(nameIn(store)).toBe(`${builtIn.workflow.name} (yours)`);
     expect(changesOf(projectId, builtIn.templateId)).toBeNull();
     // The app can bring another one with an update. The copy has nothing to lose by that.
-    store.compare({ ...builtIn, workflow: others });
+    store.compare(listOf({ ...builtIn, workflow: others }));
     expect(store.read().elsewhere).toBeNull();
   });
 
@@ -82,9 +84,9 @@ describe("a template that somebody else changed meanwhile", () => {
   it("is said, and the person's own can go over it", () => {
     const { store } = open();
     rename(store, "Another");
-    store.compare(mine);
+    store.compare(listOf(mine));
     expect(store.read().elsewhere).toBeNull();
-    store.compare(changed);
+    store.compare(listOf(changed));
     expect(store.read().elsewhere).toEqual({ is: "changed", template: changed });
     store.keepMine();
     expect(store.read()).toMatchObject({ saved: changed, elsewhere: null });
@@ -94,7 +96,7 @@ describe("a template that somebody else changed meanwhile", () => {
   it("can take the place of the person's own, and one step back brings that again", () => {
     const { projectId, store } = open();
     rename(store, "Another");
-    store.compare(changed);
+    store.compare(listOf(changed));
     store.takeTheirs();
     expect(store.read().mine.workflow).toEqual(others);
     expect(changesOf(projectId, "mine")).toBeNull();
@@ -106,11 +108,76 @@ describe("a template that somebody else changed meanwhile", () => {
 
   it("becomes a new one when it was removed", () => {
     const { store } = open();
-    store.compare(null);
+    store.compare(listOf());
     expect(store.read().elsewhere).toEqual({ is: "gone" });
     store.keepMine();
     expect(store.read()).toMatchObject({ from: "new", saved: null, elsewhere: null });
-    store.compare(null);
+    store.compare(listOf());
     expect(store.read().elsewhere).toBeNull();
+  });
+
+  it("is not called removed when only its file is broken", () => {
+    const { store } = open({ ...mine, from: "project" });
+    store.compare({ templates: [], broken: [{ file: "mine", text: "It is cut off." }] });
+    expect(store.read().elsewhere).toEqual({ is: "broken", text: "It is cut off." });
+    store.compare(listOf(mine));
+    expect(store.read().elsewhere).toBeNull();
+  });
+});
+
+describe("a template that was sent to be saved", () => {
+  const savedOf = (
+    store: TemplateStore,
+    from: Template["from"],
+    templateId = "mine",
+  ): Template => ({
+    templateId,
+    from,
+    workflow: store.read().mine.workflow,
+  });
+
+  it("holds only what the person changed after it was sent", () => {
+    const { projectId, store } = open(builtIn);
+    rename(store, "Sent");
+    store.send(store.read().mine.workflow);
+    const saved = savedOf(store, "yours", "copy");
+    expect(store.isUnsaved()).toBe(true);
+    rename(store, "Later");
+    expect(store.savedAs(saved)).toBe(false);
+    expect(store.read()).toMatchObject({ from: "yours", saved, sent: null, wentOn: true });
+    expect(nameIn(store)).toBe("Later");
+    expect(changesOf(projectId, builtIn.templateId)).toBe(store);
+    store.undo();
+    expect(changesOf(projectId, builtIn.templateId)).toBeNull();
+  });
+
+  it("is all saved when nothing came after it", () => {
+    const { projectId, store } = open();
+    rename(store, "Sent");
+    store.send(store.read().mine.workflow);
+    expect(store.savedAs(savedOf(store, "yours"))).toBe(true);
+    expect(changesOf(projectId, "mine")).toBeNull();
+  });
+
+  it("is found in the list when its answer was lost, and is nobody else's", () => {
+    const { store } = open();
+    rename(store, "Sent");
+    store.send(store.read().mine.workflow);
+    const there = savedOf(store, "yours");
+    expect(store.sentIn(listOf(mine))).toBeUndefined();
+    expect(store.sentIn(listOf(there))).toBe(there);
+    store.compare(listOf(there));
+    expect(store.read().elsewhere).toBeNull();
+  });
+
+  it("does not come back when the person left before the answer", () => {
+    const { projectId, store } = open();
+    rename(store, "Sent");
+    store.send(store.read().mine.workflow);
+    const saved = savedOf(store, "yours");
+    rename(store, "Later");
+    closeTemplate(projectId, "mine");
+    store.savedAs(saved);
+    expect(changesOf(projectId, "mine")).toBeNull();
   });
 });

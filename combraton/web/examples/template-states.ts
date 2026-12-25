@@ -1,5 +1,6 @@
 // The templates page in each of its states.
 import type { Template, Workflow } from "@combraton/drawing";
+import type { CallAnswer } from "@combraton/drawing/views";
 
 import { type Answers, fails, type Lane, slowly } from "./lane.ts";
 import { longTemplate } from "./start-states.ts";
@@ -12,17 +13,22 @@ const unchecked = (workflow: Workflow): Workflow => ({
 });
 
 // Somebody else was at the template of the project before the first save.
-function changedBy(templates: readonly Template[], later: readonly Template[]): Answers {
+function changedBy(
+  templates: readonly Template[],
+  later: readonly Template[],
+  broken: CallAnswer<"listTemplates">["broken"] = [],
+): Answers {
   let isLater = false;
   const refuse = fails("This template was changed in the meantime.", "Look again.", "notNow");
   return {
-    listTemplates: async () => ({ templates: isLater ? later : templates, broken: [] }),
-    saveTemplate: async () => {
+    listTemplates: async () => (isLater ? { templates: later, broken } : { templates, broken: [] }),
+    saveTemplate: async ({ workflow, replaces, share }) => {
       if (!isLater) {
         isLater = true;
         return refuse();
       }
-      return { template: templates[0] ?? null, problems: [] };
+      const from = share ? "project" : "yours";
+      return { template: { templateId: replaces ?? "made", from, workflow }, problems: [] };
     },
   };
 }
@@ -44,6 +50,14 @@ function editStates(templates: readonly Template[]): Readonly<Record<string, Ans
       templates,
       templates.filter((one) => !isShared(one)),
     ),
+    "template-file-broken": changedBy(
+      templates,
+      templates.filter((one) => !isShared(one)),
+      templates.filter(isShared).map(({ templateId }) => ({
+        file: templateId,
+        text: "The drawing in this text is cut off or not written as correct JSON.",
+      })),
+    ),
     "template-broken": {
       listTemplates: async () => ({ templates: templates.map(broken), broken: [] }),
     },
@@ -56,6 +70,7 @@ const only = (list: readonly Template[]) => () => Promise.resolve({ templates: l
 const editPages = {
   "template-changed": "templates",
   "template-gone": "templates",
+  "template-file-broken": "templates",
   "template-broken": "templates",
   "template-not-saved": "templates",
 } as const;

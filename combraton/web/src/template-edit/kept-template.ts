@@ -17,5 +17,7 @@ export const KeptTemplate = Schema.Struct({
   }),
   /** Saving makes a file of the project, or changes the one that is there. */
   share: Schema.Boolean,
+  /** What was sent to be saved and has no answer yet. The server may have it already. */
+  sent: Schema.NullOr(Workflow),
 });
 export type KeptTemplate = typeof KeptTemplate.Type;

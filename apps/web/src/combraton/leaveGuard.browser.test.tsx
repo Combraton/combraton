@@ -17,7 +17,7 @@ const start = window.location.pathname;
 const question = () => page.getByRole("dialog", { name: "Leave without saving?" });
 
 function openRouter(isUnsaved: () => boolean, onLeave: () => void) {
-  const guard = () => <LeaveGuard isUnsaved={isUnsaved} onLeave={onLeave} />;
+  const guard = () => <LeaveGuard isSaving={false} isUnsaved={isUnsaved} onLeave={onLeave} />;
   const history = createBrowserHistory();
   const router = createRouter({
     routeTree: createRootRoute({ component: guard, notFoundComponent: guard }),
