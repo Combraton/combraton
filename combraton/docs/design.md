@@ -270,7 +270,10 @@ same agent about what it did.
 "All steps" is one log of what every agent, every check and the person did, in the order of time, with the
 same filters and search. Its lines look as they do in the chat. It loads the chat of a step when its place
 comes into sight, or all of them for a filter or a search, and says where lines are not loaded. What
-waits for the person can be answered there. "Times" shows the steps as bars on one line of time. The row over
+waits for the person can be answered there, and a note that is typed for it is kept until it is sent or
+cancelled, wherever the same question stands. The log says "fixed" only when the same check passed later or
+the step came to a good end, and "nothing went wrong" only when all lines are loaded. A line of an earlier
+try leads to the chat of that try. "Times" shows the steps as bars on one line of time. The row over
 it, and over the page of each chat, leads to any step and back to the drawing.
 
 "Needs you" is one list with two sources: questions from the workflow, and permission requests from the
