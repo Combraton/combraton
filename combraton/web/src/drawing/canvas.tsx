@@ -85,7 +85,7 @@ function useCanvas(props: CanvasProps) {
     dropAgent: (at) => hands.dropAgent(at, null),
     aimAt: hands.aimAt,
   }));
-  return { ground, root, layout, seen, roving, hands, canTidy };
+  return { ground, root, layout, places, seen, roving, hands, canTidy };
 }
 
 /** The ground with the drawing on it. It can be moved and zoomed, and the arrow keys go from card to card. */
@@ -248,9 +248,10 @@ function Cards({
   answers,
   canChange,
   layout,
+  places,
   roving: { tabbable, setFocused, move },
   hands,
-}: CanvasProps & Pick<ReturnType<typeof useCanvas>, "layout" | "roving" | "hands">) {
+}: CanvasProps & Pick<ReturnType<typeof useCanvas>, "layout" | "places" | "roving" | "hands">) {
   const nameOf = (id: string) => workflow.steps.find((step) => step.id === id)?.name ?? id;
   return (
     <div className="contents" onKeyDown={move} {...(canChange ? hands.press : {})}>
@@ -270,15 +271,11 @@ function Cards({
             onOpen={() => hands.choose(id) || onOpen(id)}
             onFocus={() => setFocused(id)}
             mark={hands.markOf(id)}
+            isMoved={places.has(id)}
             port={
-              canChange ? (
-                <Port
-                  name={nameOf(id)}
-                  tabbable={tabbable === id}
-                  isOn={hands.arrow?.from === id}
-                  onConnect={() => hands.connectFrom(id)}
-                />
-              ) : null
+              canChange && (
+                <Port name={nameOf(id)} tabbable={tabbable === id} {...hands.portOf(id)} />
+              )
             }
           >
             {answers(card)}

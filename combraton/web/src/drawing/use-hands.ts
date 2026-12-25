@@ -54,11 +54,17 @@ function useNewArrow(parts: Parts, dropAgent: (at: Point, from: string) => void)
   const [aimed, setAimed] = useState<string | null>(null);
   const press = useDragging(parts, { onArrow: setArrow, onAim: setAimed, onGround: dropAgent });
   const can = arrow && edits.workflow ? canWaitFor(edits.workflow, arrow.from) : null;
+  const connectFrom = (stepId: string) =>
+    setArrow((now) => (now?.from === stepId ? null : { from: stepId, to: null }));
   return {
     press,
     arrow,
-    connectFrom: (stepId: string) =>
-      setArrow((now) => (now?.from === stepId ? null : { from: stepId, to: null })),
+    connectFrom,
+    /** What the round handle of a card shows, and what a click on it does. */
+    portOf: (stepId: string) => ({
+      isOn: arrow?.from === stepId,
+      onConnect: () => connectFrom(stepId),
+    }),
     giveUp: () => setArrow(null),
     /** Ends the arrow that was begun with the keys or a click. `false` when there is none. */
     choose: (stepId: string): boolean => {

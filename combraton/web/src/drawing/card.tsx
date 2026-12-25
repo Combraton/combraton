@@ -126,6 +126,8 @@ interface CardProps {
   readonly onOpen: () => void;
   readonly onFocus: () => void;
   readonly mark?: CardMark | undefined;
+  /** The person has put it somewhere else, so it lies over the cards that stand in their rows. */
+  readonly isMoved?: boolean;
   /** The handle below the card, where the drawing can be changed. */
   readonly port?: ReactNode;
   readonly children?: ReactNode;
@@ -138,7 +140,7 @@ const shapes = {
 
 /** One step on the drawing. The whole card is one button, and answers can stand inside it. */
 export function Card(props: CardProps) {
-  const { card, place, open, port, children } = props;
+  const { card, place, open, isMoved, port, children } = props;
   const shape = card.step.kind === "check" ? shapes.check : shapes.other;
   return (
     <div
@@ -147,7 +149,7 @@ export function Card(props: CardProps) {
       data-open={open || undefined}
       {...answering("card")}
       style={{ left: place.left, top: place.top, width: `${cardWidth / 16}rem` }}
-      className={`group/card absolute flex flex-col justify-center border-[1.5px] text-card-foreground shadow-card transition-[border-color] ${shape} ${edgeOf(props)}`}
+      className={`group/card absolute flex ${isMoved ? "z-1" : ""} flex-col justify-center border-[1.5px] text-card-foreground shadow-card transition-[border-color] ${shape} ${edgeOf(props)}`}
     >
       <OpenButton {...props} />
       <div aria-hidden className="pointer-events-none relative px-3 py-1.5">

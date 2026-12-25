@@ -12,7 +12,7 @@ export function Tidy({
   return (
     <div
       style={{ bottom }}
-      className="absolute right-[68px] z-10 rounded-[10px] border bg-card p-[3px] shadow-card"
+      className="absolute right-[calc(3.125rem+18px)] z-10 rounded-[10px] border bg-card p-[3px] shadow-card"
     >
       <Button
         look="quiet"
