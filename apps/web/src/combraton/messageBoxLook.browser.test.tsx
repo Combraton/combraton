@@ -5,16 +5,23 @@ import { expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
-import { ComposerSurface } from "../components/chat/ComposerSurface";
+import { composerMainSurfaceClassName, ComposerSurface } from "../components/chat/ComposerSurface";
 import { workflowBoxClass } from "./workflowBox";
 
 const field = () => page.getByRole("textbox", { name: "Message" });
 const host = () => field().element().closest("[data-slot=composer-host]")!;
 const edge = () => getComputedStyle(host(), "::after").borderBottomColor;
-const shadow = () => getComputedStyle(host()).boxShadow;
+const shadow = (of: Element = host()) => getComputedStyle(of).boxShadow;
 const mainColour = () => getComputedStyle(page.getByText("The main colour").element()).color;
 
-const Box = ({ isWorkflow = false }: { readonly isWorkflow?: boolean }) => (
+const mainSurface = () => field().element().closest("[data-chat-composer-main-surface]")!;
+
+interface Look {
+  readonly isWorkflow?: boolean;
+  readonly hasBanner?: boolean;
+}
+
+const Box = ({ isWorkflow = false, hasBanner = false }: Look) => (
   <>
     <p style={{ color: "var(--primary)" }}>The main colour</p>
     <div>
@@ -22,7 +29,10 @@ const Box = ({ isWorkflow = false }: { readonly isWorkflow?: boolean }) => (
       <div className={workflowBoxClass(isWorkflow)}>
         <ComposerSurface.Shell>
           <ComposerSurface.Host>
-            <input aria-label="Message" />
+            {hasBanner ? <p data-composer-banner-surface="attached">A banner</p> : null}
+            <div data-chat-composer-main-surface="true" className={composerMainSurfaceClassName()}>
+              <input aria-label="Message" />
+            </div>
           </ComposerSurface.Host>
         </ComposerSurface.Shell>
       </div>
@@ -50,11 +60,24 @@ it("has one edge with our panel above it", async () => {
   expect(getComputedStyle(host(), "::after").borderTopColor).not.toBe(mainColour());
 });
 
+it("has its shadow below a banner, which is narrower, and none around both", async () => {
+  await using _screen = await render(<Box hasBanner />);
+  expect(shadow()).toBe("none");
+  expect(shadow(mainSurface())).not.toBe("none");
+});
+
 it("lies flat beside a drawing", async () => {
-  await using _screen = await render(
+  await using screen = await render(
     <div data-chat-beside="">
       <Box />
     </div>,
   );
   expect(shadow()).toBe("none");
+  await screen.rerender(
+    <div data-chat-beside="">
+      <Box hasBanner />
+    </div>,
+  );
+  expect(shadow()).toBe("none");
+  expect(shadow(mainSurface())).toBe("none");
 });

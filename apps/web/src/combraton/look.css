@@ -224,10 +224,16 @@
 /*
  * The message box stands out from the page, and its edge is orange while the person writes. With
  * Workflow our panel above it has the same edge, and only the lower one of the two has a shadow.
- * Beside a drawing the box lies flat.
+ * Beside a drawing the box lies flat. A banner above the box is narrower and has no shadow.
  */
 [data-slot="composer-shell"],
 :has(> .workflow-box) {
+  --box-shadow: var(--raised-shadow);
+  --box-line: color-mix(
+    in srgb,
+    var(--border),
+    var(--foreground) var(--appearance-contrast-border-boost)
+  );
   --box-edge: color-mix(
     in srgb,
     var(--line-strong),
@@ -240,19 +246,22 @@
 }
 .workflow-box [data-slot="composer-shell"] {
   --box-edge: inherit;
+  --box-shadow: var(--shadow-below);
+}
+[data-chat-beside] [data-slot="composer-shell"] {
+  --box-shadow: none;
 }
 [data-slot="composer-shell"] {
   --chat-composer-contrast-outline: var(--box-edge);
 }
-[data-slot="composer-host"] {
-  box-shadow: var(--raised-shadow);
+[data-slot="composer-host"],
+[data-slot="composer-shell"]:has([data-composer-banner-surface="attached"])
+  [data-chat-composer-main-surface] {
+  box-shadow: var(--box-shadow);
 }
-.workflow-box [data-slot="composer-host"] {
-  box-shadow: var(--shadow-below);
+[data-slot="composer-host"]:has([data-composer-banner-surface="attached"]) {
+  box-shadow: none;
 }
 .workflow-box [data-slot="composer-host"]::after {
-  border-top-color: var(--border);
-}
-[data-chat-beside] [data-slot="composer-host"] {
-  box-shadow: none;
+  border-top-color: var(--box-line);
 }
