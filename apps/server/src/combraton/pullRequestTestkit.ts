@@ -46,7 +46,7 @@ export interface FakeService {
 }
 
 /** One that the person is signed in to, with nothing open. */
-export const makeService = (): FakeService => ({
+const makeService = (): FakeService => ({
   isKnown: true,
   remoteUrl: "https://a-person:the-password@github.com/a-person/shop.git",
   signIn: "yes",
@@ -148,7 +148,7 @@ const layerRegistry = (service: FakeService) =>
   );
 
 /** Everything that makes branches and pull requests, with this service and an empty database. */
-export const layerWithService = (service: FakeService) =>
+const layerWithService = (service: FakeService) =>
   layerRunBranches.pipe(
     Layer.provideMerge(GitManager.layer),
     Layer.provide(

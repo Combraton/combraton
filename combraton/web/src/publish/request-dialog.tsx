@@ -15,7 +15,7 @@ import type { PublishProps } from "./keep-dialog.tsx";
 import { RequestQuestion, type RequestWords } from "./request-question.tsx";
 
 /** One that is there, and whether this click made it. */
-export function OpenedNote({
+function OpenedNote({
   request: { url, number },
   isNew,
   onClose,
