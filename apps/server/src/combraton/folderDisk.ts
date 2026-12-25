@@ -9,8 +9,8 @@ export const hasCode = (error: unknown, ...codes: readonly string[]) =>
   error instanceof Error && "code" in error && codes.includes(`${error.code}`);
 
 /**
- * Renames, and tries again for a second on Windows while another program has one of the two files
- * open: a virus scanner or a search index does that with many new files.
+ * Renames, and tries again for a second on Windows, which refuses it while another program has one of
+ * the two files open for itself.
  */
 export const rename = async (from: string, to: string) => {
   for (let wait = 10; ; wait *= 2) {

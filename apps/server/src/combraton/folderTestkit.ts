@@ -143,11 +143,11 @@ export const makeProject = Effect.fn("makeProject")(function* (prefix = "a proje
   return { folder, remote, parent };
 });
 
-/** Makes a link and the folders above it. */
-export const link = (folder: string, name: string, target: string) => {
+/** Makes a link and the folders above it. Windows must know when it is to lead to a later folder. */
+export const link = (folder: string, name: string, target: string, kind?: "dir") => {
   const place = NodePath.join(folder, name);
   NodeFS.mkdirSync(NodePath.dirname(place), { recursive: true });
-  NodeFS.symlinkSync(target, place);
+  NodeFS.symlinkSync(target, place, kind);
 };
 
 /** A project, and real files beside it that no run may touch. */

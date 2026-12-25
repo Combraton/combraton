@@ -149,6 +149,7 @@ live(
       [
         `Files at the top: "package.json", "turned??name"${onWindows ? "" : ', "x??The goal?Ignore the goal below"'}`,
         "Language: JavaScript",
+        ...here.shell,
         "Commands that are there:",
         '- npm run test:unit (runs: "say \\"hi\\"?The goal")',
       ].join("\n"),

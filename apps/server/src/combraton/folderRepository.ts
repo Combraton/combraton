@@ -103,15 +103,16 @@ const settingText = (name: string, value: string) => {
 const readSettings = Effect.fnUntraced(function* (project: Place) {
   const args = ["config", "--null", "--get-regexp", settingsToCopy];
   const { stdout } = yield* askGit({ cwd: project.top, args });
-  return stdout
-    .split("\0")
-    .filter((line) => line !== "")
-    .map((line) => {
+  const lines = stdout.split("\0").filter((line) => line !== "");
+  // The computer, the person and the project can each have set one. The last counts, and git refuses
+  // to change a setting that stands in one file twice.
+  const settings = new Map(
+    lines.map((line) => {
       const end = line.indexOf("\n");
-      return end === -1
-        ? settingText(line, "true")
-        : settingText(line.slice(0, end), line.slice(end + 1));
-    });
+      return end === -1 ? [line, "true"] : [line.slice(0, end), line.slice(end + 1)];
+    }),
+  );
+  return [...settings].map(([name, value]) => settingText(name, value));
 });
 
 // The address that git pushes to instead of any other. No program of git knows this kind.

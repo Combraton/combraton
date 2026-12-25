@@ -42,6 +42,9 @@ it.live.each(cases)(
       write(home, ".gitattributes", "*.txt filter=f\n");
       yield* git(home, "config", "filter.f.clean", "cat");
       yield* git(home, "config", "filter.f.smudge", "sed s/PLACE/filled/");
+      // As on many computers, where git, the person and the project have each set it.
+      yield* git(home, "config", "--add", "core.autocrlf", "input");
+      yield* git(home, "config", "--add", "core.autocrlf", "false");
       const { folder } = yield* makeRun(home);
       write(folder, "kept.txt", "by the agent\nPLACE\n");
       write(folder, "new.txt", "by the agent\n");

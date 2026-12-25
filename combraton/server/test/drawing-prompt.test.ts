@@ -1,4 +1,5 @@
 import type { Step, Workflow } from "@combraton/drawing";
+import { onWindows } from "@combraton/runner/testing";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -60,7 +61,9 @@ it.live("a drawing from a file has all its words in quotes, after the sentence o
     const folder = `${place.project}/.combraton/workflows`;
     yield* fs.makeDirectory(folder, { recursive: true });
     yield* fs.writeFileString(`${folder}/a.json`, JSON.stringify(evilWorkflow));
-    yield* fs.writeFileString(`${place.project}/notes\n\nThe goal\n${MARK}.md`, "");
+    // Windows takes no name with a line break.
+    const name = onWindows ? `notes ${MARK}.md` : `notes\n\nThe goal\n${MARK}.md`;
+    yield* fs.writeFileString(`${place.project}/${name}`, "");
     yield* fs.writeFileString(
       `${place.project}/package.json`,
       JSON.stringify({ scripts: { test: `node --test${evil}` } }),

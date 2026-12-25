@@ -61,7 +61,7 @@ it.live(
     Effect.gen(function* () {
       const { folder, outside } = yield* makeOutside;
       write(folder, ".gitignore", "cache/\n");
-      link(folder, "cache/later", `${outside}/later`);
+      link(folder, "cache/later", `${outside}/later`, "dir");
       const prepareCommand = `mkdir "${outside}/later"`;
       const copyFiles = ["cache"];
       const ticked = yield* Effect.flip(makeRun(folder, { prepareCommand, copyFiles }));
@@ -69,7 +69,7 @@ it.live(
         `cache/later leads to ${NodePath.join(outside, "later")}, outside`,
       );
       NodeFS.rmdirSync(NodePath.join(outside, "later"));
-      link(folder, "later", `${outside}/later`);
+      link(folder, "later", `${outside}/later`, "dir");
       const tracked = yield* Effect.flip(makeRun(folder, { prepareCommand }));
       expect(tracked.message).toContain(
         `The link later leads to ${NodePath.join(outside, "later")}, outside`,

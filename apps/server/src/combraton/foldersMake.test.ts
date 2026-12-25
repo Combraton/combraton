@@ -101,12 +101,13 @@ it.live(
       expect(yield* Effect.flip(failing)).toMatchObject({
         why: "prepareFailed",
         message: "The command that prepares the folder failed.",
-        output: "out\nwrong\n",
+        // The shell of Windows ends its lines in its own way.
+        output: expect.stringMatching(/^out ?\r?\nwrong\r?\n$/),
       });
       expect(yield* git(folder, "for-each-ref", "refs/combraton")).toBe("");
 
       write(folder, "kept.txt", "newer\n");
-      const command = { prepareCommand: "echo once >> made.log; cat kept.txt" };
+      const command = { prepareCommand: `sh -c "echo once >> made.log; cat kept.txt"` };
       const run = yield* makeRun(folder, command);
       expect(run.prepareOutput).toBe("newer\n");
       write(run.folder, "work.txt", "work\n");

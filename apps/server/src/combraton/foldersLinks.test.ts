@@ -8,6 +8,7 @@ import { onWindows } from "@combraton/runner/testing";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
+import * as ServerConfig from "../config.ts";
 import { asGit } from "./folderCopy.ts";
 import {
   git,
@@ -24,7 +25,7 @@ import {
 
 const slow = { timeout: 60_000 };
 
-const leadsOut: Record<string, (folder: string, outside: string) => string> = {
+const leadsOut: Record<string, (folder: string, outside: string, run: string) => string> = {
   "with an absolute path": (folder, outside) => {
     link(folder, "data", `${outside}/real`);
     return `${outside}/real`;
@@ -42,9 +43,8 @@ const leadsOut: Record<string, (folder: string, outside: string) => string> = {
     link(folder, "own", `${folder}/src`);
     return `${folder}/src`;
   },
-  "with dots": (folder, outside) => {
-    const fromRoot = outside.slice(NodePath.parse(outside).root.length);
-    link(folder, "data", `${"../".repeat(40)}${fromRoot}/real`);
+  "with dots": (folder, outside, run) => {
+    link(folder, "data", NodePath.relative(run, `${outside}/real`));
     return `${outside}/real`;
   },
 };
@@ -54,7 +54,12 @@ it.live.each(Object.entries(leadsOut))(
   ([, make]) =>
     Effect.gen(function* () {
       const { folder, outside } = yield* makeOutside;
-      const target = make(folder, outside);
+      const { worktreesDir } = yield* ServerConfig.ServerConfig;
+      const target = make(
+        folder,
+        outside,
+        NodePath.join(worktreesDir, "combraton-runs/run-1/files"),
+      );
       const before = [readFiles(outside), readFiles(folder)];
       const prepareCommand = "rm -rf data/* own/* src/*; echo > src/settings.env";
       for (const commit of [false, true]) {
@@ -87,9 +92,13 @@ it.live(
       link(folder, "inside", "src/deep ü");
       link(folder, "src/up", "../kept.txt");
       link(folder, "nothing", "/dev/null");
+      const fromRoot = outside.slice(NodePath.parse(outside).root.length);
+      // Windows follows no link above the root of a disk. Elsewhere this one leads out.
+      if (onWindows) link(folder, "dots", `${"../".repeat(40)}${fromRoot}/real`);
       const run = yield* makeRun(folder);
       expect(readFiles(run.folder)).toEqual(readFiles(folder));
       expect(read(run.folder, "src/up")).toBe("kept\nsecond line\n");
+      expect(read(run.folder, "dots/a.txt")).toBe(null);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );
