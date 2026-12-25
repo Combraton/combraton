@@ -44,7 +44,8 @@ does it and saves new events. So a move that was cut off can be made again.
   is named for both, because nobody can tell whose it was.
 - A failed check or an unhappy review goes back along its loop, at most `max` times: 2 means 3 rounds. After that the
   run pauses with `loopLimit`. The agent goes on in its own chat.
-- Without a loop, a failed check pauses the run. A review is then only an opinion, and the next steps can read it.
+- Without a loop, a failed check pauses the run. So does a command that could not run at all, also with a loop, because no
+  agent can mend that. A review is then only an opinion, and the next steps can read it.
 - After a pause the person goes on or wants a redo. To go on past a check or a review lets it through. A redo with a
   note sends the work back to the loop's target, or to the nearest agent before it, and the loop counts from zero.
 - A redo of an agent's step starts from the files before it, in a new chat. Only an agent that may change files goes
@@ -88,7 +89,8 @@ does it and saves new events. So a move that was cut off can be made again.
   read that, so there the runner runs only the command inside and turns its exit code round.
 - **A command of several lines** runs on Windows as one line, because `cmd.exe` stops at the first line break. `src/one-line.ts`
   joins the lines that surely mean the same then. All others end with an error, for example a block, `set -e` or `%NAME%`.
-  So does a command, also of one line, with a sign outside double quotes that only `sh` knows: `; `, `#`, `$NAME` or a backtick.
+  So does a command, also of one line, with a sign outside double quotes that only `sh` knows: `;` between commands, `#`, `$NAME` or a backtick.
+  Text with such a sign has to stand in double quotes. `set CI=true;npm test` runs, because it looks like `set PATH=a;b`.
   A batch file that ends with a plain `exit`, and not `exit /b`, ends the whole command, so the lines after it do not run.
 - The end of a check names the files before and after its command, before the next step can start. When nobody can look, the
   names are missing and the run goes on.

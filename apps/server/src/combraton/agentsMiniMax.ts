@@ -72,12 +72,14 @@ const readModels = Schema.decodeUnknownOption(
  */
 const Quota = Schema.Struct({
   model_remains: Schema.Array(
-    Schema.Struct({
-      model_name: Schema.String,
-      // An entry without one of them must not hide what the others say.
-      current_interval_status: Schema.optionalKey(Schema.Number),
-      current_weekly_status: Schema.optionalKey(Schema.Number),
-    }),
+    // Only "general" and 2 count. An entry with anything else must not hide what the others say.
+    Schema.NullOr(
+      Schema.Struct({
+        model_name: Schema.optionalKey(Schema.Unknown),
+        current_interval_status: Schema.optionalKey(Schema.Unknown),
+        current_weekly_status: Schema.optionalKey(Schema.Unknown),
+      }),
+    ),
   ),
 });
 
@@ -109,7 +111,7 @@ const checkQuota = Effect.fnUntraced(
   function* (address: string, key: string) {
     const response = yield* ask(address, "/backend/account/token_plan/remains_percent", key);
     const { model_remains: quotas } = yield* HttpClientResponse.schemaBodyJson(Quota)(response);
-    const forText = quotas.find(({ model_name: name }) => name === "general");
+    const forText = quotas.find((one) => one?.model_name === "general");
     const usedUp = [forText?.current_interval_status, forText?.current_weekly_status].includes(2);
     return usedUp ? ("noQuota" as const) : undefined;
   },
