@@ -14,16 +14,23 @@ import * as ProcessRunner from "../processRunner.ts";
 import { indexDifference } from "./folderDifference.ts";
 import { copyIgnored } from "./folderCopy.ts";
 import { askGit, cannotWrite, commitOf, failed, git, objectsIn, type Place } from "./folderGit.ts";
+import {
+  copyLargeFiles,
+  keepNeverDownloaded,
+  neverDownloaded,
+  refuseWithoutLfs,
+  unlinkLargeFiles,
+} from "./folderLfs.ts";
 import { linksIn, refuseCommittedLinks, refuseLinksOut } from "./folderLinks.ts";
 import { commitTree, copiedInto, keepCopied, openPoint, treeOfNow } from "./folderPoints.ts";
 import {
   copyCommits,
   keepStart,
   makeRepository,
-  refuseNested,
   runOf,
   stagedAtStart,
 } from "./folderRepository.ts";
+import { copySubmodules, findSubmodules } from "./folderSubmodules.ts";
 
 /** The files a new folder gets, where its run starts, and what was staged then. */
 interface Beginning {
@@ -33,6 +40,8 @@ interface Beginning {
   readonly env: NodeJS.ProcessEnv;
   /** What the first path of this run got as copies. */
   readonly copied: readonly string[];
+  /** The large files that the first path had only as small texts. `null` without a first path. */
+  readonly known: ReadonlySet<string> | null;
 }
 
 /** What the person has staged now, where it is not what the run starts with. */
@@ -46,7 +55,7 @@ const beginNow = Effect.fnUntraced(function* (run: Place, project: Place, head: 
   const tree = yield* treeOfNow(project, { env });
   const start = yield* commitTree({ cwd: run.top, tree, parent: head });
   const staged = yield* readStaged(run, project, start);
-  return { files: start, start, staged, env, copied: [] } satisfies Beginning;
+  return { files: start, start, staged, env, copied: [], known: null } satisfies Beginning;
 });
 
 const beginAt = Effect.fnUntraced(function* (run: Place, project: Place, point: FilePoint) {
@@ -54,11 +63,13 @@ const beginAt = Effect.fnUntraced(function* (run: Place, project: Place, point: 
   const first = yield* runOf(source.top).pipe(Effect.orElseSucceed(() => null));
   // A point of a normal chat belongs to no run, so the new run starts there.
   if (first !== null) {
+    yield* copyLargeFiles(first, run, project);
     const copied = yield* copiedInto(first);
-    return { files: commit, start: first.start, staged: yield* stagedAtStart(first), env, copied };
+    const [staged, known] = [yield* stagedAtStart(first), yield* neverDownloaded(first)];
+    return { files: commit, start: first.start, staged, env, copied, known };
   }
   const staged = yield* readStaged(run, project, commit);
-  return { files: commit, start: commit, staged, env, copied: [] } satisfies Beginning;
+  return { files: commit, start: commit, staged, env, copied: [], known: null } satisfies Beginning;
 });
 
 /**
@@ -80,6 +91,7 @@ const putFiles = Effect.fnUntraced(function* (
   yield* git({ ...call, args: ["read-tree", files] });
   const written = yield* askGit({ ...call, args: ["checkout-index", "--all", "--index"] });
   if (written.exitCode !== 0) return yield* cannotWrite(written.stderr);
+  yield* unlinkLargeFiles(run.objects);
   yield* git({ ...call, args: ["read-tree", "-m", "HEAD"] });
 });
 
@@ -129,15 +141,17 @@ export const makeRunFolder = Effect.fn("combraton.folders.makeRunFolder")(
   function* (input: NewRunFolder, project: Place, head: string, top: string) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    yield* refuseWithoutLfs(project);
     const run = yield* makeRepository(project, top);
-    const { files, start, staged, env, copied } =
+    const { files, start, staged, env, copied, known } =
       input.from === null
         ? yield* beginNow(run, project, head)
         : yield* beginAt(run, project, input.from);
     yield* copyCommits(run, [files, start], head, env);
-    yield* refuseNested(run, files);
     const commit = (yield* commitOf(run.top, `${files}^1`)) ?? head;
+    const submodules = yield* findSubmodules(run, start, commit);
     yield* putFiles(run, project, files, commit);
+    yield* keepNeverDownloaded(run, known);
     yield* keepStart(run, start, staged);
     const [links, committed] = [yield* linksIn(run, files), yield* linksIn(run, commit)];
     // The names in a refusal are as the person sees them from their folder.
@@ -148,13 +162,17 @@ export const makeRunFolder = Effect.fn("combraton.folders.makeRunFolder")(
     yield* refuseCommittedLinks(place, links, committed);
     const folder = path.resolve(top, project.prefix);
     yield* fs.makeDirectory(folder, { recursive: true });
+    const inside = yield* copySubmodules(project, run, submodules);
+    // What to do about a committed link is right for every link in a submodule.
+    const insideCommitted = new Map([...committed, ...inside.map((link) => [link, ""] as const)]);
     const ignored = yield* copyIgnored(project, run, input.copyFiles);
     // A link that led nowhere can lead somewhere after files were added.
-    const refuseLinks = refuseLinksOut(place, names, committed).pipe(
+    const refuseLinks = refuseLinksOut(place, [...names, ...inside], insideCommitted).pipe(
       Effect.andThen(refuseLinksOut(place, ignored.links, committed, true)),
     );
     yield* refuseLinks;
-    yield* keepCopied(run, [...new Set([...copied, ...ignored.copied])]);
+    const paths = submodules.map((submodule) => submodule.path);
+    yield* keepCopied(run, [...new Set([...copied, ...ignored.copied, ...paths])]);
     return { folder, refuseLinks };
   },
   Effect.catchTags({

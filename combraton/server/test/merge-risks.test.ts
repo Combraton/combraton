@@ -1,3 +1,4 @@
+import * as NodeSqliteClient from "@combraton-base/shared/nodeSqliteClient";
 import { type MergeRisks, RunFolders, RunnerError } from "@combraton/runner";
 import { layerFakeRunFolders } from "@combraton/runner/testing";
 import { expect, it } from "@effect/vitest";
@@ -10,6 +11,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 
 import { Projects } from "../src/index.ts";
 import { mergeRisksOf, sentencesOf } from "../src/merge-risks.ts";
+import { layerStore } from "../src/store.ts";
 import { runRecord } from "./examples.ts";
 import { finish, lastStart } from "./second-path.ts";
 import { makeTestPlace, type TestPlace } from "./testkit.ts";
@@ -30,6 +32,16 @@ it("names at most five files, and those that are gone first", () => {
     "This takes away lines in d.mjs that you had not committed.",
     "And 1 more file.",
     movedOn,
+  ]);
+});
+
+it("names the submodules whose changes stay behind", () => {
+  expect(sentencesOf({ ...noRisks, submodulesChanged: ["libs/other"] })).toEqual([
+    "This work changed something in the submodule libs/other. That does not come into your folder, so what worked here may not work there.",
+  ]);
+  const submodulesChanged = ["a", "b", "c", "d", "e", "f", "g"];
+  expect(sentencesOf({ ...noRisks, submodulesChanged })).toEqual([
+    "This work changed something in these submodules: a, b, c, d, e and 2 more. That does not come into your folder, so what worked here may not work there.",
   ]);
 });
 
@@ -89,6 +101,7 @@ it.live("opens the merge window also when nobody can tell, and says so", () =>
 const layerOutside = Layer.mergeAll(
   layerFakeRunFolders,
   Layer.succeed(Projects, { folderOf: () => Effect.succeed("/project") }),
+  layerStore.pipe(Layer.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
 ).pipe(Layer.provide(NodeServices.layer));
 
 it.effect("waits five seconds for it, and no longer", () =>

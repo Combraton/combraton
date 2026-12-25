@@ -1,8 +1,10 @@
 // Finds work in the repository of a run that is in none of its files.
 import * as Effect from "effect/Effect";
 
+import { holdsOwnCommits } from "./folderFetched.ts";
 import { askGit, failed, git } from "./folderGit.ts";
 import { projectOf, type RunRepository } from "./folderRepository.ts";
+import { changedSubmodules, fetchedIn } from "./folderSubmodules.ts";
 
 const linesOf = (text: string) => text.split("\n").filter((line) => line !== "");
 
@@ -39,12 +41,13 @@ const hasWorktree = (cwd: string) =>
 
 /**
  * Whether a run can have work that its files do not show: a stash, commits that are neither in its
- * `HEAD` nor in the person's repository, or a worktree. It is also `true` when nobody can tell.
+ * `HEAD` nor in the person's repository, a worktree, or commits in a submodule. It is also `true` when nobody can tell.
  */
-export const holdsMore = Effect.fn("combraton.folders.holdsMore")(
+const holdsMore = Effect.fn("combraton.folders.holdsMore")(
   function* (run: RunRepository) {
     const cwd = run.top;
     if (yield* hasWorktree(cwd)) return true;
+    if (yield* holdsOwnCommits(run, yield* fetchedIn(run))) return true;
     const own = yield* notInProject(run, yield* findTips(cwd));
     if (own.length === 0) return false;
     const stdin = `${own.join("\n")}\n^HEAD\n`;
@@ -56,3 +59,21 @@ export const holdsMore = Effect.fn("combraton.folders.holdsMore")(
     ),
   ),
 );
+
+/** What a run did that is in none of its files. Each part is only there when there is something. */
+export const besideFiles = Effect.fn("combraton.folders.besideFiles")(function* (
+  run: RunRepository,
+) {
+  const submodules = yield* changedSubmodules(run).pipe(
+    Effect.catch((error) =>
+      Effect.logWarning("Nobody can tell what changed in the submodules of a run", { error }).pipe(
+        Effect.as(null),
+      ),
+    ),
+  );
+  const isMore = submodules === null || (yield* holdsMore(run));
+  return {
+    ...(submodules === null || submodules.length === 0 ? {} : { submodulesChanged: submodules }),
+    ...(isMore ? { holdsMore: true as const } : {}),
+  };
+});

@@ -5,8 +5,11 @@ and the places where it stops for you. The [README](../../README.md#start-it) sa
 
 ## Before you start
 
-- Your project must be a folder that git keeps track of, with at least one saved version (a commit). Projects
-  with git submodules are not supported. Git LFS and Windows are not tested.
+- Your project must be a folder that git keeps track of, with at least one saved version (a commit). An
+  agent can read and run the files of a git submodule, but its changes there never come into your folder. The
+  merge names the submodule then, but not for new files that the submodule itself ignores. A project with Git
+  LFS needs the program `git-lfs`. A run never downloads large files, so run `git lfs pull` in your project
+  before it. Windows is not tested.
 - We tried real agents with Claude Code and Codex. MiniMax, Gemini and Telegram were tested only against made
   up services so far.
 - An agent works in a separate folder for each run but is not locked in: a command can change other files.

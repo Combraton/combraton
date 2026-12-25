@@ -139,6 +139,15 @@ const personsWork = (files: readonly string[], mark: string, beganInChat: boolea
   );
 };
 
+/** Without this, an agent mends something in a submodule and nobody ever gets it. */
+const aboutSubmodules = (names: readonly string[], mark: string) =>
+  names.length === 0
+    ? ""
+    : lines(
+        "These folders are git submodules and only copies to read and to run, so change nothing in them, because it never reaches the person, and say in your result when your step needs a change there:",
+        inMarks(mark, names.map(inQuotes).join(", ")),
+      );
+
 const whyAgain = (step: Step, { reason, rounds }: StepHistory): string => {
   switch (reason.how) {
     case "first":
@@ -213,6 +222,8 @@ export function writeBrief(about: {
   readonly memory: Reminder;
   /** The names of the files that the person had not committed when the run began. */
   readonly personsFiles: readonly string[];
+  /** The git submodules in the folder. */
+  readonly submodules?: readonly string[];
   /** A word that no other agent can know. It marks what others said. */
   readonly mark: string;
 }): string {
@@ -222,7 +233,8 @@ export function writeBrief(about: {
   const changes = own === undefined ? "" : changesText(own, mark);
   const others = inMarks(mark, memory.others);
   const open = personsWork(about.personsFiles, mark, input.beganInChat === true);
-  const isMarked = `${others}${earlier}${changes}${open}`.includes(`<${mark}>`);
+  const copies = aboutSubmodules(about.submodules ?? [], mark);
+  const isMarked = `${others}${earlier}${changes}${open}${copies}`.includes(`<${mark}>`);
   return parts(
     `You do one step of a larger piece of work. Other agents do the other steps, so do only yours.`,
     isMarked ? aboutMarks(mark) : "",
@@ -239,6 +251,7 @@ export function writeBrief(about: {
     onlyReads(step)
       ? "You only read. Do not change, make or remove any file in this folder. Changes are undone."
       : "Work only in this folder. Leave your changes in the files and do not commit them.",
+    copies,
     notesText,
     handBack(step, history.said.length > 0),
   );
