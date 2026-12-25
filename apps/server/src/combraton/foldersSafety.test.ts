@@ -19,6 +19,7 @@ import {
   read,
   readFiles,
   readProject,
+  wasKilled,
   write,
   mergeSeen,
 } from "./folderTestkit.ts";
@@ -54,7 +55,7 @@ it.live.each([1, 2, 3, 5, 6])(
         [child, baseDir, folder, home, `${renames}`],
         { encoding: "utf8" },
       );
-      expect(ended.signal, ended.stderr).toBe("SIGKILL");
+      expect(wasKilled(ended), ended.stderr).toBe(true);
       expect(readFiles(home)).not.toEqual(before.files);
 
       const again = Effect.gen(function* () {

@@ -22,6 +22,7 @@ import {
   StepRunner,
 } from "../src/index.ts";
 import {
+  commandEnvironment,
   type FakeAgent,
   layerFakeRunFolders,
   layerFakeStepRunner,
@@ -39,9 +40,9 @@ export const put = (folder: string, name: string, text: string) =>
 export type Runner = Context.Service.Shape<typeof StepRunner>;
 type Folders = Context.Service.Shape<typeof RunFolders>;
 
-/** All that the commands of the tests need. */
-export const environment = { PATH: "/usr/bin:/bin" };
-const layerCommands = Layer.succeed(CommandEnvironment, { current: Effect.succeed(environment) });
+const layerCommands = Layer.succeed(CommandEnvironment, {
+  current: Effect.succeed(commandEnvironment),
+});
 
 /** What the agents were told, and a made up agent for each step by its name. */
 const cast = (agents: Record<string, FakeAgent>) => {

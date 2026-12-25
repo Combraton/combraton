@@ -4,7 +4,7 @@ import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
-const FORMATTER = NodePath.resolve(import.meta.dirname, "../../node_modules/.bin/vp");
+const FORMATTER = NodePath.resolve(import.meta.dirname, "../../node_modules/vite-plus/bin/vp");
 // The formatter's defaults are T3's style. This one setting is theirs, in the root `vite.config.ts`.
 const SETTINGS = "export default { fmt: { sortPackageJson: {} } };\n";
 
@@ -27,8 +27,9 @@ type Option = "--write" | "--list-different";
 
 function runFormatter(folder: string, option: Option): string {
   const { error, status, stdout, stderr } = NodeChildProcess.spawnSync(
-    FORMATTER,
-    ["fmt", option, "--no-error-on-unmatched-pattern", "."],
+    // Windows cannot start the file itself.
+    process.execPath,
+    [FORMATTER, "fmt", option, "--no-error-on-unmatched-pattern", "."],
     { cwd: folder, encoding: "utf8", maxBuffer: 2 ** 28 },
   );
   if (error) {
@@ -74,7 +75,7 @@ export function formatRenamed(files: ReadonlyArray<RenamedText>): string[] {
   const at = (index: number) => places[index] ?? "";
   const before = files.map((file, index) => [at(index), file.before] as const);
   const unformatted = withFormatter(before, "--list-different", (_, printed) => {
-    const lines = printed.split("\n").map((line) => line.trim());
+    const lines = printed.split("\n").map((line) => line.trim().replaceAll("\\", "/"));
     return new Set(lines);
   });
   const after = files

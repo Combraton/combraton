@@ -9,7 +9,10 @@ and the places where it stops for you. The [README](../../README.md#start-it) sa
   agent can read and run the files of a git submodule, but its changes there never come into your folder. The
   merge names the submodule then, but not for new files that the submodule itself ignores. A project with Git
   LFS needs the program `git-lfs`. A run never downloads large files, so run `git lfs pull` in your project
-  before it. Windows is not tested.
+  before it.
+- On Windows, GitHub runs our tests and starts the built server. Real agents, the desktop app and Telegram are
+  not tested there. The commands of a drawing run in `cmd.exe` there, not in a Unix shell.
+  It runs several lines one after the other. A block over several lines does not run: write it on one line.
 - We tried real agents with Claude Code and Codex. MiniMax, Gemini and Telegram were tested only against made
   up services so far.
 - An agent works in a separate folder for each run but is not locked in: a command can change other files.
@@ -45,9 +48,10 @@ the command on each **Proof** card before you press **Run**. Long ones are whole
 your computer**. What agents run themselves is not listed.
 
 The first run in a project shows **Before the first run**. Each run works in a fresh copy of your project. Say
-which command installs what the project needs, such as `npm install`. Tick files that git leaves out, such as
-`.env`, only if the work needs them: they may hold passwords or keys. Then press **Save and run**. If the app or
-the computer stops hard while that command runs, it runs a second time after the next start, in a new copy.
+which command installs what the project needs, such as `npm install`. On Windows, `python` can be only a link
+to the Microsoft Store: then install Python first. Tick files that git leaves out, such as `.env`, only if the
+work needs them: they may hold passwords or keys. Then press **Save and run**. If the app or the computer
+stops hard while that command runs, it runs a second time after the next start, in a new copy.
 
 You can change the answer later: open **Memory** or **Templates** and press **Before a run**. The next run takes
 it. Copies of earlier runs keep the files they got.

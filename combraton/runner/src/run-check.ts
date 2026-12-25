@@ -8,6 +8,8 @@ import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+import { asOneLine } from "./one-line.ts";
+
 type Environment = Readonly<Record<string, string | undefined>>;
 
 /** The environment that the person's commands get. The app takes out what belongs only to itself. */
@@ -51,6 +53,13 @@ const inShell = (command: string, options: ChildProcess.CommandOptions, isWindow
         additionalFds: { fd3: { type: "input" } },
       });
 
+/**
+ * The command inside `! (...)` with a line break before the last bracket, as the template "Fix a bug"
+ * writes it to pass when the tests fail. `cmd.exe` does not know the sign. The line break stays, so that
+ * the brackets inside are looked at too.
+ */
+const turnedRound = (command: string) => /^! \((.*\n)\)$/s.exec(command)?.[1];
+
 /** Why nothing started. It names the command of the person, and not the shell text around it. */
 const whyNot = (command: string, { message }: PlatformError) =>
   message.replace(/(ChildProcess\.spawn) .*/s, (_all, where: string) => `${where} (${command})`);
@@ -64,7 +73,11 @@ export const runCommand = Effect.fn("runCommand")(
   function* (command: string, folder: string, env: Environment) {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const options = { cwd: folder, env, stdin: "ignore", forceKillAfter: "3 seconds" } as const;
-    const running = yield* spawner.spawn(inShell(command, options, yield* HostProcess.isWindows));
+    const isWindows = yield* HostProcess.isWindows;
+    const inner = isWindows ? turnedRound(command) : undefined;
+    const read = isWindows ? asOneLine(inner ?? command) : { line: command };
+    if ("whyNot" in read) return { exitCode: null, output: read.whyNot } satisfies CommandEnd;
+    const running = yield* spawner.spawn(inShell(read.line, options, isWindows));
     const output = yield* Ref.make("");
     const reading = yield* running.all.pipe(
       Stream.decodeText,
@@ -76,7 +89,8 @@ export const runCommand = Effect.fn("runCommand")(
     yield* Fiber.join(reading).pipe(Effect.timeoutOption("2 seconds"));
     const said = yield* Ref.get(output);
     if (status._tag === "Exited") {
-      return { exitCode: status.code, output: said } satisfies CommandEnd;
+      const exitCode = inner === undefined ? status.code : Number(status.code === 0);
+      return { exitCode, output: said } satisfies CommandEnd;
     }
     const why = `The command was ended by the signal ${status.signal}.`;
     return { exitCode: null, output: `${said}${why}` } satisfies CommandEnd;

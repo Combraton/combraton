@@ -15,7 +15,7 @@ describe("a whole run", () => {
         const run = yield* makeRun(
           [
             agent("build"),
-            check("test", ["build"], "test -f new.txt && echo é"),
+            check("test", ["build"], `sh -c "test -f new.txt && echo é"`),
             review("look", ["test"]),
           ],
           {

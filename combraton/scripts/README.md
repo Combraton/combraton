@@ -19,6 +19,7 @@ pnpm combraton:desktop                           # Combraton.app for a Mac with 
 node combraton/scripts/check-data-folder.ts      # after a build: T3 Code's data is left alone
 node combraton/scripts/check-no-connect.ts       # after a build: the server refuses Connect
 node combraton/scripts/check-npm.ts              # after a build: npm is never asked for our name
+node combraton/scripts/check-start.ts            # after a build: it starts, also after a hard stop
 combraton/scripts/import-upstream.sh v0.1.17     # put a T3 release on the upstream branch
 node combraton/scripts/split-contracts-imports.ts # at an update: imports from the contracts package
 ```
@@ -51,7 +52,8 @@ While a merge is open, `check-seams` compares with the newest release that eithe
 - `data-folder-attempts.ts`: the list of commands `check-data-folder.ts` tries.
 - `check-no-connect.ts`: starts the built server in a made up home folder, with a fake tunnel program, and asks it to link to T3 Connect and to install that program. It fails unless both are refused. It is not part of `check.ts`, because it needs a build. GitHub runs it in the build job.
 - `check-npm.ts`: we publish no `combraton` package yet. Starts the built server with stand-ins for npm and its like, asks what the settings page asks and runs `combraton update`. It fails if a stand-in was given the name.
-- `built-server.ts`: starts and calls the built app for `check-data-folder.ts`, `check-no-connect.ts`, `check-npm.ts` and the click tests. A call without an answer fails after 30 seconds.
+- `check-start.ts`: starts the built server in a made up home folder, ends it like a power cut and starts it again. It fails unless the page answers both times. GitHub runs it on Windows, where the other checks of the built app do not run.
+- `built-server.ts`: starts and calls the built app for `check-data-folder.ts`, `check-no-connect.ts`, `check-npm.ts`, `check-start.ts` and the click tests. A call without an answer fails after 30 seconds.
 - `clicks/`: opens the built app in a browser and walks through it like a person, with made up agents. It has its own [README](clicks/README.md).
 - `source.ts`: the TypeScript parser the checks read code with.
 - `testkit.ts`: temporary git repositories for the tests.

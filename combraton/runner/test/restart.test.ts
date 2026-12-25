@@ -206,7 +206,8 @@ describe("a command that was at work when the app stopped", () => {
       "echo x >> ran.txt",
       Effect.fnUntraced(function* (run, move) {
         yield* move;
-        expect((yield* run.files).get("ran.txt")).toBe("x\n");
+        // The shell of Windows writes the end of the line in its own way.
+        expect((yield* run.files).get("ran.txt")?.trim()).toBe("x");
         const [first, again, end] = run.events();
         expect(again).toEqual(first);
         expect(end).toMatchObject({ type: "checkEnded", ...inStep, exitCode: 0 });

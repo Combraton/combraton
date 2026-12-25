@@ -9,7 +9,9 @@ export type Files = ReadonlyMap<string, string>;
 export const readFolder = Effect.fn("readFolder")(function* (folder: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const names = yield* fs.readDirectory(folder, { recursive: true });
+  const found = yield* fs.readDirectory(folder, { recursive: true });
+  // As git writes them, also on Windows.
+  const names = found.map((name) => name.replaceAll(path.sep, "/"));
   const files = new Map<string, string>();
   for (const name of names.toSorted()) {
     if (name === ".git" || name.startsWith(".git/")) continue;

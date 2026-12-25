@@ -81,9 +81,10 @@ describe("writing a shared template", () => {
         const { fs, project, folder, names } = yield* makeProject({});
         const late = `${folder}/mend-the-login.json`;
         const link: typeof fs.link = (from, to) =>
-          (to === late ? fs.writeFileString(late, "a colleague's") : Effect.void).pipe(
-            Effect.andThen(fs.link(from, to)),
-          );
+          (to.endsWith("mend-the-login.json")
+            ? fs.writeFileString(late, "a colleague's")
+            : Effect.void
+          ).pipe(Effect.andThen(fs.link(from, to)));
         const { templateId } = yield* writeSharedTemplate(project, workflow, null).pipe(
           Effect.provideService(FileSystem.FileSystem, { ...fs, link }),
         );
@@ -100,7 +101,7 @@ describe("writing a shared template", () => {
         const { fs, project, names } = yield* makeProject({ "a.json": "old" });
         const written: string[] = [];
         const writeFileString: typeof fs.writeFileString = (file, text, options) => {
-          written.push(file.slice(file.lastIndexOf("/") + 1));
+          written.push(file.replace(/.*[\\/]/, ""));
           return fs.writeFileString(file, text, options);
         };
         const write = (replaces: string | null) =>

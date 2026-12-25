@@ -2,10 +2,27 @@
 // oxlint-disable effecttsgo/node-builtin-import -- it must see a link itself, and Effect's stat follows it
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import * as NodeTimersPromises from "node:timers/promises";
 
 /** Whether Node's error says one of these. */
 export const hasCode = (error: unknown, ...codes: readonly string[]) =>
   error instanceof Error && "code" in error && codes.includes(`${error.code}`);
+
+/** Tries again for a second on Windows, which refuses it while another program has the file open. */
+const whenFree = async (change: () => Promise<void>) => {
+  for (let wait = 10; ; wait *= 2) {
+    try {
+      return await change();
+    } catch (error) {
+      const isInUse = NodePath.sep === "\\" && hasCode(error, "EPERM", "EACCES", "EBUSY");
+      if (!isInUse || wait > 640) throw error;
+      await NodeTimersPromises.setTimeout(wait);
+    }
+  }
+};
+
+/** Renames, on Windows as soon as no other program has one of the two files open for itself. */
+export const rename = (from: string, to: string) => whenFree(() => NodeFSP.rename(from, to));
 
 /** Writes a file that is on the disk after this, completely or not at all, also in a power cut. */
 export const writeWhole = async (path: string, text: string) => {
@@ -17,7 +34,7 @@ export const writeWhole = async (path: string, text: string) => {
   } finally {
     await file.close();
   }
-  await NodeFSP.rename(next, path);
+  await rename(next, path);
 };
 
 /** What is at a path, without following a link. `null` when nothing is there. */
@@ -94,6 +111,6 @@ export const moveToFreePath = async (from: string, to: string) => {
     const copy = await seenAt(to);
     if (await isCopyOf(from, to)) seen = copy;
   }
-  await NodeFSP.unlink(from);
+  await whenFree(() => NodeFSP.unlink(from));
   return seen;
 };

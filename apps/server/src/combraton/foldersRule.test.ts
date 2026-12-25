@@ -33,7 +33,7 @@ const look = (folder: string) => {
   const files = new Map<string, string>();
   const walk = (below: string) => {
     for (const entry of NodeFS.readdirSync(NodePath.join(folder, below), { withFileTypes: true })) {
-      const name = NodePath.join(below, entry.name);
+      const name = NodePath.posix.join(below, entry.name);
       const file = NodePath.join(folder, name);
       if (name === ".git") continue;
       if (entry.isDirectory()) walk(name);

@@ -24,6 +24,7 @@ import {
   type StepRunner,
 } from "@combraton/runner";
 import {
+  commandEnvironment,
   type FakeAgent,
   layerFakeStepRunner,
   layerRunEngineInMemory,
@@ -49,7 +50,7 @@ import * as ServerConfig from "../config.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { layerFromPath } from "./database.ts";
 import { layerRunFolders } from "./folders.ts";
-import { makeProject, write } from "./folderTestkit.ts";
+import { makeProject, removeAtEnd, write } from "./folderTestkit.ts";
 import { layerChatsOf } from "./noAgentsTestkit.ts";
 
 type Handlers = Context.Service.Shape<typeof CombratonServer>;
@@ -166,6 +167,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
   const fs = yield* FileSystem.FileSystem;
   const project = yield* makeProject();
   const data = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "the app é " }));
+  yield* removeAtEnd(data);
   const told: StartStep[] = [];
   const chats = new Map<string, ChatNow>();
   const chatsAtWork = new Set<string>();
@@ -192,7 +194,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
     }),
     layerChatsOf(chats, chatsAtWork),
     layerNoMemory,
-    Layer.succeed(CommandEnvironment, { current: Effect.succeed({ PATH: "/usr/bin:/bin" }) }),
+    Layer.succeed(CommandEnvironment, { current: Effect.succeed(commandEnvironment) }),
   );
   return { project, data, told, chats, chatsAtWork, open: openerOf(layerAppOn(data, outside)) };
 });

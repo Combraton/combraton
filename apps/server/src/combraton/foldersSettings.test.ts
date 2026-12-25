@@ -13,6 +13,7 @@ import {
   mergeSeen,
   read,
   readFiles,
+  settingsOf,
   write,
 } from "./folderTestkit.ts";
 
@@ -42,6 +43,9 @@ it.live.each(cases)(
       write(home, ".gitattributes", "*.txt filter=f\n");
       yield* git(home, "config", "filter.f.clean", "cat");
       yield* git(home, "config", "filter.f.smudge", "sed s/PLACE/filled/");
+      // As on many computers, where git, the person and the project have each set it.
+      yield* git(home, "config", "--add", "core.autocrlf", "input");
+      yield* git(home, "config", "--add", "core.autocrlf", "false");
       const { folder } = yield* makeRun(home);
       write(folder, "kept.txt", "by the agent\nPLACE\n");
       write(folder, "new.txt", "by the agent\n");
@@ -55,6 +59,21 @@ it.live.each(cases)(
       // The person's own filter does what it always does in their folder.
       expect(read(home, "kept.txt")).toBe("by the agent\nfilled\n");
       expect(read(home, "new.txt")).toBe("by the agent\n");
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
+  "gives a run each setting once, so that git can change it there",
+  () =>
+    Effect.gen(function* () {
+      const { folder: home } = yield* makeProject();
+      const { folder } = yield* makeRun(home);
+      const all = yield* settingsOf(folder);
+      expect(all).toEqual([...new Set(all)]);
+      expect(all).toContain("core.longpaths");
+      yield* git(folder, "config", "core.longpaths", "true");
+      yield* git(folder, "config", "core.filemode", "false");
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

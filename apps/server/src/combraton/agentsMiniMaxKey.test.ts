@@ -5,6 +5,7 @@ import * as NodePath from "node:path";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { onWindows } from "@combraton/runner/testing";
 import { instanceOfAgent, miniMaxInstance } from "@combraton-base/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -45,7 +46,10 @@ it.live("keeps the key out of the settings, the database and what a page gets", 
     expect(NodeFS.readFileSync(settingsPath, "utf8")).toContain("MiniMax-M4[1m]");
     const holders = filesWithKey(baseDir);
     expect(holders.map((file) => NodePath.dirname(file))).toEqual([secretsDir]);
-    expect(holders.map((file) => NodeFS.statSync(file).mode & 0o777)).toEqual([0o600]);
+    expect(holders.map((file) => NodeFS.statSync(file).mode & 0o777)).toEqual([
+      // Windows has no modes. There only the folder of the person keeps others out.
+      onWindows ? 0o666 : 0o600,
+    ]);
     expect(JSON.stringify(page)).toContain("MiniMax-M4[1m]");
     expect(JSON.stringify(page)).not.toContain(key);
   }).pipe(Effect.provide(layerDataFolder)),

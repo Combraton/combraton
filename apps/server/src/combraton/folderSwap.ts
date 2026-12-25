@@ -6,7 +6,7 @@ import * as NodePath from "node:path";
 
 import * as Schema from "effect/Schema";
 
-import { hasRealFolders, holdsFile, lookAt, moveToFreePath, seenAt } from "./folderDisk.ts";
+import { hasRealFolders, holdsFile, lookAt, moveToFreePath, rename, seenAt } from "./folderDisk.ts";
 
 /** One path that changes. `old` is what the last check saw there, and `new` the file that comes. */
 const SwapStep = Schema.Struct({
@@ -71,7 +71,7 @@ const doStep = async (note: SwapNote, at: number, step: SwapStep) => {
   if (!(await hasRealFolders(note.top, step.path))) return false;
   if ((await lookAt(file)) !== null) {
     await NodeFSP.mkdir(NodePath.dirname(old), { recursive: true });
-    await NodeFSP.rename(file, old);
+    await rename(file, old);
   }
   // Only now nobody can save over it any more, so only now the comparison counts.
   if (!(await mayGo(note, at, step))) return false;
@@ -80,7 +80,7 @@ const doStep = async (note: SwapNote, at: number, step: SwapStep) => {
   const next = NodePath.join(note.work, "new", step.path);
   if (!note.anyOld) return (await moveToFreePath(next, file)) ?? false;
   // A program that writes without a pause would always be faster than we are.
-  await NodeFSP.rename(next, file);
+  await rename(next, file);
   return step.new;
 };
 
@@ -110,7 +110,7 @@ const takeBack = async (note: SwapNote, at: number, step: SwapStep) => {
   if (step.old !== null && (await lookAt(oldPath(note, at, step.path))) === null) return;
   const aside = NodePath.join(note.work, "undone", `${at}`);
   await NodeFSP.mkdir(NodePath.dirname(aside), { recursive: true });
-  await NodeFSP.rename(file, aside);
+  await rename(file, aside);
   if ((await seenAt(aside)) !== step.new) await moveToFreePath(aside, file);
 };
 
@@ -137,7 +137,7 @@ const undoStep = async (note: SwapNote, at: number, step: SwapStep) => {
   if (kept === null) return true;
   const isFree = (await lookAt(file)) === null;
   if (kept === "folder") {
-    if (isFree) await NodeFSP.rename(old, file);
+    if (isFree) await rename(old, file);
     return isFree || !(await holdsFile(old));
   }
   if (!isFree) {

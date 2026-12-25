@@ -4,6 +4,7 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 import { RunFolders } from "@combraton/runner";
+import { onWindows } from "@combraton/runner/testing";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
@@ -113,7 +114,7 @@ it.live.each([
   ["removes it", "rm -r libs/other"],
   ["renames it", "mv libs/other libs/mine"],
   ["changes a file that git ignores and keeps", "echo more >> libs/other/forced.log"],
-  ["changes only who can run a file", "chmod -x libs/other/bin/hello.sh"],
+  ...(onWindows ? [] : [["changes only who can run a file", "chmod -x libs/other/bin/hello.sh"]]),
 ])(
   "names a submodule when an agent %s",
   ([, command = ""]) =>
@@ -281,16 +282,15 @@ it.live(
       const { folder: other } = yield* makeProject();
       yield* git(home, "clone", "--quiet", other, "inner");
       const before = sumsOf(home);
-      const first = yield* Effect.flip(makeRun(home));
-      expect(first.message).toBe(
+      expect((yield* Effect.flip(makeRun(home))).message).toBe(
         "There is another git repository in inner, and it is no submodule. Git keeps none of its files here, so a run would miss them. Let git ignore it (.gitignore), or make it a submodule (git submodule add). When git ignores it, you can tick it to give a run a copy.",
       );
       const changed = namesChanged(before, sumsOf(home));
       expect(changed.filter((name) => !name.startsWith(".git/refs/combraton"))).toEqual([]);
       yield* git(home, "add", "inner");
       yield* git(home, "commit", "--quiet", "-m", "By mistake");
-      const second = yield* Effect.flip(makeRun(home));
-      expect(second.message).toContain("(git rm --cached, then .gitignore), and commit that");
+      const { message } = yield* Effect.flip(makeRun(home));
+      expect(message).toContain("(git rm --cached, then .gitignore), and commit that");
       write(home, ".gitignore", "inner/\n");
       yield* git(home, "rm", "--quiet", "--cached", "inner");
       const { folder } = yield* makeRun(home, { copyFiles: ["inner"] });

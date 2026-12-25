@@ -7,7 +7,7 @@ import * as NodePath from "node:path";
 import * as Effect from "effect/Effect";
 
 import { seenFrom } from "./folderDifference.ts";
-import { lookAt } from "./folderDisk.ts";
+import { lookAt, rename } from "./folderDisk.ts";
 import { askGit, failed, gitNames, largeFilesOf, type Place } from "./folderGit.ts";
 
 const lfsFiles = ["--cached", "--others", "--exclude-standard", "-z", "--", ":(attr:filter=lfs)"];
@@ -61,7 +61,7 @@ export const unlinkLargeFiles = Effect.fn("combraton.folders.unlinkLargeFiles")(
         const found = await lookAt(file);
         if (!found?.isFile() || found.nlink === 1n) continue;
         await NodeFSP.copyFile(file, `${file}.copy`, NodeFSP.constants.COPYFILE_FICLONE);
-        await NodeFSP.rename(`${file}.copy`, file);
+        await rename(`${file}.copy`, file);
       }
     },
     catch: (cause) => failed("The large files of the run could not be copied.", cause),
