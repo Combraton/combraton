@@ -156,7 +156,8 @@ agent until the person confirms them.
 nothing, and can answer: What is this trying to do? Who does what? Where does it stop for me? What proves
 it works? What is happening now, or what went wrong?
 
-1. The story comes first: one or two plain sentences above the drawing tell the whole workflow.
+1. The story comes first: a line above the drawing tells the whole workflow, and **Read the goal** shows all
+   of it with the goal.
 2. It reads from top to bottom. At most three steps side by side. Up to eight steps fit on a 1440 by 900
    screen without moving the drawing.
 3. A card shows who, a short name, one line in words and, once there is something to say, its state in a

@@ -102,8 +102,8 @@ function Move({ step, drawing, store }: OrderProps) {
   );
 }
 
-// The card next to the step that goes, so that the keyboard has somewhere to be afterwards.
-function focusNeighbour(step: Step, { workflow }: Drawing) {
+/** Gives the keyboard to the card next to a step that goes, so that it has somewhere to be. */
+export function focusNeighbour(step: Step, { workflow }: Drawing) {
   const next = step.after[0] ?? workflow.steps.find(({ after }) => after.includes(step.id))?.id;
   if (!next) return;
   document.querySelector<HTMLElement>(`[data-step="${CSS.escape(next)}"] button`)?.focus();

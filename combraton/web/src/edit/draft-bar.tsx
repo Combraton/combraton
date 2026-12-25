@@ -1,17 +1,17 @@
 import type { WorkView } from "@combraton/drawing/views";
 import { useEffect, useRef } from "react";
 
+import { DraftActions } from "../bars/draft-actions.tsx";
+import { StripCommands } from "../bars/commands-to-read.tsx";
+import { DraftRules, HintsInFull } from "../bars/draft-rules.tsx";
+import { sortProblems, toFixWords } from "../bars/rule-list.ts";
+import { Strip, stripRow } from "../bars/strip.tsx";
 import type { WorkPlace } from "../host.ts";
-import { CommandList } from "../parts/command-list.tsx";
 import { BlankAnswers } from "./blank-answers.tsx";
 import { ChangeInWords } from "./change-in-words.tsx";
 import { everyProblem, whyNotAsk } from "./checks.ts";
-import type { Drawing, DrawingStore } from "./drawing-store.ts";
-import { DrawingWords } from "./drawing-words.tsx";
-import { History } from "./history.tsx";
 import { Notices } from "./notices.tsx";
 import { ProblemList } from "./problem-list.tsx";
-import { SaveLine } from "./save-line.tsx";
 import { useDrawingEdits } from "./use-drawing-edits.ts";
 
 // What the person is to do first gets the keyboard: an empty answer, or else the first problem.
@@ -23,69 +23,44 @@ function useFirstProblemFocused() {
     const first =
       bar.current?.querySelector<HTMLElement>("[data-needs-answer]") ??
       bar.current?.querySelector<HTMLElement>("ul button");
-    first?.focus();
+    // No further than needed, so that the first line of the strip stays in sight.
+    first?.focus({ preventScroll: true });
+    first?.scrollIntoView({ block: "nearest" });
   }, []);
   return bar;
 }
 
-// What keeps the drawing from running, and what is worth a look.
-function ToFix({
-  work,
-  drawing,
-  store,
-  onPlace,
-}: {
-  readonly work: WorkView;
-  readonly drawing: Drawing;
-  readonly store: DrawingStore;
-  readonly onPlace: (place: Partial<WorkPlace>) => void;
-}) {
-  const problems = everyProblem(work, drawing);
-  const broken = problems.filter(({ level }) => level === "mustFix").length;
-  return (
-    <>
-      {broken > 0 ? (
-        <p className="text-sm font-semibold text-destructive-foreground">
-          {broken === 1 ? "1 thing" : `${broken} things`} to fix before it can run.
-        </p>
-      ) : null}
-      <ProblemList
-        drawing={drawing}
-        problems={problems}
-        store={store}
-        onOpen={(stepId) => onPlace({ stepId })}
-      />
-    </>
-  );
-}
-
-/**
- * The changes a person can make to the drawing as a whole, and what is wrong with it. It stays low,
- * so that a small drawing fits the screen. An open step panel has its own undo and notices.
- */
-export function DraftBar({
-  work,
-  openId,
-  onPlace,
-}: {
+interface DraftBarProps {
   readonly work: WorkView;
   readonly openId: string | null;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
-}) {
+}
+
+/**
+ * The strip over a draft: what the checker says, how to mend it, and how to change the drawing in
+ * words. Below that what is still open. An open step panel has its own notices.
+ */
+export function DraftBar({ work, openId, onPlace }: DraftBarProps) {
   const edits = useDrawingEdits(work);
   const bar = useFirstProblemFocused();
   const { drawing, store } = edits;
   if (!drawing) return null;
   const alone = openId === null;
+  const problems = everyProblem(work, drawing);
+  const { broken, missing } = sortProblems(problems, drawing);
+  const open = (stepId: string) => onPlace({ stepId });
+  const list = { drawing, problems: broken, store, onOpen: open };
   return (
     <section
       ref={bar}
       aria-label="Change the drawing"
-      className="flex flex-col gap-1"
+      className="flex flex-wrap items-start gap-x-3.5 gap-y-1.5"
       onBlur={store.leaveField}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1 basis-80">
+      <Strip edge={broken.length > 0 ? "bad" : "quiet"}>
+        <div className={stripRow}>
+          <DraftRules {...{ work, edits, drawing, problems, alone }} />
+          {broken.length === 1 ? <ProblemList {...list} /> : null}
           <ChangeInWords
             work={work}
             drawing={drawing}
@@ -93,19 +68,24 @@ export function DraftBar({
             held={whyNotAsk(edits, drawing)}
           />
         </div>
-        {alone ? <History edits={edits} /> : null}
-      </div>
-      <CommandList workflow={drawing.workflow} values={drawing.values} unseenOnly />
-      {alone ? <Notices edits={edits} /> : null}
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        {alone ? <SaveLine edits={edits} className="text-xs empty:hidden" /> : null}
-        <p className="min-w-0 flex-1 basis-52 text-xs">
-          Click a step in the drawing to change it, or to add a step after it.
-        </p>
-        <DrawingWords drawing={drawing} store={store} />
-      </div>
-      <ToFix work={work} drawing={drawing} store={store} onPlace={onPlace} />
-      <BlankAnswers drawing={drawing} store={store} />
+        {/* What will run comes before everything else that there is to say. */}
+        <StripCommands workflow={drawing.workflow} values={drawing.values} />
+        <div className="py-1.5 empty:hidden">
+          <HintsInFull problems={problems} />
+        </div>
+        {broken.length > 1 ? <ProblemList {...list} /> : null}
+        <div className="py-1.5 empty:hidden">{alone ? <Notices edits={edits} /> : null}</div>
+        {drawing.workflow.blanks.length === 0 ? null : (
+          <div>
+            {/* Where something is broken, that line counts the missing answers too. */}
+            {missing.length > 0 && broken.length === 0 ? (
+              <p className="pt-2 font-semibold">{toFixWords(missing.length)}</p>
+            ) : null}
+            <BlankAnswers drawing={drawing} store={store} onOpen={open} />
+          </div>
+        )}
+      </Strip>
+      <DraftActions work={work} drawing={drawing} edits={edits} />
     </section>
   );
 }

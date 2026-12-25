@@ -169,7 +169,7 @@ describe("why a run stands still", () => {
 
   it("shows what a failed command printed", () => {
     expect(note("prepare-failed")).toContain("npm error code ERESOLVE");
-    expect(note("check-not-run")).toContain("pnpm: command not found");
+    expect(note("check-not-run")).toContain("npm: command not found");
   });
 
   it("knows a command that the shell could not run, by the code it ended with", () => {

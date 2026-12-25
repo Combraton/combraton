@@ -1,11 +1,11 @@
-import { type CheckResult, checkWorkflow, proposeBlanks, withBlanks } from "@combraton/drawing";
+import type { CheckResult } from "@combraton/drawing";
 import { useState } from "react";
 
-import { Button, ProblemNote } from "../parts/index.ts";
+import { ProblemNote } from "../parts/index.ts";
 import { Field, fieldLook } from "../parts/field.tsx";
 import { notHereYet, useAllWork } from "../use-all-work.ts";
 import { useWork } from "../use-work.ts";
-import { PickBlanks } from "./pick-blanks.tsx";
+import { MakeTemplate } from "./make-template.tsx";
 
 function Chosen({
   workId,
@@ -15,25 +15,8 @@ function Chosen({
   readonly onFound: (found: CheckResult) => void;
 }) {
   const { state: work, problem } = useWork(workId);
-  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const workflow = work?.workflow;
   if (problem) return <ProblemNote problem={problem} />;
-  const proposed = workflow ? proposeBlanks(workflow) : [];
-  const make = () => {
-    if (!workflow) return;
-    const different = proposed.filter(({ text }) => picked.has(text));
-    onFound(checkWorkflow(withBlanks(workflow, different), "person"));
-  };
-  return (
-    <div className="flex flex-col gap-3">
-      <PickBlanks proposed={proposed} picked={picked} onChange={setPicked} />
-      <div>
-        <Button look="main" disabled={!workflow} onClick={make}>
-          Make a template of it
-        </Button>
-      </div>
-    </div>
-  );
+  return <MakeTemplate workflow={work?.workflow} onFound={onFound} />;
 }
 
 /** Take the drawing of work that is already in this project, and pick what the template asks for. */

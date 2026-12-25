@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
+import { pointerOn } from "./drawnExample";
 import { aMoment, liveExample } from "./liveExample";
 
 const drawing = () => document.querySelector<HTMLElement>("[aria-label='The drawing']")!;
@@ -23,25 +24,19 @@ const inSight = (stepId: string) => {
 };
 const size = () => place("build").width;
 
-function press(kind: string, x: number, y: number) {
-  const more = { bubbles: true, pointerId: 1, pointerType: "mouse", button: 0 };
-  const at = kind === "pointerdown" ? drawing() : ground();
-  at.dispatchEvent(new PointerEvent(kind, { ...more, clientX: x, clientY: y }));
-}
-
 describe("the ground of a drawing", () => {
   it("moves with the mouse, and Fit brings the drawing back", async () => {
     await using screen = await liveExample("running").show({}, 1100);
     await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
-    ground().setPointerCapture = () => undefined;
     const middle = () => {
       const { left, right } = drawing().getBoundingClientRect();
       return (left + right) / 2;
     };
     const [before, wasMiddle] = [place("build"), middle()];
-    press("pointerdown", 400, 300);
-    press("pointermove", 460, 340);
-    press("pointerup", 460, 340);
+    const press = pointerOn(drawing());
+    await press("pointerdown", 400, 300);
+    await press("pointermove", 460, 340);
+    await press("pointerup", 460, 340);
     await expect.poll(() => Math.round(place("build").left - before.left)).toBe(60);
     expect(Math.round(place("build").top - before.top)).toBe(40);
     await screen.getByRole("button", { name: "Fit" }).click();

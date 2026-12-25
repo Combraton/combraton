@@ -77,7 +77,7 @@ export function CopyReport({
   };
   return (
     <>
-      <Button size="small" wraps onClick={() => void write()}>
+      <Button size="small" onClick={() => void write()}>
         <CopyIcon aria-hidden />
         Copy for debugging
       </Button>

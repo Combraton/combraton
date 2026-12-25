@@ -19,7 +19,7 @@ export function PathLine({
   // The note is shown as on the receipt, with no sign in it that hides or turns letters.
   const { branchedFrom, workflow } = shownRun(run);
   return (
-    <div className="flex flex-col gap-1 text-sm">
+    <div className="flex max-w-full flex-col gap-1 self-start text-[0.8125rem]">
       <div className="flex">
         <PathSwitch
           label="Which path this drawing shows"
@@ -30,7 +30,9 @@ export function PathLine({
         />
       </div>
       {branchedFrom ? (
-        <p className="text-muted-foreground">{branchWords(branchedFrom, workflow)}</p>
+        <p className="self-start rounded-md bg-ground px-1.5 wrap-anywhere text-muted-foreground">
+          {branchWords(branchedFrom, workflow)}
+        </p>
       ) : null}
     </div>
   );

@@ -26,6 +26,7 @@ function Screen({
   at,
   copyText,
   width,
+  height,
 }: {
   readonly name: string;
   readonly calls: Calls;
@@ -33,6 +34,7 @@ function Screen({
   readonly copyText: (text: string) => Promise<void>;
   /** How wide the page is beside the sidebar. */
   readonly width: number;
+  readonly height: number;
 }) {
   const [place, setPlace] = useState<WorkPlace>({ ...plainDrawing, ...at });
   const [host] = useState(() => ({
@@ -45,7 +47,7 @@ function Screen({
     <HostContext value={host}>
       <CallsContext value={calls}>
         <NameTipContext value={nameTip}>
-          <div className="flex h-[900px] flex-col bg-background text-foreground" style={{ width }}>
+          <div className="flex flex-col bg-background text-foreground" style={{ width, height }}>
             <WorkPage workId={name} place={place} />
           </div>
         </NameTipContext>
@@ -56,20 +58,21 @@ function Screen({
 
 // Puts the page of an example on a window of 1440 by 900, at the place the test asks for.
 const shows =
-  (screen: Omit<Parameters<typeof Screen>[0], "at" | "width">) =>
-  async (at: Partial<WorkPlace> = {}, width = 1152) => {
-    await page.viewport(1440, 900);
+  (screen: Omit<Parameters<typeof Screen>[0], "at" | "width" | "height">) =>
+  async (at: Partial<WorkPlace> = {}, width = 1152, height = 900) => {
+    await page.viewport(1440, height);
     // Strict as the app is, so that what runs twice there runs twice here.
     return render(
       <StrictMode>
-        <Screen {...screen} at={at} width={width} />
+        <Screen {...screen} at={at} width={width} height={height} />
       </StrictMode>,
     );
   };
 
 /**
  * The example `name`, with what its buttons send kept in `sent`. `change` sends every watcher a
- * changed run. `calls` are the answers of the server that the test gives itself.
+ * changed run, and `changeWork` any other change. `calls` are the answers of the server that the
+ * test gives itself.
  */
 export function liveExample(name: string, calls: (base: Calls) => Partial<Calls> = () => ({})) {
   const base = callsOf(name);
@@ -101,18 +104,20 @@ export function liveExample(name: string, calls: (base: Calls) => Partial<Calls>
     endRun: keep("endRun"),
   };
   const made: Calls = { ...own, ...calls(own) };
-  const change = (next: (run: RunView) => RunView) => {
+  const changeWork = (next: (work: WorkView) => WorkView) => {
     if (!work) return;
-    const changed = { ...work, runs: work.runs.map(next) };
+    const changed = next(work);
     work = changed;
     for (const listener of listeners) listener({ type: "whole", work: changed });
   };
+  const change = (next: (run: RunView) => RunView) =>
+    changeWork((now) => ({ ...now, runs: now.runs.map(next) }));
   const show = shows({
     name,
     calls: made,
     copyText: async (text) => void (await keep("copyText")(text)),
   });
-  return { sent, change, show };
+  return { sent, change, changeWork, show };
 }
 
 /** Waits long enough for a key or an update that should do nothing to have done it. */

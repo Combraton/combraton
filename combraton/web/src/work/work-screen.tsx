@@ -1,5 +1,6 @@
 import type { ComponentProps, KeyboardEvent } from "react";
 
+import { CommandsInSight } from "../bars/commands-to-read.tsx";
 import { ComparePage } from "../compare/compare-page.tsx";
 import { Drawing } from "../drawing/drawing.tsx";
 import { EditBar } from "../edit/edit-bar.tsx";
@@ -47,7 +48,13 @@ export function WorkScreen(
       ) : place.page === "receipt" && run !== null ? (
         <ReceiptPage {...props} run={run} />
       ) : (
-        <DrawingWithPanel {...props} />
+        <CommandsInSight
+          key={work.workId}
+          work={work}
+          isDraft={props.plainChat === null && work.runs.length === 0}
+        >
+          <DrawingWithPanel {...props} />
+        </CommandsInSight>
       )}
     </div>
   );
@@ -67,7 +74,7 @@ function DrawingWithPanel(props: WorkScreenProps) {
     if (!keepsWords(event.currentTarget)) close();
   };
   return (
-    <div className="@container relative flex min-h-0 flex-1" onKeyDown={escape}>
+    <div className="@container/work relative flex min-h-0 flex-1" onKeyDown={escape}>
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Shown
           {...props}

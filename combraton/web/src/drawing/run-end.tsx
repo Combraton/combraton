@@ -1,8 +1,10 @@
-// The end of a run, on the drawing itself: whether its changes are in the folder, and the way there.
+// The end of a run, in the bar under the drawing: whether its changes are in the folder, and the way there.
 import { showSentence } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import { useState } from "react";
 
+import { Bar, barLine, barTitle } from "../bars/bar.tsx";
+import { Spent } from "../bars/run-bar.tsx";
 import { useHost } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
@@ -11,45 +13,63 @@ import { TakePath } from "../receipt/take-path.tsx";
 import { useReceipt } from "../receipt/use-receipt.ts";
 import { folderSentence, notInFolder, proofWords } from "./run-end-words.ts";
 
-/** What a drawing that has reached its end says at the top, with the merge window in reach. */
+// What the end says: about the folder, about the proof, and what the agents took.
+function Words({
+  run,
+  sentence,
+  isSaid,
+}: {
+  readonly run: RunView;
+  readonly sentence: string | null;
+  /** The note over the bar says it already. */
+  readonly isSaid: boolean;
+}) {
+  // What the run says holds names that an agent wrote.
+  const now = showSentence(run.now);
+  const proof = sentence ? proofWords(now) : "";
+  return (
+    <>
+      {sentence === null ? <p className={barTitle}>{now}</p> : null}
+      {/* There before its words are, so that they are read aloud when they come. */}
+      <p role="status" className={barTitle}>
+        {isSaid ? null : sentence}
+      </p>
+      {proof === "" ? null : <p className={barLine}>{proof}</p>}
+      <Spent run={run} />
+    </>
+  );
+}
+
+/** What a drawing that has reached its end says below, with the receipt and the merge in reach. */
 export function RunEnd({ work, run }: { readonly work: WorkView; readonly run: RunView }) {
   const { openWork } = useHost();
   const { value: receipt, problem, again } = useReceipt(run);
   const [result, setResult] = useState<Merged | null>(null);
   const paths = work.runs.length;
+  const { runId } = run;
   const sentence = folderSentence(work.runs, run, receipt?.files);
-  // What the run says holds names that an agent wrote.
-  const now = showSentence(run.now);
-  const proof = sentence === null ? "" : proofWords(now);
+  const goTo = (page: "receipt" | "compare") => () => openWork(work.workId, { page, runId });
+  const above = result ? (
+    <div className="max-h-[max(6rem,(100dvh-5.5rem)*0.35)] max-w-full overflow-auto rounded-xl shadow-raised">
+      <MergedNote path={run.path} paths={paths} result={result} takeFocus />
+    </div>
+  ) : problem && sentence === null ? (
+    <ProblemNote problem={problem}>
+      <Button size="small" onClick={again}>
+        Try again
+      </Button>
+    </ProblemNote>
+  ) : null;
   return (
-    <>
-      {result ? <MergedNote path={run.path} paths={paths} result={result} takeFocus /> : null}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1 basis-60 text-sm">
-          {sentence === null && !result ? <p className="font-semibold">{now}</p> : null}
-          {/* There before its words are, so that they are read aloud when they come. */}
-          <p role="status" className="font-semibold">
-            {result ? "" : sentence}
-          </p>
-          {proof === "" ? null : <p className="text-muted-foreground">{proof}</p>}
-        </div>
-        <Button
-          size="small"
-          onClick={() => openWork(work.workId, { page: "receipt", runId: run.runId })}
-        >
-          See the receipt
-        </Button>
-        {sentence === notInFolder && !result ? (
-          <TakePath key={run.runId} run={run} paths={paths} onTaken={setResult} />
-        ) : null}
-      </div>
-      {problem && sentence === null ? (
-        <ProblemNote problem={problem}>
-          <Button size="small" onClick={again}>
-            Try again
-          </Button>
-        </ProblemNote>
+    // The note says itself what the merge did.
+    <Bar above={above} words={<Words run={run} sentence={sentence} isSaid={result !== null} />}>
+      {sentence === notInFolder && !result ? (
+        <TakePath key={runId} run={run} paths={paths} look="normal" onTaken={setResult} />
       ) : null}
-    </>
+      {paths > 1 ? <Button onClick={goTo("compare")}>Compare paths</Button> : null}
+      <Button look="main" size="big" onClick={goTo("receipt")}>
+        See the receipt
+      </Button>
+    </Bar>
   );
 }

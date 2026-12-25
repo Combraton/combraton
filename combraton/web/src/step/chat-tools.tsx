@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { ChatShow } from "../host.ts";
+import { breakButtons } from "../parts/button.tsx";
 import { Choice } from "../parts/choice.tsx";
 import { SearchField } from "../parts/search-field.tsx";
 
@@ -26,7 +27,7 @@ export function ChatTools({
   readonly children?: ReactNode;
 }) {
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-2">
+    <div className={`flex shrink-0 flex-wrap items-center gap-2 px-4 py-2 ${breakButtons}`}>
       <Choice label="Which lines of the chat" options={shows} value={show} onChange={onShow} />
       <SearchField label="Search this chat" value={query} onChange={onQuery} />
       {children}

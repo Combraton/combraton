@@ -2,6 +2,7 @@ import type { StepView } from "@combraton/drawing/views";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { type ChatShow, useHost } from "../host.ts";
+import { breakButtons } from "../parts/button.tsx";
 import { ChatTools } from "./chat-tools.tsx";
 import { Changes, Given, useStepDetails, Waiting } from "./details.tsx";
 import { RoundPicker } from "./rounds.tsx";
@@ -202,7 +203,7 @@ export function Recorded({
       {failure}
       <div className="flex flex-wrap items-center gap-2 empty:hidden">
         <RoundPicker rounds={view.round} chosen={round} onChoose={setRound} />
-        <div className="ms-auto max-w-full empty:hidden">{copy}</div>
+        <div className={`ms-auto max-w-full empty:hidden ${breakButtons}`}>{copy}</div>
       </div>
       {details === null ? (
         <Waiting answered={answered} />
