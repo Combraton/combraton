@@ -2,6 +2,7 @@
 // what Telegram and the notices say is made without it.
 import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
 import type { RunnerError } from "@combraton/runner";
+import type * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as FiberMap from "effect/FiberMap";
@@ -10,8 +11,9 @@ import * as Stream from "effect/Stream";
 /** The time between two changes of one run, however much its agents do. */
 const BETWEEN = 1000;
 
-/** When a chat could not be listened to, it is tried again after this. */
-const AGAIN = "5 seconds";
+/** When a chat could not be listened to, it is tried again after this, then less and less often. */
+const AGAIN = 5000;
+const SELDOM = 60_000;
 
 /** One round of a step that is not over. Its agent works in this chat. */
 interface OpenRound {
@@ -85,12 +87,47 @@ const makeTelling = Effect.fnUntraced(function* (
   };
 });
 
+/** Hands on the words of one chat for ever. When it breaks off they go, and it is tried again. */
+const listenTo = (
+  words: ReturnType<Around["doing"]>,
+  hands: {
+    readonly take: (now: string | null) => Effect.Effect<unknown>;
+    readonly warn: (cause: Cause.Cause<unknown>) => Effect.Effect<void>;
+  },
+  wait = AGAIN,
+): Effect.Effect<never> => {
+  let next = Math.min(wait * 2, SELDOM);
+  return words.pipe(
+    Stream.runForEach((now) => {
+      next = AGAIN;
+      return hands.take(now);
+    }),
+    // Also a fault that nobody expected. Else its words would stay until the step is over.
+    Effect.catchCause(hands.warn),
+    // Old words would not be true for long. The card says "Working", as before the first action.
+    Effect.andThen(Effect.suspend(() => hands.take(null))),
+    Effect.andThen(Effect.sleep(wait)),
+    Effect.andThen(Effect.suspend(() => listenTo(words, hands, next))),
+  );
+};
+
+/** Writes one warning for each chat, however often it cannot be read. */
+const makeWarnings = () => {
+  const unreadable = new Set<string>();
+  return (chatId: string) => (cause: Cause.Cause<unknown>) => {
+    if (unreadable.has(chatId)) return Effect.void;
+    unreadable.add(chatId);
+    return Effect.logWarning("What the agent of a chat does now could not be read", chatId, cause);
+  };
+};
+
 /** Listens to the chats of open steps for as long as its scope is open. */
 export const makeDoing = Effect.fnUntraced(function* ({ doing, tell }: Around) {
   const words = makeWords();
   const { rounds, newest, told } = words;
   const telling = yield* makeTelling(words, tell);
   const listening = yield* FiberMap.make<string>();
+  const warnOf = makeWarnings();
 
   const listen = ({ key, runId, chatId }: OpenRound) => {
     const take = (now: string | null) => {
@@ -98,14 +135,7 @@ export const makeDoing = Effect.fnUntraced(function* ({ doing, tell }: Around) {
       else newest.set(key, now);
       return telling.soon(runId);
     };
-    return doing(chatId).pipe(
-      Stream.runForEach(take),
-      Effect.ignore({ log: true }),
-      // Old words would not be true for long. The card says "Working", as before the first action.
-      Effect.andThen(Effect.suspend(() => take(null))),
-      Effect.andThen(Effect.sleep(AGAIN)),
-      Effect.forever,
-    );
+    return listenTo(doing(chatId), { take, warn: warnOf(chatId) });
   };
   const stop = (key: string) => {
     newest.delete(key);

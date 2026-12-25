@@ -21,6 +21,8 @@ const command = (input: string, id = input) => item(id, { type: "command_executi
 const edit = (fileName: string, more: object = {}, id = fileName) =>
   item(id, { type: "file_change", fileName, operation: "edit", ...more });
 const done = (one: Item): Item => ({ ...one, status: "completed" });
+const refused = (one: Item): Item =>
+  ({ ...one, status: "failed", toolNonExecutionKind: "user-rejected" }) as Item;
 
 describe("the words of one action", () => {
   it.each([
@@ -47,6 +49,7 @@ describe("the words of one action", () => {
 
   it("are missing where there are none", () => {
     expect(doingWords(tool("mcp__combraton__combraton_submit_output", {}))).toBeNull();
+    expect(doingWords(tool("combraton.combraton_submit_output", {}))).toBeNull();
     expect(doingWords(tool("Task", { prompt: "Look" }))).toBeNull();
     // Before the agent has said which file it is.
     expect(doingWords(edit("Edit result"))).toBeNull();
@@ -118,6 +121,49 @@ describe("what a chat does now", () => {
       yield* TestClock.adjust("6 seconds");
       expect(said.at(-1)).toBe("Running npm run dev");
       expect(yield* does(tool("Task", {}))).toBeNull();
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("is never an action that the person refused, nor again the one before it", () =>
+    Effect.gen(function* () {
+      const { does, said } = yield* chat;
+      yield* does(edit("a.ts"), done(edit("a.ts")));
+      expect(yield* does(command("rm -rf dist"))).toBe("Running rm -rf dist");
+      expect(yield* does(refused(command("rm -rf dist")))).toBeNull();
+      yield* TestClock.adjust("6 seconds");
+      expect(said.at(-1)).toBeNull();
+      const read = (name: string) => tool("Read", { file_path: name }, name);
+      expect(yield* does(read("b.ts"), read("/etc/hosts"), read("c.ts"))).toBe("Reading 3 files");
+      expect(yield* does(refused(read("/etc/hosts")))).toBeNull();
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("is not told longer because another action goes on, or ends", () =>
+    Effect.gen(function* () {
+      const { does, said } = yield* chat;
+      const helper = tool("Task", {});
+      const server = command("npm run dev");
+      yield* does(helper, server, edit("a.ts"), done(edit("a.ts")));
+      for (let at = 0; at < 2; at += 1) {
+        yield* TestClock.adjust("2 seconds");
+        expect(yield* does(helper, server)).toBe("Editing a.ts");
+      }
+      yield* TestClock.adjust("2 seconds");
+      yield* settled;
+      expect(said.at(-1)).toBe("Running npm run dev");
+      expect(yield* does(done(server))).toBeNull();
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("is never again an action that has ended, whatever is still said of it", () =>
+    Effect.gen(function* () {
+      const { does, said } = yield* chat;
+      const test = command("npm test");
+      yield* does(test, done(test), command("npm run build"));
+      expect(yield* does(done(test))).toBe("Running npm run build");
+      expect(yield* does(test, done(command("npm run build")))).toBe("Running npm run build");
+      yield* TestClock.adjust("6 seconds");
+      expect(said.at(-1)).toBeNull();
     }).pipe(Effect.scoped),
   );
 });

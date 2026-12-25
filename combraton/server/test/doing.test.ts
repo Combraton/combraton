@@ -2,7 +2,9 @@
 import type { WorkView } from "@combraton/drawing/views";
 import { RunnerError } from "@combraton/runner";
 import { describe, expect, it } from "@effect/vitest";
+import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
+import * as Logger from "effect/Logger";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
@@ -138,6 +140,60 @@ it.effect("a chat that breaks off leaves no old words, and is listened to again"
     expect(doingOf(doing.over(work))).toBe("Editing b.ts");
   }).pipe(Effect.scoped),
 );
+
+it.effect("a fault that nobody expected leaves no old words either", () =>
+  Effect.gen(function* () {
+    let tries = 0;
+    const doing = yield* makeDoing({
+      doing: () =>
+        Stream.suspend(() => {
+          tries += 1;
+          return Stream.concat(Stream.make(`Editing ${tries}.ts`), Stream.die("A fault"));
+        }),
+      tell: Effect.void,
+    });
+    const work = workWith([started("build")]);
+    yield* doing.follow(work);
+    yield* settled;
+    yield* TestClock.adjust("2 seconds");
+    yield* settled;
+    expect(doingOf(doing.over(work))).toBeUndefined();
+    yield* TestClock.adjust("4 seconds");
+    yield* settled;
+    expect(tries).toBe(2);
+  }).pipe(Effect.scoped),
+);
+
+it.effect("a chat that cannot be read is tried less and less often, and told of once", () => {
+  const warnings: unknown[] = [];
+  const logger = Logger.make(({ message }) => {
+    warnings.push(message);
+  });
+  return Effect.gen(function* () {
+    const tries: number[] = [];
+    const doing = yield* makeDoing({
+      doing: () =>
+        Stream.unwrap(
+          Effect.gen(function* () {
+            tries.push((yield* Clock.currentTimeMillis) / 1000);
+            return Stream.fail(new RunnerError({ why: "failed", message: "No such chat." }));
+          }),
+        ),
+      tell: Effect.void,
+    });
+    yield* doing.follow(workWith([started("build")]));
+    for (let at = 0; at < 300; at += 1) {
+      yield* settled;
+      yield* TestClock.adjust("1 second");
+    }
+    expect(tries).toEqual([0, 5, 15, 35, 75, 135, 195, 255]);
+    // The next round of the step works in the same chat.
+    yield* doing.follow(workWith([started("build"), ended("build"), started("build", 2)]));
+    yield* settled;
+    expect(tries).toHaveLength(9);
+    expect(warnings).toHaveLength(1);
+  }).pipe(Effect.scoped, Effect.provide(Logger.layer([logger])));
+});
 
 const doingOf = (work: WorkView) =>
   work.runs[0]?.steps.find(({ stepId }) => stepId === "build")?.doing;
