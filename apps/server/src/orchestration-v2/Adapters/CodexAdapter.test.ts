@@ -1404,6 +1404,39 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
+  it.effect("does not know a command as a whole when it asks for more rights", () =>
+    Effect.gen(function* () {
+      const { harness, thread } = yield* openCodexHarness({
+        scenario: "more-than-a-command",
+        client: {
+          onTurnStart: ({ threadId, turnId, controller }) =>
+            Effect.gen(function* () {
+              yield* controller.sendServerRequest("item/commandExecution/requestApproval", {
+                kind: "command",
+                environmentId: "local",
+                threadId,
+                turnId,
+                itemId: "exec-1",
+                command: "npm run db:migrate",
+                cwd: "/repo",
+                startedAtMs: 0,
+                additionalPermissions: { network: { enabled: true } },
+              });
+              yield* controller.completeTurn({ threadId, turnId, status: "completed" });
+            }),
+        },
+      });
+      const turn = yield* thread.startTurn("Migrate.", {
+        runtimePolicy: { runtimeMode: "approval-required" },
+      });
+      const request = yield* turn.awaitRequest(() => true);
+      assert.isTrue(harness.turnItems().some((item) => item.type === "approval_request"));
+      assert.isUndefined(wholeCommandOf(request.id, "npm run db:migrate\ncwd /repo"));
+      yield* turn.respond({ requestId: request.id, decision: "decline" });
+      assert.equal((yield* turn.awaitTerminal()).status, "completed");
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
   // Pull request watch updates and delegated task results wake the parent this way.
   it.effect("marks a Combraton notification wake as not typed by the user", () =>
     Effect.gen(function* () {

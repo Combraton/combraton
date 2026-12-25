@@ -3,12 +3,35 @@
 import { replaceUnseen } from "@combraton/drawing";
 import type { WholeCommand } from "@combraton/runner";
 import type { RuntimeRequestId } from "@combraton-base/contracts";
-import type * as CodexSchema from "effect-codex-app-server/schema";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 
-type Asked = Pick<
-  CodexSchema.CommandExecutionRequestApprovalParams,
-  "approvalId" | "command" | "cwd" | "environmentId" | "kind" | "networkApprovalContext"
->;
+const isNothing = Schema.optionalKey(Schema.Null);
+const changesNothing = Schema.optionalKey(Schema.Unknown);
+
+// All that a request may hold when it asks for a command in a folder of this computer and for no more.
+// A field that is not here may ask for more, so with it the command is not known as a whole.
+const OnlyACommand = Schema.Struct({
+  command: Schema.String,
+  cwd: Schema.String,
+  kind: Schema.optionalKey(Schema.Literal("command")),
+  environmentId: Schema.optionalKey(Schema.NullOr(Schema.Literal("local"))),
+  // More files or network for this command, a part of a command, and a way to the network.
+  additionalPermissions: isNothing,
+  approvalId: isNothing,
+  networkApprovalContext: isNothing,
+  proposedNetworkPolicyAmendments: isNothing,
+  // Where it was asked, words for the person, and the answers that Codex offers.
+  threadId: changesNothing,
+  turnId: changesNothing,
+  itemId: changesNothing,
+  startedAtMs: changesNothing,
+  reason: changesNothing,
+  commandActions: changesNothing,
+  proposedExecpolicyAmendment: changesNothing,
+  availableDecisions: changesNothing,
+});
+const readOnlyACommand = Schema.decodeUnknownOption(OnlyACommand, { onExcessProperty: "error" });
 
 // They live only as long as the app. After a restart the person is asked, which is always safe.
 const known = new Map<string, WholeCommand>();
@@ -18,14 +41,15 @@ const hidesNothing = (text: string) =>
   text.trim() !== "" && replaceUnseen(text, { anySpace: false }, () => "") === text;
 
 /**
- * Keeps a command that is known as a whole. What Codex asks beyond a command in a folder of this
- * computer is left out: input for a program at work, a part of a command, and a way to the network.
+ * Keeps a command that is known as a whole. `sent` is the request as Codex sent it, before anything
+ * was left out of it, so that a wish for more than this command never goes unseen.
  */
-export function keepWholeCommand(requestId: RuntimeRequestId, asked: Asked): void {
-  const { approvalId, command, cwd, environmentId, kind = "command" } = asked;
-  const isHere = environmentId == null || environmentId === "local";
-  const isMore = kind !== "command" || approvalId != null || asked.networkApprovalContext != null;
-  if (!isHere || isMore || command == null || cwd == null) return;
+export function keepWholeCommand(requestId: RuntimeRequestId, sent: unknown): void {
+  // An id that is used again must not keep the command of the request before it.
+  known.delete(requestId);
+  const asked = Option.getOrNull(readOnlyACommand(sent));
+  if (asked === null) return;
+  const { command, cwd } = asked;
   if (!hidesNothing(command) || !hidesNothing(cwd)) return;
   known.set(requestId, { command, folder: cwd });
   const oldest = known.keys().next().value;

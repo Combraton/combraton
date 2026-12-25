@@ -117,7 +117,7 @@ When an agent asks for a permission, the numbers are the same everywhere:
   folder. One letter more is a new question. It ends with the run, and a new path begins without it.
 
 **Allow for this run** is in the panel of the step, in **Needs you** and in Telegram, not on the card. It is there only for
-commands of Codex, because the other agents do not say in which folder a command runs. The panel of every step of that run lists what
+commands of Codex, because the other agents do not say in which folder a command runs. When Codex wants more rights for the command, it is not there. The panel of every step of that run lists what
 you allowed, with **Take back**. Each yes that the app gave is named there, in **All steps** and in the receipt. Only the command is
 compared: when a file that it starts has changed, the same command does something else.
 

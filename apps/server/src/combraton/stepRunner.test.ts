@@ -171,11 +171,14 @@ describe("a permission", () => {
   );
 
   it.live.each([
-    ["the text shows all of it", "ls\ncwd /a", true],
-    ["the text was cut", "ls\ncwd", false],
-  ] as const)("is known as a whole only when %s", ([, what, isWhole]) =>
+    ["the text shows all of it", "ls\ncwd /a", {}, true],
+    ["none of it was cut", "ls\ncwd", {}, false],
+    ["it asks for no more", "ls\ncwd /a", { additionalPermissions: { network: {} } }, false],
+  ] as const)("is known as a whole only when %s", ([, what, more, isWhole]) =>
     withTurns(
-      () => [({ mayI }) => Effect.as(mayI(what, "Look", { command: "ls", cwd: "/a" }), said)],
+      () => [
+        ({ mayI }) => Effect.as(mayI(what, "Look", { command: "ls", cwd: "/a", ...more }), said),
+      ],
       Effect.fnUntraced(function* (folder) {
         const runner = yield* StepRunner;
         const handle = yield* runner.startStep(step(folder));

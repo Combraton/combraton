@@ -145,7 +145,8 @@ function PermissionButtons({
       </div>
       {forRun ? (
         <p className="text-xs text-muted-foreground">
-          For this run means: exactly this command in this folder, until the run ends.
+          For this run means: exactly this command in this folder, until the run ends. It is not
+          asked again when a script that it starts was changed.
         </p>
       ) : null}
     </div>
