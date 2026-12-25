@@ -1,6 +1,7 @@
 // What of a text is in clear sight: nothing cuts it off, no soft edge fades over it, and neither the
-// strip, nor the bar, nor the open panel covers it.
+// strip, nor the bar, nor the open panel, nor the zoom buttons cover it.
 import type { Box } from "../drawing/geometry.ts";
+import { readable } from "../drawing/view.ts";
 import type { Ends } from "./read-commands.ts";
 
 type Side = readonly [from: number, to: number];
@@ -69,15 +70,39 @@ function freeAround(text: Element, page: Element): Box {
     free = overlap(free, isAbove ? { ...free, top: bottom } : { ...free, bottom: top });
   }
   const panel = page.querySelector("aside")?.getBoundingClientRect();
-  return panel ? overlap(free, { ...free, right: panel.left }) : free;
+  if (panel) free = overlap(free, { ...free, right: panel.left });
+  const zoom = page.querySelector('[role="group"][aria-label="Zoom"]');
+  return zoom ? besides(zoom.getBoundingClientRect(), text.getBoundingClientRect(), free) : free;
+}
+
+const roomIn = ({ left, right, top, bottom }: Box) =>
+  Math.max(0, right - left) * Math.max(0, bottom - top);
+
+/** What is free beside or over the zoom buttons, whichever is more, where they lie over a text. */
+export function besides(zoom: Box, text: Box, free: Box): Box {
+  if (roomIn(overlap(zoom, text)) === 0) return free;
+  const [beside, over] = [
+    { ...free, right: Math.min(free.right, zoom.left) },
+    { ...free, bottom: Math.min(free.bottom, zoom.top) },
+  ];
+  return roomIn(beside) > roomIn(over) ? beside : over;
+}
+
+/** Whether a text is large enough to be read. Only a drawing can be made smaller than that. */
+export function isReadable(text: HTMLElement): boolean {
+  const card = text.closest<HTMLElement>("[data-step]");
+  // The browser rounds the width that a card has without the zoom.
+  return !card || card.getBoundingClientRect().width / card.offsetWidth > readable - 0.01;
 }
 
 /** Which ends of a text are in clear sight on `page` now. */
-export const sightOf = (text: Element, page: Element): Ends =>
-  endsWithin(linesOf(text), freeAround(text, page));
+export const sightOf = (text: HTMLElement, page: Element): Ends =>
+  isReadable(text)
+    ? endsWithin(linesOf(text), freeAround(text, page))
+    : { first: false, last: false };
 
 /** Scrolls so that a text, or that end of it, is in clear sight, with what it belongs to if it fits. */
-export function bringIntoSight(text: Element, page: Element, end: keyof Ends) {
+export function bringIntoSight(text: HTMLElement, page: Element, end: keyof Ends) {
   const behavior = "instant";
   const around = text.closest("li, [data-step]");
   if (end === "first") {
@@ -88,9 +113,11 @@ export function bringIntoSight(text: Element, page: Element, end: keyof Ends) {
   if (!sightOf(text, page)[end]) {
     text.scrollIntoView({ block: end === "first" ? "start" : "end", behavior });
   }
-  // The browser does not know that the panel lies over the drawing.
-  const { left, right } = freeAround(text, page);
+  if (!text.closest("[data-step]")) return;
+  // The browser does not know what lies over the drawing: the panel, and the zoom buttons.
+  const free = freeAround(text, page);
   const box = text.getBoundingClientRect();
-  const by = shiftInto([box.left, box.right], [left + 12, right - 12], end);
-  if (by !== 0) text.closest(".overflow-auto")?.scrollBy({ left: by, behavior });
+  const left = shiftInto([box.left, box.right], [free.left + 12, free.right - 12], end);
+  const top = shiftInto([box.top, box.bottom], [free.top + 4, free.bottom - 4], end);
+  text.closest(".overflow-auto")?.scrollBy({ left, top, behavior });
 }

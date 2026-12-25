@@ -51,6 +51,44 @@ describe("a command on a card", () => {
     await expect.element(toRead).not.toBeInTheDocument();
   });
 
+  it("is not read while the drawing is too small, and the button makes it larger", async () => {
+    using _time = fakeTimers();
+    await using _screen = await liveExample("draft").show({}, 1184, 650);
+    const line = onCard("tests");
+    const scale = () => line.getBoundingClientRect().width / line.offsetWidth;
+    await page.getByRole("button", { name: /^Fit/ }).click();
+    await expect.poll(scale).toBeLessThan(0.8);
+    await expect.poll(() => isRead(line)).toBe(true);
+    vi.advanceTimersByTime(1000);
+    await expect.element(toRead).toBeVisible();
+    await toRead.click();
+    await expect.poll(scale).toBeGreaterThan(0.84);
+    await expect.poll(() => isRead(line)).toBe(true);
+    vi.advanceTimersByTime(1000);
+    await expect.element(toRead).not.toBeInTheDocument();
+  });
+
+  it("is not read under the zoom buttons, and the button leads clear of them", async () => {
+    using _time = fakeTimers();
+    await using _screen = await liveExample("edit-one").show({}, 360, 700);
+    const line = onCard("only");
+    const zoom = page.getByRole("group", { name: "Zoom" }).element();
+    const isUnder = () => {
+      const [text, over] = [ends(line)[0], zoom.getBoundingClientRect()];
+      const isBeside = text.right <= over.left || over.right <= text.left;
+      return !isBeside && text.top < over.bottom && over.top < text.bottom;
+    };
+    const [text, over] = [ends(line)[0], zoom.getBoundingClientRect()];
+    line.closest(".overflow-auto")!.scrollBy(text.right - over.right, text.top - over.top - 20);
+    await expect.poll(isUnder).toBe(true);
+    vi.advanceTimersByTime(1000);
+    await expect.element(toRead).toBeVisible();
+    await toRead.click();
+    await expect.poll(isUnder).toBe(false);
+    vi.advanceTimersByTime(1000);
+    await expect.element(toRead).not.toBeInTheDocument();
+  });
+
   it("does not count while the open panel covers it", async () => {
     // Nothing is looked at before the window is as small as it is meant to be.
     using _time = fakeTimers();

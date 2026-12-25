@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { endsWithin, shiftInto } from "./clear-sight.ts";
+import { besides, endsWithin, shiftInto } from "./clear-sight.ts";
 
 const free = { left: 0, top: 100, right: 200, bottom: 200 };
 const line = (top: number, right = 150, left = 10) => ({ left, right, top, bottom: top + 20 });
@@ -44,5 +44,20 @@ describe("the way into the free part", () => {
   it("goes to the end that matters where not everything fits", () => {
     expect(shiftInto([10, 210], [0, 100], "first")).toBe(10);
     expect(shiftInto([10, 210], [0, 100], "last")).toBe(110);
+  });
+});
+
+describe("the zoom buttons", () => {
+  const text = line(150);
+
+  it("take nothing away where they are not over the text", () => {
+    expect(besides({ left: 160, right: 190, top: 120, bottom: 190 }, text, free)).toBe(free);
+  });
+
+  it("leave what is beside a column, and what is over a row", () => {
+    const column = { left: 140, right: 180, top: 110, bottom: 190 };
+    expect(besides(column, text, free)).toEqual({ ...free, right: 140 });
+    const row = { left: 20, right: 180, top: 165, bottom: 190 };
+    expect(besides(row, text, free)).toEqual({ ...free, bottom: 165 });
   });
 });

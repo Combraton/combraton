@@ -2,13 +2,15 @@
 // show it whole. Until then the bar names it and leads there.
 import type { Workflow } from "@combraton/drawing";
 import type { WorkView } from "@combraton/drawing/views";
-import { createContext, type ReactNode, use, useRef, useState } from "react";
+import { createContext, type ReactNode, type RefObject, use, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
+import { type ShowCard, ShowCardContext } from "../drawing/show-card.ts";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
 import { Button } from "../parts/button.tsx";
 import { CommandList, isWholeOnCard } from "../parts/command-list.tsx";
 import { counted } from "../receipt/words.ts";
-import { bringIntoSight, sightOf } from "./clear-sight.ts";
+import { bringIntoSight, isReadable, sightOf } from "./clear-sight.ts";
 import {
   type Command,
   commandsOf,
@@ -38,19 +40,13 @@ function placeOf(page: Element, { stepId, text }: Command): HTMLElement | null {
 
 const none: readonly Command[] = [];
 
-/** Goes around a drawing with its strip and its bar, and knows which commands were read there. */
-export function CommandsInSight({
-  work,
-  isDraft,
-  children,
-}: {
-  readonly work: WorkView;
-  /** Nothing has run, and Run will start what is drawn. */
-  readonly isDraft: boolean;
-  readonly children: ReactNode;
-}) {
+// The commands that are to be read, and the way to the first one.
+function useToRead(
+  { work, isDraft }: { readonly work: WorkView; readonly isDraft: boolean },
+  page: RefObject<HTMLElement | null>,
+  showCard: RefObject<ShowCard | null>,
+): ToRead {
   const { drawing } = useDrawingEdits(work);
-  const page = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState<Seen>(new Map());
   // The steps that the bar speaks of: only after a look, so that nothing comes up for a moment.
   const [named, setNamed] = useState("");
@@ -72,6 +68,8 @@ export function CommandsInSight({
     const element = page.current;
     const place = first && element ? placeOf(element, first) : null;
     if (!first || !element || !place) return;
+    // The drawing has its new size before anything is measured.
+    if (!isReadable(place)) flushSync(() => showCard.current?.(first.stepId));
     const end = nextEnd(first, seen);
     bringIntoSight(place, element, end);
     // Told at once, so that a second press goes on from here.
@@ -81,11 +79,30 @@ export function CommandsInSight({
     const card = place.closest("[data-step]")?.querySelector("button");
     (card ?? place).focus({ preventScroll: true });
   };
+  return { count: toRead.length, show };
+}
+
+/** Goes around a drawing with its strip and its bar, and knows which commands were read there. */
+export function CommandsInSight({
+  work,
+  isDraft,
+  children,
+}: {
+  readonly work: WorkView;
+  /** Nothing has run, and Run will start what is drawn. */
+  readonly isDraft: boolean;
+  readonly children: ReactNode;
+}) {
+  const page = useRef<HTMLDivElement>(null);
+  const showCard = useRef<ShowCard>(null);
+  const toRead = useToRead({ work, isDraft }, page, showCard);
   return (
-    <ToReadContext value={{ count: toRead.length, show }}>
-      <div ref={page} className="contents">
-        {children}
-      </div>
+    <ToReadContext value={toRead}>
+      <ShowCardContext value={showCard}>
+        <div ref={page} className="contents">
+          {children}
+        </div>
+      </ShowCardContext>
     </ToReadContext>
   );
 }

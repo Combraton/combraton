@@ -63,8 +63,14 @@ export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
   };
   useWheel(ground, zoom, scrolled, settle);
   const fit = () => choose("whole");
+  const show = ({ left, right, top, bottom }: Box) =>
+    choose({
+      scale: Math.max(view.scale, readable),
+      x: (left + right) / 2,
+      y: (top + bottom) / 2,
+    });
   const holdStill = (stepId: string) => write(stepId, now());
-  return { view, screen, around, zoom, fit, holdStill, drag: useDrag(ground) };
+  return { view, screen, around, zoom, fit, show, holdStill, drag: useDrag(ground) };
 }
 
 // A note that the person writes on a card, what it answers, and what they saw when they began.
