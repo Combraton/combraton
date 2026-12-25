@@ -6,6 +6,10 @@ To free a default shortcut, choose **Unassign** from its row menu (**Reset to de
 
 > Note: `mod` means `Cmd` on macOS and `Ctrl` on Windows and Linux.
 
+## Keys for drawings
+
+On a drawing and on the pages of a project, single letters work too, such as `n` for "Needs you" and `f` to fit the drawing. Press `?` there, or the button **?** in the top line, for the whole list. They do nothing while you type, and in a chat every letter goes into the message box.
+
 ## Common composer shortcuts
 
 | Action                      | Default         | Notes                                                                                                                                    |
@@ -61,7 +65,7 @@ Join modifiers and keys with `+` (`mod`, `cmd`/`meta`, `ctrl`/`control`, `alt`/`
 
 ### When conditions
 
-Available context keys: `terminalFocus`, `terminalOpen`, `previewFocus`, `previewOpen`, `rightPanelOpen`, `modelPickerOpen`, `usagePageOpen`, `composerFocus`, `draftThreadRoute`, `turnRunning`, `composerEmpty`, `editableFocus`, `isMac`, `isWeb`, `isDesktop`. Unknown keys evaluate to `false`.
+Available context keys: `terminalFocus`, `terminalOpen`, `previewFocus`, `previewOpen`, `rightPanelOpen`, `modelPickerOpen`, `usagePageOpen`, `composerFocus`, `draftThreadRoute`, `turnRunning`, `composerEmpty`, `editableFocus`, `workflowPageOpen`, `drawingOpen`, `drawingEditable`, `isMac`, `isWeb`, `isDesktop`. Unknown keys evaluate to `false`.
 
 Combine with `!`, `&&`, `||`, and parentheses:
 

@@ -12,7 +12,7 @@ import type { Layout } from "./places.ts";
 import { type Covered, groundDots } from "./stage.tsx";
 import type { useView } from "./use-view.ts";
 import type { Around, View } from "./view.ts";
-import { Zoom, zoomKey } from "./zoom.tsx";
+import { Zoom } from "./zoom.tsx";
 
 // The column of the three zoom buttons with some room around it, at the usual size of the text.
 const zoomHeight = 130;
@@ -29,7 +29,7 @@ interface GroundProps {
   readonly text: number;
   readonly seen: ReturnType<typeof useView>;
   readonly covered: Covered;
-  /** Keys that do something else than zoom. */
+  /** The keys that move a card, and Escape while an arrow is drawn. */
   readonly onKeyDown?: ((event: KeyboardEvent) => void) | undefined;
   /** The empty ground was clicked. */
   readonly onEmpty?: () => void;
@@ -40,20 +40,13 @@ interface GroundProps {
   readonly children: ReactNode;
 }
 
-/** The ground of a drawing, with the buttons and the keys that zoom it. */
+/** The ground of a drawing, with the buttons that zoom it. */
 export function Ground(props: GroundProps) {
   const { seen, covered, text, onKeyDown, beside, over } = props;
-  const pressed = (event: KeyboardEvent) => {
-    if ((event.target as Element).matches("input, textarea, select")) return;
-    onKeyDown?.(event);
-    const asked = zoomKey(event);
-    if (asked === "fit") seen.fit();
-    else if (asked !== null) seen.zoom(asked);
-  };
   const free = seen.screen.height - covered.top - covered.bottom;
   return (
-    // It takes the keyboard when the empty ground is clicked, so that the keys work there too.
-    <div tabIndex={-1} onKeyDown={pressed} className="absolute inset-0 outline-none">
+    // It takes the keyboard when the empty ground is clicked, away from a card.
+    <div tabIndex={-1} onKeyDown={onKeyDown} className="absolute inset-0 outline-none">
       <Dotted {...props} />
       <Zoom
         bottom={covered.bottom + 14}

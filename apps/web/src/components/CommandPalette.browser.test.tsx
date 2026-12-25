@@ -142,7 +142,7 @@ describe("CommandPalette open intents", () => {
     await using screen = await render(<CommandPalette>{null}</CommandPalette>);
 
     openCommandPalette({ query: "Acme" });
-    await page.getByRole("option", { name: /Acme/ }).first().click();
+    await page.getByRole("option", { name: /^Acme/ }).first().click();
 
     await vi.waitFor(() => expect(screen.router?.state.location.pathname).toBe("/local/parent"));
   });

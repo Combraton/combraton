@@ -1,7 +1,9 @@
+import type { KeyName } from "@combraton/drawing/keys";
 import { CheckIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
 import { type ReactNode, type RefObject, useState } from "react";
 
 import type { Added } from "../edit/canvas-edits.ts";
+import { useKeyHint } from "../keys/page-keys.tsx";
 import { Button } from "../parts/button.tsx";
 import type { Point } from "./geometry.ts";
 import { usePress } from "./use-press.ts";
@@ -16,20 +18,28 @@ export interface CanvasHand {
   readonly aimAt: (at: Point | null) => void;
 }
 
-const buttons: readonly (readonly [Added, string, string, ReactNode])[] = [
+const buttons: readonly (readonly [Added, string, string, KeyName, ReactNode])[] = [
   [
     "agent",
     "Agent",
-    "Add an agent (A). Click, or drag it onto the drawing.",
+    "Click, or drag it onto the drawing",
+    "drawing.addAgent",
     <PlusIcon key="a" aria-hidden />,
   ],
   [
     "review",
     "Review loop",
-    "Another agent reviews the work, and sends it back while it finds problems (L)",
+    "Another agent reviews the work, and sends it back while it finds problems",
+    "drawing.addReviewLoop",
     <RefreshCwIcon key="l" aria-hidden />,
   ],
-  ["check", "Check", "A command that must pass (K)", <CheckIcon key="k" aria-hidden />],
+  [
+    "check",
+    "Check",
+    "A command that must pass",
+    "drawing.addCheck",
+    <CheckIcon key="k" aria-hidden />,
+  ],
 ];
 
 // What is dragged, under the pointer: as large as its card will be about.
@@ -51,6 +61,7 @@ function Dragged({ at }: { readonly at: Point }) {
  * can also be dragged: onto a card, or to an empty place.
  */
 export function Tools({ hand }: { readonly hand: RefObject<CanvasHand | null> }) {
+  const hint = useKeyHint();
   const [at, setAt] = useState<Point | null>(null);
   const press = usePress<"agent">({
     find: ({ target }) => ((target as Element).closest("[data-tool='agent']") ? "agent" : null),
@@ -75,12 +86,12 @@ export function Tools({ hand }: { readonly hand: RefObject<CanvasHand | null> })
       className="flex flex-wrap gap-1.5"
       {...press}
     >
-      {buttons.map(([kind, words, title, icon]) => (
+      {buttons.map(([kind, words, title, name, icon]) => (
         <Button
           key={kind}
           data-tool={kind}
           aria-label={kind === "agent" ? "Add an agent" : `Add a ${words.toLowerCase()}`}
-          title={title}
+          title={`${title}${hint(name)}`}
           className={`@max-lg:px-2.5 ${kind === "agent" ? "touch-none" : ""}`}
           // The second click of a double click is no second step.
           onClick={(event) => event.detail < 2 && hand.current?.add(kind)}

@@ -125,6 +125,29 @@ describe("the way out of a template", () => {
     await cameTo(chat);
   });
 
+  it("goes out of it for good by the link of the editor too", async () => {
+    await using _ = await comeToTemplate();
+    await openStep("Build the change", "build");
+    await link("Templates").click();
+    await cameTo(list);
+    await staysAt(list);
+    await escape();
+    await cameTo(chat);
+  });
+
+  it.each(["setup", "rules"])("goes back to the list that was opened at its %s", async (part) => {
+    const there = addressOf.project(part);
+    await using screen = await wholeApp(chat, given);
+    await expect.element(link("Templates")).toBeVisible();
+    await screen.router.navigate({ to: there });
+    await cameTo(there);
+    await edit();
+    await button("Cancel").click();
+    await cameTo(there);
+    await escape();
+    await cameTo(chat);
+  });
+
   it("goes to the list where the template was opened by its address", async () => {
     await using _ = await wholeApp(`${editor}&step=build`, given);
     await expect.element(stepName()).toBeVisible();

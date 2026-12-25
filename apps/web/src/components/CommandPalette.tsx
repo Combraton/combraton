@@ -270,6 +270,7 @@ import {
 } from "./CommandPaletteAddProject";
 import { useCommandPaletteThreadActions } from "./CommandPaletteThreadActions";
 import { useHeldChats } from "../combraton/allWork";
+import { inOurOrder, useSearchGroups } from "../combraton/searchGroups";
 import {
   CommandPaletteThreadQueryContext,
   useCommandPaletteThreadItems,
@@ -439,7 +440,7 @@ function CommandPaletteDialog(props: {
             ? gt`Search project contents`
             : gt`Command palette`
       }
-      className={cn("overflow-hidden", props.mode === "content" && "h-105")}
+      className={cn("overflow-hidden", props.mode === "content" ? "h-105" : "max-h-130")}
       data-command-palette="true"
       data-palette-mode={props.mode}
       data-testid="command-palette"
@@ -2195,7 +2196,11 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
-  const rootGroups = buildRootGroups({ actionItems, recentThreadItems }, messages);
+  const ownGroups = useSearchGroups(deferredQuery.trim(), contextualProjectRef);
+  const rootGroups = [
+    ...buildRootGroups({ actionItems, recentThreadItems }, messages),
+    ...ownGroups,
+  ];
   const sourceSelectionViewValue =
     addProjectEnvironmentId === null ? null : `sources:${addProjectEnvironmentId}`;
   const activeGroups =
@@ -2274,7 +2279,7 @@ function OpenCommandPaletteDialog(props: {
     messages,
   );
   // Jump shortcuts number the project rows as shown, so a pin cannot move a number to another row.
-  const filteredGroups = searchedGroups.map((group) => {
+  const filteredGroups = inOurOrder(searchedGroups).map((group) => {
     if (group.value !== NEW_THREAD_IN_GROUP) return group;
     const jumpItems = new Map(
       enumerateCommandPaletteItems(

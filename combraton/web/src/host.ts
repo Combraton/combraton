@@ -1,5 +1,6 @@
 // What our screens need from the app around them. The app fills it in, and the examples page fakes it.
 import type { AgentId } from "@combraton/drawing";
+import type { KeyName, KeyPlace } from "@combraton/drawing/keys";
 import type { StartFrom } from "@combraton/drawing/views";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
@@ -100,6 +101,20 @@ export interface LogProps {
 /** The pages that belong to a project and not to one piece of work. */
 export type ProjectPage = "memory" | "templates" | "rules" | "setup";
 
+type Caps = readonly (readonly string[])[];
+
+/** The keys as the person has set them in the app, and what they are called on this system. */
+export interface Keys {
+  /** Which of our keys was pressed, among those that work in these places. */
+  readonly nameOf: (event: KeyboardEvent, places: readonly KeyPlace[]) => KeyName | null;
+  /** Each way to press it, as the signs on the keys. Empty when the person took its keys away. */
+  readonly capsOf: (name: KeyName) => Caps;
+  /** The same for two keys of the app: its search for everything, and sending a message. */
+  readonly ofApp: Readonly<Record<"search" | "send", Caps>>;
+  /** Goes to where the person sees and changes all keys. */
+  readonly openSettings: () => void;
+}
+
 /** The app around our screens, for the project or work that is open. */
 export interface Host {
   readonly agents: readonly ReadyAgent[];
@@ -131,6 +146,22 @@ export interface Host {
   /** Where the person signs in to an agent. */
   readonly openAgentSettings: () => void;
   readonly back: () => void;
+  readonly keys: Keys;
+  /** Begins or goes on with a message in this chat, when the key is a letter or a sign. */
+  readonly typeIntoChat: (event: KeyboardEvent, chat: Element) => void;
+  /** Light or dark, as in the settings. */
+  readonly look: { readonly isDark: boolean; readonly change: () => void };
+  /** Opens an empty chat in this project. Without one the person chooses it first. */
+  readonly newChat: (projectId: string | null) => void;
+  /** Goes to the search in the sidebar, which opens for it. */
+  readonly openSearch: () => void;
+  /** Opens the list of all projects in the sidebar. */
+  readonly openProjects: () => void;
+  /**
+   * While it is on the page, a panel stands beside a drawing, and the sidebar makes room when too
+   * little is left between the two.
+   */
+  readonly PanelRoom: ComponentType<{ readonly isNarrow: boolean }>;
   /** Whether a menu or a dialog of the app lies over the page. Escape closes that first. */
   readonly isCovered: () => boolean;
   /** Rejected when the browser does not allow it. */

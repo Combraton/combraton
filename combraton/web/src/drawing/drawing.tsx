@@ -2,6 +2,7 @@ import type { Loop } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 import { type RefObject, useRef } from "react";
 
+import { BranchByKey } from "../compare/branch-by-key.tsx";
 import { problemsBeforeRun } from "../edit/checks.ts";
 import { setLoop } from "../edit/step-edits.ts";
 import { type CanvasEdits, useCanvasEdits } from "../edit/use-canvas-edits.ts";
@@ -219,6 +220,9 @@ function Steps({
         canAdd={canAdd}
         hand={hand}
       />
+      {run !== null && plainChat === null ? (
+        <BranchByKey key={run.runId} {...{ work, run, onPlace }} openId={place.stepId} />
+      ) : null}
       <Announce cards={cards} />
     </>
   );

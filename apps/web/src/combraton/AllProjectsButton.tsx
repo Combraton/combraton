@@ -12,7 +12,7 @@ export function AllProjectsButton({
   ...rest
 }: { readonly label: string } & ComponentProps<typeof SidebarMenuButton>) {
   return (
-    <div className="border-t px-2.5 pt-2 pb-1">
+    <div data-all-projects="" className="border-t px-2.5 pt-2 pb-1">
       {/* A button that opens a list of choices does not take its name from the words in it. */}
       <SidebarMenuButton
         type="button"
