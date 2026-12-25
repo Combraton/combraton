@@ -141,7 +141,7 @@ export function Card(props: CardProps) {
       data-loud={card.loud ?? undefined}
       {...answering("card")}
       style={{ left: place.left, top: place.top, width: cardWidth }}
-      className={`absolute flex flex-col justify-center border-[1.5px] text-card-foreground shadow-card transition-[left,top,border-color] duration-300 motion-reduce:transition-none ${shape} ${edgeOf(props)}`}
+      className={`absolute flex flex-col justify-center border-[1.5px] text-card-foreground shadow-card transition-[border-color] ${shape} ${edgeOf(props)}`}
     >
       <OpenButton {...props} />
       <div aria-hidden className="pointer-events-none relative px-3 py-1.5">

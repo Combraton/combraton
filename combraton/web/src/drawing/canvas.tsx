@@ -51,7 +51,7 @@ export function Canvas(props: CanvasProps) {
   const heights = useHeights(root, workflow.steps.map(({ id }) => id).join(" "));
   const layout = useMemo(() => layoutOf(workflow, heights), [workflow, heights]);
   const seen = useView(ground, layout, covered, pointToShow(props, layout));
-  useOpenInSight(root, openId);
+  useOpenInSight(root, openId, seen.screen.width);
   return (
     <>
       <Ground {...{ ground, root, layout, seen, covered }}>
@@ -116,12 +116,17 @@ function Ground({
 }
 
 // A card that is opened comes into sight beside its panel.
-function useOpenInSight(root: RefObject<HTMLElement | null>, openId: string | null) {
+function useOpenInSight(
+  root: RefObject<HTMLElement | null>,
+  openId: string | null,
+  /** The panel takes some of it, a moment after the card was opened. */
+  width: number,
+) {
   useLayoutEffect(() => {
-    if (openId === null) return;
+    if (openId === null || width === 0) return;
     const card = root.current?.querySelector(`[data-step="${CSS.escape(openId)}"]`);
     card?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [root, openId]);
+  }, [root, openId, width]);
 }
 
 function Cards({
