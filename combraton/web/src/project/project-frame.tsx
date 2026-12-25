@@ -6,30 +6,31 @@ import { type ProjectPage, useHost } from "../host.ts";
 import { PageKeys } from "../keys/page-keys.tsx";
 import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { Button } from "../parts/button.tsx";
-import { WholeName } from "../parts/whole-name.tsx";
 import { PageLinks } from "../work/page-links.tsx";
+import { ProjectLink } from "../work/project-link.tsx";
 import { useKeyboardBack } from "../work/use-keyboard-back.ts";
 import { useEscapeBack } from "./use-escape-back.ts";
 
 // The way back, the project, and the page in it. As high as the line above a drawing. With large
 // letters on a phone only the page is named.
-function Where({ projectId, name }: { readonly projectId: string; readonly name: string }) {
-  const { projectName, back } = useHost();
-  const project = projectName(projectId);
+function Where({ projectId, name }: { readonly projectId: string | null; readonly name: string }) {
+  const { back } = useHost();
   return (
     <div className="@container flex min-h-8.5 min-w-0 flex-1 basis-80 items-center text-sm">
       <Button look="quiet" size="icon" aria-label="Back" className="-ms-1.5 me-1" onClick={back}>
         <ArrowLeftIcon aria-hidden />
       </Button>
-      <WholeName name={project}>
-        <span className="min-w-0 truncate text-muted-foreground @max-[13rem]:hidden">
-          {project}
-        </span>
-      </WholeName>
-      <span aria-hidden className="mx-2.25 text-line-strong @max-[13rem]:hidden">
-        /
-      </span>
-      <h1 className="shrink-0 font-bold">{name}</h1>
+      {projectId === null ? null : (
+        <>
+          <ProjectLink projectId={projectId} className="@max-[13rem]:hidden" />
+          <span aria-hidden className="mx-2.25 text-line-strong @max-[13rem]:hidden">
+            /
+          </span>
+        </>
+      )}
+      <h1 className={projectId === null ? "min-w-0 truncate font-bold" : "shrink-0 font-bold"}>
+        {name}
+      </h1>
     </div>
   );
 }
@@ -49,8 +50,9 @@ export function ProjectFrame({
   closePanel = null,
   children,
 }: {
-  readonly projectId: string;
-  /** What the page is called in the top line. */
+  /** `null` on the page of all projects, which is of none. */
+  readonly projectId: string | null;
+  /** What the page is called in the top line. The page of all work is called as its project. */
   readonly name: string;
   /** The page whose link is lit. */
   readonly page?: ProjectPage | null;
@@ -70,7 +72,7 @@ export function ProjectFrame({
     <PageKeys>
       <div className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
         <PageHeader>
-          <Where projectId={projectId} name={name} />
+          <Where projectId={page === "work" ? null : projectId} name={name} />
           <PageLinks
             {...{ projectId, page, inTemplate }}
             needsYou={isOpen}

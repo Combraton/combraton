@@ -70,6 +70,7 @@ const ofProject = [
   "listMemory",
   "listTemplates",
   "getProject",
+  "projectWork",
   "saveDrawingRules",
   "saveProjectSetup",
   "saveTemplate",

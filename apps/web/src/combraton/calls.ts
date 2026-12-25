@@ -125,6 +125,7 @@ const makeCalls = (server: EnvironmentId): Calls => ({
   listOldFolders: ask(server, "listOldFolders"),
   removeOldFolder: ask(server, "removeOldFolder"),
   getProject: ask(server, "getProject"),
+  projectWork: ask(server, "projectWork"),
   saveProjectSetup: ask(server, "saveProjectSetup"),
   saveDrawingRules: ask(server, "saveDrawingRules"),
   listTemplates: ask(server, "listTemplates"),

@@ -72,8 +72,10 @@ it.each([
   "has only the links of every page on $name, and one heading",
   async ({ name, shown }) => {
     await page.viewport(1184, 900);
+    const went: string[] = [];
+    const openProject = (_projectId: string, to: string) => void went.push(to);
     await using screen = await render(
-      <HostContext value={{ ...fakeHost(() => undefined), PageHeader }}>
+      <HostContext value={{ ...fakeHost(() => undefined), PageHeader, openProject }}>
         <CallsContext value={callsOf("two-paths")}>
           <WorkPage workId="two-paths" place={{ ...drawing, page: shown }} />
         </CallsContext>
@@ -89,6 +91,8 @@ it.each([
     ]);
     await expect.element(screen.getByRole("heading", { name, exact: true })).toBeVisible();
     expect(screen.getByRole("heading", { name, exact: true }).elements()).toHaveLength(1);
+    await screen.getByRole("button", { name: "Fernpost" }).click();
+    expect(went).toEqual(["work"]);
   },
 );
 

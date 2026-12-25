@@ -3,21 +3,23 @@ import { usePageKeys } from "../keys/page-keys.tsx";
 import { Button, ViewSwitch } from "../parts/index.ts";
 import { nameWidth, WholeName } from "../parts/whole-name.tsx";
 import { PageLinks } from "./page-links.tsx";
+import { ProjectLink } from "./project-link.tsx";
 import { chatToShow, isOnlyPlan, shownRun } from "./reading.ts";
 import type { WorkScreenProps } from "./work-screen-props.ts";
 
 /** The top bar of a piece of work: where we are, the switch to the chat, and what needs you. */
 export function WorkHeader(props: WorkScreenProps) {
   const { work, place, onPlace } = props;
-  const { PageHeader, projectName } = useHost();
+  const { PageHeader } = useHost();
   const page = pageName(props);
+  const project = <Project {...props} />;
   return (
     <PageHeader>
       {/* So wide that a name of ordinary length can be read. Otherwise the links go below. */}
       <div className="flex min-w-0 flex-1 basis-80 items-center text-sm">
         {page === null ? (
           <>
-            <Project name={projectName(work.projectId)} />
+            {project}
             <WholeName name={work.title}>
               <h1 className={`me-4.5 min-w-0 truncate font-bold ${nameWidth}`}>{work.title}</h1>
             </WholeName>
@@ -25,7 +27,7 @@ export function WorkHeader(props: WorkScreenProps) {
           </>
         ) : (
           <nav aria-label="Where you are" className="flex min-h-8.5 min-w-0 items-center">
-            <Project name={projectName(work.projectId)} />
+            {project}
             <WholeName name={work.title}>
               <button
                 type="button"
@@ -49,14 +51,25 @@ export function WorkHeader(props: WorkScreenProps) {
 
 const between = "mx-2.25 text-line-strong";
 
-const Project = ({ name }: { readonly name: string }) => (
-  <>
-    <span className="shrink-0 text-muted-foreground max-lg:hidden">{name}</span>
-    <span aria-hidden className={`${between} max-lg:hidden`}>
-      /
-    </span>
-  </>
-);
+// A chat without a project has no page to lead to.
+function Project({ work, plainChat }: Pick<WorkScreenProps, "work" | "plainChat">) {
+  const { projectName } = useHost();
+  const { projectId } = work;
+  return (
+    <>
+      {plainChat?.inProject === false ? (
+        <span className="shrink-0 text-muted-foreground max-lg:hidden">
+          {projectName(projectId)}
+        </span>
+      ) : (
+        <ProjectLink projectId={projectId} className="max-w-64 shrink-0 max-lg:hidden" />
+      )}
+      <span aria-hidden className={`${between} max-lg:hidden`}>
+        /
+      </span>
+    </>
+  );
+}
 
 // The pages that stand behind the drawing. They have their own name, and no switch.
 function pageName({ work, place }: Pick<WorkScreenProps, "work" | "place">): string | null {

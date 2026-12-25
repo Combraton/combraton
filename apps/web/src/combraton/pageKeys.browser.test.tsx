@@ -130,7 +130,6 @@ describe("the keys of a drawing", () => {
   });
 });
 
-// "Project (zoom out)" with P comes with the page of a project.
 const designed = [
   "Tab / Shift Tab: Move between controls and cards",
   "Arrow keys: Move between cards",
@@ -143,6 +142,7 @@ const designed = [
   "V: Switch between Chat and Drawing",
   "/: Search",
   "Enter: Send from the message box",
+  "P: Project (zoom out)",
   "G: All projects",
   "F: Fit the drawing",
   "+ / -: Zoom",

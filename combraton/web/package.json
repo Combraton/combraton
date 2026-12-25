@@ -12,6 +12,7 @@
     "./open-project": "./src/start/open-project.tsx",
     "./plain-chat": "./src/work/plain-chat-screen.tsx",
     "./project-screen": "./src/project/project-screen.tsx",
+    "./projects-page": "./src/project/projects-page.tsx",
     "./save-note": "./src/memory/save-note.tsx",
     "./start-panel": "./src/start/start-panel.tsx",
     "./telegram-settings": "./src/telegram/telegram-settings.tsx",

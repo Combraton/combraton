@@ -6,6 +6,7 @@ import { follow } from "./follow.ts";
 import { given } from "./given.ts";
 import type { Lane } from "./lane.ts";
 import { memory } from "./memory.ts";
+import { projects } from "./projects.ts";
 import { publish } from "./publish.ts";
 import { sharedCheck } from "./shared-check.ts";
 import { start } from "./start.ts";
@@ -18,6 +19,7 @@ export const lanes: readonly Lane[] = [
   compare,
   publish,
   memory,
+  projects,
   twoPaths,
   given,
   sharedCheck,

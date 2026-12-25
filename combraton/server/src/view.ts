@@ -96,6 +96,9 @@ function warnAboutChats(
   }
 }
 
+/** The line of a step that said nothing about what it did. */
+export const withoutAWord = "Finished without a word about it";
+
 // What it changed so far is known only from a question on, until none of the step is open any more.
 function changedFilesOf(progress: Progress, { stepId, state, reused }: StepView, seen: Seen) {
   const since = progress.askingSince.get(stepId);
@@ -114,7 +117,7 @@ const stepsOf = (progress: Progress, seen: Seen): readonly StepView[] =>
     if (view.line !== "") return [view];
     if (view.state === "waiting") return [{ ...view, line: waitingLine(progress, step) }];
     if (view.state === "working") return [{ ...view, line: workingLine(step, view) }];
-    return [{ ...view, line: "Finished without a word about it" }];
+    return [{ ...view, line: withoutAWord }];
   });
 
 const loopsOf = ({ timesBack }: Progress): readonly LoopView[] =>

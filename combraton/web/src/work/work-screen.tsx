@@ -11,7 +11,7 @@ import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { ReceiptPage } from "../receipt/receipt-page.tsx";
 import { SetupQuestion } from "../setup/setup-question.tsx";
-import { useHost } from "../host.ts";
+import { DrawnProjectContext, useHost } from "../host.ts";
 import { PageKeys } from "../keys/page-keys.tsx";
 import { NothingYet } from "../log/nothing-yet.tsx";
 import { StepsPage } from "../log/steps-page.tsx";
@@ -34,7 +34,7 @@ export function WorkScreen(
     readonly note?: ReactNode;
   },
 ) {
-  const { work, problem, onRetry, note } = given;
+  const { work, plainChat, problem, onRetry, note } = given;
   const paths = useShownPaths(given);
   useCloseChanges(work);
   const { place } = paths;
@@ -67,7 +67,9 @@ export function WorkScreen(
             work={work}
             isDraft={props.plainChat === null && work.runs.length === 0}
           >
-            <DrawingWithPanel {...props} />
+            <DrawnProjectContext value={plainChat?.inProject === false ? null : work.projectId}>
+              <DrawingWithPanel {...props} />
+            </DrawnProjectContext>
           </CommandsInSight>
         )}
       </div>
@@ -98,7 +100,7 @@ function DrawingWithPanel(props: WorkScreenProps & { readonly paths: PathsOnScre
           above={<Above {...props} draft={draft} problem={start.problem} />}
         />
       </main>
-      <Panel {...props} draft={draft} onClose={close} />
+      <Panel {...props} draft={draft} isBoth={props.paths.isBoth} onClose={close} />
       {start.setupNeeded ? (
         <SetupQuestion
           projectId={work.projectId}
@@ -111,14 +113,14 @@ function DrawingWithPanel(props: WorkScreenProps & { readonly paths: PathsOnScre
 }
 
 // What stands beside the drawing: the list of what waits, or a step.
-type PanelProps = WorkScreenProps & {
-  readonly paths: PathsOnScreen;
+interface PanelProps extends WorkScreenProps {
   readonly draft: boolean;
+  readonly isBoth: boolean;
   readonly onClose: () => void;
-};
+}
 
 function Panel(props: PanelProps) {
-  const { work, place, paths, plainChat, draft, onPlace, onClose } = props;
+  const { work, place, plainChat, draft, isBoth, onPlace, onClose } = props;
   const { stepId } = place;
   const { PanelRoom } = useHost();
   if (place.page === "needsYou") {
@@ -139,8 +141,7 @@ function Panel(props: PanelProps) {
       // Another step opens on its own chat, not on what was looked at in the last one. So does
       // the same step of the other path.
       key={`${run?.runId} ${stepId}`}
-      {...{ work, run, plainChat, stepId, onPlace, onClose }}
-      isBoth={paths.isBoth}
+      {...{ work, run, plainChat, stepId, isBoth, onPlace, onClose }}
     />
   );
 }

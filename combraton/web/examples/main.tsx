@@ -12,6 +12,7 @@ import {
   useStart,
 } from "../src/index.ts";
 import { ProjectScreen } from "../src/project/project-screen.tsx";
+import { ProjectsPage } from "../src/project/projects-page.tsx";
 import { WorkItem } from "../src/sidebar/work-item.tsx";
 import { StartHead } from "../src/start/start-head.tsx";
 import { StartPanel } from "../src/start/start-panel.tsx";
@@ -22,6 +23,7 @@ import { callsOf } from "./fake-server.ts";
 import { PartsPage } from "./parts-page.tsx";
 import { addressOf, exampleOf, readAddress, type Shown } from "./place.ts";
 import { pickupGoal, pickupWorkflow } from "./pickup.ts";
+import { exampleAway, exampleProjects } from "./projects.ts";
 import { projectId } from "./story.ts";
 import { pages } from "./works.ts";
 
@@ -163,6 +165,16 @@ function Screen({ shown }: { readonly shown: Shown }) {
       return <WorkPage workId={shown.workId} place={shown.place} />;
     case "project":
       return <ProjectScreen projectId={projectId} page={shown.page} template={shown.template} />;
+    case "projects":
+      return (
+        <ProjectsPage
+          projects={exampleProjects(shown.example)}
+          away={exampleAway(shown.example)}
+          isHere
+          onOpen={() => host.openProject(projectId, "work")}
+          onOpenFolder={() => undefined}
+        />
+      );
     case "chat":
       return <host.StepChat chatId={shown.chatId} show="everything" />;
     case "start":
