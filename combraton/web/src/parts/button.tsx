@@ -15,7 +15,7 @@ const sizes = {
   /** A square for one icon. Give the button an `aria-label`. */
   icon: "size-7 justify-center",
   /** The small squares beside a loop. */
-  tiny: "size-6 justify-center [&_svg]:size-3",
+  tiny: "size-6 justify-center aria-disabled:cursor-default aria-disabled:opacity-50 [&_svg]:size-3",
   /** The three buttons that zoom. */
   zoom: "h-7 w-9 justify-center text-[0.8125rem] font-semibold [&_svg]:size-3",
 };

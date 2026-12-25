@@ -47,6 +47,7 @@ function ArrowsAndLoops({ layout: { arrows, loops }, run, whoseOf = () => "both"
         <path
           key={`${edge.from} ${edge.to}`}
           d={edge.path}
+          data-way={wayOf(edge, run)}
           strokeWidth="2"
           className={lineLook(wayOf(edge, run), whoseOf(edge.to))}
         />

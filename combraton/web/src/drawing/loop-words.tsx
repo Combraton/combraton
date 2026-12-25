@@ -24,8 +24,8 @@ function Rounds({
       <Button
         size="tiny"
         aria-label={`Fewer rounds for ${name}`}
-        disabled={max <= 1}
-        onClick={() => onMax(max - 1)}
+        aria-disabled={max <= 1}
+        onClick={() => max > 1 && onMax(max - 1)}
       >
         <MinusIcon aria-hidden />
       </Button>
@@ -33,8 +33,8 @@ function Rounds({
       <Button
         size="tiny"
         aria-label={`More rounds for ${name}`}
-        disabled={max >= mostBacks}
-        onClick={() => onMax(max + 1)}
+        aria-disabled={max >= mostBacks}
+        onClick={() => max < mostBacks && onMax(max + 1)}
       >
         <PlusIcon aria-hidden />
       </Button>

@@ -1,6 +1,6 @@
 /*
- * The look of Combraton: its colours in light and dark, and its two typefaces. T3 Code's own values
- * stay in index.css. A theme that the person chose or made still wins over everything here.
+ * The look of Combraton: its colours in light and dark, and its two typefaces. The values of
+ * upstream stay in index.css. A theme that the person chose or made still wins over everything here.
  */
 
 /* Both under the SIL Open Font License, which stands beside the files. */
@@ -154,6 +154,13 @@
     --warning-foreground: #e8b84a;
     --info: #4cc0e2;
     --info-foreground: #4cc0e2;
+  }
+}
+
+/* White words need a darker red below them than red words need around them. */
+:root:root:is(:not([data-theme-id]), [data-theme-id=""]) .bg-destructive {
+  @variant dark {
+    --destructive: #c8453e;
   }
 }
 

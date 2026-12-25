@@ -24,7 +24,7 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 
 - `src/work/`: the page of a piece of work. `work-screen.tsx` puts the places together, `side-panel.tsx` is the panel on the right, `archived-note.tsx` says that a work is archived.
 - `src/drawing/`: the drawing. `cards.ts` decides what a card says and which one stands out, `words.ts` makes the sentences, `canvas.tsx` sets the cards in the rows of `rowsOf` and `arrows.tsx` draws over the measured cards. No canvas library.
-  - Two paths on one drawing: `two-paths.ts` says which steps they share and lays both out, `path-cards.ts` makes one drawing of the two runs, `both-canvas.tsx` shows it. Its cards are named `first:build` or `second:build`, and a shared step keeps its own id.
+  - Two paths on one drawing: `two-paths.ts` says which steps they share, `paths-layout.ts` lays both out, `path-cards.ts` makes one drawing of the two runs, `both-canvas.tsx` shows it. Its cards are named `first:build` or `second:build`, and a shared step keeps its own id.
   - `changes-told.ts` and `what-changed.tsx` are the list at the left of a wide drawing of one path.
 - `src/step/`, `src/needs-you/`, `src/errors/`, `src/setup/`: what a click on a card opens, what waits for the person, why a run is paused, and the question before the first run with the page of the project where its answer is changed.
   - `step/debug-report.ts` writes the text to copy when something went wrong. It goes out of the app, so it holds no keys and no home folder: a new kind of secret gets a line there and a test.

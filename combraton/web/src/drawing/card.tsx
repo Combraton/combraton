@@ -6,7 +6,7 @@ import type { Tone } from "../parts/state-word.tsx";
 import { StepMark } from "../parts/step-mark.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { duration } from "../step/times.ts";
-import type { CardModel } from "./cards.ts";
+import { type CardModel, onlyReads } from "./cards.ts";
 import type { Box } from "./geometry.ts";
 import { isSmall, type Whose } from "./two-paths.ts";
 
@@ -25,6 +25,14 @@ const lines: Readonly<Record<Tone, string>> = {
   working: "text-soft",
   quiet: "text-soft",
   proved: "text-success-foreground",
+};
+
+const clamps: Readonly<Record<Tone, string>> = {
+  needsYou: "line-clamp-4",
+  failed: "line-clamp-4",
+  working: "line-clamp-2",
+  quiet: "line-clamp-2",
+  proved: "line-clamp-2",
 };
 
 // On the grey cards of the first path. The green is darker there, so that it can be read.
@@ -57,26 +65,21 @@ function Took({ times }: { readonly times: NonNullable<CardModel["times"]> }) {
 }
 
 function Who({ card }: { readonly card: CardModel }) {
-  const { step, who, times } = card;
+  const { step, who, times, during } = card;
   if (step.kind === "check") return null;
-  const reads = "files" in step && step.files === "reads";
+  const more = during?.toLowerCase() ?? (onlyReads(card) ? "only reads" : null);
   return (
-    <span className="flex gap-2 whitespace-nowrap text-muted-foreground">
+    <span className="flex flex-wrap gap-x-2 text-muted-foreground *:whitespace-nowrap">
       <span>{step.kind === "question" ? "Question to you" : who}</span>
-      {reads ? (
-        <>
-          <span>·</span>
-          <span>only reads</span>
-        </>
-      ) : null}
+      {more === null ? null : <span>· {more}</span>}
       {times === null ? null : <Took times={times} />}
     </span>
   );
 }
 
-// A small card has only its state or its result, on one line.
+// A small card has only its state or its result, on one line. That it is at work is told in words too.
 function Words({ card, whose }: Pick<CardProps, "card" | "whose">) {
-  const { state, command, says, requests, warning, step } = card;
+  const { state, during, command, says, requests, warning, step } = card;
   // A check that has not run shows its command, and its state only when there is something to say.
   const quiet = command !== null && state === null;
   const small = isSmall(card, whose);
@@ -89,8 +92,8 @@ function Words({ card, whose }: Pick<CardProps, "card" | "whose">) {
     >
       {small ? null : <Who card={card} />}
       {quiet ? null : (
-        <span className={`wrap-anywhere ${small ? "line-clamp-1" : "line-clamp-2"} ${look}`}>
-          {says}
+        <span className={`wrap-anywhere ${small ? "line-clamp-1" : clamps[tone]} ${look}`}>
+          {small && tone === "working" && during ? `${during}. ${says}` : says}
         </span>
       )}
       {command === null ? null : (
@@ -182,7 +185,7 @@ export function Card(props: CardProps) {
         <span className="flex items-start gap-2">
           <StepMark agent={card.agent} kind={card.step.kind} />
           <span
-            className={`line-clamp-2 min-w-0 pt-px leading-5 font-bold tracking-[-0.01em] wrap-anywhere ${small ? "text-[0.8125rem]" : "text-sm"}`}
+            className={`min-w-0 pt-px leading-5 font-bold tracking-[-0.01em] wrap-anywhere ${small ? "text-[0.8125rem]" : "text-sm"}`}
           >
             {card.step.name}
           </span>
@@ -191,7 +194,9 @@ export function Card(props: CardProps) {
         <Words card={card} whose={whose} />
       </div>
       {children ? (
-        <div className={`relative flex flex-col gap-3 px-3 pb-2.5 ${wrapping}`}>{children}</div>
+        <div className={`relative flex flex-col gap-3 px-3 pb-2.5 select-text ${wrapping}`}>
+          {children}
+        </div>
       ) : null}
     </div>
   );

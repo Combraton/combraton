@@ -3,8 +3,10 @@ import { type RefObject, useState } from "react";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import { type BothPaths, twoRuns } from "./path-cards.ts";
 import type { ShownPaths } from "./path-line.tsx";
-import { pathsLayout, sharedSteps } from "./two-paths.ts";
+import { pathsLayout } from "./paths-layout.ts";
+import { sharedSteps } from "./two-paths.ts";
 import { useSize } from "./use-ground.ts";
+import { textSize } from "./use-heights.ts";
 import { readable } from "./view.ts";
 
 const nothing: ReadonlyMap<string, number> = new Map();
@@ -25,7 +27,9 @@ export function useShownPaths(
   ground: RefObject<HTMLElement | null>,
 ) {
   const runs = twoRuns(work);
-  const { width } = useSize(ground);
+  const size = useSize(ground);
+  // Large text needs more room for the same words. Without a width there is no page to ask yet.
+  const width = size.width === 0 ? 0 : size.width / textSize();
   // "picked" is one path that the person chose. The address then names it.
   const [mode, setMode] = useState<"both" | "narrow" | "picked" | null>(null);
   const [named, setNamed] = useState(place.runId);

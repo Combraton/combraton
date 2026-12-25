@@ -8,11 +8,11 @@ import { type Box, middle } from "./geometry.ts";
 import { Lines } from "./lines.tsx";
 import { type BothPaths, keyedCards, type PathCard } from "./path-cards.ts";
 import type { Covered } from "./stage.tsx";
-import { drawnPaths, type PathsLayout, pathsLayout, type Whose } from "./two-paths.ts";
+import { type PathsLayout, pathsLayout } from "./paths-layout.ts";
+import { drawnPaths, type Whose } from "./two-paths.ts";
 import { useHeights } from "./use-heights.ts";
 import { useView } from "./use-view.ts";
 import { loopNow, loopWords } from "./words.ts";
-import { Zoom } from "./zoom.tsx";
 
 interface BothCanvasProps {
   readonly both: BothPaths;
@@ -40,9 +40,9 @@ export function BothCanvas(props: BothCanvasProps) {
   const { runs, shared, workflow, progress } = both;
   const ground = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const heights = useHeights(root, both.cards.map(({ key }) => key).join(" "));
+  const { heights, text } = useHeights(root, both.cards.map(({ key }) => key).join(" "));
   const drawings = { first: runs.first.workflow, second: runs.second.workflow };
-  const layout = pathsLayout(drawings, shared, heights);
+  const layout = pathsLayout(drawings, shared, heights, text);
   const seen = useView(ground, layout, covered, pointToShow(props, layout));
   useOpenInSight(root, openKey, seen.screen.width);
   const byKey = new Map(both.cards.map((one) => [one.key, one]));
@@ -52,25 +52,22 @@ export function BothCanvas(props: BothCanvasProps) {
     return one ? then(one) : null;
   };
   return (
-    <>
-      <Ground {...{ ground, root, layout, seen, covered }}>
-        <Lines layout={layout} run={progress} whoseOf={whoseOf} />
-        <Heads layout={layout} goal={goal} />
-        <SaidLoops both={both} whoseOf={whoseOf} />
-        <Cards
-          workflow={workflow}
-          run={progress}
-          cards={keyedCards(both)}
-          layout={layout}
-          root={root}
-          whoseOf={whoseOf}
-          openId={openKey}
-          onOpen={(key) => withCard(key, ({ run, card }) => onOpen(run, card.step.id))}
-          answers={({ step }) => withCard(step.id, ({ run, card }) => answers(run, card))}
-        />
-      </Ground>
-      <Zoom bottom={covered.bottom + 14} onZoom={seen.zoom} onFit={seen.fit} />
-    </>
+    <Ground {...{ ground, root, layout, seen, covered }}>
+      <Lines layout={layout} run={progress} whoseOf={whoseOf} />
+      <Heads layout={layout} goal={goal} />
+      <SaidLoops both={both} whoseOf={whoseOf} />
+      <Cards
+        workflow={workflow}
+        run={progress}
+        cards={keyedCards(both)}
+        layout={layout}
+        root={root}
+        whoseOf={whoseOf}
+        openId={openKey}
+        onOpen={(key) => withCard(key, ({ run, card }) => onOpen(run, card.step.id))}
+        answers={({ step }) => withCard(step.id, ({ run, card }) => answers(run, card))}
+      />
+    </Ground>
   );
 }
 
