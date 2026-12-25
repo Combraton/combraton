@@ -1,6 +1,7 @@
 // Where the question of a step's agent stands: as our card in its chat, or above that chat in our panel.
 import type { ScopedThreadRef } from "@combraton-base/contracts";
 import type { ThreadPendingUserInput } from "@combraton-base/client-runtime/state/thread-requests";
+import { areApart } from "@combraton/drawing";
 import { ChatQuestion } from "@combraton/web";
 import { type ReactNode, use } from "react";
 
@@ -18,13 +19,10 @@ export interface AskingStep {
   readonly isAbove: boolean;
 }
 
-/** The late answer, in the chat as in every other place. */
-export const answeredAlready = "This was answered already, or nobody asks it any more.";
-
 // The server offers the answers outside of the chat in the same case: see `isPlainChoice` there.
 const isPlainChoice = ({ options, multiSelect, initialAnswer }: Asked) =>
   options.length > 0 &&
-  new Set(options.map(({ label }) => label)).size === options.length &&
+  areApart(options.map(({ label }) => label)) &&
   !multiSelect &&
   initialAnswer === undefined &&
   options.every(({ preview }) => preview === undefined);
@@ -35,10 +33,10 @@ export function useAskingStep(
   prompt: ThreadPendingUserInput | null,
 ): AskingStep | null {
   const rows = useWorkRows(environmentId);
-  const isInPanel = use(ChatFilterContext) !== null;
+  const askedAbove = use(ChatFilterContext)?.askedAbove ?? [];
   const [question, second] = prompt?.questions ?? [];
   if (!prompt || !question || second || !isPlainChoice(question)) return null;
-  for (const { chats, requestIds } of rows) {
+  for (const { chats } of rows) {
     const step = chats.find(({ chatId, stepId }) => chatId === threadId && stepId !== null);
     if (step === undefined) continue;
     // After its end the chat is one like any other, and nothing in the run waits for the answer.
@@ -46,7 +44,7 @@ export function useAskingStep(
     return {
       name: step.name,
       othersWork: chats.some((one) => one !== step && one.state === "working"),
-      isAbove: isInPanel && requestIds.includes(prompt.requestId),
+      isAbove: askedAbove.includes(prompt.requestId),
     };
   }
   return null;

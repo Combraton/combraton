@@ -107,9 +107,15 @@ it("answers to its number, but not while it is put off", async () => {
 it("leaves to the app what no single button can answer, and the chats of no step", async () => {
   const other = { ...question, id: "other", question: "And how often?" };
   const several = { ...question, multiSelect: true };
+  const alike = {
+    ...question,
+    options: [...question.options, { label: "6 hours", description: "Not the same one." }],
+  };
   for (const [chatId, asked] of [
     [ofStep, prompt([question, other])],
     [ofStep, prompt([several])],
+    // Our card would show the same words twice.
+    [ofStep, prompt([alike])],
     ["a-normal-chat", prompt()],
   ] as const) {
     await using _screen = await render(<Box chatId={chatId} asked={asked} onChoose={() => true} />);
@@ -119,7 +125,7 @@ it("leaves to the app what no single button can answer, and the chats of no step
 });
 
 it("does not ask a second time in the panel, which has the buttons above the chat", async () => {
-  const filter = { show: "everything", query: "", asked: 0 } as const;
+  const filter = { show: "everything", query: "", asked: 0, askedAbove: ["request-4"] } as const;
   const onChoose = vi.fn(() => true);
   await using _screen = await render(
     <ChatFilterContext value={filter}>
@@ -131,4 +137,16 @@ it("does not ask a second time in the panel, which has the buttons above the cha
   await userEvent.keyboard("1");
   await aMoment();
   expect(onChoose).not.toHaveBeenCalled();
+});
+
+it("asks in the chat of the panel when the panel has no buttons for it", async () => {
+  const filter = { show: "everything", query: "", asked: 0, askedAbove: [] } as const;
+  const onChoose = vi.fn(() => true);
+  await using _screen = await render(
+    <ChatFilterContext value={filter}>
+      <Box chatId={ofStep} asked={prompt()} onChoose={onChoose} />
+    </ChatFilterContext>,
+  );
+  await card().getByRole("button", { name: "24 hours" }).click();
+  await expect.poll(() => onChoose.mock.calls).toEqual([["how-long", "24 hours"]]);
 });

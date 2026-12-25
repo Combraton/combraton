@@ -85,6 +85,35 @@ describe("a question of an agent", () => {
     await expect.element(aside().getByText(/^Covers a whole day/)).toBeVisible();
     expect(request("[data-step=plan]")?.textContent).not.toContain("Covers a whole day");
   });
+
+  it("leads from its card to what the agent says about the answers, where it says something", async () => {
+    await using screen = await liveExample("agent-explains").show();
+    await screen.getByRole("button", { name: "What do these mean?" }).click();
+    await expect.element(aside().getByText(/^Covers a whole day/)).toBeVisible();
+    // The panel has them in full, and nothing that leads there.
+    expect(buttons(request("aside"))).toEqual([...ready, "Say something else", "Later"]);
+  });
+
+  it("shows the number of each answer, also of those that no key picks", async () => {
+    const live = liveExample("agent-offers");
+    await using _screen = await live.show({ stepId: "plan" });
+    const answers = Array.from({ length: 11 }, (_, index) => ({ say: `${index + 1} days` }));
+    live.change((run) => ({
+      ...run,
+      requests: run.requests.map((one) =>
+        one.kind === "agentQuestion" ? { ...one, answers } : one,
+      ),
+    }));
+    await expect.poll(() => buttons(request("aside"))).toContain("1111 days");
+    const [ninth, tenth] = [9, 10].map((number) =>
+      request("aside")?.querySelector(`[data-answer="${number}"]`),
+    );
+    expect(ninth?.getAttribute("aria-keyshortcuts")).toBe("9");
+    expect([tenth?.textContent, tenth?.hasAttribute("aria-keyshortcuts")]).toEqual([
+      "1010 days",
+      false,
+    ]);
+  });
 });
 
 describe("an answer in own words", () => {
@@ -111,6 +140,11 @@ describe("an answer in own words", () => {
     const live = liveExample("question");
     await using _screen = await live.show({ stepId: "window" });
     await aside().getByRole("button", { name: "Say something else" }).click();
+    const goesOn = "The work goes on with your words. To end it, use “Stop here”.";
+    await expect.element(aside().getByText(goesOn)).toBeVisible();
+    await expect
+      .element(aside().getByRole("textbox", { name: "Your own answer" }))
+      .toHaveAccessibleDescription(goesOn);
     await userEvent.keyboard("Until noon{Enter}");
     await aMoment();
     const said = answered({ kind: "say", text: "Until noon" }, "question", "request-1");
@@ -162,6 +196,23 @@ describe("an own answer that is not sent", () => {
     await aside().getByRole("button", { name: "Send", exact: true }).click();
     await expect.poll(places).toEqual([]);
     expect(live.sent).toEqual([answered({ kind: "say", text: "12 hours" })]);
+  });
+
+  it("holds the page back also where nothing shows the question, until nobody asks it", async () => {
+    const live = liveExample("agent-offers");
+    {
+      await using _screen = await live.show({ stepId: "plan" });
+      await aside().getByRole("button", { name: "Say something else" }).click();
+      await userEvent.keyboard("12 hours");
+      await expect.poll(places).toEqual(place);
+    }
+    await aMoment();
+    expect(places()).toEqual(place);
+    live.change((run) => ({ ...run, now: "Something else changed." }));
+    await aMoment();
+    expect(places()).toEqual(place);
+    live.change((run) => ({ ...run, requests: [] }));
+    await expect.poll(places).toEqual([]);
   });
 
   it("holds nothing back once nobody asks any more", async () => {

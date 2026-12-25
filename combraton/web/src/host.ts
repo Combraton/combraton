@@ -143,6 +143,8 @@ export interface Host {
     readonly query?: string;
     /** Grows each time the person asks for its end again, whatever they had scrolled to. */
     readonly asked?: number;
+    /** The requests whose buttons stand above the chat, which does not ask them a second time. */
+    readonly askedAbove?: readonly string[];
     /** Without the message box, because its agent has no folder to work in any more. */
     readonly readOnly?: boolean;
   }>;

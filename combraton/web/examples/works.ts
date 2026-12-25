@@ -20,8 +20,8 @@ export const works: ReadonlyMap<string, WorkView> = new Map(all.map((one) => [on
 /** The examples that are a page of the project or the start, by name. */
 export const pages: Lane["pages"] = Object.assign({}, ...lanes.map((lane) => lane.pages));
 
-/** The same work as rows of the sidebar, as the server would send them. */
-export const rows: readonly WorkRow[] = all.map((one) => {
+/** A piece of work as a row of the sidebar, as the server would send it. */
+export const rowOf = (one: WorkView): WorkRow => {
   const run = one.runs.at(-1);
   const steps = one.workflow?.steps ?? [];
   return {
@@ -55,4 +55,7 @@ export const rows: readonly WorkRow[] = all.map((one) => {
     ),
     heldChatIds: (run?.steps ?? []).flatMap(({ chatId }) => (chatId === null ? [] : [chatId])),
   };
-});
+};
+
+/** The rows of all examples. */
+export const rows: readonly WorkRow[] = all.map(rowOf);

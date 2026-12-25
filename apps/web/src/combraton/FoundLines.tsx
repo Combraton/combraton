@@ -34,6 +34,8 @@ export interface ChatFilter {
   readonly query: string;
   /** Grows each time the person asks for the end of the lines again. */
   readonly asked: number;
+  /** The requests that have their buttons above the chat already. */
+  readonly askedAbove?: readonly string[] | undefined;
 }
 
 /** What the panel around a step's chat asks for. `null` where a chat stands alone. */

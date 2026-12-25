@@ -1,27 +1,16 @@
 // What the person writes to a question: a note for the step before it, or an answer of their own.
-import { oneLine } from "@combraton/drawing";
-import type { OpenRequest, RequestAnswer } from "@combraton/drawing/views";
-import { useState } from "react";
+import { ownWordsGoOn } from "@combraton/drawing";
+import type { RequestAnswer } from "@combraton/drawing/views";
+import { useId, useState } from "react";
 
 import { Button } from "../parts/button.tsx";
 import { fieldLook } from "../parts/field.tsx";
-import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import type { Sending } from "../use-send.ts";
 import { useKeptNote } from "./kept-notes.ts";
-
-const ownKey = (requestId: string) => `${requestId} say`;
-
-/** Asks before the page goes with words to this request that are not sent, also while it is put off. */
-export function useWarnOfWords({ requestId, title }: Pick<OpenRequest, "requestId" | "title">) {
-  const [note] = useKeptNote(requestId);
-  const [own] = useKeptNote(ownKey(requestId));
-  const to = `to “${oneLine(title)}”`;
-  useWarnBeforeClose((note ?? "").trim() !== "", `Your note ${to}`);
-  useWarnBeforeClose((own ?? "").trim() !== "", `Your answer ${to}`);
-}
+import type { Question } from "./shown-answers.ts";
 
 interface WordsProps {
-  readonly requestId: string;
+  readonly request: Question;
   readonly sending: Sending;
   readonly answer: (answer: RequestAnswer) => Promise<boolean>;
 }
@@ -32,7 +21,7 @@ function NoteForm({
   isOpenedHere,
   sending,
   answer,
-}: Omit<WordsProps, "requestId"> & {
+}: Omit<WordsProps, "request"> & {
   readonly note: string;
   readonly onNote: (note: string | null) => void;
   readonly isOpenedHere: boolean;
@@ -71,8 +60,8 @@ function NoteForm({
 }
 
 /** A note for the step before the question. The person is the limit, so this is not a loop. */
-export function SendBack({ requestId, small, ...props }: WordsProps & { readonly small: boolean }) {
-  const [note, setNote] = useKeptNote(requestId);
+export function SendBack({ request, small, ...props }: WordsProps & { readonly small: boolean }) {
+  const [note, setNote] = useKeptNote(request, "note");
   const [isOpenedHere, setIsOpenedHere] = useState(false);
   if (note !== null) return <NoteForm {...{ note, isOpenedHere, ...props }} onNote={setNote} />;
   const open = () => {
@@ -92,8 +81,8 @@ export function SendBack({ requestId, small, ...props }: WordsProps & { readonly
 }
 
 /** The words of an own answer, kept as a note is, and whether their field is open in this place. */
-export function useOwnWords(requestId: string) {
-  const [words, setWords] = useKeptNote(ownKey(requestId));
+export function useOwnWords(request: Question) {
+  const [words, setWords] = useKeptNote(request, "answer");
   // Words that are there already are shown, and leave the keyboard where the person is.
   const [open, setOpen] = useState<"found" | "here" | null>(words === null ? null : "found");
   const toggle = () => {
@@ -106,11 +95,14 @@ export function useOwnWords(requestId: string) {
 
 /** One line for an answer that none of the buttons gives. */
 export function OwnWords({
+  request,
   own: { words, setWords, open },
   sending,
   answer,
-}: Omit<WordsProps, "requestId"> & { readonly own: ReturnType<typeof useOwnWords> }) {
+}: WordsProps & { readonly own: ReturnType<typeof useOwnWords> }) {
+  const goesOnId = useId();
   if (open === null) return null;
+  const goesOn = request.kind === "question" ? ownWordsGoOn(request.answers) : null;
   const send = async () => {
     if (await answer({ kind: "say", text: words.trim() })) setWords(null);
   };
@@ -127,6 +119,7 @@ export function OwnWords({
         autoFocus={open === "here"}
         autoComplete="off"
         aria-label="Your own answer"
+        aria-describedby={goesOn === null ? undefined : goesOnId}
         placeholder="Or write your own answer"
         value={words}
         onChange={(event) => setWords(event.target.value)}
@@ -135,6 +128,11 @@ export function OwnWords({
       <Button type="submit" disabled={sending.off || words.trim() === ""}>
         Send
       </Button>
+      {goesOn === null ? null : (
+        <p id={goesOnId} className="basis-full text-xs wrap-anywhere text-muted-foreground">
+          {goesOn}
+        </p>
+      )}
     </form>
   );
 }

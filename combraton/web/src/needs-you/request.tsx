@@ -9,7 +9,7 @@ import { ProblemNote } from "../parts/problem-note.tsx";
 import { type Sending, useSend } from "../use-send.ts";
 import { AnswerButtons, Numbered, PutOff, WhyAndWait } from "./answer-buttons.tsx";
 import { leaveRequest } from "./answer-key.ts";
-import { OwnWords, SendBack, useOwnWords, useWarnOfWords } from "./own-words.tsx";
+import { OwnWords, SendBack, useOwnWords } from "./own-words.tsx";
 import { PermissionButtons } from "./permission.tsx";
 import { meanwhileOf, type Question, shownAnswers } from "./shown-answers.ts";
 
@@ -51,8 +51,8 @@ function InTheChat({ onCard, onLater, onOpenChat }: QuestionProps) {
 
 // The same for a question of the drawing and for one of an agent.
 function QuestionButtons(props: QuestionProps) {
-  const { request, onCard, sending, answer, onLater } = props;
-  const own = useOwnWords(request.requestId);
+  const { request, onCard, sending, answer, onLater, onOpenChat } = props;
+  const own = useOwnWords(request);
   const answers = shownAnswers(request);
   if (answers === null) return <InTheChat {...props} />;
   const canSay = !onCard && request.canSay === true;
@@ -64,6 +64,11 @@ function QuestionButtons(props: QuestionProps) {
         off={sending.off}
         onChoose={(index) => void answer({ kind: "choose", index })}
       >
+        {onCard && answers.some(({ about }) => about !== "") ? (
+          <Button look="quiet" size="small" onClick={onOpenChat}>
+            What do these mean?
+          </Button>
+        ) : null}
         {canSay ? (
           <Button
             look="quiet"
@@ -75,11 +80,11 @@ function QuestionButtons(props: QuestionProps) {
           </Button>
         ) : null}
         {request.kind === "question" && request.canSendBack ? (
-          <SendBack requestId={request.requestId} small={onCard} {...{ sending, answer }} />
+          <SendBack small={onCard} {...{ request, sending, answer }} />
         ) : null}
         <Later onLater={onLater} />
       </AnswerButtons>
-      {canSay ? <OwnWords {...{ own, sending, answer }} /> : null}
+      {canSay ? <OwnWords {...{ request, own, sending, answer }} /> : null}
     </>
   );
 }
@@ -124,7 +129,6 @@ export function RequestButtons(props: RequestProps) {
   const { run, request, path, titled, onCard = false, canPutOff = false, onOpenChat } = props;
   const calls = useCalls();
   const sending = useSend();
-  useWarnOfWords(request);
   const [isPutOff, setIsPutOff] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const { requestId, stepId } = request;

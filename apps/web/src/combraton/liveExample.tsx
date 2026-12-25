@@ -1,7 +1,7 @@
 // One example of @combraton/web in a real browser, with a server that a test can speak for.
 import "../index.css";
 
-import type { RunView, WorkUpdate, WorkView } from "@combraton/drawing/views";
+import type { RunView, WorkListUpdate, WorkUpdate, WorkView } from "@combraton/drawing/views";
 import {
   type Calls,
   CallsContext,
@@ -13,6 +13,7 @@ import {
 } from "@combraton/web";
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
+import { rowOf, rows } from "@combraton/web/examples/works.ts";
 import { WorkPage } from "@combraton/web/work-page";
 import { type ReactNode, StrictMode, useState } from "react";
 import { page } from "vite-plus/test/browser";
@@ -78,6 +79,22 @@ const shows =
     );
   };
 
+/** The rows of all examples, where the row of this work follows its changes. */
+function liveRows(workNow: () => WorkView | undefined) {
+  const listeners = new Set<(update: WorkListUpdate) => void>();
+  const now = (): WorkListUpdate => {
+    const work = workNow();
+    const own = rows.map((row) => (row.workId === work?.workId ? rowOf(work) : row));
+    return { type: "whole", rows: own };
+  };
+  const watchAllWork: Calls["watchAllWork"] = (_input, onUpdate) => {
+    listeners.add(onUpdate);
+    onUpdate(now());
+    return () => listeners.delete(onUpdate);
+  };
+  return { watchAllWork, tell: () => listeners.forEach((listener) => listener(now())) };
+}
+
 /**
  * The example `name`, with what its buttons send kept in `sent`. `change` sends every watcher a
  * changed run, and `changeWork` any other change. `calls` are the answers of the server that the
@@ -98,6 +115,7 @@ export function liveExample(
   let [work] = first;
   if (!work) throw new Error(`There is no example "${name}".`);
   const listeners = new Set<(update: WorkUpdate) => void>();
+  const list = liveRows(() => work);
   const sent: { readonly call: string; readonly input: unknown }[] = [];
   const keep = (call: string) => async (input: unknown) => {
     sent.push({ call, input });
@@ -111,6 +129,7 @@ export function liveExample(
       if (work) onUpdate({ type: "whole", work });
       return () => listeners.delete(onUpdate);
     },
+    watchAllWork: list.watchAllWork,
     answer: keep("answer"),
     takeBackPermission: keep("takeBackPermission"),
     stopStep: keep("stopStep"),
@@ -123,6 +142,7 @@ export function liveExample(
     const changed = next(work);
     work = changed;
     for (const listener of listeners) listener({ type: "whole", work: changed });
+    list.tell();
   };
   const change = (next: (run: RunView) => RunView) =>
     changeWork((now) => ({ ...now, runs: now.runs.map(next) }));

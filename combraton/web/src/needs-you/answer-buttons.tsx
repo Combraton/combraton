@@ -1,5 +1,5 @@
 // The buttons of a question. A drawing's question and an agent's have the same, in every place.
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { Button } from "../parts/button.tsx";
 import type { Meanwhile, ShownAnswer } from "./shown-answers.ts";
@@ -56,16 +56,18 @@ function AnswerButton({
   readonly number: number;
   readonly onChoose: () => void;
 }) {
+  // No key has two digits. The number still says which answer is meant.
+  const hasKey = number < 10;
   return (
     <Button
       size={small ? "small" : "normal"}
       look={isMain ? "main" : "normal"}
       data-answer={number}
-      aria-keyshortcuts={keys ? `Alt+${number}` : String(number)}
+      aria-keyshortcuts={hasKey ? `${keys ? "Alt+" : ""}${number}` : undefined}
       disabled={off}
       onClick={onChoose}
     >
-      {number > 9 ? null : <Numbered number={number} onMain={isMain} keys={keys ?? ""} />}
+      <Numbered number={number} onMain={isMain} keys={hasKey ? (keys ?? "") : ""} />
       <span className="wrap-anywhere">
         {words}
         {endsWork ? <span className="text-muted-foreground">, ends the work</span> : null}
@@ -92,32 +94,29 @@ interface AnswerButtonsProps {
 
 /** One button for each ready answer, with its number, and what the agent says about it beside it. */
 export function AnswerButtons({ answers, children, onChoose, ...look }: AnswerButtonsProps) {
+  // By its number, because two answers can look the same.
   const buttons = answers.map((answer, index) => ({
-    words: answer.words,
+    number: index + 1,
     about: answer.about,
     button: (
-      <AnswerButton
-        key={answer.words}
-        {...look}
-        answer={answer}
-        number={index + 1}
-        onChoose={() => onChoose(index)}
-      />
+      <AnswerButton {...look} answer={answer} number={index + 1} onChoose={() => onChoose(index)} />
     ),
   }));
   const row = `flex flex-wrap items-center ${look.small ? "gap-1.5" : "gap-2"}`;
   if (look.small || answers.every(({ about }) => about === "")) {
     return (
       <div className={row}>
-        {buttons.map(({ button }) => button)}
+        {buttons.map(({ number, button }) => (
+          <Fragment key={number}>{button}</Fragment>
+        ))}
         {children}
       </div>
     );
   }
   return (
     <div className="flex flex-col gap-2">
-      {buttons.map(({ words, button, about }) => (
-        <div key={words} className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      {buttons.map(({ number, button, about }) => (
+        <div key={number} className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           {button}
           {about === "" ? null : (
             <p className="min-w-40 flex-1 text-[0.8125rem] whitespace-pre-line wrap-anywhere text-muted-foreground">

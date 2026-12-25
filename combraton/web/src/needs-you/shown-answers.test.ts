@@ -22,6 +22,10 @@ describe("the answers of an agent", () => {
     expect(main(answers)).toEqual(["6 hours"]);
   });
 
+  it("have none stand out when the agent suggests none", () => {
+    expect(main(agentAnswers([{ say: "24 hours" }, { say: "6 hours" }]))).toEqual([]);
+  });
+
   it("show the signs that hide in them and in what is said about them", () => {
     const [one] = agentAnswers([{ say: "Yes\u202E", about: "It is\u200B safe.\nReally." }]);
     expect(one).toMatchObject({ words: "Yes<U+202E>", about: "It is<U+200B> safe.\nReally." });

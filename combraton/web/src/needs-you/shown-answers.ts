@@ -13,39 +13,39 @@ export interface ShownAnswer {
   readonly endsWork: boolean;
   /** What the agent says about it. */
   readonly about: string;
-  /** The one that stands out: what is suggested, or else the first, but never one that ends the work. */
+  /**
+   * The one that stands out. Of an agent only what it suggests, or it would look suggested. Of a
+   * drawing the first, unless that ends the work.
+   */
   readonly isMain: boolean;
 }
 
-const withMain = (answers: readonly Omit<ShownAnswer, "isMain">[]): readonly ShownAnswer[] => {
-  const suggested = answers.findIndex(({ isSuggested }) => isSuggested);
-  const main = suggested < 0 ? 0 : suggested;
-  return answers.map((one, index) => ({ ...one, isMain: index === main && !one.endsWork }));
-};
-
 /** The answers that an agent offers. */
-export const agentAnswers = (answers: readonly OfferedAnswer[]): readonly ShownAnswer[] =>
-  withMain(
-    answers.map(({ say, about = "" }) => ({
-      ...offeredWords(say),
-      endsWork: false,
-      about: showCommand(about).trim(),
-    })),
-  );
+export function agentAnswers(answers: readonly OfferedAnswer[]): readonly ShownAnswer[] {
+  const main = answers.findIndex(({ say }) => offeredWords(say).isSuggested);
+  return answers.map(({ say, about = "" }, index) => ({
+    ...offeredWords(say),
+    endsWork: false,
+    about: showCommand(about).trim(),
+    isMain: index === main,
+  }));
+}
 
 /** The answers of any question, or `null` for one that is answered only in the chat. */
 export function shownAnswers(request: Question): readonly ShownAnswer[] | null {
   if (request.kind === "agentQuestion") {
     return request.answers === undefined ? null : agentAnswers(request.answers);
   }
-  return withMain(
-    request.answers.map((one) => ({
+  return request.answers.map((one, index) => {
+    const endsWork = givesUp(request.answers, one);
+    return {
       words: one.say,
       isSuggested: false,
-      endsWork: givesUp(request.answers, one),
+      endsWork,
       about: "",
-    })),
-  );
+      isMain: index === 0 && !endsWork,
+    };
+  });
 }
 
 /** Why it is asked, where the app knows it, and what happens while nobody answers. */
