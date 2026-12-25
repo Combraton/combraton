@@ -80,7 +80,9 @@ describe("an agent that draws", () => {
       const place = yield* makeTestPlace;
       place.agents.ready = ["codex"];
       yield* drawnWith(place, says(good));
-      expect(place.agents.asked[0]?.brief).toContain("Agents you may use: claude, codex.");
+      const brief = place.agents.asked[0]?.brief;
+      expect(brief).toContain("Agents you may use: claude, codex.");
+      expect(brief).toContain("Models of claude: claude-haiku-5-5\n");
     }).pipe(Effect.scoped),
   );
 

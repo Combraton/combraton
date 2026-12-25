@@ -89,9 +89,9 @@ export const modelsOf = (agent: AgentId) =>
         models.filter(({ isCustom }) => isCustom === isOwn),
       );
       return {
-        models: [...(own ?? []), ...(others ?? [])].map(({ slug, name, isCustom }) => ({
+        models: [...(own ?? []), ...(others ?? [])].map(({ slug, name }) => ({
           model: slug,
-          name: isCustom && name !== slug ? name : null,
+          name: name === slug ? null : name,
         })),
         isWhole: models.length > 0 && !modelsIncomplete,
       };

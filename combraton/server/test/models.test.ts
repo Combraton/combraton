@@ -34,6 +34,8 @@ describe("a model of another agent", () => {
           expect(work).toMatchObject({ state: "draft", workflow, problems: [] });
           expect(place.agents.asked).toHaveLength(2);
           expect(place.agents.asked[1]?.brief).toContain(trouble);
+          // The agent may have named the model in the summary, which the person reads.
+          expect(place.agents.asked[1]?.brief).toContain("change the summary too.");
         }),
       );
     }).pipe(Effect.scoped),

@@ -155,7 +155,7 @@ describe("a model", () => {
         models: [
           { model: "ep-2026-x7", name: "DeepSeek Fast" },
           { model: "claude-opus-4-5@20251101", name: null },
-          { model: "claude-haiku-5-5", name: null },
+          { model: "claude-haiku-5-5", name: "Haiku 5.5" },
         ],
         isWhole: true,
       });
