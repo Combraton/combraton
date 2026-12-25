@@ -102,18 +102,26 @@ const endOfFailure = Effect.fnUntraced(function* (
 
 const unread = Effect.mapError(cannot("The answer of the agent could not be read."));
 
-/** What the agent said at the end of a turn. */
+/**
+ * What the agent said at the end of a turn, and nothing when it said nothing. The app adds sentences
+ * of its own for the agent that gave out a task. The next step would read them as words of this one.
+ * Why a hook stopped the agent stays behind its words: it says how far the work came.
+ */
 export const saidIn = Effect.fn("stepRunner.saidIn")(function* (turn: OrchestrationV2Run) {
   const records = yield* (yield* ThreadManagement.ThreadManagementService)
-    .getThreadRecords(turn.threadId, ["messages", "turnItems", "providerTurns"], {
+    .getThreadRecords(turn.threadId, ["messages", "turnItems"], {
       messageRoles: ["assistant"],
       messageRunIds: [turn.id],
       turnItemRunId: turn.id,
       turnItemTypes: SUBAGENT_RESULT_TURN_ITEM_TYPES,
-      providerTurnAttemptIds: turn.activeAttemptId === null ? [] : [turn.activeAttemptId],
     })
     .pipe(unread);
-  return subagentResultForRun(records, turn).text;
+  // Without the turns of the provider it does not add which model ran.
+  const { text, messageId, turnItemId } = subagentResultForRun(
+    { ...records, providerTurns: [] },
+    turn,
+  );
+  return messageId === null && turnItemId === null ? "" : text;
 });
 
 const cutOffEnd = failed("restarted", "The app was restarted while the agent worked on this step.");

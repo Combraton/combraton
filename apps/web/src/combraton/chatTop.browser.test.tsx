@@ -84,7 +84,8 @@ describe("a chat and its drawing", () => {
   it.each(["Retry failed pickup messages", long])(
     "have the same top line for a step of %s",
     async (title) => {
-      const given = { threads: [ofStep], works: ["question"], title };
+      // So wide that the sidebar stays beside the panel of the step.
+      const given = { threads: [ofStep], works: ["question"], title, width: 1680 };
       await using screen = await wholeApp(addressOf.chat(ofStep.id), given);
       const name = screen.getByRole("heading", { level: 2, name: title });
       await expect.element(name).toBeVisible();

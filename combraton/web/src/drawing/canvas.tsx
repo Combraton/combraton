@@ -18,6 +18,7 @@ import { ShowCardContext } from "./show-card.ts";
 import type { Covered } from "./stage.tsx";
 import { Tidy } from "./tidy.tsx";
 import type { CanvasHand } from "./tools.tsx";
+import { useEditKeys, useViewKeys } from "./use-drawing-keys.ts";
 import { useHands } from "./use-hands.ts";
 import { useHeights } from "./use-heights.ts";
 import { useMoved } from "./use-moved.ts";
@@ -89,6 +90,8 @@ function useCanvas(props: CanvasProps) {
   const first = cards.find((card) => card.loud)?.step.id ?? layout.order[0];
   const roving = useRoving(root, layout, { first, openId });
   const hands = useHands({ edits, moved, seen, layout, text, ground, root, openId }, roving.focus);
+  useViewKeys(seen, roving);
+  useEditKeys(hands, { canAdd: props.canAdd, openId });
   useOpenInSight(root, openId, seen.screen.width);
   // The place of a step that was removed waits for an undo, and is nothing to tidy.
   const canTidy = canChange && layout.order.some((id) => places.has(id));

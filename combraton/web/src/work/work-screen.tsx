@@ -12,11 +12,14 @@ import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { ReceiptPage } from "../receipt/receipt-page.tsx";
 import { SetupQuestion } from "../setup/setup-question.tsx";
+import { useHost } from "../host.ts";
+import { PageKeys } from "../keys/page-keys.tsx";
+import { NothingYet } from "../log/nothing-yet.tsx";
 import { StepsPage } from "../log/steps-page.tsx";
 import { useCloseChanges } from "../step/kept-changes.ts";
 import { StepPanel } from "../step/step-panel.tsx";
 import { ArchivedNote } from "./archived-note.tsx";
-import { shownRun } from "./reading.ts";
+import { isOnlyPlan, shownRun } from "./reading.ts";
 import { useEscape } from "./use-escape.ts";
 import { useKeyboardBack } from "./use-keyboard-back.ts";
 import { useStartRun } from "./use-start-run.ts";
@@ -43,34 +46,45 @@ export function WorkScreen(
   const { close, leave } = waysBack(props);
   useEscape(box, close, leave);
   return (
-    <div ref={box} className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
-      <WorkHeader {...props} />
-      {note}
-      <ArchivedNote workId={work.workId} />
-      {problem === null ? null : (
-        <div className="p-3">
-          <ProblemNote problem={problem}>
-            {onRetry ? (
-              <Button size="small" onClick={onRetry}>
-                Try again
-              </Button>
-            ) : null}
-          </ProblemNote>
-        </div>
-      )}
-      {place.page === "compare" ? (
-        <ComparePage {...props} />
-      ) : place.page === "receipt" && run !== null ? (
-        <ReceiptPage {...props} run={run} />
-      ) : (
-        <CommandsInSight
-          key={work.workId}
-          work={work}
-          isDraft={props.plainChat === null && work.runs.length === 0}
-        >
-          <DrawingWithPanel {...props} onClose={close} />
-        </CommandsInSight>
-      )}
+    <PageKeys>
+      <div ref={box} className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
+        <WorkHeader {...props} />
+        {note}
+        <ArchivedNote workId={work.workId} />
+        <Wrong {...{ problem, onRetry }} />
+        {place.page === "compare" ? (
+          <ComparePage {...props} />
+        ) : place.page === "receipt" && run !== null ? (
+          <ReceiptPage {...props} run={run} />
+        ) : (
+          <CommandsInSight
+            key={work.workId}
+            work={work}
+            isDraft={props.plainChat === null && work.runs.length === 0}
+          >
+            <DrawingWithPanel {...props} onClose={close} />
+          </CommandsInSight>
+        )}
+      </div>
+    </PageKeys>
+  );
+}
+
+// What went wrong with the page as a whole.
+function Wrong({
+  problem,
+  onRetry,
+}: Pick<WorkScreenProps, "problem"> & { readonly onRetry: (() => void) | undefined }) {
+  if (problem === null) return null;
+  return (
+    <div className="p-3">
+      <ProblemNote problem={problem}>
+        {onRetry ? (
+          <Button size="small" onClick={onRetry}>
+            Try again
+          </Button>
+        ) : null}
+      </ProblemNote>
     </div>
   );
 }
@@ -114,33 +128,34 @@ function DrawingWithPanel(
   );
 }
 
-// What stands beside the drawing: what waits for the person, or the step that is open.
-function Panel({
-  work,
-  place,
-  plainChat,
-  paths,
-  onPlace,
-  draft,
-  onClose,
-}: WorkScreenProps & {
+// What stands beside the drawing: the list of what waits, or a step.
+type PanelProps = WorkScreenProps & {
   readonly paths: PathsOnScreen;
   readonly draft: boolean;
   readonly onClose: () => void;
-}) {
-  const run = shownRun(work, place.runId);
+};
+
+function Panel(props: PanelProps) {
+  const { work, place, paths, plainChat, draft, onPlace, onClose } = props;
   const { stepId } = place;
+  const { PanelRoom } = useHost();
   if (place.page === "needsYou") {
-    return <NeedsYou work={work} runId={place.runId} onPlace={onPlace} onClose={onClose} />;
+    return (
+      <>
+        <PanelRoom isNarrow />
+        <NeedsYou {...{ work, onPlace, onClose }} runId={place.runId} />
+      </>
+    );
   }
   if (stepId === null) return null;
   if (draft && stepId !== work.startedFromChat?.stepId) {
     return <StepEditor {...{ work, stepId, onPlace, onClose }} />;
   }
-  // Another step opens on its own chat, not on what was looked at in the last one. So does the same
-  // step of the other path.
+  const run = shownRun(work, place.runId);
   return (
     <StepPanel
+      // Another step opens on its own chat, not on what was looked at in the last one. So does
+      // the same step of the other path.
       key={`${run?.runId} ${stepId}`}
       {...{ work, run, plainChat, stepId, onPlace, onClose }}
       opens={place.tab}
@@ -169,10 +184,13 @@ function Above({
   );
 }
 
-// The drawing, or what all its steps did.
+// The drawing, or what all its steps did. Of a draft that is nothing yet.
 function Shown(props: ComponentProps<typeof Drawing>) {
   const { work, place, onPlace, above } = props;
   const run = shownRun(work, place.runId);
+  if (place.page === "steps" && isOnlyPlan(work, place)) {
+    return <NothingYet goal={work.goal} onDrawing={() => onPlace({})} />;
+  }
   if (place.page !== "steps" || run === null) return <Drawing {...props} />;
   return <StepsPage key={run.runId} {...{ work, run, onPlace, above }} openStepId={place.stepId} />;
 }

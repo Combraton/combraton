@@ -69,6 +69,10 @@ export function chatToShow(work: WorkView, place: WorkPlace): string | null {
   return first("asks") ?? first("works") ?? first("ended") ?? work.startedFromChat?.chatId ?? null;
 }
 
+/** Whether this is a drawing of which nothing has run yet, so that there is no chat to go to. */
+export const isOnlyPlan = (work: WorkView, place: WorkPlace): boolean =>
+  work.workflow !== null && work.runs.length === 0 && chatToShow(work, place) === null;
+
 /** Where the result of a step came from when it did not run in this run, or else `null`. */
 export function takenFrom(
   work: Pick<WorkView, "startedFromChat">,

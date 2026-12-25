@@ -132,6 +132,11 @@ be drawn, says so too. When you look at another program, the message waits until
 wait, those of one kind become one, such as "10 workflows finished." There is no message for what you ended or
 stopped yourself. To have none, turn off **In-app notifications** in **Settings**.
 
+Keys work on a drawing without a click first: the arrow keys go from card to card, **F** fits it, **N** opens **Needs
+you**, and Cmd+Enter (Ctrl+Enter on Windows and Linux) runs a draft. **?** or the button **?** at the top shows them
+all. They do nothing while you type, and in a chat a letter goes into the message box. When a panel leaves little
+room for the drawing, the sidebar folds until you close the panel.
+
 ## Answer a question
 
 An answer puts nothing into your folder, also not **Keep it**. Only a merge does.

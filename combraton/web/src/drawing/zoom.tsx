@@ -1,9 +1,10 @@
 import { MinusIcon, PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { useKeyHint } from "../keys/page-keys.tsx";
 import { Button } from "../parts/button.tsx";
 
-/** Smaller, the whole drawing, larger. The keys -, F and + do the same on the drawing. */
+/** Smaller, the whole drawing, larger. Each has a key, which its title says. */
 export function Zoom({
   bottom,
   flat,
@@ -28,48 +29,45 @@ export function Zoom({
         aria-label="Zoom"
         className={`flex gap-0.5 rounded-[10px] border bg-card p-[3px] shadow-card ${flat ? "" : "flex-col"}`}
       >
-        <Button
-          look="quiet"
-          size="zoom"
-          aria-label="Zoom out"
-          title="Zoom out (-)"
-          onClick={() => onZoom(1 / smallStep)}
-        >
-          <MinusIcon aria-hidden />
-        </Button>
-        <Button look="quiet" size="zoom" title="Show the whole drawing (F)" onClick={onFit}>
-          Fit
-        </Button>
-        <Button
-          look="quiet"
-          size="zoom"
-          aria-label="Zoom in"
-          title="Zoom in (+)"
-          onClick={() => onZoom(smallStep)}
-        >
-          <PlusIcon aria-hidden />
-        </Button>
+        <ZoomButtons onZoom={onZoom} onFit={onFit} />
       </div>
     </div>
   );
 }
 
-const smallStep = 1.14;
-
-/** What a key press does to the view, or `null` for any other key. */
-export function zoomKey({
-  key,
-  metaKey,
-  ctrlKey,
-  altKey,
+function ZoomButtons({
+  onZoom,
+  onFit,
 }: {
-  readonly key: string;
-  readonly metaKey: boolean;
-  readonly ctrlKey: boolean;
-  readonly altKey: boolean;
-}): number | "fit" | null {
-  if (metaKey || ctrlKey || altKey) return null;
-  if (key === "+" || key === "=") return smallStep;
-  if (key === "-") return 1 / smallStep;
-  return key === "f" || key === "F" ? "fit" : null;
+  readonly onZoom: (by: number) => void;
+  readonly onFit: () => void;
+}) {
+  const hint = useKeyHint();
+  const look = { look: "quiet", size: "zoom" } as const;
+  return (
+    <>
+      <Button
+        {...look}
+        aria-label="Zoom out"
+        title={`Zoom out${hint("drawing.zoomOut")}`}
+        onClick={() => onZoom(1 / smallStep)}
+      >
+        <MinusIcon aria-hidden />
+      </Button>
+      <Button {...look} title={`Show the whole drawing${hint("drawing.fit")}`} onClick={onFit}>
+        Fit
+      </Button>
+      <Button
+        {...look}
+        aria-label="Zoom in"
+        title={`Zoom in${hint("drawing.zoomIn")}`}
+        onClick={() => onZoom(smallStep)}
+      >
+        <PlusIcon aria-hidden />
+      </Button>
+    </>
+  );
 }
+
+/** How much one press makes the drawing larger. */
+export const smallStep = 1.14;

@@ -70,7 +70,7 @@ function PlainText({ text }: { readonly text: string }) {
   );
 }
 
-// Above the sheet: what it is, for which path, and the way to take it along.
+// Above the sheet: which path it is of, and the way to take it along.
 function Above({
   work,
   run,
@@ -87,8 +87,7 @@ function Above({
 }) {
   const paths = work.runs.length;
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <h2 className="me-auto text-sm font-semibold text-muted-foreground">Receipt</h2>
+    <div className="flex flex-wrap items-center justify-end gap-2">
       {paths > 1 ? (
         <PathSwitch
           label="Which path this receipt is for"

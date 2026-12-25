@@ -180,7 +180,27 @@ message: "Steer Codex" only while a message goes into the running work, else "Wr
 card of its own that is done already, in front of every step of the template or of the agent that draws. A
 step's panel looks like the chat, not like a terminal. A chat at rest can also grow by itself: the first step
 that is added to it makes a drawing whose first card is the chat, and the chat is never changed. With Workflow chosen, the message box shows none of the
-controls of a normal chat. The person can choose the model of the agent that draws.
+controls of a normal chat. The person can choose the model of the agent that draws. The chat of a draft says that
+nothing has run yet, and leads to the drawing. The receipt and the comparison stand behind the drawing: the line
+says "project / work / Receipt" there, without the switch, and the name of the work leads back. At the right it
+has only "Needs you", "Memory" and "Templates".
+
+A panel stands beside the drawing. When less than 700 px would be left for the drawing, the sidebar folds, and it
+comes back when the panel closes. What the person does with the sidebar meanwhile stays.
+
+### Keys
+
+All our keys stand in one table, `combraton/drawing/src/keys.ts`. The app's shortcuts take them from there, so the
+person can change them in the settings, and the window "Keyboard" (the key ? or the button at the end of the
+top line) shows them as they are now, in one list. They work as soon as the page is on the screen. A key never
+works while something is typed or while a menu or a window is open. Above a chat, and in the chat of a step beside
+the drawing, the letters belong to the message box. When the field of a word goes away while somebody types, the
+rest of the word is no key: a letter acts again after a second, a click or Tab. A sign counts only as itself, on
+every keyboard. A key of ours and one of the app never hold at the same time, so an old file of keys changes
+nothing. Delete removes only the card that has the keyboard.
+
+The search window shows chats, workflows and templates in this order, three of each before a word is typed, and
+then the actions of the app. Where a thing is, or "Use it", stands at the right end of its line.
 
 ### An agent draws it, a checker checks it
 
