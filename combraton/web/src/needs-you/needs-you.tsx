@@ -1,8 +1,8 @@
-import type { WorkView } from "@combraton/drawing/views";
+import type { OpenRequest, WorkView } from "@combraton/drawing/views";
 import { type RefObject, useEffect, useRef } from "react";
 
 import { useHost, type WorkPlace } from "../host.ts";
-import { EmptyPlace } from "../parts/empty-place.tsx";
+import { agentNames } from "../parts/agent-mark.tsx";
 import { shownRows } from "../sidebar/rows.ts";
 import { useAllWork } from "../use-all-work.ts";
 import { stepName } from "../work/reading.ts";
@@ -30,6 +30,13 @@ function useKeyboardOnOpen(list: RefObject<HTMLDivElement | null>, nothingWaits:
   });
 }
 
+const tags: Readonly<Record<OpenRequest["kind"], string>> = {
+  permission: "Permission",
+  question: "Question",
+  agentQuestion: "Question",
+};
+
+// One request: where it comes from, what is asked, and the buttons.
 function Asked({
   waiting: { work, run, request },
   onOpenStep,
@@ -37,17 +44,56 @@ function Asked({
   readonly waiting: Waiting;
   readonly onOpenStep: (stepId: string) => void;
 }) {
+  const { projectName } = useHost();
+  const step = run.workflow.steps.find(({ id }) => id === request.stepId);
+  const project = projectName(work.projectId);
   return (
-    <li className="flex flex-col gap-2 border-b p-3">
-      <button
-        type="button"
-        className="cursor-pointer self-start rounded-sm text-left text-xs text-muted-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-        onClick={() => onOpenStep(request.stepId)}
-      >
-        {work.title}, {stepName(run.workflow, request.stepId)}
-      </button>
-      <RequestButtons runId={run.runId} request={request} titled onOpenChat={onOpenStep} />
+    <li>
+      <p className="mb-1.5 text-xs wrap-anywhere text-muted-foreground">
+        {project === "" ? work.title : `${project} · ${work.title}`}
+      </p>
+      <div className="flex flex-col gap-2 rounded-xl border border-warning bg-card px-3 pt-3 pb-3.5">
+        <p className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
+          <span className="rounded-full border border-warning bg-warning/8 px-2 text-xs leading-5 font-semibold text-warning-foreground">
+            {tags[request.kind]}
+          </span>
+          <button
+            type="button"
+            className="cursor-pointer rounded-sm text-left font-semibold text-foreground underline decoration-input underline-offset-3 outline-none hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => onOpenStep(request.stepId)}
+          >
+            {stepName(run.workflow, request.stepId)}
+          </button>
+          {step && "agent" in step ? agentNames[step.agent] : null}
+        </p>
+        <RequestButtons runId={run.runId} request={request} titled onOpenChat={onOpenStep} />
+      </div>
     </li>
+  );
+}
+
+// What the person has answered in this work, so that they can look it up again.
+function Answered({ work }: { readonly work: WorkView }) {
+  const answers = work.runs.flatMap(({ runId, workflow, steps }) =>
+    steps.flatMap(({ stepId, state, reused, line }) => {
+      const step = workflow.steps.find(({ id }) => id === stepId);
+      if (step?.kind !== "question" || state !== "done" || reused) return [];
+      return [{ key: `${runId} ${stepId}`, question: step.question, line }];
+    }),
+  );
+  if (answers.length === 0) return null;
+  return (
+    <section className="text-[0.8125rem]">
+      <h3 className="pb-2 font-bold text-muted-foreground">Answered in this work</h3>
+      <ul>
+        {answers.map(({ key, question, line }) => (
+          <li key={key} className="border-t py-2.5 wrap-anywhere">
+            <p>{question}</p>
+            <p className="font-bold">{line}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -79,14 +125,20 @@ export function NeedsYou({
     else openWork(from.workId, { runId: run.runId, stepId });
   };
   return (
-    <SidePanel title="Needs you" onClose={onClose}>
+    <SidePanel
+      title="Needs you"
+      about={
+        <p>{nothing ? "Nothing is waiting." : "Everything waiting for you, in all projects."}</p>
+      }
+      onClose={onClose}
+    >
       <div
         ref={list}
         tabIndex={-1}
         {...answering("list")}
-        className="min-h-0 flex-1 overflow-auto outline-none"
+        className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-4 pt-3 pb-5 outline-none"
       >
-        <ul>
+        <ul className="flex flex-col gap-4 empty:hidden">
           {waiting.map((one) => (
             <Asked key={one.key} waiting={one} onOpenStep={(stepId) => openStep(one, stepId)} />
           ))}
@@ -94,7 +146,7 @@ export function NeedsYou({
         {others.map((workId) => (
           <Follow key={workId} workId={workId} onWork={onWork} />
         ))}
-        {nothing ? <EmptyPlace>Nothing waits for you.</EmptyPlace> : null}
+        <Answered work={work} />
       </div>
     </SidePanel>
   );

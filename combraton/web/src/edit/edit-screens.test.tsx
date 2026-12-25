@@ -168,16 +168,16 @@ describe("the panel of a step", () => {
 
   it("has a named field for everything an agent's step says", () => {
     const page = panel("edit", "build");
-    for (const label of ["Name", "Agent", "Model", "What it is asked to do", "Files"]) {
+    for (const label of ["Name", "Agent", "Model", "What it is told", "Files"]) {
       expect(page).toContain(`>${label}<`);
     }
     expect(page).toContain("Add a step after this one");
-    expect(page).toContain("Remove this step");
+    expect(page).toContain("Remove step");
   });
 
   it("has the answers of a question, and the command and loop of a check", () => {
     expect(panel("edit", "window")).toContain('aria-label="Answer 1"');
-    expect(panel("edit", "tests")).toContain("Command that proves it");
+    expect(panel("edit", "tests")).toContain("Command that must pass");
     expect(panel("edit", "tests")).toContain("If the command fails, send the work back to");
   });
 

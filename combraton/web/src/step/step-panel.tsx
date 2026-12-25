@@ -1,6 +1,6 @@
 import type { Step, Workflow } from "@combraton/drawing";
 import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { type ChatProblem, useHost, type WorkPlace } from "../host.ts";
 import { SecondPath } from "../compare/second-path.tsx";
@@ -9,10 +9,22 @@ import { Button } from "../parts/button.tsx";
 import type { PlainChat } from "../work/plain-chat.ts";
 import { shownWorkflow, stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
-import { AgentBody, bodyLook, ChatTab, type Looking, theWholeChat } from "./agent-body.tsx";
+import {
+  atTheFailure,
+  bodyLook,
+  ChatTab,
+  isOver,
+  type Looking,
+  openTab,
+  Recorded,
+  StepTabs,
+  theWholeChat,
+} from "./agent-body.tsx";
 import { CheckBody } from "./check-body.tsx";
+import { Failure } from "./failure.tsx";
 import { RunChanges } from "./run-changes.tsx";
-import { Status } from "./status.tsx";
+import { Asks, Report, StepAbout, type StepOfRun, Stop } from "./status.tsx";
+import { notStartedWords, StepMark } from "./step-mark.tsx";
 import { StepPlan } from "./step-plan.tsx";
 
 interface BodyProps {
@@ -23,61 +35,49 @@ interface BodyProps {
   readonly values: WorkView["values"];
   readonly chatId: string | null;
   readonly who: string | null;
-  readonly problems: readonly ChatProblem[];
-  readonly whole: boolean;
   readonly plain: boolean;
   readonly folderRemoved: boolean;
   readonly looking: Looking;
   readonly onLook: (looking: Looking) => void;
+  readonly copy: ReactNode;
+  readonly failure: ReactNode;
 }
+
+const isStarted = (view: StepView | undefined): view is StepView =>
+  view !== undefined && view.state !== "waiting";
 
 // What has happened in the step: its chat, or its command. Before that there is only the plan.
 function Body(props: BodyProps) {
-  const { run, view, step, chatId, problems, whole, looking, onLook } = props;
+  const { run, view, step, chatId, looking, onLook, folderRemoved, copy, failure } = props;
   const who = props.who ?? "the agent";
   // A question that waits stands above already. What it is asked about belongs here.
   if (run && step.kind === "question" && view?.state === "needsYou") {
     return (
-      <div className={`${bodyLook} border-t empty:hidden`}>
+      <div className={`${bodyLook} empty:hidden`}>
         <RunChanges run={run} />
       </div>
     );
   }
-  const started = run && view && view.state !== "waiting" ? { run, view } : null;
-  if (started && !props.plain) {
-    const { runId } = started.run;
-    if (step.kind === "agent" || step.kind === "review") {
-      const { folderRemoved } = props;
-      const chat = { who, problems, whole, folderRemoved };
-      const about = { runId, view: started.view, ...chat, looking, onLook };
-      return <AgentBody key={step.id} {...about} />;
-    }
+  if (run && isStarted(view) && !props.plain) {
     if (step.kind === "check") {
       return (
-        <div className={`${bodyLook} border-t`}>
-          <CheckBody key={step.id} runId={runId} view={started.view} step={step} />
+        <div className={bodyLook}>
+          <CheckBody key={step.id} runId={run.runId} view={view} step={step} />
         </div>
       );
+    }
+    const tab = openTab(view, looking);
+    if (step.kind !== "question" && tab !== "chat") {
+      return <Recorded key={step.id} runId={run.runId} {...{ view, tab, failure }} />;
     }
   }
   // A normal chat, and the chat a piece of work started from, have nothing but their chat.
   if (chatId !== null) {
-    return (
-      <ChatTab
-        chatId={chatId}
-        who={who}
-        ended={false}
-        show={looking.show}
-        problems={problems}
-        whole={whole}
-        asked={looking.asked}
-        go={looking.go}
-        onShow={(show) => onLook({ ...looking, tab: "chat", show, go: false })}
-      />
-    );
+    const ended = !props.plain && view !== undefined && isOver(view);
+    return <ChatTab {...{ chatId, who, ended, looking, folderRemoved, copy, failure, onLook }} />;
   }
   return (
-    <div className={`${bodyLook} border-t`}>
+    <div className={bodyLook}>
       <StepPlan step={step} workflow={props.workflow} values={props.values} />
     </div>
   );
@@ -116,57 +116,71 @@ interface PanelProps {
 }
 
 type ContentProps = PanelProps & {
+  readonly of: StepOfRun | null;
   readonly chatId: string | null;
   readonly problems: readonly ChatProblem[];
   readonly whole: boolean;
 };
 
-// Everything under the panel's title, which is as new as what went wrong in the chat.
-function Content({
-  chatId,
-  problems,
-  whole,
-  work,
-  run,
-  stepId,
-  plainChat = null,
+// The row under the head: the parts of an agent's step, and what can be done with it.
+function Row({
+  of,
+  copy,
+  looking,
+  onLook,
   onPlace,
-}: ContentProps) {
-  const [looking, setLooking] = useState(theWholeChat);
+}: Pick<BodyProps, "looking" | "onLook"> & {
+  readonly of: StepOfRun;
+  /** Stands here where there is no chat, which has its own place for it. */
+  readonly copy: ReactNode;
+  readonly onPlace: (place: Partial<WorkPlace>) => void;
+}) {
+  const { work, run, view, step } = of;
+  const byAgent = step?.kind === "agent" || step?.kind === "review";
+  const tabs =
+    byAgent && isStarted(view) ? (
+      <StepTabs runId={run.runId} {...{ view, looking, onLook }} />
+    ) : null;
+  const working = view.state === "working" || view.state === "needsYou";
+  const buttons =
+    copy || working ? (
+      <>
+        {copy}
+        <Stop {...of} />
+      </>
+    ) : null;
+  return <SecondPath {...{ work, run, onPlace, buttons }} stepId={view.stepId} parts={tabs} />;
+}
+
+// Everything under the panel's head, which is as new as what went wrong in the chat.
+function Content({ of, chatId, problems, whole, ...panel }: ContentProps) {
+  const { work, run, stepId, plainChat = null, onPlace } = panel;
+  const [looking, onLook] = useState(theWholeChat);
   const workflow = shownWorkflow(work, run);
   const step = workflow?.steps.find((one) => one.id === stepId);
-  const view = run?.steps.find((one) => one.stepId === stepId);
-  const who = agentOf(step, plainChat);
+  const view = of?.view;
   const plain = plainChat !== null;
   const folderRemoved = run && view ? isFolderRemoved(work.runs, run, view) : false;
-  const shown = { run, view, chatId, who, problems, whole, plain, folderRemoved };
+  const copy = of && !plain ? <Report {...of} problems={problems} whole={whole} /> : null;
+  const toFailure = () => onLook(atTheFailure);
+  const byAgent = of !== null && of.who !== null;
+  const failure = byAgent ? <Failure view={of.view} problems={problems} onGo={toFailure} /> : null;
+  const body = { run, view, chatId, plain, folderRemoved, looking, onLook, copy, failure };
   return (
-    <>
-      {run && view ? (
-        <Status
-          {...{ work, run, view, step, who, problems, whole, plain, onPlace }}
-          onProblems={() =>
-            setLooking(({ asked }) => ({
-              tab: "chat",
-              show: "problems",
-              asked: asked + 1,
-              go: true,
-            }))
-          }
-        />
-      ) : null}
-      {run && !plain ? (
-        <SecondPath work={work} run={run} stepId={stepId} onPlace={onPlace} />
+    <div className="flex min-h-0 flex-1 flex-col overflow-auto">
+      {of ? <Asks {...of} onPlace={onPlace} /> : null}
+      {of && !plain ? (
+        <Row {...{ of, looking, onLook, onPlace }} copy={chatId === null ? copy : null} />
       ) : null}
       {workflow && step ? (
         <Body
-          {...shown}
-          {...{ step, workflow, looking }}
+          {...body}
+          {...{ step, workflow }}
+          who={agentOf(step, plainChat)}
           values={work.values}
-          onLook={setLooking}
         />
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -175,22 +189,36 @@ function Content({
  * then its chat, changes and brief. Before the step has started it shows the plan.
  */
 export function StepPanel(props: PanelProps) {
-  const { work, run, stepId, onClose } = props;
+  const { work, run, stepId, plainChat = null, onClose } = props;
   const { ChatProblems, openChat } = useHost();
+  const workflow = shownWorkflow(work, run);
+  const step = workflow?.steps.find((one) => one.id === stepId);
   const view = run?.steps.find((one) => one.stepId === stepId);
   const from = work.startedFromChat;
   const chatId = view?.chatId ?? (from?.stepId === stepId ? from.chatId : null);
+  const of = run && view ? { work, run, view, step, who: agentOf(step, plainChat) } : null;
   const full =
     chatId === null ? null : (
-      <Button look="quiet" size="small" onClick={() => openChat(chatId)}>
+      <Button size="small" onClick={() => openChat(chatId)}>
         Open full chat
       </Button>
     );
-  const title = stepName(shownWorkflow(work, run), stepId);
   return (
-    <SidePanel title={title} actions={full} onClose={onClose}>
+    <SidePanel
+      mark={<StepMark step={step} agent={plainChat?.agent ?? null} />}
+      title={stepName(workflow, stepId)}
+      about={
+        of ? (
+          <StepAbout {...of} />
+        ) : step ? (
+          <p>{chatId === null ? notStartedWords(step) : "Done in your chat"}</p>
+        ) : null
+      }
+      actions={full}
+      onClose={onClose}
+    >
       <ChatProblems chatId={chatId}>
-        {(problems, whole) => <Content {...props} {...{ chatId, problems, whole }} />}
+        {(problems, whole) => <Content {...props} {...{ of, chatId, problems, whole }} />}
       </ChatProblems>
     </SidePanel>
   );

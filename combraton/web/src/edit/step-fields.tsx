@@ -21,7 +21,10 @@ function CommandField({
   const whole = filled(step.command, drawing.workflow, drawing.values);
   return (
     <>
-      <Field label="Command that proves it">
+      <Field
+        label="Command that must pass"
+        note="It runs on your computer. It passes only if the command exits with 0. No agent judges it."
+      >
         <textarea
           rows={2}
           value={step.command}
@@ -39,9 +42,6 @@ function CommandField({
           <code className="font-mono break-all whitespace-pre-wrap">{whole}</code>
         </p>
       )}
-      <p className="text-xs text-muted-foreground">
-        It runs on your computer. The step passes only when the command does.
-      </p>
     </>
   );
 }
@@ -62,7 +62,7 @@ export function StepFields({
   const type = useTextOfStep(store, step.id);
   const [name] = useState(() => (added ? (node: HTMLInputElement | null) => node?.focus() : null));
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <Field label="Name">
         <input
           ref={name}

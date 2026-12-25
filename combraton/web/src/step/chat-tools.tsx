@@ -1,0 +1,35 @@
+import type { ReactNode } from "react";
+
+import type { ChatShow } from "../host.ts";
+import { Choice } from "../parts/choice.tsx";
+import { SearchField } from "../parts/search-field.tsx";
+
+const shows = [
+  { value: "everything", label: "Everything" },
+  { value: "problems", label: "Problems" },
+  { value: "messages", label: "Messages only" },
+] as const;
+
+/** Which lines of a step's chat to see, and the search in them. It stays while the chat scrolls. */
+export function ChatTools({
+  show,
+  query,
+  onShow,
+  onQuery,
+  children,
+}: {
+  readonly show: ChatShow;
+  readonly query: string;
+  readonly onShow: (show: ChatShow) => void;
+  readonly onQuery: (query: string) => void;
+  /** What else can be done with the chat. */
+  readonly children?: ReactNode;
+}) {
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-2">
+      <Choice label="Which lines of the chat" options={shows} value={show} onChange={onShow} />
+      <SearchField label="Search this chat" value={query} onChange={onQuery} />
+      {children}
+    </div>
+  );
+}

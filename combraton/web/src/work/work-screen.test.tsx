@@ -35,7 +35,7 @@ const html = (
 
 describe("the page of a piece of work", () => {
   it("edits a chosen step before the first run, and shows its details after", () => {
-    expect(html(works.get("draft"), "build")).toContain("What it is asked to do");
+    expect(html(works.get("draft"), "build")).toContain("What it is told");
     expect(html(works.get("draft"), "build")).not.toContain("What to see of this step");
     expect(html(works.get("done"), "build")).toContain("What to see of this step");
   });

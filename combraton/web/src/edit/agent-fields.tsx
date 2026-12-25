@@ -1,8 +1,9 @@
 import type { AgentStep, ReviewStep, Step } from "@combraton/drawing";
 
 import { useHost } from "../host.ts";
-import { AgentOptions } from "../parts/agent-options.tsx";
-import { Field, fieldLook } from "../parts/field.tsx";
+import { AgentMark, agentNames } from "../parts/agent-mark.tsx";
+import { Button } from "../parts/button.tsx";
+import { Field, fieldLook, fieldName } from "../parts/field.tsx";
 import { ModelSelect } from "../parts/model-select.tsx";
 import type { DrawingStore } from "./drawing-store.ts";
 import { useTextOfStep } from "./use-text-of-step.ts";
@@ -14,22 +15,29 @@ const isWorked = (step: Step): step is Worked => step.kind === "agent" || step.k
 type Change = (field: string, next: (now: Worked) => Worked) => void;
 
 // Only agents that are ready can be picked. The one the step has stays, and says that it is not.
-function AgentSelect({ step, change }: { readonly step: Worked; readonly change: Change }) {
+function AgentChoice({ step, change }: { readonly step: Worked; readonly change: Change }) {
   const ready = useHost().agents.map(({ agent }) => agent);
+  const shown = ready.includes(step.agent) ? ready : [step.agent, ...ready];
   return (
-    <Field label="Agent">
-      <select
-        value={step.agent}
-        onChange={(event) => {
-          const agent = ready.find((one) => one === event.target.value);
-          // A model belongs to its agent.
-          if (agent) change(`agent ${agent}`, ({ model: _, ...now }) => ({ ...now, agent }));
-        }}
-        className={fieldLook}
-      >
-        <AgentOptions chosen={step.agent} />
-      </select>
-    </Field>
+    <fieldset className="flex flex-wrap gap-1.5">
+      <legend className={`mb-1.5 ${fieldName}`}>Agent</legend>
+      {shown.map((agent) => (
+        <Button
+          key={agent}
+          aria-pressed={agent === step.agent}
+          className="ps-2.5 aria-pressed:border-primary/60 aria-pressed:bg-primary/10"
+          onClick={() => {
+            // A model belongs to its agent.
+            if (agent === step.agent) return;
+            change(`agent ${agent}`, ({ model: _, ...now }) => ({ ...now, agent }));
+          }}
+        >
+          <AgentMark agent={agent} named />
+          {agentNames[agent]}
+          {ready.includes(agent) ? null : " (not ready)"}
+        </Button>
+      ))}
+    </fieldset>
   );
 }
 
@@ -51,12 +59,11 @@ function ModelField({ step, change }: { readonly step: Worked; readonly change: 
 function WhoDoesIt({ step, store }: { readonly step: Worked; readonly store: DrawingStore }) {
   const type = useTextOfStep(store, step.id);
   const change: Change = (field, next) => type(field, (now) => (isWorked(now) ? next(now) : now));
-  // The model is wider: its name is the longest word here.
   return (
-    <div className="flex flex-wrap gap-3 [&>label]:flex-1 [&>label]:basis-32 [&>label:last-child]:basis-60">
-      <AgentSelect step={step} change={change} />
+    <>
+      <AgentChoice step={step} change={change} />
       <ModelField step={step} change={change} />
-    </div>
+    </>
   );
 }
 
@@ -74,7 +81,7 @@ export function AgentFields({
   return (
     <>
       <WhoDoesIt step={step} store={store} />
-      <Field label={step.kind === "review" ? "What it judges" : "What it is asked to do"}>
+      <Field label="What it is told">
         <textarea
           rows={4}
           value={step.brief}

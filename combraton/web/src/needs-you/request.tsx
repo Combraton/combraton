@@ -114,7 +114,7 @@ function PermissionButtons({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <pre className="rounded-lg border bg-muted/48 px-2 py-1.5 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
+      <pre className="rounded-lg border bg-muted px-2.5 py-2 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
         {detail}
       </pre>
       <div className="flex gap-1.5">
@@ -122,6 +122,7 @@ function PermissionButtons({
           <Button
             key={kind}
             size="small"
+            look={kind === "allow" ? "main" : "normal"}
             data-answer={index + 1}
             aria-keyshortcuts={String(index + 1)}
             disabled={sending.off}

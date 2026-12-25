@@ -5,7 +5,9 @@ import { useState } from "react";
 import { filledLabels } from "../drawing/words.ts";
 import { ProjectContext, type WorkPlace } from "../host.ts";
 import { keepKeyboard } from "../parts/keep-keyboard.ts";
+import { notStartedWords, StepMark } from "../step/step-mark.tsx";
 import { StepPanel } from "../step/step-panel.tsx";
+import { savedAsTyped } from "../work/keeps-words.ts";
 import { stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
 import { BlankAnswers } from "./blank-answers.tsx";
@@ -98,54 +100,74 @@ function OpenStep({
 const titleOf = (workflow: Workflow, drawing: Drawing, stepId: string) =>
   stepName(filledLabels(workflow, drawing.values), stepId) || "A step without a name";
 
-/** What a click on a card opens before the first run: the fields of the step, and where it stands. */
-export function StepEditor({
-  work,
-  stepId,
-  onPlace,
-  onClose,
-}: {
+interface EditorProps {
   readonly work: WorkView;
   readonly stepId: string;
   /** Goes to another step, for example to one that was just added. */
   readonly onPlace: (place: Partial<WorkPlace>) => void;
   readonly onClose: () => void;
+}
+
+// The fields of the step, or a sentence when the drawing has lost it.
+function Fields({
+  work,
+  onPlace,
+  onClose,
+  edits,
+  drawing,
+  step,
+}: Omit<EditorProps, "stepId"> & {
+  readonly edits: ReturnType<typeof useDrawingEdits>;
+  readonly drawing: Drawing;
+  readonly step: Step | undefined;
 }) {
-  const edits = useDrawingEdits(work);
-  const { drawing, store } = edits;
+  const { store } = edits;
   // The step that was just added here: the keyboard goes to its name.
   const [added, setAdded] = useState<string | null>(null);
+  const open = (id: string) => {
+    setAdded(id);
+    onPlace({ stepId: id });
+  };
+  return (
+    <div
+      ref={keepKeyboard}
+      {...savedAsTyped}
+      tabIndex={-1}
+      className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-4 pt-2 pb-5 outline-none"
+      onBlur={store.leaveField}
+    >
+      <Saved edits={edits} />
+      {step ? (
+        <OpenStep
+          {...{ work, step, drawing, store }}
+          added={added === step.id}
+          onAdded={open}
+          onRemoved={onClose}
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground">This step is not in the drawing any more.</p>
+      )}
+    </div>
+  );
+}
+
+/** What a click on a card opens before the first run: the fields of the step, and where it stands. */
+export function StepEditor({ work, stepId, onPlace, onClose }: EditorProps) {
+  const edits = useDrawingEdits(work);
+  const { drawing } = edits;
   // While an agent draws, nothing can be changed.
   if (!drawing || work.state === "drawing") {
-    return <StepPanel work={work} run={null} stepId={stepId} onPlace={onPlace} onClose={onClose} />;
+    return <StepPanel {...{ work, stepId, onPlace, onClose }} run={null} />;
   }
   const step = drawing.workflow.steps.find((one) => one.id === stepId);
   return (
-    <SidePanel title={titleOf(drawing.workflow, drawing, stepId)} onClose={onClose}>
-      <div
-        ref={keepKeyboard}
-        tabIndex={-1}
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-3 outline-none"
-        onBlur={store.leaveField}
-      >
-        <Saved edits={edits} />
-        {step ? (
-          <OpenStep
-            work={work}
-            step={step}
-            drawing={drawing}
-            store={store}
-            added={added === step.id}
-            onAdded={(id) => {
-              setAdded(id);
-              onPlace({ stepId: id });
-            }}
-            onRemoved={onClose}
-          />
-        ) : (
-          <p className="text-sm text-muted-foreground">This step is not in the drawing any more.</p>
-        )}
-      </div>
+    <SidePanel
+      mark={<StepMark step={step} />}
+      title={titleOf(drawing.workflow, drawing, stepId)}
+      about={step ? <p>{notStartedWords(step)}</p> : null}
+      onClose={onClose}
+    >
+      <Fields {...{ work, onPlace, onClose, edits, drawing, step }} />
     </SidePanel>
   );
 }

@@ -90,6 +90,7 @@ import {
 } from "@combraton-base/shared/composerContextClipboard";
 import { chatMarkdownClipboardPayload } from "@combraton-base/shared/markdownClipboard";
 import type { ChatMarkdownContextReference } from "../ChatMarkdown";
+import { RoundLine } from "../../combraton/RoundLine";
 import { cn } from "~/lib/utils";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
@@ -410,6 +411,7 @@ export function UserMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mes
     ) : null;
   return (
     <>
+      <RoundLine messageId={row.message.id} />
       {item?.type === "user_message" && item.freshContext ? <FreshSessionRow /> : null}
       {specialRow ? (
         <>

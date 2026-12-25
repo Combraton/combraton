@@ -16,7 +16,7 @@ export function Part({
 }) {
   return (
     <section className="flex flex-col gap-1">
-      <h3 className="text-xs font-semibold text-muted-foreground">{title}</h3>
+      <h3 className="text-xs font-bold text-muted-foreground">{title}</h3>
       {children}
     </section>
   );
@@ -37,7 +37,7 @@ export function StepPlan({
   const fill = (text: string) => filled(text, workflow, values);
   if (step.kind === "check") {
     return (
-      <Part title="The command that proves it">
+      <Part title="Command that must pass">
         <CommandBox>{fill(step.command)}</CommandBox>
       </Part>
     );
@@ -57,7 +57,7 @@ export function StepPlan({
         {step.model ? `, ${step.model}` : ""}.{" "}
         {step.files === "reads" ? "It only reads files." : "It may change files."}
       </p>
-      <Part title={step.kind === "review" ? "What it judges" : "What it is asked to do"}>
+      <Part title="What it is told">
         <p className={textLook}>{fill(step.brief)}</p>
       </Part>
     </>

@@ -58,15 +58,17 @@ export interface Host {
   /** The small picture of an agent. `AgentMark` in `parts` adds the name for screen readers. */
   readonly AgentPicture: ComponentType<{ readonly agent: AgentId }>;
   /**
-   * The chat of a step. With "everything" it is the app's own chat with its message box. The other
-   * two show a part of it, to read only.
+   * The chat of a step with its message box, showing the lines that are asked for. Above them it
+   * says how many it found, with `LinesFound`, and it opens what is folded around a hit.
    */
   readonly StepChat: ComponentType<{
     readonly chatId: string;
     readonly show: ChatShow;
+    /** Only lines with these words, which are marked. Empty for all. */
+    readonly query?: string;
     /** Grows each time the person asks for its end again, whatever they had scrolled to. */
     readonly asked?: number;
-    /** All of it without the message box, because its agent has no folder to work in any more. */
+    /** Without the message box, because its agent has no folder to work in any more. */
     readonly readOnly?: boolean;
   }>;
   /**

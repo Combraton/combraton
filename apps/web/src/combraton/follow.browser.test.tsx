@@ -16,7 +16,7 @@ describe("a failed step", () => {
     await expect
       .element(panel.getByText("I will add a queue with one row per parcel and event."))
       .not.toBeInTheDocument();
-    await expect.element(panel.getByText("To write to Codex, choose Everything.")).toBeVisible();
+    await expect.element(panel.getByText("The app shows its own chat here")).toBeVisible();
     await expect.poll(() => document.activeElement?.textContent).toContain("npm test -- notify");
   });
 
