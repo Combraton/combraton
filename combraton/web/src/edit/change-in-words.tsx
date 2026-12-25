@@ -74,7 +74,7 @@ function Ask({ workId, held, onAsk, onFailed }: AskProps) {
   };
   return (
     <form
-      className="flex min-w-50 flex-[0_1_17rem] flex-col gap-1.5 @max-xl:flex-1 @max-xl:basis-full"
+      className="flex min-w-[min(12.5rem,100%)] flex-[0_1_17rem] flex-col gap-1.5 @max-xl:flex-1 @max-xl:basis-full"
       onSubmit={(event) => {
         event.preventDefault();
         void ask();

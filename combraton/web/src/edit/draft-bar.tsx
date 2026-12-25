@@ -23,7 +23,9 @@ function useFirstProblemFocused() {
     const first =
       bar.current?.querySelector<HTMLElement>("[data-needs-answer]") ??
       bar.current?.querySelector<HTMLElement>("ul button");
-    first?.focus();
+    // No further than needed, so that the first line of the strip stays in sight.
+    first?.focus({ preventScroll: true });
+    first?.scrollIntoView({ block: "nearest" });
   }, []);
   return bar;
 }

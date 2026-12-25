@@ -37,7 +37,7 @@ function Why({ pause }: { readonly pause: Pause }) {
   const stopped = pause.why === "youStopped";
   const Icon = stopped ? PauseIcon : TriangleAlertIcon;
   return (
-    <p className="flex min-w-64 flex-1 gap-2 font-semibold">
+    <p className="flex min-w-[min(16rem,100%)] flex-1 gap-2 font-semibold">
       <Icon
         aria-hidden
         className={`mx-0.5 mt-0.5 size-4 shrink-0 ${stopped ? "text-warning" : "text-error"}`}

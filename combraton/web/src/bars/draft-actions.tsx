@@ -19,7 +19,7 @@ export function DraftActions({
 }) {
   const [naming, setNaming] = useState(false);
   return (
-    <div className="flex shrink-0 flex-wrap gap-1.5">
+    <div className="flex max-w-full shrink-0 flex-wrap gap-1.5">
       <Button size="small" title="Change the name and the summary" onClick={() => setNaming(true)}>
         Name and summary
       </Button>

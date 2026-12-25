@@ -46,8 +46,8 @@ export function GoalLine({
   const [open, setOpen] = useState(false);
   return (
     <div className="flex max-w-full flex-col gap-x-4 gap-y-0.5 self-start rounded-md bg-ground px-1.5 text-[0.8125rem] text-muted-foreground @5xl:flex-row @5xl:items-baseline">
-      <div className="flex min-w-0 items-baseline gap-2">
-        <p className="min-w-0 truncate">{summary}</p>
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+        <p className="min-w-0 flex-[1_1_10rem] truncate">{summary}</p>
         <button
           type="button"
           onClick={() => setOpen(true)}

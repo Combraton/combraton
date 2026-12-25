@@ -33,7 +33,7 @@ export function StepRemoved({
       onBlur={() => setHeld(false)}
       className="absolute bottom-full mb-6 flex items-center gap-3 rounded-[10px] bg-foreground px-3.5 py-2.5 text-[0.84375rem] text-background shadow-raised"
     >
-      Step removed
+      <span>Step removed</span>
       <Button size="small" aria-label="Undo: put the step back" onClick={edits.store.undo}>
         Undo
       </Button>

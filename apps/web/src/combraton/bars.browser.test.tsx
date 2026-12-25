@@ -33,8 +33,8 @@ describe("the strip over a draft", () => {
     await using _screen = await liveExample("cannot-run").show();
     await button(/^1 rule is broken\. Nothing checks the work/).click();
     const broken = page.getByRole("dialog").getByRole("listitem").filter({ hasText: "Broken:" });
-    await expect.poll(() => broken.elements()).toHaveLength(1);
-    await expect.element(broken).toHaveTextContent("After every step that changes files");
+    await expect.element(broken.getByText(/^Nothing checks the work of/)).toBeVisible();
+    expect(broken.elements()).toHaveLength(1);
   });
 
   it("changes the name and the summary, and shows the whole goal", async () => {
@@ -106,7 +106,7 @@ describe("the bar under a drawing", () => {
     await using _screen = await liveExample("question").show();
     await expect.element(page.getByText("Waiting for your answer: how long to try.")).toBeVisible();
     await button("Answer 1").click();
-    await expect.element(page.getByRole("complementary", { name: "Needs you" })).toBeVisible();
+    await expect.element(page.getByRole("complementary").getByText("Needs you")).toBeVisible();
   });
 });
 
@@ -128,12 +128,22 @@ function covered(): (string | null)[] {
     .filter((one) => {
       one.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
       const { left, top, width, height } = one.getBoundingClientRect();
-      return !one.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+      const there = document.elementFromPoint(left + width / 2, top + height / 2);
+      // A click goes through a button that is off to what it stands on.
+      return !one.contains(there) && !there?.contains(one);
     })
     .map((one) => one.textContent);
 }
 
-const names = ["draft", "edit-broken", "failed", "two-paths"];
+// The words of the strip and the bar that end behind an edge, where only scrolling sideways helps.
+const tooWide = () =>
+  [...document.querySelectorAll<HTMLElement>("[data-covers], [data-covers] *")]
+    // What a command printed keeps its lines.
+    .filter((one) => getComputedStyle(one).overflowX === "auto" && one.tagName !== "PRE")
+    .filter((one) => one.scrollWidth > one.clientWidth + 1)
+    .map((one) => one.textContent);
+
+const names = ["draft", "edit-broken", "failed", "two-paths", "done"];
 
 // What of the drawing neither the strip nor the bar covers, as a share of its place.
 function freeShare(): number {
@@ -150,6 +160,7 @@ describe("with little room", () => {
     await using _screen = await liveExample(name).show({}, 360);
     await expect.element(button("Read the goal")).toBeInTheDocument();
     await expect.poll(covered).toEqual([]);
+    expect(tooWide()).toEqual([]);
     expect(freeShare()).toBeGreaterThan(0.1);
   });
 

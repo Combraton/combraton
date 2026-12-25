@@ -13,10 +13,10 @@ const looks = {
 };
 
 const sizes = {
-  normal: "h-8.5 gap-2 px-3.25 text-[0.84375rem]",
-  small: "h-7 gap-1.5 px-2.25 text-[0.8125rem]",
+  normal: "min-h-8.5 gap-2 px-3.25 text-[0.84375rem]",
+  small: "min-h-7 gap-1.5 px-2.25 text-[0.8125rem]",
   /** The one thing to do next, in the bar under a drawing. */
-  big: "h-10.5 gap-2 px-5 text-[0.9375rem]",
+  big: "min-h-10.5 gap-2 px-5 text-[0.9375rem]",
   /** A square for one icon. Give the button an `aria-label`. */
   icon: "size-7 justify-center",
   /** The small squares beside a loop. */
@@ -24,6 +24,10 @@ const sizes = {
   /** The three buttons that zoom. */
   zoom: "h-7 w-9 justify-center text-[0.8125rem] [&_svg]:size-3",
 };
+
+/** Put on what holds buttons: one that is wider than the screen, with large letters, breaks its line. */
+export const breakButtons =
+  "[&_button.whitespace-nowrap]:max-w-full [&_button.whitespace-nowrap]:whitespace-normal";
 
 /** The one button of our screens. "main" is for the one thing a screen wants the person to do. */
 export function Button({
