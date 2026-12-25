@@ -48,6 +48,7 @@ function ComesAfter({ step, drawing, store }: OrderProps) {
         <label key={other.id} className="flex items-center gap-2">
           <input
             type="checkbox"
+            className="accent-primary"
             checked={step.after.includes(other.id)}
             onChange={() => toggle(other.id)}
           />

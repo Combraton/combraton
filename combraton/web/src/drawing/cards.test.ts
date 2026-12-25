@@ -101,7 +101,7 @@ describe("what a card says", () => {
 
   it("says to a screen reader who does what, its state and what comes before", () => {
     expect(spokenLabel(card("running", "read"), [])).toBe(
-      "Read how sending works. Claude. Working. Reading send.ts",
+      "Read how sending works. Claude. Working. It only reads. Reading send.ts",
     );
     expect(spokenLabel(card("draft", "tests"), ["Review the change"])).toBe(
       "Notification tests. Proof. Not started. Passes only if npm test -- notify does. After Review the change",
@@ -111,7 +111,9 @@ describe("what a card says", () => {
   it("reads no full stop after a name that ends its sentence itself", () => {
     const one = card("running", "read");
     const asked = { ...one, step: { ...one.step, name: "Is it read?" } };
-    expect(spokenLabel(asked, [])).toBe("Is it read? Claude. Working. Reading send.ts");
+    expect(spokenLabel(asked, [])).toBe(
+      "Is it read? Claude. Working. It only reads. Reading send.ts",
+    );
   });
 
   it("announces only the cards whose state changed", () => {
@@ -130,6 +132,16 @@ describe("the one line that is seen on a card", () => {
     expect(seen("draft", "window")).toBe("Stops for you");
     expect(seen("running", "read")).toBe("Reading send.ts");
     expect(seen("done", "read")).toBe(card("done", "read").line);
+  });
+
+  it("says for which steps a step waits once the run is under way", () => {
+    expect(seen("running", "plan")).toBe(
+      'Waits for "Read how sending works" and "Look at sending errors"',
+    );
+    expect(seen("running", "review")).toBe('Waits for "Build the retry queue"');
+    expect(spokenLabel(card("running", "review"), ["Build the retry queue"])).not.toContain(
+      "After",
+    );
   });
 
   it("says what an agent waits for", () => {

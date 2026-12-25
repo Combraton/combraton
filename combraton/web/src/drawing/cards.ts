@@ -130,13 +130,25 @@ const asks: Readonly<Record<OpenRequest["kind"], string>> = {
   agentQuestion: "Asks you something",
 };
 
+// What a step says that has not started: for which steps it waits, once the run is under way.
+function notStarted(step: Step, { workflow, run }: Cards): string {
+  if (run === null) return "Not started";
+  if (run.endedAt) return "Did not run";
+  const isDone = (id: string) => run.steps.some((one) => one.stepId === id && one.state === "done");
+  const names = workflow.steps
+    .filter(({ id }) => step.after.includes(id) && !isDone(id))
+    .map(({ name }) => `"${name}"`);
+  if (names.length === 0) return "Not started";
+  return `Waits for ${names.length > 2 ? `${names.length} steps` : names.join(" and ")}`;
+}
+
 /** The line that is seen, and the word of the state where that line does not tell it. */
 type Said = Pick<CardModel, "says" | "during">;
 
 // Every state is told in words. A colour never says it alone.
-function saidOf(step: Step, state: StateLook | null, result: string, run: RunView | null): Said {
+function saidOf(step: Step, state: StateLook | null, result: string, of: Cards): Said {
   const only = (says: string): Said => ({ says, during: null });
-  if (state === null) return only(run?.endedAt ? "Did not run" : "Not started");
+  if (state === null) return only(notStarted(step, of));
   const { word, tone } = state;
   if (result === "") return only(word);
   const tells = result.toLowerCase().startsWith(word.toLowerCase());
@@ -162,7 +174,7 @@ export function cardsOf(of: Cards): readonly CardModel[] {
       ...whoOf(step, plainChat),
       ...(result ? { line: result, command: null } : planOf(step, of)),
       leads: step.kind === "question" && !result ? answersSentence(step.answers) : null,
-      ...(asking ? { says: asks[asking.kind], during: null } : saidOf(step, state, result, run)),
+      ...(asking ? { says: asks[asking.kind], during: null } : saidOf(step, state, result, of)),
       state,
       warning:
         view?.warning ??
@@ -181,11 +193,11 @@ export function cardsOf(of: Cards): readonly CardModel[] {
   );
 }
 
-/** Whether a card that has not started says that its agent may change nothing. */
-export const onlyReads = ({ step, state }: Pick<CardModel, "step" | "state">): boolean =>
-  state === null && "files" in step && step.files === "reads";
+/** Whether the agent of a step may change nothing. Its card always says so. */
+export const onlyReads = ({ step }: Pick<CardModel, "step">): boolean =>
+  "files" in step && step.files === "reads";
 
-/** What proves a check, in words. */
+/** What proves a check, in words. The panel of a step says it too. */
 export const commandSentence = (command: string): string =>
   command.trim() === "" ? "It has no command yet" : `Passes only if ${command} does`;
 
@@ -201,7 +213,7 @@ export function spokenLabel(card: CardModel, after: readonly string[]): string {
     command === null ? line : commandSentence(command),
     leads,
     warning,
-    after.length > 0 ? `After ${after.join(" and ")}` : null,
+    after.length > 0 && !says.startsWith("Waits for") ? `After ${after.join(" and ")}` : null,
   ]
     .filter((part) => part !== null && part !== "")
     .map(String)
