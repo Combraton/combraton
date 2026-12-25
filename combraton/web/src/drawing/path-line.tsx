@@ -43,7 +43,7 @@ export function PathLine({
           onChange={onShow}
         />
         {/* In the middle beside the switch, or below it where there is no room. */}
-        <div className="flex max-w-full min-w-0">{children}</div>
+        <div className="pointer-events-none! flex max-w-full min-w-0 flex-auto">{children}</div>
       </div>
       {branchedFrom && shown !== "first" ? (
         <p className="self-start rounded-md bg-ground px-1.5 wrap-anywhere text-muted-foreground">

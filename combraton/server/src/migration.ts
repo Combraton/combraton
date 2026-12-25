@@ -136,6 +136,14 @@ const wordsBeforeRuns = Effect.gen(function* () {
   yield* sql`ALTER TABLE works ADD COLUMN written_json TEXT`;
 });
 
+const newGoals = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`ALTER TABLE works ADD COLUMN replaces_json TEXT`;
+  yield* sql`ALTER TABLE works ADD COLUMN changed_by_hand INTEGER NOT NULL DEFAULT 0`;
+  // An agent's first drawing has the number 2. Whether a later one was an edit, nobody kept.
+  yield* sql`UPDATE works SET changed_by_hand = 1 WHERE version > 2`;
+});
+
 /** The tables of the server, in the order they came. Never change one that was released: add one. */
 export const migrations = {
   "0001_work_and_runs": workAndRuns,
@@ -147,4 +155,5 @@ export const migrations = {
   "0007_what_was_seen": whatWasSeen,
   "0008_old_folders": oldFolders,
   "0009_words_before_runs": wordsBeforeRuns,
+  "0010_new_goals": newGoals,
 };

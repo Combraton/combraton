@@ -44,6 +44,8 @@ Nothing runs until you press **Run**. If the chat already had messages, it is th
 - Click a card to change that step, or to add a step after it. A step is an agent, a review, a command or a
   question to you. The two arrows at the bottom, **Undo** and **Redo**, take edits back and forth.
   Where the window is so narrow that an open step covers them, they stand at the top of that step.
+- **Change the goal** opens the start again with your old goal, and an agent draws anew. When the new drawing
+  is there, the old one goes to the archive. It stays where it is if it was changed or started meanwhile.
 - **Name and summary** changes how the drawing is called. **Save as template** keeps it for the next work.
 - The strip at the top says how many rules were checked. Click it to read every rule. They show that the
   drawing is well formed, not that it is a good plan. The checker can also miss a step that publishes,

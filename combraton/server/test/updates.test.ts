@@ -34,6 +34,8 @@ const work: WorkRecord = {
   sentBack: 0,
   lastChange: null,
   written: [],
+  changedByHand: false,
+  replaces: null,
   archived: false,
   createdAt: "2026-12-24T09:00:00.000Z",
   updatedAt: "2026-12-24T09:00:00.000Z",

@@ -215,6 +215,8 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
   one agent, `src/drawing-prompt.ts` what it is told, `src/project-facts.ts` the part about the project, and
   `src/drawing-copy.ts` the copy it works in. `src/drawn.ts` is what a drawing changes in its work, and
   `src/drawing-end.ts` ends its agent and removes copies. `src/ask-for-change.ts`: a change in words, and stopping.
+- `src/put-old-away.ts`: a draft whose goal was changed goes to the archive once the drawing for the new goal is there.
+  It stays, and the new work says why, if it ran, is being changed, or is not the version the person looked at.
 - `src/templates.ts`: the calls about templates. `src/shared-templates.ts`: those that are files of the project.
 - `src/project-file.ts`: how a file of a project is read.
 - `src/rules.ts`: the project's own rules for every drawing.

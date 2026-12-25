@@ -14,6 +14,7 @@ export {
   type ChatShow,
   type Host,
   HostContext,
+  type OldDraft,
   type ProjectPage,
   type ReadyAgent,
   useHost,

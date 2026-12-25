@@ -88,7 +88,17 @@ export const calls = {
   watchTelegram: watch({}, TelegramView),
 
   createWork: operate(
-    { projectId: text, goal: text, from: StartFrom, chatId: textOrNull },
+    {
+      projectId: text,
+      goal: text,
+      from: StartFrom,
+      chatId: textOrNull,
+      /**
+       * An old draft that goes to the archive as soon as this work has a drawing. `seen` is the
+       * `version` that the person looked at. If it was changed since, or ran, it stays where it is.
+       */
+      replaces: Schema.optionalKey(Schema.Struct({ workId: text, seen: Schema.Int })),
+    },
     Schema.Struct({ workId: text }),
   ),
   changeWorkflow: operate(

@@ -1,5 +1,6 @@
 // What our screens need from the app around them. The app fills it in, and the examples page fakes it.
 import type { AgentId } from "@combraton/drawing";
+import type { StartFrom } from "@combraton/drawing/views";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
 /** An agent that is installed and signed in, with the models the person can pick for it. */
@@ -37,6 +38,18 @@ export interface ChatProblem {
   readonly resetsAt: string | null;
 }
 
+/** A draft for which the person wants to say another goal. A new drawing takes its place. */
+export interface OldDraft {
+  readonly workId: string;
+  readonly projectId: string;
+  readonly title: string;
+  readonly goal: string;
+  /** The `version` of the drawing that the person looked at. */
+  readonly seen: number;
+  /** The agent and model that drew it. */
+  readonly from: StartFrom;
+}
+
 /** The pages that belong to a project and not to one piece of work. */
 export type ProjectPage = "memory" | "templates" | "rules" | "setup";
 
@@ -50,6 +63,8 @@ export interface Host {
   /** Without a place, or with a part of one, the rest is the plain drawing. */
   readonly openWork: (workId: string, place?: Partial<WorkPlace>) => void;
   readonly openProject: (projectId: string, page: ProjectPage) => void;
+  /** Opens the start of a workflow in the same project, with the old goal in the message box. */
+  readonly changeGoal: (old: OldDraft) => void;
   /** Where the person signs in to an agent. */
   readonly openAgentSettings: () => void;
   readonly back: () => void;

@@ -33,6 +33,7 @@ export function fakeHost(go: (address: string) => void): Host {
         }),
       ),
     openProject: (_projectId, page) => go(addressOf(page)),
+    changeGoal: () => go(addressOf("start-goal")),
     openAgentSettings: () => go(addressOf("parts")),
     back: () => history.back(),
     copyText: (text) => navigator.clipboard.writeText(text),

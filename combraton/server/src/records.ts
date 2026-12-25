@@ -87,6 +87,22 @@ export const WorkRecord = Schema.Struct({
    * wrote into the drawing by hand, or the work is from before the app kept this.
    */
   written: Schema.NullOr(json(Schema.Array(Written))),
+  /** Whether somebody edited the drawing or an answer in it, and not only an agent. */
+  changedByHand: Schema.BooleanFromBit,
+  /**
+   * The draft that goes to the archive when this work has its first drawing, with the number of the
+   * drawing that the person saw there. `null` when there is none, or when that is done. `stays` says
+   * why it did not go. Then it never does.
+   */
+  replaces: Schema.NullOr(
+    json(
+      Schema.Struct({
+        workId: Schema.String,
+        seen: Schema.Int,
+        stays: Schema.optionalKey(Schema.String),
+      }),
+    ),
+  ),
   archived: Schema.BooleanFromBit,
   createdAt: Schema.String,
   updatedAt: Schema.String,
@@ -104,6 +120,8 @@ export const WorkRecord = Schema.Struct({
     sentBack: "sent_back",
     lastChange: "last_change",
     written: "written_json",
+    changedByHand: "changed_by_hand",
+    replaces: "replaces_json",
     createdAt: "created_at",
     updatedAt: "updated_at",
   }),
