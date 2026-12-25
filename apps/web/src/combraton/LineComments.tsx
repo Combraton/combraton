@@ -14,7 +14,7 @@ import { FileList } from "./FileList";
 import { LeftComments } from "./LeftComments";
 import { useLetterScale } from "./letterScale";
 import Patch from "./Patch";
-import { sectionOf, useStepMessage } from "./stepMessage";
+import { isOfStep, sectionOf, useStepMessage } from "./stepMessage";
 import { useLineCommenting } from "./useLineCommenting";
 
 // How it works, and where the comments are, because the message box is in another tab.
@@ -47,12 +47,12 @@ function Head({
   );
 }
 
-const useWaiting = (threadRef: ScopedThreadRef, sectionId: string) =>
+// All that wait for this step there, also one that was pasted.
+const useWaiting = (threadRef: ScopedThreadRef, step: string) =>
   useComposerDraftStore(
     (store) =>
-      store
-        .getComposerDraft(threadRef)
-        ?.reviewComments.filter((comment) => comment.sectionId === sectionId).length ?? 0,
+      store.getComposerDraft(threadRef)?.reviewComments.filter((comment) => isOfStep(comment, step))
+        .length ?? 0,
   );
 
 // The files whose difference has no lines to comment on, as Git gave them.
@@ -69,10 +69,10 @@ function Commentable({
   onChat,
   children,
 }: Omit<LineCommentsProps, "chatId"> & { readonly threadRef: ScopedThreadRef }) {
-  const { environmentId } = threadRef;
-  const section = { sectionId: sectionOf(step), sectionTitle: "Changes of this step" };
+  const { environmentId, threadId } = threadRef;
+  const section = { sectionId: sectionOf(step, threadId), sectionTitle: "Changes of this step" };
   const known = `${environmentId} ${step}`;
-  const count = useWaiting(threadRef, section.sectionId);
+  const count = useWaiting(threadRef, step);
   const addReviewComment = useComposerDraftStore((store) => store.addReviewComment);
   const drawn = useDrawn(canSend ? files : []);
   const shown = drawn.flatMap(({ lines }) => lines);

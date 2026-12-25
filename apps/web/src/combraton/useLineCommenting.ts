@@ -84,9 +84,13 @@ export interface LeftComment {
 }
 
 // The comment that is in the open field, and all others in which something was written.
-function useDrafts(step: string, files: readonly ShownFile[]) {
+function useDrafts({ step, sectionId, files }: Settings) {
   const drafts = useSyncExternalStore(commentDrafts.subscribe, () => commentDrafts.of(step));
-  const placed = drafts.map((one) => ({ one, place: placeOf(files, one) }));
+  const placed = drafts.map((begun) => {
+    // It goes to the chat of now, which can be another one than when it was begun.
+    const one = { ...begun, sectionId };
+    return { one, place: placeOf(files, one) };
+  });
   const draft = placed.findLast(({ place }) => place !== null)?.place ?? null;
   const left = placed.flatMap(({ one, place }): LeftComment[] =>
     one.id === draft?.comment.id || !commentDrafts.isWritten(one)
@@ -140,7 +144,7 @@ function useFieldInSight(
 /** The comments that are begun for this step, and all that the app's own view needs to show one. */
 export function useLineCommenting(settings: Settings) {
   const { step, sectionId, sectionTitle, files, keys, scale } = settings;
-  const { draft, left } = useDrafts(step, files);
+  const { draft, left } = useDrafts(settings);
   const { marked, setMarked, leaveMark } = useMarked(draft);
   const open = draft?.comment.id ?? null;
   const { typing, setTyping } = useTyping(keys, open);

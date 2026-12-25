@@ -2,39 +2,67 @@
 // the message box of the old one, and has not sent, goes along.
 import { parseScopedThreadKey } from "@combraton-base/client-runtime/environment";
 import type { ScopedThreadRef } from "@combraton-base/contracts";
+import { clampReviewCommentSectionId } from "@combraton-base/shared/reviewCommentFormat";
 import { useEffect } from "react";
 
 import { useComposerDraftStore } from "../composerDraftStore";
+import type { ReviewCommentContext } from "../reviewCommentContext";
 import { useQuietThreadShellSelector } from "../state/entities";
 
-/** The name under which the comments on the changes of a step wait in a message. */
-export const sectionOf = (step: string): string => `changes:${step}`;
+/**
+ * The name under which the comments on the changes of a step wait in the message of one of its chats.
+ * A copy in another chat keeps the name, so it says there that it was not added in that chat.
+ */
+export const sectionOf = (step: string, chatId: string): string =>
+  clampReviewCommentSectionId(`changes:${chatId} ${step}`);
 
-// The last chat that was seen of a step. After a reload only the comments can say which it was.
-const lastChats = new Map<string, ScopedThreadRef>();
+const chatNamedBy = (sectionId: string) => /^changes:(\S+) /.exec(sectionId)?.[1] ?? "";
+
+/** Whether a comment is on the changes of this step, in whichever chat it was added. */
+export const isOfStep = ({ sectionId }: ReviewCommentContext, step: string): boolean =>
+  sectionId === sectionOf(step, chatNamedBy(sectionId));
+
+// The chats that each step was seen with since the page was loaded.
+const seenChats = new Map<string, Set<string>>();
+
+const commentsIn = (chat: ScopedThreadRef) =>
+  useComposerDraftStore.getState().getComposerDraft(chat)?.reviewComments ?? [];
+
+// A message moves only out of a chat that was this step's. A comment that was copied elsewhere can
+// stand among words for another agent.
+function oldChats(now: ScopedThreadRef, step: string) {
+  const known = `${now.environmentId} ${step}`;
+  const seen = seenChats.get(known) ?? new Set();
+  seenChats.set(known, seen.add(now.threadId));
+  return Object.keys(useComposerDraftStore.getState().draftsByThreadKey).flatMap((key) => {
+    const chat = parseScopedThreadKey(key);
+    if (chat?.environmentId !== now.environmentId || chat.threadId === now.threadId) return [];
+    const own = sectionOf(step, chat.threadId);
+    const wasHere = commentsIn(chat).some(({ sectionId }) => sectionId === own);
+    return wasHere || seen.has(chat.threadId) ? [chat] : [];
+  });
+}
 
 function takeAlong(now: ScopedThreadRef, step: string) {
   const store = useComposerDraftStore.getState();
-  const known = `${now.environmentId} ${step}`;
-  const last = lastChats.get(known);
-  lastChats.set(known, now);
-  const commentsIn = (chat: ScopedThreadRef) =>
-    (useComposerDraftStore.getState().getComposerDraft(chat)?.reviewComments ?? []).filter(
-      ({ sectionId }) => sectionId === sectionOf(step),
-    );
-  const others = Object.keys(store.draftsByThreadKey).flatMap((key) => {
-    const chat = parseScopedThreadKey(key);
-    if (chat?.environmentId !== now.environmentId || chat.threadId === now.threadId) return [];
-    return chat.threadId === last?.threadId || commentsIn(chat).length > 0 ? [chat] : [];
-  });
-  for (const chat of others) {
+  for (const chat of oldChats(now, step)) {
     // The whole message, when nothing is written in the new one. Else only its comments.
     store.moveComposerContent(chat, now);
-    for (const comment of commentsIn(chat)) {
+    for (const comment of commentsIn(chat).filter((one) => isOfStep(one, step))) {
       store.addReviewComment(now, comment, { insertAtCaret: false });
       store.removeReviewComment(chat, comment.id);
     }
   }
+  // They wait in this chat now. Under another name the next move would not find them.
+  const sectionId = sectionOf(step, now.threadId);
+  const isElsewhere = (one: ReviewCommentContext) =>
+    isOfStep(one, step) && one.sectionId !== sectionId;
+  const waiting = commentsIn(now);
+  if (!waiting.some(isElsewhere)) return;
+  store.setReviewComments(
+    now,
+    waiting.map((one) => (isElsewhere(one) ? { ...one, sectionId } : one)),
+  );
 }
 
 /**
