@@ -15,7 +15,7 @@ import { chatsOfStory, storyCalls } from "./logStory";
 import RunLines from "../RunLines";
 
 /** The server of these tests. */
-export const environmentId = EnvironmentId.make("here");
+const environmentId = EnvironmentId.make("here");
 type Items = readonly OrchestrationV2ProjectedTurnItem[];
 type State = typeof EMPTY_ENVIRONMENT_THREAD_STATE;
 
@@ -28,7 +28,7 @@ export const stateOf = (items: Items, change: Partial<State> = {}): State => ({
 });
 
 /** Gives the app these chats, by their id. */
-export function withChats(chats: Readonly<Record<string, State>>) {
+function withChats(chats: Readonly<Record<string, State>>) {
   // Without the option each one would ask the server, and there is none.
   const alone = { skipInitialRun: true };
   const initialValues = Object.entries(chats).map(([chatId, state]) => {

@@ -82,7 +82,7 @@ const events: readonly (readonly [number, RunLogEvent])[] = [
 const began = { read: 0, plan: 75, build: 118, review: 210 };
 
 /** What the server tells of this run besides the lines of its chats. */
-export const logOfStory = (chatId: (stepId: string) => string): RunLog => ({
+const logOfStory = (chatId: (stepId: string) => string): RunLog => ({
   chats: Object.entries(began).map(([stepId, from]) => ({
     stepId,
     chatId: chatId(stepId),
