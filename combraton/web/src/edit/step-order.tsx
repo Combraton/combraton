@@ -137,9 +137,9 @@ export function StepOrder({
   return (
     <div className="flex flex-col gap-4">
       <LoopFields step={step} drawing={drawing} store={store} />
-      <AddAfter onAdd={add} />
       <ComesAfter step={step} drawing={drawing} store={store} />
       <Move step={step} drawing={drawing} store={store} />
+      <AddAfter onAdd={add} />
       <div>
         <Button
           size="small"

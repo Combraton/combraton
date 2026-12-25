@@ -1,10 +1,11 @@
 import type { AgentStep, ReviewStep, Step } from "@combraton/drawing";
 
 import { useHost } from "../host.ts";
-import { AgentMark, agentNames } from "../parts/agent-mark.tsx";
+import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { Field, fieldLook, fieldName } from "../parts/field.tsx";
 import { ModelSelect } from "../parts/model-select.tsx";
+import { StepMark } from "../parts/step-mark.tsx";
 import type { DrawingStore } from "./drawing-store.ts";
 import { useTextOfStep } from "./use-text-of-step.ts";
 
@@ -32,7 +33,7 @@ function AgentChoice({ step, change }: { readonly step: Worked; readonly change:
             change(`agent ${agent}`, ({ model: _, ...now }) => ({ ...now, agent }));
           }}
         >
-          <AgentMark agent={agent} named />
+          <StepMark agent={agent} kind={step.kind} />
           {agentNames[agent]}
           {ready.includes(agent) ? null : " (not ready)"}
         </Button>
@@ -56,14 +57,24 @@ function ModelField({ step, change }: { readonly step: Worked; readonly change: 
   );
 }
 
-function WhoDoesIt({ step, store }: { readonly step: Worked; readonly store: DrawingStore }) {
-  const type = useTextOfStep(store, step.id);
-  const change: Change = (field, next) => type(field, (now) => (isWorked(now) ? next(now) : now));
+function FilesField({ step, change }: { readonly step: Worked; readonly change: Change }) {
+  if (step.kind === "review") {
+    return <p className="text-xs text-muted-foreground">A review only reads files.</p>;
+  }
   return (
-    <>
-      <AgentChoice step={step} change={change} />
-      <ModelField step={step} change={change} />
-    </>
+    <Field label="Files">
+      <select
+        value={step.files}
+        onChange={(event) => {
+          const files = event.target.value === "reads" ? "reads" : "changes";
+          change(`files ${files}`, (now) => (now.kind === "agent" ? { ...now, files } : now));
+        }}
+        className={fieldLook}
+      >
+        <option value="changes">It may change files</option>
+        <option value="reads">It only reads files</option>
+      </select>
+    </Field>
   );
 }
 
@@ -76,17 +87,18 @@ export function AgentFields({
   readonly store: DrawingStore;
 }) {
   const type = useTextOfStep(store, step.id);
+  const change: Change = (field, next) => type(field, (now) => (isWorked(now) ? next(now) : now));
   const text = (field: "brief" | "gives", value: string) =>
-    type(field, (now) => (isWorked(now) ? { ...now, [field]: value } : now));
+    change(field, (now) => ({ ...now, [field]: value }));
   return (
     <>
-      <WhoDoesIt step={step} store={store} />
+      <AgentChoice step={step} change={change} />
       <Field label="What it is told">
         <textarea
           rows={4}
           value={step.brief}
           onChange={(event) => text("brief", event.target.value)}
-          className={`${fieldLook} field-sizing-content max-h-64`}
+          className={`${fieldLook} field-sizing-content max-h-64 min-h-25`}
         />
       </Field>
       <Field label="What it hands on, in a few words">
@@ -96,23 +108,10 @@ export function AgentFields({
           className={fieldLook}
         />
       </Field>
-      {step.kind === "agent" ? (
-        <Field label="Files">
-          <select
-            value={step.files}
-            onChange={(event) => {
-              const files = event.target.value === "reads" ? "reads" : "changes";
-              type(`files ${files}`, (now) => (now.kind === "agent" ? { ...now, files } : now));
-            }}
-            className={fieldLook}
-          >
-            <option value="changes">It may change files</option>
-            <option value="reads">It only reads files</option>
-          </select>
-        </Field>
-      ) : (
-        <p className="text-xs text-muted-foreground">A review only reads files.</p>
-      )}
+      <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+        <ModelField step={step} change={change} />
+        <FilesField step={step} change={change} />
+      </div>
     </>
   );
 }

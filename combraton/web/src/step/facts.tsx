@@ -1,6 +1,7 @@
 import type { Step } from "@combraton/drawing";
 import type { StepView } from "@combraton/drawing/views";
 import { TriangleAlertIcon } from "lucide-react";
+import { Fragment } from "react";
 
 import { saysOnlyTheState } from "../drawing/cards.ts";
 import { StateWord, type StateLook } from "../parts/state-word.tsx";
@@ -39,10 +40,10 @@ export function Facts({
     <p className="flex flex-wrap items-center gap-x-1.5">
       <StateWord {...state} />
       {more.map((word) => (
-        <span key={word}>
-          <span aria-hidden>· </span>
-          {word}
-        </span>
+        <Fragment key={word}>
+          <span aria-hidden>·</span>
+          <span>{word}</span>
+        </Fragment>
       ))}
     </p>
   );

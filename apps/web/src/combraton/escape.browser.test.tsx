@@ -39,4 +39,17 @@ describe("Escape in a field of the panel", () => {
     await aMoment();
     await expect.element(note).toHaveValue("Ask the shop first");
   });
+
+  it("empties the search first, and closes the panel after that", async () => {
+    await using screen = await liveExample("done").show({ stepId: "build" });
+    const panel = screen.getByRole("complementary");
+    const search = panel.getByRole("searchbox", { name: "Search this chat" });
+    await search.fill("queue");
+    await expect.element(panel.getByRole("status")).toHaveTextContent('3 lines with "queue".');
+    await userEvent.keyboard("{Escape}");
+    await expect.element(search).toHaveValue("");
+    await expect.element(search).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(panel).not.toBeInTheDocument();
+  });
 });

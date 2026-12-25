@@ -1,5 +1,5 @@
 import type { Step } from "@combraton/drawing";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { filled } from "../drawing/words.ts";
 import { Field, fieldLook } from "../parts/field.tsx";
@@ -18,14 +18,13 @@ function CommandField({
   readonly store: DrawingStore;
 }) {
   const type = useTextOfStep(store, step.id);
+  const about = useId();
   const whole = filled(step.command, drawing.workflow, drawing.values);
   return (
     <>
-      <Field
-        label="Command that must pass"
-        note="It runs on your computer. It passes only if the command exits with 0. No agent judges it."
-      >
+      <Field label="Command that must pass">
         <textarea
+          aria-describedby={about}
           rows={2}
           value={step.command}
           spellCheck={false}
@@ -36,6 +35,9 @@ function CommandField({
           className={`${fieldLook} field-sizing-content font-mono text-xs`}
         />
       </Field>
+      <p id={about} className="-mt-2.5 text-xs text-muted-foreground">
+        It runs on your computer. It passes only if the command exits with 0. No agent judges it.
+      </p>
       {whole === step.command ? null : (
         <p className="text-xs">
           With your answers it runs:{" "}

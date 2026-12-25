@@ -10,19 +10,15 @@ export const fieldName = "text-[0.8125rem] font-bold";
 /** A field with its name above it, so that every field says what it is. */
 export function Field({
   label,
-  note,
   children,
 }: {
   readonly label: ReactNode;
-  /** A quiet sentence under the field. */
-  readonly note?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
     <label className={`flex min-w-0 flex-col gap-1.5 ${fieldName}`}>
       {label}
       {children}
-      {note ? <span className="text-xs font-normal text-muted-foreground">{note}</span> : null}
     </label>
   );
 }

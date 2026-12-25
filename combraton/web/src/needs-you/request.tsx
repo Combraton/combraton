@@ -178,7 +178,9 @@ export function RequestButtons({
       tabIndex={-1}
       className="flex flex-col gap-2 rounded-lg outline-offset-4 outline-ring focus-within:outline-2"
     >
-      {titled ? <p className="text-sm font-medium">{request.title}</p> : null}
+      {titled ? (
+        <p className="text-[0.9375rem] leading-5.5 font-bold wrap-anywhere">{request.title}</p>
+      ) : null}
       {request.kind === "question" ? (
         <QuestionButtons request={request} sending={sending} answer={answer} />
       ) : request.kind === "permission" ? (

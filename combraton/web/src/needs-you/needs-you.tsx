@@ -52,7 +52,7 @@ function Asked({
       <p className="mb-1.5 text-xs wrap-anywhere text-muted-foreground">
         {project === "" ? work.title : `${project} · ${work.title}`}
       </p>
-      <div className="flex flex-col gap-2 rounded-xl border border-warning bg-card px-3 pt-3 pb-3.5">
+      <div className="flex flex-col gap-3 rounded-xl border border-warning bg-card px-3 pt-3 pb-3.5">
         <p className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
           <span className="rounded-full border border-warning bg-warning/8 px-2 text-xs leading-5 font-semibold text-warning-foreground">
             {tags[request.kind]}

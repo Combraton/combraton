@@ -1,0 +1,171 @@
+// Searching the chat of a step, in the app's own timeline, with lines that the test makes up.
+import "../index.css";
+
+import {
+  EnvironmentId,
+  MessageId,
+  type OrchestrationV2TurnItem,
+  ThreadId,
+  TurnItemId,
+} from "@combraton-base/contracts";
+import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
+import { ChatTools } from "@combraton/web";
+import { RegistryProvider, useAtomMount } from "@effect/atom-react";
+import * as DateTime from "effect/DateTime";
+import type { Atom } from "effect/reactivity";
+import { type ComponentProps, type ReactNode, useState } from "react";
+import { describe, expect, it } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+
+import { render, type Screen } from "../../test/render";
+import { makeThreadProjectionFixture } from "../test-fixtures";
+import { environmentThreadDetails } from "../state/threads";
+import { StepChat } from "./StepChat";
+
+type Line = OrchestrationV2TurnItem;
+type Command = Extract<Line, { type: "command_execution" }>;
+
+const environmentId = EnvironmentId.make("here");
+const threadId = ThreadId.make("chat");
+
+const at = DateTime.makeUnsafe("2026-12-24T10:00:00.000Z");
+const base = (id: string) => ({
+  id: TurnItemId.make(id),
+  threadId,
+  runId: null,
+  nodeId: null,
+  providerThreadId: null,
+  providerTurnId: null,
+  nativeItemRef: null,
+  parentItemId: null,
+  ordinal: 0,
+  status: "completed" as const,
+  title: null,
+  startedAt: at,
+  completedAt: at,
+  updatedAt: at,
+});
+const said = (id: string, text: string): Line => ({
+  ...base(id),
+  type: "assistant_message",
+  messageId: MessageId.make(`message ${id}`),
+  text,
+  streaming: false,
+});
+const command = (id: string, input: string, more: Partial<Command> = {}): Line => ({
+  ...base(id),
+  type: "command_execution",
+  input,
+  output: "",
+  exitCode: 0,
+  ...more,
+});
+
+const lines = [
+  said("plan", "I will add a queue with one row per parcel."),
+  command("list", "ls src/notify", { output: "queue.ts\nsend.ts" }),
+  command("test", "npm test", { output: "38 passed\nexpiry sends twice", exitCode: 1 }),
+  said("end", "The parcel gets one message now."),
+];
+
+type Filter = Pick<ComponentProps<typeof ChatTools>, "show" | "query">;
+
+// Keeps what the server said while the code of the timeline is still on its way.
+function Keep({ atom, children }: { readonly atom: Atom.Atom<unknown>; children?: ReactNode }) {
+  useAtomMount(atom);
+  return children;
+}
+
+function Chat() {
+  const [filter, setFilter] = useState<Filter>({ show: "everything", query: "" });
+  return (
+    <div className="flex h-[700px] w-[560px] flex-col bg-card text-foreground">
+      <ChatTools
+        {...filter}
+        onShow={(show) => setFilter({ ...filter, show })}
+        onQuery={(query) => setFilter({ ...filter, query })}
+      />
+      <StepChat environmentId={environmentId} chatId={threadId} {...filter} readOnly />
+    </div>
+  );
+}
+
+/** The chat with these lines, as the app has them from its server, and whether there are more. */
+function show(items: readonly Line[], more = false) {
+  const threadRef = scopeThreadRef(environmentId, threadId);
+  const visibleTurnItems = items.map((item, position) => ({
+    position,
+    visibility: "local" as const,
+    sourceThreadId: threadId,
+    sourceItemId: item.id,
+    item,
+  }));
+  const projection = { ...makeThreadProjectionFixture(), visibleTurnItems };
+  const thread = environmentThreadDetails.threadAtom(threadRef);
+  const history = environmentThreadDetails.historyAtom(threadRef);
+  const known = [
+    [thread, { projection }],
+    [history, { hasMoreHistory: more, loading: false, error: null }],
+  ] as const;
+  return render(
+    <RegistryProvider initialValues={known}>
+      <Keep atom={thread}>
+        <Keep atom={history}>
+          <Chat />
+        </Keep>
+      </Keep>
+    </RegistryProvider>,
+  );
+}
+
+const search = (screen: Screen, words: string) =>
+  userEvent.fill(screen.getByRole("searchbox", { name: "Search this chat" }), words);
+const says = (screen: Screen, words: string) =>
+  expect.element(screen.getByRole("status")).toHaveTextContent(words);
+const marked = () =>
+  [...(CSS.highlights.get("combraton-chat-search") ?? [])].map((range) => range.toString());
+
+describe("searching the chat of a step", () => {
+  it("shows the lines with the words, marks them, and says how many there are", async () => {
+    await using screen = await show(lines);
+    await expect.element(screen.getByText("The parcel gets one message now.")).toBeVisible();
+    await search(screen, "PARCEL");
+    await says(screen, '2 lines with "PARCEL".');
+    await expect.poll(marked).toEqual(["parcel", "parcel"]);
+    await expect.element(screen.getByText("npm test")).not.toBeInTheDocument();
+    await search(screen, "");
+    await expect.element(screen.getByRole("status")).not.toBeInTheDocument();
+    expect(marked()).toEqual([]);
+  });
+
+  it("finds what a command printed, and opens the line in which it is folded away", async () => {
+    await using screen = await show(lines);
+    await search(screen, "sends twice");
+    await says(screen, '1 line with "sends twice".');
+    await expect.poll(marked).toEqual(["sends twice"]);
+    await expect.element(screen.getByText(/expiry sends twice/)).toBeVisible();
+  });
+
+  it("says that it still reads an output that the server holds back", async () => {
+    await using screen = await show([command("long", "npm run build", { outputOmitted: true })]);
+    await search(screen, "needle");
+    await says(screen, 'Looking for "needle". Still reading what a command printed.');
+  });
+
+  it("searches only in the lines that are chosen", async () => {
+    await using screen = await show(lines);
+    await search(screen, "queue");
+    await says(screen, '2 lines with "queue".');
+    await screen.getByRole("button", { name: "Messages only" }).click();
+    await says(screen, '1 line with "queue" among the messages.');
+    await screen.getByRole("button", { name: "Problems" }).click();
+    await says(screen, 'Nothing found for "queue" among the problems.');
+  });
+
+  it("offers the rest of a chat that is loaded in part, also when nothing was found", async () => {
+    await using screen = await show(lines, true);
+    await search(screen, "nowhere");
+    await says(screen, 'Nothing found for "nowhere" in the part that is loaded.');
+    await expect.element(screen.getByRole("button", { name: /earlier/i })).toBeVisible();
+  });
+});
