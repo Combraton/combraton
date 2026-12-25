@@ -264,7 +264,10 @@ export function mergeOlderHistoryIntoProjection(
     }
     const item = { ...anchor.item };
     if (work.nextCursor === null) delete item.deferredWork;
-    else item.deferredWork = { ...deferred, cursor: work.nextCursor };
+    else {
+      const itemCount = Math.max(1, deferred.itemCount - olderItems.length);
+      item.deferredWork = { ...deferred, cursor: work.nextCursor, itemCount };
+    }
     const updated = { ...anchor, item, ...earlierWork };
     const section = [
       ...page,

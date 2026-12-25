@@ -30,8 +30,10 @@ export function Where({ found }: { readonly found: ToPullRequest }) {
       <strong className="font-semibold">This leaves your computer.</strong> The branch{" "}
       <Code>{branch}</Code> with {counted(files.length, "changed file")}
       {own === 0 ? "" : ` and ${counted(own, "earlier commit")} of this project`}
-      {unsure === 0 ? "" : `, and perhaps ${counted(unsure, "earlier commit")} more,`} goes to{" "}
-      <Code>{pushedTo ?? repository}</Code>. A pull request{" "}
+      {unsure === 0
+        ? ""
+        : `, and perhaps ${counted(unsure, "earlier commit")}${own === 0 ? "" : " more"},`}{" "}
+      goes to <Code>{pushedTo ?? repository}</Code>. A pull request{" "}
       {pushedTo === null ? (
         "there"
       ) : (

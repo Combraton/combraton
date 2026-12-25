@@ -17,6 +17,7 @@ import { keepBranch, toBranch } from "./keep-branch.ts";
 import { openPullRequest, toPullRequest } from "./pull-request.ts";
 import { receipt } from "./receipt.ts";
 import { removeOldFolder } from "./remove-folder.ts";
+import { runLog } from "./run-log.ts";
 import { answer, continueRun, endRun, startRun, stopStep } from "./runs.ts";
 import { saveDrawingRules } from "./rules.ts";
 import { stepDetails } from "./step-details.ts";
@@ -66,6 +67,7 @@ type Needs = Effect.Services<
     | typeof receipt
     | typeof removeOldFolder
     | typeof removeTemplate
+    | typeof runLog
     | typeof saveDrawingRules
     | typeof saveMemory
     | typeof saveProjectSetup
@@ -84,8 +86,7 @@ type Needs = Effect.Services<
 /** Gives a call all that it needs. */
 const makeWays = Effect.gen(function* () {
   const here = Effect.provideContext(yield* Effect.context<Needs>());
-  // The calls of a page that goes away are interrupted. One that changes something is still done to
-  // its end, or it could be saved and neither shown nor started.
+  // The page may go away. What changes something is done to its end, or it is saved and never shown.
   const toItsEnd = <A, E, R extends Needs>(work: Effect.Effect<A, E, R>) =>
     here(Effect.uninterruptible(work));
   return { here, toItsEnd };
@@ -132,6 +133,7 @@ export const makeHandlers = Effect.gen(function* () {
     endRun: flow(endRun, toItsEnd),
     stepDetails: flow(stepDetails, here),
     chatRounds: flow(chatRounds, here),
+    runLog: flow(runLog, here),
 
     branchPlaces: flow(branchPlaces, here),
     branchFrom: flow(branchFrom, toItsEnd),

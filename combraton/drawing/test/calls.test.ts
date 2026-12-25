@@ -87,6 +87,25 @@ const examples: Examples = {
     },
   },
   branchPlaces: { input: run, answer: { places: [{ stepId: "plan", kept: ["plan"] }] } },
+  runLog: {
+    input: run,
+    answer: {
+      chats: [{ stepId: "fix", chatId: "chat-1", from: "2026-12-24T10:00:00.000Z", to: null }],
+      lines: [
+        {
+          number: 4,
+          at: "2026-12-24T10:03:00.000Z",
+          event: {
+            type: "round",
+            stepId: "fix",
+            round: 2,
+            reasons: [{ by: "check", name: "Tests", why: "npm test" }],
+          },
+        },
+        { number: 9, at: "2026-12-24T10:08:00.000Z", event: { type: "ended" } },
+      ],
+    },
+  },
   branchFrom: {
     input: { ...step, kind: "redo", note: "No cache", by: { agent: "codex", model: null } },
     answer: { runId: "run-2" },
@@ -228,6 +247,7 @@ describe("the list of calls", () => {
       "watchTelegram",
       "stepDetails",
       "chatRounds",
+      "runLog",
       "branchPlaces",
       "compare",
       "toMerge",

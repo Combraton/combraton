@@ -8,6 +8,7 @@ import { MemoryRow, NoteKind } from "./memory-view.ts";
 import { Change, OldFolders, ProjectSetup, ProjectView } from "./project.ts";
 import { BranchResult, PullRequestResult, ToBranch, ToPullRequest } from "./publish.ts";
 import { Receipt } from "./receipt.ts";
+import { RunLog } from "./run-log.ts";
 import { BranchKind, BranchPlace } from "./run-view.ts";
 import { ChatRound, StepDetails } from "./step-details.ts";
 import { TelegramView } from "./telegram-view.ts";
@@ -129,10 +130,12 @@ export const calls = {
   stepDetails: read({ runId: text, stepId: text, round: Schema.NullOr(Schema.Int) }, StepDetails),
   /** The rounds in the chat of a step that began because the work was sent back. None for any other chat. */
   chatRounds: read({ chatId: text }, Schema.Struct({ rounds: Schema.Array(ChatRound) })),
+  /** What happened in a run that the chats of its agents do not tell, and which chats these are. */
+  runLog: read({ runId: text }, RunLog),
 
-  /** `by` is who does the step of a "redo" this time. `null` is the same agent and model as before. */
   /** From which steps a second path can go on now. Refused when none can start from this run. */
   branchPlaces: read({ runId: text }, Schema.Struct({ places: Schema.Array(BranchPlace) })),
+  /** `by` is who does the step of a "redo" this time. `null` is the same agent and model as before. */
   branchFrom: operate(
     {
       runId: text,

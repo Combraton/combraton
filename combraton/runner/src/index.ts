@@ -6,7 +6,7 @@ export * from "./errors.ts";
 export * from "./folders.ts";
 export { readHistory, saidIn } from "./history.ts";
 export { migrations } from "./migration.ts";
-export { CommandEnvironment } from "./run-check.ts";
+export { CommandEnvironment, MOST_OUTPUT } from "./run-check.ts";
 export { asOneLine, NOT_ONE_LINE, notKnown } from "./one-line.ts";
 export * from "./run-drawing.ts";
 export * from "./run-events.ts";

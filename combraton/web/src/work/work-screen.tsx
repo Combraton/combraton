@@ -11,11 +11,10 @@ import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { ReceiptPage } from "../receipt/receipt-page.tsx";
 import { SetupQuestion } from "../setup/setup-question.tsx";
-import { AllSteps } from "../step/all-steps.tsx";
+import { StepsPage } from "../log/steps-page.tsx";
 import { StepPanel } from "../step/step-panel.tsx";
 import { ArchivedNote } from "./archived-note.tsx";
 import { keepsWords } from "./keeps-words.ts";
-import { PathSwitch } from "./path-switch.tsx";
 import { plainDrawing, shownRun } from "./reading.ts";
 import { useKeyboardBack } from "./use-keyboard-back.ts";
 import { useStartRun } from "./use-start-run.ts";
@@ -74,7 +73,7 @@ function DrawingWithPanel(props: WorkScreenProps & { readonly paths: PathsOnScre
   // Closing a panel stays on the page it was opened from.
   const stays = place.page === "steps" ? place.page : plainDrawing.page;
   const close = () => onPlace({ page: stays, runId: place.runId });
-  useKeyboardBack(place.page === "needsYou");
+  useKeyboardBack(place.page === "needsYou" ? place.page : place.stepId);
   const escape = (event: KeyboardEvent) => {
     const open = place.stepId !== null || place.page === "needsYou";
     if (event.key !== "Escape" || event.defaultPrevented || !open) return;
@@ -135,28 +134,10 @@ function Above({
   );
 }
 
-// The drawing, or all its steps on one line of time.
+// The drawing, or what all its steps did.
 function Shown(props: ComponentProps<typeof Drawing>) {
   const { work, place, onPlace, above } = props;
   const run = shownRun(work, place.runId);
   if (place.page !== "steps" || run === null) return <Drawing {...props} />;
-  return (
-    <div className="min-h-0 flex-1 overflow-auto scrollbar-gutter-both">
-      {above}
-      {work.runs.length > 1 ? (
-        <div className="mx-auto flex w-full max-w-4xl px-4 pt-3">
-          <PathSwitch
-            label="Which path these steps are of"
-            {...{ runs: work.runs, run, page: "steps", onPlace }}
-          />
-        </div>
-      ) : null}
-      <AllSteps
-        work={work}
-        run={run}
-        openStepId={place.stepId}
-        onOpen={(stepId) => onPlace({ page: "steps", runId: place.runId, stepId })}
-      />
-    </div>
-  );
+  return <StepsPage key={run.runId} {...{ work, run, onPlace, above }} openStepId={place.stepId} />;
 }

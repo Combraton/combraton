@@ -4,6 +4,7 @@ export * from "./memory-view.ts";
 export * from "./project.ts";
 export * from "./publish.ts";
 export * from "./receipt.ts";
+export * from "./run-log.ts";
 export * from "./run-view.ts";
 export * from "./step-details.ts";
 export * from "./telegram-view.ts";

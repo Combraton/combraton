@@ -197,4 +197,20 @@ describe("words that were typed", () => {
     await expect.element(dialog.getByText(/This one is not signed/)).toBeInTheDocument();
     await expect.element(dialog.getByText(/an agent copied something of them/)).toBeInTheDocument();
   });
+
+  it('say "more" only after a commit that surely goes along', async () => {
+    const live = liveExample("done", (base) => ({
+      toPullRequest: async (input) => ({
+        ...(await base.toPullRequest(input)),
+        commits: [],
+        moreCommits: 0,
+        unsure: [{ title: "Take the test keys out", by: "Mira Sommer" }],
+      }),
+    }));
+    await using screen = await live.show(receipt);
+    const dialog = await press(screen, "Open a pull request");
+    await expect
+      .poll(() => textOf(dialog))
+      .toContain("with 5 changed files, and perhaps 1 earlier commit, goes to");
+  });
 });
