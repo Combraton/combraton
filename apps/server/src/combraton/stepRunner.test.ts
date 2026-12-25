@@ -104,6 +104,22 @@ describe("the answer of an agent", () => {
     ),
   );
 
+  // Words of the app that would be read as those of the agent, and handed on to the next one.
+  it.live.each([
+    ["its own words, also from another model", { said: "Here.", model: "other-model" }, "Here."],
+    ["nothing when it said nothing", { said: "" }, ""],
+  ] as const)("is %s", ([, words, heard]) =>
+    withTurns(
+      (handBack) => [
+        ({ chatId }) => handBack(chatId, { ...nothing, result: "Built it" }).pipe(Effect.as(words)),
+      ],
+      Effect.fnUntraced(function* (folder) {
+        const { end } = yield* doStep(step(folder));
+        expect(end).toMatchObject({ outcome: "done", result: "Built it", said: heard });
+      }),
+    ),
+  );
+
   it.live("is not asked for a third time", () =>
     withTurns(
       () => [],

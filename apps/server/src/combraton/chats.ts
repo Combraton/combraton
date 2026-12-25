@@ -1,6 +1,7 @@
 import {
   ORCHESTRATION_V2_HANDOFF_BLOCKING_RUN_STATUSES,
   type OrchestrationV2ConversationMessage,
+  type OrchestrationV2Run,
   ThreadId,
 } from "@combraton-base/contracts";
 import type { RunnerError } from "@combraton/runner";
@@ -39,12 +40,22 @@ export const personWroteIn = Effect.fn("combraton.chats.personWrote")(function* 
   return messages.some((message) => !isByTheApp(message));
 }, Effect.catch(yesWhenUnknown));
 
+/** What the agent said last. A turn without words, such as one that made the chat shorter, is passed. */
+const lastWordsIn = Effect.fnUntraced(function* (turns: readonly OrchestrationV2Run[]) {
+  for (const turn of turns.toReversed()) {
+    const said = (yield* saidIn(turn)).trim();
+    if (said !== "") return said;
+  }
+  return "";
+});
+
 const look = Effect.fn("combraton.chats.look")(function* (chatId: string) {
   const chat = yield* chatOf(chatId);
-  const last = (yield* turnsOf(chatId)).findLast(({ status }) => status === "completed");
+  const done = (yield* turnsOf(chatId)).filter(({ status }) => status === "completed");
+  const last = done.at(-1);
   const now: ChatNow = {
     agent: agentOfInstance(chat.providerInstanceId),
-    said: last === undefined ? "" : (yield* saidIn(last)).trim(),
+    said: yield* lastWordsIn(done),
     isInProject: chat.worktreePath === null,
     point: last === undefined ? { chatId } : { chatId, turn: last.id },
   };
