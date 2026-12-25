@@ -2,16 +2,19 @@
 // plain words for it. A green check would then prove less than it says, so several lines become one
 // here, or the command does not run at all.
 
+/** How the output of a command begins that never ran. */
+export const COULD_NOT_RUN = "The command could not run.";
+
 /** What the person reads when their lines cannot run on Windows. */
-export const NOT_ONE_LINE =
-  "The command could not run. Windows cannot read these lines one after the other. Write it on one line, with && between the parts.";
+export const NOT_ONE_LINE = `${COULD_NOT_RUN} Windows cannot read these lines one after the other. Write it on one line, with && between the parts.`;
 
 /** What the person reads when Windows does not know a sign in their command. */
 export const notKnown = (sign: string) =>
-  `The command could not run. It is written for macOS or Linux: Windows does not know ${sign} here. Write && between the parts, and put plain text in double quotes.`;
+  `${COULD_NOT_RUN} It is written for macOS or Linux: Windows does not know ${sign} here. Write && between the parts, and put plain text in double quotes.`;
 
-// After `echo start;` the rest would only be printed, `#` begins no comment and `$NAME` is no value.
-const ONLY_SH = /;(?=[\s&]|$)|(?<!\S)#|\$(?:\w+|[?{(])|`/;
+// After `echo start;` the rest would only be printed, `#` begins no comment and `$NAME` is no value. A
+// `;` is right on Windows in a word like `/t:Clean;Build` or `PATH=a;b`.
+const ONLY_SH = /;(?=[\s&]|$)|(?<=(?:^|\s)(?![/-][^\s;]*[:=])[^\s=;]*);|(?<!\S)#|\$(?:\w+|[?{(])|`/;
 
 // These hold several lines together, or `cmd.exe` would not see what comes after them on one line.
 const HOLDING =

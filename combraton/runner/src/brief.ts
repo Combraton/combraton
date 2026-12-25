@@ -6,8 +6,8 @@ import {
   type Workflow,
 } from "@combraton/drawing";
 
-import type { Finished, RunHistory, StepHistory } from "./history.ts";
-import { mayChangeFiles, onlyReads } from "./next-move.ts";
+import type { Complaint, Finished, RunHistory, StepHistory } from "./history.ts";
+import { failedWords, mayChangeFiles, onlyReads } from "./next-move.ts";
 import type { RunInput, SaidBefore } from "./runs.ts";
 import type { Reminder } from "./step-memory.ts";
 
@@ -144,7 +144,7 @@ const aboutSubmodules = (names: readonly string[], mark: string) =>
   names.length === 0
     ? ""
     : lines(
-        "These folders are git submodules and only copies to read and to run, so change nothing in them, because it never reaches the person, and say in your result when your step needs a change there:",
+        "These folders are git submodules and only copies to read and to run. Git may call them not initialized here, so do not note that. Change nothing in them, because it never reaches the person, and say in your result when your step needs a change there:",
         inMarks(mark, names.map(inQuotes).join(", ")),
       );
 
@@ -171,14 +171,30 @@ const whyAgain = (step: Step, { reason, rounds }: StepHistory): string => {
 const PUT_RIGHT =
   "Put right what the text between the marks finds wrong. That is part of your step now, also when the task above does not name it. Where it goes against what the person said, the person counts:";
 
+// A failed command stood between the marks once. Then agents called it "outside my step" and left it.
+const MAKE_IT_PASS =
+  "A command that has to prove this work fails on it. To make it pass is your step now, also when the task above does not name what is missing, because no other step does it. Mend the work, and never weaken a test only to get there. Where it goes against what the person said, the person counts. The command:";
+
+/** What one step wants changed. The command of a check is from the drawing, only its output is not. */
+const complaintText = ({ steps }: Workflow, { from, text }: Complaint, mark: string) => {
+  const step = steps.find(({ id }) => id === from);
+  if (step?.kind !== "check") return parts(PUT_RIGHT, inMarks(mark, text));
+  const words = failedWords(step.command);
+  const output = inMarks(mark, text.startsWith(words) ? text.slice(words.length) : text);
+  const printed = output === "" ? "It printed nothing." : lines("It printed:", output);
+  // As "Fix a bug" has it, where a test has to fail first.
+  const isTurned = step.command.startsWith("! (");
+  const passes = isTurned ? "It passes only when the command in the brackets fails." : "";
+  return parts(MAKE_IT_PASS, step.command, passes, printed);
+};
+
 /** What must change, also when a round that was told so did not come to its end. */
-const changesText = ({ reason, mustChange }: StepHistory, mark: string) => {
+const changesText = (workflow: Workflow, { reason, mustChange }: StepHistory, mark: string) => {
   if (mustChange.length === 0) return "";
   const before = "The work of this step was sent back before that.";
   return parts(
     reason.how === "sentBack" ? "" : before,
-    PUT_RIGHT,
-    ...mustChange.map((text) => inMarks(mark, text)),
+    ...mustChange.map((one) => complaintText(workflow, one, mark)),
   );
 };
 
@@ -230,7 +246,7 @@ export function writeBrief(about: {
   const { input, step, history, memory, mark } = about;
   const own = history.steps.get(step.id);
   const earlier = earlierResults(input, step, history, mark);
-  const changes = own === undefined ? "" : changesText(own, mark);
+  const changes = own === undefined ? "" : changesText(input.workflow, own, mark);
   const others = inMarks(mark, memory.others);
   const open = personsWork(about.personsFiles, mark, input.beganInChat === true);
   const copies = aboutSubmodules(about.submodules ?? [], mark);

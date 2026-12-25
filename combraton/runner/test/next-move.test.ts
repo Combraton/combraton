@@ -188,6 +188,19 @@ describe("a loop", () => {
   });
 });
 
+it("pauses at a command that never ran, also with a loop, because no agent can mend that", () => {
+  const steps = [agent("build"), check("test", ["build"], "npm test")];
+  const input = runOf(steps, [{ from: "test", backTo: "build", max: 2 }]);
+  const [started, ended] = checked("test", 1);
+  const end = (output: string) =>
+    after(input, did("build"), [started!, { ...ended!, exitCode: null, output } as RunEvent]);
+  expect(end("The command could not run. No shell.")).toMatchObject(
+    pausesAt("test", "checkFailed"),
+  );
+  const killed = "The command was ended by the signal SIGSEGV.";
+  expect(end(killed)).toEqual(goesBack("test", "build", 2, killed));
+});
+
 describe("a judgement without a loop", () => {
   it("pauses at a check that fails, and goes on, runs it again or mends it", () => {
     const input = runOf([agent("a"), check("c", ["a"], "npm test"), agent("b", ["c"])]);
@@ -197,6 +210,14 @@ describe("a judgement without a loop", () => {
     expect(after(input, stands, [continued("c", false)])).toEqual(works("b"));
     expect(after(input, stands, [continued("c", true)])).toEqual({ type: "check", stepId: "c" });
     expect(after(input, stands, [continued("c", true, "Mend it")])).toEqual(
+      goesBack("c", "a", 2, "1 failed", { personSays: "Mend it" }),
+    );
+  });
+
+  it("goes back from a check to the agent that can mend it, and not to one that only reads", () => {
+    const steps = [agent("a"), reader("r", ["a"]), check("c", ["r"], "npm test")];
+    const failed = [...did("a"), ...did("r"), ...checked("c", 1), paused("c")];
+    expect(after(runOf(steps), failed, [continued("c", true, "Mend it")])).toEqual(
       goesBack("c", "a", 2, "1 failed", { personSays: "Mend it" }),
     );
   });

@@ -166,15 +166,15 @@ describe("the words of others in a brief", () => {
       ...(personSays === undefined ? {} : { personSays }),
     });
     const done = [...did("first"), ...checked("test", 1)];
-    const byCheck = briefOf(runOf(steps), [...done, back("test", evil)], "first");
-    expect(byCheck).toContain(`${putRight}\n\n<k3x9>\n${evil}\n</k3x9>`);
+    const byReview = briefOf(runOf(steps), [...done, back("look", evil)], "first");
+    expect(byReview).toContain(`${putRight}\n\n<k3x9>\n${evil}\n</k3x9>`);
     const redo = [
       { type: "paused", stepId: "test", why: "checkFailed", text: "" },
       { type: "continued", stepId: "test", redo: true, note: "Mind the owl" },
     ] as const;
     const both = [...done, ...redo, back("test", `Mind the owl\n\n${evil}`, "Mind the owl")];
     const byPerson = briefOf(runOf(steps), both, "first");
-    expect(byPerson).toContain(`${putRight}\n\n<k3x9>\n${evil}\n</k3x9>\n\n# What the person`);
+    expect(byPerson).toContain(`It printed:\n<k3x9>\n${evil}\n</k3x9>\n\n# What the person`);
     expect(byPerson).toContain("\n\nThe person said to your step: Mind the owl\n\n");
     expect(inMarks(byPerson)).toEqual([evil]);
   });

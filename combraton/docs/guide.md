@@ -13,9 +13,10 @@ and the places where it stops for you. The [README](../../README.md#start-it) sa
 - On Windows, GitHub runs our tests and starts the built server. Real agents, the desktop app and Telegram are
   not tested there. The commands of a drawing run in `cmd.exe` there, not in a Unix shell.
   It runs several lines one after the other. A block over several lines does not run: write it on one line.
-- We tried real agents with Claude Code and Codex. MiniMax, Gemini and Telegram were tested only against made
+- We tried real agents with Claude Code, Codex and MiniMax. Gemini and Telegram were tested only against made
   up services so far.
-- An agent works in a separate folder for each run but is not locked in: a command can change other files.
+- An agent works in a separate folder for each run but is not locked in: a command can change other files. It
+  can also run the app's own commands, such as the one that takes a project out of the app.
 - The steps of a drawing do not ask before each command. They use the [Auto
   mode](../../docs/user/permission-modes.md), which does not always ask before a risky action. Gemini does ask
   when Auto is not available for your account. Use drawings in projects you trust.
@@ -103,7 +104,8 @@ it. It counts more than your goal.
 ## When a step waits or fails
 
 With an arrow back, a failed check or review sends the work back by itself, up to its limit. Then the run
-pauses. Without an arrow back, a failed check pauses it at once. **A review without an arrow back does not
+pauses. Without an arrow back, a failed check pauses it at once, and so does a command that could not run at
+all. **A review without an arrow back does not
 stop the run:** its card says Finished, and its line says Not approved.
 
 At its limit you see both sides: what the review asks for, and what the agent said last. They can disagree, for
@@ -216,3 +218,6 @@ receipt go through Telegram's servers.
 - A drawing that was still being drawn is not drawn again by itself. Press **Let it draw again**.
 - To put work away, point at its row in the sidebar and press the archive button. It shows only then, and not
   while a run is open. **Unarchive** is on the work's page, and in **Settings** under **Archive**.
+- The files of a run stay on your disk until you remove them. **Settings**, **Maintenance**, **Folders of old
+  runs** shows how much room each takes. Only work that is already in your folder is ticked at first. What was
+  done can still be read afterwards, but that run cannot go on, and you cannot take a second path from it.

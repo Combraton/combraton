@@ -8,7 +8,7 @@ import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import { asOneLine } from "./one-line.ts";
+import { asOneLine, COULD_NOT_RUN } from "./one-line.ts";
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -100,7 +100,7 @@ export const runCommand = Effect.fn("runCommand")(
     Effect.catch(running, (error) =>
       Effect.succeed<CommandEnd>({
         exitCode: null,
-        output: `The command could not run. ${whyNot(command, error)}`,
+        output: `${COULD_NOT_RUN} ${whyNot(command, error)}`,
       }),
     ),
 );
