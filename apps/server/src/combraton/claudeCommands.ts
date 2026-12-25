@@ -86,7 +86,11 @@ const isPlainQuestion = Effect.fnUntraced(function* (options: Options, chat: Cha
   return yield* Effect.tryPromise({
     try: () => leadsInto(runFolder, place),
     catch: () => "Nobody can tell where it is.",
-  }).pipe(Effect.orElseSucceed(() => false));
+    // A disk that does not answer must not keep the question from the person.
+  }).pipe(
+    Effect.timeout("2 seconds"),
+    Effect.orElseSucceed(() => false),
+  );
 });
 
 function mayAlsoIn(toolName: string, input: ToolInput): readonly string[] {

@@ -86,12 +86,13 @@ git add -A                {"decisionReason":"This command requires approval","de
 node -e "console.log(1)"  {"decisionReason":"This command requires approval","decisionReasonType":"other"}
 npm test > out.txt 2>&1   {"blockedPath":"/p/out.txt"}
 rm a.txt                  {"blockedPath":"/p/a.txt"}`;
-// The last three with a rule of the person that asks for "npm test". The third does not name it.
+// A rule of the person asks for "npm test" from the second to the fourth, which does not name it. Then a hook.
 const alwaysAsked = `
 cd . && npm test            {"decisionReasonType":"subcommandResults"}
 npm test                    {"decisionReasonType":"rule","serverPolicyAskOnly":false}
 cd . && npm test            {"decisionReasonType":"rule","serverPolicyAskOnly":false}
-npm run other && npm test   {"decisionReasonType":"subcommandResults"}`;
+npm run other && npm test   {"decisionReasonType":"subcommandResults"}
+npm test                    {"decisionReason":"Mine: ask me","decisionReasonType":"hook"}`;
 
 const linesOf = (text: string) => text.trim().split("\n");
 /** Asks what such a line says, with the real folder of a run for /p. */
