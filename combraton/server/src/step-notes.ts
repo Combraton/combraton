@@ -82,12 +82,22 @@ const whereEnded = (run: RunRecord, before: readonly NumberedRunEvent[], stepId:
 /** Every note in these events of a run, with where it comes from and the person's words behind it. */
 const notesIn = Effect.fnUntraced(function* (run: RunRecord, events: readonly NumberedRunEvent[]) {
   const words = yield* wordsOfPerson(run, events);
-  return events.flatMap(({ event }, place) => {
+  const notes = events.flatMap(({ event }, place) => {
     if (event.type !== "stepEnded") return [];
     const { step, chatId } = whereEnded(run, events.slice(0, place), event.stepId);
     if (!step) return [];
     const source = { workId: run.workId, runId: run.runId, stepId: step.id, chatId };
     return notesOf(run, step, event.end, words).map((note) => ({ ...note, source }));
+  });
+  // A step that writes a note again without the person's words does not take them from it.
+  const quotes = new Map(
+    notes.flatMap(({ memoryId, quote }) =>
+      quote === undefined ? [] : [[memoryId, quote] as const],
+    ),
+  );
+  return notes.map((note) => {
+    const quote = quotes.get(note.memoryId);
+    return quote === undefined ? note : { ...note, quote };
   });
 });
 

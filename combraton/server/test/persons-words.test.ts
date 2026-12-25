@@ -236,3 +236,29 @@ it.live("a quote gets what the person writes later in the same run, or goes away
     );
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
+
+it.live.each([
+  ["first", ["Use the tabs.", ""]],
+  ["second", ["", "Use the tabs."]],
+] as const)("a note that two steps write keeps the quote of the %s", ([, quotes]) =>
+  Effect.gen(function* () {
+    const place = yield* makeTestPlace;
+    yield* place.whileOpen(
+      Effect.fnUntraced(function* (server) {
+        const { runId, workId } = yield* startWork(server);
+        const [one, two] = quotes.map((quote) => [noted("Tabs", quote)]);
+        const personSaid = [{ text: "Use the tabs." }];
+        yield* pushAll(place, runId, [
+          ...build({ notes: one ?? [], personSaid }),
+          started("review"),
+          ended("review", { notes: two ?? [] }),
+          finished,
+        ]);
+        yield* watchUntil(server, workId, runStateIs("done"));
+        const quote = `${goal} [Later:] Use the tabs.`;
+        expect(yield* memoryOf(server)).toMatchObject([{ text: "Tabs", quote }]);
+        expect((yield* server.receipt({ runId })).decisions).toMatchObject([{ quote }]);
+      }),
+    );
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
