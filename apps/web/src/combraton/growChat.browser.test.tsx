@@ -12,6 +12,7 @@ import {
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { type PlainChat, PlainChatScreen } from "@combraton/web/plain-chat";
+import { WorkPage } from "@combraton/web/work-page";
 import { StrictMode, useState } from "react";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -29,6 +30,7 @@ const chat: PlainChat = {
   state: "done",
   startedAt: "2026-12-24T10:00:00.000Z",
   answered: true,
+  inProject: true,
   ownFolder: false,
   draftWorkId: null,
 };
@@ -37,16 +39,28 @@ type Made = CallInput<"createWork">;
 
 function Screen({ calls, host, chat }: { calls: Calls; host: Host; chat: PlainChat }) {
   const [place, setPlace] = useState<WorkPlace>({ ...plainDrawing, stepId: "chat" });
+  const [made, setMade] = useState<string | null>(null);
+  const openWork: Host["openWork"] = (workId, next) => {
+    host.openWork(workId, next);
+    // Only an example has a page of its own.
+    if (workId !== "edit") return;
+    setMade(workId);
+    setPlace({ ...plainDrawing, ...next });
+  };
   return (
-    <HostContext value={host}>
+    <HostContext value={{ ...host, openWork }}>
       <CallsContext value={calls}>
         <div className="flex h-[900px] w-[1152px] flex-col bg-background text-foreground">
-          <PlainChatScreen
-            chat={chat}
-            place={place}
-            onPlace={(next) => setPlace({ ...plainDrawing, ...next })}
-            problem={null}
-          />
+          {made ? (
+            <WorkPage workId={made} place={place} />
+          ) : (
+            <PlainChatScreen
+              chat={chat}
+              place={place}
+              onPlace={(next) => setPlace({ ...plainDrawing, ...next })}
+              problem={null}
+            />
+          )}
         </div>
       </CallsContext>
     </HostContext>
@@ -63,7 +77,7 @@ async function show(more: Partial<PlainChat> = {}, createWork?: Calls["createWor
     openWork: (workId, place) => void opened.push([workId, place?.stepId ?? null]),
   };
   const calls: Calls = {
-    ...callsOf("draft"),
+    ...callsOf("edit"),
     createWork:
       createWork ??
       ((input) => {
@@ -115,6 +129,14 @@ describe("the drawing of a normal chat at rest", () => {
     await aMoment();
     expect(screen.made).toHaveLength(1);
     expect(drawnIn(screen.made).added).toMatchObject([{ kind, after: ["chat"] }]);
+  });
+
+  it("opens the new step on its own page with the keyboard in its name", async () => {
+    await using screen = await show({}, () => Promise.resolve({ workId: "edit" }));
+    await screen.add("Add a review loop").click();
+    const name = screen.getByRole("textbox", { name: "Name", exact: true });
+    await expect.element(name).toHaveFocus();
+    expect(screen.opened).toEqual([["edit", "review"]]);
   });
 
   it("leaves an agent where it was dropped, and lets it wait for the chat", async () => {

@@ -144,6 +144,9 @@ describe("the card under a normal chat", () => {
     const make = screen.getByRole("button", { name: "Make the drawing" });
     await expect.element(make).toBeDisabled();
     await userEvent.keyboard("Use one column.");
+    // Closing it by mistake loses no words.
+    await screen.getByRole("button", { name: "Cancel" }).click();
+    await screen.getByRole("button", { name: "Try another way from here" }).click();
     await make.click();
     await expect
       .poll(() => JSON.stringify(createWork.mock.calls))

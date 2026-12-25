@@ -77,6 +77,7 @@ describe("the page of a piece of work", () => {
       state: "done",
       startedAt: "2026-12-24T10:00:00.000Z",
       answered: true,
+      inProject: true,
       ownFolder: false,
       draftWorkId: null,
     };

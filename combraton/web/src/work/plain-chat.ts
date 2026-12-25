@@ -15,6 +15,8 @@ export interface PlainChat {
   readonly startedAt: string;
   /** Whether its last turn ended with an answer. Steps that come after the chat go on from it. */
   readonly answered: boolean;
+  /** Whether it belongs to a project. A quick chat has none, and no work can be made for it. */
+  readonly inProject: boolean;
   /** Whether it works in a folder of its own, where other agents do not see its files. */
   readonly ownFolder: boolean;
   /** The drawing that was made from this chat and has not run yet. */

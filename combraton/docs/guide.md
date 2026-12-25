@@ -37,6 +37,16 @@ sight. A run starts from the files in your project's folder. Then take one of tw
 
 Nothing runs until you press **Run**. If the chat already had messages, it is the first card of the drawing.
 
+A normal chat can grow into a drawing too, once its agent has answered:
+
+- Under the answer, **Add a review** puts another agent behind the chat. It sends the work back while it finds
+  problems. **Try another way from here** asks what should be different. It starts from your files as they are
+  now, with what the chat changed.
+- In the **Drawing** of the chat, **Agent**, **Review loop** and **Check** add the first step.
+
+The chat itself stays as it is. A chat with a folder of its own (a worktree) cannot grow: bring its changes into
+the project first. A chat with an agent that no drawing knows cannot either.
+
 ## Change the drawing
 
 - Write what should be different into **Change the drawing** and press **Send**. An agent draws it again. Then

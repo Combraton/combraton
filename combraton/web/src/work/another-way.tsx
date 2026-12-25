@@ -1,56 +1,54 @@
 import type { CallError } from "@combraton/drawing/views";
-import { useState } from "react";
 
-import { useHost } from "../host.ts";
-import { Button } from "../parts/button.tsx";
+import { breakButtons, Button } from "../parts/button.tsx";
 import { Dialog } from "../parts/dialog.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
-import { anotherWay } from "./grow-chat.ts";
-import type { PlainChat } from "./plain-chat.ts";
-import type { useGrow } from "./use-grow.ts";
 
-/** Asks what should be different, and makes the drawing in which an agent does it that way. */
+const whatHappens =
+  "It starts from your files as they are now, with what this chat changed. An agent works in a copy of them, and a review follows. This chat stays as it is, and nothing runs until you press Run.";
+
+/** Asks what should be different, before a drawing is made in which an agent does it that way. */
 export function AnotherWay({
-  chat,
-  grow,
+  note,
+  onNote,
+  onMake,
   off,
   problem,
   onClose,
-}: Pick<ReturnType<typeof useGrow>, "grow" | "off"> & {
-  readonly chat: PlainChat;
+}: {
+  /** Kept by the page, so that closing the dialog loses nothing that was typed. */
+  readonly note: string;
+  readonly onNote: (note: string) => void;
+  readonly onMake: () => void;
+  readonly off: boolean;
   readonly problem: CallError | null;
   readonly onClose: () => void;
 }) {
-  const { agents } = useHost();
-  const [note, setNote] = useState("");
-  const ready = agents.map(({ agent }) => agent);
   return (
     <Dialog title="Try another way from here" onClose={onClose}>
       <form
-        className="flex min-h-0 flex-col gap-4 overflow-auto text-sm"
+        className="flex min-h-0 flex-col gap-4 text-sm"
         onSubmit={(event) => {
           event.preventDefault();
-          void grow(chat, anotherWay(chat, note, ready));
+          onMake();
         }}
       >
-        <Field label="What should be different?">
-          <textarea
-            autoFocus
-            required
-            rows={3}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            className={fieldLook}
-          />
-        </Field>
-        <p className="text-muted-foreground">
-          It starts from your files as they are now, with what this chat changed. An agent works in
-          a copy of them, and a review follows. This chat stays as it is, and nothing runs until you
-          press Run.
-        </p>
-        {problem ? <ProblemNote problem={problem} /> : null}
-        <div className="flex flex-wrap justify-end gap-2">
+        {/* The room at the edges is for the ring around the field. */}
+        <div className="-m-1 flex min-h-0 flex-col gap-4 overflow-auto p-1">
+          <Field label="What should be different?">
+            <textarea
+              autoFocus
+              rows={3}
+              value={note}
+              onChange={(event) => onNote(event.target.value)}
+              className={fieldLook}
+            />
+          </Field>
+          <p className="text-muted-foreground">{whatHappens}</p>
+          {problem ? <ProblemNote problem={problem} /> : null}
+        </div>
+        <div className={`flex flex-wrap justify-end gap-2 ${breakButtons}`}>
           <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" look="main" disabled={off || note.trim() === ""}>
             Make the drawing

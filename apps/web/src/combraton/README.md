@@ -16,6 +16,7 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 | opens a drawing, work or project    | `routes/_chat.*.tsx`                           | `pages.tsx`                                             |
 | sees work in the sidebar            | `components/Sidebar.tsx`                       | `SidebarWork.tsx`, `projectRows.ts`, `sideRowParts.tsx` |
 | reads or searches a step's chat     | `components/chat/ThreadTimeline.tsx`           | `StepChatLines.tsx`, `FoundLines.tsx`                   |
+| goes on from a finished chat        | `components/chat/MessagesTimeline.tsx`         | `ChatEnd.tsx`, `plainChat.ts`                           |
 | saves an answer to the memory       | `components/chat/TimelineAssistantRows.tsx`    | `AnswerActions.tsx`                                     |
 | looks at archived work              | `components/settings/ArchivedThreadsPanel.tsx` | `ArchivedWork.tsx`, `archiveWork.ts`                    |
 | looks for "Before a run"            | `components/settings/ProjectSettingsPanel.tsx` | `BeforeARunSettings.tsx`                                |

@@ -62,7 +62,7 @@ describe("chatToShow", () => {
 });
 
 describe("plainChatWork", () => {
-  const atRest = { answered: true, ownFolder: false, draftWorkId: null };
+  const atRest = { answered: true, inProject: true, ownFolder: false, draftWorkId: null };
 
   it("is one card that leads back to the chat and is never proved", () => {
     const work = plainChatWork({

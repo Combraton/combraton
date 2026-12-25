@@ -7,7 +7,7 @@ import { breakButtons, Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { counted } from "../receipt/words.ts";
 import { AnotherWay } from "./another-way.tsx";
-import { canGrow, drawingOfChat } from "./grow-chat.ts";
+import { anotherWay, canGrow, drawingOfChat } from "./grow-chat.ts";
 import { chatStepId, type PlainChat } from "./plain-chat.ts";
 import { useGrow } from "./use-grow.ts";
 
@@ -26,8 +26,9 @@ function NextSteps({ chat }: { readonly chat: PlainChat }) {
   const { agents } = useHost();
   const { grow, off, problem } = useGrow();
   const [asks, setAsks] = useState(false);
+  const [note, setNote] = useState("");
+  const ready = agents.map(({ agent }) => agent);
   const addReview = () => {
-    const ready = agents.map(({ agent }) => agent);
     const made = addWith(drawingOfChat(chat), "review", chatStepId, ready);
     if (!("refused" in made)) void grow(chat, made);
   };
@@ -42,7 +43,12 @@ function NextSteps({ chat }: { readonly chat: PlainChat }) {
         </Button>
       </div>
       {asks ? (
-        <AnotherWay {...{ chat, grow, off, problem }} onClose={() => setAsks(false)} />
+        <AnotherWay
+          {...{ note, off, problem }}
+          onNote={setNote}
+          onMake={() => void grow(chat, anotherWay(chat, note, ready))}
+          onClose={() => setAsks(false)}
+        />
       ) : problem ? (
         <ProblemNote problem={problem} />
       ) : null}

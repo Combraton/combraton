@@ -65,7 +65,9 @@ export const canGrow = (chat: PlainChat): boolean =>
   chat.draftWorkId === null && whyNotGrow(chat) === null;
 
 /** Why no step can be added to a chat now, as a sentence for the person, or `null` when one can. */
-export function whyNotGrow({ agent, state, answered, ownFolder }: PlainChat): string | null {
+export function whyNotGrow(chat: PlainChat): string | null {
+  const { agent, state, answered, inProject, ownFolder } = chat;
+  if (!inProject) return "It belongs to no project, so add steps to a chat in one.";
   if (agent === "unknown") return "No drawing can use this agent yet.";
   if (ownFolder) {
     return "Its files are in a folder of their own, so bring them into the project and add steps to a chat there.";

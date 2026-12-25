@@ -26,19 +26,22 @@ export function EndCard({
   );
 }
 
+// A ring, as on the card of a step that is finished and not checked. Only what passed is filled.
+const open = "border-2 border-line-loud";
+
 /** What the checks proved and what is still open. It never says more than they do. */
 export function Proof({ proved, notProved }: Pick<Receipt, "proved" | "notProved">) {
   const nothing = "Nothing was proved, because no check ran.";
   const lines = [
     ...proved.map(({ name, line }) => ({ text: `Proved: ${name}. ${line}`, dot: "bg-success" })),
-    ...notProved.map((text) => ({ text: `Not proved: ${text}`, dot: "bg-muted-foreground/50" })),
+    ...notProved.map((text) => ({ text: `Not proved: ${text}`, dot: open })),
   ];
-  const shown = lines.length === 0 ? [{ text: nothing, dot: "bg-muted-foreground/50" }] : lines;
+  const shown = lines.length === 0 ? [{ text: nothing, dot: open }] : lines;
   return (
     <ul className="text-[0.8125rem] text-soft">
       {shown.map(({ text, dot }) => (
         <li key={text} className="flex items-start gap-2 leading-5.5">
-          <span aria-hidden className={`mt-1.75 size-2 shrink-0 rounded-full ${dot}`} />
+          <span aria-hidden className={`mt-1.75 size-2.25 shrink-0 rounded-full ${dot}`} />
           <span className="min-w-0 wrap-anywhere">{text}</span>
         </li>
       ))}

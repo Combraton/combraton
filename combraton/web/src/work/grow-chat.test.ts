@@ -13,6 +13,7 @@ const chat: PlainChat = {
   state: "done",
   startedAt: "2026-12-24T10:00:00.000Z",
   answered: true,
+  inProject: true,
   ownFolder: false,
   draftWorkId: null,
 };
@@ -86,6 +87,11 @@ describe("why a chat cannot grow", () => {
       "it has no answer",
       { answered: false },
       "You can add steps when the agent has answered here.",
+    ],
+    [
+      "it is in no project",
+      { inProject: false },
+      "It belongs to no project, so add steps to a chat in one.",
     ],
     ["no drawing knows its agent", { agent: "unknown" }, "No drawing can use this agent yet."],
     [
