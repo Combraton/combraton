@@ -105,6 +105,7 @@ const unread = Effect.mapError(cannot("The answer of the agent could not be read
 /**
  * What the agent said at the end of a turn, and nothing when it said nothing. The app adds sentences
  * of its own for the agent that gave out a task. The next step would read them as words of this one.
+ * Why a hook stopped the agent stays behind its words: it says how far the work came.
  */
 export const saidIn = Effect.fn("stepRunner.saidIn")(function* (turn: OrchestrationV2Run) {
   const records = yield* (yield* ThreadManagement.ThreadManagementService)

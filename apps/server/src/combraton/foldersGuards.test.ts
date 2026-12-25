@@ -82,6 +82,15 @@ it.live(
     Effect.gen(function* () {
       const { folder: home } = yield* makeProject();
       yield* makeRun(home);
+      // A git that broke off leaves this one behind. Every merge would wait for it.
+      write(home, ".git/packed-refs.lock", "");
+      const began = yield* Effect.clockWith((clock) => clock.currentTimeMillis);
+      yield* unpinCommit(home, "run-1");
+      const ended = yield* Effect.clockWith((clock) => clock.currentTimeMillis);
+      expect(ended - began).toBeLessThan(8_000);
+      expect(yield* git(home, "for-each-ref", "refs/combraton")).toContain("run-1");
+      NodeFS.rmSync(NodePath.join(home, ".git/packed-refs.lock"));
+
       const lock = ".git/refs/combraton/runs/run-1.lock";
       write(home, lock, "");
       const real = yield* VcsProcess.VcsProcess;

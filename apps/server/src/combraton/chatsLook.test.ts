@@ -22,6 +22,29 @@ const builds =
     handBack(chatId, { notes: [], result: "Built it" }).pipe(Effect.as({ said: "It stands." }));
 
 describe("a chat of the app", () => {
+  it.live("gives the last words of its agent, also when a turn after them had none", () => {
+    const words = ["We sort by date.", ""];
+    const agent =
+      (handBack: HandBack): MadeUpAgent =>
+      ({ chatId }) =>
+        handBack(chatId, { notes: [], result: "ok" }).pipe(
+          Effect.map(() => ({ said: words.shift() ?? "" })),
+        );
+    return Effect.gen(function* () {
+      const [chats, folder] = yield* Effect.all([Chats, makeRunFolder]);
+      const { chatId } = (yield* doStep(step(folder))).handle;
+      const first = yield* chats.look(chatId);
+      yield* doStep(step(folder, { key: "run-1/build/2", chatId }));
+      const now = yield* chats.look(chatId);
+      expect(now.said).toBe("We sort by date.");
+      // Who goes on in a copy goes on after the last turn all the same.
+      expect(now.point).not.toEqual(first.point);
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(layerStepRunnerWith(agent, true).pipe(Layer.provideMerge(NodeServices.layer))),
+    );
+  });
+
   it.live("names the message with which the work of a step began", () =>
     Effect.gen(function* () {
       const key = "run-1/build/2";

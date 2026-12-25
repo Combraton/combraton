@@ -84,9 +84,12 @@ export const isOfProject = Effect.fn("combraton.folders.isOfProject")(
   Effect.mapError((cause) => failed("The project of this run could not be found.", cause)),
 );
 
+// Git waits a second for some locks. All merges stand still meanwhile, so the waiting is ours alone.
+const withoutWaiting = ["-c", "core.packedRefsTimeout=0", "-c", "core.filesRefLockTimeout=0"];
+
 /**
  * Takes the pin of a run out again. It does not matter when the repository is gone. The person's own
- * git can hold a lock just then, so it tries for a while.
+ * git can hold a lock just then, so it tries for about two seconds.
  */
 export const unpinCommit = Effect.fn("combraton.folders.unpinCommit")(function* (
   project: string,
@@ -94,8 +97,13 @@ export const unpinCommit = Effect.fn("combraton.folders.unpinCommit")(function* 
 ) {
   const fs = yield* FileSystem.FileSystem;
   if (!(yield* fs.exists(project).pipe(Effect.orElseSucceed(() => true)))) return;
-  yield* git({ cwd: project, args: ["update-ref", "-d", `refs/combraton/runs/${runId}`] }).pipe(
-    Effect.retry({ times: 8, schedule: Schedule.spaced("250 millis") }),
+  const ref = `refs/combraton/runs/${runId}`;
+  yield* git({ cwd: project, args: [...withoutWaiting, "update-ref", "-d", ref] }).pipe(
+    Effect.retry({
+      times: 8,
+      schedule: Schedule.spaced("200 millis"),
+      while: ({ cause }) => `${cause}`.includes(".lock"),
+    }),
     Effect.catch((error) =>
       Effect.logWarning("The commit that a run began with is still held", { error }),
     ),
