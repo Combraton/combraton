@@ -143,12 +143,12 @@ function BoringSidebarRow() {
     <SettingsRow
       {...searchableSetting("boring-sidebar")}
       devicePreference
-      description={gt`Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.`}
+      description={gt`Chats and workflows stand under their project. Turn this off for one flat list, where you can drag chats into order, group the active ones, and have a Working section.`}
       control={
         <Switch
           checked={settings.boringSidebarEnabled}
           onCheckedChange={(checked) => updateSettings({ boringSidebarEnabled: Boolean(checked) })}
-          aria-label={gt`Boring sidebar (group by project)`}
+          aria-label={gt`Sidebar by project`}
         />
       }
     >

@@ -6,5 +6,12 @@ export { Dialog } from "./dialog.tsx";
 export { DrawingIcon } from "./drawing-icon.tsx";
 export { EmptyPlace } from "./empty-place.tsx";
 export { ProblemNote } from "./problem-note.tsx";
-export { StateWord, stepLook, workLook, type StateLook, type Tone } from "./state-word.tsx";
+export {
+  StateDot,
+  StateWord,
+  stepLook,
+  workLook,
+  type StateLook,
+  type Tone,
+} from "./state-word.tsx";
 export { ViewSwitch } from "./view-switch.tsx";

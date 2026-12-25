@@ -1,7 +1,14 @@
 import type { WorkRow } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
-import { progressWords, shownRows, waitingForYou, workOfChat } from "./rows.ts";
+import {
+  progressWords,
+  shownRows,
+  splitRows,
+  waitingForYou,
+  waitsForPerson,
+  workOfChat,
+} from "./rows.ts";
 
 const row = (workId: string, change: Partial<WorkRow> = {}): WorkRow => ({
   workId,
@@ -72,5 +79,42 @@ describe("progressWords", () => {
 
   it("says nothing while there is no drawing", () => {
     expect(progressWords(row("work", { state: "drawing", steps: 0, stepsDone: 0 }))).toBeNull();
+  });
+});
+
+describe("waitsForPerson", () => {
+  it("is for a question, and for a run that stopped on its own", () => {
+    expect(waitsForPerson(row("asks", { requests: 1 }))).toBe(true);
+    expect(waitsForPerson(row("stopped", { state: "paused", pausedRunIds: ["run"] }))).toBe(true);
+  });
+
+  it("is not for a run that the person paused, nor for archived work", () => {
+    expect(waitsForPerson(row("mine", { state: "paused" }))).toBe(false);
+    expect(waitsForPerson(row("gone", { requests: 1, archived: true }))).toBe(false);
+  });
+});
+
+describe("splitRows", () => {
+  const listed = (day: number, change: { finished?: boolean; open?: boolean } = {}) => ({
+    day,
+    at: `2026-12-${String(day).padStart(2, "0")}T10:00:00.000Z`,
+    finished: true,
+    open: false,
+    ...change,
+  });
+  const days = (rows: readonly { readonly day: number }[]) => rows.map(({ day }) => day);
+
+  it("keeps the newest finished rows and folds the older ones away", () => {
+    const { recent, earlier } = splitRows([1, 2, 3, 4, 5, 6, 7].map((day) => listed(day)));
+    expect(days(recent)).toEqual([7, 6, 5, 4, 3]);
+    expect(days(earlier)).toEqual([2, 1]);
+  });
+
+  it("never folds away what goes on or what is on screen", () => {
+    const newer = [4, 5, 6, 7, 8].map((day) => listed(day));
+    const rows = [listed(1, { finished: false }), listed(2, { open: true }), listed(3), ...newer];
+    const { recent, earlier } = splitRows(rows);
+    expect(days(recent)).toEqual([8, 7, 6, 5, 4, 2, 1]);
+    expect(days(earlier)).toEqual([3]);
   });
 });

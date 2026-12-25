@@ -3,15 +3,7 @@ import "./page.css";
 import { StrictMode, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 
-import {
-  CallsContext,
-  HostContext,
-  useCalls,
-  useHost,
-  useStart,
-  WaitingItem,
-  waitingForYou,
-} from "../src/index.ts";
+import { CallsContext, HostContext, useCalls, useHost, useStart } from "../src/index.ts";
 import { ProjectScreen } from "../src/project/project-screen.tsx";
 import { WorkItem } from "../src/sidebar/work-item.tsx";
 import { StartPanel } from "../src/start/start-panel.tsx";
@@ -41,22 +33,16 @@ const host = fakeHost(go);
 function Sidebar({ shown }: { readonly shown: Shown }) {
   const { openWork, openChat } = useHost();
   const { state: rows } = useAllWork();
-  const waiting = waitingForYou(rows);
   return (
     <nav aria-label="Examples" className="w-72 shrink-0 overflow-auto border-r bg-sidebar p-2">
       <ul>
-        {waiting ? (
-          <WaitingItem
-            waiting={waiting}
-            onOpen={() => openWork(waiting.first.workId, { page: "needsYou" })}
-          />
-        ) : null}
         {rows.map((row) => (
           <WorkItem
             onArchive={() => undefined}
             key={row.workId}
             row={row}
-            projectName={row.workId}
+            time="12 min"
+            places={[row.workId]}
             open={shown.kind === "work" && shown.workId === row.workId}
             openChatId={shown.kind === "chat" ? shown.chatId : null}
             onOpenWork={() => openWork(row.workId)}
