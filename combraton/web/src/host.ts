@@ -46,6 +46,8 @@ export interface LogLine {
   readonly words: string;
   /** Which filter keeps it: what went wrong, what was said, or neither. */
   readonly is: "wrong" | "said" | "other";
+  /** Only a part of what it tells is in `words`. */
+  readonly isCut: boolean;
   readonly node: ReactNode;
 }
 
@@ -56,12 +58,16 @@ export interface LogChat {
   readonly name: string;
   readonly chatId: string;
   readonly from: string;
+  /** The step works in it at this moment. */
+  readonly isWorking: boolean;
 }
 
 /** What the list of the log is asked for. */
 export interface LogProps {
   readonly chats: readonly LogChat[];
   readonly lines: readonly LogLine[];
+  /** Whether `lines` are all that the run has to tell. */
+  readonly own: "loading" | "failed" | "there";
   readonly show: ChatShow;
   readonly query: string;
   /** Brings this line into view, each time `asked` grows. */

@@ -1,6 +1,6 @@
 // What the log of all steps shows besides the lines of the chats: made from the events of a run.
 import type { RunLogChat, RunLogEvent } from "@combraton/drawing/views";
-import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
+import { MOST_OUTPUT, type NumberedRunEvent, type RunEvent } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
 import { whyRound } from "./chat-rounds.ts";
@@ -11,16 +11,29 @@ import { Store } from "./store.ts";
 
 type EventOf<Type extends RunEvent["type"]> = Extract<RunEvent, { readonly type: Type }>;
 
-/** Where an event stands: the run it belongs to, and all that happened before it. */
+/** Where an event stands: the run it belongs to, and all that happened before and after it. */
 interface Place {
   readonly run: RunRecord;
   readonly at: string;
   readonly before: readonly NumberedRunEvent[];
+  readonly after: readonly NumberedRunEvent[];
 }
 
 const MOST_LINES = 40;
 
-const endOf = (output: string) => output.trimEnd().split("\n").slice(-MOST_LINES).join("\n");
+// `stepDetails` has only the last check of a round, so an earlier one has to come whole.
+function endOf({ stepId, round, output }: EventOf<"checkEnded">, after: Place["after"]) {
+  const lines = output.trimEnd().split("\n");
+  const isLast = !after.some(
+    ({ event }) => event.type === "checkEnded" && event.stepId === stepId && event.round === round,
+  );
+  const shown = isLast ? lines.slice(-MOST_LINES) : lines;
+  return {
+    output: shown.join("\n"),
+    missing: lines.length - shown.length,
+    cutOff: output.length >= MOST_OUTPUT,
+  };
+}
 
 const stepIn = ({ run }: Place, stepId: string) =>
   run.plan.workflow.steps.find(({ id }) => id === stepId);
@@ -39,8 +52,8 @@ function roundOf(event: EventOf<"stepStarted">, { run, before }: Place): RunLogE
   return isAfterFix ? { type: "round", stepId, round, reasons } : null;
 }
 
-function checkOf(event: EventOf<"checkEnded">, { at, before }: Place): RunLogEvent {
-  const { stepId, round, command, exitCode, output } = event;
+function checkOf(event: EventOf<"checkEnded">, { at, before, after }: Place): RunLogEvent {
+  const { stepId, round, command, exitCode } = event;
   const start = before.findLast(isStartOf(stepId))?.at ?? at;
   const milliseconds = Date.parse(at) - Date.parse(start);
   return {
@@ -50,7 +63,7 @@ function checkOf(event: EventOf<"checkEnded">, { at, before }: Place): RunLogEve
     command,
     exitCode,
     milliseconds,
-    output: endOf(output),
+    ...endOf(event, after),
   };
 }
 
@@ -113,7 +126,12 @@ function lineOf(event: RunEvent, place: Place): RunLogEvent | null {
 /** The lines of the log that need nothing but the events of the run. */
 export const linesOf = (run: RunRecord, events: readonly NumberedRunEvent[]) =>
   events.flatMap(({ number, at, event }, index) => {
-    const line = lineOf(event, { run, at, before: events.slice(0, index) });
+    const line = lineOf(event, {
+      run,
+      at,
+      before: events.slice(0, index),
+      after: events.slice(index + 1),
+    });
     return line === null ? [] : [{ number, at, event: line }];
   });
 

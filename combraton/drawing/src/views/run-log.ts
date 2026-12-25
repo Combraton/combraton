@@ -24,8 +24,12 @@ export const RunLogEvent = Schema.Union([
     command: Schema.String,
     exitCode: Schema.NullOr(Schema.Int),
     milliseconds: Schema.Finite,
-    /** The end of what it printed. `stepDetails` has more of it. */
+    /** The end of what it printed. */
     output: Schema.String,
+    /** So many lines before `output` are left out here. `stepDetails` has them. */
+    missing: Schema.Int,
+    /** It printed so much that its beginning was not even saved. */
+    cutOff: Schema.Boolean,
   }),
   Schema.Struct({ type: Schema.Literal("asked"), stepId: Schema.String, text: Schema.String }),
   /** What the person answered to a question of the drawing, or said to a permission. */

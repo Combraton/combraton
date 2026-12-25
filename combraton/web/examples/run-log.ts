@@ -26,6 +26,8 @@ function eventsOf(run: RunView, step: RunView["steps"][number]): readonly RunLog
       exitCode: failed ? 1 : 0,
       milliseconds: 41_000,
       output: failed ? "1 failed, 37 passed (38)" : "38 passed (38)",
+      missing: 0,
+      cutOff: false,
     },
   ];
 }

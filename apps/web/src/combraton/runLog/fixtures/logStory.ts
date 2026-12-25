@@ -67,6 +67,8 @@ const check = (round: number, exitCode: number, output: string): RunLogEvent => 
   exitCode,
   milliseconds: 24_000,
   output,
+  missing: 0,
+  cutOff: false,
 });
 
 const sentBack = { by: "check", name: "Notification tests", why: "npm test -- notify" } as const;

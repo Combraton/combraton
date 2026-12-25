@@ -4,6 +4,8 @@ import { BookmarkIcon, HandIcon, PauseIcon, PlayIcon, SquareTerminalIcon } from 
 import { type ReactNode, useState } from "react";
 
 import { StateWord } from "../parts/state-word.tsx";
+import { CheckOutput } from "./check-output.tsx";
+import { passWord, sentenceOf } from "./event-words.ts";
 import { HowItEnded } from "./how-it-ended.tsx";
 
 type EventOf<Type extends RunLogEvent["type"]> = Extract<RunLogEvent, { readonly type: Type }>;
@@ -31,12 +33,9 @@ function You({ children }: { readonly children: ReactNode }) {
   );
 }
 
-const passed = { word: "Passed", tone: "proved" } as const;
-const failed = { word: "Failed", tone: "failed" } as const;
-
 // The command stands there whole. A click shows the end of what it printed.
 function Check({ event }: { readonly event: EventOf<"check"> }) {
-  const { command, exitCode, milliseconds, output } = event;
+  const { command, exitCode, milliseconds } = event;
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
@@ -52,46 +51,29 @@ function Check({ event }: { readonly event: EventOf<"check"> }) {
         </span>
         <span className="flex h-5.5 items-center gap-2">
           <HowItEnded exitCode={exitCode} milliseconds={milliseconds} />
-          <StateWord {...(exitCode === 0 ? passed : failed)} />
+          <StateWord word={passWord(exitCode)} tone={exitCode === 0 ? "proved" : "failed"} />
         </span>
       </button>
-      {isOpen ? (
-        <pre className="ms-7 mb-1.5 font-mono text-xs leading-5 whitespace-pre-wrap wrap-anywhere text-soft">
-          {output === "" ? "Nothing was printed." : output}
-        </pre>
-      ) : null}
+      {isOpen ? <CheckOutput event={event} /> : null}
     </>
   );
 }
 
-function Continued({ redo, note }: EventOf<"continued">) {
-  const words = redo ? "You let this step begin anew." : "You let the run go on.";
-  if (note.trim() !== "") return <You>{`${words} ${note}`}</You>;
-  return <Small icon={<PlayIcon />}>{words}</Small>;
-}
+const icons = {
+  asked: <HandIcon />,
+  note: <BookmarkIcon />,
+  undone: <HandIcon />,
+  paused: <PauseIcon />,
+  continued: <PlayIcon />,
+  ended: <HandIcon />,
+} as const;
 
 /** What a line of the run says. A round is a divider and has none. */
 export function EventLine({ event }: { readonly event: Exclude<RunLogEvent, { type: "round" }> }) {
-  switch (event.type) {
-    case "check":
-      return <Check event={event} />;
-    case "asked":
-      return <Small icon={<HandIcon />}>{`Asked you: ${event.text}`}</Small>;
-    case "answered":
-      return <You>{event.text}</You>;
-    case "note":
-      return <Small icon={<BookmarkIcon />}>{`Saved a note: ${event.text}`}</Small>;
-    case "undone":
-      return (
-        <Small icon={<HandIcon />}>
-          {`May only read, so its changes were put back: ${event.files.join(", ")}`}
-        </Small>
-      );
-    case "paused":
-      return <Small icon={<PauseIcon />}>{`Paused. ${event.text}`}</Small>;
-    case "continued":
-      return <Continued {...event} />;
-    case "ended":
-      return <Small icon={<HandIcon />}>You ended the run.</Small>;
-  }
+  if (event.type === "check") return <Check event={event} />;
+  const words = sentenceOf(event);
+  if (event.type === "answered") return <You>{words}</You>;
+  // What the person added to it is something that they said.
+  if (event.type === "continued" && event.note.trim() !== "") return <You>{words}</You>;
+  return <Small icon={icons[event.type]}>{words}</Small>;
 }

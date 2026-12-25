@@ -5,7 +5,7 @@ import type { RunLog, RunView, WorkView } from "@combraton/drawing/views";
 import { ranLook } from "../drawing/cards.ts";
 import { pathNames } from "../receipt/words.ts";
 import { lastLines } from "../step/output.ts";
-import { cleanerOf } from "../step/secrets.ts";
+import { safeText } from "../step/safe-text.ts";
 import { duration } from "../step/times.ts";
 import { stepName, takenFrom } from "../work/reading.ts";
 import { whoDoes } from "./log-steps.ts";
@@ -15,7 +15,10 @@ import { isWrong } from "./trouble.ts";
 export interface RunFacts {
   readonly work: Pick<WorkView, "goal" | "title" | "startedFromChat">;
   readonly run: RunView;
-  readonly lines: RunLog["lines"];
+  /** `null` when they could not be read. */
+  readonly lines: RunLog["lines"] | null;
+  /** All that the last failed check printed, or `null` when it could not be read. */
+  readonly output: string | null;
   readonly versions: string;
   /** The person's home folder, when the app knows it. Its name is hidden everywhere. */
   readonly home: string | null;
@@ -23,7 +26,9 @@ export interface RunFacts {
 
 const MOST_LINES = 40;
 
-function stepLines({ work, run }: RunFacts): readonly string[] {
+type Clean = (text: string) => string;
+
+function stepLines({ work, run }: RunFacts, clean: Clean): readonly string[] {
   return run.workflow.steps.flatMap((step, index) => {
     const view = run.steps.find(({ stepId }) => stepId === step.id);
     if (view === undefined) return [];
@@ -31,38 +36,48 @@ function stepLines({ work, run }: RunFacts): readonly string[] {
     const { startedAt, endedAt, round } = view;
     const time =
       startedAt && endedAt ? `, ${duration(Date.parse(endedAt) - Date.parse(startedAt))}` : "";
-    const head = `${index + 1}. ${step.name} (${whoDoes(step)}), round ${round}${time}`;
-    return [`${head}: ${word}. ${view.line}`.trimEnd()];
+    const head = `${index + 1}. ${clean(step.name)} (${whoDoes(step)}), round ${round}${time}`;
+    return [`${head}: ${word}. ${clean(view.line)}`.trimEnd()];
   });
 }
 
-function troubles({ run, lines }: RunFacts): readonly string[] {
+/** The last check that failed, whose output says most. */
+export const lastFailed = (lines: RunLog["lines"]) =>
+  lines.flatMap(({ event }) => (event.type === "check" && isWrong(event) ? [event] : [])).at(-1);
+
+function troubles(run: RunView, lines: RunLog["lines"], clean: Clean): readonly string[] {
   return lines.flatMap(({ at, event }) => {
     if (!isWrong(event)) return [];
-    if (event.type === "paused") return [`- ${at} Paused: ${event.text}`];
+    if (event.type === "paused") return [`- ${at} Paused: ${clean(event.text)}`];
     if (event.type !== "check") return [];
     const code = event.exitCode === null ? "did not run to its end" : `exit ${event.exitCode}`;
-    const name = stepName(run.workflow, event.stepId);
-    return [`- ${at} ${name}, round ${event.round}: ${event.command} (${code})`];
+    const name = clean(stepName(run.workflow, event.stepId));
+    return [`- ${at} ${name}, round ${event.round}: ${clean(event.command)} (${code})`];
   });
+}
+
+// What it says about failures. A gap is named, because its reader would take it for "nothing failed".
+function wentWrong({ run, lines, output }: RunFacts, clean: Clean): readonly string[] {
+  if (lines === null) {
+    return ["\nThe log of this run could not be read, so what failed is not in here."];
+  }
+  const wrong = troubles(run, lines, clean);
+  const all = wrong.length === 0 ? [] : [`\nChecks that failed, and pauses:\n${wrong.join("\n")}`];
+  if (lastFailed(lines) === undefined || output === "") return all;
+  if (output === null) return [...all, "\nThe output of the last failed check could not be read."];
+  return [...all, `\nLast lines of the output:\n${lastLines(clean(output), MOST_LINES)}`];
 }
 
 /** The report about a run, as plain text, safe to paste anywhere. */
-export function runReport(facts: RunFacts): string {
-  const { work, run, lines, versions, home } = facts;
-  const wrong = troubles(facts);
-  const last = lines.findLast(({ event }) => event.type === "check" && isWrong(event))?.event;
-  const output = last?.type === "check" ? last.output : "";
-  const parts = [
-    `Goal: ${work.goal}`,
-    `Work: ${work.title}, ${pathNames[run.path].toLowerCase()}`,
-    `State: ${run.now}`,
-    `\nSteps:\n${stepLines(facts).join("\n")}`,
-    wrong.length === 0 ? null : `\nChecks that failed, and pauses:\n${wrong.join("\n")}`,
-    output === "" ? null : `\nLast lines of the output:\n${lastLines(output, MOST_LINES)}`,
-    "\nWhat the agents said is not in here. The chat of each step has its own report.",
-    `Versions: ${versions}`,
-  ];
-  const text = parts.filter((part) => part !== null).join("\n");
-  return cleanerOf([text], home)(text);
-}
+export const runReport = (facts: RunFacts): string =>
+  safeText(facts.home, (clean) =>
+    [
+      `Goal: ${clean(facts.work.goal)}`,
+      `Work: ${clean(facts.work.title)}, ${pathNames[facts.run.path].toLowerCase()}`,
+      `State: ${clean(facts.run.now)}`,
+      `\nSteps:\n${stepLines(facts, clean).join("\n")}`,
+      ...wentWrong(facts, clean),
+      "\nWhat the agents said is not in here. The chat of each step has its own report.",
+      `Versions: ${facts.versions}`,
+    ].join("\n"),
+  );

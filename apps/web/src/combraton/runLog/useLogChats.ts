@@ -14,7 +14,8 @@ import { environmentThreadDetails } from "../../state/threads";
 import type { EarlierInput } from "../chatHistory";
 import type { LoadedChat } from "./chatLogRows";
 
-type Known = Pick<LoadedChat, "items" | "state" | "earlier">;
+type Known = Pick<LoadedChat, "items" | "state" | "earlier" | "folder">;
+const closed: Known = { items: [], state: "closed", earlier: null, folder: null };
 type History = Parameters<typeof shouldShowLoadEarlierControl>[0];
 
 function earlierOf(threadId: ThreadId, history: History): EarlierInput | null {
@@ -33,11 +34,12 @@ const knownAtom = Atom.family((key: string) => {
     const isThere = get(environmentThreadDetails.quietThreadAtom(ref)) !== null;
     const earlier = earlierOf(threadId, get(environmentThreadDetails.historyAtom(ref)));
     if (get(environmentThreadDetails.statusAtom(ref)) === "deleted") {
-      return { items: [], state: "deleted", earlier: null };
+      return { ...closed, state: "deleted" };
     }
-    if (isThere) return { items, state: "there", earlier };
+    const folder = get(environmentThreadDetails.worktreePathAtom(ref));
+    if (isThere) return { items, state: "there", earlier, folder };
     const hasFailed = get(environmentThreadDetails.errorAtom(ref)) !== null;
-    return { items: [], state: hasFailed ? "failed" : "loading", earlier: null };
+    return { ...closed, state: hasFailed ? "failed" : "loading" };
   });
 });
 
@@ -49,8 +51,6 @@ const allKnownAtom = Atom.family((key: string) =>
     );
   }),
 );
-
-const closed: Known = { items: [], state: "closed", earlier: null };
 
 /** The chat to load next, or `null` while one is on its way or none is wanted. */
 export function nextToOpen(

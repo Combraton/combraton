@@ -44,7 +44,13 @@ function useRunLog(run: RunView, tries: number) {
 
 const chatsOf = (run: RunView, chats: RunLog["chats"]): readonly LogChat[] =>
   chats.map(({ stepId, chatId, from }) => {
-    return { stepId, chatId, from, name: stepName(run.workflow, stepId) };
+    const isWorking = run.steps.some(
+      (step) =>
+        step.stepId === stepId &&
+        step.chatId === chatId &&
+        (step.state === "working" || step.state === "needsYou"),
+    );
+    return { stepId, chatId, from, name: stepName(run.workflow, stepId), isWorking };
   });
 
 // The steps that another path or a chat did before have no lines of this run.
@@ -79,7 +85,7 @@ function Head({
   readonly filter: Filter;
   readonly onFilter: (filter: Filter) => void;
 }) {
-  const trouble = lastTrouble(lines, run);
+  const trouble = lastTrouble(lines, run, work.runs);
   const goToIt = (number: number) => {
     const asked = (filter.goTo?.asked ?? 0) + 1;
     onFilter({ ...everything, goTo: { key: keyOfLine(number), asked } });
@@ -93,7 +99,7 @@ function Head({
           onShow={(show) => onFilter({ ...filter, show, goTo: null })}
           onQuery={(query) => onFilter({ ...filter, query, goTo: null })}
         >
-          <CopyRun {...{ work, run, lines }} />
+          <CopyRun {...{ work, run }} />
         </ChatTools>
       </div>
       {trouble ? (
@@ -112,6 +118,8 @@ export function RunLogView({ work, run, onPlace }: LogViewProps) {
   const { value, problem } = useRunLog(run, tries);
   const openStep = useOpenStep(run, onPlace);
   const { chats, lines } = value ?? nothing;
+  // After a failure there may be more than the old answer has.
+  const own = problem ? "failed" : value ? "there" : "loading";
   return (
     <LoggedRunContext value={{ work, run, onOpen: openStep }}>
       <section aria-label="Log" className="@container relative flex min-h-fit flex-1 flex-col">
@@ -130,7 +138,12 @@ export function RunLogView({ work, run, onPlace }: LogViewProps) {
             </div>
           </div>
         </div>
-        <RunLines chats={chatsOf(run, chats)} lines={logLines(run, lines)} {...filter} lane={lane}>
+        <RunLines
+          chats={chatsOf(run, chats)}
+          lines={logLines(run, lines)}
+          {...{ own, lane }}
+          {...filter}
+        >
           <LogEnd {...{ work, run, onPlace }} onOpenStep={openStep} />
         </RunLines>
         <p className="shrink-0 px-4 py-2.5 text-center text-[0.8125rem] text-muted-foreground">

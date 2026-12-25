@@ -1,6 +1,6 @@
 // The list of the log of all steps. It draws only what is in sight, like the app's own timeline.
 import type { EnvironmentId } from "@combraton-base/contracts";
-import { LinesFound, type LogProps } from "@combraton/web";
+import { DayLine, LinesFound, type LogProps } from "@combraton/web";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 
@@ -21,6 +21,7 @@ import { lookedThrough } from "./chatLogRows";
 import { createLogRows, type LogRow } from "./logRows";
 import { ClosedChat, HeldLines } from "./MissingLines";
 import { useLogChats } from "./useLogChats";
+import { useNewLines } from "./useNewLines";
 
 // What works now stands at the end of the log, so no line of a chat shows that it works.
 const quiet: TimelineRowActivityState = {
@@ -40,7 +41,6 @@ const followsEnd = {
   animated: false,
   on: { dataChange: true, footerLayout: true, itemLayout: true, layout: true },
 } as const;
-const holdsStill = { data: true, size: true } as const;
 const newView = (): WorkGroupViewState => ({
   scrollPositions: new Map(),
   expandedEntries: new Set(),
@@ -86,12 +86,19 @@ interface LineProps {
   readonly row: LogRow;
   readonly settings: LineSettings;
   readonly onSight: (chatId: string, isInSight: boolean) => void;
+  readonly onLoad: (heldKey: string) => void;
 }
 
-function Inside({ row, settings, onSight }: LineProps) {
+function Inside({ row, settings, onSight, onLoad }: LineProps) {
+  if (row.kind === "day") return <DayLine at={row.at} />;
   if (row.kind === "own") return row.line.node;
   if (row.kind === "closed") return <ClosedChat row={row} onSight={onSight} />;
-  if (row.kind === "held") return <HeldLines environmentId={settings.environmentId} row={row} />;
+  if (row.kind === "held") {
+    const { key, chat, count, ask } = row;
+    const { environmentId } = settings;
+    const of = `"${chat.name}"`;
+    return <HeldLines {...{ environmentId, of, count, ask }} onLoad={() => onLoad(key)} />;
+  }
   return <ChatLine row={row} settings={settings} />;
 }
 
@@ -113,7 +120,13 @@ const nothing: readonly never[] = [];
 
 // The rows for what is asked, and what the search could not look at.
 function useRows(
-  { chats, lines, show, query: typed }: Pick<LogProps, "chats" | "lines" | "show" | "query">,
+  {
+    chats,
+    lines,
+    own,
+    show,
+    query: typed,
+  }: Pick<LogProps, "chats" | "lines" | "own" | "show" | "query">,
   environmentId: EnvironmentId,
 ) {
   // The letters stay quick to type while the lines follow.
@@ -123,8 +136,9 @@ function useRows(
   const searched = query === "" ? nothing : loaded.flatMap((one) => lookedThrough(one, show));
   const held = useHeldBack({ environmentId }, searched, query);
   const [toRows] = useState(createLogRows);
-  const made = toRows({ chats: loaded, lines, show, query, read: held.read });
-  const gaps = query === "" ? null : notSearched(searched, held);
+  const made = toRows({ chats: loaded, lines, own, show, query, read: held.read });
+  const outputs = lines.filter(({ isCut }) => isCut).length;
+  const gaps = query === "" ? null : { ...notSearched(searched, held), outputs };
   return { ...made, query, gaps, onSight };
 }
 
@@ -148,6 +162,7 @@ function List({ environmentId, rows, goTo, lane, onSight, onImage, children }: L
     onImage,
   };
   useGoTo(list, rows, goTo);
+  const { onLoad, isFixed } = useNewLines(list, rows);
   return (
     <>
       <LegendList<LogRow>
@@ -156,13 +171,13 @@ function List({ environmentId, rows, goTo, lane, onSight, onImage, children }: L
         extraData={settings}
         keyExtractor={keyOf}
         getItemType={typeOf}
-        renderItem={({ item }) => <Line {...{ lane, settings, onSight }} row={item} />}
+        renderItem={({ item }) => <Line {...{ lane, settings, onSight, onLoad }} row={item} />}
         recycleItems={false}
         estimatedItemSize={30}
         initialScrollAtEnd
         maintainScrollAtEnd={followsEnd}
         maintainScrollAtEndThreshold={0.1}
-        maintainVisibleContentPosition={holdsStill}
+        maintainVisibleContentPosition={{ data: true, size: true, shouldRestorePosition: isFixed }}
         onScroll={() => setIsAtEnd(list.current?.getState().isAtEnd ?? true)}
         tabIndex={-1}
         className="scrollbar-gutter-both h-full min-h-0 overflow-x-hidden overscroll-y-contain [overflow-anchor:none]"
@@ -188,14 +203,14 @@ export default function RunLines({
   ...asked
 }: LogProps & { readonly environmentId: EnvironmentId }) {
   const { show } = asked;
-  const { rows, count, whole, query, gaps, onSight } = useRows(asked, environmentId);
+  const { rows, count, whole, state, query, gaps, onSight } = useRows(asked, environmentId);
   const [image, setImage] = useState<ExpandedImagePreview | null>(null);
   return (
     <McpServerIconsProvider environmentId={environmentId}>
       <TooltipProvider>
         <TimelineRowActivityCtx value={quiet}>
           <div className={lane}>
-            <LinesFound {...{ show, query, count, whole, gaps }} of="this run" />
+            <LinesFound {...{ show, query, count, whole, state, gaps }} of="this run" />
           </div>
           {/* With large text on a small screen the page scrolls, and a part of the log stays open. */}
           <div className="flex min-h-64 flex-1 basis-0 flex-col">

@@ -6,7 +6,7 @@ import {
   type OrchestrationV2TurnItem,
   ThreadId,
 } from "@combraton-base/contracts";
-import { HowItEnded, LinesChanged, LogRow, useHost, Who } from "@combraton/web";
+import { HowItEnded, LinesChanged, LogRow, NeverEnded, useHost, Who } from "@combraton/web";
 import * as DateTime from "effect/DateTime";
 import type { ReactNode } from "react";
 
@@ -47,7 +47,6 @@ const readOnly = {
   onReplyToResponse: undefined,
   timestampFormat: "locale",
   markdownCwd: undefined,
-  workspaceRoot: undefined,
   skills: [],
   runs: [],
   onRevertToTurnCount: ignore,
@@ -75,11 +74,14 @@ const readOnly = {
 } satisfies Partial<TimelineRowSharedState>;
 
 function InItsChat({
-  chatId,
+  row: {
+    chat: { chatId },
+    folder,
+  },
   settings,
   children,
 }: {
-  readonly chatId: string;
+  readonly row: ChatRow;
   readonly settings: LineSettings;
   readonly children: ReactNode;
 }) {
@@ -92,6 +94,7 @@ function InItsChat({
       value={{
         ...readOnly,
         threadRef,
+        workspaceRoot: folder ?? undefined,
         routeThreadKey: scopedThreadKey(threadRef),
         activeThreadEnvironmentId: environmentId,
         listRef,
@@ -112,8 +115,19 @@ const lasted = ({ startedAt, completedAt }: OrchestrationV2TurnItem): number | n
     ? DateTime.toEpochMillis(completedAt) - DateTime.toEpochMillis(startedAt)
     : null;
 
+/** The path of a file from the folder of its run on. */
+export const inFolder = (file: string, folder: string | null): string =>
+  folder !== null && file.startsWith(`${folder}/`) ? file.slice(folder.length + 1) : file;
+
 // How a command ended, or how much an edit changed.
-function Facts({ item }: { readonly item: OrchestrationV2TurnItem }) {
+function Facts({
+  item,
+  folder,
+}: {
+  readonly item: OrchestrationV2TurnItem;
+  readonly folder: string | null;
+}) {
+  if (item.status === "interrupted") return <NeverEnded />;
   if (item.type === "command_execution") {
     return <HowItEnded exitCode={item.exitCode ?? null} milliseconds={lasted(item)} />;
   }
@@ -122,7 +136,7 @@ function Facts({ item }: { readonly item: OrchestrationV2TurnItem }) {
   // An open edit says it itself.
   return (
     <span className="contents group-has-[[aria-expanded=true]]/line:hidden">
-      <LinesChanged file={fileName} added={additions} removed={deletions} />
+      <LinesChanged file={inFolder(fileName, folder)} added={additions} removed={deletions} />
     </span>
   );
 }
@@ -141,10 +155,10 @@ export function ChatLine({
   const rows = isGroup ? rowsForEntries(entries, settings.openGroups) : row.rows;
   const isWrong = !isGroup && problemsOf(items).length > 0;
   return (
-    <LogRow at={at} wrong={isWrong} who={<Who stepId={chat.stepId} />}>
+    <LogRow at={at} wrong={isWrong} who={<Who stepId={chat.stepId} chatId={chat.chatId} />}>
       <div className="group/line flex min-w-0 flex-wrap items-start gap-x-2">
         <div className="min-w-32 flex-[0_1_auto] overflow-x-clip has-[[aria-expanded=true]]:flex-[1_1_100%] has-data-[timeline-row-kind=message]:flex-[1_1_100%] [&_[data-timeline-row-id]>.pb-2]:pb-0 [&_[data-timeline-row-id]]:pb-0">
-          <InItsChat chatId={chat.chatId} settings={settings}>
+          <InItsChat row={row} settings={settings}>
             {rows.map((one) => (
               <TimelineRowContent
                 key={one.id}
@@ -155,7 +169,7 @@ export function ChatLine({
         </div>
         {isGroup || !first ? null : (
           <span className="flex min-h-6.5 min-w-0 items-center gap-2 empty:hidden">
-            <Facts item={first.item} />
+            <Facts item={first.item} folder={row.folder} />
           </span>
         )}
       </div>

@@ -1,0 +1,65 @@
+import type { OpenRequest, RunLog, RunLogEvent } from "@combraton/drawing/views";
+import { describe, expect, it } from "vite-plus/test";
+
+import { minute, runAt } from "../../examples/story.ts";
+import { logLines } from "./log-lines.tsx";
+
+const run = runAt("", []);
+const question = run.workflow.steps.find(({ kind }) => kind === "question")!.id;
+const linesOf = (...events: readonly RunLogEvent[]): RunLog["lines"] =>
+  events.map((event, index) => ({ number: index + 1, at: minute(index), event }));
+const wordsOf = (event: RunLogEvent) => logLines(run, linesOf(event))[0]?.words ?? "";
+const check = {
+  type: "check",
+  stepId: "tests",
+  round: 1,
+  command: "npm test",
+  milliseconds: 1,
+  output: "the end",
+  missing: 0,
+  cutOff: false,
+} as const;
+
+describe("the lines of a run", () => {
+  it("keep each question that was asked before the open one", () => {
+    const asked = { type: "asked", stepId: question, text: "How long?" } as const;
+    const back = { type: "answered", stepId: question, text: "Sent it back: no" } as const;
+    const open: OpenRequest = {
+      kind: "question",
+      requestId: "r",
+      stepId: question,
+      title: "How long?",
+      answers: [],
+      canSendBack: true,
+    };
+    const all = linesOf(asked, back, asked);
+    expect(logLines({ ...run, requests: [open] }, all).map(({ key }) => key)).toEqual(
+      logLines(run, all)
+        .slice(0, 2)
+        .map(({ key }) => key),
+    );
+    expect(logLines(run, all)).toHaveLength(3);
+  });
+
+  it("can be found by every word that the page shows of them", () => {
+    expect(wordsOf({ ...check, exitCode: 1 })).toMatch(/Ran npm test exit 1 Failed\nthe end/);
+    expect(wordsOf({ ...check, exitCode: 0 })).toContain("Passed");
+    expect(wordsOf({ type: "asked", stepId: question, text: "How?" })).toContain("Asked you: How?");
+    expect(wordsOf({ type: "note", stepId: "build", text: "One key" })).toContain(
+      "Saved a note: One key",
+    );
+    const paused = { type: "paused", stepId: "tests", text: "It failed.", byYou: false } as const;
+    expect(wordsOf(paused)).toContain("Paused. It failed.");
+    const goesOn = { type: "continued", stepId: "tests", redo: false, note: "" } as const;
+    expect(wordsOf(goesOn)).toContain("You let the run go on.");
+  });
+
+  it("say when only the end of an output is in them", () => {
+    const [cut, whole] = logLines(
+      run,
+      linesOf({ ...check, exitCode: 1, missing: 9 }, { ...check, exitCode: 0 }),
+    );
+    expect(cut?.isCut).toBe(true);
+    expect(whole?.isCut).toBe(false);
+  });
+});

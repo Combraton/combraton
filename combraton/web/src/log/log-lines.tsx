@@ -1,34 +1,18 @@
 // The lines of the run for the log: what each one says, what the search finds in it, and its filter.
-import type { OpenRequest, RunLog, RunLogEvent, RunView } from "@combraton/drawing/views";
+import type { RunLog, RunLogEvent, RunView } from "@combraton/drawing/views";
 
 import type { LogLine } from "../host.ts";
 import { StepMark } from "../parts/step-mark.tsx";
-import { RoundDivider, roundWords } from "../step/round-divider.tsx";
+import { RoundDivider } from "../step/round-divider.tsx";
 import { stepName } from "../work/reading.ts";
 import { EventLine } from "./event-line.tsx";
+import { wordsOf } from "./event-words.ts";
 import { LogRow } from "./log-row.tsx";
 import { isWrong } from "./trouble.ts";
 import { Who } from "./who.tsx";
 
 /** The key of a line of the run, for the way to it. */
 export const keyOfLine = (number: number, index = 0): string => `run ${number} ${index}`;
-
-function wordsOf(event: RunLogEvent): string {
-  switch (event.type) {
-    case "round":
-      return roundWords(event);
-    case "check":
-      return `Ran ${event.command}\n${event.output}`;
-    case "undone":
-      return event.files.join("\n");
-    case "continued":
-      return event.note;
-    case "ended":
-      return "You ended the run.";
-    default:
-      return event.text;
-  }
-}
 
 function filterOf(event: RunLogEvent): LogLine["is"] {
   if (isWrong(event)) return "wrong";
@@ -57,20 +41,26 @@ function nodeOf(run: RunView, at: string, event: RunLogEvent) {
   );
 }
 
-// A question that is still open stands at the end, with its answers.
-const isOpen = (event: RunLogEvent, requests: readonly OpenRequest[]) =>
-  event.type === "asked" && requests.some(({ stepId }) => stepId === event.stepId);
+// A question that is still open stands at the end, with its answers. What the same step asked before
+// it stays in the log.
+const openNumbers = ({ requests }: RunView, lines: RunLog["lines"]) =>
+  requests.map(
+    ({ stepId }) =>
+      lines.findLast(({ event }) => event.type === "asked" && event.stepId === stepId)?.number,
+  );
 
 /** The lines of a run that stand in no chat. */
 export function logLines(run: RunView, lines: RunLog["lines"]): LogLine[] {
+  const open = openNumbers(run, lines);
   return lines
-    .filter(({ event }) => !isOpen(event, run.requests))
+    .filter(({ number, event }) => event.type !== "asked" || !open.includes(number))
     .map(({ number, at, event }, index, all) => ({
       // One end of a step can bring several notes.
       key: keyOfLine(number, all.slice(0, index).filter((one) => one.number === number).length),
       at,
       words: `${"stepId" in event && event.stepId ? stepName(run.workflow, event.stepId) : ""}\n${wordsOf(event)}`,
       is: filterOf(event),
+      isCut: event.type === "check" && (event.missing > 0 || event.cutOff),
       node: nodeOf(run, at, event),
     }));
 }

@@ -1,0 +1,38 @@
+// What a line of the run says, for the page and for the search, so that both know the same words.
+import type { RunLogEvent } from "@combraton/drawing/views";
+
+import { roundWords } from "../step/round-divider.tsx";
+
+type Said = Exclude<RunLogEvent, { readonly type: "check" | "round" }>;
+
+/** The sentence of a line that is neither a check nor a round. */
+export function sentenceOf(event: Said): string {
+  switch (event.type) {
+    case "asked":
+      return `Asked you: ${event.text}`;
+    case "answered":
+      return event.text;
+    case "note":
+      return `Saved a note: ${event.text}`;
+    case "undone":
+      return `May only read, so its changes were put back: ${event.files.join(", ")}`;
+    case "paused":
+      return `Paused. ${event.text}`;
+    case "continued":
+      return `${event.redo ? "You let this step begin anew." : "You let the run go on."} ${event.note}`.trimEnd();
+    case "ended":
+      return "You ended the run.";
+  }
+}
+
+/** How a check ended, in one word. */
+export const passWord = (exitCode: number | null) => (exitCode === 0 ? "Passed" : "Failed");
+
+/** All that the search looks through in a line. */
+export function wordsOf(event: RunLogEvent): string {
+  if (event.type === "round") return roundWords(event);
+  if (event.type !== "check") return sentenceOf(event);
+  const { command, exitCode, output } = event;
+  const code = exitCode === null ? "" : ` exit ${exitCode}`;
+  return `Ran ${command}${code} ${passWord(exitCode)}\n${output}`;
+}

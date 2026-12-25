@@ -10,10 +10,20 @@ const rowsOf = (
   chats: readonly LoadedChat[],
   lines: LogProps["lines"] = [],
   filter: Partial<Pick<LogProps, "show" | "query">> = {},
-) => createLogRows()({ chats, lines, show: "everything", query: "", read: none, ...filter }).rows;
+) =>
+  createLogRows()({
+    chats,
+    lines,
+    own: "there",
+    show: "everything",
+    query: "",
+    read: none,
+    ...filter,
+  }).rows;
 
 const textOf = (row: LogRow): string => {
   if (row.kind === "own") return row.line.key;
+  if (row.kind === "day") return row.kind;
   if (row.kind !== "chat") return `${row.kind} ${row.chat.stepId}`;
   const [first] = row.rows;
   if (first?.kind === "message") return `${row.chat.stepId}: ${first.message.text}`;
@@ -65,9 +75,20 @@ describe("the lines of all steps", () => {
   it("leave what runs this moment to the end of the log", () => {
     const sleep = { type: "command_execution", input: "sleep" } as const;
     const now = item("chat-a", 5, { ...sleep, status: "running" });
-    expect(texts([loaded(chat("a"), [now])])).toEqual([]);
+    expect(texts([loaded({ ...chat("a"), isWorking: true }, [now])])).toEqual([]);
+    // Nobody ended it, but its step is over. It is not left out without a word.
+    expect(texts([loaded(chat("a"), [now])])).toEqual(["a: work of 1"]);
     const cutOff = item("chat-a", 5, { ...sleep, status: "interrupted" });
     expect(texts([loaded(chat("a"), [cutOff])])).toHaveLength(1);
+  });
+});
+
+describe("a new day", () => {
+  it("stands as one line between the last line of a day and the first of the next", () => {
+    const day = 24 * 3600;
+    const lines = [ownLine("one", 5), ownLine("two", 9), ownLine("three", day + 1)];
+    expect(texts([], lines)).toEqual(["one", "two", "day", "three"]);
+    expect(texts([], lines.slice(0, 2))).toEqual(["one", "two"]);
   });
 });
 
@@ -96,6 +117,25 @@ describe("a filter", () => {
   });
 });
 
+describe("what is known", () => {
+  const known = (own: LogProps["own"], state: LoadedChat["state"]) => {
+    const chats = [loaded(chat("a"), [], { state })];
+    const asked = { show: "problems", query: "", read: none } as const;
+    const { whole, state: all } = createLogRows()({ chats, lines: [], own, ...asked });
+    return [all, whole];
+  };
+
+  it("is all only when the run and every chat are there", () => {
+    expect(known("there", "there")).toEqual(["there", true]);
+    expect(known("loading", "there")).toEqual(["loading", false]);
+    expect(known("there", "loading")).toEqual(["loading", false]);
+    expect(known("there", "closed")).toEqual(["loading", false]);
+    expect(known("failed", "loading")).toEqual(["failed", false]);
+    expect(known("there", "failed")).toEqual(["failed", false]);
+    expect(known("there", "deleted")).toEqual(["there", false]);
+  });
+});
+
 describe("what is not loaded", () => {
   it("is said at the time when the step began", () => {
     const chats = [
@@ -110,11 +150,21 @@ describe("what is not loaded", () => {
     const deferredWork = { cursor: "c", itemCount: 198, lastOrdinal: 200 };
     const held = { ...anchor, item: { ...anchor.item, deferredWork } };
     const rows = rowsOf([loaded(chat("a"), [says("chat-a", 1, "One"), held])]);
-    expect(rows.map(textOf)).toEqual(["a: One", "held a", "a: work of 1"]);
-    expect(rows[1]).toMatchObject({
-      count: 198,
-      ask: { threadId: ThreadId.make("chat-a"), workAnchorId: anchor.sourceItemId },
+    expect(rows.map(textOf)).toEqual(["a: One", "a: work of 1", "held a"]);
+    expect(rows[2]).toMatchObject({
+      // The line that stands for them is one of the 198, and it is there.
+      count: 197,
+      // One page of them, and not all.
+      ask: { threadId: ThreadId.make("chat-a"), workAnchorId: anchor.sourceItemId, detach: true },
     });
+    // The server sends the newest of them first, so they come below what is still missing.
+    const page = [held, says("chat-a", 150, "Newest"), says("chat-a", 201, "End")];
+    expect(texts([loaded(chat("a"), page)])).toEqual([
+      "a: work of 1",
+      "held a",
+      "a: Newest",
+      "a: End",
+    ]);
   });
 
   it("is offered before the first line when older turns are missing, but not of another run", () => {

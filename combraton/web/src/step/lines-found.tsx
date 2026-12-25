@@ -20,11 +20,16 @@ export interface NotSearched {
   readonly edits: boolean;
   /** A text was so long that only its beginning came. */
   readonly cut: boolean;
+  /** Of so many outputs of checks only the end is there. */
+  readonly outputs: number;
 }
 
 // One sentence for each gap, so that nobody takes "nothing found" for more than it is.
-const gapWords = ({ missed, running, edits, cut }: NotSearched): string =>
+const gapWords = ({ missed, running, edits, cut, outputs }: NotSearched): string =>
   [
+    outputs === 0
+      ? null
+      : `Of ${outputs === 1 ? "1 long output of a check" : `${outputs} long outputs of checks`} only the end was searched.`,
     missed === 0 ? null : `${lines(missed)} could not be read to the end.`,
     running ? "What still runs was not searched." : null,
     edits ? "The text of edits was not searched." : null,
@@ -42,25 +47,37 @@ interface Found {
   readonly count: number;
   /** All of the chat is loaded, so "nothing" is said about all of it. */
   readonly whole: boolean;
+  /** Why it is not whole, where somebody knows it. */
+  readonly state?: "loading" | "failed" | "there";
   /** What the lines are of, when it is not a chat. */
   readonly of?: string;
   /** What was not looked at. */
   readonly gaps?: NotSearched | null;
 }
 
+const looking = "Looking for what went wrong.";
+const unknown = "Not all lines could be loaded, so nobody knows yet whether something went wrong.";
+
 /** The sentence about the lines that were found, or `null` when there is nothing to say. */
 export function foundWords(found: Found): string | null {
-  const { show, query, count, whole, of = "this chat", gaps = null } = found;
+  const { show, query, count, whole, state = "there", of = "this chat", gaps = null } = found;
   const where = whole ? "" : " in the part that is loaded";
   if (query === "") {
     if (show !== "problems" || count > 0) return null;
+    if (state !== "there") return state === "loading" ? looking : unknown;
     return `Nothing went wrong in ${whole ? of : "the part that is loaded"}.`;
   }
-  const what = `"${query}"${among[show]}${where}`;
+  const words = `"${query}"${among[show]}`;
+  const what = `${words}${where}`;
   const waiting = gaps?.waiting ?? 0;
   const left = waiting > 0 ? ` Still reading ${lines(waiting)}.` : "";
   const gap = gaps === null ? "" : gapWords(gaps);
   if (count > 0) return `${lines(count)} with ${what}.${left}${gap}`;
+  // Not known yet is never "nothing".
+  if (state === "loading") return `Looking for ${words}.${left}${gap}`;
+  if (state === "failed") {
+    return `Not all lines could be loaded. In the others ${words} does not stand.${left}${gap}`;
+  }
   return waiting > 0 ? `Looking for ${what}.${left}${gap}` : `Nothing found for ${what}.${gap}`;
 }
 
