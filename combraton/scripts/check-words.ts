@@ -16,7 +16,10 @@ const byHand: Readonly<Record<string, string>> = {
   "Open parent thread in this chat": "Open the parent chat here",
   "Ask before deleting a thread and its chat history.":
     "Ask before deleting a chat and its history.",
-  // This is the number that Codex itself gives.
+  // This is the number that Codex itself gives, and by which OpenAI knows it.
+  "Thread ID: ": "Thread ID: ",
+  "Could not copy thread ID": "Could not copy thread ID",
+  "Feedback sent to OpenAI.\n\nThread ID: ": "Feedback sent to OpenAI.\n\nThread ID: ",
   "Clipboard API is unavailable while copying Codex feedback thread ID.":
     "Clipboard API is unavailable while copying Codex feedback thread ID.",
   "Failed to copy Codex feedback thread ID to the clipboard.":
@@ -58,12 +61,21 @@ function inPart(part: unknown): unknown {
   };
 }
 
-/** The sentences that are different with our words, by the key of the app's own sentence. */
+// Whether the words follow a number, such as "1 file" and "2 files". A browser counts in English only
+// where the library says that the sentence is English, which it says of the sentences in our list.
+const isCounted = (part: unknown): boolean => {
+  if (typeof part !== "object" || part === null) return false;
+  if (Array.isArray(part) && (part[1] === "plural" || part[1] === "selectordinal")) return true;
+  return Object.values(part).some(isCounted);
+};
+
+/** The sentences that are different with our words or that count, by the key of the app's own. */
 export const listOf = (sentences: object): Record<string, unknown> =>
   Object.fromEntries(
     Object.entries(sentences).flatMap(([key, sentence]) => {
       const ours = inPart(sentence);
-      return NodeUtil.isDeepStrictEqual(ours, sentence) ? [] : [[key, ours]];
+      const isSame = NodeUtil.isDeepStrictEqual(ours, sentence);
+      return isSame && !isCounted(sentence) ? [] : [[key, ours]];
     }),
   );
 
@@ -73,7 +85,10 @@ const listNow = (root: string) => listOf(JSON.parse(readText(root, SENTENCES)) a
 export const checkWords = (root: string): string[] =>
   NodeUtil.isDeepStrictEqual(JSON.parse(readText(root, LIST)), listNow(root))
     ? []
-    : [`${LIST}: is not what the sentences of the app need. Run this script with --write.`];
+    : [
+        `${LIST}: is not what the sentences of the app need. Run this script with --write, and read ` +
+          "what is new in the list: a thread that is no chat belongs into `byHand`.",
+      ];
 
 /** The check of our words, as `pnpm combraton:check` runs it. */
 export const wordsCheck: Check = {

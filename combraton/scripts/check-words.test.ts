@@ -11,6 +11,8 @@ describe("our word for a chat", () => {
     ["Open parent thread in this chat", "Open the parent chat here"],
     ["Copy", "Copy"],
     ["Threaded replies", "Threaded replies"],
+    ["Copy thread ID", "Copy chat ID"],
+    ["Thread ID: ", "Thread ID: "],
   ])("makes %s into %s", (text, ours) => {
     expect(ourWords(text)).toBe(ours);
   });
@@ -39,6 +41,13 @@ describe("our word for a chat", () => {
       ],
     });
   });
+});
+
+it("holds every sentence that counts, so that it is counted in English", () => {
+  const files = [["n"], " ", ["n", "plural", { one: "file", other: "files" }]];
+  const inside = [{ t: "b", i: 1, c: [["n", "selectordinal", { one: "st", other: "th" }]] }];
+  const chosen = ["Sort by ", ["order", "select", { name: "name", other: "date" }]];
+  expect(listOf({ files, inside, chosen })).toEqual({ files, inside });
 });
 
 it("finds a list that a new sentence made too short", () => {

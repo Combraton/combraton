@@ -5,7 +5,7 @@ it.
 
 | Word             | What it means                                                                                   | T3 Code's word                                                             |
 | ---------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| chat             | One conversation with an agent                                                                  | `thread`. In the code only: the screens say "chat"                         |
+| chat             | One conversation with an agent                                                                  | `thread`. Only in the code and in rare troubles that the server tells      |
 | agent            | A coding agent that does work, such as Claude Code or Codex                                     | `agent`. Its program is a `provider`, one set up copy a `providerInstance` |
 | saved point      | The files of a project as they were at one moment                                               | `checkpoint`                                                               |
 | folder           | The directory an agent works in: your own, or a separate one                                    | `worktree` for a separate one, `checkout` for your own                     |

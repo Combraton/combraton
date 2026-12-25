@@ -1,5 +1,6 @@
-// The app's sentences where ours say it in another word: a "chat" and not a "thread". The list is made
-// by `combraton/scripts/check-words.ts`.
+// The app's sentences where ours say it in another word: a "chat" and not a "thread". Those that count
+// stand there too, because the browser counts in its own language in a sentence that is not in the
+// list. The list is made by `combraton/scripts/check-words.ts`.
 import { loadOptionalChunk } from "../lib/chunkReloadGuard";
 
 /**
