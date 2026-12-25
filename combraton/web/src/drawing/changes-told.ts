@@ -13,13 +13,19 @@ export interface Told {
 }
 
 // A full stop inside "v1.2" or "send.ts" ends no sentence, and a new one begins with a capital.
-const oneSentence = /^(.+?[.!?]["”)]?)\s+(?=["“(]?[\p{Lu}\p{N}])(.+)$/u;
+const ends = /[.!?]["”)]?(?=\s+["“(]?[\p{Lu}\p{N}])/gu;
+// Nor does one after the number of a point, a single letter or a word that is always cut short.
+const isShort =
+  /(?:^|[\s"“(])(?:\d+|\p{L}|e\.g|i\.e|vs|cf|approx|incl|nr|fig|mr|mrs|ms|dr|prof|st)$/iu;
 
 /** The first sentence, without its full stop as in a heading, and what comes after it. */
 export function firstSentence(text: string): readonly [string, string] {
   const line = text.trim().replaceAll(/\s+/g, " ");
-  const [, first = line, rest = ""] = oneSentence.exec(line) ?? [];
-  return [first.replace(/(?<!\.)\.$/, ""), rest];
+  const end = [...line.matchAll(ends)].find(
+    ({ 0: sign, index }) => !sign.startsWith(".") || !isShort.test(line.slice(0, index)),
+  );
+  const length = end ? end.index + end[0].length : line.length;
+  return [line.slice(0, length).replace(/(?<!\.)\.$/, ""), line.slice(length).trim()];
 }
 
 /** What the steps of a run told when they ended. What was taken over did not happen in it. */

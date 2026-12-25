@@ -19,6 +19,16 @@ describe("the first sentence of a result", () => {
     ["No full stop\n  and two lines", "No full stop and two lines", ""],
     ["It goes on... Then it ends.", "It goes on...", "Then it ends."],
     ['Says "Done." Nothing else.', 'Says "Done."', "Nothing else."],
+    ["1. Read the files. 2. Fixed them.", "1. Read the files", "2. Fixed them."],
+    [
+      "Compared Node vs. Bun and chose Node. It is there.",
+      "Compared Node vs. Bun and chose Node",
+      "It is there.",
+    ],
+    ["Uses a queue, e.g. Redis. It is new.", "Uses a queue, e.g. Redis", "It is new."],
+    ["Moved to v1.2. It works.", "Moved to v1.2", "It works."],
+    ["Changed send.ts. Added a test.", "Changed send.ts", "Added a test."],
+    ["Asked Dr. Rao about it. She agrees.", "Asked Dr. Rao about it", "She agrees."],
   ])("of %j", (text, head, rest) => {
     expect(firstSentence(text)).toEqual([head, rest]);
   });
