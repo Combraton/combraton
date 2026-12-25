@@ -28,8 +28,8 @@ export function checkLine(exitCode: number | null, output: string): string {
   const passed = sumOf("pass", lines);
   const failed = sumOf("fail", lines);
   if (exitCode !== 0) {
-    if (failed > 0) return `Failed: ${failed} of ${passed + failed}`;
-    return `Failed: the command ended with code ${exitCode}.`;
+    if (failed > 0) return `${failed} of ${passed + failed} tests failed.`;
+    return `Failed with exit code ${exitCode}.`;
   }
   return passed > 0 && failed === 0 ? `${tests(passed)} passed.` : "The command passed.";
 }

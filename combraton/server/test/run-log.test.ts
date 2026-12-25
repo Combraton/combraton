@@ -40,6 +40,7 @@ describe("the log of a run", () => {
         round: 1,
         command: "npm test",
         exitCode: 1,
+        line: "Failed with exit code 1.",
         milliseconds: 60_000,
         output: "38\nfailed",
         missing: 0,
@@ -50,6 +51,9 @@ describe("the log of a run", () => {
     const [after] = told(started("tests"), checked(0, long));
     expect(after?.type === "check" && after.output.split("\n")).toHaveLength(40);
     expect(after?.type === "check" && after.output.endsWith("line 89")).toBe(true);
+    // The numbers may stand in what is left out here, so the sentence is made of the whole output.
+    const [counted] = told(started("tests"), checked(1, `Tests  2 failed | 36 passed\n${long}`));
+    expect(counted).toMatchObject({ line: "2 of 38 tests failed.", missing: 51 });
     // Who shows or searches it has to say how much is not there.
     expect(after).toMatchObject({ missing: 50, cutOff: false });
     const [most] = told(started("tests"), checked(0, "x".repeat(MOST_OUTPUT)));

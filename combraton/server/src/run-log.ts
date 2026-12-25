@@ -1,5 +1,5 @@
 // What the log of all steps shows besides the lines of the chats: made from the events of a run.
-import { inFolder, showCommand, showSigns } from "@combraton/drawing";
+import { checkLine, inFolder, showCommand, showSigns } from "@combraton/drawing";
 import type { RunLogChat, RunLogEvent } from "@combraton/drawing/views";
 import { answerAt, MOST_OUTPUT, type NumberedRunEvent, type RunEvent } from "@combraton/runner";
 import * as Effect from "effect/Effect";
@@ -64,6 +64,7 @@ function checkOf(event: EventOf<"checkEnded">, { at, before, after }: Place): Ru
     round,
     command,
     exitCode,
+    line: checkLine(exitCode, event.output),
     milliseconds,
     ...endOf(event, after),
   };

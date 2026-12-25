@@ -66,7 +66,7 @@ describe("what changed on the way", () => {
       "tests: 38 tests passed",
       "review: Approved",
       "build: Built the queue",
-      "tests: Failed: 1 of 38",
+      "tests: 1 of 38 tests failed",
       "review: Sent the work back",
     ]);
     const last = changesTold(run, {}, lines).at(-1);
@@ -97,7 +97,12 @@ describe("what changed on the way", () => {
 
   it("counts no tests in an output of which it has only the end", () => {
     const lines = logOf([1, check(1, "test result: FAILED. 3 passed; 1 failed", 60)]);
-    expect(heads(runWith({}), lines)).toEqual(["tests: Failed: the command ended with code 1"]);
+    expect(heads(runWith({}), lines)).toEqual(["tests: Failed with exit code 1"]);
+  });
+
+  it("says the sentence of the server, which has the whole output", () => {
+    const event = { ...check(1, "the end", 60), line: "2 of 38 tests failed." };
+    expect(heads(runWith({}), logOf([1, event]))).toEqual(["tests: 2 of 38 tests failed"]);
   });
 
   it("gives each line a name of its own", () => {

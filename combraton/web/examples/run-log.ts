@@ -24,6 +24,7 @@ function eventsOf(run: RunView, step: RunView["steps"][number]): readonly RunLog
       round,
       command: "npm test -- notify",
       exitCode: failed ? 1 : 0,
+      line,
       milliseconds: 41_000,
       output: failed ? "1 failed, 37 passed (38)" : "38 passed (38)",
       missing: 0,

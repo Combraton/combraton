@@ -24,7 +24,7 @@ describe("the list of a run whose work went back", () => {
         "38 tests passed",
         "Approved",
         "Added a retry queue, a table and 6 tests",
-        "Failed: 1 of 38",
+        "1 of 38 tests failed",
         "Sent the work back",
         "You chose 6 hours",
         "One key per parcel and event stops a second send",

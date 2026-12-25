@@ -28,8 +28,9 @@ export function sentenceOf(event: Said): string {
   }
 }
 
-/** How a check ended, in one word. */
-export const passWord = (exitCode: number | null) => (exitCode === 0 ? "Passed" : "Failed");
+/** How a check ended: the sentence on its card, or one word where the server sent none. */
+export const howCheckEnded = ({ line, exitCode }: Extract<RunLogEvent, { type: "check" }>) =>
+  line?.replace(/\.$/, "") ?? (exitCode === 0 ? "Passed" : "Failed");
 
 /** All that the search looks through in a line. */
 export function wordsOf(event: RunLogEvent): string {
@@ -37,5 +38,5 @@ export function wordsOf(event: RunLogEvent): string {
   if (event.type !== "check") return sentenceOf(event);
   const { command, exitCode, output } = event;
   const code = exitCode === null ? "" : ` exit ${exitCode}`;
-  return `Ran ${command}${code} ${passWord(exitCode)}\n${output}`;
+  return `Ran ${command}${code} ${howCheckEnded(event)}\n${output}`;
 }

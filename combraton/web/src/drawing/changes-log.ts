@@ -16,9 +16,9 @@ type EventOf<Type extends RunLogEvent["type"]> = Extract<RunLogEvent, { readonly
 
 const stepBy = ({ steps }: Workflow, is: (step: Step) => boolean) => steps.filter(is).slice(0, 1);
 
-// Of an output that was cut, a number of tests could be that of its last part only.
-const checkSays = ({ exitCode, output, missing, cutOff }: EventOf<"check">) =>
-  checkLine(exitCode, missing > 0 || cutOff ? "" : output);
+// An older server sends no sentence. Of an output that was cut, a number of tests could be that of its last part only.
+const checkSays = ({ exitCode, line, output, missing, cutOff }: EventOf<"check">) =>
+  line ?? checkLine(exitCode, missing > 0 || cutOff ? "" : output);
 
 function ofCheck(workflow: Workflow, { number, at }: Line, event: EventOf<"check">): Happened[] {
   return stepBy(workflow, ({ id }) => id === event.stepId).map((step) => ({

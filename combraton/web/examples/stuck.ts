@@ -178,7 +178,7 @@ export const otherTroubles = {
   "folder-gone": atBuild("folderMissing", "The folder of this run is gone.", "failed", ["end"]),
   "check-not-run": runAt(
     "Notification tests did not pass.",
-    [step("tests", "failed", { line: "Failed: the command ended with code 127." })],
+    [step("tests", "failed", { line: "Failed with exit code 127." })],
     {
       state: "paused",
       pause: {

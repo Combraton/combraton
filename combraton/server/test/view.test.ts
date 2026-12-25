@@ -131,7 +131,7 @@ const cases: readonly Case[] = [
     cards: [
       ["working", "Working again"],
       waits.review,
-      ["failed", "Failed: 1 of 38"],
+      ["failed", "1 of 38 tests failed."],
       waits.decide,
     ],
   },
@@ -143,7 +143,7 @@ const cases: readonly Case[] = [
     cards: [
       ["done", "build is ready"],
       ["done", "Approved, no command checked it"],
-      ["failed", "Failed: 1 of 38"],
+      ["failed", "1 of 38 tests failed."],
       waits.decide,
     ],
   },

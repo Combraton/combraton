@@ -51,6 +51,7 @@ export const sentBackLog: RunLog = {
         ...took,
         round: 1,
         exitCode: 1,
+        line: "1 of 38 tests failed.",
         output: "Tests  1 failed, 37 passed (38)",
       },
     },
@@ -67,7 +68,14 @@ export const sentBackLog: RunLog = {
     {
       number: 4,
       at: minute(52),
-      event: { ...check, ...took, round: 2, exitCode: 0, output: "Tests  38 passed (38)" },
+      event: {
+        ...check,
+        ...took,
+        round: 2,
+        exitCode: 0,
+        line: "38 tests passed.",
+        output: "Tests  38 passed (38)",
+      },
     },
   ],
 };

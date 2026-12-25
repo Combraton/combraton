@@ -111,7 +111,7 @@ it("an agent that was stopped works on", () => {
 it("a check that failed and was let through holds nothing back", () => {
   const events = [...failedOnce, paused("loopLimit", "tests"), goOn("tests")];
   expect(linesOf(events).slice(2)).toEqual([
-    ["failed", "Failed: 1 of 38"],
+    ["failed", "1 of 38 tests failed."],
     ["waiting", "Starts next"],
   ]);
 });
