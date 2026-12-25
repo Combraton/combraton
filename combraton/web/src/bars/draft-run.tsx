@@ -86,9 +86,9 @@ export function DraftRun({
     <Bar
       tools={canChange ? [tools, isStepOpen ? null : <History key="back" edits={edits} />] : null}
       above={canChange ? said : null}
+      first={<CommandsToRead />}
       words={<Words work={work} workflow={workflow} off={off} />}
     >
-      {canChange ? <CommandsToRead /> : null}
       {/* While starting it stays switched on, so that it keeps the keyboard for afterwards. */}
       <Button
         look="main"

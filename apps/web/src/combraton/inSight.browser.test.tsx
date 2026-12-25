@@ -78,6 +78,8 @@ const edges = (side: "above" | "below") =>
 describe("where there is more to scroll", () => {
   it("shows a soft edge at the side where it goes on", async () => {
     await using _screen = await liveExample("edit-four").show({}, 360, 500);
+    // It comes a moment later, and the bar has more to scroll with it.
+    await expect.element(page.getByRole("button", { name: /to read$/ })).toBeInTheDocument();
     await expect.poll(() => edges("below")).toBeGreaterThan(0);
     for (const one of document.querySelectorAll("[data-covers] *")) one.scrollTop = 0;
     await expect.poll(() => edges("above")).toBe(0);

@@ -5,24 +5,23 @@ import { keepKeyboard } from "../parts/keep-keyboard.ts";
 import { SoftScroll } from "../parts/soft-scroll.tsx";
 import { barRoom } from "./room.ts";
 
-/**
- * The bar under a drawing: tools on the left, two lines about now, and the buttons. It is as wide as
- * what is in it. On a phone it takes the whole width, with the words above the buttons.
- */
-export function Bar({
-  tools,
-  above,
-  words,
-  children,
-}: {
+interface BarProps {
   /** What changes the drawing. Only a draft has it. */
   readonly tools?: ReactNode;
   /** What stands over the bar for a while, or belongs to a button in it. */
   readonly above?: ReactNode;
+  /** A small button that has to stay in sight. On a phone it stands before everything else. */
+  readonly first?: ReactNode;
   readonly words: ReactNode;
   /** The buttons. */
   readonly children?: ReactNode;
-}) {
+}
+
+/**
+ * The bar under a drawing: tools on the left, two lines about now, and the buttons. It is as wide as
+ * what is in it. On a phone it takes the whole width, with the words above the buttons.
+ */
+export function Bar({ tools, above, first, words, children }: BarProps) {
   return (
     <div
       data-covers
@@ -35,20 +34,7 @@ export function Bar({
         className={`max-w-full overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-raised @max-lg:w-full ${breakButtons}`}
         inner={`flex min-h-16 items-center gap-x-3.5 gap-y-2 py-2.25 ps-3.5 pe-2.5 @max-lg:flex-col @max-lg:items-stretch ${barRoom}`}
       >
-        {/* The words scroll first, so that the buttons stay. */}
-        <SoftScroll
-          className="flex min-h-9 min-w-40 flex-auto flex-col justify-center @max-lg:min-w-0"
-          inner="flex min-h-0 flex-wrap items-center gap-x-3.5 gap-y-2"
-        >
-          {tools ? (
-            <div className="flex flex-wrap items-center gap-1.5 self-stretch border-e pe-3.5 @max-lg:border-e-0 @max-lg:pe-0">
-              {tools}
-            </div>
-          ) : null}
-          <div className="flex min-w-0 flex-auto flex-col text-[0.8125rem] wrap-anywhere *:max-w-[34rem] @max-lg:basis-48">
-            {words}
-          </div>
-        </SoftScroll>
+        <Say {...{ tools, first, words }} />
         {children ? (
           <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden @max-lg:shrink-0">
             {children}
@@ -56,6 +42,26 @@ export function Bar({
         ) : null}
       </SoftScroll>
     </div>
+  );
+}
+
+// The words scroll first, so that the buttons beside them stay.
+function Say({ tools, first, words }: Pick<BarProps, "tools" | "first" | "words">) {
+  return (
+    <SoftScroll
+      className="flex min-h-9 min-w-40 flex-auto flex-col justify-center @max-lg:min-w-0"
+      inner="flex min-h-0 flex-wrap items-center gap-x-3.5 gap-y-2"
+    >
+      {tools ? (
+        <div className="flex flex-wrap items-center gap-1.5 self-stretch border-e pe-3.5 @max-lg:border-e-0 @max-lg:pe-0">
+          {tools}
+        </div>
+      ) : null}
+      {first ? <div className="empty:hidden @max-lg:-order-1 @3xl:order-1">{first}</div> : null}
+      <div className="flex min-w-0 flex-auto flex-col text-[0.8125rem] wrap-anywhere *:max-w-[34rem] @max-lg:basis-48">
+        {words}
+      </div>
+    </SoftScroll>
   );
 }
 
