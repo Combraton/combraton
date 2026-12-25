@@ -144,6 +144,13 @@ export type PathName = typeof PathName.Type;
 export const BranchKind = Schema.Literals(["branch", "redo"]);
 export type BranchKind = typeof BranchKind.Type;
 
+/** A step that a second path can go back to the end of, and the steps whose results it then keeps. */
+export const BranchPlace = Schema.Struct({
+  stepId: Schema.String,
+  kept: Schema.Array(Schema.String),
+});
+export type BranchPlace = typeof BranchPlace.Type;
+
 /** From which run and step a second path started, and the person's note for it. */
 export const BranchedFrom = Schema.Struct({
   runId: Schema.String,

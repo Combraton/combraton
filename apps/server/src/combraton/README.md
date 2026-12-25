@@ -99,3 +99,24 @@ accent that was committed in the other of its two spellings (an old repository w
 Beside the folder of a run are two small files. `merge.json` is there only during a merge or a restore,
 so that a start after a crash can undo it or clear up. `merged.json` names the last merge that went
 through, for when the app ended before it could tell anybody.
+
+## A run as a git branch
+
+`branchFiles.ts` and `branchKeep.ts` make a commit with the changes of a run and a name for it, without a
+checkout: the person's files, index and branch are not touched. `pullRequestLook.ts` finds out where a pull
+request would go, `pushAddresses.ts` which commits of the person each address lacks, and `pullRequestOpen.ts` pushes the branch and opens it with upstream's `GitManager`.
+
+- Upstream opens a pull request on GitHub over its web address with the login of `gh`, not by running
+  `gh pr create`. So the tests have a made up provider in its place, and a folder as the remote.
+- The push runs the `pre-push` hooks of the person, and it writes the remote of the new branch into
+  `.git/config`, as `git push -u` does. No hook runs for the commit. A folder with hooks inside the
+  project is not in the copy that pushes, and the question before says so.
+- `pullRequestOpen.ts` pushes the commit that the person saw by its own name, so a later one cannot go along.
+  Git gets its settings for these calls alone, over its environment: no tags and no submodules, and while
+  upstream opens the pull request, git may reach no other place (`GIT_ALLOW_PROTOCOL`).
+- `pullRequestFolder.ts` makes the folder that it is sent from, with the kept branch checked out, and removes one
+  that stayed when the app was ended in the middle. Until the app looks at a branch of that project again, git
+  refuses `git switch` to that branch there.
+- A `pre-push` hook that makes a commit moves the person's own branch. That commit is not sent, and when they are on
+  the branch, `git status` shows the files of that commit as changed.
+- `onlyAPerson.test.ts` holds the rule that no agent, no step and no message can start any of this.

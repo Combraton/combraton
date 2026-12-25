@@ -182,6 +182,24 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **That mark goes only when the folder of the run says that nothing went over**: after an error, a clash or `notSeen`, and when
   the list for this path is opened. Otherwise both paths could end up in the person's folder.
 
+## A branch, and a pull request
+
+`keepBranch` makes a git branch with the changes of a run in the person's repository. `openPullRequest` sends that branch
+to the remote and opens a pull request. The app does both (`RunBranches`), because both need its git and its accounts.
+
+- **Only a click of the person starts them.** They are calls of the page and of nothing else: no tool of an agent, no step, no
+  message in Telegram. `apps/server/src/combraton/onlyAPerson.test.ts` fails when other code names them. Keep it so.
+- **Each has a call before it that says what would happen** (`toBranch`, `toPullRequest`), with a name for exactly that, `seen`. The
+  second call looks again, and answers `notSeen` when anything is another one: a file, the last commit, the remote, the
+  account, a commit that goes along, a warning.
+- A branch that is there is never written over. The same changes on the same commit are the same branch, whatever it is
+  called, so a second click finds it. Nothing about it is stored.
+- **Lines of the person that they had not committed stay out**, where git can take them apart from those of the run. Where it cannot, the
+  file is named, and a pull request also needs `uncommittedToo`. When a part of the run fits nowhere, nothing is made.
+- **What git remembers of a remote proves nothing.** `commits` holds what no address of the push has, asked there and then, and
+  `unsure` what only the memory vouches for, when nobody could look.
+- When the answer of the remote is lost, nobody sends twice: the next look finds the pull request that is there.
+
 ## Old folders
 
 **Nothing removes the folder of a run by itself**, not a merge, not the end of a run and not the archive. Only the person
@@ -211,7 +229,8 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
 
 - `src/handlers.ts`: one line for every call. `src/combraton-server.ts`: the service and its layer.
 - `src/works.ts`, `src/runs.ts`, `src/project-setup.ts`, `src/step-details.ts`, `src/receipt.ts`, `src/branch.ts`, `src/compare.ts`,
-  `src/merge.ts`: the calls. `went-wrong.ts` has the sentences of the comparison, `from-first-path.ts` what a second path is told of the steps it keeps.
+  `src/merge.ts`: the calls. `src/branch-places.ts`: from which steps a new path can start, and what each would keep.
+  `src/keep-branch.ts` and `src/pull-request.ts`: the calls about a git branch, over `RunBranches` in `src/run-branches.ts`. `went-wrong.ts` has the sentences of the comparison, `from-first-path.ts` what a second path is told of the steps it keeps.
 - `src/old-folders.ts`: the list of folders that old runs left, with `src/folder-size.ts`. `src/remove-folder.ts`: removes one.
 - `src/look.ts`: a run and its files as they are at this moment, or as they were kept. `src/chats.ts`: what the app has to tell about a chat.
 - `src/draw.ts`: which agents draw right now, and what becomes of their drawings. `src/ask-to-draw.ts` is the talk with

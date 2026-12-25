@@ -41,7 +41,7 @@ interface First {
 }
 
 /** Whether a second path may start from this run at all. At most one may, and it can be merged. */
-const checkRun = Effect.fnUntraced(function* (run: RunRecord) {
+export const checkRun = Effect.fnUntraced(function* (run: RunRecord) {
   const store = yield* Store;
   const runs = yield* store.runsOf(run.workId);
   if ((yield* store.work(run.workId)).archived) {
@@ -95,7 +95,7 @@ const isEndedBy = (step: Step, events: readonly NumberedRunEvent[]) => {
 };
 
 /** Whether the second path can leave the first one at this step. */
-const checkStep = Effect.fnUntraced(function* (first: First, { kind }: Input) {
+export const checkStep = Effect.fnUntraced(function* (first: First, { kind }: Pick<Input, "kind">) {
   const { run, step, progress, events } = first;
   const state: StepView["state"] = progress.steps.get(step.id)?.state ?? "waiting";
   if (state === "waiting") return yield* notNow("This step has not run yet.", "Wait for its end.");

@@ -95,6 +95,10 @@ export function cleanerOf(texts: readonly string[], home: string | null): (text:
   return (text) => clean(plain(text), names);
 }
 
+/** Whether a text holds a key that shows what it is by how it looks. */
+export const holdsKey = (text: string): boolean =>
+  shapes.some((shape) => text.search(shape) !== -1);
+
 /** A text without keys, passwords and what names the person. `home` is their home folder. */
 export const withoutSecrets = (text: string, home: string | null = null): string =>
   cleanerOf([text], home)(text);

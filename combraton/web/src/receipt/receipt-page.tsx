@@ -3,10 +3,12 @@ import type { Receipt, RunView } from "@combraton/drawing/views";
 import { CopyIcon } from "lucide-react";
 import { useState } from "react";
 
+import { BranchButton, canBranch } from "../compare/branch-button.tsx";
 import { useHost } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { PageButtons, PageColumn, PageGround } from "../parts/page.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { PublishButtons } from "../publish/publish-buttons.tsx";
 import { useStateFor } from "../use-state-for.ts";
 import { PathSwitch } from "../work/path-switch.tsx";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
@@ -15,6 +17,7 @@ import type { Decided } from "./notes.tsx";
 import { Sections } from "./sections.tsx";
 import { MergedNote, type Merged } from "./take-notes.tsx";
 import { TakePath } from "./take-path.tsx";
+import { nothingTyped, type Typed } from "./typed.ts";
 import { useReceipt } from "./use-receipt.ts";
 import { thePath } from "./words.ts";
 
@@ -33,7 +36,7 @@ function CopyText({ text }: { readonly text: () => string }) {
     <>
       <Button size="small" onClick={copy}>
         <CopyIcon aria-hidden />
-        Copy as text
+        Copy text
       </Button>
       <span role="status" className="text-xs text-muted-foreground">
         {copied === "yes" ? "Copied." : ""}
@@ -53,17 +56,33 @@ function CopyText({ text }: { readonly text: () => string }) {
   );
 }
 
+// The same words that "Copy text" copies. The keyboard can stop here and scroll it.
+function PlainText({ text }: { readonly text: string }) {
+  return (
+    <pre
+      tabIndex={0}
+      aria-label="The receipt as plain text"
+      className="border-t pt-3.5 font-mono text-xs leading-[1.6] wrap-anywhere whitespace-pre-wrap outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {text}
+    </pre>
+  );
+}
+
 // Above the sheet: what it is, for which path, and the way to take it along.
 function Above({
   work,
   run,
-  receipt,
-  decided,
+  text,
+  asText,
+  onAsText,
   onPlace,
 }: WorkScreenProps & {
   readonly run: RunView;
-  readonly receipt: Receipt | null;
-  readonly decided: Decided;
+  /** The whole receipt as plain text, or `null` while it is not there. */
+  readonly text: (() => string) | null;
+  readonly asText: boolean;
+  readonly onAsText: (asText: boolean) => void;
 }) {
   const paths = work.runs.length;
   return (
@@ -78,11 +97,13 @@ function Above({
           onPlace={onPlace}
         />
       ) : null}
-      {receipt ? (
-        <CopyText
-          key={`copy ${run.runId}`}
-          text={() => textToCopy(receipt, { run, paths, decided })}
-        />
+      {text ? (
+        <>
+          <Button size="small" onClick={() => onAsText(!asText)}>
+            {asText ? "Show as page" : "Show as plain text"}
+          </Button>
+          <CopyText key={`copy ${run.runId}`} text={text} />
+        </>
       ) : null}
     </div>
   );
@@ -94,6 +115,8 @@ function Below({
   run,
   receipt,
   isTaken,
+  typed,
+  onTyped,
   onPlace,
   onTaken,
 }: WorkScreenProps & {
@@ -101,15 +124,31 @@ function Below({
   readonly receipt: Receipt | null;
   /** A merge was answered here, whether or not the run already says so. */
   readonly isTaken: boolean;
+  /** What the person typed in the questions behind these buttons. */
+  readonly typed: Typed;
+  readonly onTyped: (change: Partial<Typed>) => void;
   readonly onTaken: (result: Merged) => void;
 }) {
   const paths = work.runs.length;
   const isMerged = isTaken || work.runs.some((one) => one.mergedAt !== null);
   const canTake = !isMerged && (paths > 1 || receipt?.files.length !== 0);
-  if (!canTake && paths === 1) return null;
+  const canPublish = receipt !== null && receipt.files.length > 0 && !run.folderRemoved;
+  const canStart = paths === 1 && !isMerged && canBranch(run);
+  if (!canTake && !canPublish && !canStart && paths === 1) return null;
   return (
     <PageButtons>
       {canTake ? <TakePath key={run.runId} run={run} paths={paths} onTaken={onTaken} /> : null}
+      {canPublish ? (
+        <PublishButtons key={`publish ${run.runId}`} {...{ work, run, receipt, typed, onTyped }} />
+      ) : null}
+      {canStart ? (
+        <BranchButton
+          run={run}
+          chosen={typed.branch}
+          onChosen={(branch) => onTyped({ branch })}
+          onStarted={(runId) => onPlace({ page: "compare", runId })}
+        />
+      ) : null}
       {paths > 1 ? (
         <Button onClick={() => onPlace({ page: "compare" })}>Compare the two paths</Button>
       ) : null}
@@ -185,14 +224,17 @@ export function ReceiptPage(props: WorkScreenProps & { readonly run: RunView }) 
   const [{ result }, changeResult] = useStateFor<{ result: Merged | null }>(run.runId, {
     result: null,
   });
+  const [typed, changeTyped] = useStateFor<Typed>(run.runId, nothingTyped);
   const [decided, setDecided] = useState<Decided>(new Map());
-  const shown = { ...props, receipt };
+  const [asText, setAsText] = useState(false);
+  const paths = work.runs.length;
+  const text = receipt ? () => textToCopy(receipt, { run, paths, decided }) : null;
   const decide = (ids: readonly string[], keep: boolean) =>
     setDecided((before) => new Map([...before, ...ids.map((id) => [id, keep] as const)]));
   return (
     <PageGround>
       <PageColumn narrow>
-        <Above {...shown} decided={decided} />
+        <Above {...props} {...{ text, asText }} onAsText={setAsText} />
         <article className="flex flex-col rounded-md border bg-card px-4 pt-6.5 pb-5 text-card-foreground shadow-raised @2xl/page:px-8">
           <Title title={work.title} run={run} proved={receipt?.proved.length !== 0} />
           <Merging work={work} run={run} result={result} />
@@ -206,13 +248,18 @@ export function ReceiptPage(props: WorkScreenProps & { readonly run: RunView }) 
             <p role="status" className="text-sm text-muted-foreground">
               Reading the receipt.
             </p>
+          ) : asText ? (
+            <PlainText text={textToCopy(receipt, { run, paths, decided })} />
           ) : (
             <Sections {...{ receipt, run, decided }} onDecided={decide} />
           )}
         </article>
         <Below
-          {...shown}
+          {...props}
+          receipt={receipt}
           isTaken={result !== null}
+          typed={typed}
+          onTyped={changeTyped}
           onTaken={(next) => changeResult({ result: next })}
         />
       </PageColumn>
