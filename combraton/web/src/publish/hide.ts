@@ -1,8 +1,6 @@
 // Words that others will read, on a branch or in a pull request, tell nothing of this computer.
+import { cleanerOf, hidden, holdsKey } from "@combraton/drawing";
 import type { ToBranch } from "@combraton/drawing/views";
-
-import { cleanerOf, holdsKey } from "../step/secrets.ts";
-import { hidden } from "../step/secrets-values.ts";
 
 /** The folders of this computer and the names of chats, as the server knows them. */
 export type Hide = ToBranch["hide"];

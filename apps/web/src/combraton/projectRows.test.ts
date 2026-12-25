@@ -43,6 +43,7 @@ const work = (workId: string, date: number, change: Partial<WorkRow> = {}): Plac
     now: "",
     updatedAt: day(date),
     archived: false,
+    startedFromChat: null,
     chats: [],
     heldChatIds: [],
     ...change,

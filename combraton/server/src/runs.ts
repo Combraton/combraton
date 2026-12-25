@@ -28,6 +28,7 @@ import {
 } from "./errors.ts";
 import { Following } from "./following.ts";
 import { fromChat } from "./from-chat.ts";
+import { goalNow } from "./goal-now.ts";
 import { goalOf } from "./goal.ts";
 import { Live } from "./live.ts";
 import { checkModels } from "./models.ts";
@@ -74,6 +75,22 @@ const isOf = ({ workflow, reused: [chat] }: RunPlan, drawn: Workflow) => {
   return Equal.equals(workflow, { ...drawn, steps });
 };
 
+// What a run keeps of how its drawing came to be.
+const writtenIn = ({ written, startedFromChat }: WorkRecord) => ({
+  ...(written && { wroteBefore: written }),
+  beganInChat: startedFromChat !== null,
+});
+
+// Read from the chat anew, where the work is a drawing of one. The run keeps it.
+const goalToRun = Effect.fnUntraced(function* (work: WorkRecord) {
+  const goal = yield* goalNow(work);
+  if (goal !== null) return goalOf({ ...work, goal });
+  return yield* notNow(
+    "What you asked in the chat could not be read, so the agents would not know the goal.",
+    "Press Run again in a moment.",
+  );
+});
+
 /**
  * Starts a run of the drawing that the person looked at, unless it is another one by now. A second
  * click gives the run of the first one.
@@ -113,13 +130,13 @@ export const startRun = Effect.fn("startRun")(function* (input: CallInput<"start
         "Wait until that run is finished, or end it.",
       );
     }
-    const { projectId } = work;
-    const projectFolder = yield* checkProject(projectId);
+    const projectFolder = yield* checkProject(work.projectId);
+    // Before the answer of the chat: a message that comes in between then finds it at work.
+    const goal = yield* goalToRun(work);
     const begun = yield* Effect.tap(fromChat(work, workflow), (plan) => checkModels(plan));
     const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
-    const about = { runId, projectId, projectFolder, goal: goalOf(work), note: null };
-    const wrote = work.written && { wroteBefore: work.written };
-    const plan = { ...begun, ...about, ...wrote, beganInChat: work.startedFromChat !== null };
+    const about = { runId, projectId: work.projectId, projectFolder, goal, note: null };
+    const plan = { ...begun, ...about, ...writtenIn(work) };
     yield* store.addRun(yield* newRun({ workId, path: "first", branchedFrom: null, plan }));
     // Getting the folder ready can take minutes, so the page gets its answer before that.
     yield* following.launch(runId);

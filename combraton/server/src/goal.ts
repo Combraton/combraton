@@ -2,6 +2,8 @@ import { fillBlanks, isChatCard, type Step, type Workflow } from "@combraton/dra
 
 import type { WorkRecord } from "./records.ts";
 
+/** So many characters of what a person wrote are given to an agent at most. */
+export const LONGEST_WORDS = 20_000;
 const LONGEST_TITLE = 80;
 
 type Asked = Pick<WorkRecord, "goal" | "workflow" | "values">;

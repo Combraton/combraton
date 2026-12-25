@@ -1,12 +1,19 @@
 // The first words of a commit and of a pull request, made from the receipt. The person reads them and
 // can change them before anybody else gets them. They leave out what only this computer knows: folders,
 // names of chats, what was said there, and the notes of the project's memory.
-import { commandLimit, costLine, isChatCard, linesOf, oneLine, timeLine } from "@combraton/drawing";
+import {
+  commandLimit,
+  costLine,
+  hidden,
+  isChatCard,
+  linesOf,
+  oneLine,
+  timeLine,
+} from "@combraton/drawing";
 import type { Receipt, RunView } from "@combraton/drawing/views";
 
 import { answersGiven, doneLines, noteName } from "../receipt/account.ts";
 import { counted } from "../receipt/words.ts";
-import { hidden } from "../step/secrets-values.ts";
 import { type Hide, hiderOf } from "./hide.ts";
 import { asCode, asWords } from "./markdown.ts";
 

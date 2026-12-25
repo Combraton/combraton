@@ -24,6 +24,7 @@ const row = (workId: string, change: Partial<WorkRow> = {}): WorkRow => ({
   now: "",
   updatedAt: "2026-12-24T10:00:00.000Z",
   archived: false,
+  startedFromChat: null,
   chats: [],
   heldChatIds: [],
   ...change,
@@ -61,6 +62,13 @@ describe("workOfChat", () => {
 
   it("finds the step a chat belongs to", () => {
     expect(workOfChat(rows, "chat-1")).toMatchObject({ workId: "work", stepId: "build" });
+  });
+
+  it("names work that began with the chat last, and not when that is archived", () => {
+    const began = { ...rows[0]!, workId: "began", startedFromChat: "chat-1" };
+    expect(workOfChat([began, ...rows], "chat-1")).toMatchObject({ workId: "work" });
+    expect(workOfChat([began], "chat-1")).toMatchObject({ workId: "began" });
+    expect(workOfChat([{ ...began, archived: true }], "chat-1")).toBeNull();
   });
 
   it("finds nothing for a normal chat", () => {

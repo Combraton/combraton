@@ -12,6 +12,8 @@ export * from "./receipt-text.ts";
 export { riskyCommand } from "./risky-command.ts";
 export { rowsOf } from "./rows.ts";
 export { rules } from "./rules.ts";
+export { cleanerOf, holdsKey, keysHidden, withoutSecrets } from "./secrets.ts";
+export { hidden } from "./secrets-values.ts";
 export { linesOf, oneLine, showCommand, showSentence, showSigns } from "./signs.ts";
 export * from "./templates.ts";
 export { cleanAnswers, cleanLine, cleanText, replaceUnseen } from "./unseen.ts";

@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./chat-done": "./src/work/chat-done.tsx",
     "./examples/*": "./examples/*",
     "./old-folders": "./src/folders/old-folders.tsx",
     "./open-project": "./src/start/open-project.tsx",

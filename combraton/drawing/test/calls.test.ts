@@ -88,6 +88,7 @@ const examples: Examples = {
     },
   },
   branchPlaces: { input: run, answer: { places: [{ stepId: "plan", kept: ["plan"] }] } },
+  chatGoal: { input: { chatId: "chat-1" }, answer: { goal: "Paint it red" } },
   runLog: {
     input: run,
     answer: {
@@ -248,6 +249,7 @@ describe("the list of calls", () => {
       "watchTelegram",
       "stepDetails",
       "chatRounds",
+      "chatGoal",
       "runLog",
       "branchPlaces",
       "compare",

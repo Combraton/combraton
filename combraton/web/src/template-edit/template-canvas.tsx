@@ -74,6 +74,7 @@ export function TemplateCanvas(props: CanvasProps) {
         <>
           <Canvas
             workId={id}
+            canAdd
             run={null}
             canChange
             edits={canvas}

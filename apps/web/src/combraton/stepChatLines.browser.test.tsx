@@ -65,6 +65,8 @@ function Timeline({ onMount, children }: { onMount: () => void; children: string
   return <p>{children}</p>;
 }
 
+const shown = (given?: readonly unknown[]) => (given ? `${given.length} given` : "The whole chat");
+
 // In the place of the app's timeline: how many lines it was given, or that it shows its own.
 const page = (filter: ChatFilter | null) => (
   <ChatFilterContext value={filter}>
@@ -73,7 +75,7 @@ const page = (filter: ChatFilter | null) => (
       items={["The queue", "A parcel", "The queue again"].map(said)}
       entriesInput={{ optimisticMessages: [] }}
     >
-      {(changes) => <p>{changes ? `${changes.timelineEntries.length} given` : "The whole chat"}</p>}
+      {(changes) => <p>{shown(changes?.timelineEntries)}</p>}
     </StepChatLines>
   </ChatFilterContext>
 );
@@ -101,11 +103,7 @@ describe("the page of a chat", () => {
       items={["The queue", "A parcel", "The queue again"].map(said)}
       entriesInput={{ optimisticMessages: [] }}
     >
-      {(changes) => (
-        <Timeline onMount={onMount}>
-          {changes ? `${changes.timelineEntries.length} given` : "The whole chat"}
-        </Timeline>
-      )}
+      {(changes) => <Timeline onMount={onMount}>{shown(changes?.timelineEntries)}</Timeline>}
     </StepChatLines>
   );
 

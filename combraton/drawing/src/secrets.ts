@@ -1,8 +1,8 @@
-// What a name calls secret goes, however its value is attached, and what an address, a key's look
-// or the person's name gives away. Too much hidden is fine, too little is not. Every pattern starts
-// where a word starts, so time grows with the length.
+// What a name calls secret goes, however its value is attached, and what looks like a key. From a
+// text that leaves the computer the person's name and all of an address goes too: there too much
+// hidden is fine. Every pattern starts where a word starts, so time grows with the length.
 import { hidePerson, namesIn } from "./secrets-person.ts";
-import { hidden, hideNamedValues } from "./secrets-values.ts";
+import { hidden, hideNamedValues, type Hides } from "./secrets-values.ts";
 
 // Secrets that show what they are by how they begin or look.
 const shapes = [
@@ -17,15 +17,32 @@ const shapes = [
   /(?<!\d)\d{6,12}:[\w-]{30,}/g,
 ];
 
+type Rest = readonly (readonly [RegExp, string])[];
+
 // What is hidden, and what stays in front of it.
-const rest: readonly (readonly [RegExp, string])[] = [
+const logins: Rest = [
   [/((?:^|\s)(?:-u|--user)(?:[ \t]+|=)["']?)[^\s"':]*:[^\s"']+/g, `$1${hidden}`],
-  [/\b(bearer|basic)([ \t]+)[\w.~+/=-]{12,}/gi, `$1$2${hidden}`],
   [/(hooks\.slack\.com\/services\/|\/api\/webhooks\/)[^\s"'<>]+/g, `$1${hidden}`],
   [/(\/v\d\/)[0-9a-f]{32}\b/g, `$1${hidden}`],
+];
+const queriesAndMail: Rest = [
   [/\?(?=[\w.%-]+=)[^\s"'<>]+/g, `?${hidden}`],
   [/(?<![\w.%+-])[\w.%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g, hidden],
 ];
+
+const hideAll = (text: string, patterns: Rest) =>
+  patterns.reduce((so, [pattern, stays]) => so.replace(pattern, stays), text);
+
+// "Basic authentication" is what somebody asks for, and no key: that has more than small letters.
+const header = /\b(bearer|basic)([ \t]+)([\w.~+/=-]{12,})/gi;
+const hideHeaders = (text: string, hides: Hides) =>
+  text.replace(header, (all, kind: string, space: string, value: string) =>
+    hides === "onlyKeys" && /^[a-z.-]+$/.test(value) ? all : `${kind}${space}${hidden}`,
+  );
+
+// The password in `://user:password@host`, up to the last `@` before the host. A port is none.
+const login =
+  /(:\/\/[^\s/?#:@"'<>]*:)(?!\d{1,5}[/?#])[^\s@"'<>]{1,1000}(?:@[^\s@/?#"'<>]{1,1000}){0,5}(?=@)/g;
 
 // All before the last `@` of an address, and all after its first `?`.
 function inAddress(word: string): string {
@@ -48,12 +65,25 @@ const run = /(?<![A-Za-z0-9])[A-Za-z0-9]{20,}(?![A-Za-z0-9])(?!\.[A-Za-z]{1,5}\b
 const isKeyLike = (found: string) =>
   /\d/.test(found) && /[A-Za-z]/.test(found) && !/^[0-9a-f]{7,64}$/.test(found);
 
+const hideShapes = (text: string) =>
+  shapes.reduce((so, pattern) => so.replace(pattern, hidden), text);
+const hideRuns = (text: string) =>
+  text.replace(run, (found) => (isKeyLike(found) ? hidden : found));
+
 function clean(text: string, names: readonly string[]): string {
-  const shaped = shapes.reduce((so, pattern) => so.replace(pattern, hidden), text);
-  const unnamed = hideNamedValues(shaped).replace(/\S+/g, inAddress);
-  const left = rest.reduce((so, [pattern, stays]) => so.replace(pattern, stays), unnamed);
-  const short = hidePerson(left, names);
-  return short.replace(run, (found) => (isKeyLike(found) ? hidden : found));
+  const unnamed = hideNamedValues(hideShapes(text), "tooMuch").replace(/\S+/g, inAddress);
+  const left = hideAll(hideHeaders(unnamed, "tooMuch"), [...logins, ...queriesAndMail]);
+  return hideRuns(hidePerson(left, names));
+}
+
+/**
+ * A text without keys and passwords, for one that has to say all the rest: other agents work from it.
+ * Mail addresses, names and the plain values of an address stay.
+ */
+export function keysHidden(text: string): string {
+  const shaped = hideShapes(plain(text)).replace(login, `$1${hidden}`);
+  const unnamed = hideHeaders(hideNamedValues(shaped, "onlyKeys"), "onlyKeys");
+  return hideRuns(hideAll(unnamed, logins));
 }
 
 /**

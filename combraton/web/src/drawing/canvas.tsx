@@ -40,6 +40,8 @@ interface CanvasProps {
   /** What the person can change right here, where `canChange` says that they can. */
   readonly edits: CanvasEdits;
   readonly canChange: boolean;
+  /** Steps can be added, also where the drawing itself stays as it is: that of a normal chat. */
+  readonly canAdd: boolean;
   /** Filled with what the buttons under the drawing need. */
   readonly hand: RefObject<CanvasHand | null>;
 }
@@ -100,14 +102,16 @@ function useCanvas(props: CanvasProps) {
     if (place) seen.show(place);
   });
   const hasPorts = canChange && usualHeight * text * seen.view.scale >= lowest;
-  return { ground, root, text, layout, places, seen, roving, hands, canTidy, hasPorts };
+  const onKeys = props.canAdd ? hands.onKeyDown : undefined;
+  return { ground, root, text, layout, places, seen, roving, hands, onKeys, canTidy, hasPorts };
 }
 
 /** The ground with the drawing on it. It can be moved and zoomed, and the arrow keys go from card to card. */
 export function Canvas(props: CanvasProps) {
   const { workflow, run, cards, covered, openId, onOpen, answers, onMax, edits, canChange } = props;
   const canvas = useCanvas(props);
-  const { ground, root, text, layout, places, seen, roving, hands, canTidy, hasPorts } = canvas;
+  const { ground, root, text, layout, places, seen, roving, hands, onKeys, canTidy, hasPorts } =
+    canvas;
   const remove = (edge: Edge) => {
     seen.hold();
     edits.disconnect(edge);
@@ -126,7 +130,7 @@ export function Canvas(props: CanvasProps) {
   return (
     <Ground
       {...{ ground, root, layout, text, seen, covered, over }}
-      onKeyDown={canChange ? hands.onKeyDown : undefined}
+      onKeyDown={onKeys}
       onEmpty={hands.giveUp}
       beside={canTidy ? <Tidy onTidy={hands.tidy} /> : null}
     >

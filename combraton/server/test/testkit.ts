@@ -111,7 +111,7 @@ export interface TestAgents {
   readonly chatsAtWork: Set<string>;
   readonly chatsWithPerson: Set<string>;
   readonly chatNames: Map<string, string>;
-  readonly personSaid: Map<string, readonly SaidInChat[]>;
+  readonly personSaid: Map<string, readonly SaidInChat[] | null>; // `null`: it cannot be read.
 }
 
 /** What a test works with. */
