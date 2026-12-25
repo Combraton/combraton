@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type ChatShow, useHost } from "../host.ts";
 import { breakButtons } from "../parts/button.tsx";
 import { ChatTools } from "./chat-tools.tsx";
-import { Changes, Given, useStepDetails, Waiting } from "./details.tsx";
+import { ChangesTab, Given, useStepDetails, Waiting } from "./details.tsx";
 import { RoundPicker } from "./rounds.tsx";
 import { Tabs } from "./tabs.tsx";
 
@@ -195,7 +195,7 @@ export function Recorded({
   readonly runId: string;
   readonly view: StepView;
   readonly tab: "changes" | "given";
-  /** Its agent has no folder any more, so nothing can be said about the changes. */
+  /** Its agent has no folder any more, so nothing can be said to it about the changes. */
   readonly readOnly: boolean;
   readonly onChat: () => void;
   /** The button that copies a report. */
@@ -216,15 +216,15 @@ export function Recorded({
         <RoundPicker rounds={view.round} chosen={round} onChoose={setRound} />
         <div className={`ms-auto max-w-full empty:hidden ${breakButtons}`}>{copy}</div>
       </div>
-      {details === null ? (
-        <Waiting answered={answered} />
-      ) : tab === "changes" ? (
-        <Changes
-          files={details.changedFiles}
+      {tab === "changes" ? (
+        <ChangesTab
+          answered={answered}
           earlier={round !== null}
           // A step taken over from the first path has its chat there.
-          comments={readOnly || reused || chatId === null ? null : { chatId, onChat }}
+          comments={reused || chatId === null ? null : { chatId, canSend: !readOnly, onChat }}
         />
+      ) : details === null ? (
+        <Waiting answered={answered} />
       ) : (
         <Given details={details} />
       )}

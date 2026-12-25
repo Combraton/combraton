@@ -38,7 +38,8 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 - `GivenNotes.tsx` puts "Given 2 notes from memory" below the message with which a step began. It shows it only where
   the server says that the agent was told exactly these words. `memoryAnswer.ts` reads what an agent looked up itself.
 - `LineComments.tsx` draws the changes of a step with the app's own comments on lines. They wait in the draft of
-  the step's chat, and go with its next message.
+  the step's chat, and go with its next message. `commentDrafts.ts` keeps what is typed and not added yet, and
+  `LeftComments.tsx` shows it when its line is gone. `changeLines.ts` is the change as the keyboard goes through it.
 - `runLog/` puts the lines of all chats of a run into one list, with the app's own timeline rows.
   `useLogChats.ts` loads one chat after the other, only those that are looked at.
 - `calls.ts` sends our calls over the app's own connection to the server. `allWork.ts` keeps the rows of

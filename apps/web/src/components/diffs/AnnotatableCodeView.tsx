@@ -24,7 +24,7 @@ import {
   type ReviewCommentContext,
 } from "~/reviewCommentContext";
 
-import { rangeOfClick } from "../../combraton/lineClick";
+import type { LineCommenting } from "../../combraton/useLineCommenting";
 import { nextFileCommentId } from "../files/fileCommentAnnotations";
 import { DiffCommentAnnotation } from "./DiffCommentAnnotation";
 import { StyledDiffCodeView, type StyledDiffCodeViewOptions } from "./StyledDiffCodeView";
@@ -47,7 +47,7 @@ export type AnnotatableCodeViewHandle = CodeViewHandle<DiffCommentAnnotationGrou
 const EMPTY_REVIEW_COMMENTS: ReadonlyArray<ReviewCommentContext> = [];
 const EMPTY_ANNOTATIONS: DiffCommentLineAnnotation[] = [];
 
-interface DraftTextStore {
+export interface DraftTextStore {
   readonly get: (entryId: string) => string;
   readonly set: (entryId: string, text: string) => void;
   readonly clear: (entryId?: string) => void;
@@ -71,7 +71,17 @@ function createDraftTextStore(): DraftTextStore {
   };
 }
 
+/** A comment that is begun, on lines of a file as it is shown now. */
+export interface AnnotatableDraft {
+  fileKey: string;
+  filePath: string;
+  previousFilePath: string;
+  fileVersion: number;
+  comment: ReviewCommentContext;
+}
+
 interface DiffCommentDraftComposerProps {
+  readonly field?: LineCommenting["field"] | undefined;
   readonly entryId: string;
   readonly draftTextStore: DraftTextStore;
   readonly environmentId?: EnvironmentId | undefined;
@@ -83,6 +93,7 @@ interface DiffCommentDraftComposerProps {
 }
 
 function DiffCommentDraftComposer({
+  field,
   entryId,
   draftTextStore,
   environmentId,
@@ -103,6 +114,7 @@ function DiffCommentDraftComposer({
       environmentId={environmentId}
       projectId={projectId}
       ownerKey={ownerKey}
+      {...field}
       kind="draft"
       rangeLabel={rangeLabel}
       text={text}
@@ -173,8 +185,8 @@ interface AnnotatableCodeViewProps {
   sectionId: string;
   sectionTitle: string;
   composerDraftTarget: ScopedThreadRef | DraftId;
-  /** A click on a line begins a comment too, not only the button beside it. */
-  commentOnLineClick?: boolean;
+  /** Begins and keeps the comment outside of this view, which then only shows it. */
+  commenting?: LineCommenting;
   options: StyledDiffCodeViewOptions<DiffCommentAnnotationGroup>;
   viewerRef?: Ref<AnnotatableCodeViewHandle>;
   onScroll?: CodeViewProps<DiffCommentAnnotationGroup, undefined>["onScroll"];
@@ -207,7 +219,7 @@ export function AnnotatableCodeView({
   sectionId,
   sectionTitle,
   composerDraftTarget,
-  commentOnLineClick = false,
+  commenting,
   options,
   viewerRef,
   onScroll,
@@ -227,22 +239,35 @@ export function AnnotatableCodeView({
   const reviewComments = useComposerDraftStore(
     (store) => store.getComposerDraft(composerDraftTarget)?.reviewComments ?? EMPTY_REVIEW_COMMENTS,
   );
-  const [selectedLines, setSelectedLines] = useState<{
+  const [ownSelectedLines, setOwnSelectedLines] = useState<{
     id: string;
     range: SelectedLineRange;
   } | null>(null);
-  const [draft, setDraft] = useState<{
-    fileKey: string;
-    filePath: string;
-    previousFilePath: string;
-    fileVersion: number;
-    comment: ReviewCommentContext;
-  } | null>(null);
-  const [draftTextStore] = useState(createDraftTextStore);
+  const [ownDraft, setOwnDraft] = useState<AnnotatableDraft | null>(null);
+  const [ownDraftTextStore] = useState(createDraftTextStore);
+  const {
+    selectedLines,
+    setSelectedLines,
+    draft,
+    setDraft,
+    texts: draftTextStore,
+  } = commenting ?? {
+    selectedLines: ownSelectedLines,
+    setSelectedLines: setOwnSelectedLines,
+    draft: ownDraft,
+    setDraft: setOwnDraft,
+    texts: ownDraftTextStore,
+  };
 
   const filesByKey = new Map(files.map((file) => [file.fileKey, file]));
   const selectedFileDiff = selectedLines ? filesByKey.get(selectedLines.id)?.fileDiff : undefined;
-  if (selectedLines && selectedFileDiff && !draft && options.diffStyle === "unified") {
+  if (
+    !commenting &&
+    selectedLines &&
+    selectedFileDiff &&
+    !draft &&
+    options.diffStyle === "unified"
+  ) {
     // Pierre pins the + to the lower endpoint. Stacked context rows have no left-side gutter.
     const bottom = diffSelectionBottom(selectedFileDiff, selectedLines.range);
     if (
@@ -400,6 +425,10 @@ export function AnnotatableCodeView({
   const beginComment = (range: SelectedLineRange | null, context: DiffSelectionContext) => {
     if (!range) return;
     const item = context.item;
+    if (commenting) {
+      commenting.begin(item.id, range);
+      return;
+    }
     const file = filesByKey.get(item.id);
     if (item.type !== "diff" || !file) return;
     const id = nextFileCommentId();
@@ -431,6 +460,7 @@ export function AnnotatableCodeView({
       {...(onScroll ? { onScroll } : {})}
       {...(className ? { className } : {})}
       {...(unsafeCSSExtra ? { unsafeCSSExtra } : {})}
+      {...(commenting ? { scale: commenting.scale } : {})}
       {...(renderHeaderMetadata
         ? {
             renderHeaderMetadata: (item: CodeViewItem<DiffCommentAnnotationGroup>) =>
@@ -446,16 +476,6 @@ export function AnnotatableCodeView({
         enableGutterUtility: draft === null,
         enableLineSelection: draft === null,
         onGutterUtilityClick: beginComment,
-        ...(commentOnLineClick && draft === null
-          ? {
-              onLineClick: (line, context) => {
-                const range = rangeOfClick(line);
-                if (range === null) return;
-                setSelectedLines({ id: context.item.id, range });
-                beginComment(range, context);
-              },
-            }
-          : {}),
         onItemCollapsedChange: (_item, nextItem) =>
           onFileCollapsedChange(nextItem.id, nextItem.collapsed === true),
       }}
@@ -487,6 +507,7 @@ export function AnnotatableCodeView({
                 return (
                   <DiffCommentDraftComposer
                     key={entry.id}
+                    field={commenting?.field}
                     entryId={entry.id}
                     draftTextStore={draftTextStore}
                     environmentId={environmentId}

@@ -268,8 +268,9 @@ A click on a step opens a panel with the step's chat, its changed files and what
 chat shows messages, files read, commands with exit code and output, edits, permissions and errors, and each
 action is one line that opens. In this chat the work of a finished turn stands open, and a command that failed
 shows its output. The chat says how many notes from memory came with the brief, and what the agent looked up
-there. A click on a line of a change opens a field, and the comments go together into the next message to the
-agent. Filters: Everything, Problems, Messages only, and a search that also
+there. A click on a line of a change, or Enter, opens a field, and the comments go together into the next message to the
+agent. Above the change stands a list of its files when there are several. The words of a comment that is not added
+yet are kept, and stand above the change when their line is gone. Filters: Everything, Problems, Messages only, and a search that also
 finds text in lines that are folded. A line says where a later round begins, and who sent the work back. A failed step shows what went
 wrong and leads to the line, also on the page of its chat. "Copy for debugging" gives a text report. After the step, the person can ask the
 same agent about what it did.

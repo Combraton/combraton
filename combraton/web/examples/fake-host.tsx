@@ -15,7 +15,8 @@ const letters: Readonly<Record<AgentId, string>> = {
 };
 
 // The app draws the same changes with its own field for a comment.
-function FakeLineComments({ chatId, onChat, children }: LineCommentsProps) {
+function FakeLineComments({ chatId, canSend, onChat, children }: LineCommentsProps) {
+  if (!canSend) return children;
   return (
     <>
       <p className="text-sm">The app takes comments for {chatId} here.</p>

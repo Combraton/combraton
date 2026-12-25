@@ -1,6 +1,6 @@
 // What our screens need from the app around them. The app fills it in, and the examples page fakes it.
 import type { AgentId } from "@combraton/drawing";
-import type { StartFrom } from "@combraton/drawing/views";
+import type { StartFrom, StepDetails } from "@combraton/drawing/views";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
 /** An agent that is installed and signed in, with the models the person can pick for it. */
@@ -101,10 +101,13 @@ export interface LogProps {
 export interface LineCommentsProps {
   /** The chat whose next message takes the comments along. */
   readonly chatId: string;
-  readonly files: readonly { readonly path: string; readonly patch: string }[];
+  /** All files of the change, or none while nobody can say what is in it. */
+  readonly files: StepDetails["changedFiles"];
+  /** False when no message can be sent any more. What was typed before still stands there then. */
+  readonly canSend: boolean;
   /** Opens the chat with that message. */
   readonly onChat: () => void;
-  /** Stands here instead when the chat is gone, so that no message can be sent. */
+  /** Stands here instead when there is no line to comment on, or nobody to send it to. */
   readonly children: ReactNode;
 }
 

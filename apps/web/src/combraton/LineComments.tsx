@@ -1,26 +1,20 @@
 // oxlint-disable combraton/no-untranslated-copy -- words on screen are plain English, as on our screens
 // The changes of a step with the app's own comments on lines. They wait in the message box of its chat.
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
-import { type EnvironmentId, ThreadId } from "@combraton-base/contracts";
+import { type EnvironmentId, type ScopedThreadRef, ThreadId } from "@combraton-base/contracts";
 import type { LineCommentsProps } from "@combraton/web";
-import { useMessages } from "gt-react";
+import { type ReactNode, useRef } from "react";
 
 import { Button } from "../components/ui/button";
-import { AnnotatableCodeView } from "../components/diffs/AnnotatableCodeView";
 import { useComposerDraftStore } from "../composerDraftStore";
-import { useRenderedAppearance } from "../hooks/useTheme";
-import {
-  buildFileDiffIdentityKey,
-  fnv1a32,
-  getRenderablePatch,
-  resolveFileDiffPath,
-  useDiffThemeName,
-} from "../lib/diffRendering";
-import { PREFERRED_HIGHLIGHTER } from "../lib/syntaxHighlighting";
 import { useQuietThreadShellSelector } from "../state/entities";
+import { ChangeView } from "./ChangeView";
+import { useDrawn, useInSight } from "./drawnFiles";
+import { FileList } from "./FileList";
+import { LeftComments } from "./LeftComments";
+import { useLetterScale } from "./letterScale";
 import Patch from "./Patch";
-
-const nothing = () => null;
+import { useLineCommenting } from "./useLineCommenting";
 
 // How it works, and where the comments are, because the message box is in another tab.
 function Head({ count, onChat }: { readonly count: number; readonly onChat: () => void }) {
@@ -28,7 +22,7 @@ function Head({ count, onChat }: { readonly count: number; readonly onChat: () =
   return (
     <div className="flex shrink-0 flex-col gap-1.5 text-xs">
       <p className="text-muted-foreground">
-        Click a line to comment on it. Comments are sent together.
+        Click a line, or press Enter on it, to comment. Comments are sent together.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <p role="status">{count === 0 ? "" : `${words} in your message.`}</p>
@@ -42,80 +36,69 @@ function Head({ count, onChat }: { readonly count: number; readonly onChat: () =
   );
 }
 
-type Drawn = { readonly patch: string; readonly diffs: ReturnType<typeof getRenderablePatch> };
-
-// The files whose lines can be drawn, as the app's own viewer wants them.
-const linesOf = (drawn: readonly Drawn[]) =>
-  drawn.flatMap(({ patch, diffs }) =>
-    diffs?.kind === "files"
-      ? diffs.files.map((fileDiff) => ({
-          fileDiff,
-          filePath: resolveFileDiffPath(fileDiff),
-          fileKey: buildFileDiffIdentityKey(fileDiff),
-          fileVersion: fnv1a32(patch),
-          collapsed: false,
-        }))
-      : [],
-  );
-
-function useLook() {
-  const themeType = useRenderedAppearance();
-  return {
-    theme: useDiffThemeName(themeType),
-    themeType,
-    preferredHighlighter: PREFERRED_HIGHLIGHTER,
-    diffStyle: "unified",
-    lineDiffType: "none",
-    lineHoverHighlight: "both",
-    stickyHeaders: true,
-  } as const;
-}
-
-/** The differences of these files. A click on a line opens a field for a comment on it. */
-export default function LineComments({
-  environmentId,
-  chatId,
-  files,
-  onChat,
-  children,
-}: LineCommentsProps & { readonly environmentId: EnvironmentId }) {
-  const threadRef = scopeThreadRef(environmentId, ThreadId.make(chatId));
-  const isThere = useQuietThreadShellSelector(threadRef, (shell) => shell !== null);
-  const sectionId = `changes:${chatId}`;
-  const count = useComposerDraftStore(
+const useWaiting = (threadRef: ScopedThreadRef, sectionId: string) =>
+  useComposerDraftStore(
     (store) =>
       store
         .getComposerDraft(threadRef)
         ?.reviewComments.filter((comment) => comment.sectionId === sectionId).length ?? 0,
   );
-  const messages = useMessages();
-  const options = useLook();
-  if (!isThere) return children;
-  const drawn = files.map(({ patch }) => ({
-    patch,
-    diffs: getRenderablePatch(patch, "combraton-patch", undefined, messages),
-  }));
+
+function Commentable({
+  threadRef,
+  files,
+  canSend,
+  onChat,
+  children,
+}: Omit<LineCommentsProps, "chatId"> & { readonly threadRef: ScopedThreadRef }) {
+  const { environmentId, threadId } = threadRef;
+  const section = { sectionId: `changes:${threadId}`, sectionTitle: "Changes of this step" };
+  const chat = `${environmentId} ${threadId}`;
+  const count = useWaiting(threadRef, section.sectionId);
+  const addReviewComment = useComposerDraftStore((store) => store.addReviewComment);
+  const drawn = useDrawn(canSend ? files : []);
+  const shown = drawn.flatMap(({ lines }) => lines);
+  const { viewer, inSight, onScroll, go } = useInSight(shown.map(({ fileKey }) => fileKey));
+  const keys = useRef<HTMLDivElement>(null);
+  const { scale, box } = useLetterScale();
+  const all = useLineCommenting({ chat, ...section, files: shown, viewer, keys, scale });
+  const left = (
+    <LeftComments
+      chat={chat}
+      drafts={all.left}
+      onAdd={canSend ? (comment) => addReviewComment(threadRef, comment) : null}
+    />
+  );
+  if (shown.length === 0) return [left, children];
   return (
     <>
+      <span ref={box} aria-hidden className="invisible absolute size-4" />
+      {drawn.length > 1 ? <FileList files={drawn} inSight={inSight} onGo={go} /> : null}
       <Head count={count} onChat={onChat} />
-      <AnnotatableCodeView
-        environmentId={environmentId}
-        codeViewKey={chatId}
-        className="min-h-80 flex-1 overflow-auto rounded-lg border"
-        files={linesOf(drawn)}
-        pendingFiles={[]}
-        sectionId={sectionId}
-        sectionTitle="Changes of this step"
+      {left}
+      <ChangeView
+        key={scale}
+        {...{ environmentId, files: shown, commenting: all, viewer, keys, inSight, onScroll }}
+        {...section}
+        codeViewKey={threadId}
         composerDraftTarget={threadRef}
-        commentOnLineClick
-        options={options}
-        renderHeaderFilenameSuffix={nothing}
-        renderHeaderPrefix={nothing}
-        onFileCollapsedChange={nothing}
+        howOf={(path) => files.find((file) => file.path === path)?.how ?? "changed"}
       />
-      {drawn.map(({ patch, diffs }, index) =>
-        diffs?.kind === "raw" ? <Patch key={files[index]?.path} patch={patch} /> : null,
+      {drawn.map(({ path, patch, isRaw }): ReactNode =>
+        isRaw && patch !== null ? <Patch key={path} patch={patch} /> : null,
       )}
     </>
   );
+}
+
+/** The differences of these files. A click on a line, or Enter, opens a field for a comment on it. */
+export default function LineComments({
+  environmentId,
+  chatId,
+  canSend,
+  ...props
+}: LineCommentsProps & { readonly environmentId: EnvironmentId }) {
+  const threadRef = scopeThreadRef(environmentId, ThreadId.make(chatId));
+  const isThere = useQuietThreadShellSelector(threadRef, (shell) => shell !== null);
+  return <Commentable key={chatId} threadRef={threadRef} canSend={canSend && isThere} {...props} />;
 }

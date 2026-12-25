@@ -67,29 +67,39 @@ function Difference({ file }: { readonly file: StepDetails["changedFiles"][numbe
 export function Changes({
   files,
   earlier = false,
-  comments = null,
 }: {
   readonly files: StepDetails["changedFiles"];
   readonly earlier?: boolean;
-  /** Where comments on a line go. `null` where no message can be sent. */
-  readonly comments?: Pick<LineCommentsProps, "chatId" | "onChat"> | null;
 }) {
-  const { LineComments } = useHost();
   if (earlier) return <Names files={files} />;
   if (files.length === 0) {
     return <p className="text-sm text-muted-foreground">This step changed no files.</p>;
   }
-  const all = files.map((file) => <Difference key={file.path} file={file} />);
-  if (comments === null) return all;
-  const texts = files.flatMap(({ path, patch }) => (patch === null ? [] : [{ path, patch }]));
-  if (texts.length === 0) return all;
+  return files.map((file) => <Difference key={file.path} file={file} />);
+}
+
+/** The tab "Changes" of a step: the same, with comments on the lines. */
+export function ChangesTab({
+  answered,
+  earlier,
+  comments,
+}: {
+  readonly answered: Answered<StepDetails>;
+  readonly earlier: boolean;
+  /** Where the comments go. `null` for a step that has no chat of its own here. */
+  readonly comments: Pick<LineCommentsProps, "chatId" | "canSend" | "onChat"> | null;
+}) {
+  const { LineComments } = useHost();
+  const { value, problem } = answered;
+  const files = value?.changedFiles ?? [];
+  const shown =
+    value === null ? <Waiting answered={answered} /> : <Changes files={files} earlier={earlier} />;
+  if (comments === null || (value === null && problem === null)) return shown;
+  // Also without a line to show: a comment that was begun on one still stands there.
   return (
-    <>
-      <LineComments {...comments} files={texts}>
-        {all.filter((_one, index) => files[index]?.patch !== null)}
-      </LineComments>
-      {all.filter((_one, index) => files[index]?.patch === null)}
-    </>
+    <LineComments {...comments} files={earlier ? [] : files}>
+      {shown}
+    </LineComments>
   );
 }
 
