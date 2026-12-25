@@ -8,6 +8,8 @@ import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+import { asOneLine, NOT_ONE_LINE } from "./one-line.ts";
+
 type Environment = Readonly<Record<string, string | undefined>>;
 
 /** The environment that the person's commands get. The app takes out what belongs only to itself. */
@@ -53,9 +55,10 @@ const inShell = (command: string, options: ChildProcess.CommandOptions, isWindow
 
 /**
  * The command inside `! (...)` with a line break before the last bracket, as the template "Fix a bug"
- * writes it to pass when the tests fail. `cmd.exe` knows neither the sign nor the line break.
+ * writes it to pass when the tests fail. `cmd.exe` does not know the sign. The line break stays, so that
+ * the brackets inside are looked at too.
  */
-const turnedRound = (command: string) => /^! \((.*)\n\)$/s.exec(command)?.[1];
+const turnedRound = (command: string) => /^! \((.*\n)\)$/s.exec(command)?.[1];
 
 /** Why nothing started. It names the command of the person, and not the shell text around it. */
 const whyNot = (command: string, { message }: PlatformError) =>
@@ -72,7 +75,9 @@ export const runCommand = Effect.fn("runCommand")(
     const options = { cwd: folder, env, stdin: "ignore", forceKillAfter: "3 seconds" } as const;
     const isWindows = yield* HostProcess.isWindows;
     const inner = isWindows ? turnedRound(command) : undefined;
-    const running = yield* spawner.spawn(inShell(inner ?? command, options, isWindows));
+    const line = isWindows ? asOneLine(inner ?? command) : command;
+    if (line === null) return { exitCode: null, output: NOT_ONE_LINE } satisfies CommandEnd;
+    const running = yield* spawner.spawn(inShell(line, options, isWindows));
     const output = yield* Ref.make("");
     const reading = yield* running.all.pipe(
       Stream.decodeText,

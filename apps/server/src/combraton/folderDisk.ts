@@ -8,14 +8,11 @@ import * as NodeTimersPromises from "node:timers/promises";
 export const hasCode = (error: unknown, ...codes: readonly string[]) =>
   error instanceof Error && "code" in error && codes.includes(`${error.code}`);
 
-/**
- * Renames, and tries again for a second on Windows, which refuses it while another program has one of
- * the two files open for itself.
- */
-export const rename = async (from: string, to: string) => {
+/** Tries again for a second on Windows, which refuses it while another program has the file open. */
+const whenFree = async (change: () => Promise<void>) => {
   for (let wait = 10; ; wait *= 2) {
     try {
-      return await NodeFSP.rename(from, to);
+      return await change();
     } catch (error) {
       const isInUse = NodePath.sep === "\\" && hasCode(error, "EPERM", "EACCES", "EBUSY");
       if (!isInUse || wait > 640) throw error;
@@ -23,6 +20,9 @@ export const rename = async (from: string, to: string) => {
     }
   }
 };
+
+/** Renames, on Windows as soon as no other program has one of the two files open for itself. */
+export const rename = (from: string, to: string) => whenFree(() => NodeFSP.rename(from, to));
 
 /** Writes a file that is on the disk after this, completely or not at all, also in a power cut. */
 export const writeWhole = async (path: string, text: string) => {
@@ -111,6 +111,6 @@ export const moveToFreePath = async (from: string, to: string) => {
     const copy = await seenAt(to);
     if (await isCopyOf(from, to)) seen = copy;
   }
-  await NodeFSP.unlink(from);
+  await whenFree(() => NodeFSP.unlink(from));
   return seen;
 };

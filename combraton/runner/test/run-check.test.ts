@@ -11,6 +11,7 @@ import * as Option from "effect/Option";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+import { NOT_ONE_LINE } from "../src/one-line.ts";
 import { type CommandEnd, runCommand as run } from "../src/run-check.ts";
 import { commandEnvironment as environment, onWindows } from "../src/testing/index.ts";
 
@@ -114,6 +115,50 @@ it.live("passes with the sign for not only when the command fails, as in Fix a b
       }
       const { output } = yield* runCommand("! (echo red&& exit 3\n)", folder);
       expect(output.trim()).toBe("red");
+    }),
+  ),
+);
+
+/** A command that writes a file and ends with this code. */
+const writes = (file: string, code = 0) =>
+  `"${process.execPath}" -e "require('fs').writeFileSync('${file}', ''); process.exit(${code})"`;
+const batch = onWindows ? "batch.cmd" : "true";
+
+it.live.each([
+  ["the first fails", [writes("a", 3), writes("b")], 0, "a b"],
+  ["the last fails", [writes("a"), writes("b", 3)], 3, "a b"],
+  ["three", [writes("a"), writes("b", 3), "", "# The last counts.", writes("c")], 0, "a b c"],
+  ["one goes on and fails", [`${writes("a")} &&`, writes("b", 3)], 3, "a b"],
+  ["one goes on and stops", [`${writes("a", 3)} &&`, writes("b")], 3, "a"],
+  ["a batch file is first", [batch, writes("b")], 0, "b"],
+  ["turned, the last fails", ["! (" + writes("a"), writes("b", 3), ")"], 0, "a b"],
+  ["turned, the first fails", ["! (" + writes("a", 3), writes("b"), ")"], 1, "a b"],
+] as const)("runs each line of a command, and the last one counts: %s", ([, lines, code, files]) =>
+  inFolder(
+    Effect.fnUntraced(function* (folder) {
+      const fs = yield* FileSystem.FileSystem;
+      yield* fs.writeFileString(`${folder}/batch.cmd`, "@exit /b 0\r\n");
+      expect(yield* runCommand(lines.join("\n"), folder)).toEqual({ exitCode: code, output: "" });
+      const there = yield* fs.readDirectory(folder);
+      expect(
+        there
+          .filter((name) => name !== "batch.cmd")
+          .toSorted()
+          .join(" "),
+      ).toBe(files);
+    }),
+  ),
+);
+
+it.live("runs a block over several lines, and on Windows says that it cannot", () =>
+  inFolder(
+    Effect.fnUntraced(function* (folder) {
+      const fs = yield* FileSystem.FileSystem;
+      const end = yield* runCommand(`if true\nthen ${writes("a")}\nfi`, folder);
+      expect(end).toEqual(
+        onWindows ? { exitCode: null, output: NOT_ONE_LINE } : { exitCode: 0, output: "" },
+      );
+      expect(yield* fs.exists(`${folder}/a`)).toBe(!onWindows);
     }),
   ),
 );

@@ -86,6 +86,8 @@ cd combraton
 pnpm combraton
 ```
 
+On Windows, type `pnpm.cmd combraton` when PowerShell says that running scripts is disabled.
+
 1. The first start installs and builds the app, so it takes a few minutes. Later it builds only when a file
    changed.
 2. Your browser opens a page that asks you to sign in. Copy the full `pairingUrl:` address from the terminal
@@ -100,7 +102,8 @@ not ask before each command of a drawing. The [guide](combraton/docs/guide.md) s
 
 1. Open a chat of your project. Under the text box, choose **Workflow**.
 2. Click **Build, then review**. Write what to build and a command that proves it, such as your test command.
-   Press **Show the drawing**. Or choose **An agent draws it**, write your goal and press Send.
+   On Windows it runs in `cmd.exe`. Press **Show the drawing**. Or choose **An agent draws it**, write your
+   goal and press Send.
 3. Claude Code builds and Codex reviews (click a card to change that). Press **Run**, then **Save and run**.
 4. When it asks **Do you want to keep this work?**, press **Keep it**.
 5. Press **Receipt** and read **Proved** and **Not proved**.
@@ -117,7 +120,8 @@ Two paths side by side, and the receipt of the second. Real agents worked on a s
 Press Ctrl+C in the terminal to stop the app. To update, stop it first, then run `git pull` and
 `pnpm combraton` again.
 
-We try it on macOS. On Linux only our automatic checks build and test it.
+We try it on macOS. On Linux only our automatic checks build and test it. The same on Windows, without the
+clicks through the page.
 
 <details>
 <summary>Another port, another data folder, and single steps</summary>

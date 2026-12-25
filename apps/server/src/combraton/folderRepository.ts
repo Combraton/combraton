@@ -100,19 +100,34 @@ const settingText = (name: string, value: string) => {
   return `[${name.slice(0, first)}${middle}]\n\t${name.slice(last + 1)} = ${inQuotes(value)}\n`;
 };
 
-const readSettings = Effect.fnUntraced(function* (project: Place) {
-  const args = ["config", "--null", "--get-regexp", settingsToCopy];
-  const { stdout } = yield* askGit({ cwd: project.top, args });
-  const lines = stdout.split("\0").filter((line) => line !== "");
-  // The computer, the person and the project can each have set one. The last counts, and git refuses
-  // to change a setting that stands in one file twice.
-  const settings = new Map(
-    lines.map((line) => {
+type Setting = readonly [name: string, value: string];
+
+/** The settings that git printed with `--null`. */
+const settingsIn = (stdout: string) =>
+  stdout
+    .split("\0")
+    .filter((line) => line !== "")
+    .map((line): Setting => {
       const end = line.indexOf("\n");
       return end === -1 ? [line, "true"] : [line.slice(0, end), line.slice(end + 1)];
-    }),
-  );
-  return [...settings].map(([name, value]) => settingText(name, value));
+    });
+
+const readSettings = Effect.fnUntraced(function* (project: Place) {
+  const args = ["config", "--null", "--get-regexp", settingsToCopy];
+  return settingsIn((yield* askGit({ cwd: project.top, args })).stdout);
+});
+
+/**
+ * Adds settings to those that `git init` wrote. The computer, the person and the project can each have
+ * set one. The last counts, and git refuses to change one that stands in the file twice.
+ */
+const addSettings = Effect.fnUntraced(function* (run: Place, added: readonly Setting[]) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const args = ["config", "--local", "--null", "--list"];
+  const all = new Map([...settingsIn(yield* git({ cwd: run.top, args })), ...added]);
+  const text = [...all].map(([name, value]) => settingText(name, value)).join("");
+  yield* fs.writeFileString(path.join(run.gitDir, "config"), text);
 });
 
 // The address that git pushes to instead of any other. No program of git knows this kind.
@@ -131,9 +146,9 @@ const turnPushingOff = Effect.fnUntraced(function* (gitDir: string) {
   yield* fs.makeDirectory(hooks, { recursive: true });
   yield* fs.writeFileString(path.join(hooks, "pre-push"), refusingHook, { mode: 0o755 });
   return [
-    settingText("core.hooksPath", hooks),
-    settingText(`url.${pushNowhere}.pushInsteadOf`, ""),
-  ];
+    ["core.hooksPath", hooks],
+    [`url.${pushNowhere}.pushInsteadOf`, ""],
+  ] satisfies Setting[];
 });
 
 const copyIfThere = Effect.fnUntraced(function* (from: string, to: string) {
@@ -173,15 +188,14 @@ export const makeRepository = Effect.fn("combraton.folders.makeRepository")(
     const branches = yield* readBranches(project);
     yield* fs.writeFileString(path.join(run.gitDir, "packed-refs"), `${branches.join("\n")}\n`);
     const lfs = path.join(theirs, "lfs");
-    const settings = [
+    yield* addSettings(run, [
       ...(yield* readSettings(project)),
-      ...((yield* fs.exists(lfs)) ? [settingText("lfs.storage", lfs)] : []),
+      ...((yield* fs.exists(lfs)) ? [["lfs.storage", lfs] as const] : []),
       ...(yield* turnPushingOff(run.gitDir)),
       // Only git for Windows knows it. An agent uses git here too, and the folder lies deep.
-      settingText("core.longpaths", "true"),
-      settingText("combraton.project", project.top),
-    ];
-    yield* fs.writeFileString(path.join(run.gitDir, "config"), settings.join(""), { flag: "a" });
+      ["core.longpaths", "true"],
+      ["combraton.project", project.top],
+    ]);
     return run;
   },
   Effect.catchTags({

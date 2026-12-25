@@ -44,7 +44,10 @@ const leadsOut: Record<string, (folder: string, outside: string, run: string) =>
     return `${folder}/src`;
   },
   "with dots": (folder, outside, run) => {
-    link(folder, "data", NodePath.relative(run, `${outside}/real`));
+    const fromRoot = outside.slice(NodePath.parse(outside).root.length);
+    // Windows follows no link above the root of a disk.
+    const up = onWindows ? NodePath.relative(run, outside) : `${"../".repeat(40)}${fromRoot}`;
+    link(folder, "data", `${up}/real`);
     return `${outside}/real`;
   },
 };

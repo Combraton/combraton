@@ -63,6 +63,22 @@ it.live.each(cases)(
 );
 
 it.live(
+  "gives a run each setting once, so that git can change it there",
+  () =>
+    Effect.gen(function* () {
+      const { folder: home } = yield* makeProject();
+      const { folder } = yield* makeRun(home);
+      const names = yield* git(folder, "config", "--local", "--name-only", "--list");
+      const all = names.trim().split("\n");
+      expect(all).toEqual([...new Set(all)]);
+      expect(all).toContain("core.longpaths");
+      yield* git(folder, "config", "core.longpaths", "true");
+      yield* git(folder, "config", "core.filemode", "false");
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+it.live(
   "gives the same list, whatever the run's folder has set for differences",
   () =>
     Effect.gen(function* () {

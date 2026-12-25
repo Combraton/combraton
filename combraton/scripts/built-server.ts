@@ -38,7 +38,7 @@ async function waitForPage(url: string, running: NodeChildProcess.ChildProcess):
   for (let attempt = 0; attempt < 300; attempt++) {
     NodeAssert.equal(running.exitCode, null, "The server ended while it started.");
     const page = await fetch(url).then(
-      (response) => response.text(),
+      (response) => (response.ok ? response.text() : ""),
       () => "",
     );
     if (page.includes("<html")) return;
