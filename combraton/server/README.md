@@ -161,7 +161,8 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
 
 - The list has work whose runs have all ended, and never one in the middle of a merge. For each folder it says what
   removing it would do: `holds` is `merged` only when its files are still those that were merged, and `unknown` when its
-  repository can hold work that no file shows, such as a stash or a branch that an agent left again.
+  repository can hold work that no file shows, such as a stash or a branch that an agent left again, and
+  a change in a submodule is in no merge.
 - The click brings back the name of the files that the list showed. When they are others by now, an agent works there, or
   another run started from inside the folder, nothing is removed.
 - What the run changed is kept first, in the table `kept_changes`, and `folder_removed` is set to `begun`. So the comparison, the

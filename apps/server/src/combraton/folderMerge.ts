@@ -14,6 +14,7 @@ import {
 } from "./folderDifference.ts";
 import { hasCode, hasSameLines, lookAt } from "./folderDisk.ts";
 import { failed, git, objectsIn, type Place, placeOf } from "./folderGit.ts";
+import { refuseSmall, refuseWithoutLfs, type SmallText } from "./folderLfs.ts";
 import { lookAtDisk, type OnDisk, seenOf } from "./folderLook.ts";
 import { readMerged } from "./folderMerged.ts";
 import { settleBefore } from "./folderNotes.ts";
@@ -87,6 +88,15 @@ const findHidden = Effect.fnUntraced(function* (
   );
 }, Effect.scoped);
 
+/** Whether a path is in a repository inside the project, as in a submodule. That one is not ours. */
+const isInRepository = async (top: string, path: string) => {
+  const names = path.split("/");
+  for (let depth = 1; depth < names.length; depth += 1) {
+    if ((await lookAt(`${top}/${names.slice(0, depth).join("/")}/.git`)) !== null) return true;
+  }
+  return false;
+};
+
 /** Says which files the person changed too, and which already are what the run made of them. */
 const compare = Effect.fnUntraced(function* (merge: Merge) {
   const { run, project, files } = merge;
@@ -95,8 +105,19 @@ const compare = Effect.fnUntraced(function* (merge: Merge) {
   const objects = yield* objectsIn(run.objects, [project.objects]);
   const staged = byPath(yield* indexDifference(project, run.start, objects));
   const stagedBefore = byPath(yield* stagedAtStart(run));
+  // A file that is not new was a file of this project before, whatever is around it.
+  const added = files.filter(({ from }) => from === null).map(({ path }) => path);
+  const inOther = new Set(
+    yield* Effect.filter(added, (path) =>
+      Effect.tryPromise({
+        try: () => isInRepository(project.top, path),
+        catch: (cause) => failed("The files of this folder could not be read.", cause),
+      }),
+    ),
+  );
   const isClash = ({ path, to }: Difference) => {
     const here = changed.get(path);
+    if (inOther.has(path)) return true;
     if (onDisk.get(path)?.kind === "blocked") return true;
     if (here !== undefined && !isSame(here.to, to)) return true;
     const now = staged.get(path);
@@ -136,6 +157,7 @@ export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* ({
   if (!(yield* isOfProject(run, project))) {
     return yield* failed("This run belongs to another project, so it cannot be merged here.");
   }
+  yield* refuseWithoutLfs(run, project);
   yield* settleBefore(run, project, seen);
   // From here on only this tree counts. Git writes the new files from it, whatever the run does now.
   const tree = yield* treeOfNow(run);
@@ -164,6 +186,7 @@ export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* ({
     to: project,
     files: first.open,
     look,
+    checkSmall: (small: readonly SmallText[]) => refuseSmall(run, project, small),
     isMerge: true,
   };
   const written = first.clash.length > 0 ? null : yield* writeFiles(what);

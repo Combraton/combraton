@@ -13,7 +13,6 @@ import {
   makeRun,
   read,
   readFiles,
-  readProject,
   write,
   mergeSeen,
 } from "./folderTestkit.ts";
@@ -72,25 +71,6 @@ it.live(
         kept: null,
       });
       expect(read(home, "windows.txt")).toBe("one\r\n2\r\n");
-    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
-  slow,
-);
-
-it.live(
-  "refuses a project with another repository inside, in one sentence",
-  () =>
-    Effect.gen(function* () {
-      const { folder: home } = yield* makeProject();
-      const { folder: other } = yield* makeProject();
-      const submodule = ["submodule", "--quiet", "add", other, "libs/other"];
-      yield* git(home, "-c", "protocol.file.allow=always", ...submodule);
-      yield* git(home, "commit", "--quiet", "-m", "A submodule");
-      const before = yield* readProject(home);
-      const error = yield* Effect.flip(makeRun(home));
-      expect(error.message).toBe(
-        "This project has another git repository inside it (libs/other). A workflow cannot run in such a project yet.",
-      );
-      expect(yield* readProject(home)).toEqual(before);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

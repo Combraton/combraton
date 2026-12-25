@@ -4,11 +4,28 @@ import * as Effect from "effect/Effect";
 
 import { projectFolderOf } from "./project-setup.ts";
 import type { RunRecord } from "./records.ts";
+import { Store } from "./store.ts";
 
 const MOST_FILES = 5;
 
+/** What an agent did in a submodule stays in the folder of its run, so the person must hear of it. */
+const inSubmodules = (names: readonly string[]) => {
+  if (names.length === 0) return [];
+  const more = names.length > MOST_FILES ? ` and ${names.length - MOST_FILES} more` : "";
+  const which = `${names.slice(0, MOST_FILES).join(", ")}${more}`;
+  const where = names.length === 1 ? "the submodule" : "these submodules:";
+  return [
+    `This work changed something in ${where} ${which}. That does not come into your folder, so what worked here may not work there.`,
+  ];
+};
+
 /** The warnings as sentences, with at most five files. A warning too many is better than one too few. */
-export const sentencesOf = ({ linesLost, filesLost, hasMovedOn }: MergeRisks) => {
+export const sentencesOf = ({
+  linesLost,
+  filesLost,
+  hasMovedOn,
+  submodulesChanged = [],
+}: MergeRisks) => {
   const files = [
     ...filesLost.map((file) => `This takes away the file ${file} that you had never committed.`),
     ...linesLost.map((file) => `This takes away lines in ${file} that you had not committed.`),
@@ -17,6 +34,7 @@ export const sentencesOf = ({ linesLost, filesLost, hasMovedOn }: MergeRisks) =>
   return [
     ...files.slice(0, MOST_FILES),
     ...(more > 0 ? [`And ${more} more ${more === 1 ? "file" : "files"}.`] : []),
+    ...inSubmodules(submodulesChanged),
     ...(hasMovedOn
       ? ["Your folder has changed since this work started, and no command ran on both together."]
       : []),
@@ -28,8 +46,13 @@ export const sentencesOf = ({ linesLost, filesLost, hasMovedOn }: MergeRisks) =>
  * so this is asked anew each time. When nobody can tell, it says that too.
  */
 export const mergeRisksOf = Effect.fn("mergeRisksOf")(function* (run: RunRecord) {
-  const { folder, mergedAt, plan } = run;
+  const { folder, folderRemoved, mergedAt, plan } = run;
   if (folder === null || mergedAt !== null) return [];
+  if (folderRemoved !== null) {
+    // Nothing of it can be merged any more. What it did in a submodule is still part of its account.
+    const kept = yield* (yield* Store).keptChanges(run.runId);
+    return inSubmodules(kept?.submodulesChanged ?? []);
+  }
   const folders = yield* RunFolders;
   return yield* projectFolderOf(plan.projectId).pipe(
     Effect.flatMap((projectFolder) => folders.mergeRisks({ folder, projectFolder })),
