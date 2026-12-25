@@ -127,7 +127,7 @@ function ChatLines({
       tabIndex={go ? -1 : undefined}
       aria-label={go ? "The chat of this step" : undefined}
       role={go ? "group" : undefined}
-      className="flex min-h-48 flex-1 flex-col border-t outline-none"
+      className="flex min-h-48 flex-1 flex-col border-t outline-none [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:h-[80cqh] [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:flex-none"
     >
       <StepChat key={chatId} {...{ chatId, show, query, asked, readOnly }} />
     </div>
@@ -181,11 +181,14 @@ export function Recorded({
   runId,
   view,
   tab,
+  copy,
   failure,
 }: {
   readonly runId: string;
   readonly view: StepView;
   readonly tab: "changes" | "given";
+  /** The button that copies a report. */
+  readonly copy?: ReactNode;
   /** What went wrong. */
   readonly failure?: ReactNode;
 }) {
@@ -197,7 +200,10 @@ export function Recorded({
   return (
     <div className={bodyLook}>
       {failure}
-      <RoundPicker rounds={view.round} chosen={round} onChoose={setRound} />
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
+        <RoundPicker rounds={view.round} chosen={round} onChoose={setRound} />
+        <div className="ms-auto max-w-full empty:hidden">{copy}</div>
+      </div>
       {details === null ? (
         <Waiting answered={answered} />
       ) : tab === "changes" ? (

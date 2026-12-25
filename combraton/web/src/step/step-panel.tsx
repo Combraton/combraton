@@ -69,7 +69,7 @@ function Body(props: BodyProps) {
     }
     const tab = openTab(view, looking);
     if (step.kind !== "question" && tab !== "chat") {
-      return <Recorded key={step.id} runId={run.runId} {...{ view, tab, failure }} />;
+      return <Recorded key={step.id} runId={run.runId} {...{ view, tab, failure, copy }} />;
     }
   }
   // A normal chat, and the chat a piece of work started from, have nothing but their chat.
@@ -132,7 +132,7 @@ function Row({
   onPlace,
 }: Pick<BodyProps, "looking" | "onLook"> & {
   readonly of: StepOfRun;
-  /** Stands here where there is no chat, which has its own place for it. */
+  /** Stands here in a step without parts. With them, each part has its own place for it. */
   readonly copy: ReactNode;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
 }) {
@@ -143,10 +143,11 @@ function Row({
       <StepTabs runId={run.runId} {...{ view, looking, onLook }} />
     ) : null;
   const working = view.state === "working" || view.state === "needsYou";
+  const alone = tabs === null && view.chatId === null ? copy : null;
   const buttons =
-    copy || working ? (
+    alone || working ? (
       <>
-        {copy}
+        {alone}
         <Stop {...of} />
       </>
     ) : null;
@@ -170,9 +171,7 @@ function Content({ of, chatId, problems, whole, ...panel }: ContentProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-auto">
       {of ? <Asks {...of} onPlace={onPlace} /> : null}
-      {of && !plain ? (
-        <Row {...{ of, looking, onLook, onPlace }} copy={chatId === null ? copy : null} />
-      ) : null}
+      {of && !plain ? <Row {...{ of, looking, onLook, onPlace }} copy={copy} /> : null}
       {workflow && step ? (
         <Body
           {...body}

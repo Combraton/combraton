@@ -24,17 +24,20 @@ const sizes = {
 export function Button({
   look = "normal",
   size = "normal",
+  wraps = false,
   className = "",
   ...props
 }: ComponentProps<"button"> & {
   readonly look?: keyof typeof looks;
   readonly size?: keyof typeof sizes;
+  /** Takes more lines where its words do not fit, as on a phone with large letters. */
+  readonly wraps?: boolean;
 }) {
   return (
     <button
       type="button"
       {...props}
-      className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded-(--control-radius) border font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-64 [&_svg]:size-4 [&_svg]:shrink-0 ${looks[look]} ${sizes[size]} ${className}`}
+      className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded-(--control-radius) border font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-64 [&_svg]:size-4 [&_svg]:shrink-0 ${looks[look]} ${sizes[size]} ${wraps ? "h-auto! min-h-7 max-w-full py-0.5 text-start whitespace-normal!" : ""} ${className}`}
     />
   );
 }

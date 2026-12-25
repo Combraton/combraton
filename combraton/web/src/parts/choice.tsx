@@ -28,7 +28,7 @@ export function Choice<Value extends string>({
     <div
       role="group"
       aria-label={label}
-      className="flex shrink-0 gap-0.5 rounded-lg bg-input/40 p-0.5"
+      className="flex max-w-full shrink-0 flex-wrap gap-0.5 rounded-lg bg-input/40 p-0.5"
     >
       {options.map((option) => (
         <button

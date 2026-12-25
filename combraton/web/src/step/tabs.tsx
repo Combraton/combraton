@@ -20,7 +20,7 @@ export function Tabs<Value extends string>({
   readonly onChange: (value: Value) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex gap-0.5">
+    <div role="group" aria-label={label} className="flex flex-wrap gap-0.5">
       {tabs.map((tab) => (
         <button
           key={tab.value}

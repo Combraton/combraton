@@ -33,7 +33,7 @@ function SendBack({
   const [note, setNote] = useState<string | null>(null);
   if (note === null) {
     return (
-      <Button look="quiet" size="small" disabled={sending.off} onClick={() => setNote("")}>
+      <Button look="quiet" size="small" wraps disabled={sending.off} onClick={() => setNote("")}>
         Send it back with a note
       </Button>
     );
@@ -55,7 +55,7 @@ function SendBack({
         onChange={(event) => setNote(event.target.value)}
         className="w-full rounded-lg border border-input bg-popover px-2 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" size="small" disabled={sending.off || note.trim() === ""}>
           Send back
         </Button>
@@ -82,6 +82,7 @@ function QuestionButtons({
         <Button
           key={one.say}
           size="small"
+          wraps
           data-answer={index + 1}
           aria-keyshortcuts={String(index + 1)}
           disabled={sending.off}
@@ -117,7 +118,7 @@ function PermissionButtons({
       <pre className="rounded-lg border bg-muted px-2.5 py-2 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
         {detail}
       </pre>
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
         {(["allow", "refuse"] as const).map((kind, index) => (
           <Button
             key={kind}
@@ -140,7 +141,7 @@ function PermissionButtons({
 function ChatButton({ onOpen }: { readonly onOpen: () => void }) {
   return (
     <div>
-      <Button size="small" data-answer="1" aria-keyshortcuts="1" onClick={onOpen}>
+      <Button size="small" wraps data-answer="1" aria-keyshortcuts="1" onClick={onOpen}>
         <Numbered number={1} />
         Answer in the chat
       </Button>

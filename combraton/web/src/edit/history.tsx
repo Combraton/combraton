@@ -7,7 +7,7 @@ import type { DrawingStore, Edits } from "./drawing-store.ts";
 export function History({ edits }: { readonly edits: Edits & { readonly store: DrawingStore } }) {
   const { store, past, future } = edits;
   return (
-    <div className="flex gap-1">
+    <div className="flex flex-wrap gap-1">
       <Button size="small" disabled={past.length === 0} onClick={store.undo}>
         <Undo2Icon aria-hidden />
         Undo

@@ -42,7 +42,7 @@ function StepProblems({
       key={problemKey(problem)}
       className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm ${problem.level === "mustFix" ? "border-error/40 bg-error-surface" : "text-muted-foreground"}`}
     >
-      <p className="min-w-0 flex-1 wrap-anywhere">
+      <p className="min-w-32 flex-1 wrap-anywhere">
         {problem.level === "mustFix" ? "To fix: " : "Worth a look: "}
         {problem.text}
       </p>
@@ -56,7 +56,7 @@ function Saved({ edits }: { readonly edits: Edits & { readonly store: DrawingSto
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <SaveLine edits={edits} className="min-w-0 flex-1 text-sm" />
+        <SaveLine edits={edits} className="min-w-32 flex-1 text-sm" />
         <History edits={edits} />
       </div>
       <Notices edits={edits} />
