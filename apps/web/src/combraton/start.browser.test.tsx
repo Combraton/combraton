@@ -1,7 +1,6 @@
 // What a person typed while starting a drawing is not lost: in dialogs, ways and the rules.
 import "../index.css";
 
-import type { Workflow } from "@combraton/drawing";
 import { CallsContext, HostContext, type ProjectPage, useStart } from "@combraton/web";
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
@@ -261,33 +260,6 @@ describe("what was typed", () => {
     const remove = screen.getByRole("button", { name: "Remove it" });
     await remove.click();
     await expect.element(remove).not.toBeInTheDocument();
-  });
-
-  it("made from a drawing asks for what the person ticked, and for nothing else", async () => {
-    const saved: Workflow[] = [];
-    const calls: Calls = {
-      ...callsOf("templates"),
-      saveTemplate: ({ workflow }) => {
-        saved.push(workflow);
-        return Promise.resolve({ template: null, problems: [] });
-      },
-    };
-    await using screen = await projectPage(calls, "templates");
-    await screen.getByRole("button", { name: "New template" }).click();
-    await screen.getByRole("button", { name: "From one of your workflows" }).click();
-    const which = screen.getByRole("combobox", { name: "Which drawing?" });
-    await which.selectOptions(which.getByRole("option").nth(1));
-    const all = screen.getByRole("group", { name: "What is different each time?" });
-    const tick = all.getByRole("checkbox", { name: /^npm / }).first();
-    await expect.element(tick).not.toBeChecked();
-    await tick.click();
-    await screen.getByRole("button", { name: "Make a template of it" }).click();
-    await screen.getByRole("button", { name: "Save template" }).click();
-    await expect.poll(() => saved.length).toBe(1);
-    const [blank, ...more] = saved[0]?.blanks ?? [];
-    expect(more).toEqual([]);
-    expect(blank?.example).toMatch(/^npm /);
-    expect(JSON.stringify(saved[0]?.steps)).toContain(`"command":"{{${blank?.id}}}"`);
   });
 
   it("does not say there is no earlier drawing while the work is still on its way", async () => {

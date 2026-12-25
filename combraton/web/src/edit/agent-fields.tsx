@@ -6,7 +6,7 @@ import { Button } from "../parts/button.tsx";
 import { Field, fieldLook, fieldName } from "../parts/field.tsx";
 import { ModelSelect } from "../parts/model-select.tsx";
 import { StepMark } from "../parts/step-mark.tsx";
-import type { DrawingStore } from "./drawing-store.ts";
+import type { Changes } from "./store-state.ts";
 import { useTextOfStep } from "./use-text-of-step.ts";
 
 type Worked = AgentStep | ReviewStep;
@@ -79,13 +79,7 @@ function FilesField({ step, change }: { readonly step: Worked; readonly change: 
 }
 
 /** Who does the step, what it is asked to do, and what it hands on. */
-export function AgentFields({
-  step,
-  store,
-}: {
-  readonly step: Worked;
-  readonly store: DrawingStore;
-}) {
+export function AgentFields({ step, store }: { readonly step: Worked; readonly store: Changes }) {
   const type = useTextOfStep(store, step.id);
   const change: Change = (field, next) => type(field, (now) => (isWorked(now) ? next(now) : now));
   const text = (field: "brief" | "gives", value: string) =>

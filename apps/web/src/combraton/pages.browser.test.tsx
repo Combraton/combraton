@@ -13,7 +13,12 @@ import { ProjectRoutePage, WorkRoutePage } from "./pages";
 
 const place = { page: "drawing", runId: null, stepId: null } as const;
 const pages: readonly (readonly [string, () => ReactNode])[] = [
-  ["a project", () => <ProjectRoutePage environmentId="gone" projectId="project" page="memory" />],
+  [
+    "a project",
+    () => (
+      <ProjectRoutePage environmentId="gone" projectId="project" page="memory" template={null} />
+    ),
+  ],
   ["a piece of work", () => <WorkRoutePage environmentId="gone" workId="work" place={place} />],
 ];
 

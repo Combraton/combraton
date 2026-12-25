@@ -5,7 +5,8 @@ import { filled } from "../drawing/words.ts";
 import { Field, fieldLook } from "../parts/field.tsx";
 import { AgentFields } from "./agent-fields.tsx";
 import { AnswerFields } from "./answer-fields.tsx";
-import type { Drawing, DrawingStore } from "./drawing-store.ts";
+import type { Drawing } from "./drawing-store.ts";
+import type { Changes } from "./store-state.ts";
 import { useTextOfStep } from "./use-text-of-step.ts";
 
 function CommandField({
@@ -15,7 +16,7 @@ function CommandField({
 }: {
   readonly step: Extract<Step, { kind: "check" }>;
   readonly drawing: Drawing;
-  readonly store: DrawingStore;
+  readonly store: Changes;
 }) {
   const type = useTextOfStep(store, step.id);
   const about = useId();
@@ -38,7 +39,7 @@ function CommandField({
       <p id={about} className="-mt-2.5 text-xs text-muted-foreground">
         It runs on your computer. It passes only if the command exits with 0. No agent judges it.
       </p>
-      {whole === step.command ? null : (
+      {whole === step.command || Object.keys(drawing.values).length === 0 ? null : (
         <p className="text-xs">
           With your answers it runs:{" "}
           <code className="font-mono wrap-anywhere whitespace-pre-wrap">{whole}</code>
@@ -57,7 +58,7 @@ export function StepFields({
 }: {
   readonly step: Step;
   readonly drawing: Drawing;
-  readonly store: DrawingStore;
+  readonly store: Changes;
   /** It was just added: the person goes on with its name. */
   readonly added: boolean;
 }) {

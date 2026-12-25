@@ -6,6 +6,7 @@ import { type Calls, useCalls } from "../calls.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { PageColumn, PageTop } from "../parts/page.tsx";
 import { useAnswer } from "../use-answer.ts";
+import { useSavedNote } from "./saved-note.ts";
 import { TemplateCard } from "./template-card.tsx";
 import { TemplateMaker, type Way } from "./template-maker.tsx";
 
@@ -107,14 +108,14 @@ function List({ projectId, changes, onChanged }: ListProps) {
 export function TemplatesPage({ projectId }: { readonly projectId: string }) {
   const [changes, setChanges] = useState(0);
   const [making, setMaking] = useState<{ readonly startAt: Way | null } | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
+  const [saved, setSaved] = useSavedNote(projectId);
   const reload = () => setChanges((now) => now + 1);
   const make = (startAt: Way | null) => {
     setSaved(null);
     setMaking({ startAt });
   };
   const keep = (name: string) => {
-    setSaved(name);
+    setSaved(`Saved “${name}”.`);
     setMaking(null);
     reload();
   };
@@ -132,7 +133,7 @@ export function TemplatesPage({ projectId }: { readonly projectId: string }) {
       </PageTop>
       {saved === null ? null : (
         <p role="status" className="text-sm font-medium wrap-anywhere">
-          Saved "{saved}".
+          {saved}
         </p>
       )}
       {making ? (

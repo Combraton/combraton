@@ -1,14 +1,14 @@
 // "One agent | Workflow" at the message box. With Workflow, Send draws a workflow for the goal.
 import type { EnvironmentId } from "@combraton-base/contracts";
-import { ClosedChatNote, KindChoice, StartedNote, type StartKind, useStart } from "@combraton/web";
+import { ClosedChatNote, KindChoice, type OldDraft, StartedNote, useStart } from "@combraton/web";
 import { type ComponentProps, lazy, type ReactNode, Suspense } from "react";
-import { create } from "zustand";
 
 import { useReadyAgents } from "./agents";
 import { useIsClosedChat } from "./allWork";
 import { callsFor } from "./calls";
 import { CombratonScreens, useOpenWork } from "./host";
 import { leftAsItIs, type MessageBox, sendGoal } from "./sendGoal";
+import { type BoxState, useBox } from "./startBoxes";
 import { workflowBoxClass } from "./workflowBox";
 
 const StartPanel = lazy(() =>
@@ -29,23 +29,23 @@ export interface WorkflowStart {
   readonly send: ((event?: { preventDefault: () => void }) => Promise<void>) | null;
 }
 
-interface BoxState {
-  readonly kind: StartKind;
-  /** The work that has started while the person went on typing or was in another chat. */
-  readonly startedWorkId: string | null;
-}
-
-const oneAgent: BoxState = { kind: "agent", startedWorkId: null };
-
-// Kept outside the chat page, so that the choice and the note are there after a look elsewhere.
-const useBoxes = create<Readonly<Record<string, BoxState>>>(() => ({}));
-
-function useBox(boxKey: string) {
-  const state = useBoxes((boxes) => boxes[boxKey]) ?? oneAgent;
-  const change = (next: Partial<BoxState>) =>
-    useBoxes.setState((boxes) => ({ [boxKey]: { ...(boxes[boxKey] ?? oneAgent), ...next } }));
-  return [state, change] as const;
-}
+// "Cancel" goes back to the old draft. A goal that the person did not touch goes too, and words of
+// their own stay in the box.
+const takesPlaceOf = (
+  old: OldDraft | null,
+  box: MessageBox,
+  change: (next: Partial<BoxState>) => void,
+  openWork: (workId: string) => void,
+) => {
+  if (old === null) return undefined;
+  const onCancel = () => {
+    const isUntouched = box.readText().trim() === old.goal.trim();
+    if (isUntouched) box.write("");
+    change({ replaces: null, ...(isUntouched ? { kind: "agent" } : {}) });
+    openWork(old.workId);
+  };
+  return { title: old.title, onCancel };
+};
 
 const startedNote = (
   workId: string | null,
@@ -79,19 +79,7 @@ function Panel({
   );
 }
 
-/**
- * Keeps the choice of each message box by its `boxKey`: the chat page stays the same component when
- * the person goes to another chat. `projectId` is `null` while no project is chosen.
- */
-export function useWorkflowStart({
-  boxKey,
-  box,
-  environmentId,
-  projectId,
-  chatId,
-  offered,
-  ownWorkspace,
-}: {
+interface WorkflowPlace {
   readonly boxKey: string;
   readonly box: MessageBox;
   readonly environmentId: EnvironmentId;
@@ -101,25 +89,36 @@ export function useWorkflowStart({
   readonly offered: boolean;
   /** The chat works in a worktree and not in the project's folder. */
   readonly ownWorkspace: boolean;
-}): WorkflowStart {
-  const [{ kind, startedWorkId }, change] = useBox(boxKey);
+}
+
+/**
+ * Keeps the choice of each message box by its `boxKey`: the chat page stays the same component when
+ * the person goes to another chat. `projectId` is `null` while no project is chosen.
+ */
+export function useWorkflowStart(place: WorkflowPlace): WorkflowStart {
+  const { boxKey, box, environmentId, projectId, chatId, offered, ownWorkspace } = place;
+  const [{ kind, startedWorkId, replaces: old }, change] = useBox(boxKey);
+  // In another project it takes the place of nothing.
+  const replaces = old?.projectId === projectId ? old : null;
   const isClosed = useIsClosedChat(environmentId, chatId);
   const agents = useReadyAgents(environmentId);
   const openWork = useOpenWork(environmentId);
   const { createWork } = callsFor(environmentId);
-  const start = useStart({ boxKey, createWork, agents, projectId, chatId });
+  const start = useStart({ boxKey, createWork, agents, projectId, chatId, replaces });
   const note = startedNote(startedWorkId, () => change({ startedWorkId: null }), openWork);
   const boxClass = workflowBoxClass(false);
   const asAlways = { panel: note, send: null, sendOff: null, hidesBox: false, boxClass };
   if (isClosed) return { choice: null, ...asAlways, panel: <ClosedChatNote />, hidesBox: true };
   if (!offered || projectId === null) return { choice: null, ...asAlways };
-  const choice = <KindChoice kind={kind} onChange={(next) => change({ kind: next })} />;
+  const choice = (
+    <KindChoice kind={kind} onChange={(next) => change({ kind: next, replaces: null })} />
+  );
   if (kind === "agent") return { choice, ...asAlways };
   const hidesBox = start.from?.kind === "template";
   const send = (event?: { preventDefault: () => void }) => {
     event?.preventDefault();
     return sendGoal(hidesBox ? leftAsItIs(box) : box, start.draw, ({ workId, open }) => {
-      change({ kind: "agent", startedWorkId: open ? null : workId });
+      change({ kind: "agent", startedWorkId: open ? null : workId, replaces: null });
       if (open) openWork(workId);
     });
   };
@@ -128,6 +127,7 @@ export function useWorkflowStart({
       {...{ environmentId, projectId, note, start }}
       onDraw={() => void send()}
       goalSoFar={box.readText}
+      takesPlace={takesPlaceOf(replaces, box, change, openWork)}
     />
   );
   const inSight = workflowBoxClass(true, ownWorkspace);

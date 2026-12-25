@@ -65,6 +65,19 @@ export function fitted(drawing: Fitting, free: Size, least: number, follow: Box 
 /** The whole drawing, however small that makes it. */
 export const wholeFitted = (drawing: Fitting, free: Size): View => fitted(drawing, free, 0, null);
 
+/**
+ * What is covered for this drawing. A column in the corner takes the room beside it only from a
+ * drawing that would reach under it.
+ */
+export function coveredFor(drawing: Fitting, screen: Size, covered: Covered): Covered {
+  const { corner } = covered;
+  if (!corner) return covered;
+  const beside = { ...covered, top: corner.top };
+  const { x, scale } = fitted(drawing, freeGround(screen, beside), readable, null);
+  const left = (covered.left + screen.width) / 2 - x * scale;
+  return left >= corner.right + 12 ? beside : covered;
+}
+
 /** Larger or smaller around one point of the drawing, which stays where it is on the screen. */
 export function zoomed(view: View, by: number, around: Point): View {
   const scale = between(Math.min(smallest, view.scale), view.scale * by, largest);

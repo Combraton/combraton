@@ -20,7 +20,7 @@ import { cardOfChat, titleOf } from "./goal.ts";
 import { Live } from "./live.ts";
 import { folderToRunIn, projectFolderOf } from "./project-setup.ts";
 import type { WorkRecord } from "./records.ts";
-import { Store } from "./store.ts";
+import { isSameDrawing, Store } from "./store.ts";
 import { templateOf } from "./templates.ts";
 import { writtenAfter, writtenAtStart } from "./written.ts";
 
@@ -90,12 +90,15 @@ export const createWork = Effect.fn("createWork")(function* (input: CallInput<"c
     lastChange: null,
     // What the person wrote in that chat before is for this work too, and nobody has a list of it.
     written: chatId === null ? writtenAtStart(asked, now) : null,
+    changedByHand: false,
+    replaces: input.replaces ?? null,
     archived: false,
     createdAt: now,
     updatedAt: now,
   });
   yield* (yield* Live).refresh(workId);
-  if (workflow === null) yield* (yield* Drawings).begin(workId);
+  const drawings = yield* Drawings;
+  yield* workflow === null ? drawings.begin(workId) : drawings.putOldAway(workId);
   return { workId };
 });
 
@@ -121,6 +124,7 @@ const edited = Effect.fnUntraced(function* (
     values,
     title: titleOf({ ...work, workflow, values }),
     drawingState: "draft",
+    changedByHand: work.changedByHand || !isSameDrawing(work, { workflow, values }),
     startedFromStep: cardOfChat(work, workflow),
     lastChange: lastChange ?? work.lastChange,
     written: writtenAfter(work, { workflow, values, updatedAt }),

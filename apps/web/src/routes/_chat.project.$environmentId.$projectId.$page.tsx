@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { ProjectRoutePage } from "../combraton/pages";
+import { readTemplateSearch, templateOf } from "../combraton/templateAddress";
 
 const pages = ["memory", "templates", "rules", "setup"] as const;
 
@@ -11,10 +12,12 @@ function ProjectRoute() {
       environmentId={environmentId}
       projectId={projectId}
       page={pages.find((one) => one === page) ?? "memory"}
+      template={templateOf({ ...Route.useSearch() })}
     />
   );
 }
 
 export const Route = createFileRoute("/_chat/project/$environmentId/$projectId/$page")({
+  validateSearch: readTemplateSearch,
   component: ProjectRoute,
 });

@@ -1,5 +1,4 @@
 import type { Workflow } from "@combraton/drawing";
-import type { WorkView } from "@combraton/drawing/views";
 import { useEffect, useRef } from "react";
 
 import type { Edge } from "../drawing/geometry.ts";
@@ -16,8 +15,8 @@ import {
 } from "./canvas-edits.ts";
 import { focusNeighbour } from "./step-order.tsx";
 import { removeStep } from "./step-edits.ts";
-import type { Drawing, DrawingStore } from "./drawing-store.ts";
-import { useDrawingEdits } from "./use-drawing-edits.ts";
+import type { Drawing } from "./drawing-store.ts";
+import type { Changes } from "./store-state.ts";
 
 /** A short word to the person about something they just did, with the way back where there is one. */
 export interface Message {
@@ -31,7 +30,7 @@ export type CanvasEdits = ReturnType<typeof useCanvasEdits>;
 interface Editing {
   /** `null` while it is no draft: nothing is asked of it then, and nothing written to it. */
   readonly drawing: Drawing | null;
-  readonly store: DrawingStore;
+  readonly store: Changes;
   readonly openId: string | null;
   /** Opens the panel of a step, or closes it. */
   readonly onOpen: (stepId: string | null) => void;
@@ -107,18 +106,8 @@ function useNameOfAdded(openId: string | null) {
 }
 
 /** The changes a person makes right on the drawing. */
-export function useCanvasEdits({
-  work,
-  canChange,
-  ...asked
-}: Omit<Editing, "drawing" | "store"> & {
-  readonly work: WorkView;
-  /** It is a draft that this person may change. */
-  readonly canChange: boolean;
-}) {
-  const { openId, onOpen, onMessage } = asked;
-  const { store, drawing: now } = useDrawingEdits(work);
-  const drawing = canChange ? now : null;
+export function useCanvasEdits(editing: Editing) {
+  const { drawing, store, openId, onOpen, onMessage } = editing;
   const ready = useHost().agents.map(({ agent }) => agent);
   const writeNameOf = useNameOfAdded(openId);
   const add = (made: WithStep | { readonly refused: string }): WithStep | null => {
@@ -131,7 +120,6 @@ export function useCanvasEdits({
     onOpen(made.stepId);
     return made;
   };
-  const editing = { ...asked, drawing, store };
   return {
     /**
      * The drawing with every change, also one that the server has not heard of yet. `null` while it

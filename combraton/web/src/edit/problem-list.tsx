@@ -2,10 +2,12 @@ import { fixProblem, type Problem } from "@combraton/drawing";
 import { TriangleAlertIcon } from "lucide-react";
 
 import { filled } from "../drawing/words.ts";
+import { type Until, untilWords } from "../bars/rule-list.ts";
 import { Button } from "../parts/button.tsx";
 import { SoftScroll } from "../parts/soft-scroll.tsx";
 import { problemKey } from "./checks.ts";
-import type { Drawing, DrawingStore } from "./drawing-store.ts";
+import type { Drawing } from "./drawing-store.ts";
+import type { Changes } from "./store-state.ts";
 
 /** "Fix it", only where the checker knows one safe way to mend the problem. */
 export function FixButton({
@@ -16,7 +18,7 @@ export function FixButton({
 }: {
   readonly drawing: Drawing;
   readonly problem: Problem;
-  readonly store: DrawingStore;
+  readonly store: Changes;
   /** "main" where it is the only thing to mend. */
   readonly look?: "main" | "normal";
 }) {
@@ -42,7 +44,7 @@ function MustFix({
 }: {
   readonly drawing: Drawing;
   readonly problem: Problem;
-  readonly store: DrawingStore;
+  readonly store: Changes;
   readonly isOnly: boolean;
   readonly onOpen: (stepId: string) => void;
 }) {
@@ -79,16 +81,19 @@ export function ProblemList({
   problems,
   store,
   onOpen,
+  until = "run",
 }: {
   readonly drawing: Drawing;
   readonly problems: readonly Problem[];
-  readonly store: DrawingStore;
+  readonly store: Changes;
   readonly onOpen: (stepId: string) => void;
+  /** What waits for it. */
+  readonly until?: Until;
 }) {
   const isOnly = problems.length === 1;
   const list = (
     <ul
-      aria-label="To fix before it can run"
+      aria-label={`To fix before it can ${untilWords[until]}`}
       className={`flex flex-col gap-1.5 ${isOnly ? "" : "py-1.25"}`}
     >
       {problems.map((problem) => (
