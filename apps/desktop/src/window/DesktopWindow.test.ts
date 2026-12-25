@@ -773,13 +773,15 @@ describe("DesktopWindow", () => {
   );
 
   it.effect.each([
-    { platform: "linux" as const, unsaved: ["Here"], quits: 1 },
-    { platform: "win32" as const, unsaved: ["Here"], quits: 1 },
-    { platform: "linux" as const, unsaved: [], quits: 0 },
-    { platform: "darwin" as const, unsaved: ["Here"], quits: 0 },
+    { platform: "linux" as const, atWork: 0, unsaved: ["Here"], quits: 1 },
+    { platform: "win32" as const, atWork: 0, unsaved: ["Here"], quits: 1 },
+    { platform: "linux" as const, atWork: 1, unsaved: [], quits: 1 },
+    { platform: "win32" as const, atWork: 1, unsaved: [], quits: 1 },
+    { platform: "linux" as const, atWork: 0, unsaved: [], quits: 0 },
+    { platform: "darwin" as const, atWork: 1, unsaved: ["Here"], quits: 0 },
   ])(
-    "on $platform turns the close of the window into $quits quits while unsaved in $unsaved",
-    ({ platform, unsaved, quits }) =>
+    "on $platform turns the close of the window into $quits quits with $atWork at work, unsaved in $unsaved",
+    ({ platform, atWork, unsaved, quits }) =>
       Effect.gen(function* () {
         const fake = makeFakeBrowserWindow();
         const createCount = yield* Ref.make(0);
@@ -790,6 +792,7 @@ describe("DesktopWindow", () => {
           const windows = yield* DesktopWindow.DesktopWindow;
           const state = yield* DesktopState.DesktopState;
           yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
+          yield* Ref.set(state.workCounts, { atWork, waiting: 0 });
           yield* Ref.set(state.unsaved, unsaved);
 
           // The quit asks. Until it is answered the window stays.

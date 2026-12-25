@@ -8,6 +8,7 @@ import { ProjectContext, useHost } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { useSend } from "../use-send.ts";
 
 /** The two ways of a new path, by the names on their buttons. */
@@ -117,6 +118,7 @@ export function NoteForm({
   const sending = useSend();
   const [note, setNote] = useState("");
   const [by, setBy] = useState<Who | null>(null);
+  useWarnBeforeClose(note.trim() !== "" && !sending.sent, `Your note for “${step.name}”`);
   const { runId } = run;
   const stepId = step.id;
   const doneByAgent = step.kind === "agent" || step.kind === "review";

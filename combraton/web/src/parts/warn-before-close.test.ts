@@ -61,3 +61,23 @@ it("holds back a close for as long as something is kept", () => {
   expect(isHeldBack()).toBe(false);
   stop();
 });
+
+it("holds back a close while a save is on its way, and tells who asks later when it is over", async () => {
+  const kept = new KeptUnsaved<string>();
+  await kept.saved("shop");
+  for (const fails of [false, true]) {
+    let end = () => {};
+    const sent = kept.save("shop", "Before a run in Shop", () => {
+      return new Promise<void>((done, fail) => (end = fails ? fail : done));
+    });
+    let isOver = false;
+    const over = kept.saved("shop").then(() => (isOver = true));
+    await Promise.resolve();
+    expect([isHeldBack(), isOver]).toEqual([true, false]);
+    end();
+    // Only the one that sent it hears that it failed.
+    await (fails ? expect(sent).rejects.toBeUndefined() : sent);
+    await over;
+    expect(isHeldBack()).toBe(false);
+  }
+});

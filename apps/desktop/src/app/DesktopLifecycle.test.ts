@@ -375,6 +375,12 @@ describe("DesktopLifecycle", () => {
       question: "Not saved yet: Before a run in Fernpost.",
     },
     {
+      atWork: 0,
+      unsaved: [""],
+      isVisible: true,
+      question: "Your last changes are not saved.",
+    },
+    {
       atWork: 1,
       unsaved: [""],
       question: "Your last changes are not saved.",
@@ -388,6 +394,8 @@ describe("DesktopLifecycle", () => {
       const answers = yield* Queue.unbounded<number>();
       const opacities: number[] = [];
       let quits = 0;
+      let shows = 0;
+      const window = { isVisible: () => told.isVisible ?? false } as Electron.BrowserWindow;
       const layer = DesktopLifecycle.layer.pipe(
         Layer.provideMerge(
           layerElectronApp(
@@ -399,13 +407,14 @@ describe("DesktopLifecycle", () => {
         Layer.provideMerge(
           Layer.mock(ElectronWindow.ElectronWindow)({
             destroyAll: Effect.void,
+            main: Effect.succeedSome(window),
             syncAllAppearance: (sync) =>
               sync({ setOpacity: (value: number) => void opacities.push(value) } as never, {
                 titleBarOverlay: true,
               }),
           }),
         ),
-        Layer.provideMerge(layerDesktopWindow()),
+        Layer.provideMerge(layerDesktopWindow({ activate: Effect.sync(() => void (shows += 1)) })),
         Layer.provideMerge(
           Layer.succeed(DesktopEnvironment.DesktopEnvironment, {
             platform: "darwin",
@@ -458,11 +467,15 @@ describe("DesktopLifecycle", () => {
           yield* settle;
           assert.equal(quits, 0);
           assert.isFalse(yield* Ref.get(state.quitting));
+          // A window that was closed on a Mac is only hidden. It comes back to show what to save.
+          const comesBack = told.unsaved.length > 0 && told.isVisible !== true ? 1 : 0;
+          assert.equal(shows, comesBack);
 
           quit();
           yield* Queue.offer(answers, 0);
           yield* settle;
           assert.equal(quits, 1);
+          assert.equal(shows, comesBack);
           assert.equal(asked.length, 2);
           // The app quits again, and this time goes through with it.
           quit();

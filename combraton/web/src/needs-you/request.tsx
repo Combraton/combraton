@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { useCalls } from "../calls.ts";
 import { breakButtons, Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { type Sending, useSend } from "../use-send.ts";
 import { leaveRequest } from "./answer-key.ts";
 import { useKeptNote } from "./kept-notes.ts";
@@ -24,7 +25,7 @@ function Numbered({ number }: { readonly number: number }) {
 }
 
 interface NoteProps {
-  readonly requestId: string;
+  readonly request: Question;
   readonly sending: Sending;
   readonly answer: (answer: RequestAnswer) => Promise<boolean>;
 }
@@ -35,7 +36,7 @@ function NoteForm({
   isOpenedHere,
   sending,
   answer,
-}: Omit<NoteProps, "requestId"> & {
+}: Omit<NoteProps, "request"> & {
   readonly note: string;
   readonly onNote: (note: string | null) => void;
   readonly isOpenedHere: boolean;
@@ -74,8 +75,9 @@ function NoteForm({
 }
 
 // A note for the step before the question. The person is the limit, so this is not a loop.
-function SendBack({ requestId, ...props }: NoteProps) {
-  const [note, setNote] = useKeptNote(requestId);
+function SendBack({ request, ...props }: NoteProps) {
+  const [note, setNote] = useKeptNote(request.requestId);
+  useWarnBeforeClose((note ?? "").trim() !== "", `Your note to “${request.title}”`);
   const [isOpenedHere, setIsOpenedHere] = useState(false);
   if (note !== null) return <NoteForm {...{ note, isOpenedHere, ...props }} onNote={setNote} />;
   const open = () => {
@@ -119,7 +121,7 @@ function QuestionButtons({
         </Button>
       ))}
       {request.canSendBack ? (
-        <SendBack requestId={request.requestId} sending={sending} answer={answer} />
+        <SendBack request={request} sending={sending} answer={answer} />
       ) : null}
     </div>
   );

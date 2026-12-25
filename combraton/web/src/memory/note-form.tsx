@@ -2,6 +2,7 @@ import type { CallError, NoteKind } from "@combraton/drawing/views";
 import { useId, useState } from "react";
 
 import { Button, Choice, ProblemNote } from "../parts/index.ts";
+import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { kindNames } from "./memory-words.ts";
 
 /** What the person writes down: a kind, a text and the files that it is about. */
@@ -83,6 +84,13 @@ const kinds = (["decision", "finding", "rejected"] as const).map((value) => ({
   label: kindNames[value],
 }));
 
+// An empty field, or one with the text that it began with, holds nothing that could be lost.
+function useHeldBack(first: WrittenNote, text: string, files: string) {
+  const isTyped = (now: string, before: string) => now.trim() !== "" && now !== before;
+  const typed = isTyped(text, first.text) || isTyped(files, first.files.join("\n"));
+  useWarnBeforeClose(typed, "Your note for the memory");
+}
+
 /** The fields of a note. A note keeps its kind for good, so `kindIsFixed` leaves the choice out. */
 export function NoteForm({
   first,
@@ -102,6 +110,7 @@ export function NoteForm({
   const [kind, setKind] = useState(first.kind);
   const [text, setText] = useState(first.text);
   const [files, setFiles] = useState(first.files.join("\n"));
+  useHeldBack(first, text, files);
   const save = () => {
     const paths = files.split("\n").flatMap((line) => line.trim() || []);
     onSave({ kind, text: text.trim(), files: [...new Set(paths)] });

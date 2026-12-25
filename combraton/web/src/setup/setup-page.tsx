@@ -6,7 +6,6 @@ import { useHost } from "../host.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { KeptUnsaved } from "../parts/kept-unsaved.ts";
 import { PageColumn, PageTop, pageCard } from "../parts/page.tsx";
-import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { useDoing } from "../telegram/use-doing.ts";
 import { useAnswer } from "../use-answer.ts";
 import { firstTyped, noRun, SetupFields, setupOf, type SetupTyped } from "./setup-fields.tsx";
@@ -37,7 +36,7 @@ function useKeptSetup(project: ProjectView) {
     const setup = setupOf(typed);
     run(
       async () => {
-        await saveProjectSetup({ projectId, setup });
+        await drafts.save(projectId, place, () => saveProjectSetup({ projectId, setup }));
         // What was changed meanwhile is not saved yet, so it stays.
         const kept = drafts.get(projectId);
         if (kept && isSame(setupOf(kept), setup)) drafts.delete(projectId);
@@ -50,7 +49,6 @@ function useKeptSetup(project: ProjectView) {
   useEffect(() => {
     if (!isChanged && !doing) drafts.delete(projectId);
   }, [isChanged, doing, projectId]);
-  useWarnBeforeClose(doing, place);
   const unsaved = saved === null || isChanged;
   return { typed, change, save, wasAsked: saved !== null, unsaved, doing, problem };
 }
@@ -91,7 +89,10 @@ function SetupEditor({ project }: { readonly project: ProjectView }) {
 export function SetupPage({ projectId }: { readonly projectId: string }) {
   const { getProject } = useCalls();
   const [tries, setTries] = useState(0);
-  const ask = useCallback(() => getProject({ projectId }), [getProject, projectId]);
+  const ask = useCallback(async () => {
+    await drafts.saved(projectId);
+    return getProject({ projectId });
+  }, [getProject, projectId]);
   const { value: project, problem } = useAnswer(ask, String(tries));
   return (
     <PageColumn>

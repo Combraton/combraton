@@ -184,7 +184,13 @@ const askBeforeQuit = Effect.fn("desktop.lifecycle.askBeforeQuit")(function* (qu
       .pipe(Effect.orElseSucceed(() => ({ response: 0 })))
   );
   quit.question = response === 0 ? "agreed" : "notAsked";
-  if (response === 0) yield* (yield* ElectronApp.ElectronApp).quit;
+  if (response === 0) return yield* (yield* ElectronApp.ElectronApp).quit;
+  if ((yield* Ref.get(state.unsaved)).length === 0) return;
+  // A window that was closed on a Mac is only hidden, and that is where the person can save.
+  const main = yield* electronWindow.main;
+  if (Option.exists(main, (window) => !window.isVisible())) {
+    yield* (yield* DesktopWindow.DesktopWindow).activate;
+  }
 });
 
 function handleBeforeQuit(

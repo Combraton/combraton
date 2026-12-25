@@ -1083,7 +1083,8 @@ export const make = Effect.gen(function* () {
       if (Ref.getUnsafe(desktopState.quitting)) return;
       if (environment.platform !== "darwin") {
         // Here a close ends the app, so the one question of a quit comes before the window goes.
-        if (Ref.getUnsafe(desktopState.unsaved).length === 0) return;
+        const { atWork } = Ref.getUnsafe(desktopState.workCounts);
+        if (atWork === 0 && Ref.getUnsafe(desktopState.unsaved).length === 0) return;
         event.preventDefault();
         void runPromise(electronApp.quit);
         return;
