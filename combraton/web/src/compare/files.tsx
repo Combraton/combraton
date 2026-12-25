@@ -46,7 +46,7 @@ function howOf({ first, second }: File): string {
 function FileRow({ file }: { readonly file: File }) {
   return (
     <OpenFile how={howOf(file)} path={file.path}>
-      <div className="grid gap-3 py-2 @3xl:grid-cols-2">
+      <div className="grid gap-3 py-2 @3xl/page:grid-cols-2">
         <Side path="first" file={file.first} />
         <Side path="second" file={file.second} />
       </div>
@@ -65,7 +65,7 @@ function Group({
 }) {
   if (files.length === 0) return null;
   return (
-    <details open={open} className="border-t py-1">
+    <details open={open} className="border-t py-1.5">
       <summary className="cursor-pointer rounded-md py-1 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {title} <span className="text-muted-foreground">({counted(files.length, "file")})</span>
       </summary>
@@ -84,14 +84,14 @@ export function Files({ files }: { readonly files: Comparison["files"] }) {
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h3 id={id} className="text-base font-semibold">
+      <h3 id={id} className="text-sm font-semibold text-muted-foreground">
         Files
       </h3>
       {files.length === 0 ? <p className="text-sm">Neither path changed a file.</p> : null}
-      <div>
+      <div className="rounded-xl border bg-card px-3.5 text-card-foreground shadow-card empty:hidden *:first:border-t-0">
         <Group title="Changed by both, differently" files={different} open />
-        <Group title="Changed only by the first path" files={onlyFirst} />
-        <Group title="Changed only by the second path" files={onlySecond} />
+        <Group title={`Changed only by ${thePath.first}`} files={onlyFirst} />
+        <Group title={`Changed only by ${thePath.second}`} files={onlySecond} />
         <Group title="Changed, but cannot be compared" files={unknown} />
         <Group
           title="Changed by both in the same way"
