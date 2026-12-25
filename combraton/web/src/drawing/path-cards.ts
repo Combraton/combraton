@@ -1,5 +1,5 @@
 // What the cards of a drawing of two paths say, and which run each of them belongs to.
-import type { Workflow } from "@combraton/drawing";
+import { asSentence, type Workflow } from "@combraton/drawing";
 import type { PathName, RunView, WorkView } from "@combraton/drawing/views";
 
 import { type CardModel, cardsOf, isOlderAnswer } from "./cards.ts";
@@ -47,10 +47,18 @@ export function pathSays({ first }: BothPaths["runs"]): Readonly<Record<PathName
 // and a later note may say otherwise than an answer.
 function sharedCard(card: CardModel, second: RunView): CardModel {
   const { step, state } = card;
-  if (step.kind === "check" && state?.tone === "proved") {
-    const word = "Passed on the first path";
-    const line = "It did not run on the new path";
-    return { ...card, state: { word, tone: "quiet" }, says: word, during: null, line };
+  if (step.kind === "check" && state) {
+    const isProved = state.tone === "proved";
+    const word = `${state.word} on the first path`;
+    const told = isProved || card.command !== null ? "" : card.line;
+    return {
+      ...card,
+      state: { word, tone: isProved ? "quiet" : state.tone },
+      says: told ? `${word}. ${told}` : word,
+      during: null,
+      command: null,
+      line: `${told ? `${asSentence(told)} ` : ""}It did not run on the new path`,
+    };
   }
   const view = second.steps.find(({ stepId }) => stepId === step.id);
   if (!isOlderAnswer(step, view, second)) return card;

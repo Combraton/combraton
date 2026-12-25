@@ -14,6 +14,10 @@ export const drawnPaths: Readonly<Record<Whose, string>> = {
   both: "Both paths",
 };
 
+/** The path that a card is said to be of. A check that both share ran only on the first one. */
+export const spokenPath = ({ step }: Pick<CardModel, "step">, whose: Whose): string =>
+  drawnPaths[whose === "both" && step.kind === "check" ? "first" : whose];
+
 /**
  * Whether a card is small, because its path stands beside another one. What waits for the person or
  * has failed is always whole.

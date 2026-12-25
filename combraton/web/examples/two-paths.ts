@@ -195,7 +195,7 @@ export const twoPaths: Lane = {
           review: ["working", "Reading the work"],
         },
         redo("build"),
-        works("Claude reviews on the second path."),
+        works("Claude reviews on the new path."),
       ),
     ]),
     pair("paths-permission", [
@@ -257,7 +257,7 @@ export const twoPaths: Lane = {
         pickupWorkflow,
         { ...story, build: ["working", "Writing the two columns"] },
         redo("build"),
-        works("Codex builds on the second path."),
+        works("Codex builds on the new path."),
       ),
     ]),
     pair("paths-review-again", [
@@ -270,7 +270,7 @@ export const twoPaths: Lane = {
           review: ["working", "Reading the work"],
         },
         redo("review"),
-        works("Claude reviews on the second path."),
+        works("Claude reviews on the new path."),
       ),
     ]),
     {

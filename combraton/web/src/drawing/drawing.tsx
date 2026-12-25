@@ -22,7 +22,7 @@ import { PathLine } from "./path-line.tsx";
 import { type Covered, groundDots, Stage } from "./stage.tsx";
 import { Story } from "./story.tsx";
 import { cardKey, drawnPaths } from "./two-paths.ts";
-import { useShownPaths } from "./use-shown-paths.ts";
+import type { PathsOnScreen } from "./use-shown-paths.ts";
 import { hasRoomForChanges, WhatChanged } from "./what-changed.tsx";
 import { filled, inTurnSentence } from "./words.ts";
 
@@ -71,6 +71,7 @@ function NoDrawing({ work }: Pick<WorkScreenProps, "work">) {
 type DrawingProps = WorkScreenProps & {
   /** What stands over the drawing first, such as the changes of a draft. */
   readonly above: ReactNode;
+  readonly paths: PathsOnScreen;
   /** Run was pressed and the server has not answered yet. */
   readonly starting: boolean;
   /** Starts the drawing. Problems and the setup question are shown around the drawing. */
@@ -79,8 +80,8 @@ type DrawingProps = WorkScreenProps & {
 
 /** The drawing on its ground, with what is said about it above, and what can be done below. */
 export function Drawing(props: DrawingProps) {
-  const { above, work, place } = props;
-  const { runs, isBoth, width, ground, onShow } = useShownPaths(props);
+  const { above, work, place, paths } = props;
+  const { runs, isBoth, width, ground, onShow } = paths;
   const { drawing } = useDrawingEdits(work);
   const run = shownRun(work, place.runId);
   const { values, ...edited } = withEdits(work, run, drawing);

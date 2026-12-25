@@ -16,7 +16,7 @@ import { Lines } from "./lines.tsx";
 import { LoopWords } from "./loop-words.tsx";
 import { type Layout, layoutOf } from "./places.ts";
 import { type Covered, groundDots } from "./stage.tsx";
-import { drawnPaths, type Whose } from "./two-paths.ts";
+import { spokenPath, type Whose } from "./two-paths.ts";
 import { useHeights } from "./use-heights.ts";
 import { useRoving } from "./use-roving.ts";
 import { useView } from "./use-view.ts";
@@ -200,7 +200,7 @@ export function Cards({
             place={place}
             draft={run === null}
             whose={whose}
-            label={whose ? `${drawnPaths[whose]}. ${said}` : said}
+            label={whose ? `${spokenPath(card, whose)}. ${said}` : said}
             open={openId === id}
             tabbable={tabbable === id}
             onOpen={() => onOpen(id)}

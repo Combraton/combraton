@@ -51,8 +51,18 @@ function told(name: string, start: Partial<WorkView> = {}) {
 }
 
 // The page with its address, and a button that loads it anew from that address alone.
-function Window({ name, calls, width }: { name: string; calls: Calls; width: number }) {
-  const [place, setPlace] = useState<WorkPlace>(plainDrawing);
+function Window({
+  name,
+  calls,
+  width,
+  start,
+}: {
+  name: string;
+  calls: Calls;
+  width: number;
+  start: Partial<WorkPlace>;
+}) {
+  const [place, setPlace] = useState<WorkPlace>({ ...plainDrawing, ...start });
   const [loaded, setLoaded] = useState(0);
   const [host] = useState(() => ({
     ...fakeHost(() => undefined),
@@ -78,8 +88,12 @@ function Window({ name, calls, width }: { name: string; calls: Calls; width: num
   );
 }
 
-const open = async (work: { name: string; calls: Calls }, width = 1152) => {
-  const screen = await render(<Window {...work} width={width} />);
+const open = async (
+  work: { name: string; calls: Calls },
+  width = 1152,
+  start: Partial<WorkPlace> = {},
+) => {
+  const screen = await render(<Window {...work} width={width} start={start} />);
   const press = (name: string) => screen.getByRole("button", { name, exact: true }).click();
   return { press, [Symbol.asyncDispose]: () => screen[Symbol.asyncDispose]() };
 };
@@ -134,6 +148,36 @@ describe("the path that the person chose", () => {
   });
 });
 
+describe("the first path on a narrow window", () => {
+  const first = { runId: told("two-paths").runs[0]!.runId };
+
+  it("is what a link to it opens", async () => {
+    await using page = await open(told("two-paths"), 360, first);
+    await expect.poll(shown).toBe("First path");
+    await page.press("Receipt");
+    await expect.poll(() => pressed("Which path this receipt is for")).toBe("First path");
+  });
+
+  it("stays when one of its cards is closed", async () => {
+    await using page = await open(told("two-paths"), 360, { ...first, stepId: "build" });
+    await expect.poll(panel).toContain("Added a retry queue");
+    await page.press("Close");
+    await expect.poll(panel).toBe("");
+    expect(shown()).toBe("First path");
+  });
+
+  it("stays when it was picked on the receipt or in All steps", async () => {
+    for (const other of ["Receipt", "All steps"]) {
+      await using page = await open(told("two-paths"), 360);
+      await expect.poll(shown).toBe("New path");
+      await page.press(other);
+      await page.press("First path");
+      await page.press(other);
+      await expect.poll(shown).toBe("First path");
+    }
+  });
+});
+
 describe("the header while both paths are shown", () => {
   const steps = "Which path these steps are of";
   const receipt = "Which path this receipt is for";
@@ -148,7 +192,7 @@ describe("the header while both paths are shown", () => {
     await page.press("Receipt");
     await expect.poll(shown).toBe("Both");
     await page.press("All steps");
-    await expect.poll(() => pressed(steps)).toBe("Second path");
+    await expect.poll(() => pressed(steps)).toBe("New path");
     await page.press("All steps");
     button("first:build").click();
     await expect.poll(panel).toContain("First path");
@@ -157,7 +201,7 @@ describe("the header while both paths are shown", () => {
     await expect.poll(panel).toBe("");
     expect(shown()).toBe("Both");
     await page.press("Receipt");
-    await expect.poll(() => pressed(receipt)).toBe("Second path");
+    await expect.poll(() => pressed(receipt)).toBe("New path");
   });
 });
 

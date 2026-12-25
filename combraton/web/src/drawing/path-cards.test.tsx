@@ -8,6 +8,7 @@ import { HostContext } from "../host.ts";
 import { Card } from "./card.tsx";
 import { spokenLabel } from "./cards.ts";
 import { type BothPaths, bothPaths, cardsToSay, pathSays, twoRuns } from "./path-cards.ts";
+import { spokenPath } from "./two-paths.ts";
 
 type Change = (run: RunView) => RunView;
 const bothOf = (name: string, change: Change = (run) => run): BothPaths => {
@@ -72,6 +73,27 @@ describe("a step that both paths share", () => {
     expect(one.card.says).toBe("Passed on the first path");
     expect(seenOn(one)).toContain("Passed on the first path");
     expect(spokenLabel(one.card, [])).toMatch(/Passed on the first path.*not run on the new path/i);
+  });
+
+  it("says of every check that it was on the first path, however it ended there", () => {
+    const ended = (view: Partial<StepView>) =>
+      cardAt(
+        bothOf("paths-shared-check", stepIs("first", "lint", { proved: false, ...view })),
+        "lint",
+      );
+    const old = ended({ line: "Passed before the last change." });
+    expect(old.card.says).toBe("Finished on the first path. Passed before the last change.");
+    expect(old.card.state?.tone).toBe("quiet");
+    const failed = ended({ state: "failed", line: "Two files are not in style." });
+    expect(failed.card.says).toBe("Failed on the first path. Two files are not in style.");
+    expect(failed.card.state?.tone).toBe("failed");
+    const silent = ended({ state: "stopped", line: "" });
+    expect(silent.card.says).toBe("Stopped on the first path");
+    for (const { card, whose } of [old, failed, silent]) {
+      expect(spokenLabel(card, [])).toMatch(/on the first path.*not run on the new path$/);
+      expect(spokenPath(card, whose)).toBe("First path");
+    }
+    expect(spokenPath(cardAt(bothOf("two-paths"), "plan").card, "both")).toBe("Both paths");
   });
 });
 

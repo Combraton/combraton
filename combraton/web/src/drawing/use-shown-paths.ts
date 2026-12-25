@@ -27,11 +27,17 @@ function useGroundWidth() {
     measure();
     const sizes = new ResizeObserver(measure);
     sizes.observe(element);
-    return () => sizes.disconnect();
+    return () => {
+      sizes.disconnect();
+      setWidth(0);
+    };
   });
   // Large text needs more room for the same words. Without a width there is no page to ask yet.
   return { ground, width: width === 0 ? 0 : width / textSize() };
 }
+
+/** Which paths are on screen, how wide the ground of the drawing is, and where the page is. */
+export type PathsOnScreen = ReturnType<typeof useShownPaths>;
 
 /**
  * Which paths a drawing shows. The address says it once the person has chosen. Until then it opens
@@ -46,10 +52,15 @@ export function useShownPaths({
   const { ground, width } = useGroundWidth();
   const [isRoomy, setRoomy] = useState<boolean | null>(null);
   if (isRoomy === null && runs !== null && width > 0) setRoomy(hasRoom(runs, width));
+  // Without a ground there is no drawing. The next one is measured anew.
+  if (isRoomy !== null && width === 0) setRoomy(null);
   const isBoth = runs !== null && (place.paths ? place.paths === "both" : isRoomy === true);
   const onShow = (shown: ShownPaths) => {
     if (runs === null) return;
     onPlace(shown === "both" ? { paths: "both" } : { runId: runs[shown].runId, paths: "one" });
   };
-  return { runs, isBoth, width, ground, onShow };
+  // While both are shown and no card is open, every button around the drawing means the newest path.
+  const isOpen = place.page !== "drawing" || place.stepId !== null;
+  const placeShown = isBoth && !isOpen ? { ...place, runId: null } : place;
+  return { runs, isBoth, width, ground, onShow, place: placeShown };
 }

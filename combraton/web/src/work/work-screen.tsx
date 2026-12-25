@@ -2,6 +2,7 @@ import type { ComponentProps, KeyboardEvent } from "react";
 
 import { ComparePage } from "../compare/compare-page.tsx";
 import { Drawing } from "../drawing/drawing.tsx";
+import { type PathsOnScreen, useShownPaths } from "../drawing/use-shown-paths.ts";
 import { EditBar } from "../edit/edit-bar.tsx";
 import { StepEditor } from "../edit/step-editor.tsx";
 import { LeftUnsaved } from "../edit/left-unsaved.tsx";
@@ -13,7 +14,7 @@ import { AllSteps } from "../step/all-steps.tsx";
 import { StepPanel } from "../step/step-panel.tsx";
 import { ArchivedNote } from "./archived-note.tsx";
 import { PathSwitch } from "./path-switch.tsx";
-import { placeShown, plainDrawing, shownRun } from "./reading.ts";
+import { plainDrawing, shownRun } from "./reading.ts";
 import { useStartRun } from "./use-start-run.ts";
 import { WorkHeader } from "./work-header.tsx";
 import type { WorkScreenProps } from "./work-screen-props.ts";
@@ -26,8 +27,9 @@ export function WorkScreen(
   },
 ) {
   const { work, problem, onRetry } = given;
-  const place = placeShown(work, given.place);
-  const props = { ...given, place };
+  const paths = useShownPaths(given);
+  const { place } = paths;
+  const props = { ...given, place, paths };
   const run = shownRun(work, place.runId);
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
@@ -55,7 +57,7 @@ export function WorkScreen(
   );
 }
 
-function DrawingWithPanel(props: WorkScreenProps) {
+function DrawingWithPanel(props: WorkScreenProps & { readonly paths: PathsOnScreen }) {
   const { work, place, plainChat, onPlace } = props;
   const start = useStartRun(work);
   const run = shownRun(work, place.runId);
