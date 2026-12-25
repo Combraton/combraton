@@ -12,9 +12,13 @@ import {
   failed,
   git,
   gitNames,
+  isBorrowed,
+  largeFileSettings,
+  largeFilesOf,
   type Place,
   placeOf,
 } from "./folderGit.ts";
+import { isBelow } from "./folderLinks.ts";
 
 const alternatesOf = (run: Place) => `${run.objects}/info/alternates`;
 const stagedFile = "combraton-staged";
@@ -74,8 +78,7 @@ export const projectOf = Effect.fn("combraton.folders.projectOf")(function* (run
 export const isOfProject = Effect.fn("combraton.folders.isOfProject")(
   function* (run: Place, project: Place) {
     const fs = yield* FileSystem.FileSystem;
-    const lines = yield* fs.readFileString(alternatesOf(run));
-    return lines.includes(alternatesLine(project.objects));
+    return isBorrowed(yield* fs.readFileString(alternatesOf(run)), project.objects);
   },
   Effect.mapError((cause) => failed("The project of this run could not be found.", cause)),
 );
@@ -122,8 +125,12 @@ echo "Pushing is off in the folder of a run. The person merges and pushes." >&2
 exit 1
 `;
 
-/** Two locks: the address for every normal push, and a hook where the person's rules win over it. */
-const turnPushingOff = Effect.fnUntraced(function* (gitDir: string) {
+/**
+ * Locks a repository in the folder of a run, for its settings. Two are for pushing: the address of
+ * every normal push, and a hook where the person's rules win over it. The others are for Git LFS: it
+ * sends no large files, and throws away none that lie in a store of the person's own.
+ */
+const makeLocks = Effect.fnUntraced(function* (gitDir: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const hooks = path.join(gitDir, "hooks");
@@ -132,8 +139,28 @@ const turnPushingOff = Effect.fnUntraced(function* (gitDir: string) {
   return [
     settingText("core.hooksPath", hooks),
     settingText(`url.${pushNowhere}.pushInsteadOf`, ""),
+    settingText("lfs.pushurl", ""),
+    settingText("lfs.storage", largeFilesOf(gitDir)),
   ];
 });
+
+/** Locks a repository that is in the folder of a run already, such as a submodule. */
+export const lockRepository = Effect.fn("combraton.folders.lockRepository")(
+  function* (run: Place, folder: string) {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const args = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
+    const gitDir = yield* fs.realPath((yield* git({ cwd: folder, args })).replace(/\n$/, ""));
+    // A command can also bring in a worktree of a repository elsewhere, and that one is not ours.
+    if (!isBelow(yield* fs.realPath(run.top), gitDir)) return;
+    const settings = (yield* makeLocks(gitDir)).join("");
+    yield* fs.writeFileString(path.join(gitDir, "config"), settings, { flag: "a" });
+  },
+  Effect.catchTags({
+    PlatformError: (cause) =>
+      Effect.fail(failed("Pushing could not be turned off in a submodule.", cause)),
+  }),
+);
 
 const copyIfThere = Effect.fnUntraced(function* (from: string, to: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -147,13 +174,6 @@ const readBranches = Effect.fnUntraced(function* (project: Place) {
   const lines = yield* git({ cwd: project.top, args: ["for-each-ref", format, ...kinds] });
   return lines.split("\n").filter((line) => line !== "");
 });
-
-// A run has all large files that are on this computer, also when the person told Git LFS to skip them.
-// For one that was never downloaded it has the same small text as they do.
-const largeFiles = [
-  settingText("filter.lfs.process", "git-lfs filter-process"),
-  settingText("lfs.skipdownloaderrors", "true"),
-];
 
 /** Makes the empty repository of a run in a folder that is not there yet. */
 export const makeRepository = Effect.fn("combraton.folders.makeRepository")(
@@ -182,8 +202,9 @@ export const makeRepository = Effect.fn("combraton.folders.makeRepository")(
     const hasLargeFiles = copied.some((text) => text.startsWith('[filter "lfs"]'));
     const settings = [
       ...copied,
-      ...(hasLargeFiles ? largeFiles : []),
-      ...(yield* turnPushingOff(run.gitDir)),
+      ...(hasLargeFiles ? [settingText("filter.lfs.process", "git-lfs filter-process")] : []),
+      ...largeFileSettings.map(([name, value]) => settingText(name, value)),
+      ...(yield* makeLocks(run.gitDir)),
       settingText("combraton.project", project.top),
     ];
     yield* fs.writeFileString(path.join(run.gitDir, "config"), settings.join(""), { flag: "a" });

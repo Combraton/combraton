@@ -6,6 +6,7 @@ import * as Path from "effect/Path";
 
 import { differenceOf, seenFrom } from "./folderDifference.ts";
 import { failed, git, gitNames, ignoredOf, type Place } from "./folderGit.ts";
+import { neverDownloaded, refuseLost, type SmallText } from "./folderLfs.ts";
 import { lookAtDisk, seenOf } from "./folderLook.ts";
 import { settleBefore } from "./folderNotes.ts";
 import {
@@ -105,7 +106,9 @@ export const restoreFolder = Effect.fn("combraton.folders.restoreFolder")(functi
     // What the files were before the point was made: whatever is different later is newer than it.
     return { clash: blocked.map((file) => file.path), seen: seenOf(onDisk) };
   });
-  const from = { from: run, tree: point.commit, env: point.env };
+  const known = yield* neverDownloaded(run);
+  const checkSmall = (small: readonly SmallText[]) => refuseLost(run, known, small);
+  const from = { from: run, tree: point.commit, env: point.env, checkSmall };
   const keepNewer = (newer: NewerFiles) => keepNewerFiles(run, kept, newer);
   const home = path.dirname(run.top);
   const { inTheWay } = yield* writeFiles({ home, ...from, to: run, files, look, keepNewer });

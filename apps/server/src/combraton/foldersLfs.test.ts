@@ -1,7 +1,5 @@
 // Large files that Git LFS keeps beside git: they stay whole, and nothing of the person's changes.
 // oxlint-disable effecttsgo/node-builtin-import -- the tests look at the bytes themselves
-import * as NodeChildProcess from "node:child_process";
-import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
@@ -9,6 +7,17 @@ import { RunFolders } from "@combraton/runner";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
+import {
+  binInLfs,
+  bytesOf,
+  large,
+  makeWithLfs,
+  neverDownload,
+  pathWith,
+  setVariable,
+  smallText,
+  withLfs,
+} from "./folderLfs.testkit.ts";
 import {
   git,
   layerFolders,
@@ -23,45 +32,6 @@ import {
 } from "./folderTestkit.ts";
 
 const slow = { timeout: 60_000 };
-const hasLfs = NodeChildProcess.spawnSync("git-lfs", ["version"]).status === 0;
-const withLfs = it.live.skipIf(!hasLfs);
-
-/** Lets programs in this folder be found first. What it gives takes that back. */
-const putInPath = (folder: string) => () => {
-  const before = process.env.PATH;
-  process.env.PATH = `${folder}${NodePath.delimiter}${before}`;
-  return () => {
-    process.env.PATH = before;
-  };
-};
-const large = () => NodeCrypto.randomBytes(300_000);
-const bytesOf = (folder: string, name: string) => NodeFS.readFileSync(NodePath.join(folder, name));
-const smallText = "version https://git-lfs.github.com/spec/v1\n";
-
-/**
- * A project whose `.bin` files are in Git LFS. As after `git lfs install` for a whole account, it has
- * no hook and no setting of Git LFS of its own, and Git LFS would like to write both.
- */
-const makeWithLfs = Effect.gen(function* () {
-  const { folder: home } = yield* makeProject();
-  for (const [name, command] of [
-    ["clean", "git-lfs clean -- %f"],
-    ["smudge", "git-lfs smudge -- %f"],
-    ["process", "git-lfs filter-process"],
-    ["required", "true"],
-  ] as const) {
-    yield* git(home, "config", `filter.lfs.${name}`, command);
-  }
-  write(home, ".gitattributes", "*.bin filter=lfs diff=lfs merge=lfs -text\n");
-  for (const name of ["same", "edited", "changed", "removed"]) write(home, `${name}.bin`, large());
-  yield* git(home, "add", "--all");
-  yield* git(home, "commit", "--quiet", "-m", "Large files");
-  NodeFS.rmSync(NodePath.join(home, ".git/hooks"), { recursive: true, force: true });
-  yield* git(home, "config", "--unset", "lfs.repositoryformatversion");
-  write(home, "edited.bin", large());
-  write(home, "new.bin", large());
-  return home;
-});
 
 withLfs(
   "gives a run whole files, brings whole files back, and writes nothing into the person's .git",
@@ -138,11 +108,7 @@ withLfs(
       const folders = yield* RunFolders;
       const home = yield* makeWithLfs;
       const text = yield* git(home, "show", ":same.bin");
-      const other = yield* git(home, "show", ":changed.bin");
-      write(home, "same.bin", text);
-      write(home, "changed.bin", other);
-      yield* git(home, "add", "same.bin", "changed.bin");
-      NodeFS.rmSync(NodePath.join(home, ".git/lfs"), { recursive: true });
+      yield* neverDownload(home);
       const { folder } = yield* makeRun(home);
       expect(read(folder, "same.bin")).toBe(text);
       expect((yield* folders.changes(folder)).files).toEqual([]);
@@ -156,43 +122,20 @@ withLfs(
   slow,
 );
 
-withLfs(
-  "never writes the small text over a whole file when the large one is lost",
-  () =>
-    Effect.gen(function* () {
-      const home = yield* makeWithLfs;
-      const { folder } = yield* makeRun(home);
-      write(folder, "changed.bin", large());
-      // Git reads a file that is as new as its index once more, and Git LFS would have it again.
-      NodeFS.utimesSync(NodePath.join(folder, "changed.bin"), 1_000_000_000, 1_000_000_000);
-      yield* git(folder, "add", "--all");
-      yield* git(folder, "commit", "--quiet", "-m", "By the agent");
-      NodeFS.rmSync(NodePath.join(folder, ".git/lfs"), { recursive: true });
-      const before = sumsOf(home);
-      const { message } = yield* Effect.flip(mergeSeen({ folder, projectFolder: home }));
-      expect(message).toContain("Git LFS does not have a large file that is needed.");
-      expect(namesChanged(before, sumsOf(home))).toEqual([]);
-    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
-  slow,
-);
-
 it.live(
   "says before a run starts that git-lfs is missing, and changes nothing",
   () =>
     Effect.gen(function* () {
       const folders = yield* RunFolders;
       const { folder: home, parent } = yield* makeProject();
-      write(home, ".gitattributes", "*.bin filter=lfs diff=lfs merge=lfs -text\n");
+      write(home, ".gitattributes", binInLfs);
       write(home, "large.bin", smallText);
       yield* git(home, "add", "--all");
       yield* git(home, "commit", "--quiet", "-m", "Large files");
       yield* git(home, "config", "filter.lfs.process", "git-lfs filter-process");
       write(parent, "bin/git-lfs", "#!/bin/sh\nexit 127\n");
       NodeFS.chmodSync(NodePath.join(parent, "bin/git-lfs"), 0o755);
-      yield* Effect.acquireRelease(
-        Effect.sync(putInPath(NodePath.join(parent, "bin"))),
-        Effect.sync,
-      );
+      yield* setVariable("PATH", pathWith(NodePath.join(parent, "bin")));
       const before = sumsOf(home);
       const sentence =
         "This project keeps large files with Git LFS, and the program git-lfs was not found. A run would have only a small text in place of each of them, so nothing was started or changed. Install it from git-lfs.com, run git lfs install and try again.";

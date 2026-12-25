@@ -10,38 +10,40 @@ import * as FileSystem from "effect/FileSystem";
 import type { Difference } from "./folderDifference.ts";
 import { hasCode, lookAt, seenAt } from "./folderDisk.ts";
 import { askGit, cannotWrite, failed, git, type Place } from "./folderGit.ts";
+import { type SmallText, smallTextsIn, unlinkLargeFiles } from "./folderLfs.ts";
 import { settleRun, workPrefix, writeNote } from "./folderNotes.ts";
 import { scratchIndex } from "./folderPoints.ts";
 import { newerFiles, swapFiles, type SwapNote } from "./folderSwap.ts";
 
 const nulls = (paths: readonly string[]) => paths.map((path) => `${path}\0`).join("");
 
-/** Checks files of a tree out into any folder, with the line ends and filters of the repository. */
+/**
+ * Checks files of a tree out into any folder, with the line ends and filters of the repository. It
+ * gives those of which there is only the small text of Git LFS.
+ */
 export const checkOutInto = Effect.fn("combraton.folders.checkOutInto")(function* (files: {
   readonly from: Place;
   readonly tree: string;
   readonly paths: readonly string[];
   readonly into: string;
   readonly env?: NodeJS.ProcessEnv;
-  /** Fails when Git LFS lacks a large file, instead of writing the small text that git has of it. */
-  readonly onlyWhole?: boolean;
 }) {
-  const { from, tree, paths, into, onlyWhole = false } = files;
-  if (paths.length === 0) return;
+  const { from, tree, paths, into } = files;
+  if (paths.length === 0) return [];
   const index = yield* scratchIndex;
-  const whole = { GIT_LFS_SKIP_SMUDGE: "0", GIT_LFS_SKIP_DOWNLOAD_ERRORS: "0" };
-  const env = {
+  const env: NodeJS.ProcessEnv = {
     ...files.env,
     ...index,
-    ...(onlyWhole ? whole : {}),
     GIT_DIR: from.gitDir,
     GIT_WORK_TREE: into,
   };
   yield* git({ cwd: into, env, args: ["read-tree", tree] });
-  const settings = onlyWhole ? ["-c", "lfs.skipdownloaderrors=false"] : [];
-  const args = [...settings, "checkout-index", "-z", "--stdin"];
+  const args = ["checkout-index", "-z", "--stdin"];
   const { exitCode, stderr } = yield* askGit({ cwd: into, env, args, stdin: nulls(paths) });
   if (exitCode !== 0) return yield* cannotWrite(stderr);
+  const { GIT_OBJECT_DIRECTORY: objects } = env;
+  if (objects !== undefined) yield* unlinkLargeFiles(objects);
+  return yield* smallTextsIn(into, paths, env);
 }, Effect.scoped);
 
 /** What the last look at the files gave. */
@@ -64,6 +66,8 @@ export interface FilesToWrite<R> {
   readonly files: readonly Difference[];
   /** Whether this is a merge, which must be found again if nobody hears of its end. */
   readonly isMerge?: boolean;
+  /** Fails when one of these small texts must not come in place of a large file. */
+  readonly checkSmall: (small: readonly SmallText[]) => Effect.Effect<void, RunnerError, R>;
   /** Looks at the files once more, right before the first one is touched. */
   readonly look: Effect.Effect<Look, RunnerError, R>;
   /** Keeps old files that are newer than the look. Without it, such a file is in the way. */
@@ -147,6 +151,7 @@ export const writeFiles = Effect.fn("combraton.folders.writeFiles")(function* <R
   what: FilesToWrite<R>,
 ) {
   const { home, from, to, tree, env = {}, files, look, keepNewer, isMerge = false } = what;
+  const { checkSmall } = what;
   if (files.length === 0) return { inTheWay: [], kept: null };
   const swap = Effect.gen(function* () {
     const note = yield* makeWork(home, to, {
@@ -155,7 +160,7 @@ export const writeFiles = Effect.fn("combraton.folders.writeFiles")(function* <R
     });
     const paths = files.filter((file) => file.to !== null).map(({ path }) => path);
     const into = NodePath.join(note.work, "new");
-    yield* checkOutInto({ from, tree, env, paths, into, onlyWhole: isMerge });
+    yield* checkSmall(yield* checkOutInto({ from, tree, env, paths, into }));
     const found = yield* look;
     if (found.clash.length > 0) return found.clash;
     const plan = yield* tryIt(() => planSteps(note, files, found));

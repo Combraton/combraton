@@ -6,8 +6,11 @@ import * as NodePath from "node:path";
 
 import * as Effect from "effect/Effect";
 
+import { seenFrom } from "./folderDifference.ts";
 import { lookAt } from "./folderDisk.ts";
-import { askGit, failed, type Place } from "./folderGit.ts";
+import { askGit, failed, gitNames, largeFilesOf, type Place } from "./folderGit.ts";
+
+const lfsFiles = ["--cached", "--others", "--exclude-standard", "-z", "--", ":(attr:filter=lfs)"];
 
 /**
  * Refuses to go on where files belong to Git LFS and it cannot be used: there would be only the small
@@ -17,10 +20,16 @@ export const refuseWithoutLfs = Effect.fn("combraton.folders.refuseWithoutLfs")(
   files: Place,
   project: Place = files,
 ) {
-  const kinds = ["--cached", "--others", "--exclude-standard", "-z", "--", ":(attr:filter=lfs)"];
-  const { stdout } = yield* askGit({ cwd: files.top, args: ["ls-files", ...kinds], cutAt: 4096 });
-  if (stdout === "") return;
+  const list = { cwd: files.top, args: ["ls-files", ...lfsFiles], cutAt: 4096 };
+  if ((yield* askGit(list)).stdout === "") return;
   const call = { cwd: project.top };
+  // Without that setting a run would not find the files, and with it an agent could remove them.
+  const store = yield* askGit({ ...call, args: ["config", "--get", "lfs.storage"] });
+  if (store.stdout.trim() !== "") {
+    return yield* failed(
+      "This project keeps the large files of Git LFS in a place of its own (the setting lfs.storage), and a run cannot work with that yet, so nothing was started or changed.",
+    );
+  }
   const isThere = (yield* askGit({ ...call, args: ["lfs", "version"] })).exitCode === 0;
   const filter = ["config", "--get-regexp", "^filter\\.lfs\\.(process|smudge)$"];
   const isSetUp = (yield* askGit({ ...call, args: filter })).stdout !== "";
@@ -33,23 +42,159 @@ export const refuseWithoutLfs = Effect.fn("combraton.folders.refuseWithoutLfs")(
   );
 });
 
+const storeOf = (objects: string) =>
+  NodePath.join(largeFilesOf(NodePath.dirname(objects)), "objects");
+
+/**
+ * Puts copies in place of the hard links that Git LFS makes to large files of the person. With a link,
+ * a command such as `chmod -R` in the run would change theirs. `objects` is where git keeps the run's.
+ */
+export const unlinkLargeFiles = Effect.fn("combraton.folders.unlinkLargeFiles")(function* (
+  objects: string,
+) {
+  const store = storeOf(objects);
+  yield* Effect.tryPromise({
+    try: async () => {
+      if ((await lookAt(store)) === null) return;
+      for (const name of await NodeFSP.readdir(store, { recursive: true })) {
+        const file = NodePath.join(store, name);
+        const found = await lookAt(file);
+        if (!found?.isFile() || found.nlink === 1n) continue;
+        await NodeFSP.copyFile(file, `${file}.copy`, NodeFSP.constants.COPYFILE_FICLONE);
+        await NodeFSP.rename(`${file}.copy`, file);
+      }
+    },
+    catch: (cause) => failed("The large files of the run could not be copied.", cause),
+  });
+});
+
 /** Copies the large files that a first path made or got, so that they stay when its folder goes. */
 export const copyLargeFiles = Effect.fn("combraton.folders.copyLargeFiles")(function* (
   first: Place,
   run: Place,
   project: Place,
 ) {
-  const storage = ({ objects }: Place) => NodePath.join(NodePath.dirname(objects), "lfs/objects");
-  const from = storage(first);
+  const from = storeOf(first.objects);
   const isNew = async (file: string) =>
     (await NodeFSP.lstat(file)).isDirectory() ||
-    (await lookAt(NodePath.join(storage(project), NodePath.relative(from, file)))) === null;
+    (await lookAt(NodePath.join(storeOf(project.objects), NodePath.relative(from, file)))) === null;
   yield* Effect.tryPromise({
     try: async () => {
       if ((await lookAt(from)) === null) return;
       const mode = NodeFSP.constants.COPYFILE_FICLONE;
-      await NodeFSP.cp(from, storage(run), { recursive: true, mode, filter: isNew });
+      await NodeFSP.cp(from, storeOf(run.objects), { recursive: true, mode, filter: isNew });
     },
     catch: (cause) => failed("The large files of the first path could not be copied.", cause),
   });
+});
+
+/** A file that is only the small text which git has in place of a large one. */
+export interface SmallText {
+  readonly path: string;
+  /** The sum of the large file. */
+  readonly sum: string;
+  /** Whether it belongs to Git LFS. Else the text can be all there is, as in the tests of a tool. */
+  readonly isLarge: boolean;
+}
+
+/** The sum in the small text of a large file, or `null` when a file is no such text. */
+const sumIn = async (file: string) => {
+  const found = await lookAt(file);
+  // Git LFS takes nothing longer for a text of its own.
+  if (found === null || !found.isFile() || found.size > 1024n) return null;
+  const text = await NodeFSP.readFile(file, "utf8");
+  return /^version \S+\n(?:.+\n)*?oid sha256:([0-9a-f]{64})\nsize \d+\s*$/.exec(text)?.[1] ?? null;
+};
+
+const readSum = (top: string, path: string) =>
+  Effect.tryPromise({
+    try: () => sumIn(NodePath.join(top, path)),
+    catch: (cause) => failed("The large files could not be read.", cause),
+  });
+
+/** Which of these files are only small texts. The index in `env` says which belong to Git LFS. */
+export const smallTextsIn = Effect.fn("combraton.folders.smallTextsIn")(function* (
+  top: string,
+  paths: readonly string[],
+  env: NodeJS.ProcessEnv,
+) {
+  const look = (path: string) => Effect.map(readSum(top, path), (sum) => ({ path, sum }));
+  const looked = yield* Effect.forEach(paths, look, { concurrency: 16 });
+  const small = looked.flatMap(({ path, sum }) => (sum === null ? [] : [{ path, sum }]));
+  if (small.length === 0) return [];
+  const args = ["check-attr", "--cached", "-z", "--stdin", "filter"];
+  const stdin = small.map(({ path }) => `${path}\0`).join("");
+  // Git gives three parts for each file: the path, the word `filter` and the filter.
+  const parts = yield* gitNames({ cwd: top, env, args, stdin });
+  return small.map((one, at): SmallText => ({ ...one, isLarge: parts[at * 3 + 2] === "lfs" }));
+});
+
+const smallFile = "combraton-small";
+const placeOfSmall = (run: Place) => NodePath.join(run.gitDir, smallFile);
+
+/** The sums of the large files that the person had not downloaded when the run began. */
+export const neverDownloaded = Effect.fn("combraton.folders.neverDownloaded")(function* (
+  run: Place,
+) {
+  const file = placeOfSmall(run);
+  const text = yield* Effect.tryPromise({
+    try: async () => ((await lookAt(file)) === null ? "" : NodeFSP.readFile(file, "utf8")),
+    catch: (cause) => failed("The list of large files could not be read.", cause),
+  });
+  return new Set(text.split("\n").filter((sum) => sum !== ""));
+});
+
+const namesOf = (place: Place, small: readonly SmallText[]) =>
+  small.map(({ path }) => seenFrom(place, path)).join(", ");
+
+/** Refuses a saved point of a run whose large files are gone. `known` never were on this computer. */
+export const refuseLost = Effect.fn("combraton.folders.refuseLost")(function* (
+  run: Place,
+  known: ReadonlySet<string>,
+  small: readonly SmallText[],
+) {
+  const lost = small.filter(({ sum, isLarge }) => isLarge && !known.has(sum));
+  if (lost.length === 0) return;
+  return yield* failed(
+    `Git LFS no longer has these large files of the saved point, so nothing was changed: ${namesOf(run, lost)}. A program may have removed them, for example with git lfs prune.`,
+  );
+});
+
+/** Remembers which large files a new run has only as small texts. `known` is the list of its point. */
+export const keepNeverDownloaded = Effect.fn("combraton.folders.keepNeverDownloaded")(function* (
+  run: Place,
+  known: ReadonlySet<string> | null,
+) {
+  const paths = yield* gitNames({ cwd: run.top, args: ["ls-files", ...lfsFiles] });
+  const small = yield* smallTextsIn(run.top, paths, {});
+  if (known !== null) yield* refuseLost(run, known, small);
+  const sums = new Set([...(known ?? []), ...small.map(({ sum }) => sum)]);
+  yield* Effect.tryPromise({
+    try: () => NodeFSP.writeFile(placeOfSmall(run), [...sums].join("\n")),
+    catch: (cause) => failed("The list of large files could not be written.", cause),
+  });
+});
+
+/**
+ * Refuses a merge that would bring only the small text of a large file. It looks at the files alone,
+ * so it also helps where a setting that nobody thought of keeps Git LFS from its work.
+ */
+export const refuseSmall = Effect.fn("combraton.folders.refuseSmall")(function* (
+  run: Place,
+  project: Place,
+  small: readonly SmallText[],
+) {
+  const isWhole = ({ path }: SmallText) =>
+    Effect.map(readSum(run.top, path), (sum) => sum === null);
+  const wrong = yield* Effect.filter(small, (one) =>
+    one.isLarge ? Effect.succeed(true) : isWhole(one),
+  );
+  if (wrong.length === 0) return;
+  const known = yield* neverDownloaded(run);
+  const lost = wrong.filter(({ sum }) => !known.has(sum));
+  return yield* failed(
+    lost.length === 0
+      ? `Git LFS has not downloaded these large files yet, so nothing was changed: ${namesOf(project, wrong)}. Run git lfs pull in your project and try again.`
+      : `Git has only a small text in place of these large files of the run, so nothing was changed: ${namesOf(project, lost)}. If they are still whole in the folder of the run, let the agent write them once more and try again.`,
+  );
 });

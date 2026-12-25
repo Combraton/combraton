@@ -47,10 +47,25 @@ export const cannotWrite = (stderr: string) => {
     : isPartial
       ? " Git has not downloaded all files of this project yet. Clone it without a filter to run a workflow."
       : /git-lfs|filter lfs/.test(stderr)
-        ? " Git LFS does not have a large file that is needed. Run git lfs pull in your project and try again."
+        ? " Git LFS could not write a large file."
         : "";
   return failed(`Not all files could be written.${why}`, stderr);
 };
+
+/** What Git LFS does in a run and in every call of ours, whatever the person or the project set. */
+export const largeFileSettings = [
+  // A file that is left out of downloads can still be on this computer, and then a run has it whole.
+  ["lfs.fetchinclude", ""],
+  ["lfs.fetchexclude", ""],
+  // For a file that was never downloaded, a run has the same small text as the person. No address and
+  // no program of the person's own to bring it: a run could fetch gigabytes, or ask for a password.
+  ["lfs.skipdownloaderrors", "true"],
+  ["lfs.url", ""],
+  ["lfs.standalonetransferagent", ""],
+] as const;
+
+/** Where Git LFS keeps the large files of a repository, unless the person chose another place. */
+export const largeFilesOf = (gitDir: string) => NodePath.join(gitDir, "lfs");
 
 /**
  * Git LFS writes the files it reads, and a setting, into the repository that it runs in. Where git
@@ -59,10 +74,16 @@ export const cannotWrite = (stderr: string) => {
  */
 const largeFilesInRun = ({ GIT_OBJECT_DIRECTORY: objects }: NodeJS.ProcessEnv = {}) => {
   if (objects === undefined) return [];
+  const gitDir = NodePath.dirname(objects);
   // Git gives the command to a shell.
-  const gitDir = `'${NodePath.dirname(objects).replaceAll("'", "'\\''")}'`;
-  const process = `filter.lfs.process=GIT_DIR=${gitDir} git-lfs filter-process`;
-  return ["-c", process, "-c", "filter.lfs.required=true"];
+  const inShell = `'${gitDir.replaceAll("'", "'\\''")}'`;
+  const settings = [
+    `filter.lfs.process=GIT_DIR=${inShell} git-lfs filter-process`,
+    "filter.lfs.required=true",
+    `lfs.storage=${largeFilesOf(gitDir)}`,
+    ...largeFileSettings.map(([name, value]) => `${name}=${value}`),
+  ];
+  return settings.flatMap((setting) => ["-c", setting]);
 };
 
 /** Runs git and gives everything it said, also when it failed. */
@@ -75,7 +96,13 @@ export const askGit = Effect.fn("combraton.folders.askGit")(function* (call: Git
       cwd: call.cwd,
       args: [...safeSettings, ...largeFilesInRun(call.env), ...call.args],
       // With `git replace`, an agent could show one content under the name of another.
-      env: { ...call.env, GIT_OPTIONAL_LOCKS: "0", GIT_NO_REPLACE_OBJECTS: "1" },
+      env: {
+        ...call.env,
+        GIT_OPTIONAL_LOCKS: "0",
+        GIT_NO_REPLACE_OBJECTS: "1",
+        // It counts for more than every setting that keeps large files whole.
+        GIT_LFS_SKIP_SMUDGE: "0",
+      },
       ...(call.stdin === undefined ? {} : { stdin: call.stdin }),
       allowNonZeroExit: true,
       timeoutMs: 15 * 60_000,
@@ -165,8 +192,15 @@ export const placeOf = Effect.fn("combraton.folders.placeOf")(function* (folder:
 // The way git reads a path between quotation marks, needed for one with a `:` or a `"`.
 const quoted = (path: string) => JSON.stringify(path);
 
-/** The line for a repository that borrows objects from another one. */
-export const alternatesLine = (objects: string) => `${quoted(objects)}\n`;
+/** The line for a repository that borrows objects. Git LFS cannot read one in quotation marks. */
+export const alternatesLine = (objects: string) =>
+  `${objects.includes("\n") ? quoted(objects) : objects}\n`;
+
+/** Whether a repository with these lines borrows from there. Older runs always have quotation marks. */
+export const isBorrowed = (alternates: string, objects: string) => {
+  const lines = alternates.split("\n");
+  return lines.includes(objects) || lines.includes(quoted(objects));
+};
 
 /** Lets git write new objects into one repository only, and read those of others too. */
 export const objectsIn = Effect.fnUntraced(function* (write: string, read: readonly string[]) {

@@ -14,7 +14,7 @@ import {
 } from "./folderDifference.ts";
 import { hasCode, hasSameLines, lookAt } from "./folderDisk.ts";
 import { failed, git, objectsIn, type Place, placeOf } from "./folderGit.ts";
-import { refuseWithoutLfs } from "./folderLfs.ts";
+import { refuseSmall, refuseWithoutLfs, type SmallText } from "./folderLfs.ts";
 import { lookAtDisk, type OnDisk, seenOf } from "./folderLook.ts";
 import { readMerged } from "./folderMerged.ts";
 import { settleBefore } from "./folderNotes.ts";
@@ -186,6 +186,7 @@ export const mergeRun = Effect.fn("combraton.folders.mergeRun")(function* ({
     to: project,
     files: first.open,
     look,
+    checkSmall: (small: readonly SmallText[]) => refuseSmall(run, project, small),
     isMerge: true,
   };
   const written = first.clash.length > 0 ? null : yield* writeFiles(what);
