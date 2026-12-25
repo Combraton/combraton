@@ -38,7 +38,7 @@ export function Bar({
     >
       {above}
       <div className={card}>
-        <div className="flex min-h-10 min-w-[min(10rem,100%)] flex-auto flex-wrap items-center gap-x-3.5 gap-y-2 overflow-auto">
+        <div className="flex min-h-10 min-w-40 flex-auto @max-lg:min-w-0 flex-wrap items-center gap-x-3.5 gap-y-2 overflow-auto">
           {tools ? (
             <div className="flex items-center gap-1.5 self-stretch border-e pe-3.5">{tools}</div>
           ) : null}

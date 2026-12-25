@@ -4,7 +4,7 @@ import { breakButtons } from "../parts/button.tsx";
 
 // The strip never hides more than this much of the drawing: then it scrolls inside. What is taken
 // off is the part of the window that the top line has.
-const room = "max-h-[max(6rem,(100dvh-5.5rem)*0.45-4rem)] overflow-auto";
+const room = "max-h-[max(6rem,(100dvh-5.5rem)*0.45-5rem)] overflow-auto";
 
 const edges = {
   quiet: "border-line-strong",

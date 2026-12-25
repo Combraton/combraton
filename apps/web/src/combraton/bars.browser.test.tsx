@@ -154,6 +154,15 @@ function freeShare(): number {
   return 1 - covers.reduce((sum, one) => sum + one.offsetHeight, 0) / place;
 }
 
+it.each(["draft", "running", "question", "stopped", "done", "two-paths"])(
+  "makes the bar of %s as wide as what it holds",
+  async (name) => {
+    await using _screen = await liveExample(name).show();
+    await expect.element(button("Read the goal")).toBeInTheDocument();
+    expect(tooWide()).toEqual([]);
+  },
+);
+
 describe("with little room", () => {
   it.each(names)("covers no button of %s on a phone with large letters", async (name) => {
     using _letters = largeLetters();
