@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
+  use,
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
@@ -22,6 +23,7 @@ import { Lines } from "./lines.tsx";
 import { LoopWords } from "./loop-words.tsx";
 import { type Layout, layoutOf } from "./places.ts";
 import { Port } from "./port.tsx";
+import { ShowCardContext } from "./show-card.ts";
 import { type Covered, groundDots } from "./stage.tsx";
 import { Tidy } from "./tidy.tsx";
 import type { CanvasHand } from "./tools.tsx";
@@ -106,6 +108,10 @@ function useCanvas(props: CanvasProps) {
     dropAgent: (at) => hands.dropAgent(at, null),
     aimAt: hands.aimAt,
   }));
+  useImperativeHandle(use(ShowCardContext), () => (stepId) => {
+    const place = layout.cards.get(stepId);
+    if (place) seen.show(place);
+  });
   const hasPorts = canChange && usualHeight * text * seen.view.scale >= lowest;
   const isLow = seen.screen.height - covered.top - covered.bottom < zoomHeight * text;
   return { ground, root, layout, places, seen, roving, hands, canTidy, hasPorts, isLow };

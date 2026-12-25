@@ -50,7 +50,7 @@ Nothing runs until you press **Run**. If the chat already had messages, it is th
 You can change a drawing only before its first run. For another try, use a second path or start a new
 workflow. Anything listed to fix stops the run until you mend it. A line with **Worth a look** does not. Read
 the command on each **Proof** card before you press **Run**. Long ones are whole under **Commands it runs on
-your computer**. While one of them was never whole in sight, the bar says **1 command to read** and leads there.
+your computer**. While one of them was never whole in sight, large enough to read, the bar says **1 command to read** and leads there.
 What agents run themselves is not listed.
 
 The first run in a project shows **Before the first run**. Each run works in a fresh copy of your project. Say

@@ -36,6 +36,13 @@ function viewOf(chosen: Chosen, { drawing, follow }: Shown, free: Size): View {
   return { ...chosen, x: chosen.x + drawing.origin.x, y: chosen.y + drawing.origin.y };
 }
 
+// The view that has the middle of a box `at` this point of the screen.
+const centred = ({ left, right, top, bottom }: Box, at: Point, scale: number, origin: Point) => ({
+  scale,
+  x: (left + right) / 2 - origin.x - at.x / scale,
+  y: (top + bottom) / 2 - origin.y - at.y / scale,
+});
+
 /**
  * What of the drawing is on the screen. It is fitted by itself until the person moves or zooms it,
  * and again after "Fit". The ground is an ordinary place that scrolls, so that touch, the keyboard
@@ -79,6 +86,9 @@ export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
     around,
     zoom,
     fit: () => choose("whole"),
+    /** Puts a box in the middle of what is free, at a size that can be read. */
+    show: (box: Box) =>
+      choose(centred(box, middle, Math.max(view.scale, readable), drawing.origin)),
     /** As the drawing opens. */
     open: () => choose(null),
     /** Nothing is fitted by itself any more: the person has the drawing under the pointer. */
