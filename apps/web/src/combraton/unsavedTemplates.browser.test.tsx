@@ -20,7 +20,7 @@ import { page } from "vite-plus/test/browser";
 import { render } from "../../test/render";
 import { COMPOSER_DRAFT_STORAGE_KEY, DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { discardComposerDraft } from "../lib/discardComposerDraft";
-import { changeBox, clearBox } from "./startBoxes";
+import { changeBox, forgetBox } from "./startBoxes";
 import { button, nameField, openTemplates, question } from "./templatesExample";
 import { isHeldBack, places } from "./unsavedPlaces";
 
@@ -138,7 +138,7 @@ it("forgets the answers of a chat that is deleted", async () => {
   await firstQuestion().fill("A status page");
   await expect.poll(places).not.toEqual([]);
   await screen.unmount();
-  clearBox(chat);
+  forgetBox(chat);
   expect(places()).toEqual([]);
   await using _again = await render(box);
   await expect.element(page.getByRole("radio", { name: "Draw it for me" })).toBeChecked();
