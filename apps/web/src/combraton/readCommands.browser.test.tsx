@@ -156,7 +156,7 @@ describe("the button", () => {
     await using _screen = await liveExample("edit-one", () => ({ watchWork })).show({
       stepId: "only",
     });
-    const field = page.getByRole("textbox", { name: "Command that proves it" });
+    const field = page.getByRole("textbox", { name: "Command that must pass" });
     await userEvent.type(field, " -- owl");
     await expect.poll(() => onCard("only").textContent).toContain("owl");
     await page.getByRole("button", { name: "Close" }).click();

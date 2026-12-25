@@ -221,9 +221,10 @@ describe("the ground of a drawing", () => {
   it("goes on by itself after a note was sent", async () => {
     const live = liveExample("question");
     await using screen = await live.show({}, 1100);
-    const before = place("window").width;
     await screen.getByRole("button", { name: "Send it back with a note" }).click();
     await expect.element(screen.getByRole("textbox")).toHaveFocus();
+    // The drawing stands still now. Before, it may not have been measured yet.
+    const before = place("window").width;
     live.change((run) => ({ ...run, requests: [] }));
     // The card without its answers is smaller, so the drawing can stand larger again.
     await expect.poll(() => place("window").width).toBeGreaterThan(before * 1.1);
