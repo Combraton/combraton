@@ -11,6 +11,7 @@ import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
+import { plainReason } from "./claudeCommands.ts";
 import { cannot } from "./stepChats.ts";
 import { questionIn } from "./stepQuestion.ts";
 import { answerInChat } from "./stepWords.ts";
@@ -42,7 +43,7 @@ const requestOf = (
   return {
     kind: "permission",
     requestId: id,
-    title: why === "" ? title : `${title} It says why: "${why}"`,
+    title: why === "" || why === plainReason ? title : `${title} It says why: "${why}"`,
     detail: promptOf(id, prompt),
     ...(wholeCommand === undefined ? {} : { wholeCommand }),
     ...(mayAlso.length === 0 ? {} : { mayAlso }),

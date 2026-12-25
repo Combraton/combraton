@@ -39,7 +39,25 @@ be cut, so `wholeCommands.ts` keeps what the agent's program sent, and only when
 request: one that asks for more than the command, or that holds a field we do not know, is not kept as a whole. Without it there is
 no such answer. `moreRights.ts` puts what it wants beyond the command into words for the person. They stand in the
 text of the full chat too, and our own panel, which has a list for them, takes them out of that text. Today only Codex
-sends enough: Claude Code and MiniMax name no folder, and Gemini can cut the command too.
+and Claude Code send enough: MiniMax names no folder, and Gemini can cut the command too.
+
+Claude Code asks without a folder. `claudeCommands.ts` has a `PreToolUse` hook, which comes before the question with the same id of
+the tool, and its `cwd` follows a `cd` of the agent. The hook only keeps that folder. What the model says about its command and how
+long it may take do not count. The command of Claude Code is kept as a whole only when all of this is true:
+
+- Claude Code really runs in the mode "default", in which it asks for every command. Our runs ask for the mode "auto". There it asks
+  only for what its own checker or a rule stopped, and no answer from before may count for that.
+- It gives exactly the reason "This command requires approval" of the kind "other", or no reason and no kind but a place
+  (`blockedPath`). The person does not see that reason, because it says nothing. For `a && b` the kind is "subcommandResults", and a
+  rule of the person that stopped one part is not named, so that is asked each time.
+- The place lies in the folder that the app gave to the chat, links followed. A link that leads to nothing counts as outside.
+  Claude Code names only one place, so a command can still touch others: the person has read the whole command.
+- Its folder is known, it has the sandbox, does not go on in the background and comes from no helper of the agent (nobody has tried
+  what folder its hook names).
+- No other field says anything. A field that we do not know means that the person is asked each time.
+
+The tests have the real questions of Claude Code, so that a list which lets nothing through fails. When the SDK passes a new field
+to `canUseTool`, look at the lists here: its types do not name all that it passes.
 
 An answer counts as given when the app has taken it. When it does not reach the agent's program after that, only the chat says
 "Answer delivery not confirmed": the receipt then names a yes that may never have arrived. The other way round, an answer that takes longer than 10 seconds is
