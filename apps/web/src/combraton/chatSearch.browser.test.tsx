@@ -125,6 +125,31 @@ const says = (screen: Screen, words: string) =>
 const marked = () =>
   [...(CSS.highlights.get("combraton-chat-search") ?? [])].map((range) => range.toString());
 
+const told = (id: string, text: string): Line => ({
+  ...base(id),
+  type: "user_message",
+  createdBy: "system",
+  creationSource: "server",
+  messageId: MessageId.make(`message ${id}`),
+  inputIntent: "turn_start",
+  text,
+  attachments: [],
+});
+
+it("says in the chat of a step where a later round begins, and why", async () => {
+  const brief = "You do one step of a larger piece of work.";
+  const back = [
+    brief,
+    "Your work was sent back. The files are as you left them.",
+    "Put right what the text between the marks finds wrong.",
+    "<words-k3x9>\nThe expiry message still sends.\n</words-k3x9>",
+  ].join("\n\n");
+  await using screen = await show([told("one", brief), ...lines, told("two", back)]);
+  await expect
+    .element(screen.getByText("Round 2, sent back by the review: The expiry message still sends."))
+    .toBeVisible();
+});
+
 describe("searching the chat of a step", () => {
   it("shows the lines with the words, marks them, and says how many there are", async () => {
     await using screen = await show(lines);

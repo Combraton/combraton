@@ -13,6 +13,7 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 | switches between chat and drawing   | `components/chat/ChatHeader.tsx`               | `ChatDrawingSwitch.tsx`                 |
 | opens a drawing, work or project    | `routes/_chat.*.tsx`                           | `pages.tsx`                             |
 | sees work in the sidebar            | `components/Sidebar.tsx`                       | `SidebarWork.tsx`, `sidebarRows.ts`     |
+| reads or searches a step's chat     | `components/chat/ThreadTimeline.tsx`           | `StepChatLines.tsx`, `FoundLines.tsx`   |
 | saves an answer to the memory       | `components/chat/TimelineAssistantRows.tsx`    | `AnswerActions.tsx`                     |
 | looks at archived work              | `components/settings/ArchivedThreadsPanel.tsx` | `ArchivedWork.tsx`, `archiveWork.ts`    |
 | looks for "Before a run"            | `components/settings/ProjectSettingsPanel.tsx` | `BeforeARunSettings.tsx`                |
@@ -24,7 +25,8 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 ## Behind the screens
 
 - `host.tsx` hands `combraton/web` what it needs from the app: diffs, the chat of a step, tooltips.
-  `StepChat.tsx` and the `chat*.ts` files are that chat.
+  `StepChat.tsx` and the `chat*.ts` files are that chat. A long output is not in the chat, so
+  `outputReader.ts` reads it from the server when the person searches.
 - `calls.ts` sends our calls over the app's own connection to the server. `allWork.ts` keeps the rows of
   all work of all servers, for the sidebar, the chat header and the messages.
 - The chats of a workflow stand under their work. `allWork.ts` and `stepChats.ts` let T3 Code leave

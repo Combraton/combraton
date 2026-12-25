@@ -25,6 +25,7 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 - `src/work/`: the page of a piece of work. `work-screen.tsx` puts the places together, `side-panel.tsx` is the panel on the right, `archived-note.tsx` says that a work is archived.
 - `src/drawing/`: the drawing. `cards.ts` decides what a card says and which one stands out, `words.ts` makes the sentences, `canvas.tsx` sets the cards in the rows of `rowsOf` and `arrows.tsx` draws over the measured cards. No canvas library.
 - `src/step/`, `src/needs-you/`, `src/errors/`, `src/setup/`: what a click on a card opens, what waits for the person, why a run is paused, and the question before the first run with the page of the project where its answer is changed.
+  - `step/chat-tools.tsx` is the row above a chat with its filters and the search. The app finds the lines, because the chat is its own.
   - `step/debug-report.ts` writes the text to copy when something went wrong. It goes out of the app, so it holds no keys and no home folder: a new kind of secret gets a line there and a test.
   - `step/all-steps.tsx` is the page "All steps": every step of the run on one line of time. It knows only the latest round of each step.
   - `errors/trouble-words.ts` says what to do next for each reason a run stands still, and what another try does to the files.

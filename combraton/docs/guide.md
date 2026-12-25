@@ -86,7 +86,9 @@ command added do not count against it, and the receipt lists them with the chang
 ignores are not looked at.
 
 Click a card to see what happened. **Chat** shows the whole step, **Changes** shows the files and **Given**
-shows what the agent was told. **Copy for debugging** makes a text to share. Read it before you share it.
+shows what the agent was told. **Search this chat** shows only the lines with your words: what was said,
+commands and what they printed, and names of files. It works together with **Everything**, **Problems** and
+**Messages only**. Escape empties it. **Copy for debugging** makes a text to share. Read it before you share it.
 
 ## Answer a question
 

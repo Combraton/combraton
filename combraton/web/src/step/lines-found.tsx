@@ -11,7 +11,7 @@ const among: Readonly<Record<ChatShow, string>> = {
 };
 
 /** What there is to say about the lines of a chat that are shown. */
-export interface Found {
+interface Found {
   readonly show: ChatShow;
   /** What the person searches for. Empty when they do not. */
   readonly query: string;

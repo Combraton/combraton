@@ -25,3 +25,25 @@ describe("the panel beside the drawing", () => {
     expect(await widths(639)).toEqual({ panel: 639, drawing: 639 });
   });
 });
+
+// Nothing lies over a corner of the card.
+const inSight = (stepId: string) => {
+  const card = document.querySelector(`[data-step="${stepId}"]`);
+  if (card === null) return false;
+  const { left, right, top, bottom } = card.getBoundingClientRect();
+  return [left + 4, right - 4].every((x) =>
+    [top + 4, bottom - 4].every((y) => card.contains(document.elementFromPoint(x, y))),
+  );
+};
+
+describe("the open card", () => {
+  it.each([1100, 860])("is not covered by its panel on a page of %i px", async (width) => {
+    await using screen = await liveExample("done").show({ stepId: "read" }, width);
+    await expect.element(screen.getByRole("complementary")).toBeVisible();
+    await expect.poll(() => inSight("read")).toBe(true);
+    for (const stepId of ["errors", "build", "tests"]) {
+      document.querySelector<HTMLElement>(`[data-step="${stepId}"] button`)?.click();
+      await expect.poll(() => inSight(stepId)).toBe(true);
+    }
+  });
+});

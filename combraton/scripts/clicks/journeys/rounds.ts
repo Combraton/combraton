@@ -1,7 +1,7 @@
 import { expect } from "playwright/test";
 
 import { journey } from "../journey.ts";
-import { card, drawFromTemplate, letAgentDraw, press, runFirst, see } from "../on-screen.ts";
+import { card, drawFromTemplate, letAgentDraw, panel, press, runFirst, see } from "../on-screen.ts";
 import { approve, buildOwl, buildWrongBird, draw } from "../plays.ts";
 
 journey(
@@ -27,7 +27,11 @@ journey(
     await see(page, "Waiting for your answer: Decide what happens.");
     await see(page, "Round 2 of 4");
     await card(page, "Build it. Claude. Finished.").click();
-    await see(page, "Claude, round 2");
+    await see(panel(page, "Build it"), "round 2");
+    await see(
+      panel(page, "Build it"),
+      "Round 2, sent back by the review: Add the owl, not the crow.",
+    );
     await page.getByText("Given", { exact: true }).click();
     await see(page, "Add the owl, not the crow.");
   },
