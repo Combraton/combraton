@@ -8,7 +8,7 @@ import { shownRows } from "../sidebar/rows.ts";
 import { useAllWork } from "../use-all-work.ts";
 import { shownRun, stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
-import { AskTag } from "./answer-buttons.tsx";
+import { askFrame, AskTag } from "./answer-buttons.tsx";
 import { answering } from "./answer-key.ts";
 import { Answered, NothingWaits } from "./answered.tsx";
 import { RequestButtons } from "./request.tsx";
@@ -68,7 +68,7 @@ function Asked({
       <p className="mb-1.5 text-xs wrap-anywhere text-muted-foreground">
         {project === "" ? work.title : `${project} · ${work.title}`}
       </p>
-      <div className="flex flex-col gap-3 rounded-xl border border-warning bg-card px-3 pt-3 pb-3.5">
+      <div className={`flex flex-col gap-3 px-3 pt-3 pb-3.5 ${askFrame}`}>
         <p className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
           <AskTag>{tags[request.kind]}</AskTag>
           {path ? <b className="font-semibold text-foreground">{path}</b> : null}

@@ -4,6 +4,13 @@ import type { ReactNode } from "react";
 import { Button } from "../parts/button.tsx";
 import type { Meanwhile, ShownAnswer } from "./shown-answers.ts";
 
+/**
+ * The yellow frame around one request. While the number keys answer that request, the outline goes
+ * around the frame, and not a second one around the buttons in it.
+ */
+export const askFrame =
+  "rounded-xl border border-warning bg-card outline-offset-2 outline-ring has-[[data-request]:focus-within]:outline-2 [&_[data-request]]:outline-none";
+
 /** The word in front of what waits: what kind of thing it is. */
 export function AskTag({ children }: { readonly children: string }) {
   return (

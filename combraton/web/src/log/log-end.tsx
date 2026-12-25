@@ -4,6 +4,7 @@ import type { RunView, WorkView } from "@combraton/drawing/views";
 
 import { drawnPaths } from "../drawing/two-paths.ts";
 import type { WorkPlace } from "../host.ts";
+import { askFrame } from "../needs-you/answer-buttons.tsx";
 import { answering } from "../needs-you/answer-key.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
 import { breakButtons, Button } from "../parts/button.tsx";
@@ -47,7 +48,7 @@ function Asks({
       key={request.requestId}
       aria-label="Needs you"
       {...answering("list")}
-      className="mt-2 flex flex-col gap-2 rounded-xl border border-warning bg-card px-3 pt-2.5 pb-3.5 has-data-put-off:border-transparent has-data-put-off:bg-transparent has-data-put-off:p-0"
+      className={`mt-2 flex flex-col gap-2 px-3 pt-2.5 pb-3.5 has-data-put-off:border-transparent has-data-put-off:bg-transparent has-data-put-off:p-0 ${askFrame}`}
     >
       <div className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
         <Who stepId={request.stepId} />

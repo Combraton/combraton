@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { aMoment, liveExample } from "./liveExample";
+import { logPage } from "./runLog/fixtures/logPage";
 import { places } from "./unsavedPlaces";
 
 const answered = (answer: object, from = "agent-offers", requestId = "request-4") => ({
@@ -15,6 +16,39 @@ const buttons = (root: Element | null) =>
   [...(root?.querySelectorAll("button") ?? [])].map((one) => one.textContent);
 const request = (place: string) => document.querySelector(`${place} [data-request]`);
 const ready = ["16 hourssuggested", "224 hours", "31 hour"];
+
+const outline = (one: Element) => getComputedStyle(one).outlineStyle;
+
+// It says which request the number keys answer.
+describe("the outline of the request that has the keyboard", () => {
+  it.each([
+    [
+      "the list of what waits",
+      "aside",
+      () => liveExample("agent-offers").show({ page: "needsYou" }),
+    ],
+    ["the log", "[aria-label='Needs you']", () => logPage("agent-offers").show({ page: "steps" })],
+  ] as const)("goes around its whole frame in %s", async (_where, place, show) => {
+    await using _screen = await show();
+    await expect.poll(() => request(place)).toBeTruthy();
+    const box = request(place) as HTMLElement;
+    const frame = box.parentElement!;
+    box.focus();
+    expect([outline(frame), outline(box)]).toEqual(["solid", "none"]);
+    expect(box.getAttribute("role")).toBe("group");
+    expect(box.getAttribute("aria-label")).toBe("How long should a failed message keep retrying?");
+    box.blur();
+    expect(outline(frame)).toBe("none");
+  });
+
+  it("stays with the buttons where there is no frame", async () => {
+    await using _screen = await liveExample("agent-offers").show({ stepId: "plan" });
+    await expect.poll(() => request("aside")).toBeTruthy();
+    const box = request("aside") as HTMLElement;
+    box.focus();
+    expect(outline(box)).toBe("solid");
+  });
+});
 
 describe("a question of an agent", () => {
   it("is answered on its card, by a click", async () => {
