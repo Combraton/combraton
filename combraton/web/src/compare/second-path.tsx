@@ -1,6 +1,6 @@
 // Starting a second path from a finished step: two buttons, what each does, and a note.
 import type { Step } from "@combraton/drawing";
-import type { BranchKind, RunView, WorkView } from "@combraton/drawing/views";
+import type { BranchedFrom, BranchKind, RunView, WorkView } from "@combraton/drawing/views";
 import { GitBranchIcon, RotateCcwIcon } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 
@@ -30,13 +30,14 @@ interface WaysProps {
   readonly beside: Beside;
   /** The work has its second path, which leads to the comparison. */
   readonly isBegun: boolean;
+  readonly began: BranchedFrom | null;
   readonly onCompare: () => void;
   readonly onStarted: (runId: string, stepId: string) => void;
 }
 
 // The two ways, one of which opens its form below. The keyboard goes back to the button on cancel.
 // A form stays open when another window starts the new path, with what the person wrote in it.
-function Ways({ run, step, kinds, beside, isBegun, onCompare, onStarted }: WaysProps) {
+function Ways({ run, step, kinds, beside, isBegun, began, onCompare, onStarted }: WaysProps) {
   const [open, setOpen] = useState<BranchKind | null>(null);
   const openers = useRef(new Map<BranchKind, HTMLButtonElement>());
   const ways = kinds.map((kind) => (
@@ -65,7 +66,7 @@ function Ways({ run, step, kinds, beside, isBegun, onCompare, onStarted }: WaysP
       <NoteForm
         key={open}
         kind={open}
-        {...{ run, step, onStarted }}
+        {...{ run, step, began, onStarted }}
         isTooLate={isBegun}
         onCancel={cancel}
       />
@@ -139,6 +140,7 @@ export function SecondPath({
       <Ways
         key={`${run.runId} ${stepId}`}
         {...{ run, step, kinds, beside, isBegun }}
+        began={work.runs[1]?.branchedFrom ?? null}
         onCompare={() => onPlace({ page: "compare" })}
         onStarted={showNewPath(onPlace)}
       />

@@ -75,6 +75,16 @@ const keyOfChange = (change: GivenChange) =>
     ? `memory ${change.memoryId}`
     : JSON.stringify([change.part, change.part === "handOff" ? change.stepId : "", change.text]);
 
+/** The note, or "" when the new path began with it: in this way, from this step. */
+export const noteNotSent = (
+  { runId, stepId, kind }: Pick<BranchedFrom, "runId" | "stepId" | "kind">,
+  note: string,
+  began: BranchedFrom | null,
+): string => {
+  const isThis = began?.runId === runId && began.stepId === stepId && began.kind === kind;
+  return isThis && began.note.trim() === note.trim() ? "" : note;
+};
+
 /** What the new path did not get. An answer can be lost though the path has started with all of it. */
 function notSent({ runId, stepId }: About, now: Kept, began: BranchedFrom | null): Kept {
   const isOurs = began?.kind === "redo" && began.runId === runId && began.stepId === stepId;
@@ -83,7 +93,7 @@ function notSent({ runId, stepId }: About, now: Kept, began: BranchedFrom | null
   const drafts = now.drafts.filter(
     (one) => !changesFrom([one]).some((it) => sent.has(keyOfChange(it))),
   );
-  return { ...now, drafts, note: began.note.trim() === now.note.trim() ? "" : now.note };
+  return { ...now, drafts, note: noteNotSent(began, now.note, began) };
 }
 
 interface Entry {

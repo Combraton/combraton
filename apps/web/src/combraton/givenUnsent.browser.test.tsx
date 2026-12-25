@@ -133,6 +133,46 @@ it("keeps the open form of “Redo this step” too, with the note in it", async
   expect(live.asked).toEqual([]);
 });
 
+it.each(["redo", "branch"] as const)(
+  "does not say that the note of a %s was not sent when the path has begun with it",
+  async (kind) => {
+    const name = kind === "redo" ? "Redo this step" : "Branch from here";
+    const from = { runId: "done-run-1", stepId: "build", kind };
+    for (const [began, late] of [
+      ["Keep it small.", "This work has its new path already."],
+      ["Another note.", "This work has its new path already. Your note was not sent."],
+    ] as const) {
+      const live = finished(() => ({
+        branchFrom: () => Promise.reject(new Error("The answer was lost.")),
+      }));
+      await using screen = await live.show({ stepId: "build" });
+      await button(screen, name).click();
+      const form = screen.getByRole("form", { name });
+      await form.getByRole("textbox").fill("Keep it small.");
+      await button(form, name).click();
+      await expect.element(button(form, name)).toBeEnabled();
+      live.begin({ ...from, note: began });
+      await expect.element(form.getByRole("alert").first()).toHaveTextContent(late);
+      expect(form.getByRole("alert").first().element().textContent).toBe(late);
+      // The button that had the keyboard is gone.
+      expect(form.element().contains(document.activeElement)).toBe(true);
+      await expect.poll(places).toEqual([]);
+    }
+  },
+);
+
+it("keeps the keyboard in the tab when another window is first while the person types", async () => {
+  const live = finished();
+  await using screen = await live.show({ stepId: "build" });
+  await rewrite(screen, typed);
+  await expect.element(briefField(screen)).toHaveFocus();
+  live.begin();
+  await expect.element(screen.getByText(notSent)).toBeVisible();
+  const at = document.activeElement;
+  expect(at?.contains(screen.getByText(notSent).element())).toBe(true);
+  expect(at).not.toBe(document.body);
+});
+
 it("keeps what is typed when a new round of the step begins meanwhile", async () => {
   let round = 1;
   const live = finished((base) => ({

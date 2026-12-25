@@ -2,18 +2,12 @@
 import { showSentence, type Step } from "@combraton/drawing";
 import type { RunView, StepDetails, StepView, WorkView } from "@combraton/drawing/views";
 import { GitBranchIcon } from "lucide-react";
-import {
-  type ComponentProps,
-  type ReactNode,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ComponentProps, type ReactNode, useId, useState } from "react";
 
 import { ChangesDialog } from "../compare/changes-dialog.tsx";
 import { ProjectContext, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
+import { useKeyboardKept } from "../parts/use-keyboard-kept.ts";
 import { useAllWork } from "../use-all-work.ts";
 import { savedAsTyped } from "../work/keeps-words.ts";
 import { type Given as Card, GivenCard } from "./given-card.tsx";
@@ -151,25 +145,12 @@ function useKeptFor({ workId, runs }: WorkView, { id: stepId, name }: Step) {
   return useKeptChanges({ workId, runId, stepId, name: showSentence(name) });
 }
 
-// The button that opened the question can be gone when it closes. Then the keyboard goes to the tab.
-function useKeyboardAfter(isAsking: boolean) {
-  const top = useRef<HTMLDivElement>(null);
-  const wasAsking = useRef(false);
-  useLayoutEffect(() => {
-    if (wasAsking.current && !isAsking && document.activeElement === document.body) {
-      top.current?.focus();
-    }
-    wasAsking.current = isAsking;
-  }, [isAsking]);
-  return top;
-}
-
 /** What the step was given in one round. The latest one can be changed for a new path. */
 export function Given({ work, run, view, step, details, isLatest, onPlace }: GivenProps) {
   const { state: rows } = useAllWork();
   const kept = useKeptFor(work, step);
   const [isAsking, setAsking] = useState(false);
-  const top = useKeyboardAfter(isAsking);
+  const keyboard = useKeyboardKept<HTMLDivElement>();
   const { brief, parts = [], round } = details;
   const canBranch = runToBranch(work)?.runId === run.runId;
   const canChange = isLatest && parts.length > 0 && !view.reused && canBranch;
@@ -177,13 +158,8 @@ export function Given({ work, run, view, step, details, isLatest, onPlace }: Giv
   const { given, gone } = sortDrafts(details, kept.drafts);
   const cards = givenCards(details, run.workflow, rows, canChange ? given : []);
   const when = !isLatest ? `, in round ${round}` : round > 1 ? ", in its latest round" : "";
-  // The card goes with its button, so the keyboard goes to the top of the tab.
-  const takeBack = (draft: Draft) => {
-    top.current?.focus();
-    kept.change(draft);
-  };
   return (
-    <div {...savedAsTyped} ref={top} tabIndex={-1} className="flex flex-col gap-3 outline-none">
+    <div {...savedAsTyped} {...keyboard} className="flex flex-col gap-3 outline-none">
       {kept.isLate ? (
         <LateParts kept={kept} workflow={run.workflow} isBegun={work.runs.length > 1} />
       ) : null}
@@ -198,7 +174,7 @@ export function Given({ work, run, view, step, details, isLatest, onPlace }: Giv
       />
       {canChange ? (
         <>
-          <GoneParts drafts={gone} workflow={run.workflow} onChange={takeBack} />
+          <GoneParts drafts={gone} workflow={run.workflow} onChange={kept.change} />
           <Branch isOff={isAtWork(view)} onAsk={() => setAsking(true)} />
         </>
       ) : null}

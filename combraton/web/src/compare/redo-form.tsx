@@ -1,12 +1,13 @@
 // The form of a new path: what will happen, who does the step this time, and a note.
 import type { Step } from "@combraton/drawing";
-import type { BranchKind, GivenChange, RunView } from "@combraton/drawing/views";
+import type { BranchedFrom, BranchKind, GivenChange, RunView } from "@combraton/drawing/views";
 import { useId, useState } from "react";
 
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { useKeyboardKept } from "../parts/use-keyboard-kept.ts";
 import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
-import { useKeptChanges } from "../step/kept-changes.ts";
+import { noteNotSent, useKeptChanges } from "../step/kept-changes.ts";
 import { useSend } from "../use-send.ts";
 import { Changes, NotAlong, TooLate } from "./changes-list.tsx";
 import { isAgents } from "./branch-lists.tsx";
@@ -62,6 +63,8 @@ interface FormProps {
   readonly kind: BranchKind;
   /** Another window has started the new path while this form was open. */
   readonly isTooLate?: boolean;
+  /** What that path began with. It can be this very form, when the answer to it was lost. */
+  readonly began?: BranchedFrom | null;
   readonly onStarted: (runId: string, stepId: string) => void;
   readonly onCancel: () => void;
 }
@@ -116,7 +119,7 @@ function useWish({ run, step, kind }: FormProps) {
 
 /** Says what the chosen way does before the click, and starts the new path. */
 export function NoteForm(props: FormProps) {
-  const { run, step, kind, onStarted, onCancel } = props;
+  const { run, step, kind, began = null, onStarted, onCancel } = props;
   const sending = useSend();
   const { kept, note, setNote, by, setBy, changes, problem, isOwn } = useWish(props);
   const startPath = useStartPath(run, step, kept);
@@ -128,18 +131,24 @@ export function NoteForm(props: FormProps) {
     onStarted(await startPath({ kind, note, by, changes }), step.id);
   };
   const wrong = sending.problem ?? problem;
-  const late = { hasChanges: kind === "redo" && kept.isLate && kept.drafts.length > 0 };
+  const left = noteNotSent({ runId: run.runId, stepId: step.id, kind }, note, began);
+  const late = {
+    hasChanges: kind === "redo" && kept.isLate && kept.drafts.length > 0,
+    hasNote: left.trim() !== "",
+  };
+  const keyboard = useKeyboardKept<HTMLFormElement>();
   return (
     <form
+      {...keyboard}
       aria-label={wayNames[kind]}
-      className="flex w-full flex-col gap-2 text-sm"
+      className="flex w-full flex-col gap-2 text-sm outline-none"
       onSubmit={(event) => {
         event.preventDefault();
         if (!isTooLate) void sending.send(start);
       }}
     >
       {isTooLate ? (
-        <TooLate isBegun {...late} hasNote={note.trim() !== ""} />
+        <TooLate isBegun {...late} />
       ) : (
         <>
           <p>{whatHappens(kind)}</p>

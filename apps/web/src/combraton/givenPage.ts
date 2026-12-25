@@ -1,6 +1,6 @@
 // For the tests of changed parts: a finished run, a server that keeps what a new path is asked for,
 // and the ways to the tab "Given".
-import type { CallInput } from "@combraton/drawing/views";
+import type { BranchedFrom, CallInput } from "@combraton/drawing/views";
 import type { Calls } from "@combraton/web";
 
 import { liveExample } from "./liveExample";
@@ -26,10 +26,13 @@ export function finished(calls: (base: Calls) => Partial<Calls> = () => ({})) {
     ...calls(base),
   }));
   // The new path as the server sends it: a moment after its answer, or from another window.
-  const begin = () =>
+  const begin = (branchedFrom: BranchedFrom | null = null) =>
     live.changeWork((work) => ({
       ...work,
-      runs: work.runs.flatMap((run) => [run, { ...run, runId: "done-run-2", path: "second" }]),
+      runs: work.runs.flatMap((run) => [
+        run,
+        { ...run, runId: "done-run-2", path: "second", branchedFrom },
+      ]),
     }));
   return { ...live, asked, begin };
 }
