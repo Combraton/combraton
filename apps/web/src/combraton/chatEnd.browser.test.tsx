@@ -138,6 +138,8 @@ describe("the files of the last answer", () => {
     await expect.poll(() => rows.elements().length).toBe(6);
     await files(screen).getByRole("button", { name: "Show all 23 files" }).click();
     await expect.poll(() => rows.elements().length).toBe(23);
+    // The button is gone, and the keyboard is on the first file that came.
+    await expect.element(files(screen).getByRole("button", { name: /^file-6\.ts/ })).toHaveFocus();
   });
 
   it("are left out when none changed and when nobody knows", async () => {

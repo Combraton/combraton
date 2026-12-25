@@ -3,10 +3,15 @@
 import "../index.css";
 
 import { createMemoryHistory } from "@tanstack/react-router";
+import {
+  ORCHESTRATION_V2_WS_METHODS,
+  type OrchestrationV2ThreadStreamItem,
+} from "@combraton-base/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@combraton-base/contracts/settings";
 import type { WorkRow, WorkView } from "@combraton/drawing/views";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import * as Effect from "effect/Effect";
+import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import { page } from "vite-plus/test/browser";
 
@@ -16,6 +21,7 @@ import { getRouter } from "../router";
 import {
   answerRpc,
   ENVIRONMENT_ID,
+  fakeDriver,
   type FakeThread,
   installFakeEnvironment,
   PROJECT_ID,
@@ -45,7 +51,7 @@ function rowsOf(names: readonly string[], change: (row: WorkRow) => WorkRow): re
 }
 
 /** The piece of work `workId` of the examples. */
-export function workOf(workId: string): WorkView {
+function workOf(workId: string): WorkView {
   const found: WorkView[] = [];
   calls.watchWork(
     { workId },
@@ -90,6 +96,29 @@ function serverOf({ threads, works = [], title, scratchWorkspaceRoot }: Given, s
       }),
     ),
   ];
+}
+
+/** Lets the made up server send a chat again, as it is now, while its page is open. */
+export async function chatThatGoesOn() {
+  const method = ORCHESTRATION_V2_WS_METHODS.subscribeThread;
+  type Follow = (input: object) => Stream.Stream<OrchestrationV2ThreadStreamItem>;
+  const { session } = await Effect.runPromise(
+    Effect.scoped(fakeDriver.connect({ target: {} } as never)),
+  );
+  // oxlint-disable-next-line combraton/no-rpc-permission-bypass -- the made up server's own answer, which has no permissions; the compiler knows only the calls of the real one
+  const follow = (session.client as unknown as Record<string, Follow>)[method]!;
+  const news = Effect.runSync(Queue.unbounded<OrchestrationV2ThreadStreamItem>());
+  const answer = answerRpc(method, (input: object) =>
+    Stream.merge(follow(input), Stream.fromQueue(news)),
+  );
+  return {
+    goOn: async (chat: FakeThread) => {
+      installFakeEnvironment([chat], { acceptCommands: true });
+      const now = follow({ threadId: chat.id }).pipe(Stream.take(2), Stream.runCollect);
+      Effect.runSync(Queue.offerAll(news, await Effect.runPromise(now)));
+    },
+    [Symbol.dispose]: () => answer[Symbol.dispose](),
+  };
 }
 
 /** Opens the app at `address`, in a window of 1440 by 900 if the test does not say another. */

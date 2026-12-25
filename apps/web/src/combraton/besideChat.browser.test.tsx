@@ -8,6 +8,7 @@ import "../components/ChatView";
 import "./pages";
 import type { FakeDriver } from "../../test/fakeEnvironment";
 import { threadWithHistory } from "../../test/fakeEnvironment";
+import { aMoment } from "./liveExample";
 import { addressOf, wholeApp } from "./wholeAppExample";
 
 // oxlint-disable-next-line combraton/no-mock-soup-in-tests -- the socket is the only thing replaced, as in the tests of ChatView; places are measured in the real app
@@ -30,6 +31,11 @@ const needsYou = (screen: App) => screen.getByRole("button", { name: /^Needs you
 const list = (screen: App) =>
   screen.getByRole("complementary").filter({ hasText: "Everything waiting" });
 const boxOf = (one: Element) => one.getBoundingClientRect();
+function largeLetters(size: string): Disposable {
+  const { style } = document.documentElement;
+  style.setProperty("font-size", size, "important");
+  return { [Symbol.dispose]: () => void style.removeProperty("font-size") };
+}
 const pane = () => document.querySelector("[data-chat-workspace-drop-target]")!;
 
 describe("Needs you", () => {
@@ -55,6 +61,22 @@ describe("Needs you", () => {
     await vi.waitFor(() => expect(boxOf(pane()).right).toBe(before.right));
   });
 
+  it.each([
+    { width: 1440, letters: "200%", list: 880 },
+    { width: 1184, letters: "150%", list: 660 },
+  ])("lies over the chat at $width px with letters of $letters", async (at) => {
+    using _ = largeLetters(at.letters);
+    await using screen = await wholeApp(addressOf.chat("plain"), { ...given, width: at.width });
+    await expect.element(needsYou(screen)).toHaveTextContent("Needs you1");
+    const surface = document.querySelector("[data-chat-composer-surface]")!;
+    const before = [boxOf(pane()).right, boxOf(surface).width];
+    await needsYou(screen).click();
+    await expect.element(list(screen)).toBeVisible();
+    await aMoment();
+    expect(boxOf(list(screen).element()).width).toBe(at.list);
+    expect([boxOf(pane()).right, boxOf(surface).width]).toEqual(before);
+  });
+
   it("says over a normal chat too that nothing needs the person", async () => {
     await using screen = await wholeApp(addressOf.chat("plain"), { threads: [plain] });
     await expect.element(needsYou(screen)).toHaveTextContent("Needs you0");
@@ -63,12 +85,19 @@ describe("Needs you", () => {
     await expect.element(screen.getByText(/their questions show up here/)).toBeVisible();
   });
 
-  it("is as wide beside a drawing", async () => {
-    await using screen = await wholeApp(addressOf.chat(ofStep.id), given);
+  it.each([
+    { width: 1440, beside: true },
+    { width: 1184, beside: true },
+    { width: 1024, beside: false },
+  ])("is as wide on a drawing at $width px, beside it: $beside", async ({ width, beside }) => {
+    await using screen = await wholeApp(addressOf.chat(ofStep.id), { ...given, width });
     await screen.getByRole("button", { name: "Drawing", exact: true }).click();
     await needsYou(screen).click();
     await expect.element(list(screen)).toBeVisible();
-    expect(boxOf(list(screen).element()).width).toBe(440);
+    const panel = boxOf(list(screen).element());
+    expect([panel.width, panel.right]).toEqual([440, width]);
+    const drawing = [...document.querySelectorAll("main")].at(-1)!;
+    expect(boxOf(drawing).right).toBe(beside ? panel.left : width);
   });
 
   it("leaves the chat as it is: the same page, words, place of the cursor and of reading", async () => {

@@ -38,7 +38,7 @@ const problemsOf = ({ mine: { workflow }, found }: TemplateEdits): readonly Prob
 // What the last change of an open step did. Beside the drawing the bar has the way back.
 function StepSaid({ edits, store }: { edits: TemplateEdits; store: TemplateStore }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 @min-[860px]/work:has-[p:empty]:-mb-4">
+    <div className="flex flex-wrap items-center gap-2 @min-beside/work:has-[p:empty]:-mb-4">
       <p
         role="status"
         aria-live={edits.typing ? "off" : "polite"}
@@ -46,7 +46,7 @@ function StepSaid({ edits, store }: { edits: TemplateEdits; store: TemplateStore
       >
         {edits.said}
       </p>
-      <div className="@min-[860px]/work:hidden">
+      <div className="@min-beside/work:hidden">
         <History edits={{ ...edits, store }} />
       </div>
     </div>

@@ -25,7 +25,7 @@ export function allWorkStore(calls: Calls): WatchedStore<readonly WorkRow[]> {
 }
 
 /** The rows of all work on this server, kept up to date. */
-export function useAllWork(): Watched<readonly WorkRow[]> {
+export function useAllWork(): Watched<readonly WorkRow[]> & { readonly again: () => void } {
   const store = allWorkStore(useCalls());
-  return useSyncExternalStore(store.subscribe, store.read, store.read);
+  return { ...useSyncExternalStore(store.subscribe, store.read, store.read), again: store.again };
 }

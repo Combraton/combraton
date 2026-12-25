@@ -1,6 +1,7 @@
 import { showSigns } from "@combraton/drawing";
 import { ChevronRightIcon } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { Button } from "../parts/button.tsx";
 import { counted } from "../receipt/words.ts";
@@ -77,6 +78,12 @@ export function FilesCard({
   readonly children: (path: string) => ReactNode;
 }) {
   const [all, setAll] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  // The button goes away, so the keyboard goes on to the first file that comes.
+  const showAll = () => {
+    flushSync(() => setAll(true));
+    list.current?.children[inView]?.querySelector("button")?.focus();
+  };
   if (count === 0) return null;
   const shown = all ? files : files.slice(0, inView);
   const unknown = count - files.length;
@@ -89,7 +96,7 @@ export function FilesCard({
         <b>{counted(count, "file")} changed</b>
         <Lines {...lines} />
       </p>
-      <ul className="border-t empty:hidden">
+      <ul ref={list} className="border-t empty:hidden">
         {shown.map((file) => (
           <File key={file.path} file={file}>
             {children(file.path)}
@@ -98,7 +105,7 @@ export function FilesCard({
       </ul>
       {shown.length < files.length ? (
         <div className="px-1.5 pb-1.5">
-          <Button look="quiet" size="small" onClick={() => setAll(true)}>
+          <Button look="quiet" size="small" onClick={showAll}>
             Show {unknown > 0 ? "the first" : "all"} {files.length} files
           </Button>
         </div>

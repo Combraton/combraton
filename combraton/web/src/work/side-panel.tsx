@@ -10,7 +10,7 @@ import { Button } from "../parts/index.ts";
 export const NarrowPanelRoom = () => (
   <div
     aria-hidden
-    className="order-last w-[clamp(0px,calc((100%-859.9px)*9999),27.5rem)] shrink-0"
+    className="order-last w-[clamp(0px,calc((100%-var(--container-beside)+0.1px)*9999),27.5rem)] shrink-0"
   />
 );
 
@@ -51,7 +51,7 @@ export function SidePanel({
 }) {
   return (
     <aside
-      className={`absolute inset-y-0 right-0 z-10 flex w-full min-w-0 flex-col border-l bg-card [container:panel/size] @max-[860px]:shadow-xl @min-[860px]:relative @min-[860px]:shrink-0 ${isNarrow ? "@min-[640px]:w-110" : "@min-[640px]:w-125 @min-[1144px]:w-140"}`}
+      className={`absolute inset-y-0 right-0 z-10 flex w-full max-w-full min-w-0 flex-col border-l bg-card [container:panel/size] @max-beside:shadow-xl @min-beside:relative @min-beside:shrink-0 ${isNarrow ? "@min-[640px]:w-110" : "@min-[640px]:w-125 @min-beside-wide:w-140"}`}
     >
       {/* Without room for the head and a part below it, both scroll, and only Close stays. */}
       <div className="flex min-h-0 flex-1 flex-col [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:mt-11 [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:block [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:overflow-auto [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:border-t">

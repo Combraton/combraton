@@ -5,7 +5,13 @@ import type { EnvironmentProject } from "@combraton-base/client-runtime/state/sh
 import type { ScopedThreadRef } from "@combraton-base/contracts";
 import { chatInWork, keepsWords, PageLinks, useKeyboardBack } from "@combraton/web";
 import { NarrowPanelRoom, NeedsYouOnChat } from "@combraton/web/needs-you";
-import { type ReactNode, useEffect, useEffectEvent, useRef } from "react";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useRef,
+} from "react";
 import { create } from "zustand";
 
 import { ESCAPE_LAYER_SELECTOR } from "../components/chat/composerFocusRedirect";
@@ -99,6 +105,14 @@ function OverChat({
   return isOpen ? <List threadRef={threadRef} /> : null;
 }
 
+const numbers = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
+// A number pressed in the list never answers the card of the chat, also when nothing in the list
+// has that number.
+function keepNumbers(event: ReactKeyboardEvent) {
+  if (numbers.includes(event.key)) event.stopPropagation();
+}
+
 function List({ threadRef: { environmentId, threadId } }: { readonly threadRef: ScopedThreadRef }) {
   const { step } = chatInWork(useWorkRows(environmentId), threadId);
   const box = useRef<HTMLDivElement>(null);
@@ -116,14 +130,15 @@ function List({ threadRef: { environmentId, threadId } }: { readonly threadRef: 
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   return (
-    // To the app it is one of its popups: while it is open, no key goes to the message box by
-    // itself, and Escape does not stop the agent.
+    // Its mark tells the app that Escape closes it and does not stop the agent, and that no letter
+    // typed in it goes to the message box. Everywhere else the app works as if it were closed.
     <>
       <NarrowPanelRoom />
       <div
         ref={box}
-        data-slot="popover-popup"
-        data-open=""
+        data-needs-you-list=""
+        aria-keyshortcuts={numbers.join(" ")}
+        onKeyDown={keepNumbers}
         className="pointer-events-none absolute inset-0 z-41 flex justify-end @container *:pointer-events-auto"
       >
         <CombratonScreens environmentId={environmentId}>

@@ -1,9 +1,11 @@
-import type { OpenRequest, RunView, WorkView } from "@combraton/drawing/views";
+import type { CallError, OpenRequest, RunView, WorkView } from "@combraton/drawing/views";
 import { useEffect, useRef } from "react";
 
 import { drawnPaths } from "../drawing/two-paths.ts";
 import { useHost, type WorkPlace } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
+import { Button } from "../parts/button.tsx";
+import { ProblemNote } from "../parts/problem-note.tsx";
 import { shownRows } from "../sidebar/rows.ts";
 import { notHereYet, useAllWork } from "../use-all-work.ts";
 import { shownRun, stepName } from "../work/reading.ts";
@@ -97,13 +99,58 @@ function useOpenStep(work: WorkView | null, onPlace: (place: Partial<WorkPlace>)
   };
 }
 
-const allWaits = "Everything waiting for you, in all projects.";
+// What is wrong while the list has no news. The keyboard stays in the list when the button goes.
+const ListProblem = ({
+  problem,
+  again,
+}: {
+  readonly problem: CallError;
+  readonly again: () => void;
+}) => (
+  <ProblemNote problem={problem}>
+    <Button
+      size="small"
+      onClick={({ currentTarget }) => {
+        currentTarget.closest<HTMLElement>("[data-answers]")?.focus();
+        again();
+      }}
+    >
+      Try again
+    </Button>
+  </ProblemNote>
+);
+
+// The line below the title says that this is all only while that is known.
+function About({ isKnown, nothing }: { readonly isKnown: boolean; readonly nothing: boolean }) {
+  if (!isKnown) return <p>Loading…</p>;
+  return <p>{nothing ? "Nothing is waiting." : "Everything waiting for you, in all projects."}</p>;
+}
 
 // The other work in which something waits.
 const othersThatWait = (rows: Parameters<typeof shownRows>[0], workId: string | null) =>
   shownRows(rows)
     .filter((row) => row.requests > 0 && row.workId !== workId)
     .map((row) => row.workId);
+
+// All that waits, and whether that is all.
+function useEverything(work: WorkView | null, runId: string | null) {
+  const { state: rows, problem, again } = useAllWork();
+  const others = othersThatWait(rows, work?.workId ?? null);
+  const shownId = work && (shownRun(work, runId)?.runId ?? null);
+  const { waiting, isWhole, onWork } = useWaiting(work, others, shownId);
+  const isKnown = problem === null && rows !== notHereYet && isWhole;
+  const nothing = isKnown && waiting.length === 0 && others.length === 0;
+  return {
+    others,
+    waiting,
+    onWork,
+    isKnown,
+    nothing,
+    isEmpty: nothing && rows.length > 0,
+    problem,
+    again,
+  };
+}
 
 /**
  * Every open question and permission, of the path on the page first, then of this work and of all
@@ -124,18 +171,14 @@ export function NeedsYou({
 }) {
   const openStep = useOpenStep(work, onPlace);
   const runs = work?.runs ?? [];
-  const rows = useAllWork().state;
-  const others = othersThatWait(rows, work?.workId ?? null);
-  const shownId = work && (shownRun(work, runId)?.runId ?? null);
-  const { waiting, onWork } = useWaiting(work, others, shownId);
-  // While nobody knows the list, it does not say that nothing waits.
-  const nothing = rows !== notHereYet && waiting.length === 0 && others.length === 0;
-  const list = useKeyboardOnOpen(runs, runId, nothing && rows.length > 0);
+  const all = useEverything(work, runId);
+  const { others, waiting, onWork, isKnown, nothing, problem } = all;
+  const list = useKeyboardOnOpen(runs, runId, all.isEmpty);
   return (
     <SidePanel
       isNarrow
       title="Needs you"
-      about={<p>{nothing ? "Nothing is waiting." : allWaits}</p>}
+      about={problem ? null : <About {...{ isKnown, nothing }} />}
       onClose={onClose}
     >
       <div
@@ -144,6 +187,7 @@ export function NeedsYou({
         {...answering("list")}
         className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-4 pt-3 pb-5 outline-none"
       >
+        {problem ? <ListProblem problem={problem} again={all.again} /> : null}
         <ul className="flex flex-col gap-4 empty:hidden">
           {waiting.map((one) => (
             <Asked key={one.key} waiting={one} onOpenStep={(stepId) => openStep(one, stepId)} />

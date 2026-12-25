@@ -54,7 +54,7 @@ function useFirstSeen(waiting: readonly Waiting[], runId: string | null): readon
 
 /**
  * The requests of `own`, if there is one, and of the works in `others`, which each need a `Follow`
- * with `onWork`. Those of `runId` stand first.
+ * with `onWork`. Those of `runId` stand first. `isWhole` says that all of the works are here.
  */
 export function useWaiting(own: WorkView | null, others: readonly string[], runId: string | null) {
   const [followed, setFollowed] = useState<ReadonlyMap<string, WorkView>>(new Map());
@@ -72,5 +72,6 @@ export function useWaiting(own: WorkView | null, others: readonly string[], runI
     ...(own ? [own] : []),
     ...others.flatMap((workId) => followed.get(workId) ?? []),
   ];
-  return { waiting: useFirstSeen(waiting.flatMap(waitingIn), runId), onWork };
+  const isWhole = others.every((workId) => followed.has(workId));
+  return { waiting: useFirstSeen(waiting.flatMap(waitingIn), runId), isWhole, onWork };
 }
