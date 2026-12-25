@@ -1,3 +1,4 @@
+import type { StepView } from "@combraton/drawing/views";
 import { afterEach, beforeEach, describe, expect, it, vi } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -9,8 +10,10 @@ import { cardsOf } from "./cards.ts";
 
 const start = "2026-12-24T10:00:00.000Z";
 
-// The words that are seen on the card of "Read how sending works", which may change nothing.
-function seen(example: string, change: { readonly startedAt?: string; readonly line?: string }) {
+type Change = Partial<Pick<StepView, "startedAt" | "line" | "doing">>;
+
+// The card of "Read how sending works", which may change nothing.
+function drawn(example: string, change: Change) {
   const work = works.get(example);
   if (!work?.workflow) throw new Error(`There is no example "${example}".`);
   const newest = work.runs.at(-1) ?? null;
@@ -35,8 +38,11 @@ function seen(example: string, change: { readonly startedAt?: string; readonly l
         onFocus={() => undefined}
       />
     </HostContext>,
-  ).replaceAll(/<[^>]+>/g, " ");
+  );
 }
+
+const seen = (example: string, change: Change) =>
+  drawn(example, change).replaceAll(/<[^>]+>/g, " ");
 
 describe("the line under the name of a step that only reads", () => {
   beforeEach(() => void vi.useFakeTimers({ now: Date.parse(start) + 670_000 }));
@@ -50,5 +56,10 @@ describe("the line under the name of a step that only reads", () => {
     const words = seen("running", { startedAt: start, line: "Working" });
     expect(words).toContain("11m 10s");
     expect(words).not.toContain("only reads");
+  });
+
+  it("gives what the agent does now one line, so that the drawing does not move each second", () => {
+    const doing = "Running npm test -- --run src/notify/queue.test.ts src/notify/send.test.ts";
+    expect(drawn("running", { doing })).toMatch(new RegExp(`line-clamp-1[^>]*>${doing}<`));
   });
 });

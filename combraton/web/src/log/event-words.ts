@@ -31,11 +31,14 @@ export function sentenceOf(event: Said): string {
 /** How a check ended, in one word. */
 export const passWord = (exitCode: number | null) => (exitCode === 0 ? "Passed" : "Failed");
 
+/** What the log says of a command that ended, the same for a check and for an agent. */
+export const ranWords = (command: string): string => `Ran ${command}`;
+
 /** All that the search looks through in a line. */
 export function wordsOf(event: RunLogEvent): string {
   if (event.type === "round") return roundWords(event);
   if (event.type !== "check") return sentenceOf(event);
   const { command, exitCode, output } = event;
   const code = exitCode === null ? "" : ` exit ${exitCode}`;
-  return `Ran ${command}${code} ${passWord(exitCode)}\n${output}`;
+  return `${ranWords(command)}${code} ${passWord(exitCode)}\n${output}`;
 }

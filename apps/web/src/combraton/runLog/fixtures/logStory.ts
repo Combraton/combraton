@@ -12,7 +12,14 @@ const edits = (
   fileName: string,
   additions: number,
   deletions: number,
-) => item(chatId, at, { type: "file_change", fileName, additions, deletions });
+) =>
+  item(chatId, at, {
+    type: "file_change",
+    fileName,
+    additions,
+    deletions,
+    operation: deletions === 0 ? "create" : "edit",
+  });
 
 const reads = (chatId: string, at: number, path: string) =>
   item(chatId, at, {

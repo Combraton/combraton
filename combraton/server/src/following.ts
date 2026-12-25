@@ -20,6 +20,7 @@ import type * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 
 import { Chats } from "./chats.ts";
+import { countWhileAsking } from "./files-while-asking.ts";
 import { Live } from "./live.ts";
 import { projectFolderOf, savedSetup } from "./project-setup.ts";
 import type { Projects } from "./projects.ts";
@@ -119,6 +120,28 @@ const whatIsSeen = Effect.fnUntraced(function* (run: RunRecord, { event }: Numbe
   return { ...seen, chatAsText: [...seen.chatAsText, event.stepId] };
 });
 
+// The person sees the question at once, and the number of files as soon as they are counted.
+const tellWhileAsking = Effect.fnUntraced(
+  function* (known: Known, runId: string, events: readonly NumberedRunEvent[]) {
+    const counted = yield* countWhileAsking(runId, events);
+    if (counted === null) return;
+    const { stepId, ...changed } = counted;
+    const store = yield* Store;
+    yield* store.changeRun(runId, (run) => {
+      // The run can have ended since. Without its events nothing can be made of it any more.
+      const now = known.get(runId);
+      const before = run.seen.changedWhenAsked ?? {};
+      // A count of an earlier question can take longer than that of a later one.
+      if (now === undefined || (before[stepId]?.event ?? 0) > changed.event) return run;
+      const changedWhenAsked = { ...before, [stepId]: changed };
+      const next = { ...run, seen: { ...run.seen, changedWhenAsked } };
+      return { ...next, view: runView(next, now) };
+    });
+    yield* (yield* Live).refresh((yield* store.run(runId)).workId);
+  },
+  Effect.catch((error) => Effect.logWarning("A step that asks was not shown anew", error)),
+);
+
 const isLast = ({ event }: NumberedRunEvent) => event.type === "finished" || event.type === "ended";
 
 /**
@@ -147,10 +170,15 @@ const takeIn = (known: Known, runId: string, shown: number) =>
     yield* remake(known, runId, (run) => ({
       ...run,
       // What was merged is known for good. Of the rest, nobody has looked at the files since.
-      seen: { ...seen, now: run.mergedAt === null ? null : seen.now },
+      seen: {
+        ...run.seen,
+        chatAsText: seen.chatAsText,
+        now: run.mergedAt === null ? null : run.seen.now,
+      },
       eventsSeen: event.number,
       endedAt: run.endedAt ?? endedAt,
     }));
+    yield* Effect.forkChild(tellWhileAsking(known, runId, events));
     if (!isLast(event)) return;
     yield* keepReceipt(runId);
     known.delete(runId);

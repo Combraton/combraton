@@ -2,7 +2,7 @@
 // it hides what may open a door or name the person, who reads it before it goes.
 import type { RunLog, RunView, WorkView } from "@combraton/drawing/views";
 
-import { ranLook } from "../drawing/cards.ts";
+import { ranLook } from "../drawing/looks.ts";
 import { pathNames } from "../receipt/words.ts";
 import { lastLines } from "../step/output.ts";
 import { safeText } from "../step/safe-text.ts";

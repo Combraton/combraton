@@ -2,6 +2,7 @@ import type { AgentId } from "@combraton/drawing";
 import type { ChatPoint, RunnerError } from "@combraton/runner";
 import * as Context from "effect/Context";
 import type * as Effect from "effect/Effect";
+import type * as Stream from "effect/Stream";
 
 /** What a run has to know of a chat before it goes on from there. */
 export interface ChatNow {
@@ -48,5 +49,10 @@ export class Chats extends Context.Service<
     readonly messageOf: (key: string) => Effect.Effect<string, RunnerError>;
     /** Whether a copied chat could not be copied, and its agent got a text about it instead. */
     readonly cameAsText: (chatId: string) => Effect.Effect<boolean, RunnerError>;
+    /**
+     * What the agent of this chat does, from now on and in the words of its log: "Editing login.ts".
+     * `null` when it does nothing that has words.
+     */
+    readonly doing: (chatId: string) => Stream.Stream<string | null, RunnerError>;
   }
 >()("@combraton/server/chats") {}

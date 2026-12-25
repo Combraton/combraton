@@ -98,7 +98,7 @@ function DrawingWithPanel(props: WorkScreenProps & { readonly paths: PathsOnScre
           above={<Above {...props} draft={draft} problem={start.problem} />}
         />
       </main>
-      <Panel {...props} draft={draft} onClose={close} />
+      <Panel {...props} draft={draft} isBoth={props.paths.isBoth} onClose={close} />
       {start.setupNeeded ? (
         <SetupQuestion
           projectId={work.projectId}
@@ -111,8 +111,14 @@ function DrawingWithPanel(props: WorkScreenProps & { readonly paths: PathsOnScre
 }
 
 // What stands beside the drawing: the list of what waits, or a step.
-function Panel(props: WorkScreenProps & { readonly draft: boolean; readonly onClose: () => void }) {
-  const { work, place, plainChat, draft, onPlace, onClose } = props;
+interface PanelProps extends WorkScreenProps {
+  readonly draft: boolean;
+  readonly isBoth: boolean;
+  readonly onClose: () => void;
+}
+
+function Panel(props: PanelProps) {
+  const { work, place, plainChat, draft, isBoth, onPlace, onClose } = props;
   const { stepId } = place;
   const { PanelRoom } = useHost();
   if (place.page === "needsYou") {
@@ -133,7 +139,7 @@ function Panel(props: WorkScreenProps & { readonly draft: boolean; readonly onCl
       // Another step opens on its own chat, not on what was looked at in the last one. So does
       // the same step of the other path.
       key={`${run?.runId} ${stepId}`}
-      {...{ work, run, plainChat, stepId, onPlace, onClose }}
+      {...{ work, run, plainChat, stepId, isBoth, onPlace, onClose }}
     />
   );
 }

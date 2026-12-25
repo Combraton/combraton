@@ -72,7 +72,7 @@ describe("projectLines", () => {
           row("old", { state: "needsYou", requests: 1, now: "Which\nwording?" }),
           row("away", { archived: true, requests: 5 }),
         ],
-        chats: [chat("asks", { state: "needsYou", at: "2026-12-23T12:00:00.000Z" })],
+        chats: [chat("asks", { state: "needsYou", at: "2026-12-24T11:00:00.000Z" })],
       }),
     ]);
     expect(line).toMatchObject({ needs: 4, ask: "Which wording?" });

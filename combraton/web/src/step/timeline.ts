@@ -2,7 +2,7 @@
 import type { AgentId, Step } from "@combraton/drawing";
 import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
 
-import { ranLook } from "../drawing/cards.ts";
+import { ranLook } from "../drawing/looks.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import type { StateLook } from "../parts/state-word.tsx";
 import { takenFrom } from "../work/reading.ts";
