@@ -67,7 +67,7 @@ describe("the rows of the sidebar", () => {
 
   it("hold the same chats, as the same object, while a run goes on", () => {
     const before = heldChats([placed(laptop, { heldChatIds, now: "Codex builds." })], null);
-    const after = heldChats([placed(laptop, { heldChatIds, now: "Claude reviews." })], before);
+    const after = heldChats([placed(laptop, { heldChatIds, now: "Claude Code reviews." })], before);
     expect(after).toBe(before);
     const more = [...heldChatIds, "chat-9"];
     expect(heldChats([placed(laptop, { heldChatIds: more })], before)).not.toBe(before);

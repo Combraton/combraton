@@ -1,3 +1,4 @@
+import { capital, thePath } from "@combraton/drawing";
 import { CallError } from "@combraton/drawing/views";
 import type { RunnerError } from "@combraton/runner";
 import * as Effect from "effect/Effect";
@@ -23,8 +24,8 @@ export const notNow = (message: string, nextAction: string = nextActions.notNow)
 /** After a crash in the middle of a merge. A second click on Merge finds out what became of it. */
 export const mayBeMerged = (path: "first" | "second") =>
   notNow(
-    `The ${path} path began to go into your folder, and nobody saw the end of it.`,
-    `Merge the ${path} path once more. That clears it up. If that does not help, start a new run.`,
+    `${capital(thePath[path])} began to go into your folder, and nobody saw the end of it.`,
+    `Merge ${thePath[path]} once more. That clears it up. If that does not help, start a new run.`,
   );
 
 /** The drawing cannot run as it is. */

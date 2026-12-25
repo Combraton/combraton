@@ -203,7 +203,7 @@ export function cardsOf(of: Cards): readonly CardModel[] {
   );
 }
 
-/** Whether the agent of a step may change nothing. Its card always says so. */
+/** Whether the agent of a step may change nothing. Its card says so until the step begins. */
 export const onlyReads = ({ step }: Pick<CardModel, "step">): boolean =>
   "files" in step && step.files === "reads";
 

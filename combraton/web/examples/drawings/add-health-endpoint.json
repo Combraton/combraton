@@ -1,7 +1,7 @@
 {
   "format": "combraton.workflow/1",
   "name": "Add health endpoint",
-  "summary": "Codex adds the health endpoint and its tests. Claude reviews the change, the test command proves it works, then you decide whether to keep it.",
+  "summary": "Codex adds the health endpoint and its tests. Claude Code reviews the change, the test command proves it works, then you decide whether to keep it.",
   "useWhen": "Pick this when you want a small, tested addition to an Express API.",
   "blanks": [
     {

@@ -29,7 +29,7 @@ describe("a template that comes from a file or an agent", () => {
     const steps = workflow.steps.map((step) =>
       step.id === "review" && "agent" in step ? { ...step, model: "gpt-6-luna" } : step,
     );
-    const text = '"Review it" has the model "gpt-6-luna", and Claude does not have that one.';
+    const text = '"Review it" has the model "gpt-6-luna", and Claude Code does not have that one.';
     const problem = { rule: 19, level: "mustFix", stepId: "review", text } as const;
     const found = { workflow: { ...workflow, steps }, problems: [problem], canRun: false };
     const page = reviewOf(found);

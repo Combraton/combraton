@@ -85,7 +85,7 @@ describe("over a drawing that has not run", () => {
   });
 
   it("says who draws and for how long, with its chat and Stop", () => {
-    expect(bar("drawing-long")).toContain("Claude is drawing.");
+    expect(bar("drawing-long")).toContain("Claude Code is drawing.");
     expect(bar("drawing-long")).toContain("for 3 minutes");
     expect(bar("drawing-long")).toContain(">Open its chat<");
     expect(bar("drawing-long")).toContain("Stop</button>");
@@ -93,7 +93,7 @@ describe("over a drawing that has not run", () => {
   });
 
   it("says that the drawing went back, and keeps the old one while it is changed", () => {
-    expect(bar("drawing-again")).toContain("Claude corrects its drawing.");
+    expect(bar("drawing-again")).toContain("Claude Code corrects its drawing.");
     expect(bar("drawing-again")).toContain("went back twice");
     expect(bar("drawing-change")).toContain("The drawing below stays");
   });
@@ -148,7 +148,7 @@ describe("Run over a drawing", () => {
   });
 
   it("says what it waits for while an agent draws another one", () => {
-    expect(drawing("drawing-change")).toContain("Run is off while Claude draws.");
+    expect(drawing("drawing-change")).toContain("Run is off while Claude Code draws.");
   });
 
   it("asks only once to leave the page while an agent draws the first one", () => {

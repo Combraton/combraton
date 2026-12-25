@@ -11,7 +11,7 @@ const [retry, stamps, speed] = example.placedWork;
 if (!retry || !stamps || !speed) throw new Error("The example has lost its work.");
 
 const asks = { state: "needsYou", requests: 1 } as const;
-const field = (screen: SidebarScreen) => screen.getByRole("combobox", { name: "Search threads" });
+const field = (screen: SidebarScreen) => screen.getByRole("combobox", { name: "Search chats" });
 const count = (screen: SidebarScreen, name: string) =>
   orderOf(screen).filter((one) => one === name).length;
 
@@ -91,7 +91,7 @@ describe("a row that waits", () => {
     await expect.element(rowOf(screen, "Which date")).toBeVisible();
     expect(orderOf(screen).at(0)).toBe("Waiting for you");
     await expect
-      .element(screen.getByRole("button", { name: /new thread.*fernpost/i }))
+      .element(screen.getByRole("button", { name: /new chat.*fernpost/i }))
       .toBeInTheDocument();
   });
 

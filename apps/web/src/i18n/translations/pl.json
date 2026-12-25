@@ -3626,6 +3626,7 @@
   "a9406cb603a18154": "Załączone obrazy",
   "d18a37db2d462005": ["Plik: ", ["name"]],
   "27a6b1d0f7d6626c": "Nowy wątek",
+  "a959d634705a5dc5": "Nowy czat",
   "65a50986c7272583": "Tylko do odczytu",
   "9de35f14a75f98a8": "Masz kontrolę",
   "643c9b87c32198a6": "Agent ma kontrolę",
@@ -7434,6 +7435,7 @@
   "a20baba0c6f9c47f": "Połącz środowisko",
   "5480cdeb9795f7a1": "Żadne połączone środowisko nie może dodać projektu",
   "abd95723403df0ca": ["Nowy wątek w ", ["project"]],
+  "3294fb42cc7adf03": ["Nowy czat w ", ["project"]],
   "7ad1ff3a368cfe88": "Nowy wątek w...",
   "571ffaa4bc0b1432": "Nowy wątek bez projektu",
   "f6386ab1adfc0f0a": "Znajdź w bieżącym wątku",
@@ -10464,8 +10466,8 @@
   "5ccdfad88d67abce": "Ścieżka nawigacyjna wątku",
   "e250dd3ecc9f364a": ["Otwórz nadrzędny wątek: ", ["title"]],
   "8db02b98d4297404": ["Działania wątku dla ", ["title"]],
-  "6776c8c65bce6d94": [
-    "Nowy wątek w ",
+  "a74d10faefe66b63": [
+    "Nowy czat w ",
     {
       "i": 1,
       "v": "v"
@@ -20230,6 +20232,7 @@
   "1a1bbef01a4c2aaf": "Miejsce docelowe",
   "5c4e7c23312b0d86": "Wątek docelowy",
   "8b479a8cc85ec5d8": "Szukaj w wątkach",
+  "30c41e21bd8c338b": "Szukaj w czatach",
   "93b04434101c9bf1": "Szukaj we wszystkich wątkach...",
   "541e21fa1e96b792": "Zaplanowane zadanie jest niekompletne",
   "e27927a14d0cbb8a": "Dodaj tytuł, prompt, projekt i model.",
@@ -23088,12 +23091,12 @@
   "67f766e89d72d0c8": "Rozgrupuj wątki",
   "fff4e0dabbb7668d": "Nowy wątek w grupie",
   "3054a3b9fe618eeb": ["W grupie ", ["name"]],
-  "689aaab6a2ebc383": ["Nowy wątek (", ["shortcut"], ")"],
+  "7b50568dcea631f1": ["Nowy czat (", ["shortcut"], ")"],
   "ec7b0cdfbad3781b": "Ostatnie wyszukiwania",
   "864ca44018ff0359": "Wyczyść historię wyszukiwania",
-  "fb3e47fd490abb12": "Wyczyść wyszukiwanie wątków",
-  "dc86c8aff6df73a3": ["Nowy wątek w bieżącym projekcie: Shift+klik (", ["shortcut"], ")"],
-  "632c589328065f7f": "Nowy wątek w bieżącym projekcie: Shift+klik",
+  "144d73af25abf48b": "Wyczyść wyszukiwanie czatów",
+  "e5795969e208bed5": ["Nowy czat w bieżącym projekcie: Shift+klik (", ["shortcut"], ")"],
+  "f72320687449eb49": "Nowy czat w bieżącym projekcie: Shift+klik",
   "0470729a34dd357e": [
     "Zajmuje ",
     ["usage"],

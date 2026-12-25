@@ -13,6 +13,20 @@ describe("how a drawing opens", () => {
     });
   });
 
+  it("has its cards in the middle, and not its cards with the words beside its loops", () => {
+    const withWords = { width: 600, height: 300, origin: { x: 200, y: 12 } };
+    const xOf = (width: number) => fitted(withWords, { width, height: 300 }, 1, null).x;
+    expect(xOf(1200)).toBe(200);
+    // Here all of it fits only when the cards make room.
+    expect(xOf(700)).toBe(250);
+    expect(xOf(600)).toBe(300);
+  });
+
+  it("stands still for a card that is asked for, when all of it is seen", () => {
+    const card = { left: 400, right: 600, top: 0, bottom: 80 };
+    expect(fitted(drawing, { width: 1200, height: 1200 }, readable, card).x).toBe(300);
+  });
+
   it("is never blown up much", () => {
     expect(fitted(drawing, { width: 9000, height: 9000 }, readable, null).scale).toBe(1.12);
   });

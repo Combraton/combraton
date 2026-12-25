@@ -1479,7 +1479,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
             [
-              { id: "new-thread", label: gt`New thread` },
+              { id: "new-thread", label: gt`New chat` },
               { id: "copy-path", label: gt`Copy path` },
               ...(canPinProject(group)
                 ? [

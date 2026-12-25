@@ -1,9 +1,11 @@
 // "Branch from here" and "Redo this step": a second path that leaves the first one at a step.
 import {
   type AgentStep,
+  capital,
   checkWorkflow,
   type Step,
   stepsAfter,
+  thePath,
   type Workflow,
   givesUp,
 } from "@combraton/drawing";
@@ -48,7 +50,7 @@ const checkRun = Effect.fnUntraced(function* (run: RunRecord) {
   const newest = runs.findLast(({ path }) => path === "first");
   if (run.path === "second") {
     return yield* notNow(
-      "This is the second path already, and there can be only two.",
+      "This is the new path already, and there can be only two.",
       "Compare the two paths, or start a new run.",
     );
   }
@@ -59,7 +61,7 @@ const checkRun = Effect.fnUntraced(function* (run: RunRecord) {
   const merged = [run, other].find((one) => one !== undefined && one.mergedAt !== null);
   if (merged) {
     return yield* notNow(
-      `The ${merged.path} path is in your folder already, so another one could never go there.`,
+      `${capital(thePath[merged.path])} is in your folder already, so another one could never go there.`,
       "Start a new run to go on from your files as they are now.",
     );
   }
@@ -67,10 +69,10 @@ const checkRun = Effect.fnUntraced(function* (run: RunRecord) {
   if (other) {
     return yield* other.folder === null
       ? notNow(
-          "There is a second path already, but it has no folder yet.",
+          "There is a new path already, but it has no folder yet.",
           "Let it go on, or end it and try again.",
         )
-      : notNow("There is a second path already.", "Compare the two paths.");
+      : notNow("There is a new path already.", "Compare the two paths.");
   }
   const fs = yield* FileSystem.FileSystem;
   const folder = folderNow(run);

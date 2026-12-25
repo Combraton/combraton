@@ -1,7 +1,7 @@
 {
   "format": "combraton.workflow/1",
   "name": "Fix double pickup messages",
-  "summary": "Claude and Codex hunt for causes separately. You approve the explanation. Codex reproduces and fixes it, Claude reviews, tests prove it, then you decide.",
+  "summary": "Claude Code and Codex hunt for causes separately. You approve the explanation. Codex reproduces and fixes it, Claude Code reviews, tests prove it, then you decide.",
   "useWhen": "A bug happens now and then, nobody can reproduce it yet, and you want the likely cause agreed before any code changes.",
   "blanks": [
     {
