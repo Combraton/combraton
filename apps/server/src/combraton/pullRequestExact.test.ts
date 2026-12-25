@@ -77,6 +77,27 @@ it.live.each(later)(
   slow,
 );
 
+it.live(
+  "lets upstream push nothing when the branch gets a commit after our last look at it",
+  () =>
+    withService(
+      Effect.fnUntraced(function* (service) {
+        const begun = yield* begin();
+        const { folder: home, remote } = begun;
+        const processes = yield* VcsProcess.VcsProcess;
+        service.beforeUpstream = moveBranch(home, ref, "Secret words").pipe(
+          Effect.provideService(VcsProcess.VcsProcess, processes),
+          Effect.orDie,
+        );
+        const refused = yield* Effect.flip(press(begun));
+        expect(refused.message).toBe(changed);
+        yield* expectOnlySeen(home, remote);
+        expect(service.sent).toEqual([]);
+      }),
+    ),
+  slow,
+);
+
 it.live.each(later)(
   "does the same when it gets %s in the middle of the push, where a hook sees its true name",
   ([, below]) =>

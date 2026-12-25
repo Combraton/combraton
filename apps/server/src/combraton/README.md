@@ -114,5 +114,8 @@ request would go, `pushAddresses.ts` which commits of the person each address la
   Git gets its settings for these calls alone, over its environment: no tags and no submodules, and while
   upstream opens the pull request, git may reach no other place (`GIT_ALLOW_PROTOCOL`).
 - `pullRequestFolder.ts` makes the folder that it is sent from, with the kept branch checked out, and removes one
-  that stayed when the app was ended in the middle.
+  that stayed when the app was ended in the middle. Until the app looks at a branch of that project again, git
+  refuses `git switch` to that branch there.
+- A `pre-push` hook that makes a commit moves the person's own branch. That commit is not sent, and when they are on
+  the branch, `git status` shows the files of that commit as changed.
 - `onlyAPerson.test.ts` holds the rule that no agent, no step and no message can start any of this.

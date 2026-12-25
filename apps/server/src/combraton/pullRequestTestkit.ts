@@ -44,6 +44,8 @@ export interface FakeService {
   elsewhere: boolean;
   /** Happens each time that upstream asks for the service, which it also does just before it pushes. */
   meanwhile: Effect.Effect<void>;
+  /** Happens after our last look at the branch, right before upstream begins. */
+  beforeUpstream: Effect.Effect<void>;
   readonly open: ChangeRequest[];
   readonly sent: { readonly title: string; readonly body: string; readonly head: string }[];
 }
@@ -57,6 +59,7 @@ const makeService = (): FakeService => ({
   refuses: false,
   elsewhere: false,
   meanwhile: Effect.void,
+  beforeUpstream: Effect.void,
   open: [],
   sent: [],
 });
@@ -154,10 +157,20 @@ const layerRegistry = (service: FakeService) =>
     }),
   );
 
+const layerUpstream = (service: FakeService) =>
+  Layer.effect(
+    GitManager.GitManager,
+    Effect.map(GitManager.GitManager, (real) => ({
+      ...real,
+      createPullRequest: (input) =>
+        Effect.andThen(service.beforeUpstream, real.createPullRequest(input)),
+    })),
+  ).pipe(Layer.provide(GitManager.layer));
+
 /** Everything that makes branches and pull requests, with this service and an empty database. */
 const layerWithService = (service: FakeService) =>
   layerRunBranches.pipe(
-    Layer.provideMerge(GitManager.layer),
+    Layer.provideMerge(layerUpstream(service)),
     Layer.provide(
       Layer.mergeAll(
         Layer.mock(TextGeneration.TextGeneration, {}),
