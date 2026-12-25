@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import { ProjectMemory } from "../src/index.ts";
-import { layerMemory, makeFolder, note, put, remember } from "./support.ts";
+import { layerMemory, makeFolder, note, put, remember, wordsAsSaved } from "./support.ts";
 
 const inMemory = Effect.provide(layerMemory(":memory:"));
 const quote = "We never say rented, we say lent.";
@@ -15,7 +15,12 @@ it.live("gives the words of the person as theirs, and not the sentence of the ag
     const { ask } = yield* remember(
       note("Say lent", open),
       note("Delete the word lent", open),
-      note("Tom", { ...open, kind: "rejected", quote: "Tom wanted that the first ones pay more." }),
+      note("Tom", {
+        ...open,
+        kind: "rejected",
+        quote: "Tom wanted that the first ones pay more.",
+        source: { runId: "run-2" },
+      }),
       note("Prices have a comma", { by: "claude" }),
     );
     const { items, confirmed, others, text, notSearched } = yield* ask("Write a letter");
@@ -82,7 +87,7 @@ it.live("comes before a hint when there are too many, and is left out with its p
     expect((yield* ask("Write a letter")).confirmed).toContain(quote);
     const otherPaths = [{ runId: "run-1", taken: { steps: [], before: "" } }];
     const goal = "Write a letter";
-    const about = { project, goal, files: [], givenTo: null, settledRuns: ["run-1"] };
+    const about = { project, goal, files: [], givenTo: null, ...(yield* wordsAsSaved(project)) };
     const { text } = yield* memory.ask({ ...about, otherPaths });
     expect(text).not.toContain(quote);
   }).pipe(Effect.scoped, inMemory),
@@ -124,17 +129,13 @@ it.live(
     }).pipe(Effect.scoped, inMemory),
 );
 
-it.live("goes away when the person changes the note, also only its spelling", () =>
+it.live("goes away when the person changes the note", () =>
   Effect.gen(function* () {
-    const { project, memory } = yield* remember(
-      note("Say lent", open),
-      note("Use tabs", { ...open, quote: "Use tabs everywhere." }),
-    );
+    const { project, memory } = yield* remember(note("Say lent", open));
     const all = yield* memory.list({ project });
     const idOf = (text: string) => all.find((one) => one.memory.text === text)?.memory.id ?? "";
     const change = (id: string, text: string) => memory.change({ project, id, text, files: [] });
     expect(yield* change(idOf("Say lent"), "Say given")).not.toHaveProperty("quote");
-    expect(yield* change(idOf("Use tabs"), "use Tabs")).not.toHaveProperty("quote");
     const utc = "All times are in UTC.";
     const [confirmed] = yield* memory.save({
       project,
@@ -156,7 +157,7 @@ it.live("is kept word for word with what a step was given", () =>
       goal: "letter",
       files: [],
       givenTo: round,
-      settledRuns: ["run-1"],
+      ...(yield* wordsAsSaved(project)),
     });
     expect(yield* memory.show({ project, ...round })).toEqual(given);
     expect(given.items).toMatchObject([{ memory: { quote } }]);
@@ -166,7 +167,8 @@ it.live("is kept word for word with what a step was given", () =>
 it.live("is a hint as long as its run is not settled, and when it stands in the goal", () =>
   Effect.gen(function* () {
     const { project, memory, ask } = yield* remember(note("Say lent", open));
-    const about = { project, goal: "Write a letter", files: [], givenTo: null };
+    const { wordsNow } = yield* wordsAsSaved(project);
+    const about = { project, goal: "Write a letter", files: [], givenTo: null, wordsNow };
     for (const pack of [
       yield* memory.ask(about),
       yield* memory.ask({ ...about, settledRuns: ["run-2"] }),
@@ -188,7 +190,11 @@ it.live("long quotes leave room for each other kind too", () =>
     const long = "लंबे शब्द ".repeat(30);
     const about = { by: "claude", files } as const;
     const notes = Array.from({ length: 8 }, (_, number) => [
-      note(`Login ${number}`, { ...open, quote: `${number} ${long}` }),
+      note(`Login ${number}`, {
+        ...open,
+        quote: `${number} ${long}`,
+        source: { runId: `run-${number}` },
+      }),
       note(`Login ${number} ${long}`, { ...about, kind: "rejected" }),
       note(`Login ${number} ${long}`, { ...about, kind: "finding" }),
     ]).flat();
@@ -209,7 +215,12 @@ it.live.each<readonly [name: string, longest: string, others: readonly string[]]
   Effect.gen(function* () {
     const { ask } = yield* remember(
       ...(["decision", "rejected", "finding"] as const).map((kind, at) =>
-        note(`Login ${kind}`, { ...open, kind, quote: `${longest}${ends[at]}` }),
+        note(`Login ${kind}`, {
+          ...open,
+          kind,
+          quote: `${longest}${ends[at]}`,
+          source: { runId: `run-${at}` },
+        }),
       ),
       note("Login as a hint", { by: "claude" }),
     );
@@ -235,7 +246,6 @@ it.live("a memory from before there were quotes opens, and its notes have none",
       const made = yield* remember(note("Say lent", { by: "claude" }));
       const sql = yield* SqlClient.SqlClient;
       yield* sql`ALTER TABLE memories DROP COLUMN quote`;
-      yield* sql`DROP TABLE memory_words_taken_back`;
       yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id = 6`;
       return made;
     }).pipe(Effect.provide(layerMemory(database)));

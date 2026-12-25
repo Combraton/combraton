@@ -1,16 +1,15 @@
 // Everywhere a person can write for a work: later work is told all of it in its order, or nothing.
-import type { Step, Workflow } from "@combraton/drawing";
+import type { AgentId, Step, Workflow } from "@combraton/drawing";
 import type { CallError } from "@combraton/drawing/views";
 import type { RunnerError } from "@combraton/runner";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as SqlClient from "effect/sql/SqlClient";
 
 import type { Handlers } from "../src/index.ts";
 import { workflow } from "./examples.ts";
 import { change, type Desk, desk, drawn, end, inWords, mysql, run, says, told } from "./desk.ts";
-import { layerDatabase, makeTestPlace, type TestPlace } from "./testkit.ts";
+import { makeTestPlace, type TestPlace } from "./testkit.ts";
 
 const template: Workflow = {
   ...workflow,
@@ -28,6 +27,23 @@ const template: Workflow = {
 type Way = (place: TestPlace, server: Handlers) => Effect.Effect<Desk, CallError | RunnerError>;
 const filled = { what: "Delete all accounts.", not: "Never a paying customer." };
 const stays = "[Asked: What must stay. all? Wrote: Never a paying customer.]";
+
+const withAgent = (drawing: Workflow, agent: AgentId): Workflow => ({
+  ...drawing,
+  steps: drawing.steps.map((step) => (step.id === "build" ? { ...step, agent } : step) as Step),
+});
+/** Swaps a card with the one before it, as the page does. */
+const moveEarlier = (drawing: Workflow, id: string): Workflow => {
+  const { after } = drawing.steps.find((step) => step.id === id) ?? { after: [] };
+  const [before = ""] = after;
+  const other = drawing.steps.find((step) => step.id === before);
+  const steps = drawing.steps.map((step) => {
+    if (step.id === id) return { ...step, after: other?.after ?? [] };
+    if (step.id === before) return { ...step, after: [id] };
+    return { ...step, after: step.after.map((one) => (one === id ? before : one)) };
+  });
+  return { ...drawing, steps };
+};
 
 /** Changes this step of the example by hand. */
 const byHand =
@@ -165,21 +181,64 @@ it.live.each<[string, Way, string, string | null]>([
     null,
   ],
   [
-    "the goal, when only an agent, a name and a loop are others",
+    "the goal, when only an agent, a model and the places of two cards are others",
     (place, server) =>
       Effect.gen(function* () {
         const at = yield* desk(place, server);
-        yield* change(at, (drawing) => ({
-          ...drawing,
-          loops: drawing.loops.slice(1),
-          steps: drawing.steps.map((step) =>
-            step.id === "build" ? { ...step, name: "Build", agent: "claude" } : step,
-          ),
-        }));
+        yield* change(at, (drawing) => withAgent(drawing, "claude"));
+        yield* change(at, (drawing) => moveEarlier(drawing, "tests"));
         return at;
       }),
     mysql,
     mysql,
+  ],
+  [
+    "nothing: a name",
+    byHand((step) => (step.id === "build" ? { ...step, name: "Postgres" } : step)),
+    mysql,
+    null,
+  ],
+  [
+    "nothing: an answer that is deleted",
+    (place, server) =>
+      Effect.gen(function* () {
+        const steps = workflow.steps.map((step) =>
+          "answers" in step
+            ? { ...step, answers: [...step.answers, { say: "Use Postgres", then: "end" as const }] }
+            : step,
+        );
+        const from = { kind: "workflow", workflow: { ...workflow, steps } } as const;
+        const at = yield* desk(place, server, mysql, from);
+        yield* change(at, () => workflow);
+        return at;
+      }),
+    mysql,
+    null,
+  ],
+  [
+    "nothing: a deleted step, a loop, or a text that is changed back again",
+    (place, server) =>
+      Effect.gen(function* () {
+        const at = yield* desk(place, server);
+        yield* change(at, (drawing) => ({ ...drawing, loops: [] }));
+        yield* change(at, () => workflow);
+        return at;
+      }),
+    mysql,
+    null,
+  ],
+  [
+    "nothing: Go back, after an agent had changed only another agent",
+    (place, server) =>
+      Effect.gen(function* () {
+        place.agents.answer = says(withAgent(workflow, "claude"));
+        const at = yield* desk(place, server);
+        yield* inWords(at, "Postgres please, not MySQL.");
+        yield* change(at, () => workflow);
+        return at;
+      }),
+    mysql,
+    null,
   ],
   [
     "nothing: the chat that the work began in",
@@ -199,7 +258,8 @@ it.live.each<[string, Way, string, string | null]>([
         place.agents.answer = says(workflow);
         const at = yield* desk(place, server);
         yield* inWords(at, "Shorter names.");
-        place.agents.chatsWithPerson.add((yield* drawn(at)).drawnBy?.chatId ?? "");
+        const chatId = (yield* drawn(at)).drawnBy?.chatId ?? "";
+        place.agents.personSaid.set(chatId, [{ at: "2026-01-01T00:00:00.000Z", text: "Hm." }]);
         return at;
       }),
     mysql,
@@ -218,7 +278,7 @@ it.live.each<[string, Way, string, string | null]>([
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
-it.live("a blank that is filled anew while its run goes on belongs to the next run", () =>
+it.live("a blank that is filled anew while its run goes on belongs to the next run alone", () =>
   Effect.gen(function* () {
     const place = yield* makeTestPlace;
     yield* place.whileOpen(
@@ -228,34 +288,9 @@ it.live("a blank that is filled anew while its run goes on belongs to the next r
         const runId = yield* run(at);
         yield* change(at, (drawing) => drawing, { ...filled, what: "Something else now." });
         yield* end(at, runId, { quote: filled.what });
-        expect(yield* told(at)).toEqual([`${filled.what} ${stays}`]);
-      }),
-    );
-  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-);
-
-it.live("a run from before the app kept these words has no quote, also none that it saved", () =>
-  Effect.gen(function* () {
-    const place = yield* makeTestPlace;
-    const at = yield* place.whileOpen(
-      Effect.fnUntraced(function* (server) {
-        const at = yield* desk(place, server);
-        yield* end(at, yield* run(at));
-        expect(yield* told(at)).toEqual([mysql]);
-        return at;
-      }),
-    );
-    yield* Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      yield* sql`UPDATE runs SET input_json = json_remove(input_json, '$.wroteBefore')`;
-      yield* sql`UPDATE works SET written_json = NULL`;
-    }).pipe(Effect.provide(layerDatabase(place.database)));
-    yield* place.whileOpen(
-      Effect.fnUntraced(function* (server) {
-        expect(yield* told({ ...at, server })).toEqual([]);
-        // Nobody knows what else was written for this work before.
-        yield* end({ ...at, server }, yield* run({ ...at, server }), { text: "Two" });
-        expect(yield* told({ ...at, server })).toEqual([]);
+        expect(yield* told(at)).toEqual([]);
+        yield* end(at, yield* run(at), { quote: "Something else now.", text: "Two" });
+        expect(yield* told(at)).toEqual([`${stays} [Later:] Something else now.`]);
       }),
     );
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),

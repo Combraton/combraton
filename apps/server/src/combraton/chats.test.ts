@@ -101,7 +101,7 @@ it.effect.each([
   ),
 );
 
-it.effect("what a person wrote between two steps and after them is told with its time", () =>
+it.effect("all that a person wrote in a chat is told with its time", () =>
   Effect.gen(function* () {
     const at = (minute: number) => DateTime.makeUnsafe(`2026-12-25T10:0${minute}:00.000Z`);
     const turn = (userMessageId: string, from: number, until: number) => ({
@@ -118,7 +118,13 @@ it.effect("what a person wrote between two steps and after them is told with its
       ...more,
     });
     const records = {
-      runs: [turn("drawing:a", 0, 2), turn("m3", 3, 4), turn("drawing:b", 5, 6), turn("m7", 7, 9)],
+      runs: [
+        turn("drawing:a", 0, 2),
+        turn("m3", 3, 4),
+        turn("drawing:b", 5, 6),
+        turn("m7", 7, 9),
+        { id: "turn-back", status: "rolled_back" },
+      ],
       messages: [
         wrote(0, "The brief.", { createdBy: "system", creationSource: "server" }),
         wrote(1, "In the first step."),
@@ -127,6 +133,8 @@ it.effect("what a person wrote between two steps and after them is told with its
         wrote(7, " No, take Postgres. "),
         wrote(8, "By an agent.", { createdBy: "agent", creationSource: "mcp" }),
         wrote(9, "MySQL", { id: "async-answer:r" }),
+        wrote(9, "", { id: "picture" }),
+        wrote(9, "Rolled back.", { id: "back", runId: "turn-back" }),
       ],
       runtimeRequests: [
         { kind: "user_input", createdAt: at(1) },
@@ -135,14 +143,20 @@ it.effect("what a person wrote between two steps and after them is told with its
       ],
     };
     const chat = { getThreadRecords: () => Effect.succeed(records) };
-    const said = yield* Effect.flatMap(Chats, (chats) => chats.saidOutside("chat")).pipe(
+    const said = yield* Effect.flatMap(Chats, (chats) => chats.personSaid("chat")).pipe(
       Effect.provide(layerChats),
       Effect.provideService(ThreadManagement.ThreadManagementService, chat as never),
     );
     expect(said).toEqual([
+      { at: "2026-12-25T10:01:00.000Z", text: "In the first step." },
       { at: "2026-12-25T10:03:00.000Z", text: "Between them." },
+      { at: "2026-12-25T10:06:00.000Z", text: "In the second step." },
       { at: "2026-12-25T10:07:00.000Z", text: "No, take Postgres." },
+      // Nobody can tell what a picture says, and what of a rolled back message still counts.
+      { at: "2026-12-25T10:09:00.000Z", text: null },
+      { at: "2026-12-25T10:09:00.000Z", text: null },
       // An agent asked. What the person answered cannot always be read.
+      { at: "2026-12-25T10:01:00.000Z", text: null },
       { at: "2026-12-25T10:08:00.000Z", text: null },
     ]);
   }),

@@ -1,23 +1,17 @@
 // What a project remembers: the calls of the memory page.
 import { cleanText } from "@combraton/drawing";
 import type { MemoryRow, NoteKind } from "@combraton/drawing/views";
-import {
-  idOf,
-  type ListedMemory,
-  type MemoryError,
-  ProjectMemory,
-  quoteNow,
-} from "@combraton/memory";
+import { idOf, type ListedMemory, type MemoryError, ProjectMemory } from "@combraton/memory";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
 import { broken, notFound, wrongInput } from "./errors.ts";
-import { laterWordsIn } from "./later-words.ts";
 import { projectFolderOf } from "./project-setup.ts";
 import { otherPathOf } from "./new-run.ts";
 import { folderNow, type RunRecord } from "./records.ts";
-import { saveMissing } from "./step-notes.ts";
+import { quoteOf, runsWithQuotes, saveMissing } from "./step-notes.ts";
 import { Store } from "./store.ts";
+import { quotesNow } from "./words-now.ts";
 
 const refused = (error: MemoryError) =>
   error.reason === "notFound" ? Effect.fail(notFound("note")) : broken(error.message)(error.cause);
@@ -90,15 +84,9 @@ export const listMemory = Effect.fn("listMemory")(function* (input: {
   const runFolders = yield* runFoldersOf(input.projectId);
   const all = yield* memory.list({ project, runFolders }).pipe(Effect.catch(refused));
   const isOn = yield* memory.isOn({ project }).pipe(Effect.catch(refused));
-  // As agents are told them: with what the person wrote after the run.
-  const quoted = all.flatMap(({ memory: { quote, source } }) =>
-    quote ? [source.runId ?? ""] : [],
-  );
-  const later = yield* laterWordsIn(yield* (yield* Store).runs, quoted);
-  const memories = all.map((one) => {
-    const { quote, source } = one.memory;
-    return rowOf(one, quote && quoteNow(quote, later.get(source.runId ?? "")));
-  });
+  // The same words that agents are told.
+  const quotes = yield* quotesNow(runsWithQuotes(all.map(({ memory }) => memory)));
+  const memories = all.map((one) => rowOf(one, quoteOf(one.memory, quotes)));
   return { isOn, memories };
 });
 
@@ -124,6 +112,20 @@ export const saveMemory = Effect.fn("saveMemory")(function* (input: {
   return { memoryId: saved.id };
 });
 
+/**
+ * Takes the person's words back from the works that these notes are from. No note of these works has
+ * them any more, nor one that comes later.
+ */
+const takeWordsBack = Effect.fnUntraced(function* (ids: readonly string[]) {
+  const found = yield* (yield* ProjectMemory).find({ ids }).pipe(Effect.catch(refused));
+  const workIds = [...found.values()].flatMap((one) =>
+    one?.quote && one.source.workId ? [one.source.workId] : [],
+  );
+  for (const workId of new Set(workIds)) {
+    yield* (yield* Store).changeWork(workId, (work) => Effect.succeed({ ...work, written: null }));
+  }
+});
+
 /** Puts the person's own words in the place of a note. The text is then theirs, and confirmed. */
 export const changeMemory = Effect.fn("changeMemory")(function* (input: {
   readonly projectId: string;
@@ -135,7 +137,13 @@ export const changeMemory = Effect.fn("changeMemory")(function* (input: {
   const text = cleanText(input.text);
   if (text === "") return yield* emptyNote;
   const project = yield* projectOfNote(projectId, memoryId);
-  const changed = yield* (yield* ProjectMemory)
+  const memory = yield* ProjectMemory;
+  const before = (yield* memory.find({ ids: [memoryId] }).pipe(Effect.catch(refused))).get(
+    memoryId,
+  );
+  // The same text again only says that it is still true.
+  if (before?.text !== text) yield* takeWordsBack([memoryId]);
+  const changed = yield* memory
     .change({ project, id: memoryId, text, files })
     .pipe(Effect.catch(refused));
   return { memoryId: changed.id };
@@ -165,6 +173,7 @@ export const decideMemory = Effect.fn("decideMemory")(function* (input: {
   yield* saveMissing(ids.filter((id) => !known.has(id))).pipe(
     Effect.catchTags({ MemoryError: refused }),
   );
+  if (!input.keep) yield* takeWordsBack(ids);
   yield* (input.keep ? memory.confirm({ ids }) : memory.drop({ ids })).pipe(Effect.catch(refused));
   return {};
 });

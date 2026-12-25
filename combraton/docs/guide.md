@@ -169,11 +169,10 @@ notes that fit their work, whichever agent wrote them.
   goal, the blanks you filled, your changes in words, your messages to its agents, and what you chose at its
   questions. When that work is done, later agents keep to those words without a click of yours, and what you
   write today counts more.
-- A note shows no such words when the app cannot be sure that it has all of them: the work began in a chat, you
-  changed the text of a step by hand, wrote to an agent while it drew or between two steps, or answered a question
-  that it asked in its chat. The same goes for more than 1,500 letters, or fewer in some scripts, and for work from before this version.
-- **Drop** or **Change** on such a note takes your goal and each of your messages in it away from every note of the
-  project.
+- You see these words only while the app is sure that it has all of them, in the order you wrote them. They stay when you
+  change an agent, a model or the place of a card, and they go for that work when you change anything else in the
+  drawing by hand, or press **Drop** or **Change** on such a note. They also go when you wrote where the app cannot
+  place it, for example between two steps, or when you wrote more than about 1,500 letters.
 - A text you paste into a goal counts as your own words, also in later work. If that is wrong, press **Drop** on the
   **Memory** page.
 - Any other note you have not confirmed is only a hint for the agents. A confirmed one counts like your own words.

@@ -1,4 +1,4 @@
-// How all that a person wrote for one run stands in one quote, and how it comes apart again.
+// How all that a person wrote for one run stands in one quote.
 
 /** Something that the person said, in the order in which they said it. */
 export interface Said {
@@ -28,8 +28,6 @@ const withoutMarks = (text: string) =>
     .replace(closing, ")")
     .replace(colons, ".");
 
-const later = (text: string) => `[Later:] ${oneSpace(text)}`;
-
 /**
  * All of it as one quote. What stands in square brackets is ours. It shows that "Stop, I meant
  * Postgres." came later, and which words the person did not type.
@@ -37,16 +35,8 @@ const later = (text: string) => `[Later:] ${oneSpace(text)}`;
 export const asQuote = (said: readonly Said[]): string =>
   said
     .map(({ text, asked, wrote }, place) => {
-      if (asked === undefined) return place === 0 ? oneSpace(text) : later(text);
+      if (asked === undefined) return `${place === 0 ? "" : "[Later:] "}${oneSpace(text)}`;
       const answer = wrote ? `Wrote: ${oneSpace(text)}` : `Chose: ${withoutMarks(text)}`;
       return `[Asked: ${withoutMarks(asked)} ${answer}]`;
     })
     .join(" ");
-
-/** The quote with these texts after it. */
-export const withLater = (quote: string, texts: readonly string[]): string =>
-  [quote, ...texts.map(later)].join(" ");
-
-/** The goal and each message of a quote. An answer stays together with its question. */
-export const messagesIn = (quote: string): readonly string[] =>
-  quote.split(/ (?=\[(?:Later:\]|Asked: ))/u).map((one) => one.replace(/^\[Later:\] /u, ""));

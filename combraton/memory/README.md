@@ -17,9 +17,9 @@ Effect's `FileSystem` and `Path`. `layerEmpty` keeps nothing and finds nothing, 
   round of a step always gets the answer that was kept, so a step that starts again after a crash has the same brief.
 - `otherPaths` in `ask` names runs whose files are elsewhere. What they wrote down is left out until the person confirms it,
   except what the steps in `taken` wrote before that moment.
-- `settledRuns` in `ask` names the runs of other work that came to a good end. Only their quotes are told as the person's
-  words. The note of any other run is a hint, and so is one whose quote stands in the goal. `laterWords` gives what the
-  person wrote after such a run. It stands after the quote, and there is no quote when nobody can tell it.
+- `settledRuns` in `ask` names the runs of other work that came to a good end. `wordsNow` gives all that the person wrote
+  for such a run, as it is now. The note of any other run is a hint, and so is one whose run has no words or whose words
+  stand in the goal.
 - `change` puts the person's new text in the place of a note, all of it or nothing, and gives what is kept now. Its id is
   a new one, unless only spaces and capitals have changed.
 - `check` and `list` say which memories name a file that has changed or is gone. With `runFolders`, `list` looks for the
@@ -45,14 +45,12 @@ Effect's `FileSystem` and `Path`. `layerEmpty` keeps nothing and finds nothing, 
 What is kept:
 
 - Only the person makes a memory confirmed. What the person writes is confirmed at once.
-- A note of an agent can carry a `quote`: what the person wrote themselves. Memory keeps it as it comes, so whoever saves
-  it has to check it first. `fitsWhole` says whether agents are told it without a cut. An agent can only add a missing
-  one, and only to a note of the same run. When that run saves the note again, the quote is the one of then, or none.
-  With `doneRun`, an older open note of another run takes the new quote, its author, its source and its day.
-- `src/marks.ts` puts all that a person wrote for a run into one quote, and takes it apart again.
-- When the person drops or changes a note, the goal and each message in its quote are taken back one by one.
-  Every quote in the project with one of them goes away, and no later note gets it back. Fewer than 12 letters have to
-  be the same message, more can stand inside a longer one. `memory_words_taken_back` keeps them.
+- A note of an agent can carry a `quote`: the agent pointed at what the person wrote themselves. Whoever saves it has to
+  check it first, and `ask` never tells it: it asks `wordsNow`. `fitsWhole` says whether agents are told a text without a
+  cut. An agent can only add a missing quote, and only to a note of the same run. When that run saves the note again,
+  the quote is the one of then, or none. With `doneRun`, an older open note of another run takes the new quote, its
+  author, its source and its day.
+- `src/marks.ts` puts all that a person wrote for a run into one quote.
 - The same note is kept once: the same project, kind and text, apart from spaces and capitals. Its id is made from
   these three. A note without text is not kept.
 - When the person saves a note that is there, it takes their spelling, exactly their files, and the fingerprints of now.

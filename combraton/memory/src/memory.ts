@@ -143,12 +143,10 @@ export class ProjectMemory extends Context.Service<
       /** Runs of other work that came to a good end. A quote of any other run is told as a hint. */
       readonly settledRuns?: readonly string[];
       /**
-       * What the person wrote for these runs after their end, the oldest first. `null` for a run of
-       * which nobody can tell: its quotes are hints then. It is asked only about quotes that were found.
+       * All that the person wrote for each of these runs, as it is now. A run is missing when nobody
+       * can tell: its notes are hints then. It is asked only about runs of notes that were found.
        */
-      readonly laterWords?: (
-        runIds: readonly string[],
-      ) => Effect.Effect<ReadonlyMap<string, readonly string[] | null>>;
+      readonly wordsNow?: (runIds: readonly string[]) => Effect.Effect<ReadonlyMap<string, string>>;
     }) => Answer<Pack>;
     /** Which of these name a file that has changed or is gone, in the order of the ids. */
     readonly check: (input: {

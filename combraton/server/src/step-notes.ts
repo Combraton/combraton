@@ -13,10 +13,11 @@ import type { NumberedRunEvent, StepEnd } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
 import { isSettled } from "./other-paths.ts";
-import { quoteFrom, wordsOfPerson } from "./persons-words.ts";
+import { quoteFrom } from "./persons-words.ts";
 import { folderNow, type RunRecord } from "./records.ts";
 import { agentOf, eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
+import { quotesNow, wordsNow } from "./words-now.ts";
 
 // A step that writes down more than this has not chosen what matters.
 const mostNotes = 20;
@@ -83,7 +84,7 @@ const whereEnded = (run: RunRecord, before: readonly NumberedRunEvent[], stepId:
 
 /** Every note in these events of a run, with where it comes from and the person's words behind it. */
 const notesIn = Effect.fnUntraced(function* (run: RunRecord, events: readonly NumberedRunEvent[]) {
-  const words = yield* wordsOfPerson(run, events);
+  const words = (yield* wordsNow(run)) ?? [];
   const notes = events.flatMap(({ event }, place) => {
     if (event.type !== "stepEnded") return [];
     const { step, chatId } = whereEnded(run, events.slice(0, place), event.stepId);
@@ -123,16 +124,6 @@ export const keepNotes = Effect.fn("keepNotes")(
   Effect.catch((error) => Effect.logWarning("The notes of a run are not saved", { error })),
 );
 
-/** The same for the second path of a run, because something was said in the first one. */
-export const keepNotesOfSecond = Effect.fn("keepNotesOfSecond")(
-  function* ({ runId, workId }: RunRecord) {
-    const runs = yield* (yield* Store).runsOf(workId);
-    const second = runs.find(({ branchedFrom }) => branchedFrom?.runId === runId);
-    if (second) yield* keepNotes(second.runId, yield* eventsOf(second));
-  },
-  Effect.catch((error) => Effect.logWarning("The notes of a run are not saved", { error })),
-);
-
 /** Saves those of these notes that a run wrote down, because the person now decides on them. */
 export const saveMissing = Effect.fn("saveMissing")(function* (ids: readonly string[]) {
   const missing = new Set(ids);
@@ -150,9 +141,19 @@ export const saveMissing = Effect.fn("saveMissing")(function* (ids: readonly str
   }
 });
 
+/** The runs of the notes in which an agent pointed at the person's words. */
+export const runsWithQuotes = (memories: readonly Memory[]): readonly string[] =>
+  memories.flatMap(({ quote, source }) => (quote && source.runId ? [source.runId] : []));
+
+/** What the person wrote for the run of such a note, as it is now. */
+export const quoteOf = (
+  { quote, source }: Memory,
+  quotes: ReadonlyMap<string, string>,
+): string | undefined => (quote ? quotes.get(source.runId ?? "") : undefined);
+
 // Where the person's own words count, they stand there as the person's.
-const asDecided = (note: NoteView, memory: Memory): NoteView => {
-  const { text, confirmed, quote } = memory;
+const asDecided = (note: NoteView, memory: Memory, quote: string | undefined): NoteView => {
+  const { text, confirmed } = memory;
   const known = { ...note, memoryId: memory.id, text, confirmed };
   const now = quote === undefined ? known : { ...known, quote };
   if (memory.by !== "person") return now;
@@ -175,10 +176,13 @@ export const notesNow = Effect.fn("notesNow")(function* (run: Planned, came: rea
         ),
       ),
     );
+  const quotes = yield* quotesNow(
+    runsWithQuotes([...found.values()].filter((one) => one !== null)),
+  );
   const notes = [...once].flatMap(([id, note]) => {
     const memory = found.get(id);
     if (memory === null) return [];
-    return [memory ? asDecided(note, memory) : note];
+    return [memory ? asDecided(note, memory, quoteOf(memory, quotes)) : note];
   });
   // The person's words can take the place of two notes.
   const shown = [...new Map(notes.map((note) => [note.memoryId, note])).values()];

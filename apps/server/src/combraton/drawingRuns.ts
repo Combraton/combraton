@@ -35,8 +35,9 @@ export const layerDrawingRunsOfApp = layerDrawingRuns.pipe(
   Layer.provide(layerEngine),
   Layer.provideMerge(layerRunWork),
   Layer.provideMerge(layerStepRunnerAfterStart),
-  Layer.provideMerge(layerRunLog),
   Layer.provide(layerCommandEnvironment),
   // The agent that draws is given memory too.
   Layer.provideMerge(layerStepMemory),
+  // The memory reads in it what the person said in a run.
+  Layer.provideMerge(layerRunLog),
 );

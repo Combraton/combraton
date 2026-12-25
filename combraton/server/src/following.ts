@@ -1,7 +1,7 @@
 // Brings runs to the runner and follows what happens in them, also after the app was started again.
 import { type CallError, Trouble } from "@combraton/drawing/views";
 import type { ProjectMemory } from "@combraton/memory";
-import { DrawingRuns, type NumberedRunEvent, RunFolders } from "@combraton/runner";
+import { DrawingRuns, type NumberedRunEvent, RunFolders, type RunLog } from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -20,7 +20,7 @@ import type { Projects } from "./projects.ts";
 import { keepReceipt, remakeCard } from "./receipt.ts";
 import type { RunRecord } from "./records.ts";
 import { chatsIn } from "./run-past.ts";
-import { keepNotes, keepNotesOfSecond } from "./step-notes.ts";
+import { keepNotes } from "./step-notes.ts";
 import { Store } from "./store.ts";
 import { runView } from "./view.ts";
 
@@ -30,6 +30,7 @@ type Needs =
   | Chats
   | DrawingRuns
   | RunFolders
+  | RunLog
   | Projects
   | ProjectMemory
   | SqlClient.SqlClient;
@@ -146,7 +147,6 @@ const takeIn = (known: Known, runId: string, shown: number) =>
       eventsSeen: event.number,
       endedAt: run.endedAt ?? endedAt,
     }));
-    if (event.event.type === "stepEnded") yield* keepNotesOfSecond(run);
     if (!isLast(event)) return;
     yield* keepReceipt(runId);
     known.delete(runId);

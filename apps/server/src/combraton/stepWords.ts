@@ -1,6 +1,6 @@
 // What the person wrote in the chat of a step. It counts more than the goal, so nothing else may get in.
 import type { PersonSaid } from "@combraton/runner";
-import type { SaidOutside } from "@combraton/server";
+import type { SaidInChat } from "@combraton/server";
 import {
   isCompactionCommandMessage,
   type OrchestrationV2ConversationMessage,
@@ -101,34 +101,32 @@ export const personSaidIn = Effect.fn("stepRunner.personSaidIn")(function* (
     .filter(({ text }) => text !== "");
 });
 
+const isRolledBack = (
+  { runId }: OrchestrationV2ConversationMessage,
+  turns: readonly OrchestrationV2Run[],
+) => turns.some(({ id, status }) => id === runId && status === "rolled_back");
+
 /**
- * What the person wrote in a chat while no step of ours was at work in it: between two steps, and after
- * the last one. Of a question of the agent, only the time is told, because not every answer is a message.
+ * All that the person wrote in a chat. Only the time is told where the text does not say it all: of a
+ * question of the agent, a message that is only a picture, and one that the person rolled back.
  */
-export const saidOutsideIn = Effect.fn("stepRunner.saidOutsideIn")(function* (chatId: string) {
+export const personSaidInChat = Effect.fn("stepRunner.personSaidInChat")(function* (
+  chatId: string,
+) {
   const { messages, runs, runtimeRequests } =
     yield* (yield* ThreadManagement.ThreadManagementService)
       .getThreadRecords(ThreadId.make(chatId), ["messages", "runs", "runtimeRequests"], {
         messageRoles: ["user"],
       })
       .pipe(Effect.mapError(cannot("What the person wrote to the agent could not be read.")));
-  // Only the turns of steps have a message with such a name. A turn that the agent goes on with by
-  // itself counts as outside: then nothing is left out by mistake.
-  const steps = runs.filter(({ userMessageId }) => userMessageId?.startsWith("drawing:"));
-  const isOutside = (at: number) =>
-    !steps.some(
-      ({ requestedAt, completedAt }) =>
-        DateTime.toEpochMillis(requestedAt) <= at &&
-        (completedAt === null || at <= DateTime.toEpochMillis(completedAt)),
-    );
   const written = messages
     .filter((one) => isByPerson(one) && !isTakenBack(one, runs) && !isAnswerToAgent(one))
-    .filter(({ text }) => text.trim() !== "");
+    .map((one) => ({
+      at: one.createdAt,
+      text: isRolledBack(one, runs) ? null : one.text.trim() || null,
+    }));
   const asked = runtimeRequests.filter(({ kind }) => kind === "user_input");
-  return [
-    ...written.map(({ createdAt, text }) => ({ createdAt, text: text.trim() })),
-    ...asked.map(({ createdAt }) => ({ createdAt, text: null })),
-  ]
-    .filter(({ createdAt }) => isOutside(DateTime.toEpochMillis(createdAt)))
-    .map(({ createdAt, text }): SaidOutside => ({ at: DateTime.formatIso(createdAt), text }));
+  return [...written, ...asked.map(({ createdAt }) => ({ at: createdAt, text: null }))].map(
+    ({ at, text }): SaidInChat => ({ at: DateTime.formatIso(at), text }),
+  );
 });

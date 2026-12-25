@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import { invisible, withLater } from "./marks.ts";
+import { invisible } from "./marks.ts";
 import { authors, type ListedMemory, type Memory, type Pack } from "./memory.ts";
 
 const orUnknown = Schema.NullOr(Schema.String);
@@ -82,18 +82,6 @@ const quote = (text: string, most: { readonly letters: number; readonly bytes: n
 
 /** Whether an agent is told this text of the person whole. A cut could take a correction away. */
 export const fitsWhole = (text: string): boolean => quote(text, mostOfAQuote).endsWith('"');
-
-/**
- * A quote with what the person wrote after the run, or none when nobody can tell that (`null`) or when
- * it is too long now.
- */
-export const quoteNow = (
-  quote: string,
-  later: readonly string[] | null | undefined,
-): string | undefined => {
-  const whole = withLater(quote, later ?? []);
-  return later === null || !fitsWhole(whole) ? undefined : whole;
-};
 
 const kinds = { decision: "Decision", rejected: "Rejected idea", finding: "Finding" };
 

@@ -1,12 +1,8 @@
 // What the person typed for a work before a run of it starts: all of it in its order, or `null`.
 import type { Step, Workflow } from "@combraton/drawing";
-import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 
-import { Chats } from "./chats.ts";
-import { saidInRun } from "./persons-words.ts";
 import type { WorkRecord, Written } from "./records.ts";
-import { eventsOf } from "./run-past.ts";
-import { Store } from "./store.ts";
 
 type Filled = Pick<WorkRecord, "workflow" | "values">;
 type Work = Filled & Pick<WorkRecord, "goal" | "written">;
@@ -25,60 +21,41 @@ export const writtenAtStart = (work: Omit<Work, "written">): readonly Written[] 
   ...answersIn(work),
 ];
 
-const textsOf = (step: Step): readonly string[] => {
-  if (step.kind === "check") return [step.command];
-  if (step.kind === "question") return [step.question, ...step.answers.map(({ say }) => say)];
-  return [step.brief, step.gives];
-};
-
-/** Whether a text stands in a drawing now that was not in the same place before. */
-const hasNewText = (before: Workflow | null, after: Workflow) => {
-  const textsBefore = new Map(before?.steps.map((step) => [step.id, textsOf(step)]));
-  const asksBefore = before?.blanks.map(({ ask }) => ask) ?? [];
-  return (
-    after.blanks.some(({ ask }) => !asksBefore.includes(ask)) ||
-    after.steps.some((step) =>
-      textsOf(step).some((text) => text.trim() !== "" && !textsBefore.get(step.id)?.includes(text)),
-    )
-  );
+/** A drawing without that which can take back nothing: who does a step, and the place of its card. */
+const bare = ({ steps, ...rest }: Workflow) => {
+  const all = steps.map((step): Omit<Step, "after"> => {
+    const { after: _place, ...card } = step;
+    if (!("agent" in card)) return card;
+    const { agent: _agent, model: _model, ...work } = card;
+    return work;
+  });
+  return { ...rest, steps: all.toSorted((a, b) => (a.id < b.id ? -1 : 1)) };
 };
 
 /**
- * The same after an edit by hand. An answer that is new is the latest that they wrote. Whose words a
- * changed text in a step is, nobody can tell, and it can take back the goal. So then nothing is known.
+ * The same after an edit by hand. An answer that is new is the latest that they wrote. With any other
+ * edit they can take back the goal, or what they had asked for in words, so then nothing is known. The
+ * same goes for each edit of a drawing that was changed in words: it can be "Go back".
  */
 export function writtenAfter(
-  work: Work,
+  { goal, written, workflow, values }: Work,
   after: Filled & { readonly workflow: Workflow },
 ): readonly Written[] | null {
-  if (work.written === null || hasNewText(work.workflow, after.workflow)) return null;
-  const answers = answersIn({ ...after, goal: work.goal });
+  if (written === null) return null;
+  if (!Equal.equals(workflow, after.workflow)) {
+    const typed = written.filter(({ blank }) => blank === undefined);
+    const askedInWords = typed.length > (goal === "" ? 0 : 1);
+    const isHarmless = workflow !== null && Equal.equals(bare(workflow), bare(after.workflow));
+    if (askedInWords || !isHarmless) return null;
+  }
+  if (Equal.equals(values, after.values)) return written;
+  const answers = answersIn({ ...after, goal });
   const blanks = after.workflow.blanks.map(({ id }) => id);
   const isSame = (one: Written) =>
     answers.some(({ blank, text }) => blank === one.blank && text === one.text);
   // An agent can take a blank out of the drawing. What was typed there was written all the same.
-  const stay = work.written.filter(
+  const stay = written.filter(
     (one) => one.blank === undefined || !blanks.includes(one.blank) || isSame(one),
   );
   return [...stay, ...answers.filter((one) => !stay.some(({ blank }) => blank === one.blank))];
 }
-
-/**
- * What the plan of a run that starts now has of it. Nothing when the person wrote for this work somewhere
- * else too: in the chat that it began in, in one of an agent that drew, or in an earlier run.
- */
-export const writtenForRun = Effect.fn("writtenForRun")(function* (work: WorkRecord) {
-  const { workId, written, startedFromChat } = work;
-  const store = yield* Store;
-  const chats = yield* Chats;
-  // Its steps go on from what the person wrote in that chat, and this list does not have it.
-  if (written === null || startedFromChat !== null) return {};
-  for (const chatId of yield* store.chatsOf(workId)) {
-    if (yield* chats.personWrote(chatId)) return {};
-  }
-  for (const run of yield* store.runsOf(workId)) {
-    const said = saidInRun(run, yield* eventsOf(run));
-    if (said === null || said.some(({ asked }) => asked === undefined)) return {};
-  }
-  return { wroteBefore: written };
-});

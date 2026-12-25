@@ -1,12 +1,13 @@
 // Whose notes a step is not told, and whose quotes of the person count as the person's.
 import type { OtherPath } from "@combraton/memory";
+import type { RunLog } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
-import { Chats } from "./chats.ts";
-import { laterWordsIn } from "./later-words.ts";
+import type { Chats } from "./chats.ts";
 import { otherPathOf } from "./new-run.ts";
 import type { RunRecord } from "./records.ts";
 import { Store } from "./store.ts";
+import { quotesNow } from "./words-now.ts";
 
 /** The other path as `run` sees it. Of its steps, only those that were taken over had the files of here. */
 const seenFrom = (run: RunRecord, runs: readonly RunRecord[]): OtherPath | null => {
@@ -26,10 +27,8 @@ export interface WhatCounts {
    * from before the app kept all that the person wrote is none of them.
    */
   readonly settledRuns: readonly string[];
-  /** What the person wrote after the end of these runs. `null` when nobody can tell. */
-  readonly laterWords: (
-    runIds: readonly string[],
-  ) => Effect.Effect<ReadonlyMap<string, readonly string[] | null>>;
+  /** What the person wrote for each of these runs, as it is now. */
+  readonly wordsNow: (runIds: readonly string[]) => Effect.Effect<ReadonlyMap<string, string>>;
 }
 
 /** Whether a run came to a good end: merged, or done in a work that is not put away. */
@@ -47,7 +46,7 @@ export const whatCounts = Effect.fnUntraced(function* (projectId: string, run: R
   const notTaken = merged.map((one) => seenFrom(one, runs));
   const works = (yield* (yield* Store).works).filter(({ archived }) => archived);
   const putAway = new Set(works.map(({ workId }) => workId));
-  const chats = yield* Chats;
+  const here = Effect.provideContext(yield* Effect.context<Chats | RunLog | Store>());
   const counts: WhatCounts = {
     otherPaths: [own, ...notTaken]
       .filter((path) => path !== null)
@@ -56,7 +55,7 @@ export const whatCounts = Effect.fnUntraced(function* (projectId: string, run: R
       .filter((one) => one.workId !== run?.workId && one.plan.wroteBefore !== undefined)
       .filter((one) => isSettled(one, putAway.has(one.workId)))
       .map(({ runId }) => runId),
-    laterWords: (runIds) => laterWordsIn(runs, runIds).pipe(Effect.provideService(Chats, chats)),
+    wordsNow: (runIds) => here(quotesNow(runIds)),
   };
   return counts;
 });

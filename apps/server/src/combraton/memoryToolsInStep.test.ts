@@ -12,7 +12,7 @@ const at = (isAtWork: boolean, step = first): ChatPlace => ({
   step: { ...step, isAtWork },
   otherPaths: [],
   settledRuns: [],
-  laterWords: () => Effect.succeed(new Map()),
+  wordsNow: () => Effect.succeed(new Map()),
 });
 const rule = { kind: "decision", text: "GST is always rounded down" } as const;
 const inApp = Effect.provide(NodeServices.layer);
@@ -77,13 +77,18 @@ it.live("a step that looks something up is told nothing of the files of the othe
 
 it.live("the person's words are older words only from a run that is settled", () =>
   Effect.gen(function* () {
-    const settled = { ...at(true), settledRuns: ["run-1"] };
+    const quote = "Never round GST up.";
+    const words = new Map([["run-1", quote]]);
+    const settled = {
+      ...at(true),
+      settledRuns: ["run-1"],
+      wordsNow: () => Effect.succeed(words),
+    };
     const places = new Map([
       [codex, at(true)],
       [claude, settled],
     ]);
     const { call, memory, project } = yield* makeTools({ places });
-    const quote = "Never round GST up.";
     const source = { workId: "work-1", runId: "run-1", stepId: "read", chatId: null };
     yield* memory.save({ project, notes: [{ ...rule, by: "codex", files: [], source, quote }] });
     const question = { question: "How is GST rounded?" };

@@ -5,8 +5,7 @@ import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import type { DoneRun, Memory, NewMemory, Use } from "./memory.ts";
-import { takeBack, takenBackIn } from "./taken-back.ts";
-import { asList, sameText, wordsOf } from "./words.ts";
+import { sameText, wordsOf } from "./words.ts";
 
 /** A line of the table `memories`. */
 export interface MemoryRow {
@@ -43,6 +42,9 @@ export const idOf = (projectId: string, { kind, text }: Pick<NewMemory, "kind" |
     .digest("hex")
     .slice(0, 16);
 
+/** A list as one value, because SQLite takes only a limited number of values. */
+export const asList = (values: Iterable<string>): string => JSON.stringify([...values]);
+
 const toMemory = (row: MemoryRow, files: Memory["files"]): Memory => ({
   id: row.memory_id,
   kind: row.kind,
@@ -72,9 +74,6 @@ const renew = Effect.fn("combraton.memory.renew")(function* (
     UPDATE memories SET author = 'person', saved_at = ${savedAt}, work_id = ${source.workId},
       run_id = ${source.runId}, step_id = ${source.stepId}, chat_id = ${source.chatId}
     WHERE memory_id = ${id} AND dropped_at IS NOT NULL`;
-  const [respelt] = yield* sql`
-    SELECT 1 FROM memories WHERE memory_id = ${id} AND text <> ${text}`;
-  if (respelt) yield* takeBack(sql, [id]);
   yield* sql`
     UPDATE memories SET text = ${text}, confirmed = 1, dropped_at = NULL, replaced_by = NULL,
       saved_at = CASE WHEN text = ${text} THEN saved_at ELSE ${savedAt} END,
@@ -113,9 +112,7 @@ const makeWrite = (sql: SqlClient.SqlClient) => {
   ) {
     const id = idOf(projectId, note);
     const { workId, runId, stepId, chatId } = note.source;
-    const asked = note.quote ?? null;
-    const isTakenBack = yield* takenBackIn(sql, projectId);
-    const quote = asked !== null && isTakenBack(asked) ? null : asked;
+    const quote = note.quote ?? null;
     const added = yield* sql`
       INSERT INTO memories (memory_id, project_id, kind, text, author, confirmed,
         work_id, run_id, step_id, chat_id, saved_at, quote)
@@ -226,17 +223,11 @@ const makeMarks = (sql: SqlClient.SqlClient) => ({
       WHERE memory_id IN (SELECT value FROM json_each(${asList(ids)})) RETURNING memory_id AS id`,
 
   drop: (ids: readonly string[], at: string) =>
-    Effect.andThen(
-      takeBack(sql, ids),
-      sql<{ id: string }>`UPDATE memories SET dropped_at = coalesce(dropped_at, ${at})
+    sql<{ id: string }>`UPDATE memories SET dropped_at = coalesce(dropped_at, ${at})
       WHERE memory_id IN (SELECT value FROM json_each(${asList(ids)})) RETURNING memory_id AS id`,
-    ),
 
   replace: (id: string, by: string, at: string) =>
-    Effect.andThen(
-      takeBack(sql, [id]),
-      sql`UPDATE memories SET dropped_at = ${at}, replaced_by = ${by} WHERE memory_id = ${id}`,
-    ),
+    sql`UPDATE memories SET dropped_at = ${at}, replaced_by = ${by} WHERE memory_id = ${id}`,
 
   addUse: (ids: Iterable<string>, use: Use) =>
     sql`INSERT INTO memory_uses

@@ -88,7 +88,8 @@ export const createWork = Effect.fn("createWork")(function* (input: CallInput<"c
           ),
     sentBack: 0,
     lastChange: null,
-    written: writtenAtStart(asked),
+    // What the person wrote in that chat before is for this work too, and nobody has a list of it.
+    written: chatId === null ? writtenAtStart(asked) : null,
     archived: false,
     createdAt: now,
     updatedAt: now,

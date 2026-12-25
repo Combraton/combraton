@@ -11,7 +11,7 @@ const inNoStep: ChatPlace = {
   step: null,
   otherPaths: [],
   settledRuns: [],
-  laterWords: () => Effect.succeed(new Map()),
+  wordsNow: () => Effect.succeed(new Map()),
 };
 
 /** A memory that knows nothing and keeps nothing, chats that belong to no step, and empty projects. */

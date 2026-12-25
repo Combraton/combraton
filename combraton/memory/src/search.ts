@@ -1,8 +1,8 @@
 import * as Effect from "effect/Effect";
 
 import type { Memory, OtherPath } from "./memory.ts";
-import type { MemoryRow, Store } from "./store.ts";
-import { asList, mostWords, searchQuery, searchWords } from "./words.ts";
+import { asList, type MemoryRow, type Store } from "./store.ts";
+import { mostWords, searchQuery, searchWords } from "./words.ts";
 
 // So many of each kind that fit the goal.
 const mostOfAKind = 15;

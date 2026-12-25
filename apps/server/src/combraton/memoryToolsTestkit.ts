@@ -121,7 +121,7 @@ const nowhere: ChatPlace = {
   step: null,
   otherPaths: [],
   settledRuns: [],
-  laterWords: () => Effect.succeed(new Map()),
+  wordsNow: () => Effect.succeed(new Map()),
 };
 
 interface Around {

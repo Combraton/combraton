@@ -1,26 +1,18 @@
-// What happens to the words of the person behind a note: later ones, dropped ones, and the same note again.
-import { describe, expect, it } from "@effect/vitest";
+// Which words of the person stand behind a note: always those of now, also when it is saved again.
+import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import { asQuote } from "../src/index.ts";
 import { layerMemory, note, remember } from "./support.ts";
 
 const inMemory = Effect.provide(layerMemory(":memory:"));
 const from = (runId: string) => ({ runId, stepId: "step", workId: `work of ${runId}` });
 const by = (runId: string, quote: string) => ({ by: "codex", quote, source: from(runId) }) as const;
 const down = "Round all prices down.";
-const question = { asked: "Which database?", text: "Postgres" };
 
-it.live.each([
-  ["nothing later", new Map(), down],
-  [
-    "later words",
-    new Map([["run-1", ["No, up.", "Thanks."]]]),
-    `${down} [Later:] No, up. [Later:] Thanks.`,
-  ],
-  ["words that nobody can read", new Map([["run-1", null]]), undefined],
-  ["too many", new Map([["run-1", ["a".repeat(1480)]]]), undefined],
-] as const)("a quote with %s", ([, later, quote]) =>
+it.live.each<readonly [string, ReadonlyMap<string, string>, string | undefined]>([
+  ["the words as they are now", new Map([["run-1", `${down} No, up.`]]), `${down} No, up.`],
+  ["none that nobody can tell", new Map(), undefined],
+])("an agent is told %s, and never the ones that were saved", ([, words, quote]) =>
   Effect.gen(function* () {
     const { project, memory } = yield* remember(note("Rounding", by("run-1", down)));
     const asked: (readonly string[])[] = [];
@@ -29,56 +21,17 @@ it.live.each([
       goal: "prices",
       files: [],
       givenTo: null,
-      settledRuns: ["run-1"],
-      laterWords: (runIds) => {
+      settledRuns: ["run-1", "run-2"],
+      wordsNow: (runIds) => {
         asked.push(runIds);
-        return Effect.succeed(later);
+        return Effect.succeed(words);
       },
     });
     expect(items[0]?.memory.quote).toBe(quote);
+    // Reading a run takes time, so nobody is asked about one without a note here.
     expect(asked).toEqual([["run-1"]]);
   }).pipe(Effect.scoped, inMemory),
 );
-
-describe("words that the person dropped", () => {
-  const dropped = asQuote([{ text: down }, { text: "No ORM." }, question]);
-  it.live.each<readonly [string, string]>([
-    ["the same goal with another message", asQuote([{ text: down }, { text: "Mind the logs." }])],
-    ["a goal that has it in it", `Mend the shop. ${down}`],
-    [
-      "another goal with a short message of it",
-      asQuote([{ text: "Tidy up." }, { text: "No ORM." }]),
-    ],
-    ["another goal with the same answer", asQuote([{ text: "Tidy up." }, question])],
-  ])("do not come back with %s", ([, quote]) =>
-    Effect.gen(function* () {
-      const { project, memory } = yield* remember(
-        note("Rounding", by("run-1", dropped)),
-        note("Before", by("run-2", quote)),
-      );
-      const all = yield* memory.list({ project });
-      const id = all.find((one) => one.memory.text === "Rounding")?.memory.id ?? "";
-      yield* memory.drop({ ids: [id] });
-      const [after] = yield* memory.save({ project, notes: [note("After", by("run-3", quote))] });
-      const [before] = yield* memory.save({ project, notes: [note("Other", { by: "codex" })] });
-      expect(after).not.toHaveProperty("quote");
-      expect(before).not.toHaveProperty("quote");
-      const left = yield* memory.list({ project });
-      expect(left.map(({ memory }) => memory.quote)).toEqual([undefined, undefined, undefined]);
-    }).pipe(Effect.scoped, inMemory),
-  );
-
-  it.live("leave words alone that only share a short part or the question", () =>
-    Effect.gen(function* () {
-      const { project, memory } = yield* remember(note("Rounding", by("run-1", dropped)));
-      const [{ memory: first } = { memory: null }] = yield* memory.list({ project });
-      yield* memory.drop({ ids: [first?.id ?? ""] });
-      const quote = asQuote([{ text: "Tidy up. No ORM. Go." }, { ...question, text: "MySQL" }]);
-      const saved = yield* memory.save({ project, notes: [note("Two", by("run-2", quote))] });
-      expect(saved).toMatchObject([{ quote }]);
-    }).pipe(Effect.scoped, inMemory),
-  );
-});
 
 const early = "2000-01-01T00:00:00.000Z";
 const late = "2999-01-01T00:00:00.000Z";

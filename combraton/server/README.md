@@ -55,22 +55,26 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   is cleaned of hidden signs, put on one line and cut at 600 letters, and at most 20 notes of a step are kept.
 - **The person's own words need no click.** An agent can hand in a quote with a note. `src/persons-words.ts` looks for
   it, letter by letter apart from spaces and a first capital, in what the person typed and in the answers that they
-  chose. It needs 12 letters, or a shorter answer whole. When it is there, the note keeps **all** that they wrote for
-  that run, in its order, because no rule can tell which sentence takes back another one. When a part may be missing,
-  there is no quote at all.
-- **A run keeps from its start what the person typed before it**, as `wroteBefore` in its plan: the goal, each filled
-  blank of a template, and each change of the drawing in words. `src/written.ts` keeps this list with the work. There
-  is none when a text of a step was changed by hand, when the person wrote in a chat of an agent that drew or in
-  an earlier run of the work, when the work began in a chat, and for work from before the app kept it. Another agent,
-  model, name, place or loop changes nothing. After it comes what was said in the run.
+  chose. It needs 12 letters, or a shorter answer whole. When it is there, the saved note is marked with it.
+- **The mark is never told. `wordsNow` in `src/words-now.ts` works out all that the person wrote for the run**, each
+  time that an agent is told of it, a note is saved, or a page shows it. It is the only place that decides this, and
+  any doubt means no quote: a missing one costs little, a rule that the person has taken back can cost a lot. There is
+  one only when all of this is true:
+  - The list of what the person typed for the work is still the one that the run began with (`wroteBefore`).
+  - Nothing was said in another run of the work that this run was not told.
+  - Each message of the person in any chat of the work is one that a step has told, or it came after the end of the run
+    in one of its own chats.
+  - No agent asked something in a chat.
+- **The list of a work** has the goal, each filled blank and each change in words (`src/written.ts`). Another agent, model
+  or place of a card leaves it as it is, and a blank that is filled anew comes at its end. Every other edit by hand
+  empties it for good, and after a change in words every edit does, because it can be "Go back". There is none when the
+  work began in a chat, and for work from before the app kept it.
+- **Drop and Change on a note with such words empty the list of its work**, so no note of that work has them any more,
+  nor one that comes later. Another work in which the person typed the same keeps its own.
 - **How a quote looks:** `[Later:]` stands before each later message. An answer stands as
   `[Asked: Which database? Chose: Postgres]`, or with `Wrote:` when the person typed it. What they did not type
   can hold none of these marks, and a question is never looked in. More than 1,500 letters or 2,250 bytes, or nothing
   typed but questions: no quote.
-- **When nobody here knows all of it, a run has no quote:** an agent asked something in its own chat, or the person said
-  more in the first path than the second one was told. `src/later-words.ts` looks into the chats of the steps each time
-  that a quote is told. What the person wrote there after the end of the run comes after the quote. When they wrote
-  between two steps, there is no quote.
 - Other work is told the words as the person's only when the run is merged, or done and not put away. Else the note is
   a hint. When such a run writes a note that is there from before, the note takes its quote, its source and its day.
 - **A note of the person** keeps its lines and is cleaned of hidden signs too: its text can come from a chat.
@@ -211,8 +215,8 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
   `taken-over.ts` puts in what came from the first path, `proof.ts` and `standing.ts` say what a command has proved, `not-proved.ts` has the list, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.
 - `src/memory.ts`: the calls of the memory page. `src/step-notes.ts`: the notes that steps write down, on their way into the
   memory and onto a receipt. `src/step-memory.ts`: what a step is given. `src/other-paths.ts`: whose notes are
-  left out of that, and from which runs the person's words count. `src/persons-words.ts`, `src/written.ts` and
-  `src/later-words.ts`: what the person wrote in a run, before it and after it. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
+  left out of that, and from which runs the person's words count. `src/words-now.ts`, `src/written.ts` and
+  `src/persons-words.ts`: what the person wrote for a run, before it and since, and whether an agent points at it. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
 - `src/project-contents.ts`: whether a project holds work, notes, drawing rules or an answer to "Before a run". An agent may delete only one
   without any.
 - `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates.

@@ -5,7 +5,7 @@ import { now, notFound, saying } from "./errors.ts";
 import type { FreshnessOf } from "./freshness.ts";
 import { oneSpace } from "./marks.ts";
 import type { Memory, Project, ProjectMemory } from "./memory.ts";
-import { makePack, outsideText, packThatWasKept, packToKeep, quoteNow, turnedOff } from "./pack.ts";
+import { makePack, outsideText, packThatWasKept, packToKeep, turnedOff } from "./pack.ts";
 import { makeSearch, possiblePaths } from "./search.ts";
 import type { Store } from "./store.ts";
 import { mostWords } from "./words.ts";
@@ -13,21 +13,23 @@ import { mostWords } from "./words.ts";
 type Service = ProjectMemory["Service"];
 type Question = Parameters<Service["ask"]>[0];
 
-/** Gives the notes with what the person wrote later, and without the quotes that are no older words. */
-const withOlderQuotes = Effect.fnUntraced(function* (
+/**
+ * Gives the notes with what the person wrote for their runs, as that is now. The saved quote only
+ * says that the agent pointed at it. Words that stand in the goal are no older ones.
+ */
+const withWordsNow = Effect.fnUntraced(function* (
   memories: readonly Memory[],
-  { goal, settledRuns = [], laterWords }: Pick<Question, "goal" | "settledRuns" | "laterWords">,
+  { goal, settledRuns = [], wordsNow }: Pick<Question, "goal" | "settledRuns" | "wordsNow">,
 ) {
-  const now = oneSpace(goal);
-  const counts = ({ quote, source }: Memory) =>
-    quote !== undefined && !now.includes(quote) && settledRuns.includes(source.runId ?? "");
-  const runIds = [...new Set(memories.filter(counts).map(({ source }) => source.runId ?? ""))];
-  const none: ReadonlyMap<string, readonly string[] | null> = new Map();
-  const later = laterWords && runIds.length > 0 ? yield* laterWords(runIds) : none;
+  const inGoal = oneSpace(goal);
+  const runIdOf = ({ quote, source }: Memory) => (quote === undefined ? null : source.runId);
+  const asked = settledRuns.filter((id) => memories.some((one) => runIdOf(one) === id));
+  const none: ReadonlyMap<string, string> = new Map();
+  const words = wordsNow && asked.length > 0 ? yield* wordsNow(asked) : none;
   return memories.map((one) => {
-    const { quote: before = "", ...memory } = one;
-    const quote = counts(one) ? quoteNow(before, later.get(memory.source.runId ?? "")) : undefined;
-    return quote === undefined ? memory : { ...memory, quote };
+    const { quote: _mark, ...memory } = one;
+    const quote = words.get(runIdOf(one) ?? "");
+    return quote === undefined || inGoal.includes(quote) ? memory : { ...memory, quote };
   });
 });
 
@@ -64,7 +66,7 @@ export const makeAsk = (
     const { memories, leftOut, wordsLeftOut } = yield* search(where, goal, paths);
     const tooManyWords = `Only the first ${mostWords} different words of the goal were searched.`;
     return makePack({
-      found: yield* freshnessOf(project.folder, yield* withOlderQuotes(memories, question)),
+      found: yield* freshnessOf(project.folder, yield* withWordsNow(memories, question)),
       leftOut,
       notSearched: [
         ...(wordsLeftOut > 0 ? [tooManyWords] : []),

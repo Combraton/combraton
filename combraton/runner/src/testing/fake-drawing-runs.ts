@@ -6,6 +6,7 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import type { NumberedRunEvent, RunEvent } from "../run-events.ts";
+import { RunLog } from "../run-log.ts";
 import { DrawingRuns } from "../runs.ts";
 
 type Runs = Context.Service.Shape<typeof DrawingRuns>;
@@ -61,7 +62,15 @@ const make = Effect.gen(function* () {
       });
     }),
   });
-  return Context.make(DrawingRuns, runs).pipe(Context.add(FakeDrawingRuns, control));
+  const log = RunLog.of({
+    read: (runId) => Effect.map(SubscriptionRef.get(saved), (all) => all[runId] ?? []),
+    append: () => Effect.die("Only the test makes things happen here."),
+    follow: runs.events,
+  });
+  return Context.make(DrawingRuns, runs).pipe(
+    Context.add(FakeDrawingRuns, control),
+    Context.add(RunLog, log),
+  );
 });
 
 /** Runs of drawings in which only that happens what the test pushes. It starts no agent. */

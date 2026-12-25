@@ -45,7 +45,7 @@ import {
   layerStepMemory,
   migrations,
   Projects,
-  type SaidOutside,
+  type SaidInChat,
 } from "../src/index.ts";
 import { sameFiles, workflow } from "./examples.ts";
 import { layerChats } from "./fake-chats.ts";
@@ -107,7 +107,7 @@ export interface TestAgents {
   /** The chats in which an agent works on something else, and those in which a person wrote. */
   readonly chatsAtWork: Set<string>;
   readonly chatsWithPerson: Set<string>;
-  readonly saidOutside: Map<string, readonly SaidOutside[]>;
+  readonly personSaid: Map<string, readonly SaidInChat[]>;
 }
 
 /** What a test works with. */
@@ -135,7 +135,7 @@ const makeAgents = (): TestAgents => ({
   asked: [],
   chatsAtWork: new Set(),
   chatsWithPerson: new Set(),
-  saidOutside: new Map(),
+  personSaid: new Map(),
 });
 
 /** Notes each step at its start, before the chat is known. The agent itself begins a moment later. */
