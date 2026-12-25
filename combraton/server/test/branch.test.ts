@@ -159,11 +159,11 @@ describe("the second path", () => {
             ...nothing,
           });
           const { folder } = yield* lastStart(place, second.runId);
-          expect(yield* refusal({ runId })).toBe("There is a second path already.");
+          expect(yield* refusal({ runId })).toBe("There is a new path already.");
           expect(yield* refusal({ runId: second.runId })).toContain("there can be only two");
           // One that is open is not started again by "Run", and no third run begins beside it.
           const run = yield* Effect.flip(server.startRun({ workId, seen: 1 }));
-          expect(run.message).toBe("The second path of this work is still open.");
+          expect(run.message).toBe("The new path of this work is still open.");
           expect(yield* fs.exists(folder)).toBe(true);
         }),
       );
@@ -229,7 +229,7 @@ describe("the second path", () => {
           const second = yield* server.branchFrom(input);
           yield* watchUntil(server, workId, ({ runs }) => runs[1]?.state === "paused");
           expect(yield* Effect.flip(server.branchFrom(input))).toMatchObject({
-            message: "There is a second path already, but it has no folder yet.",
+            message: "There is a new path already, but it has no folder yet.",
             nextAction: "Let it go on, or end it and try again.",
           });
           Object.assign(place.folders, { create });

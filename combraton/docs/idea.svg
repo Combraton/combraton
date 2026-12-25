@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 250" role="img" aria-labelledby="title" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">
-  <title id="title">Your goal, then Claude builds it, then the tests run. If they fail, Claude tries again, at most 3 times. If they pass, Codex reviews it, you decide, and you get a receipt.</title>
+  <title id="title">Your goal, then Claude Code builds it, then the tests run. If they fail, Claude Code tries again, at most 3 times. If they pass, Codex reviews it, you decide, and you get a receipt.</title>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M1 1 9 5 1 9" fill="none" stroke="#8a7f74" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
@@ -27,18 +27,18 @@
   </g>
 
   <g font-size="13">
-    <text x="247" y="147" fill="#b4601f">Agent</text>
+    <text x="247" y="141" fill="#b4601f">Agent</text>
     <text x="411" y="147" fill="#2f7d4f">Check</text>
     <text x="575" y="147" fill="#3f62a8">Review</text>
     <text x="739" y="147" fill="#f0a566">Question</text>
   </g>
   <g font-size="16" font-weight="600" fill="#1c120a">
     <text x="87" y="161">Your goal</text>
-    <text x="247" y="170">Claude builds</text>
+    <text x="247" y="160">Claude Code</text>
+    <text x="247" y="179">builds</text>
     <text x="411" y="170">Run the tests</text>
     <text x="575" y="170">Codex reads it</text>
     <text x="739" y="170" fill="#fff">You decide</text>
     <text x="908" y="161">Receipt</text>
   </g>
-  <text x="500" y="224" font-size="13" fill="#6b6158">A sketch of the plan. The app does not have this yet.</text>
 </svg>

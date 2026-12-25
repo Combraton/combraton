@@ -61,7 +61,7 @@ const examples: Examples = {
     answer: {
       problems: [problem],
       canRun: false,
-      change: { sentence: "Claude now reviews." },
+      change: { sentence: "Claude Code now reviews." },
       version: 4,
     },
   },

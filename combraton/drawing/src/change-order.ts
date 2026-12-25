@@ -1,6 +1,7 @@
-import { capital, doing, type Doing, type Drawings, type Pair, type Said } from "./change-words.ts";
+import { doing, type Doing, type Drawings, type Pair, type Said } from "./change-words.ts";
 import { isCheck, isWriter, stepsBefore, type StepsBefore } from "./order.ts";
 import type { Step } from "./workflow.ts";
+import { capital } from "./words.ts";
 
 type Relation = "before" | "after" | "while";
 interface Moved {

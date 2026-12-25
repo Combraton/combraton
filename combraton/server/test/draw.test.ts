@@ -57,7 +57,7 @@ describe("an agent that draws", () => {
           expect(yield* rowOf(server)).toMatchObject({
             title: goal,
             state: "drawing",
-            now: "Claude is drawing.",
+            now: "Claude Code is drawing.",
           });
           const refused = [
             server.startRun({ workId, seen: 1 }),
@@ -172,10 +172,10 @@ describe("an agent that draws", () => {
       const work = yield* drawnWith(place, nothing, nothing, nothing);
       expect(work).toMatchObject({ state: "couldNotDraw", workflow: null, canRun: false });
       expect(work.problems.map(({ text }) => text)).toEqual([
-        "Claude tried 3 times, but its drawing does not work. There is no drawing in this text. Say it in other words.",
+        "Claude Code tried 3 times, but its drawing does not work. There is no drawing in this text. Say it in other words.",
       ]);
       expect(yield* place.whileOpen(rowOf)).toMatchObject({
-        now: "Claude tried 3 times, but its drawing does not work. There is no drawing in this text.",
+        now: "Claude Code tried 3 times, but its drawing does not work. There is no drawing in this text.",
       });
     }).pipe(Effect.scoped),
   );

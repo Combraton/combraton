@@ -34,7 +34,7 @@ const isBetween = { after: ["ask"] };
 describe("describeChange", () => {
   it.each<{ says: string; after: Workflow; before?: Workflow }>([
     {
-      says: "Codex now checks before Claude builds.",
+      says: "Codex now checks before Claude Code builds.",
       after: order("review", "build", "proof", "decide"),
     },
     {
@@ -50,7 +50,7 @@ describe("describeChange", () => {
       after: order("build", "review", "decide"),
     },
     {
-      says: "Claude now builds after the tests run, so nothing proves the result.",
+      says: "Claude Code now builds after the tests run, so nothing proves the result.",
       after: order("review", "proof", "build", "decide"),
     },
     { says: "The review no longer sends the work back.", after: { ...good, loops: [] } },
@@ -89,7 +89,7 @@ describe("describeChange", () => {
       after: good,
     },
     {
-      says: "Codex now builds instead of Claude.",
+      says: "Codex now builds instead of Claude Code.",
       after: changeStep(good, "build", { agent: "codex" }),
     },
     {
@@ -97,11 +97,11 @@ describe("describeChange", () => {
       after: changeStep(good, "review", { agent: "gemini" }),
     },
     {
-      says: 'Claude now uses the model opus for "Build it".',
+      says: 'Claude Code now uses the model opus for "Build it".',
       after: changeStep(good, "build", { model: "opus" }),
     },
     {
-      says: 'Claude now gets a different task in "Build it".',
+      says: 'Claude Code now gets a different task in "Build it".',
       after: changeStep(good, "build", { brief: "Something else." }),
     },
     {

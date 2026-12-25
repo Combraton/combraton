@@ -31,7 +31,7 @@ describe("a drawing that a person stops", () => {
           yield* server.askForChange({ workId, words: "Shorter" });
           const during = yield* watchUntil(server, workId, (work) => !!work.drawnBy?.chatId);
           expect(during).toMatchObject({ ...isAtWork, state: "running", canRun: false });
-          expect((yield* rowOf(server))?.now).toBe("The next step starts. Claude is drawing.");
+          expect((yield* rowOf(server))?.now).toBe("The next step starts. Claude Code is drawing.");
           yield* server.stopDrawing({ workId });
           const after = yield* watchUntil(server, workId, () => true);
           expect(after).toMatchObject({
@@ -39,7 +39,7 @@ describe("a drawing that a person stops", () => {
             canRun: true,
             workflow,
             lastChange:
-              "The drawing is as it was. You stopped Claude before the drawing was there. Let it draw again.",
+              "The drawing is as it was. You stopped Claude Code before the drawing was there. Let it draw again.",
             drawnBy: { ...during.drawnBy, isDrawing: false },
           });
           expect((yield* rowOf(server))?.now).toBe("The next step starts.");
@@ -145,7 +145,7 @@ describe("a drawing that is not wanted any more", () => {
           yield* place.whileOpen(() => endOf(place));
           const work = yield* watchUntil(old, workId, ({ state }) => state !== "drawing");
           expect(work.problems[0]?.text).toBe(
-            "Combraton was started again while Claude was drawing. Let it draw again.",
+            "Combraton was started again while Claude Code was drawing. Let it draw again.",
           );
         }),
       );

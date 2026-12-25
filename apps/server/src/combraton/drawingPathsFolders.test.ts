@@ -107,7 +107,7 @@ describe("the folders of old runs", () => {
             const merge = yield* Effect.flip(server.merge({ runId: second, seen: "" }));
             expect([list.message, merge.message]).toEqual([gone, gone]);
             expect((yield* Effect.flip(server.branchFrom(branch(first)))).message).toBe(
-              "There is a second path already.",
+              "There is a new path already.",
             );
             const goOn = { runId: second, redo: false, note: "" };
             expect((yield* Effect.flip(server.continueRun(goOn))).message).toBe(

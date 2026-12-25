@@ -265,7 +265,10 @@ describe("the table", () => {
 
   it("keeps the lines of a command, and of what each agent tried", async () => {
     const { paths, files } = await read("two-paths");
-    const [command, approach] = ["npm ci &&\n  npm test", "Claude: one queue.\nCodex: one table."];
+    const [command, approach] = [
+      "npm ci &&\n  npm test",
+      "Claude Code: one queue.\nCodex: one table.",
+    ];
     const typed = ({ run, summary, ...path }: Paths[number]) => {
       const steps = run.workflow.steps.map((one) =>
         one.kind === "check" ? { ...one, command } : one,

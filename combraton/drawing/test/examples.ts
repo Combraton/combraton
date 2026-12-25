@@ -21,7 +21,7 @@ const at = "2026-12-24T10:00:00.000Z";
 const workflow: Workflow = {
   format: "combraton.workflow/1",
   name: "Fix a bug",
-  summary: "Codex mends the bug, Claude reviews it, the tests prove it, then you decide.",
+  summary: "Codex mends the bug, Claude Code reviews it, the tests prove it, then you decide.",
   useWhen: "Something is broken and you can say what.",
   blanks: [{ id: "test_command", ask: "Which command runs the tests?", example: "npm test" }],
   steps: [
@@ -156,7 +156,7 @@ const work: WorkView = {
   canRun: true,
   drawnBy: { agent: "claude", isDrawing: false, chatId: "chat-0", startedAt: at },
   sentBack: 1,
-  lastChange: "Codex now checks before Claude builds.",
+  lastChange: "Codex now checks before Claude Code builds.",
   runs: [run],
 };
 
@@ -170,7 +170,7 @@ const row: WorkRow = {
   requests: 0,
   requestIds: [],
   pausedRunIds: [],
-  now: "Claude reviews the change.",
+  now: "Claude Code reviews the change.",
   updatedAt: at,
   archived: false,
   chats: [

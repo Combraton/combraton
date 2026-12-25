@@ -17,6 +17,7 @@ import { ArchivedNote } from "./archived-note.tsx";
 import { keepsWords } from "./keeps-words.ts";
 import { PathSwitch } from "./path-switch.tsx";
 import { plainDrawing, shownRun } from "./reading.ts";
+import { useKeyboardBack } from "./use-keyboard-back.ts";
 import { useStartRun } from "./use-start-run.ts";
 import { WorkHeader } from "./work-header.tsx";
 import type { WorkScreenProps } from "./work-screen-props.ts";
@@ -73,6 +74,7 @@ function DrawingWithPanel(props: WorkScreenProps & { readonly paths: PathsOnScre
   // Closing a panel stays on the page it was opened from.
   const stays = place.page === "steps" ? place.page : plainDrawing.page;
   const close = () => onPlace({ page: stays, runId: place.runId });
+  useKeyboardBack(place.page === "needsYou");
   const escape = (event: KeyboardEvent) => {
     const open = place.stepId !== null || place.page === "needsYou";
     if (event.key !== "Escape" || event.defaultPrevented || !open) return;

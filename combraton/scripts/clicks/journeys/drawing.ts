@@ -10,7 +10,11 @@ journey(
   { "Build it": [buildOwl], "Review the change": [approve] },
   async ({ page }) => {
     await drawFromTemplate(page);
-    for (const says of ["Build it. Claude.", "Review the change. Codex.", "Prove that it works."]) {
+    for (const says of [
+      "Build it. Claude Code.",
+      "Review the change. Codex.",
+      "Prove that it works.",
+    ]) {
       await expect(card(page, says)).toBeVisible();
     }
     await runFirst(page);
@@ -34,7 +38,7 @@ journey(
   { drawing: [draw("claude")], "Add the bird": [buildOwl] },
   async ({ page, asked }) => {
     await letAgentDraw(page);
-    await expect(card(page, "Add the bird. Claude. Not started.")).toBeVisible();
+    await expect(card(page, "Add the bird. Claude Code. Not started.")).toBeVisible();
     await expect(card(page, "Run the tests. Proof. Not started.")).toBeVisible();
     expect(asked()).toEqual(["drawing"]);
     await runFirst(page);
@@ -57,19 +61,19 @@ journey(
     await letAgentDraw(page);
     await card(page, "Add the bird.").click();
     await press(page.getByRole("group", { name: "Agent", exact: true }), "Codex");
-    await see(page, "Codex now builds instead of Claude. Saved.");
+    await see(page, "Codex now builds instead of Claude Code. Saved.");
     await press(page, "Undo");
-    await see(page, "Undone. Claude now builds instead of Codex. Saved.");
-    await expect(card(page, "Add the bird. Claude.")).toBeVisible();
+    await see(page, "Undone. Claude Code now builds instead of Codex. Saved.");
+    await expect(card(page, "Add the bird. Claude Code.")).toBeVisible();
     await press(page, "Redo");
-    await see(page, "Done again. Codex now builds instead of Claude. Saved.");
+    await see(page, "Done again. Codex now builds instead of Claude Code. Saved.");
     await expect(card(page, "Add the bird. Codex.")).toBeVisible();
     await press(page, "Undo");
     await press(page, "Close");
 
     await page.getByLabel("What should be different?").fill("Let Codex do it");
     await press(page, "Send");
-    await see(page, "Codex now builds instead of Claude.");
+    await see(page, "Codex now builds instead of Claude Code.");
     await press(page, "Keep it");
     await expect(card(page, "Add the bird. Codex.")).toBeVisible();
   },

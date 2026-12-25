@@ -1,4 +1,5 @@
 // Brings the changes of one path into the person's own folder, and only what they saw before.
+import { capital, thePath } from "@combraton/drawing";
 import type { MergeResult, ToMerge } from "@combraton/drawing/views";
 import { agentsLeftAtWork, RunFolders, StepRunner } from "@combraton/runner";
 import * as DateTime from "effect/DateTime";
@@ -64,7 +65,7 @@ const mergeable = Effect.fnUntraced(function* (run: RunRecord) {
   }
   if (other !== undefined && other.mergedAt !== null) {
     return yield* notNow(
-      `The ${other.path} path is in your folder already, so this one cannot go there too.`,
+      `${capital(thePath[other.path])} is in your folder already, so this one cannot go there too.`,
       "Start a new run to go on from your files as they are now.",
     );
   }

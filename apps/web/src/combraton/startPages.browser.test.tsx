@@ -207,7 +207,7 @@ describe("before there is a project", () => {
         onWithout={() => pressed.push("without")}
       />,
     );
-    await expect.element(screen.getByText(/^Ready to work: Claude, Codex\./)).toBeVisible();
+    await expect.element(screen.getByText(/^Ready to work: Claude Code, Codex\./)).toBeVisible();
     await screen.getByRole("button", { name: "Choose a folder" }).click();
     await screen.getByRole("button", { name: "Start without a project" }).click();
     expect(pressed).toEqual(["folder", "without"]);
