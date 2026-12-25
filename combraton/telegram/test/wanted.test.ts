@@ -102,7 +102,8 @@ describe("a pause", () => {
     };
     const text = waitingOf(workWith({ state: "paused", pause }))[0]?.shown.text;
     expect(text).toContain('It still wants changes.\n\n"Look" asks for this:\nAdd a third bird. ');
-    expect(text).toContain('\n\n"Build" said last:\nThe goal says two.');
+    expect(text).toContain('…\nOpen Combraton to read the rest.\n\n"Build" said last:');
+    expect(text?.endsWith("said last:\nThe goal says two.")).toBe(true);
   });
 
   const labels = (stepId: string, why: Pause["why"]) => {

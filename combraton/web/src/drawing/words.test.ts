@@ -121,6 +121,8 @@ describe("why steps that change files wait for each other", () => {
     expect(said("Add a page and a guide", ...steps)).toBe(null);
     expect(said("Two agents work at the same time", ...steps)).toBe(why);
     expect(said("Do both in parallel.", ...steps)).toBe(why);
+    expect(said("Do both concurrently.", ...steps)).toBe(why);
+    expect(said("Show the prices side by side.", ...steps)).toBe(null);
   });
 
   it("is not said of a step that changes files beside one that only reads", () => {

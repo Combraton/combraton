@@ -90,7 +90,7 @@ export function answersSentence(answers: readonly Answer[]): string {
     .join(" ");
 }
 
-const wantsTogether = /\b(at the same time|in parallel|simultaneously|side by side)\b/i;
+const wantsTogether = /\b(at the same time|in parallel|simultaneously|concurrently)\b/i;
 
 /**
  * Why steps that change files wait for each other, or `null` where nobody would ask: the goal wants
