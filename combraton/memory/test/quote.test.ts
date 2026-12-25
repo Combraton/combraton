@@ -194,7 +194,33 @@ it.live("long quotes leave room for each other kind too", () =>
     const { items, text } = yield* ask("login");
     const kinds = items.map((item) => item.memory.kind);
     expect([...new Set(kinds)]).toEqual(["decision", "rejected", "finding"]);
-    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(6000);
+    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(9000);
+  }).pipe(Effect.scoped, inMemory),
+);
+
+it.live.each<readonly [name: string, longest: string, others: readonly string[]]>([
+  ["Latin", "a".repeat(1499), ["b", "c", "d"]],
+  ["Hindi", "न".repeat(749), ["म", "क", "ल"]],
+  ["quote signs", '"'.repeat(1124), ["b", "c", "d"]],
+])("the longest quote of each kind is told whole beside the others: %s", ([, longest, ends]) =>
+  Effect.gen(function* () {
+    const { ask } = yield* remember(
+      ...(["decision", "rejected", "finding"] as const).map((kind, at) =>
+        note(`Login ${kind}`, { ...open, kind, quote: `${longest}${ends[at]}` }),
+      ),
+    );
+    const { confirmed, text } = yield* ask("login");
+    const told = confirmed.replaceAll('\\"', '"');
+    for (const end of ends) expect(told).toContain(`"${longest}${end}"`);
+    expect(confirmed).not.toContain("(shortened)");
+    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(9000);
+  }).pipe(Effect.scoped, inMemory),
+);
+
+it.live("what an agent wrote keeps its own shorter limit", () =>
+  Effect.gen(function* () {
+    const { ask } = yield* remember(note("a".repeat(601), { by: "claude" }));
+    expect((yield* ask("letter")).others).toContain(`"${"a".repeat(600)}…" (shortened)`);
   }).pipe(Effect.scoped, inMemory),
 );
 

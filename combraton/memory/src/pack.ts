@@ -35,23 +35,24 @@ export const packToKeep = Schema.encodeEffect(KeptPack);
 /** Reads an answer that was kept. */
 export const packThatWasKept = Schema.decodeEffect(KeptPack);
 
-// The largest text for an agent. This is about 1,500 tokens.
-const mostBytes = 6000;
+// The largest text for an agent. This is about 2,250 tokens.
+const mostBytes = 9000;
 // Kept free for the sentences about what is missing.
 const bytesForTheEnd = 600;
 // Rejected ideas and findings may each use so much before the decisions take the rest.
 const bytesForAKind = 900;
-// The limits of one quote. With them, the first note of each kind always fits.
-const mostLetters = 600;
-const mostBytesOfAText = 900;
-const mostBytesOfAPath = 120;
+// The most that is told of one note, and of all that the person wrote for a run. People dictate, so
+// that is often long. With these limits, the first note of each kind always fits.
+const mostOfANote = { letters: 600, bytes: 900 };
+const mostOfAQuote = { letters: 1500, bytes: 2250 };
+const mostOfAPath = { letters: 120, bytes: 120 };
 const mostNamedFiles = 3;
 
 const aboveConfirmed =
   "What the person confirmed for this project. Keep to the decisions, and do not try a rejected idea again.";
 // Only the words that the app found in the person's own text stand under it, never those of an agent.
 const aboveQuotes =
-  "What the person wrote in earlier work on this project, word for word. That work is done, so do none of it again. Keep to each rule, choice and limit in it that fits your task. An agent chose the first word of each line: when it does not fit, only what stands in quotes counts.";
+  "What the person wrote in earlier work on this project, word for word. That work is done or was given up, so do none of it again, also where the files look as if nobody did it: only its rules count. Keep to each rule, choice and limit in it that fits your task. In square brackets the app marks a later message, or the answer that the person chose. An agent chose the first word of each line: when it does not fit, only what stands in quotes counts.";
 // Said once, below all that comes from the person: an agent that read old words after its task kept
 // to them against the task. And one that was asked for "removeMember" took the name for an order, and
 // deleted what the person never wants deleted.
@@ -68,21 +69,21 @@ const invisible = /(?![\u200C\u200D])\p{Cf}/gu;
 
 // A note stays one quote on one line. It can then not end its quote, start a line that looks like
 // another note, hide letters or turn the direction of the text around.
-const quote = (text: string, most: number) => {
+const quote = (text: string, most: { readonly letters: number; readonly bytes: number }) => {
   const clean = text
     .replace(invisible, "")
     .replace(/[\s\p{Cc}]+/gu, " ")
     .trim();
   const letters = [...clean];
-  const shown = letters.slice(0, mostLetters).map((letter) => letter.replace(/[\\"]/u, "\\$&"));
+  const shown = letters.slice(0, most.letters).map((letter) => letter.replace(/[\\"]/u, "\\$&"));
   let bytes = size(shown.join(""));
-  while (bytes > most) bytes -= size(shown.pop() ?? "");
+  while (bytes > most.bytes) bytes -= size(shown.pop() ?? "");
   const quoted = shown.join("");
   return shown.length < letters.length ? `"${quoted}…" (shortened)` : `"${quoted}"`;
 };
 
 /** Whether an agent is told this text of the person whole. A cut could take a correction away. */
-export const fitsWhole = (text: string): boolean => quote(text, mostBytesOfAText).endsWith('"');
+export const fitsWhole = (text: string): boolean => quote(text, mostOfAQuote).endsWith('"');
 
 const kinds = { decision: "Decision", rejected: "Rejected idea", finding: "Finding" };
 
@@ -97,7 +98,7 @@ const authorOf = ({ by, confirmed, savedAt }: Memory) => {
 const outdated = (changedFiles: readonly string[]) => {
   if (changedFiles.length === 0) return "";
   const more = changedFiles.length - mostNamedFiles;
-  const names = changedFiles.slice(0, mostNamedFiles).map((path) => quote(path, mostBytesOfAPath));
+  const names = changedFiles.slice(0, mostNamedFiles).map((path) => quote(path, mostOfAPath));
   return ` (may be out of date, check it. Changed or gone: ${names.join(", ")}${more > 0 ? ` and ${more} more` : ""})`;
 };
 
@@ -120,8 +121,8 @@ type FoundMemory = Omit<ListedMemory, "uses">;
 // A file that changed says nothing about words with a day, so only the memory page names it for them.
 const line = ({ memory, changedFiles }: FoundMemory) =>
   isQuote(memory)
-    ? `- [${memory.id}] ${kinds[memory.kind]} by the person on ${memory.savedAt.slice(0, 10)}: ${quote(memory.quote, mostBytesOfAText)}`
-    : `- [${memory.id}] ${kinds[memory.kind]} by ${authorOf(memory)}: ${quote(memory.text, mostBytesOfAText)}${outdated(changedFiles)}`;
+    ? `- [${memory.id}] ${kinds[memory.kind]} by the person on ${memory.savedAt.slice(0, 10)}: ${quote(memory.quote, mostOfAQuote)}`
+    : `- [${memory.id}] ${kinds[memory.kind]} by ${authorOf(memory)}: ${quote(memory.text, mostOfANote)}${outdated(changedFiles)}`;
 
 const leftOutText = (count: number) =>
   count === 1
@@ -199,7 +200,7 @@ export const turnedOff: Pack = {
 
 /** Says which files outside the project were asked for, in one sentence that cannot grow. */
 export const outsideText = (files: readonly string[]): string => {
-  const names = files.slice(0, 1).map((path) => quote(path, mostBytesOfAPath));
+  const names = files.slice(0, 1).map((path) => quote(path, mostOfAPath));
   const more = files.length > 1 ? ` and ${files.length - 1} more` : "";
   return `Not searched, because outside of the project: ${names.join("")}${more}.`;
 };

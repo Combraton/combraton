@@ -4,6 +4,7 @@ import type { CallError, ProjectView, StepDetails, WorkUpdate } from "@combraton
 
 import { connectionLost } from "../src/index.ts";
 import { type Answers, fails, type Lane, nothing, oneByOne } from "./lane.ts";
+import { dictated } from "./memory.ts";
 import { oneStep, pickupWorkflow } from "./pickup.ts";
 import { loops, notes, patch, projectId, runAt, step, work } from "./story.ts";
 import { couldNotPrepare, failed, otherTroubles, stopped } from "./stuck.ts";
@@ -206,6 +207,13 @@ const stepDetails = (runId: string, stepId: string, round: number): StepDetails 
       text: "Use Postgres only. No second datastore.",
       confirmed: true,
       maybeOutdated: false,
+    },
+    {
+      memoryId: "memory-4",
+      text: "Write to customers in English and Hindi.",
+      confirmed: false,
+      maybeOutdated: false,
+      quote: dictated,
     },
   ],
   memoryText:

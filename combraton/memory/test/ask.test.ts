@@ -163,7 +163,7 @@ it.live.each<readonly [name: string, letters: string]>([
     expect(found).toEqual(
       found.toSorted((a, b) => (a === b ? 0 : a === "decision" || b === "finding" ? -1 : 1)),
     );
-    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(6000);
+    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(9000);
   }).pipe(Effect.scoped, inMemory),
 );
 
@@ -251,7 +251,7 @@ it.live("keeps the text short, says what is left out, and drops no kind for anot
       ...many("finding", 40),
     );
     const { items, text, notSearched } = yield* ask("login");
-    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(6000);
+    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(9000);
     expect(new Set(items.map((item) => item.memory.kind)).size).toBeGreaterThan(1);
     expect(notSearched).toEqual([
       `${121 - items.length} more notes of this project may matter here. They were left out to keep this short.`,

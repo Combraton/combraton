@@ -8,7 +8,7 @@ import {
   type Project,
   ProjectMemory,
 } from "@combraton/memory";
-import type { NumberedRunEvent, StepEnd } from "@combraton/runner";
+import type { NumberedRunEvent, PersonSaid, StepEnd } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
 import { quoteFrom, wordsOfPerson } from "./persons-words.ts";
@@ -51,7 +51,7 @@ export const notesOf = (
   run: Planned,
   step: Step,
   { notes }: Pick<StepEnd, "notes">,
-  words: readonly string[] = [],
+  words: readonly PersonSaid[] = [],
 ): readonly NoteView[] => {
   const agent = agentOf(step);
   if (agent === null) return [];

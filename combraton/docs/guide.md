@@ -158,9 +158,10 @@ notes that fit their work, whichever agent wrote them.
 - Under an agent's answer in a chat, **Save to memory** keeps a marked part or the whole answer.
 - **Memory**, at the top of a drawing, opens the page of the project. There you can **Add a note**,
   **Confirm**, **Change** or **Drop** one, and search.
-- When a note rests on something you wrote yourself, it says **You said** with all that you wrote for that work. This
-  works up to 600 letters, or fewer in some scripts. When that work is done, later agents keep to those words without
-  a click of yours, and what you write today counts more.
+- When a note rests on something you wrote yourself, it says **You said** with all that you wrote for that work,
+  and what you chose at its questions. This works up to 1,500 letters, or fewer in some scripts, and not when an
+  agent asked you something in its chat. When that work is done, later agents keep to those words without a
+  click of yours, and what you write today counts more.
 - **Drop** or **Change** on such a note takes your words away from every note of the project.
 - A text you paste into a goal counts as your own words, also in later work. If that is wrong, press **Drop** on the
   **Memory** page.

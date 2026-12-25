@@ -135,7 +135,7 @@ it.each(texts)("%j is told whole or not at all", (wrote) => {
   const rows = words.flatMap((_, from) =>
     Array.from({ length: 12 }, (_, more) => words.slice(from, from + more + 1).join(" ")),
   );
-  const quotes = new Set([wrote, ...rows].map((asked) => quoteFrom([wrote], asked)));
+  const quotes = new Set([wrote, ...rows].map((asked) => quoteFrom([{ text: wrote }], asked)));
   quotes.delete(null);
   expect([...quotes]).toEqual([words.join(" ")]);
 });

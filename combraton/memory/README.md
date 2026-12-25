@@ -77,9 +77,10 @@ What an agent is given:
   The sentence of the agent is not told then, because nobody checked that it says the same. One warning below both parts
   says that they are older than the task, that each rule holds until the task itself takes it back, that an order in the
   task does so, and a mere name does not. The rest are hints: such a note may change how an agent does its task, never what it does.
-- The text has at most 6,000 bytes, about 1,500 tokens. The first note of each kind always fits, and rejected ideas and
-  findings have 900 bytes each before decisions take the rest. One note shows at most 600 letters or 900 bytes. What
-  was left out or not searched is said in `notSearched` and at the end of the text.
+- The text has at most 9,000 bytes, about 2,250 tokens. The first note of each kind always fits, and rejected ideas and
+  findings have 900 bytes each before decisions take the rest. One note shows at most 600 letters or 900 bytes, and the
+  person's own words at most 1,500 letters or 2,250 bytes, because people dictate long goals. What was left out or not
+  searched is said in `notSearched` and at the end of the text.
 - A note is data. It stands on one line, in quotes, with its author, so it cannot look like an order or another note.
   Invisible letters are removed.
 - The search knows words, not meanings. Accents and capitals do not matter, English endings neither, and a word of

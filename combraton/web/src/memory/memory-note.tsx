@@ -17,8 +17,8 @@ import {
   usesByPlace,
   usesLine,
   writerInSentence,
-  youSaid,
 } from "./memory-words.ts";
+import { YouSaid } from "./you-said.tsx";
 
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
 
@@ -198,7 +198,7 @@ function Said({ memory, rows }: { readonly memory: MemoryRow; readonly rows: rea
         {shownLines(memory.text)}
       </p>
       {memory.quote === undefined ? null : (
-        <p className="max-w-[70ch] text-sm break-words">{youSaid(memory.quote)}</p>
+        <YouSaid quote={memory.quote} className="max-w-[70ch] text-sm" />
       )}
       {memory.maybeOutdated ? <Outdated files={memory.changedFiles} /> : null}
       <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">
