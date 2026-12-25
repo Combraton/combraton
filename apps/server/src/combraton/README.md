@@ -24,12 +24,18 @@ tools before the run has saved in which chat its step began.
 
 `stepWords.ts` reads what the person wrote in the chat of a step while its agent worked. All later agents are told that it
 counts more than the goal, so nothing else may get in: no text of the app, of another agent, of the program of an agent, or of
-a timer, no command to the app such as `/compact`, and no "Allow". A message that they took back does not count. Of an answered
+a timer, no command to the app such as `/compact`, and no answer to a permission. A message that they took back does not count. Of an answered
 question the answer counts, and the question is kept apart as the agent's. The message of a guest is the guest's.
 
 What waits in the queue of a chat counts in the same way, so an agent may not touch what the person wrote there: no tool changes,
 moves or removes it, or puts another message in front of it. `waitingWords.ts` says which messages a command touches, and the
 one place where all commands of tools pass asks it.
+
+## A command that is allowed for a run
+
+"Allow for this run" compares the whole command and its folder. The text of a request in a chat can be cut, so `wholeCommands.ts`
+keeps what the agent's program sent, and only when the person reads exactly that. Without it there is no such answer. Today only Codex
+sends enough: Claude and MiniMax name no folder, and Gemini can cut the command too.
 
 ## The key of MiniMax
 

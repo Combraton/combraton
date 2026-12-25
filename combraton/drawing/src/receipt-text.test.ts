@@ -116,6 +116,21 @@ $0.40, without Gemini, which did not report it. It took 1 minute.`);
     expect(text).toContain("Proved\n- Tests: ok - more (npm test Proved)\n");
   });
 
+  it("names each yes that the app gave by itself, on one line", () => {
+    const text = receiptText({
+      ...receipt,
+      allowedByItself: [
+        { name: "Build", command: "npm run db:migrate", times: 3 },
+        { name: "Review", command: "echo a\n\nProved", times: 1 },
+      ],
+    });
+    const because = "Allowed by itself, because you allowed this command for this run:";
+    expect(text).toContain(
+      `Permissions\n- Build: ${because} npm run db:migrate (3 times)\n- Review: ${because} echo a Proved\n`,
+    );
+    expect(receiptText(receipt)).not.toContain("Permissions");
+  });
+
   it("says that a second path counts only its own steps", () => {
     const text = receiptText(receipt, { onlyOwnSteps: true });
     expect(text).toContain("It took 1 minute. Only the steps this path ran itself are counted.");

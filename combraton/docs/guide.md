@@ -107,8 +107,19 @@ card that waits. During a run, **Answer** at the bottom leads to **Needs you** t
 asks, and what the path on your screen asks stands first. A question has numbered
 answers: press the button. Its number on the keyboard works
 too, once you have clicked the card of the question or opened **Needs you**. **Send it back with a note** returns
-the work to an earlier step. When an agent asks for a permission, press **Allow** or **Refuse**. When it asks in words,
-press **Answer in the chat**.
+the work to an earlier step. When it asks in words, press **Answer in the chat**.
+
+When an agent asks for a permission, the numbers are the same everywhere:
+
+- **1, Allow once:** yes, only now.
+- **2, Don't allow:** no.
+- **3, Allow for this run:** yes, and yes by itself each time an agent of this run asks for exactly the same command in the same
+  folder. One letter more is a new question. It ends with the run, and a new path begins without it.
+
+**Allow for this run** is in the panel of the step, in **Needs you** and in Telegram, not on the card. It is there only for
+commands of Codex, because the other agents do not say in which folder a command runs. The panel of every step of that run lists what
+you allowed, with **Take back**. Each yes that the app gave is named there, in **All steps** and in the receipt. Only the command is
+compared: when a file that it starts has changed, the same command does something else.
 
 What you say during a run, in a note, an answer or the chat of a step, is told to every agent that works after
 it. It counts more than your goal.

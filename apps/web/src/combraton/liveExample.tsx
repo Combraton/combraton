@@ -99,6 +99,7 @@ export function liveExample(name: string, calls: (base: Calls) => Partial<Calls>
       return () => listeners.delete(onUpdate);
     },
     answer: keep("answer"),
+    takeBackPermission: keep("takeBackPermission"),
     stopStep: keep("stopStep"),
     continueRun: keep("continueRun"),
     endRun: keep("endRun"),

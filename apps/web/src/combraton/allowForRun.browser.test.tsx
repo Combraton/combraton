@@ -1,0 +1,99 @@
+// The third answer to a permission: exactly this command, for the rest of the run.
+import { describe, expect, it } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+
+import { aMoment, liveExample } from "./liveExample";
+
+const three = ["1Allow once", "2Don't allow", "3Allow for this run"];
+const labelsIn = (place: Element) =>
+  [...place.querySelectorAll("[data-answer]")].map((one) => one.textContent);
+const holder = () => document.activeElement?.getAttribute("data-request");
+const about = { runId: "permission-run-1", requestId: "request-2" };
+const answered = (kind: string) => ({ call: "answer", input: { ...about, answer: { kind } } });
+
+describe("a permission for a command that is known as a whole", () => {
+  it("has the answer for the run in the list, at the number 3", async () => {
+    const live = liveExample("permission");
+    await using screen = await live.show({ page: "needsYou" });
+    await expect.poll(holder).toBe("request-2");
+    const list = screen.getByRole("complementary");
+    expect(labelsIn(list.element().querySelector(`[data-request="request-2"]`)!)).toEqual(three);
+    await userEvent.keyboard("3");
+    await expect.poll(() => live.sent).toEqual([answered("allowForRun")]);
+  });
+
+  it.each([
+    ["1", "allow"],
+    ["2", "refuse"],
+    ["3", "allowForRun"],
+  ])("has it in the panel of the step too, where %s sends %s", async (key, kind) => {
+    const live = liveExample("permission");
+    await using screen = await live.show({ stepId: "build" });
+    const panel = screen.getByRole("complementary");
+    await expect.element(panel.getByRole("button", { name: "Allow for this run" })).toBeVisible();
+    expect(labelsIn(panel.element())).toEqual(three);
+    (panel.getByRole("button", { name: "Don't allow" }).element() as HTMLElement).focus();
+    await userEvent.keyboard(key);
+    await expect.poll(() => live.sent).toEqual([answered(kind)]);
+  });
+
+  it("has only the first two on the card, and 3 does nothing there", async () => {
+    const live = liveExample("permission");
+    await using screen = await live.show();
+    const card = screen.getByRole("button", { name: /^Build the retry queue\./ });
+    await expect.element(screen.getByRole("button", { name: "Allow once" })).toBeVisible();
+    expect(labelsIn(document.body)).toEqual(three.slice(0, 2));
+    (card.element() as HTMLElement).focus();
+    await userEvent.keyboard("3");
+    await aMoment();
+    expect(live.sent).toEqual([]);
+    await userEvent.keyboard("2");
+    await expect.poll(() => live.sent).toEqual([answered("refuse")]);
+  });
+
+  it("does not have it when the app cannot see all of what is asked", async () => {
+    const live = liveExample("permission");
+    live.change((run) => ({
+      ...run,
+      requests: run.requests.map((one) =>
+        one.kind === "permission" ? { ...one, canAllowForRun: false } : one,
+      ),
+    }));
+    await using screen = await live.show({ stepId: "build" });
+    const panel = screen.getByRole("complementary");
+    await expect.element(panel.getByRole("button", { name: "Allow once" })).toBeVisible();
+    expect(labelsIn(panel.element())).toEqual(three.slice(0, 2));
+    (panel.getByRole("button", { name: "Allow once" }).element() as HTMLElement).focus();
+    await userEvent.keyboard("3");
+    await aMoment();
+    expect(live.sent).toEqual([]);
+  });
+});
+
+const sentence =
+  "Allowed by itself, because you allowed this command for this run: npm run db:migrate (2 times)";
+
+describe("a command that was allowed for the run", () => {
+  it("is named in the panel with each yes of the app, and can be taken back", async () => {
+    const live = liveExample("allowed-for-run");
+    await using screen = await live.show({ stepId: "build" });
+    const panel = screen.getByRole("complementary");
+    await expect.element(panel.getByRole("listitem").filter({ hasText: sentence })).toBeVisible();
+    const allowed = panel.getByRole("region", { name: "Allowed for this run" });
+    await expect.element(allowed.getByText("in /Users/you/.combraton/runs/pickup")).toBeVisible();
+    await allowed.getByRole("button", { name: "Take back: npm run db:migrate" }).click();
+    const input = { runId: "allowed-for-run-run-1", requestId: "request-2" };
+    await expect.poll(() => live.sent).toEqual([{ call: "takeBackPermission", input }]);
+    live.change(({ allowedForRun: _, ...run }) => run);
+    await expect.element(allowed).not.toBeInTheDocument();
+    // What happened stays.
+    await expect.element(panel.getByRole("listitem").filter({ hasText: sentence })).toBeVisible();
+  });
+
+  it.each(["steps", "receipt"] as const)("is named on the page %s", async (page) => {
+    await using screen = await liveExample("allowed-for-run").show({ page });
+    await expect
+      .element(screen.getByRole("listitem").filter({ hasText: sentence }).last())
+      .toBeVisible();
+  });
+});

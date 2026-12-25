@@ -103,22 +103,32 @@ function QuestionButtons({
   );
 }
 
+// The number of an answer is the same everywhere. So the one that allows most stands last.
+const permits = [
+  ["allow", "Allow once"],
+  ["refuse", "Don't allow"],
+  ["allowForRun", "Allow for this run"],
+] as const;
+
 function PermissionButtons({
-  detail,
+  request,
+  onCard,
   sending,
   answer,
 }: {
-  readonly detail: string;
+  readonly request: Extract<OpenRequest, { readonly kind: "permission" }>;
+  readonly onCard: boolean;
   readonly sending: Sending;
   readonly answer: (answer: RequestAnswer) => void;
 }) {
+  const forRun = !onCard && request.canAllowForRun === true;
   return (
     <div className="flex flex-col gap-2">
       <pre className="rounded-lg border bg-muted px-2.5 py-2 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
-        {detail}
+        {request.detail}
       </pre>
       <div className="flex flex-wrap gap-1.5">
-        {(["allow", "refuse"] as const).map((kind, index) => (
+        {permits.slice(0, forRun ? 3 : 2).map(([kind, label], index) => (
           <Button
             key={kind}
             size="small"
@@ -129,10 +139,15 @@ function PermissionButtons({
             onClick={() => answer({ kind })}
           >
             <Numbered number={index + 1} />
-            {kind === "allow" ? "Allow" : "Refuse"}
+            {label}
           </Button>
         ))}
       </div>
+      {forRun ? (
+        <p className="text-xs text-muted-foreground">
+          For this run means: exactly this command in this folder, until the run ends.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -154,6 +169,7 @@ export function RequestButtons({
   request,
   path,
   titled,
+  onCard = false,
   onOpenChat,
 }: {
   readonly runId: string;
@@ -162,6 +178,8 @@ export function RequestButtons({
   readonly path?: string | undefined;
   /** Says what is asked above the buttons. A card with one request says it in its own line. */
   readonly titled: boolean;
+  /** A card has no room to say what "for this run" means, so it does not offer that. */
+  readonly onCard?: boolean;
   readonly onOpenChat: (stepId: string) => void;
 }) {
   const calls = useCalls();
@@ -187,7 +205,7 @@ export function RequestButtons({
       {request.kind === "question" ? (
         <QuestionButtons request={request} sending={sending} answer={answer} />
       ) : request.kind === "permission" ? (
-        <PermissionButtons detail={request.detail} sending={sending} answer={answer} />
+        <PermissionButtons {...{ request, onCard, sending, answer }} />
       ) : (
         <ChatButton onOpen={() => onOpenChat(request.stepId)} />
       )}

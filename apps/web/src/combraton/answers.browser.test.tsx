@@ -88,7 +88,7 @@ describe("the keys 1 to 9 on a card", () => {
     await userEvent.keyboard("1");
     await aMoment();
     expect(live.sent).toEqual([]);
-    const refuse = screen.getByRole("button", { name: "Refuse" }).nth(1);
+    const refuse = screen.getByRole("button", { name: "Don't allow" }).nth(1);
     (refuse.element() as HTMLElement).focus();
     await userEvent.keyboard("1");
     await aMoment();

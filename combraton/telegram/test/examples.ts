@@ -63,13 +63,14 @@ export const question: OpenRequest = {
 };
 
 /** An agent that asks whether it may run a command. */
-export const permission = (detail: string): OpenRequest => ({
+export const permission = (detail: string, canAllowForRun = false): OpenRequest => ({
   kind: "permission",
   requestId: "request-2",
   stepId: "build",
   chatId: "chat-1",
   title: "Run a command",
   detail,
+  ...(canAllowForRun ? { canAllowForRun } : {}),
 });
 
 /** A run in the middle of its work. */

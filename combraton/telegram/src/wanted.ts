@@ -1,13 +1,6 @@
 // What a piece of work has to tell the person right now, with the buttons that decide it.
-import { commandLimit, goingOn, givesUp } from "@combraton/drawing";
-import type {
-  CallInput,
-  OpenRequest,
-  Pause,
-  Receipt,
-  RunView,
-  WorkView,
-} from "@combraton/drawing/views";
+import { goingOn, givesUp } from "@combraton/drawing";
+import type { CallInput, OpenRequest, Pause, RunView, WorkView } from "@combraton/drawing/views";
 
 import {
   canTurnAround,
@@ -76,7 +69,8 @@ function waitingFor(
 /** The event of a run that has reached its end. */
 export const finished = "finished";
 
-const heading = (work: WorkView, run: RunView) => ({
+/** The first line of each message: which work it is about. */
+export const heading = (work: WorkView, run: RunView) => ({
   as: "bold" as const,
   words: `${clip(work.title, 150) || "Your work"}${run.path === "second" ? " (second path)" : ""}`,
 });
@@ -157,6 +151,8 @@ function whyNotHere(command: string, whole: Shown): string | null {
   return whole.text.length > longestText ? commandTooLong : null;
 }
 
+type Permit = "allow" | "refuse" | "allowForRun";
+
 /**
  * A permission from a phone is a risk. So the buttons are there only when the message holds every
  * character of the command, in the order in which it runs.
@@ -182,7 +178,7 @@ function askPermission(work: WorkView, run: RunView, request: Permission, event:
   ]);
   const why = whyNotHere(command, whole);
   if (why !== null) return inTheApp(why);
-  const button = (kind: "allow" | "refuse", label: string, did: string): Button => ({
+  const button = (kind: Permit, label: string, did: string): Button => ({
     label,
     data: kind,
     does: { decision: { call: "answer", input: { runId, requestId, answer: { kind } } }, did },
@@ -191,7 +187,14 @@ function askPermission(work: WorkView, run: RunView, request: Permission, event:
     runId,
     event,
     shown: whole,
-    buttons: [button("allow", "Allow", "allowed it"), button("refuse", "Refuse", "refused it")],
+    // In the order of the numbers that the app gives them.
+    buttons: [
+      button("allow", "Allow once", "allowed it once"),
+      button("refuse", "Don't allow", "did not allow it"),
+      ...(request.canAllowForRun
+        ? [button("allowForRun", "Allow for this run", "allowed it for this run")]
+        : []),
+    ],
   });
 }
 
@@ -261,39 +264,3 @@ export const waitingOf = (work: WorkView): readonly Waiting[] =>
       ...(run.pause === null ? [] : [tellPause(work, run, run.pause)]),
     ];
   });
-
-const mostLines = 6;
-
-function part(title: string, lines: readonly string[], empty: string): string {
-  if (lines.length === 0) return `${title}\n${empty}`;
-  const shown = lines.slice(0, mostLines).map((line) => `- ${clip(line, 170)}`);
-  const more = lines.length - shown.length;
-  return [title, ...shown, ...(more > 0 ? [`- And ${more} more, in Combraton.`] : [])].join("\n");
-}
-
-/** The short receipt of a run that has reached its end. Without a receipt it says so. */
-export function finishedMessage(work: WorkView, run: RunView, receipt: Receipt | null): Shown {
-  const title = heading(work, run);
-  if (receipt === null) {
-    return write([title, `\n${clip(run.now, 500)}\n\nOpen Combraton to read the receipt.`]);
-  }
-  const limit = receipt.proved.length > 0 ? [commandLimit] : [];
-  const unproved = [...receipt.notProved, ...limit];
-  const parts = [
-    part(
-      "Done",
-      receipt.done.map(({ name, line }) => (line === "" ? name : `${name}: ${line}`)),
-      "Nothing.",
-    ),
-    part(
-      "Proved",
-      receipt.proved.map(({ name, line }) => `${name}: ${line}`),
-      "Nothing. No command checked the result.",
-    ),
-    part("Not proved", unproved, "No command checked this work."),
-  ];
-  // After one path went into the person's folder, the other one never can.
-  const isWaiting = receipt.files.length > 0 && work.runs.every((one) => one.mergedAt === null);
-  const first = `The work is finished.${isWaiting ? " Not in your folder yet." : ""}`;
-  return write([title, `\n${first}\n\n${cut(parts.join("\n\n"), 3600)}`]);
-}
