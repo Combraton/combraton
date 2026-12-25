@@ -1,7 +1,12 @@
 // What holds back a close on the way to a template and to new work, and what lets go of it.
 import "../index.css";
 
-import { parseScopedThreadKey } from "@combraton-base/client-runtime/environment";
+import {
+  parseScopedThreadKey,
+  scopedThreadKey,
+  scopeThreadRef,
+} from "@combraton-base/client-runtime/environment";
+import { EnvironmentId, ThreadId } from "@combraton-base/contracts";
 import { type Calls, CallsContext, HostContext, useStart } from "@combraton/web";
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
@@ -12,7 +17,7 @@ import { page } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 import { COMPOSER_DRAFT_STORAGE_KEY, useComposerDraftStore } from "../composerDraftStore";
-import { changeBox } from "./startBoxes";
+import { changeBox, clearBox } from "./startBoxes";
 import { button, nameField, openTemplates, question } from "./templatesExample";
 import { isHeldBack, places } from "./unsavedPlaces";
 
@@ -68,10 +73,18 @@ it("names the answers for a template until its drawing is made", async () => {
 });
 
 // Two message boxes, as the app keeps them in one component.
-function Boxes({ boxKey, goal }: { readonly boxKey: string; readonly goal: string }) {
-  const calls: Calls = { ...callsOf("start"), createWork: async () => ({ workId: "made" }) };
+function Boxes({
+  boxKey,
+  goal,
+  listTemplates = callsOf("start").listTemplates,
+}: {
+  readonly boxKey: string;
+  readonly goal: string;
+  readonly listTemplates?: Calls["listTemplates"];
+}) {
+  const createWork = async () => ({ workId: "made" });
+  const calls: Calls = { ...callsOf("start"), createWork, listTemplates };
   const host = fakeHost(() => undefined);
-  const { createWork } = calls;
   const start = useStart({ boxKey, createWork, agents: host.agents, projectId, chatId: null });
   const send = () => void start.draw({ goal: "", onlyText: true });
   return (
@@ -111,6 +124,33 @@ it("names the answers above a message box, but not the goal that came from the b
   await expect.element(command).not.toBeInTheDocument();
   await page.getByRole("radio", { name: usual }).click({ force: true });
   await expect.element(command).toHaveValue("");
+});
+
+it("forgets the answers of a chat that is deleted", async () => {
+  await page.viewport(1440, 900);
+  const chat = scopeThreadRef(EnvironmentId.make("here"), ThreadId.make("chat:deleted"));
+  const box = <Boxes boxKey={scopedThreadKey(chat)} goal="" />;
+  const screen = await render(box);
+  await page.getByRole("radio", { name: usual }).click({ force: true });
+  await firstQuestion().fill("A status page");
+  await expect.poll(places).not.toEqual([]);
+  await screen.unmount();
+  clearBox(chat);
+  expect(places()).toEqual([]);
+  await using _again = await render(box);
+  await expect.element(page.getByRole("radio", { name: "Draw it for me" })).toBeChecked();
+});
+
+it("goes back to the agent when the chosen template was removed meanwhile", async () => {
+  await page.viewport(1440, 900);
+  const screen = await render(<Boxes boxKey="removed" goal="A status page" />);
+  await page.getByRole("radio", { name: usual }).click({ force: true });
+  await expect.element(firstQuestion()).toBeVisible();
+  await screen.unmount();
+  const none: Calls["listTemplates"] = async () => ({ templates: [], broken: [] });
+  await using _again = await render(<Boxes boxKey="removed" goal="" listTemplates={none} />);
+  await expect.element(page.getByRole("radio", { name: "Draw it for me" })).toBeChecked();
+  await expect.element(page.getByText(/^Write your goal below\./)).toBeVisible();
 });
 
 it("does not ask for a changed goal, because the app has it after a restart", async () => {

@@ -37,7 +37,8 @@ const requestOf = (
   const item = items.find((item) => item.type === "approval_request" && item.requestId === id);
   const { prompt = "", reason = "" } = item?.type === "approval_request" ? item : {};
   // The reason is only what the agent says. It must never stand where the command stands.
-  const why = reason.replaceAll(/\s+/g, " ").trim();
+  // It stands in quote marks, and one of its own would end them early.
+  const why = reason.replaceAll(/\s+/g, " ").replaceAll(/["“”]/g, "'").trim();
   const wholeCommand = kind === "command" ? wholeCommandOf(id, prompt) : undefined;
   const mayAlso = kind === "command" ? mayAlsoOf(id) : [];
   return {

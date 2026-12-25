@@ -210,6 +210,19 @@ function useTemplates(projectId: string) {
   return { templates: value?.templates ?? [], loading, problem };
 }
 
+// The templates, and the chosen one, which can be removed while the person looks at another page.
+function useChosen({ from, setFrom, byAgent }: Start, projectId: string) {
+  const all = useTemplates(projectId);
+  const id = from?.kind === "template" ? from.templateId : null;
+  const template = all.templates.find((one) => one.templateId === id);
+  const isGone = id !== null && !all.loading && template === undefined;
+  // Only the list from the server says so, and the message box is hidden until then.
+  useEffect(() => {
+    if (isGone) setFrom(byAgent);
+  }, [isGone, setFrom, byAgent]);
+  return { ...all, isChosen: id !== null, template };
+}
+
 /**
  * The upper part of the frame of the message box: who draws, or which template to use. While a
  * template is chosen the app hides the box, because its questions take the place of a goal.
@@ -230,9 +243,7 @@ export function StartPanel({
   /** The old draft that the new drawing replaces, and what gives that up. */
   readonly takesPlace?: ComponentProps<typeof TakesPlace> | undefined;
 }) {
-  const { templates, loading, problem } = useTemplates(projectId);
-  const templateId = start.from?.kind === "template" ? start.from.templateId : null;
-  const template = templates.find((one) => one.templateId === templateId);
+  const { templates, loading, problem, isChosen, template } = useChosen(start, projectId);
   const panel = useRef<HTMLElement>(null);
   const isLow = useLowPanel(panel) && template !== undefined;
   const byAgent = () => start.setFrom(start.byAgent);
@@ -254,7 +265,7 @@ export function StartPanel({
       {problem ? <ProblemNote problem={problem} /> : null}
       {template ? (
         <Chosen key={template.templateId} {...{ start, template, onDraw }} onCancel={cancel} />
-      ) : (
+      ) : isChosen ? null : (
         <ByAgent start={start} projectId={projectId} />
       )}
       {start.sending ? <p role="status">Sending your goal…</p> : null}

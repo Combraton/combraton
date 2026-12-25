@@ -3,7 +3,7 @@ import type { CallError, StartFrom } from "@combraton/drawing/views";
 import type { Calls } from "../calls.ts";
 import type { OldDraft, ReadyAgent } from "../host.ts";
 import { asCallError } from "../problems.ts";
-import { type Answers, useChoice } from "./start-choices.ts";
+import { afterMaking, choosing, useChoice } from "./start-choices.ts";
 import { type Goal, whyAgentCannot, whyNotDraw } from "./why-not-draw.ts";
 
 /** What stands between the message box and a new piece of work. */
@@ -23,21 +23,6 @@ export interface Start {
   readonly problem: CallError | null;
   /** Sends the goal. Gives the new work, or `null` when it failed and `problem` says why. */
   readonly draw: (goal: Goal) => Promise<string | null>;
-}
-
-// What changes with `next`. When a template is chosen, the goal in the message box becomes its first
-// answer. The app keeps the words of that box, also over a restart.
-function withAnswers(
-  { typed, safe }: Record<"typed" | "safe", Answers>,
-  from: StartFrom | null,
-  next: StartFrom | null,
-) {
-  if (next?.kind !== "template") return {};
-  const { templateId: id, values } = next;
-  const all = { typed: { ...typed, [id]: values } };
-  if (from?.kind === "template" && from.templateId === id) return all;
-  const given = Object.entries(values).filter(([blank, text]) => typed[id]?.[blank] !== text);
-  return { ...all, safe: { ...safe, [id]: { ...safe[id], ...Object.fromEntries(given) } } };
 }
 
 const inPlaceOf = (old: OldDraft | null) =>
@@ -64,9 +49,12 @@ export function useStart({
   chatId,
   replaces = null,
 }: Box): Start {
+  const [choice, change] = useChoice(boxKey);
+  const { picked, drawers, typed, sending, problem } = choice;
   // A new goal begins with the agent of the old draft, whatever was chosen at this box before.
-  const [choice, change, finish] = useChoice(replaces ? `${boxKey} ${replaces.workId}` : boxKey);
-  const { chosen, drawer, typed, sending, problem } = choice;
+  const oldId = replaces?.workId ?? null;
+  const chosen = oldId === null || picked?.oldId === oldId ? picked?.from : undefined;
+  const drawer = drawers[oldId ?? ""];
   const agent = agents[0]?.agent;
   const usual = replaces?.from ?? null;
   const byAgent =
@@ -77,26 +65,22 @@ export function useStart({
     if (projectId === null || sending) return null;
     const notSent = off ?? whyNotDraw({ ...goal, from });
     if (notSent !== null || from === null) {
-      change({ problem: notSent });
+      change(() => ({ problem: notSent }));
       return null;
     }
-    change({ sending: true, problem: null });
+    change(() => ({ sending: true, problem: null }));
     try {
       const asked = { projectId, goal: goal.goal, from, chatId, ...inPlaceOf(replaces) };
       const { workId } = await createWork(asked);
-      finish(from);
+      change((now) => afterMaking(now, choice));
       return workId;
     } catch (error) {
-      change({ sending: false, problem: asCallError(error) });
+      change(() => ({ sending: false, problem: asCallError(error) }));
       return null;
     }
   };
   const setFrom = (next: StartFrom | null) =>
-    change({
-      chosen: next,
-      drawer: next?.kind === "agent" ? next : drawer,
-      ...withAnswers(choice, from, next),
-    });
+    change((now) => ({ ...choosing(now, next, oldId), problem: null }));
   const typedFor = (templateId: string) => typed[templateId] ?? {};
   const sendOff = off === null ? null : `${off.message} ${off.nextAction}`;
   return { from, setFrom, byAgent, sendOff, typedFor, sending, problem, draw };
