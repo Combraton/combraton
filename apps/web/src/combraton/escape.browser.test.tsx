@@ -4,6 +4,42 @@ import { userEvent } from "vite-plus/test/browser";
 
 import { aMoment, liveExample } from "./liveExample";
 
+describe("the keyboard, when a panel closes", () => {
+  it("goes back to the card from inside the panel", async () => {
+    await using screen = await liveExample("done").show({});
+    const card = screen.getByRole("button", { name: /^Build the retry queue\. / });
+    await card.click();
+    const search = screen.getByRole("searchbox", { name: "Search this chat" });
+    await search.click();
+    await expect.element(search).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(search).not.toBeInTheDocument();
+    await expect.element(card).toHaveFocus();
+  });
+
+  it("goes back to the button that opened the list of what waits", async () => {
+    await using screen = await liveExample("question").show({});
+    const button = screen.getByRole("button", { name: /^Needs you/ });
+    await button.click();
+    await expect.element(screen.getByRole("complementary")).toBeVisible();
+    await expect.element(button).not.toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(button).toHaveFocus();
+  });
+
+  it("goes to the drawing when that button is gone", async () => {
+    await using screen = await liveExample("question").show({});
+    const button = screen.getByRole("button", { name: /^Answer \d/ });
+    await button.click();
+    button.element().remove();
+    const list = screen.getByRole("complementary");
+    await expect.element(list).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(list).not.toBeInTheDocument();
+    expect(document.activeElement?.closest("[data-step]")).not.toBeNull();
+  });
+});
+
 describe("Escape in a field of the panel", () => {
   it("closes the editor of a step, in which every letter is saved", async () => {
     await using screen = await liveExample("draft").show({ stepId: "build" });
