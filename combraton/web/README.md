@@ -36,7 +36,10 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
   - `step/all-steps.tsx` is the page "All steps": every step of the run on one line of time. It knows only the latest round of each step.
   - `errors/trouble-words.ts` says what to do next for each reason a run stands still, and what another try does to the files.
 - `src/edit/`: changing a drawing before its first run, by hand or in words. A click on a card then opens `step-editor.tsx` instead of `src/step/`. `drawing-store.ts` saves every edit at once and keeps undo and redo. When the drawing was changed somewhere else too, `bring-together.ts` joins the two field by field, and what both changed waits for the person. "Go back" after a change in words is offered only until the page is loaded anew.
-- `src/compare/`, `src/receipt/`: the other two pages of a piece of work.
+- `src/compare/`, `src/receipt/`: the other two pages of a piece of work. `compare/branch-dialog.tsx` is "Branch from a step" with its choice of the step. `receipt/question-parts.tsx` and `use-asking.ts` are what the three questions share that write outside the run: the merge, the branch and the pull request.
+- `src/publish/`: "Keep as a branch" and "Open a pull request". Each call is made in one place, by the last button of its question.
+  - `description.ts` writes the receipt as the text of a pull request. **It leaves this computer**, so it is made from the parts of the receipt one by one: a new part of the receipt is not in it until somebody adds it there. Chats, notes of the memory and risks of the merge are not.
+  - `hide.ts` takes paths, chat names and keys out of that text, and warns when the person typed one. `markdown.ts` puts words from outside into code, so that none calls a person or closes an issue.
 - `src/project/`: the frame of the pages of a project, from `src/memory/`, `src/templates/` and `src/setup/`.
 - `src/folders/`: the part of the storage settings for the folders of old runs. `words.ts` says what would be gone, and which work is ticked at first: only work that is merged.
 - `src/memory/`: the notes of a project. `memory-words.ts` holds what a note says about itself, `you-said.tsx` shows the first lines of what the person wrote, and `save-note.tsx` is also the dialog behind "Save to memory" under an answer.
@@ -44,7 +47,7 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 - `src/start/`: the upper part of the message box's frame with the ways to a drawing, the title over it, the page "Open a project", why a goal is not sent, and what stands over a drawing while an agent makes it. While a template is chosen the app hides the message box.
 - `src/sidebar/`: how a row of the sidebar looks, for a chat and for a workflow (the app does the archiving and offers Undo), which rows are folded under "Earlier", and `notices.ts`, when a person who looks elsewhere is told.
 - `src/parts/`: button, badge, state word, dialog and the other small parts. `page.tsx` is the ground, the column and the title of every page that is not a drawing.
-- `examples/`: recorded work in every state, with a fake server and a fake app. Each part of the product has a file: `start.ts`, `follow.ts`, `compare.ts`, `memory.ts` and `two-paths.ts` with `shared-check.ts`. `start.ts` takes its states from `start-states.ts`, `edit.ts`, `template-states.ts`, `rules-states.ts` and `setup-states.ts`. In `edit.ts` the server keeps what it is sent, so editing can be tried.
+- `examples/`: recorded work in every state, with a fake server and a fake app. Each part of the product has a file: `start.ts`, `follow.ts`, `compare.ts`, `publish.ts`, `memory.ts` and `two-paths.ts` with `shared-check.ts`. `start.ts` takes its states from `start-states.ts`, `edit.ts`, `template-states.ts`, `rules-states.ts` and `setup-states.ts`. In `edit.ts` the server keeps what it is sent, so editing can be tried.
 
 ## How to test it
 

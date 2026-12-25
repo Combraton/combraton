@@ -56,6 +56,23 @@ it("no other code of the server names the two calls, or what they are made with"
   ]);
 });
 
+it("on the page only the two questions name them, and nothing sends them by itself", () => {
+  // Upstream's own pages have an "openPullRequest" too, which shows one in the panel at the right.
+  const pages = ["apps/web/src/combraton", "combraton/web/src"].flatMap((folder) =>
+    NodeFS.readdirSync(NodePath.join(top, folder), { recursive: true, encoding: "utf8" })
+      .filter((name) => /(?<!\.test)\.tsx?$/.test(name))
+      .map((name) => NodePath.posix.join(folder, name.split(NodePath.sep).join("/"))),
+  );
+  const named = pages.filter((file) =>
+    /\b(keepBranch|openPullRequest)\b/.test(NodeFS.readFileSync(NodePath.join(top, file), "utf8")),
+  );
+  expect(named.toSorted()).toEqual([
+    "apps/web/src/combraton/calls.ts",
+    "combraton/web/src/publish/keep-dialog.tsx",
+    "combraton/web/src/publish/request-dialog.tsx",
+  ]);
+});
+
 it.effect("Telegram has no way to them, and none to a merge", () =>
   Effect.gen(function* () {
     expect(Object.keys(yield* TelegramCalls).toSorted()).toEqual([

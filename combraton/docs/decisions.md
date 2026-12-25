@@ -81,3 +81,17 @@ Every run keeps its folder, and with a big project that fills a disk. The app cl
 - **Only work that is in the person's folder is ticked at first.** A merged run whose files were changed afterwards is not, and neither is one with a stash, a left branch or a worktree that nobody else has. The same is true for a run that changed something in a git submodule, or left a commit or a stash in one that was fetched: that is in no merge. Its receipt still names the submodule after the folder is gone.
 - **What a run changed is kept as text.** So the comparison and the changes of a step can still be read. Going on needs the files, so redo, branch, merge and writing in the chat are off.
 - **The folder gets another name before it is deleted.** Deleting takes a while and can fail in the middle. Half a folder looks like a run that removed the other half, and a merge would do that to the person's files.
+
+## 25 December 2026: a run as a branch and as a pull request
+
+The design has both buttons on the receipt. They write into the person's repository, and the second is the first thing of ours that sends work off this computer.
+
+- **Only a person can start them, after a question that says what goes where.** They are calls of the page. No tool of an agent, no step of a drawing and no message in Telegram has a way to them, and a test reads our code for it. An agent that wants a pull request can say so in its answer.
+- **The branch holds what the run changed, and not what the person had not committed.** A run starts from their files as they are, so its files hold such lines too. We take them out where git can. Where it cannot, the question names the file, and the pull request waits for a tick, because those lines would leave the computer. When a part of the run fits nowhere without them, nothing is made: a branch that silently lacks a part would be worse.
+- **It is one commit on the commit that the run started from**, by the person's own name in git. The points of the run are no history that somebody wants to read. No hook of the project runs for it, because the person did not commit in their folder.
+- **A branch is found again by what is in it.** So a second click makes none twice, and we store nothing that could be wrong after the person renames or deletes it.
+- **The description is written part by part, not taken from the page.** The receipt names chats, notes and folders of this computer. A part that is added to the receipt later stays out until somebody decides that others may read it. The person reads the text before it goes and can change it. The app also warns when the words, the changed files or the titles of commits seem to hold a path or a key. That is a help and no promise.
+- **Words of agents are data there too.** In the description, a word that would call somebody, close an issue or load a picture stands in code.
+- **We open it with upstream's code and the login that is there already**, and ask for no login of our own. The `pre-push` hooks of the person run. The new branch gets a remote in `.git/config`, as with `git push -u`.
+- **When the project names another place for its pull requests** (`GH_REPO` or `gh repo set-default`), we refuse. Upstream would send the branch to one place and open the request in the other.
+- **"Branch from a step" has no choice of an agent**, though the design draws one. The person can choose another agent only for a step that is redone, and that is in the panel of the step.

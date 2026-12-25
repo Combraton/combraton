@@ -7,6 +7,7 @@ import {
   type Step,
 } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
+import type { ReactNode } from "react";
 
 /** Whether an agent does this step, so that it costs something and reads a note. */
 export const isAgents = (step: Step): step is AgentStep | ReviewStep =>
@@ -26,40 +27,61 @@ export function costAgain(run: RunView, again: readonly Step[]): string {
   return `The last time these steps cost: ${costLine({ cost, costMissingFor })}`;
 }
 
+// The marks of the design: a ring for what rests, a full dot for what will be at work.
+const marks = {
+  kept: "border-line-loud",
+  again: "border-info bg-info",
+};
+
 function StepList({
   title,
+  mark,
   steps,
   run,
-  isAgain = false,
+  children,
 }: {
   readonly title: string;
+  readonly mark: keyof typeof marks;
   readonly steps: readonly Step[];
   readonly run: RunView;
-  readonly isAgain?: boolean;
+  readonly children?: ReactNode;
 }) {
-  // An answer that is kept is not asked again, so it stands here.
-  const answerOf = ({ kind, id }: Step) =>
-    kind === "question" ? run.steps.find(({ stepId }) => stepId === id)?.line : undefined;
+  const saidOf = ({ kind, id }: Step) => {
+    if (kind !== "question") return "";
+    if (mark === "again") return "You are asked again.";
+    return run.steps.find(({ stepId }) => stepId === id)?.line ?? "";
+  };
   return (
-    <section aria-label={title} className="min-w-0 flex-[1_1_12rem]">
+    <section
+      aria-label={title}
+      className="flex min-w-0 flex-[1_1_12rem] flex-col gap-2 rounded-lg border px-3 py-2.5 text-sm"
+    >
       <h3 className="text-[0.8125rem] font-bold">{title}</h3>
-      <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-4.5">
+      <ul className="flex flex-col gap-0.5">
         {steps.map((step) => {
-          const said =
-            isAgain && step.kind === "question" ? "You are asked again." : answerOf(step);
+          const said = saidOf(step);
           return (
-            <li key={step.id} className="wrap-anywhere">
-              {showSentence(step.name)}
-              {said ? <span className="text-muted-foreground"> {showSentence(said)}</span> : null}
+            <li key={step.id} className="flex items-baseline gap-2">
+              <span
+                aria-hidden
+                className={`size-2 shrink-0 rounded-full border-2 ${marks[mark]}`}
+              />
+              <span className="min-w-0 wrap-anywhere">
+                {showSentence(step.name)}
+                {said === "" ? null : (
+                  <span className="text-muted-foreground"> {showSentence(said)}</span>
+                )}
+              </span>
             </li>
           );
         })}
       </ul>
+      {children}
     </section>
   );
 }
 
-/** The two lists side by side, one below the other in a narrow window, and the cost below them. */
+/** The two lists side by side, one below the other in a narrow window, with the cost of the second. */
 export function KeptAndAgain({
   run,
   kept,
@@ -70,12 +92,11 @@ export function KeptAndAgain({
   readonly again: readonly Step[];
 }) {
   return (
-    <div className="flex flex-col gap-2.5 rounded-lg border bg-background px-3 py-2.5 text-sm">
-      <div className="flex flex-wrap gap-x-6 gap-y-3">
-        <StepList title="Kept as it is" steps={kept} run={run} />
-        <StepList title="Runs again" steps={again} run={run} isAgain />
-      </div>
-      <p className="text-muted-foreground">{costAgain(run, again)}</p>
+    <div className="flex flex-wrap gap-2.5">
+      <StepList title="Kept as it is" mark="kept" steps={kept} run={run} />
+      <StepList title="Runs again" mark="again" steps={again} run={run}>
+        <p className="text-xs text-muted-foreground">{costAgain(run, again)}</p>
+      </StepList>
     </div>
   );
 }

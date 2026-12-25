@@ -171,8 +171,26 @@ Files that git ignores, such as `.env` or `node_modules`, are not compared, and 
 
 When a run is over, press **Receipt**. It says what was **Asked**, what was **Done**, what was **Proved** by a
 command, what was **Not proved**, your **Decisions**, notes from the agents, and cost and time. Read **Not
-proved** before you merge: it lists steps that did not finish and changes that no command checked. **Copy as
-text** copies the receipt. An agent that reports no cost is named.
+proved** before you merge: it lists steps that did not finish and changes that no command checked. An agent that reports no
+cost is named. **Show as plain text** shows the receipt without its layout, and **Copy text** copies that.
+
+**Branch from a step** starts a new path from here. Choose the step to go back to: you see what is kept, what
+runs again, and what that cost the last time.
+
+**Keep as a branch** makes a new git branch in your repository with one commit: the changes of this run. Your
+files and the branch you work on stay as they are, and nothing leaves your computer. You can change the name
+and what the commit says. A branch that is there is never written over.
+
+**Open a pull request** sends that branch to your remote and opens a pull request there. **This leaves your
+computer.** So you first see where it goes, under which account if the app knows it, the files, commits of
+yours that the remote does not have yet, and what is not proved. Read the title and the description, and change
+them as you like. Paths of your computer, names of chats and notes of the memory are left out of what the app writes. It
+cannot know every secret, and the changed files go as they are. If you are not signed in, or there is no
+remote, the app says what to do.
+
+Both take only what the run changed. If a file also has lines of yours that are not committed and git cannot
+take them apart, the question names the file, and a pull request waits until you tick that you have read it.
+No agent can start either of the two, and neither can a message in Telegram.
 
 ## Memory
 

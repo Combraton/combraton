@@ -3,32 +3,33 @@
 One word for one thing, on screen and in code. Where T3 Code uses another word, it is given so you can find
 it.
 
-| Word        | What it means                                                                              | T3 Code's word                                                             |
-| ----------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| chat        | One conversation with an agent                                                             | `thread`. The app still says "thread" on screen                            |
-| agent       | A coding agent that does work, such as Claude Code or Codex                                | `agent`. Its program is a `provider`, one set up copy a `providerInstance` |
-| saved point | The files of a project as they were at one moment                                          | `checkpoint`                                                               |
-| folder      | The directory an agent works in: your own, or a separate one                               | `worktree` for a separate one, `checkout` for your own                     |
-| work        | One goal with its drawing, chats and runs. It is one row in the sidebar                    |                                                                            |
-| drawing     | The picture of a piece of work: its steps and the arrows between them                      | `workflow` is T3's script that runs steps                                  |
-| step        | One card in a drawing: an agent, a check, a question or a review                           | `step`, in T3's workflows                                                  |
-| check       | A step that runs a command. It passes or fails                                             |                                                                            |
-| question    | A step that stops and asks you                                                             | `ask`, in T3's workflows                                                   |
-| review      | A step in which a second agent reads the work. It is not proof                             |                                                                            |
-| loop        | An arrow back to an earlier step, with a limit                                             |                                                                            |
-| run         | One time a drawing is carried out. In T3's chats, a run is one turn of the agent           | `run`, also called a `turn`                                                |
-| branch      | To start a second way from a finished step, in its own folder. Git's own is a "git branch" | `fork` copies a chat. `branch` is the git branch                           |
-| redo        | To run a step once more, with your note                                                    |                                                                            |
-| path        | One way through a piece of work: the first, or the second, "New path" on the drawing       |                                                                            |
-| merge       | To bring the changes of a path into your own folder                                        |                                                                            |
-| take a path | To choose one of two paths and merge it                                                    |                                                                            |
-| receipt     | The short account at the end: asked, done, proved, not proved, decisions                   |                                                                            |
-| memory      | What agents and you keep between steps and runs, with its source                           |                                                                            |
-| note        | One thing in memory: a decision, a finding or a rejected idea                              |                                                                            |
-| hint        | A note that you have not confirmed. It is no order for an agent                            |                                                                            |
-| template    | A drawing saved for reuse, with a name, "use it when" and blanks                           |                                                                            |
-| blank       | A part of a template that you fill in before a run                                         |                                                                            |
-| archive     | To put a piece of work away. "Unarchive" brings it back                                    |                                                                            |
+| Word             | What it means                                                                                   | T3 Code's word                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| chat             | One conversation with an agent                                                                  | `thread`. The app still says "thread" on screen                            |
+| agent            | A coding agent that does work, such as Claude Code or Codex                                     | `agent`. Its program is a `provider`, one set up copy a `providerInstance` |
+| saved point      | The files of a project as they were at one moment                                               | `checkpoint`                                                               |
+| folder           | The directory an agent works in: your own, or a separate one                                    | `worktree` for a separate one, `checkout` for your own                     |
+| work             | One goal with its drawing, chats and runs. It is one row in the sidebar                         |                                                                            |
+| drawing          | The picture of a piece of work: its steps and the arrows between them                           | `workflow` is T3's script that runs steps                                  |
+| step             | One card in a drawing: an agent, a check, a question or a review                                | `step`, in T3's workflows                                                  |
+| check            | A step that runs a command. It passes or fails                                                  |                                                                            |
+| question         | A step that stops and asks you                                                                  | `ask`, in T3's workflows                                                   |
+| review           | A step in which a second agent reads the work. It is not proof                                  |                                                                            |
+| loop             | An arrow back to an earlier step, with a limit                                                  |                                                                            |
+| run              | One time a drawing is carried out. In T3's chats, a run is one turn of the agent                | `run`, also called a `turn`                                                |
+| branch           | To start a second way from a finished step, in its own folder. Git's own is a "git branch"      | `fork` copies a chat. `branch` is the git branch                           |
+| redo             | To run a step once more, with your note                                                         |                                                                            |
+| path             | One way through a piece of work: the first, or the second, "New path" on the drawing            |                                                                            |
+| merge            | To bring the changes of a path into your own folder                                             |                                                                            |
+| take a path      | To choose one of two paths and merge it                                                         |                                                                            |
+| keep as a branch | To make a git branch with the changes of a run in your repository. Nothing leaves your computer |                                                                            |
+| receipt          | The short account at the end: asked, done, proved, not proved, decisions                        |                                                                            |
+| memory           | What agents and you keep between steps and runs, with its source                                |                                                                            |
+| note             | One thing in memory: a decision, a finding or a rejected idea                                   |                                                                            |
+| hint             | A note that you have not confirmed. It is no order for an agent                                 |                                                                            |
+| template         | A drawing saved for reuse, with a name, "use it when" and blanks                                |                                                                            |
+| blank            | A part of a template that you fill in before a run                                              |                                                                            |
+| archive          | To put a piece of work away. "Unarchive" brings it back                                         |                                                                            |
 
 The person using the app is "you" on screen and "the person" in documents.
 

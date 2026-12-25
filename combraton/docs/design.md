@@ -299,6 +299,9 @@ asking me".
 - **Merge** puts the difference into your folder, not committed. If one of those files changed there
   meanwhile, nothing is touched, the path stays, and the app says which files clash.
   It brings only what the list before it showed. A paused run can be merged as it is, and that ends it.
+- **Keep as a branch** puts the difference into the project's git repository as a new branch with one commit.
+  **Open a pull request** sends that branch away. Both only after a question that says what goes where, and
+  only from a click of the person. No agent, no step and no message from Telegram can start them.
 
 ## Branch
 
@@ -306,6 +309,8 @@ One mechanism with two buttons:
 
 - **Branch from here** keeps this step and runs what follows again, with your note.
 - **Redo this step** goes back to just before it and runs it again, with your note.
+
+On the receipt, **Branch from a step** is the first of the two with a choice of the step.
 
 Both make a new folder from the right saved point, reuse earlier results, and leave the first path as it was.
 A run has at most one second path, and only one of the two can be merged. When a step is redone, the person
