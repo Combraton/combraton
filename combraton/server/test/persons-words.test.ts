@@ -77,12 +77,32 @@ describe("a quote", () => {
     expect(said({ text: "Postgres", asked: "a".repeat(1450) })).toBeNull();
   });
 
-  it("is never found in a chosen answer, and needs something that the person typed", () => {
-    const chosen = { text: "Delete the old users.", asked: "What about the old users?" };
-    expect(quoteOf([{ text: "Clean up." }, chosen], "Delete the old users.")).toBeNull();
-    expect(quoteOf([{ text: "Clean up." }, chosen], "What about the old users?")).toBeNull();
-    expect(quoteOf([chosen], "Delete the old users.")).toBeNull();
-    expect(quoteOf([{ text: "Should we clean up?" }, chosen], "Should we clean up?")).toBeNull();
+  const typed = { text: "Clean up." };
+  const users = { text: "Delete the old users.", asked: "What about the old users?" };
+  const cleaned = "Clean up. [Asked: What about the old users? Chose: Delete the old users.]";
+  it("can be named by words of a chosen answer, and is the same whole text then", () => {
+    expect(quoteOf([typed, users], "Delete the old users.")).toBe(cleaned);
+    expect(quoteOf([typed, users], "the old users.")).toBe(cleaned);
+    expect(quoteOf([typed, users], "the old user")).toBe(cleaned);
+    expect(quoteOf([typed, users], "old users.")).toBeNull();
+  });
+
+  it("can be named by a short chosen answer only when it is all of it", () => {
+    const chosen = [typed, { text: "Postgres", asked }];
+    const whole = "Clean up. [Asked: Which database? Chose: Postgres]";
+    expect(quoteOf(chosen, "Postgres")).toBe(whole);
+    expect(quoteOf(chosen, "“postgres”")).toBeNull();
+    expect(quoteOf(chosen, "Postgre")).toBeNull();
+    expect(quoteOf(chosen, "")).toBeNull();
+    // A short text that the person typed stands everywhere.
+    expect(quoteOf(chosen, "Clean up.")).toBeNull();
+  });
+
+  it("is never named by a question, and needs more than a question that the person typed", () => {
+    expect(quoteOf([typed, users], "What about the old users?")).toBeNull();
+    expect(quoteOf([typed, users], "users? Chose: Delete")).toBeNull();
+    expect(quoteOf([users], "Delete the old users.")).toBeNull();
+    expect(quoteOf([{ text: "Should we clean up?" }, users], "Delete the old users.")).toBeNull();
   });
 
   it("has at most 1,500 letters and 2,250 bytes with all that was written, else there is none", () => {
@@ -133,7 +153,7 @@ it.live("keeps the person's own words with a note, and no others", () =>
         expect(Object.fromEntries(quoteOf)).toEqual({
           "From the goal": all,
           "From the chat": all,
-          "From an answer": undefined,
+          "From an answer": all,
           "From the agent": undefined,
           Told: all,
           "Found out": undefined,

@@ -54,15 +54,16 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   person confirms it. Reading the event of a step again saves nothing twice, and brings no dropped note back. Its text
   is cleaned of hidden signs, put on one line and cut at 600 letters, and at most 20 notes of a step are kept.
 - **The person's own words need no click.** An agent can hand in a quote with a note. `src/persons-words.ts` looks for
-  it, letter by letter apart from spaces and a first capital, in the goal that the person typed and in what they wrote
-  in the run. When it is there, the note keeps **all** that they wrote, with `[Later:]` before each later message. A
-  part could say the opposite, because no rule can tell which sentence takes back another one. More than 1,500 letters
-  or 2,250 bytes, or nothing but questions: no quote. When the person writes more in the same run, its quotes get that
-  too, or go away. What they chose at a question of the drawing stands in its place as `[Asked: Which database? Chose:
-  Postgres]`. An agent may have written those words, so nothing is looked for in them, and they can hold none of our
-  marks. When an agent asked something in its own chat, in this run or the one it branched from, nobody here is sure of
-  the answer: no quote. Other work is told the words as the person's only when the run is merged, or done and not put
-  away. Else the note is a hint.
+  it, letter by letter apart from spaces and a first capital, in the goal that the person typed, in what they wrote in
+  the run, and in the answers that they chose at its questions. It needs 12 letters, or a shorter chosen answer whole.
+  When it is there, the note keeps **all** that they wrote, with `[Later:]` before each later message. A part could say
+  the opposite, because no rule can tell which sentence takes back another one. More than 1,500 letters or 2,250 bytes,
+  or nothing typed but questions: no quote. When the person writes more in the same run, its quotes get that too, or go
+  away. What they chose at a question of the drawing stands in its place as `[Asked: Which database? Chose: Postgres]`.
+  An agent may have written those words, so they can hold none of our marks, and the question itself is never looked in.
+  When an agent asked something in its own chat, in this run or the one it branched from, nobody here is sure of the
+  answer: no quote. Other work is told the words as the person's only when the run is merged, or done and not put away.
+  Else the note is a hint.
 - **A note of the person** keeps its lines and is cleaned of hidden signs too: its text can come from a chat.
 - The files of a note are looked at in the folder of its run until that run or its other path is merged, and then in the
   person's folder.

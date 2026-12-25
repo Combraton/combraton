@@ -8,7 +8,7 @@ import type { RunRecord } from "./records.ts";
 import { eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
 
-// Fewer letters stand everywhere.
+// Fewer letters stand everywhere. Only a chosen answer can be shorter, when all of it is named.
 const fewestLetters = 12;
 
 const oneSpace = (text: string) => text.replace(/\s+/gu, " ").trim();
@@ -33,20 +33,27 @@ const onlyAsks = (text: string) =>
 
 /**
  * All that the person wrote and chose, when these words of an agent stand letter by letter in what
- * they typed, else `null`. All, because no rule can tell which sentence takes back another one. Where
- * it is too long to be told whole, or they typed nothing but questions, there is none.
+ * they typed or in an answer that they chose, else `null`. All, because no rule can tell which
+ * sentence takes back another one. A question is never theirs. Where it is too long to be told whole,
+ * or they typed nothing but questions, there is none.
  */
 export function quoteFrom(texts: readonly PersonSaid[], words: string): string | null {
   if (!fitsWhole(words)) return null;
   // An agent often puts signs of its own around what it quotes.
-  const asked = oneSpace(words).replace(/^["“”„]+|["“”„]+$/gu, "");
-  if ([...asked].length < fewestLetters) return null;
+  const named = oneSpace(words).replace(/^["“”„]+|["“”„]+$/gu, "");
   // One that leaves out "By the way" makes the next word begin with a capital.
-  const small = asked.charAt(0).toLowerCase() + asked.slice(1);
+  const spellings = [named, named.charAt(0).toLowerCase() + named.slice(1)];
+  const isLong = [...named].length >= fewestLetters;
+  const holds = ({ text, asked }: PersonSaid) => {
+    const said = oneSpace(text);
+    // A chosen answer is often one word, such as "Postgres".
+    if (asked !== undefined && spellings.includes(said)) return true;
+    return isLong && spellings.some((spelling) => said.includes(spelling));
+  };
   const quote = texts.map(marked).join(" ");
-  const typed = texts.filter(({ asked }) => asked === undefined).map(({ text }) => oneSpace(text));
-  if (!fitsWhole(quote) || typed.every(onlyAsks)) return null;
-  return typed.some((text) => text.includes(asked) || text.includes(small)) ? quote : null;
+  const typed = texts.filter(({ asked }) => asked === undefined);
+  if (!fitsWhole(quote) || typed.every(({ text }) => onlyAsks(oneSpace(text)))) return null;
+  return texts.some(holds) ? quote : null;
 }
 
 /** Whether an agent asked something in its chat, in this run or in one that it branched from. */
