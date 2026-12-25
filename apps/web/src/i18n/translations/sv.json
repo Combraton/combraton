@@ -6725,8 +6725,8 @@
   "1ba8526e25ddf11d": "Ange en reposökväg och tryck på Enter för att slå upp den.",
   "00db4a9a7aee6adb": "Välj en målsökväg och tryck på Enter för att klona.",
   "769c0da063acca07": "Tryck på Enter för att skapa den här mappen och lägga till den som ett projekt.",
-  "265b5694c307f960": "Söker i trådmeddelanden…",
-  "e51036642a853dac": "Kunde inte söka i trådmeddelanden.",
+  "23b80e9ead3b6ec7": "Söker i chattmeddelanden…",
+  "2c68912a55255bf2": "Kunde inte söka i chattmeddelanden.",
   "1fe6afb5ec4534b7": "Konfiguration krävs",
   "1e3a6158867f2762": [
     "Ny chatt i",
@@ -7869,12 +7869,12 @@
   "c5411f9b4e5753a8": "Sök projekt...",
   "a39800db88f2d5c6": ["Projektinställningar för ", ["project"]],
   "68d8b1bec216fe5d": "Sökresultat för chattar",
-  "234faf7d865dd9e7": "Kunde inte söka i trådmeddelanden",
-  "783b07af89f80cc1": "Inga trådar hittades",
-  "ca631f58b4dc43da": "Inga aktiva trådar i de här projekten",
-  "90ed733a01d81862": ["Inga aktiva trådar i ", ["project"]],
-  "88ebc386a522f422": "Inga trådar i de här projekten än",
-  "cbe7b2d6bc34a814": ["Inga trådar i ", ["project"], " än"],
+  "0a97d29c0dd39473": "Kunde inte söka i chattmeddelanden",
+  "583e90aa5d166e04": "Inga chattar hittades",
+  "90229c455d1186f2": "Inga aktiva chattar i de här projekten",
+  "6798a6f33af538f0": ["Inga aktiva chattar i ", ["project"]],
+  "0332ac052133a48a": "Inga chattar i de här projekten än",
+  "f61aee9dd6285728": ["Inga chattar i ", ["project"], " än"],
   "9d9449dceadb1b2c": [
     [
       "count",
@@ -7896,7 +7896,7 @@
   "08ff4b5e32bc46b8": "Inga matchande projekt.",
   "6392f9e0f61ae70c": "Inga projekt än",
   "19df05d390e2c3ae": "Visa alla projekt",
-  "84fa7d3765db7e84": "Inga trådar än",
+  "99890f143826286c": "Inga chattar än",
   "5a1318ba39deca58": [
     {
       "i": 1,

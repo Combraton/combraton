@@ -7518,8 +7518,8 @@
   "1ba8526e25ddf11d": "Podaj ścieżkę repozytorium i naciśnij Enter, aby ją wyszukać.",
   "00db4a9a7aee6adb": "Wybierz ścieżkę docelową i naciśnij Enter, aby sklonować.",
   "769c0da063acca07": "Naciśnij Enter, aby utworzyć ten folder i dodać go jako projekt.",
-  "265b5694c307f960": "Przeszukiwanie wiadomości wątku…",
-  "e51036642a853dac": "Nie udało się przeszukać wiadomości wątku.",
+  "23b80e9ead3b6ec7": "Przeszukiwanie wiadomości czatu…",
+  "2c68912a55255bf2": "Nie udało się przeszukać wiadomości czatu.",
   "1fe6afb5ec4534b7": "Wymagana konfiguracja",
   "1e3a6158867f2762": [
     "Nowy czat w",
@@ -8705,12 +8705,12 @@
   "c5411f9b4e5753a8": "Szukaj projektów...",
   "a39800db88f2d5c6": ["Ustawienia projektu dla ", ["project"]],
   "68d8b1bec216fe5d": "Wyniki wyszukiwania czatów",
-  "234faf7d865dd9e7": "Nie udało się przeszukać wiadomości wątków",
-  "783b07af89f80cc1": "Nie znaleziono wątków",
-  "ca631f58b4dc43da": "Brak aktywnych wątków w tych projektach",
-  "90ed733a01d81862": ["Brak aktywnych wątków w ", ["project"]],
-  "88ebc386a522f422": "Nie ma jeszcze wątków w tych projektach",
-  "cbe7b2d6bc34a814": ["Nie ma jeszcze wątków w ", ["project"]],
+  "0a97d29c0dd39473": "Nie udało się przeszukać wiadomości czatów",
+  "583e90aa5d166e04": "Nie znaleziono czatów",
+  "90229c455d1186f2": "Brak aktywnych czatów w tych projektach",
+  "6798a6f33af538f0": ["Brak aktywnych czatów w ", ["project"]],
+  "0332ac052133a48a": "Nie ma jeszcze czatów w tych projektach",
+  "f61aee9dd6285728": ["Nie ma jeszcze czatów w ", ["project"]],
   "9d9449dceadb1b2c": [
     [
       "count",
@@ -8734,7 +8734,7 @@
   "08ff4b5e32bc46b8": "Brak pasujących projektów.",
   "6392f9e0f61ae70c": "Nie ma jeszcze projektów",
   "19df05d390e2c3ae": "Pokaż wszystkie projekty",
-  "84fa7d3765db7e84": "Nie ma jeszcze wątków",
+  "99890f143826286c": "Nie ma jeszcze czatów",
   "5a1318ba39deca58": [
     {
       "i": 1,

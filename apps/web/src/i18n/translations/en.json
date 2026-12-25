@@ -6654,8 +6654,8 @@
   "1ba8526e25ddf11d": "Enter a repository path and press Enter to look it up.",
   "00db4a9a7aee6adb": "Choose a destination path and press Enter to clone.",
   "769c0da063acca07": "Press Enter to create this folder and add it as a project.",
-  "265b5694c307f960": "Searching thread messages…",
-  "e51036642a853dac": "Couldn't search thread messages.",
+  "23b80e9ead3b6ec7": "Searching chat messages…",
+  "2c68912a55255bf2": "Couldn't search chat messages.",
   "1fe6afb5ec4534b7": "Setup Required",
   "1e3a6158867f2762": [
     "New chat in",
@@ -7794,12 +7794,12 @@
   "c5411f9b4e5753a8": "Search projects...",
   "a39800db88f2d5c6": ["Project settings for ", ["project"]],
   "68d8b1bec216fe5d": "Chat search results",
-  "234faf7d865dd9e7": "Couldn't search thread messages",
-  "783b07af89f80cc1": "No threads found",
-  "ca631f58b4dc43da": "No active threads in these projects",
-  "90ed733a01d81862": ["No active threads in ", ["project"]],
-  "88ebc386a522f422": "No threads in these projects yet",
-  "cbe7b2d6bc34a814": ["No threads in ", ["project"], " yet"],
+  "0a97d29c0dd39473": "Couldn't search chat messages",
+  "583e90aa5d166e04": "No chats found",
+  "90229c455d1186f2": "No active chats in these projects",
+  "6798a6f33af538f0": ["No active chats in ", ["project"]],
+  "0332ac052133a48a": "No chats in these projects yet",
+  "f61aee9dd6285728": ["No chats in ", ["project"], " yet"],
   "9d9449dceadb1b2c": [
     [
       "count",
@@ -7821,7 +7821,7 @@
   "08ff4b5e32bc46b8": "No matching projects.",
   "6392f9e0f61ae70c": "No projects yet",
   "19df05d390e2c3ae": "Show all projects",
-  "84fa7d3765db7e84": "No threads yet",
+  "99890f143826286c": "No chats yet",
   "5a1318ba39deca58": [
     {
       "i": 1,

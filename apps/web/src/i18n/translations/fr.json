@@ -6829,8 +6829,8 @@
   "1ba8526e25ddf11d": "Saisissez le chemin d’un dépôt et appuyez sur Enter pour le rechercher.",
   "00db4a9a7aee6adb": "Choisissez un chemin de destination et appuyez sur Enter pour cloner.",
   "769c0da063acca07": "Appuyez sur Enter pour créer ce dossier et l’ajouter comme projet.",
-  "265b5694c307f960": "Recherche dans les messages des fils…",
-  "e51036642a853dac": "Impossible de rechercher dans les messages des fils.",
+  "23b80e9ead3b6ec7": "Recherche dans les messages des discussions…",
+  "2c68912a55255bf2": "Impossible de rechercher dans les messages des discussions.",
   "1fe6afb5ec4534b7": "Configuration requise",
   "1e3a6158867f2762": [
     "Nouvelle discussion dans",
@@ -7978,12 +7978,12 @@
   "c5411f9b4e5753a8": "Rechercher des projets...",
   "a39800db88f2d5c6": ["Paramètres du projet ", ["project"]],
   "68d8b1bec216fe5d": "Résultats de la recherche de discussions",
-  "234faf7d865dd9e7": "Impossible de rechercher dans les messages des fils",
-  "783b07af89f80cc1": "Aucun fil trouvé",
-  "ca631f58b4dc43da": "Aucun fil actif dans ces projets",
-  "90ed733a01d81862": ["Aucun fil actif dans ", ["project"]],
-  "88ebc386a522f422": "Pas encore de fil dans ces projets",
-  "cbe7b2d6bc34a814": ["Pas encore de fil dans ", ["project"]],
+  "0a97d29c0dd39473": "Impossible de rechercher dans les messages des discussions",
+  "583e90aa5d166e04": "Aucune discussion trouvée",
+  "90229c455d1186f2": "Aucune discussion active dans ces projets",
+  "6798a6f33af538f0": ["Aucune discussion active dans ", ["project"]],
+  "0332ac052133a48a": "Pas encore de discussion dans ces projets",
+  "f61aee9dd6285728": ["Pas encore de discussion dans ", ["project"]],
   "9d9449dceadb1b2c": [
     [
       "count",
@@ -8005,7 +8005,7 @@
   "08ff4b5e32bc46b8": "Aucun projet correspondant.",
   "6392f9e0f61ae70c": "Pas encore de projet",
   "19df05d390e2c3ae": "Afficher tous les projets",
-  "84fa7d3765db7e84": "Aucun fil pour l’instant",
+  "99890f143826286c": "Aucune discussion pour l’instant",
   "5a1318ba39deca58": [
     {
       "i": 1,
