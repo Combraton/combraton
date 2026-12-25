@@ -1,3 +1,4 @@
+import { COMBRATON_KEYBINDINGS } from "@combraton-base/contracts";
 import {
   compileResolvedKeybindingsConfig,
   DEFAULT_KEYBINDINGS,
@@ -84,6 +85,41 @@ describe("the table of keys", () => {
     expect(keys.nameOf(press("+", "Equal", shift), everywhere)).toBe("drawing.zoomIn");
     expect(keys.nameOf(press("+", "BracketRight"), everywhere)).toBe("drawing.zoomIn");
     expect(keys.nameOf(press("-", "Slash"), everywhere)).toBe("drawing.zoomOut");
+  });
+
+  it("takes a sign only as itself, wherever its key is", () => {
+    // What stands on the American places of / m and - on a French and on a German keyboard.
+    const others = [
+      press("!", "Slash"),
+      press(",", "KeyM"),
+      press(")", "Minus"),
+      press("ß", "Minus"),
+      press("Dead", "Equal"),
+    ];
+    expect(others.map((one) => keys.nameOf(one, everywhere))).toEqual(others.map(() => null));
+    // A letter goes by the letter, and where the alphabet has no such letter, by its place.
+    expect(keys.nameOf(press("m", "Semicolon"), everywhere)).toBe("navigation.memory");
+    expect(keys.nameOf(press("ь", "KeyM"), everywhere)).toBe("navigation.memory");
+  });
+});
+
+describe("a file of the version before", () => {
+  // The server writes what is new above what the file has.
+  const older = DEFAULT_KEYBINDINGS.filter((rule) => !COMBRATON_KEYBINDINGS.includes(rule));
+  const table = compileResolvedKeybindingsConfig([...COMBRATON_KEYBINDINGS, ...older]);
+
+  it.each([mac, "Win32", linux])("has each key of ours, on %s", (platform) => {
+    const now = keysFrom(table, () => undefined, platform);
+    const fresh = keysFrom(DEFAULT_RESOLVED_KEYBINDINGS, () => undefined, platform);
+    const held = platform === mac ? { metaKey: true as const } : { ctrlKey: true as const };
+    expect(now.nameOf(press("Enter", "Enter", held), everywhere)).toBe("drawing.run");
+    for (const name of keyNames) expect(now.capsOf(name), name).toEqual(fresh.capsOf(name));
+    for (const { key, command } of COMBRATON_KEYBINDINGS) {
+      if (key.startsWith("mod+")) continue;
+      const shiftKey = key.startsWith("shift+");
+      const pressed = { ...press(shiftKey ? key.slice(6) : key, ""), shiftKey };
+      expect(now.nameOf(pressed, everywhere), key).toBe(command);
+    }
   });
 });
 
