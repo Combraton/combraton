@@ -42,7 +42,12 @@ const aboutChat = Effect.fnUntraced(function* ({ startedFromChat, origin, workfl
 const orderFor = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAgent) {
   const { projectId } = work;
   const goal = goalFor(work);
-  const ready = yield* (yield* ReadyAgents).list;
+  const { list, modelsOf } = yield* ReadyAgents;
+  const ready = yield* list;
+  const agents = ready.includes(byAgent.agent) ? ready : [byAgent.agent, ...ready];
+  const models = yield* Effect.forEach(agents, (agent) =>
+    Effect.map(modelsOf(agent), (names) => [agent, names] as const),
+  );
   const folder = yield* projectFolderOf(projectId);
   // Memory puts each note in quotes on one line, and says which ones are no orders.
   const { confirmed, others } = yield* (yield* StepMemory).textFor({
@@ -59,7 +64,8 @@ const orderFor = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAgent
   const words = work.workflow === null ? byAgent.words : "";
   const order: DrawingOrder = {
     goal: [goal, words, yield* aboutChat(work)].filter(Boolean).join("\n\n"),
-    agents: ready.includes(byAgent.agent) ? ready : [byAgent.agent, ...ready],
+    agents,
+    models: Object.fromEntries(models),
     drawingRules: yield* drawingRules(projectId),
     projectFacts: yield* projectFacts(projectId, folder),
     memoryText: [confirmed, others].filter(Boolean).join("\n\n"),

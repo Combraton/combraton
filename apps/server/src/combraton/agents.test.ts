@@ -12,6 +12,7 @@ import {
   checkReady,
   nameOfInstance,
   isModelOfAnother,
+  modelsOf,
   offersModel,
   readyAgents,
   signInFirst,
@@ -131,6 +132,36 @@ describe("a model", () => {
         expect(yield* offers([ready])).toBe(true);
         expect(yield* offers([])).toBe(true);
       }),
+  );
+
+  it.effect("is told to who draws, the person's own ones first", () =>
+    Effect.gen(function* () {
+      const model = (slug: string, name: string, isCustom: boolean) => ({
+        slug,
+        name,
+        isCustom,
+        capabilities: null,
+      });
+      const models = [
+        model("claude-haiku-5-5", "Haiku 5.5", false),
+        model("ep-2026-x7", "DeepSeek Fast", true),
+        model("claude-opus-4-5@20251101", "claude-opus-4-5@20251101", true),
+      ];
+      const told = (agent: "claude" | "codex", change: Partial<ServerProvider> = {}) => {
+        const known = [{ ...ready, models, ...change }];
+        return modelsOf(agent).pipe(inApp(known, () => Effect.succeed(known)));
+      };
+      expect(yield* told("claude")).toEqual({
+        models: [
+          { model: "ep-2026-x7", name: "DeepSeek Fast" },
+          { model: "claude-opus-4-5@20251101", name: null },
+          { model: "claude-haiku-5-5", name: "Haiku 5.5" },
+        ],
+        isWhole: true,
+      });
+      expect((yield* told("claude", { modelsIncomplete: true })).isWhole).toBe(false);
+      expect(yield* told("codex")).toEqual({ models: [], isWhole: false });
+    }),
   );
 
   it.effect("is mixed up when only another agent has it, by its name or a short one", () =>
