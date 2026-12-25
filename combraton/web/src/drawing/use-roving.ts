@@ -45,7 +45,8 @@ export function useRoving(
   const move = (event: KeyboardEvent) => {
     const target = event.target as Element;
     const from = target.closest<HTMLElement>("[data-step]")?.dataset.step;
-    if (from === undefined || target.matches("textarea, input")) return;
+    // With Alt, the arrow keys move the card itself.
+    if (from === undefined || event.altKey || target.matches("textarea, input")) return;
     const next = nextCard(rows, from, event.key, middleOf);
     if (next === null) return;
     event.preventDefault();
@@ -56,5 +57,5 @@ export function useRoving(
   useEffect(() => {
     if (heir !== undefined && document.activeElement === document.body) focus(heir);
   }, [heir, focus]);
-  return { tabbable: known ? focused : first, setFocused, move };
+  return { tabbable: known ? focused : first, setFocused, move, focus };
 }

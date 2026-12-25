@@ -27,6 +27,8 @@ const write = Effect.gen(function* () {
       note(`${name} ${number}`, { files: ["b.ts"] }),
     ];
     yield* memory.save({ project, notes });
+    // SQLite keeps no queue: without a pause one of two writers can wait for all of the other.
+    yield* Effect.sleep("2 millis");
   }
 });
 

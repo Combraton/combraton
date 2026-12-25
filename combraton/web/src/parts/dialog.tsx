@@ -9,6 +9,9 @@ import {
   useRef,
   type KeyboardEvent as KeyInDialog,
 } from "react";
+import { XIcon } from "lucide-react";
+
+import { Button } from "./button.tsx";
 
 // A browser closes at a second Escape even when the first was turned down, so the key is held.
 function useHeldEscape(holds: boolean) {
@@ -27,10 +30,13 @@ function useHeldEscape(holds: boolean) {
 function Title({
   id,
   focus,
+  onCross,
   children,
 }: {
   readonly id: string;
   readonly focus: number | undefined;
+  /** Closes the dialog with a cross beside the title. */
+  readonly onCross: (() => void) | undefined;
   readonly children: string;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -38,14 +44,21 @@ function Title({
     if (focus !== undefined) heading.current?.focus();
   }, [focus]);
   return (
-    <h2
-      ref={heading}
-      id={id}
-      tabIndex={focus === undefined ? undefined : -1}
-      className="text-lg font-semibold outline-none"
-    >
-      {children}
-    </h2>
+    <div className="flex items-start justify-between gap-3">
+      <h2
+        ref={heading}
+        id={id}
+        tabIndex={focus === undefined ? undefined : -1}
+        className="text-lg font-semibold outline-none"
+      >
+        {children}
+      </h2>
+      {onCross ? (
+        <Button look="quiet" size="icon" aria-label="Close" onClick={onCross}>
+          <XIcon aria-hidden />
+        </Button>
+      ) : null}
+    </div>
   );
 }
 
@@ -70,22 +83,30 @@ function keepEscape(event: KeyInDialog) {
   if (event.key === "Escape") event.stopPropagation();
 }
 
-/** A question or a form in front of the page. Escape and a click beside it call `onClose`. */
-export function Dialog({
-  title,
-  onClose,
-  holds = false,
-  focusTitle,
-  children,
-}: {
+interface DialogProps {
   readonly title: string;
   readonly onClose: () => void;
   /** Something is under way that cannot be stopped: nothing closes the dialog. */
   readonly holds?: boolean;
   /** When given, the keyboard goes to the title at the start and whenever this changes. */
   readonly focusTitle?: number;
+  /** For a long list, which reads better in longer lines. */
+  readonly wide?: boolean;
+  /** A cross beside the title, where the dialog has no buttons of its own below. */
+  readonly cross?: boolean;
   readonly children: ReactNode;
-}) {
+}
+
+/** A question or a form in front of the page. Escape and a click beside it call `onClose`. */
+export function Dialog({
+  title,
+  onClose,
+  holds = false,
+  focusTitle,
+  wide = false,
+  cross = false,
+  children,
+}: DialogProps) {
   const box = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useLayoutEffect(() => {
@@ -110,10 +131,10 @@ export function Dialog({
       }}
       onKeyDown={keepEscape}
       {...beside}
-      className="m-auto w-full max-w-lg rounded-2xl border bg-popover p-0 text-popover-foreground shadow-lg backdrop:bg-black/40"
+      className={`m-auto w-full ${wide ? "max-w-150" : "max-w-lg"} rounded-2xl border bg-popover p-0 text-popover-foreground shadow-lg backdrop:bg-black/40`}
     >
       <div className={content}>
-        <Title id={titleId} focus={focusTitle}>
+        <Title id={titleId} focus={focusTitle} onCross={cross ? close : undefined}>
           {title}
         </Title>
         {children}

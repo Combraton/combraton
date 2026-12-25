@@ -3,17 +3,9 @@
 import type { Step, Workflow } from "@combraton/drawing";
 import type { PathName } from "@combraton/drawing/views";
 
-import {
-  arrowOf,
-  type Box,
-  edgesOf,
-  innermost,
-  loopLanes,
-  type LoopLine,
-  loopLineOf,
-  type Point,
-} from "./geometry.ts";
-import { cardWidth, columnsOf, type Layout, movedAll, usualHeight } from "./places.ts";
+import { arrowOf, type Box, cardWidth, edgesOf, type Point, usualHeight } from "./geometry.ts";
+import { innermost, loopLanes, type LoopLine, loopLineOf } from "./loop-lines.ts";
+import { columnsOf, type Layout, movedAll } from "./places.ts";
 import { askedKey, type Drawings, keyed } from "./two-paths.ts";
 
 /** A drawing of two paths, laid out, with the places of their names and of what was asked. */
@@ -201,10 +193,13 @@ export function pathsLayout(
   const cards = movedAll(places, by);
   const askedAt = asked && (movedAll(new Map([[askedKey, asked]]), by).get(askedKey) ?? null);
   const headAt = (x: number) => ({ x: x - left, y: start + headRoom - sizes.headAbove + 12 });
+  const inOrder = [...top.rows, ...sideBySide(first.rows, second.rows)];
   return {
     width: 2 * (half + 12),
     height: Math.max(...boxes.map(({ bottom }) => bottom)) + 24,
-    rows: [...top.rows, ...sideBySide(first.rows, second.rows)],
+    origin: by,
+    rows: inOrder,
+    order: inOrder.flat(),
     cards,
     ...linesOf(parts, shared, cards, askedAt),
     handed: [],

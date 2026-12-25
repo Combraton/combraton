@@ -69,7 +69,11 @@ describe("over a drawing that has not run", () => {
 
   it("asks for the answers, and shows every command whole", () => {
     const page = bar("edit-blanks");
-    expect(page).toContain("This still needs your answer: What should be built?");
+    expect(page).toContain("2 things to fix before it can run.");
+    expect(count(page, "This still needs your answer.")).toBe(2);
+    expect(count(page, ">Open the step<")).toBe(2);
+    // Nothing is wrong with the drawing itself.
+    expect(page).not.toContain("broken");
     expect(page).toContain("[Which command proves that it works?]</code>");
   });
 

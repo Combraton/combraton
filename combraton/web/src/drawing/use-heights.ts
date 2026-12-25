@@ -1,7 +1,7 @@
 import { type RefObject, useLayoutEffect, useState } from "react";
 
 /** The cards as they are on the screen. */
-interface Measured {
+export interface Measured {
   readonly heights: ReadonlyMap<string, number>;
   /** How large the person has made the text: 2 for twice the usual size. */
   readonly text: number;

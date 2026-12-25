@@ -2,14 +2,16 @@ import type { RunView } from "@combraton/drawing/views";
 import { type ReactNode, useRef } from "react";
 
 import { WholeName } from "../parts/whole-name.tsx";
-import { Cards, Ground, useOpenInSight } from "./canvas.tsx";
+import { Cards } from "./card-list.tsx";
 import type { CardModel } from "./cards.ts";
+import { Ground, useOpenInSight } from "./ground.tsx";
 import { Lines } from "./lines.tsx";
 import { type BothPaths, keyedCards, type PathCard, pathSays } from "./path-cards.ts";
 import type { Covered } from "./stage.tsx";
 import { type PathsLayout, pathsLayout } from "./paths-layout.ts";
 import { cardKey, drawnPaths, type Whose } from "./two-paths.ts";
 import { useHeights } from "./use-heights.ts";
+import { useRoving } from "./use-roving.ts";
 import { useView } from "./use-view.ts";
 import { loopNow, loopWords } from "./words.ts";
 
@@ -44,6 +46,11 @@ export function BothCanvas(props: BothCanvasProps) {
   );
   const follow = cardToShow(props, layout);
   const seen = useView(ground, { drawing: layout, covered, follow, asked });
+  const roving = useRoving(root, layout, {
+    first: both.cards.find(({ card }) => card.loud)?.key ?? layout.order[0],
+    openId: openKey,
+    heirOf: (key) => cardKey("second", key),
+  });
   useOpenInSight(root, openKey, seen.screen.width);
   const byKey = new Map(both.cards.map((one) => [one.key, one]));
   const whoseOf = (key: string): Whose => byKey.get(key)?.whose ?? "both";
@@ -61,9 +68,8 @@ export function BothCanvas(props: BothCanvasProps) {
         run={progress}
         cards={keyedCards(both)}
         layout={layout}
-        root={root}
+        roving={roving}
         whoseOf={whoseOf}
-        heirOf={(key) => cardKey("second", key)}
         openId={openKey}
         onOpen={(key) => withCard(key, ({ run, card }) => onOpen(run, card.step.id))}
         answers={({ step }) => withCard(step.id, ({ run, card }) => answers(run, card))}

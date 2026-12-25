@@ -44,13 +44,17 @@ function ArrowsAndLoops({ layout: { arrows, loops }, run, whoseOf = () => "both"
   return (
     <svg className="absolute inset-0 size-full overflow-visible" fill="none" strokeLinecap="round">
       {arrows.map((edge) => (
-        <path
+        <g
           key={`${edge.from} ${edge.to}`}
-          d={edge.path}
           data-way={wayOf(edge, run)}
           strokeWidth="2"
           className={lineLook(wayOf(edge, run), whoseOf(edge.to))}
-        />
+        >
+          <path d={edge.path} />
+          {edge.head ? (
+            <path d={edge.head} strokeLinejoin="round" className="[stroke-dasharray:none]" />
+          ) : null}
+        </g>
       ))}
       {loops.map(({ loop, path, head }) => (
         <g

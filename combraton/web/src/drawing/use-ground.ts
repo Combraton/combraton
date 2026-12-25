@@ -1,7 +1,6 @@
 // oxlint-disable effecttsgo/global-timers -- A pause of the hand on screen, with no Effect runtime.
 // The ground as the person moves it: its size, the wheel, and dragging.
 import {
-  type PointerEvent,
   type RefObject,
   useEffect,
   useEffectEvent,
@@ -11,6 +10,7 @@ import {
 } from "react";
 
 import type { Point } from "./geometry.ts";
+import { usePress } from "./use-press.ts";
 import type { Size } from "./view.ts";
 
 /** How large the ground is on the screen, also after a panel opened or the window changed. */
@@ -75,26 +75,22 @@ export function useWheel(
 
 /** Dragging the empty ground with the mouse moves it. A finger already does that by itself. */
 export function useDrag(ground: RefObject<HTMLElement | null>) {
-  const from = useRef<Point | null>(null);
-  const end = () => {
-    from.current = null;
-    ground.current?.removeAttribute("data-moving");
-  };
-  return {
-    onPointerDown: (event: PointerEvent<HTMLElement>) => {
-      const onSomething = (event.target as Element).closest("[data-step], button, a, input");
-      if (event.pointerType !== "mouse" || event.button !== 0 || onSomething) return;
-      from.current = { x: event.clientX, y: event.clientY };
-      event.currentTarget.setPointerCapture(event.pointerId);
-      event.currentTarget.setAttribute("data-moving", "");
+  const last = useRef<Point>({ x: 0, y: 0 });
+  const end = () => ground.current?.removeAttribute("data-moving");
+  return usePress<"ground">({
+    find: ({ target, pointerType }) => {
+      const onSomething = (target as Element).closest(
+        "[data-step], [role='button'], button, a, input",
+      );
+      return pointerType === "mouse" && !onSomething ? "ground" : null;
     },
-    onPointerMove: (event: PointerEvent<HTMLElement>) => {
-      if (!from.current) return;
-      const { clientX: x, clientY: y } = event;
-      event.currentTarget.scrollBy(from.current.x - x, from.current.y - y);
-      from.current = { x, y };
+    onMove: (_what, { at, from }, isFirst) => {
+      const before = isFirst ? from : last.current;
+      last.current = at;
+      ground.current?.setAttribute("data-moving", "");
+      ground.current?.scrollBy(before.x - at.x, before.y - at.y);
     },
-    onPointerUp: end,
-    onPointerCancel: end,
-  };
+    onDrop: end,
+    onCancel: end,
+  });
 }

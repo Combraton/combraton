@@ -1,5 +1,6 @@
 import type { ComponentProps, KeyboardEvent } from "react";
 
+import { CommandsInSight } from "../bars/commands-to-read.tsx";
 import { ComparePage } from "../compare/compare-page.tsx";
 import { Drawing } from "../drawing/drawing.tsx";
 import { type PathsOnScreen, useShownPaths } from "../drawing/use-shown-paths.ts";
@@ -51,7 +52,13 @@ export function WorkScreen(
       ) : place.page === "receipt" && run !== null ? (
         <ReceiptPage {...props} run={run} />
       ) : (
-        <DrawingWithPanel {...props} />
+        <CommandsInSight
+          key={work.workId}
+          work={work}
+          isDraft={props.plainChat === null && work.runs.length === 0}
+        >
+          <DrawingWithPanel {...props} />
+        </CommandsInSight>
       )}
     </div>
   );

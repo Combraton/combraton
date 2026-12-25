@@ -38,15 +38,20 @@ Nothing runs until you press **Run**. If the chat already had messages, it is th
 
 ## Change the drawing
 
-- Write under **What should be different?** and press **Change it**. An agent draws it again. Then keep the
-  new drawing or press **Go back**.
+- Write what should be different into **Change the drawing** and press **Send**. An agent draws it again. Then
+  keep the new drawing or press **Go back**.
 - Click a card to change that step, or to add a step after it. A step is an agent, a review, a command or a
-  question to you. **Undo** and **Redo** take edits back and forth.
+  question to you. The two arrows at the bottom, **Undo** and **Redo**, take edits back and forth.
+- **Name and summary** changes how the drawing is called. **Save as template** keeps it for the next work.
+- The strip at the top says how many rules were checked. Click it to read every rule. They show that the
+  drawing is well formed, not that it is a good plan. The checker can also miss a step that publishes,
+  deploys or deletes.
 
 You can change a drawing only before its first run. For another try, use a second path or start a new
 workflow. Anything listed to fix stops the run until you mend it. A line with **Worth a look** does not. Read
 the command on each **Proof** card before you press **Run**. Long ones are whole under **Commands it runs on
-your computer**. What agents run themselves is not listed.
+your computer**. While one of them was never whole in sight, large enough to read, the bar says **1 command to read** and leads there.
+What agents run themselves is not listed.
 
 The first run in a project shows **Before the first run**. Each run works in a fresh copy of your project. Say
 which command installs what the project needs, such as `npm install`. On Windows, `python` can be only a link
@@ -92,8 +97,8 @@ shows what the agent was told. **Copy for debugging** makes a text to share. Rea
 
 An answer puts nothing into your folder, also not **Keep it**. Only a merge does.
 
-What waits for you is in **Needs you** at the top, and under **Waiting for you** in the sidebar. Both are there
-only while something waits. A question has numbered answers: press the button. Its number on the keyboard works
+What waits for you is in **Needs you** at the top, with the number, and under **Waiting for you** in the
+sidebar. During a run, **Answer** at the bottom leads there too. A question has numbered answers: press the button. Its number on the keyboard works
 too, once you have clicked the card of the question or opened **Needs you**. **Send it back with a note** returns
 the work to an earlier step. When an agent asks for a permission, press **Allow** or **Refuse**. When it asks in words,
 press **Answer in the chat**.
