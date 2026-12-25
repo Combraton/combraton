@@ -21,6 +21,9 @@ import { layerRunFolders } from "./folders.ts";
 
 // The setup of all server tests tells git to look at no file mode, and a run must keep the modes.
 process.env.GIT_CONFIG_COUNT = "0";
+// Nor do the settings of the person whose computer runs the tests count. Those of the whole computer
+// do: on Windows they say that Git may make links.
+process.env.GIT_CONFIG_GLOBAL = NodePath.join(import.meta.dirname, "folderTestkit.gitconfig");
 
 /** Removes a folder at the end. Windows refuses that for as long as a program that ends works in it. */
 export const removeAtEnd = (folder: string) =>
