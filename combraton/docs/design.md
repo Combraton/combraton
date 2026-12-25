@@ -227,6 +227,10 @@ The name of the drawing, the name of a step and an answer stand on one line, bec
 sentences and receipts. An agent that draws is sent back to write them so. For a person, and for a template
 file, it is only worth a look: the drawing still runs, and "Fix" turns the line break into one space.
 
+The server checks one thing more, which the checker cannot know: a model belongs to the agent of its step. A
+drawing that an agent made goes back for it, and Run refuses it. The page shows it as a hint. In the code this
+is number 19.
+
 ### Rules 14 to 17: easy to read
 
 An agent must meet them. For a person's own edits they are only worth a look and never stop Run.
