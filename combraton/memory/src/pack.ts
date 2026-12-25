@@ -109,13 +109,13 @@ const isQuote = (memory: Memory): memory is Memory & { readonly quote: string } 
 const newestFirst = ({ memory: a }: FoundMemory, { memory: b }: FoundMemory) =>
   Date.parse(b.savedAt) - Date.parse(a.savedAt);
 
-/** Without the notes whose quote stands in another one that is as new or newer. */
-const eachQuoteOnce = (found: readonly FoundMemory[]) => {
-  const newest = Map.groupBy(
-    found.filter(({ memory }) => isQuote(memory)).toSorted(newestFirst),
-    ({ memory }) => memory.quote,
+/** Each quote once, with its newest time, and the newest first. Every other note keeps its place. */
+const withQuotesInOrder = (found: readonly FoundMemory[]) => {
+  const quotes = found.filter(({ memory }) => isQuote(memory)).toSorted(newestFirst);
+  const once = [...Map.groupBy(quotes, ({ memory }) => memory.quote).values()].flatMap(
+    ([newest]) => newest ?? [],
   );
-  return found.filter((one) => !isQuote(one.memory) || newest.get(one.memory.quote)?.[0] === one);
+  return found.flatMap((one) => (isQuote(one.memory) ? (once.shift() ?? []) : [one]));
 };
 
 type FoundMemory = Omit<ListedMemory, "uses">;
@@ -163,7 +163,12 @@ function linesThatFit(found: readonly FoundMemory[]) {
   }
   for (const kind of ["rejected", "finding"] as const) take(ofKind(kind), bytesForAKind);
   take(all, free);
-  return all.filter((one) => taken.has(one));
+  // Older words alone could be a rule that newer ones took back. So behind the first quote that does
+  // not fit, no other one is told.
+  const cut = all.findIndex((one) => isQuote(one.memory) && !taken.has(one));
+  return all.filter(
+    (one, place) => taken.has(one) && (cut === -1 || place < cut || !isQuote(one.memory)),
+  );
 }
 
 /** Puts what was found into one answer, and says in it what is missing. */
@@ -172,16 +177,16 @@ export function makePack(input: {
   readonly leftOut: number;
   readonly notSearched: readonly string[];
 }): Pack {
-  const found = eachQuoteOnce(input.found);
+  const found = withQuotesInOrder(input.found);
   const shown = linesThatFit(found);
   const items = shown.map(({ memory, maybeOutdated }) => ({ memory, maybeOutdated }));
   const leftOut = input.leftOut + found.length - items.length;
   const notSearched = [...(leftOut > 0 ? [leftOutText(leftOut)] : []), ...input.notSearched];
-  const linesOf = (belongs: (memory: Memory) => boolean, all = shown) =>
-    all.filter(({ memory }) => belongs(memory)).map((one) => one.line);
+  const linesOf = (belongs: (memory: Memory) => boolean) =>
+    shown.filter(({ memory }) => belongs(memory)).map((one) => one.line);
   const groups = [
     { above: aboveConfirmed, lines: linesOf(({ confirmed }) => confirmed) },
-    { above: aboveQuotes, lines: linesOf(isQuote, shown.toSorted(newestFirst)) },
+    { above: aboveQuotes, lines: linesOf(isQuote) },
     { above: aboveOthers, lines: linesOf((memory) => !memory.confirmed && !isQuote(memory)) },
   ];
   const last = groups.findLastIndex(({ lines }) => lines.length > 0);

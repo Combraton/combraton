@@ -71,7 +71,7 @@ asks for the services it needs, and `makeHandlers` gives them to it.
 - **A quote has the time of its last word**, not that of the note, for agents and on the memory page.
 - **The list of a work** has the goal, each filled blank and each change in words, with their times (`src/written.ts`). A
   blank that is filled anew comes at its end. Another agent or model leaves the list as it is, unless a word in it names
-  one, such as "Codex". Every other edit by hand empties it for good, also one of the arrows, and after a change in words
+  one, its maker or a model. Every other edit by hand empties it for good, also one of the arrows, and after a change in words
   every edit does, because it can be "Go back". There is none when the work began in a chat, and for work from before the
   app kept it.
 - **Drop and Change on a note with such words empty the list of its work**, so no note of that work has them any more,

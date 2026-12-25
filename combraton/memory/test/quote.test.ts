@@ -49,8 +49,8 @@ it.live("gives the words of the person as theirs, and not the sentence of the ag
     ]);
     expect(items).toMatchObject([
       { memory: { text: "Delete the word lent", confirmed: false, quote } },
-      { memory: { text: "Prices have a comma" } },
       { memory: { text: "Tom" } },
+      { memory: { text: "Prices have a comma" } },
     ]);
     expect(others).toContain('"Prices have a comma"');
     expect(text).not.toContain("Say lent");

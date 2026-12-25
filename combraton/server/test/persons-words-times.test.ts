@@ -203,6 +203,8 @@ const claudeBuilds = (drawing: Workflow): Workflow => ({
 });
 it.live.each<[string, string, (drawing: Workflow) => Workflow]>([
   ["the order of the steps", "Always review before the tests run.", arrows],
+  ["an agent, after words that name its maker", "Never the one from OpenAI.", claudeBuilds],
+  ["an agent, after words about a model", "Use the cheap model for all.", claudeBuilds],
   ["an agent, after words that name one", "CODEX writes all code, never the other.", claudeBuilds],
 ])("a change by hand can take back what was written: %s", ([, first, how]) =>
   withDesk(

@@ -72,6 +72,38 @@ it.live("the newest words stand first, and the same words twice have their newes
   }).pipe(Effect.scoped, inMemory),
 );
 
+it.live("when the room is short, only older words are cut, and none that are older are told", () =>
+  Effect.gen(function* () {
+    const numbers = [1, 2, 3, 4, 5, 6, 7, 8];
+    // The note with the newest words is the oldest one. The two oldest are short and would still fit.
+    const long = (number: number) => `Rule ${number}. ${"a".repeat(number > 6 ? 20 : 1300)}`;
+    const { project, memory } = yield* remember(
+      ...numbers.map((number) => {
+        const kind = number % 2 === 0 ? "rejected" : "decision";
+        return note(`Note ${number}`, { ...by(`run-${number}`, long(number)), kind });
+      }),
+    );
+    const words = new Map(
+      numbers.map((number) => [
+        `run-${number}`,
+        { text: long(number), at: `2026-12-0${9 - number}T10:00:00.000Z` },
+      ]),
+    );
+    const { confirmed, notSearched } = yield* memory.ask({
+      project,
+      goal: "prices",
+      files: [],
+      givenTo: null,
+      settledRuns: [...words.keys()],
+      wordsNow: () => Effect.succeed(words),
+    });
+    const told = [...confirmed.matchAll(/"Rule (\d)\./gu)].map(([, number]) => Number(number));
+    expect(told.length).toBeGreaterThan(2);
+    expect(told).toEqual(numbers.slice(0, told.length));
+    expect(notSearched[0]).toContain(`${8 - told.length} more notes`);
+  }).pipe(Effect.scoped, inMemory),
+);
+
 it.live.each<[string, string | null, { startedAt: string; branchedFrom: string | null } | null]>([
   ["takes the words of a later run that is done", "run-2", { startedAt: late, branchedFrom: null }],
   ["keeps its words when that run is not done", "run-1", null],

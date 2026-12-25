@@ -30,8 +30,9 @@ const bare = ({ steps, ...rest }: Workflow) => ({
   steps: steps.map((step) => ("agent" in step ? { ...step, agent: null, model: null } : step)),
 });
 
-// Another agent on a card takes nothing back, unless the person had asked for one by its name.
-const namesAnAgent = /\b(?:claude|codex|gemini|minimax|opus|sonnet|haiku|fable|gpt)/iu;
+// Another agent on a card takes nothing back, unless the person had asked for one.
+const namesAnAgent =
+  /\b(?:claude|codex|gemini|minimax|opus|sonnet|haiku|fable|gpt|openai|anthropic|google|model)/iu;
 
 /**
  * The same after an edit by hand. An answer that is new is the latest that they wrote. With any other
