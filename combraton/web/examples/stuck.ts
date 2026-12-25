@@ -185,7 +185,7 @@ export const otherTroubles = {
         stepId: "tests",
         why: "checkFailed",
         text: 'The check "Notification tests" failed.',
-        output: "sh: pnpm: command not found",
+        output: "sh: npm: command not found",
         exitCode: 127,
         actions: ["continue", "redo", "end"],
       },

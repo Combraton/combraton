@@ -14,6 +14,7 @@ import { SetupQuestion } from "../setup/setup-question.tsx";
 import { AllSteps } from "../step/all-steps.tsx";
 import { StepPanel } from "../step/step-panel.tsx";
 import { ArchivedNote } from "./archived-note.tsx";
+import { keepsWords } from "./keeps-words.ts";
 import { PathSwitch } from "./path-switch.tsx";
 import { plainDrawing, shownRun } from "./reading.ts";
 import { useStartRun } from "./use-start-run.ts";
@@ -75,13 +76,10 @@ function DrawingWithPanel(props: WorkScreenProps & { readonly paths: PathsOnScre
   const escape = (event: KeyboardEvent) => {
     const open = place.stepId !== null || place.page === "needsYou";
     if (event.key !== "Escape" || event.defaultPrevented || !open) return;
-    // In a note or a chat box Escape belongs to the writing, which closing the panel would lose.
-    const target = event.target as Element;
-    if (target.closest("textarea, input, form, [contenteditable='true']")) return;
-    close();
+    if (!keepsWords(event.currentTarget)) close();
   };
   return (
-    <div className="relative flex min-h-0 flex-1" onKeyDown={escape}>
+    <div className="@container/work relative flex min-h-0 flex-1" onKeyDown={escape}>
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Shown
           {...props}

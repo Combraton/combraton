@@ -86,7 +86,7 @@ describe("the bar under a drawing", () => {
     await using _screen = await changing("edit").show({ stepId: "review" });
     const card = button(/^Review the change\./);
     await expect.element(card).toBeVisible();
-    await button("Remove this step").click();
+    await button("Remove step").click();
     const note = page.getByText("Step removed");
     await expect.element(note).toBeVisible();
     await expect.element(card).not.toBeInTheDocument();
@@ -102,7 +102,7 @@ describe("the bar under a drawing", () => {
   it("takes the note away by itself", async () => {
     using _time = fakeTimers({ shouldAdvanceTime: true });
     await using _screen = await changing("edit").show({ stepId: "review" });
-    await button("Remove this step").click();
+    await button("Remove step").click();
     const note = page.getByText("Step removed");
     await expect.element(note).toBeVisible();
     vi.advanceTimersByTime(5000);
@@ -119,7 +119,7 @@ describe("the bar under a drawing", () => {
     using _time = fakeTimers({ shouldAdvanceTime: true });
     await using _screen = await changing("edit").show({ stepId: "review" });
     const note = page.getByText("Step removed");
-    await button("Remove this step").click();
+    await button("Remove step").click();
     await expect.element(note).toBeVisible();
     await button("Name and summary").click();
     await page.getByRole("textbox", { name: "Name of the drawing" }).fill("Another name");
@@ -137,7 +137,7 @@ describe("the bar under a drawing", () => {
     using _time = fakeTimers({ shouldAdvanceTime: true });
     await using screen = await changing("edit").show({ stepId: "review" });
     const note = page.getByText("Step removed");
-    await button("Remove this step").click();
+    await button("Remove step").click();
     await button("Undo: put the step back").click();
     await expect.element(note).not.toBeInTheDocument();
     await screen.getByRole("heading", { level: 1 }).hover();

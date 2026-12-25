@@ -1,15 +1,19 @@
 import type { StepView } from "@combraton/drawing/views";
-import { useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { type ChatProblem, type ChatShow, useHost } from "../host.ts";
-import { Choice } from "../parts/choice.tsx";
+import { type ChatShow, useHost } from "../host.ts";
+import { breakButtons } from "../parts/button.tsx";
+import { ChatTools } from "./chat-tools.tsx";
 import { Changes, Given, useStepDetails, Waiting } from "./details.tsx";
 import { RoundPicker } from "./rounds.tsx";
+import { Tabs } from "./tabs.tsx";
 
 /** Which part of an agent's step the person is looking at. */
 export interface Looking {
   readonly tab: "chat" | "changes" | "given";
   readonly show: ChatShow;
+  /** What they search for in the chat. */
+  readonly query: string;
   /** How often the person asked to be taken to the last thing that failed. */
   readonly asked: number;
   /** They have just asked, and nothing else has been chosen since. */
@@ -17,86 +21,116 @@ export interface Looking {
 }
 
 /** Where a panel opens: the whole chat. */
-export const theWholeChat: Looking = { tab: "chat", show: "everything", asked: 0, go: false };
+export const theWholeChat: Looking = {
+  tab: "chat",
+  show: "everything",
+  query: "",
+  asked: 0,
+  go: false,
+};
 
-const tabs = [
-  { value: "chat", label: "Chat" },
-  { value: "changes", label: "Changes" },
-  { value: "given", label: "Given" },
-] as const;
-
-const shows = [
-  { value: "everything", label: "Everything" },
-  { value: "problems", label: "Problems" },
-  { value: "messages", label: "Messages only" },
-] as const;
+/** The last thing that failed in the chat, after the person asked for it. */
+export const atTheFailure = ({ asked }: Looking): Looking => ({
+  tab: "chat",
+  show: "problems",
+  query: "",
+  asked: asked + 1,
+  go: true,
+});
 
 /** The part below keeps a height at which it can be used, however much stands above it. */
-export const bodyLook = "flex min-h-48 flex-1 flex-col gap-3 overflow-auto p-3";
+export const bodyLook = "flex min-h-48 flex-1 flex-col gap-3 overflow-auto px-4 pt-3.5 pb-5";
 
 const over: readonly StepView["state"][] = ["done", "failed", "stopped"];
 
-// The chat opens at its end, where the last thing that failed stands.
-const goThere = (chat: HTMLElement | null) => {
-  chat?.scrollIntoView({ block: "nearest" });
-  chat?.focus();
-};
+// How many files a step has changed, once it is over. A working agent changes more all the time.
+function ChangedFiles({ runId, view }: { readonly runId: string; readonly view: StepView }) {
+  const news = `${view.round} ${view.state}`;
+  const count = useStepDetails(runId, view.stepId, news, null).value?.changedFiles.length ?? 0;
+  if (count === 0) return null;
+  return <span className="text-xs font-medium text-muted-foreground tabular-nums">{count}</span>;
+}
+
+/** The parts of an agent's step: its chat, what it changed and what it was given. */
+export function StepTabs({
+  runId,
+  view,
+  looking,
+  onLook,
+}: {
+  readonly runId: string;
+  readonly view: StepView;
+  readonly looking: Looking;
+  readonly onLook: (looking: Looking) => void;
+}) {
+  const count = isOver(view) ? <ChangedFiles runId={runId} view={view} /> : null;
+  const tabs = [
+    { value: "chat", label: "Chat" },
+    { value: "changes", label: "Changes", count },
+    { value: "given", label: "Given" },
+  ] as const;
+  return (
+    <Tabs
+      label="What to see of this step"
+      tabs={view.chatId === null ? tabs.slice(1) : tabs}
+      value={openTab(view, looking)}
+      onChange={(tab) => onLook({ ...looking, tab, go: false })}
+    />
+  );
+}
+
+/** The part that is open. A step without a chat opens on what it was given. */
+export const openTab = ({ chatId }: StepView, { tab }: Looking): Looking["tab"] =>
+  chatId === null && tab === "chat" ? "given" : tab;
 
 // What the person can do with the chat they see, in one quiet line.
 function ChatNote({
   who,
-  show,
   ended,
   folderRemoved,
 }: {
   readonly who: string;
-  readonly show: ChatShow;
   readonly ended: boolean;
   readonly folderRemoved: boolean;
 }) {
   const words = folderRemoved
     ? `You removed the folder that ${who} worked in, so this chat cannot go on.`
-    : show !== "everything"
-      ? `To write to ${who}, choose Everything.`
-      : ended
-        ? `You can ask ${who} about this. It does not change the result of the step.`
-        : null;
+    : ended
+      ? `You can ask ${who} about this. It does not change the result of the step.`
+      : null;
   return words === null ? null : (
-    <p className="shrink-0 border-t px-3 py-1.5 text-xs text-muted-foreground">{words}</p>
+    <p className="shrink-0 border-t px-4 py-1.5 text-xs text-muted-foreground">{words}</p>
   );
 }
 
-interface ChatLinesProps {
+// The chat itself. It takes the keyboard each time the person asks for the last thing that failed.
+function ChatLines({
+  chatId,
+  looking: { show, query, asked, go },
+  readOnly,
+}: {
   readonly chatId: string;
-  readonly show: ChatShow;
-  readonly asked: number;
-  readonly go: boolean;
-  readonly whole: boolean;
-  /** There is no line of the kind that was asked for among those that are loaded. */
-  readonly none: boolean;
+  readonly looking: Looking;
   readonly readOnly: boolean;
-}
-
-// The chat itself. It is drawn anew for each time the person asks, so that it opens at its end.
-function ChatLines({ chatId, show, asked, go, whole, none, readOnly }: ChatLinesProps) {
+}) {
   const { StepChat } = useHost();
-  const where = whole ? "this chat" : "the part that is loaded";
+  const lines = useRef<HTMLDivElement>(null);
+  const shown = useRef(0);
+  useEffect(() => {
+    if (!go || shown.current === asked) return;
+    shown.current = asked;
+    lines.current?.scrollIntoView({ block: "nearest" });
+    lines.current?.focus();
+  }, [go, asked]);
   return (
     <div
-      key={asked}
-      ref={go ? goThere : undefined}
+      ref={lines}
       tabIndex={go ? -1 : undefined}
       aria-label={go ? "The chat of this step" : undefined}
       role={go ? "group" : undefined}
-      className="flex min-h-48 flex-1 flex-col outline-none"
+      className="flex min-h-48 flex-1 flex-col border-t outline-none [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:h-[80cqh] [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:flex-none"
     >
-      {none ? (
-        <p className="p-3 text-sm text-muted-foreground">Nothing went wrong in {where}.</p>
-      ) : null}
-      {/* With more to load, the chat stays: it is where the rest is asked for. */}
-      {none && whole ? null : (
-        <StepChat key={`${chatId} ${show}`} {...{ chatId, show, asked, readOnly }} />
-      )}
+      <StepChat key={chatId} {...{ chatId, show, query, asked, readOnly }} />
     </div>
   );
 }
@@ -106,49 +140,58 @@ export function ChatTab({
   chatId,
   who,
   ended,
-  show,
-  problems,
-  whole,
-  asked = 0,
-  go = false,
+  looking,
   folderRemoved = false,
-  onShow,
+  copy,
+  failure,
+  onLook,
 }: {
   readonly chatId: string;
   readonly who: string;
   /** Its step is over, so writing to the agent changes no result any more. */
   readonly ended: boolean;
-  readonly show: ChatShow;
-  readonly problems: readonly ChatProblem[];
-  /** All of the chat is loaded, so what is said about it is about all of it. */
-  readonly whole: boolean;
-  readonly asked?: number;
-  readonly go?: boolean;
+  readonly looking: Looking;
   /** The folder that the agent worked in is gone, so the chat is only to read. */
   readonly folderRemoved?: boolean;
-  readonly onShow: (show: ChatShow) => void;
+  /** The button that copies a report. */
+  readonly copy?: ReactNode;
+  /** What went wrong. */
+  readonly failure?: ReactNode;
+  readonly onLook: (looking: Looking) => void;
 }) {
-  const none = show === "problems" && problems.length === 0;
+  const { show, query } = looking;
   return (
     <>
-      <div className="flex shrink-0 border-t px-3 py-1.5">
-        <Choice label="Which lines of the chat" options={shows} value={show} onChange={onShow} />
-      </div>
-      <ChatLines {...{ chatId, show, asked, go, whole }} none={none} readOnly={folderRemoved} />
-      <ChatNote {...{ who, show, ended, folderRemoved }} />
+      <ChatTools
+        show={show}
+        query={query}
+        onShow={(next) => onLook({ ...looking, show: next, go: false })}
+        onQuery={(next) => onLook({ ...looking, query: next, go: false })}
+      >
+        {copy}
+      </ChatTools>
+      <div className="shrink-0 px-4 pb-2 empty:hidden">{failure}</div>
+      <ChatLines chatId={chatId} looking={looking} readOnly={folderRemoved} />
+      <ChatNote {...{ who, ended, folderRemoved }} />
     </>
   );
 }
 
-// What the step changed, or what it was given, in the round the person picked.
-function Recorded({
+/** What the step changed, or what it was given, in the round the person picked. */
+export function Recorded({
   runId,
   view,
   tab,
+  copy,
+  failure,
 }: {
   readonly runId: string;
   readonly view: StepView;
   readonly tab: "changes" | "given";
+  /** The button that copies a report. */
+  readonly copy?: ReactNode;
+  /** What went wrong. */
+  readonly failure?: ReactNode;
 }) {
   const [round, setRound] = useState<number | null>(null);
   // Asked again when the changes are opened: a working agent has changed more since.
@@ -156,8 +199,12 @@ function Recorded({
   const answered = useStepDetails(runId, view.stepId, news, round);
   const details = answered.value;
   return (
-    <div className={`${bodyLook} border-t`}>
-      <RoundPicker rounds={view.round} chosen={round} onChoose={setRound} />
+    <div className={bodyLook}>
+      {failure}
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
+        <RoundPicker rounds={view.round} chosen={round} onChoose={setRound} />
+        <div className={`ms-auto max-w-full empty:hidden ${breakButtons}`}>{copy}</div>
+      </div>
       {details === null ? (
         <Waiting answered={answered} />
       ) : tab === "changes" ? (
@@ -169,53 +216,5 @@ function Recorded({
   );
 }
 
-/** An agent's step: its own chat, what it changed and what it was given. */
-export function AgentBody({
-  runId,
-  view,
-  who,
-  problems,
-  whole,
-  folderRemoved,
-  looking,
-  onLook,
-}: {
-  readonly runId: string;
-  readonly view: StepView;
-  readonly who: string;
-  readonly problems: readonly ChatProblem[];
-  readonly whole: boolean;
-  /** The folder that its chat worked in is gone. */
-  readonly folderRemoved: boolean;
-  readonly looking: Looking;
-  readonly onLook: (looking: Looking) => void;
-}) {
-  const { chatId, state } = view;
-  const tab = chatId === null && looking.tab === "chat" ? "given" : looking.tab;
-  return (
-    <>
-      <div className="flex px-3 pb-2">
-        <Choice
-          label="What to see of this step"
-          options={chatId === null ? tabs.slice(1) : tabs}
-          value={tab}
-          onChange={(next) => onLook({ ...looking, tab: next, go: false })}
-        />
-      </div>
-      {tab !== "chat" ? (
-        <Recorded runId={runId} view={view} tab={tab} />
-      ) : chatId === null ? null : (
-        <ChatTab
-          chatId={chatId}
-          who={who}
-          ended={over.includes(state)}
-          show={looking.show}
-          {...{ problems, whole, folderRemoved }}
-          asked={looking.asked}
-          go={looking.go}
-          onShow={(show) => onLook({ ...looking, tab: "chat", show, go: false })}
-        />
-      )}
-    </>
-  );
-}
+/** Whether a step is over, so that nothing said to its agent changes its result. */
+export const isOver = ({ state }: StepView): boolean => over.includes(state);

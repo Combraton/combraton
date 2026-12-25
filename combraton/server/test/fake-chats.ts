@@ -23,5 +23,6 @@ export const layerChats = (
         return chat ? Effect.succeed(chat) : Effect.fail(gone);
       });
     },
+    messageOf: (key) => Effect.succeed(`message of ${key}`),
     cameAsText: (chatId) => Effect.sync(() => asText.has(chatId)),
   });

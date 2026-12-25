@@ -262,8 +262,9 @@ works after it. It counts more than the goal.
 
 A click on a step opens a panel with the step's chat, its changed files and what the agent was given. The
 chat shows messages, files read, commands with exit code and output, edits, permissions and errors, and each
-action is one line that opens. Filters: Everything, Problems, Messages only. A failed step shows what went
-wrong and leads to the line. "Copy for debugging" gives a text report. After the step, the person can ask the
+action is one line that opens. Filters: Everything, Problems, Messages only, and a search that also
+finds text in lines that are folded. A line says where a later round begins, and who sent the work back. A failed step shows what went
+wrong and leads to the line, also on the page of its chat. "Copy for debugging" gives a text report. After the step, the person can ask the
 same agent about what it did. "All steps" shows every agent on one timeline.
 
 "Needs you" is one list with two sources: questions from the workflow, and permission requests from the

@@ -43,6 +43,7 @@ Nothing runs until you press **Run**. If the chat already had messages, it is th
   keep the new drawing or press **Go back**.
 - Click a card to change that step, or to add a step after it. A step is an agent, a review, a command or a
   question to you. The two arrows at the bottom, **Undo** and **Redo**, take edits back and forth.
+  Where the window is so narrow that an open step covers them, they stand at the top of that step.
 - **Name and summary** changes how the drawing is called. **Save as template** keeps it for the next work.
 - The strip at the top says how many rules were checked. Click it to read every rule. They show that the
   drawing is well formed, not that it is a good plan. The checker can also miss a step that publishes,
@@ -92,7 +93,9 @@ command added do not count against it, and the receipt lists them with the chang
 ignores are not looked at.
 
 Click a card to see what happened. **Chat** shows the whole step, **Changes** shows the files and **Given**
-shows what the agent was told. **Copy for debugging** makes a text to share. Read it before you share it.
+shows what the agent was told. **Search this chat** shows only the lines with your words: what was said,
+commands and what they printed, and names of files. It works together with **Everything**, **Problems** and
+**Messages only**. Escape empties it. **Copy for debugging** makes a text to share. Read it before you share it.
 
 ## Answer a question
 

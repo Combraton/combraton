@@ -1,9 +1,11 @@
 import type { AgentStep, ReviewStep, Step } from "@combraton/drawing";
 
 import { useHost } from "../host.ts";
-import { AgentOptions } from "../parts/agent-options.tsx";
-import { Field, fieldLook } from "../parts/field.tsx";
+import { agentNames } from "../parts/agent-mark.tsx";
+import { Button } from "../parts/button.tsx";
+import { Field, fieldLook, fieldName } from "../parts/field.tsx";
 import { ModelSelect } from "../parts/model-select.tsx";
+import { StepMark } from "../parts/step-mark.tsx";
 import type { DrawingStore } from "./drawing-store.ts";
 import { useTextOfStep } from "./use-text-of-step.ts";
 
@@ -14,22 +16,29 @@ const isWorked = (step: Step): step is Worked => step.kind === "agent" || step.k
 type Change = (field: string, next: (now: Worked) => Worked) => void;
 
 // Only agents that are ready can be picked. The one the step has stays, and says that it is not.
-function AgentSelect({ step, change }: { readonly step: Worked; readonly change: Change }) {
+function AgentChoice({ step, change }: { readonly step: Worked; readonly change: Change }) {
   const ready = useHost().agents.map(({ agent }) => agent);
+  const shown = ready.includes(step.agent) ? ready : [step.agent, ...ready];
   return (
-    <Field label="Agent">
-      <select
-        value={step.agent}
-        onChange={(event) => {
-          const agent = ready.find((one) => one === event.target.value);
-          // A model belongs to its agent.
-          if (agent) change(`agent ${agent}`, ({ model: _, ...now }) => ({ ...now, agent }));
-        }}
-        className={fieldLook}
-      >
-        <AgentOptions chosen={step.agent} />
-      </select>
-    </Field>
+    <fieldset className="flex flex-wrap gap-1.5">
+      <legend className={`mb-1.5 ${fieldName}`}>Agent</legend>
+      {shown.map((agent) => (
+        <Button
+          key={agent}
+          aria-pressed={agent === step.agent}
+          className="ps-2.5 aria-pressed:border-primary/60 aria-pressed:bg-primary/10"
+          onClick={() => {
+            // A model belongs to its agent.
+            if (agent === step.agent) return;
+            change(`agent ${agent}`, ({ model: _, ...now }) => ({ ...now, agent }));
+          }}
+        >
+          <StepMark agent={agent} kind={step.kind} />
+          {agentNames[agent]}
+          {ready.includes(agent) ? null : " (not ready)"}
+        </Button>
+      ))}
+    </fieldset>
   );
 }
 
@@ -48,15 +57,24 @@ function ModelField({ step, change }: { readonly step: Worked; readonly change: 
   );
 }
 
-function WhoDoesIt({ step, store }: { readonly step: Worked; readonly store: DrawingStore }) {
-  const type = useTextOfStep(store, step.id);
-  const change: Change = (field, next) => type(field, (now) => (isWorked(now) ? next(now) : now));
-  // The model is wider: its name is the longest word here.
+function FilesField({ step, change }: { readonly step: Worked; readonly change: Change }) {
+  if (step.kind === "review") {
+    return <p className="text-xs text-muted-foreground">A review only reads files.</p>;
+  }
   return (
-    <div className="flex flex-wrap gap-3 [&>label]:flex-1 [&>label]:basis-32 [&>label:last-child]:basis-60">
-      <AgentSelect step={step} change={change} />
-      <ModelField step={step} change={change} />
-    </div>
+    <Field label="Files">
+      <select
+        value={step.files}
+        onChange={(event) => {
+          const files = event.target.value === "reads" ? "reads" : "changes";
+          change(`files ${files}`, (now) => (now.kind === "agent" ? { ...now, files } : now));
+        }}
+        className={fieldLook}
+      >
+        <option value="changes">It may change files</option>
+        <option value="reads">It only reads files</option>
+      </select>
+    </Field>
   );
 }
 
@@ -69,17 +87,18 @@ export function AgentFields({
   readonly store: DrawingStore;
 }) {
   const type = useTextOfStep(store, step.id);
+  const change: Change = (field, next) => type(field, (now) => (isWorked(now) ? next(now) : now));
   const text = (field: "brief" | "gives", value: string) =>
-    type(field, (now) => (isWorked(now) ? { ...now, [field]: value } : now));
+    change(field, (now) => ({ ...now, [field]: value }));
   return (
     <>
-      <WhoDoesIt step={step} store={store} />
-      <Field label={step.kind === "review" ? "What it judges" : "What it is asked to do"}>
+      <AgentChoice step={step} change={change} />
+      <Field label="What it is told">
         <textarea
           rows={4}
           value={step.brief}
           onChange={(event) => text("brief", event.target.value)}
-          className={`${fieldLook} field-sizing-content max-h-64`}
+          className={`${fieldLook} field-sizing-content max-h-64 min-h-25`}
         />
       </Field>
       <Field label="What it hands on, in a few words">
@@ -89,23 +108,10 @@ export function AgentFields({
           className={fieldLook}
         />
       </Field>
-      {step.kind === "agent" ? (
-        <Field label="Files">
-          <select
-            value={step.files}
-            onChange={(event) => {
-              const files = event.target.value === "reads" ? "reads" : "changes";
-              type(`files ${files}`, (now) => (now.kind === "agent" ? { ...now, files } : now));
-            }}
-            className={fieldLook}
-          >
-            <option value="changes">It may change files</option>
-            <option value="reads">It only reads files</option>
-          </select>
-        </Field>
-      ) : (
-        <p className="text-xs text-muted-foreground">A review only reads files.</p>
-      )}
+      <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+        <ModelField step={step} change={change} />
+        <FilesField step={step} change={change} />
+      </div>
     </>
   );
 }

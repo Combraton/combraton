@@ -1,36 +1,77 @@
 import { TriangleAlertIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Button } from "../parts/button.tsx";
 import { lastLines } from "./output.ts";
 
-/** What failed, with the end of what it printed, and one button that leads to the line. */
+/** A button that leads to the line. */
+export interface Go {
+  readonly words: string;
+  readonly to: () => void;
+}
+
+function Output({ children }: { readonly children: string }) {
+  return (
+    <pre className="overflow-hidden font-mono text-xs wrap-anywhere whitespace-pre-wrap">
+      {lastLines(children, 4)}
+    </pre>
+  );
+}
+
+/**
+ * The last thing that failed in a chat. It may have nothing to do with why the step failed, so it is
+ * not red and is not called the reason.
+ */
+export function LastFailure({
+  sentence,
+  output,
+  children,
+}: {
+  readonly sentence: string;
+  readonly output: string | null;
+  readonly children?: ReactNode;
+}) {
+  const title = "The last thing that failed in this chat";
+  return (
+    <section
+      aria-label={title}
+      className="flex min-w-0 flex-col gap-1 rounded-md bg-muted/48 px-2 py-1.5 text-xs"
+    >
+      <div className="flex flex-wrap items-start gap-2">
+        <p className="min-w-24 flex-1 wrap-anywhere">
+          <span className="font-semibold">{title}.</span> {sentence}
+        </p>
+        {children}
+      </div>
+      {output ? <Output>{output}</Output> : null}
+    </section>
+  );
+}
+
+/** Why a step failed, with the end of what was printed, and one button that leads to the line. */
 export function WentWrong({
   sentence,
   output,
   go,
-  ofChat = false,
+  children,
 }: {
   readonly sentence: string;
   readonly output: string | null;
   /** `null` when everything there is to see is already in view. */
-  readonly go: { readonly words: string; readonly to: () => void } | null;
-  /** A line of a chat. It may have nothing to do with why the step failed, so it is not red. */
-  readonly ofChat?: boolean;
+  readonly go: Go | null;
+  /** What else failed. */
+  readonly children?: ReactNode;
 }) {
-  const title = ofChat ? "The last thing that failed in this chat" : "What went wrong";
-  const look = ofChat ? "bg-muted/48" : "border-error/48 bg-error-surface";
+  const title = "What went wrong";
   return (
     <section
       aria-label={title}
-      className={`flex shrink-0 flex-col gap-1.5 rounded-lg border px-2.5 py-2 text-sm ${look}`}
+      className="flex shrink-0 flex-col gap-1.5 rounded-lg border border-error bg-error-surface px-2.5 py-2 text-[0.84375rem] leading-5"
     >
-      <div className="flex items-center gap-2">
-        <TriangleAlertIcon
-          aria-hidden
-          className={`size-4 shrink-0 ${ofChat ? "text-muted-foreground" : "text-error"}`}
-        />
-        <p className="min-w-0 flex-1 wrap-anywhere">
-          <span className="font-semibold">{title}.</span> {sentence}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <TriangleAlertIcon aria-hidden className="size-4 shrink-0 text-error" />
+        <p className="min-w-24 flex-1 wrap-anywhere">
+          <span className="font-bold">{title}.</span> {sentence}
         </p>
         {go ? (
           <Button size="small" onClick={go.to}>
@@ -38,11 +79,8 @@ export function WentWrong({
           </Button>
         ) : null}
       </div>
-      {output ? (
-        <pre className="overflow-hidden font-mono text-xs whitespace-pre-wrap">
-          {lastLines(output, 4)}
-        </pre>
-      ) : null}
+      {output ? <Output>{output}</Output> : null}
+      {children}
     </section>
   );
 }

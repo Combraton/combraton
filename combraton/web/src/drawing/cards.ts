@@ -207,8 +207,8 @@ export function cardsOf(of: Cards): readonly CardModel[] {
 export const onlyReads = ({ step }: Pick<CardModel, "step">): boolean =>
   "files" in step && step.files === "reads";
 
-// What proves a check, in words.
-const commandSentence = (command: string): string =>
+/** What proves a check, in words. The panel of a step says it too. */
+export const commandSentence = (command: string): string =>
   command.trim() === "" ? "It has no command yet" : `Passes only if ${command} does`;
 
 /** What a screen reader says for a card: everything it shows, and what comes before it. */

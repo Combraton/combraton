@@ -1,6 +1,14 @@
 // oxlint-disable effecttsgo/global-date -- Plain dates with no Effect runtime.
 // The chats of the examples. The app shows its own; these stand in for it.
-import type { ChatProblem, ChatShow } from "../src/index.ts";
+import { Fragment } from "react";
+
+import {
+  type ChatProblem,
+  type ChatShow,
+  LinesFound,
+  type RoundBegins,
+  RoundDivider,
+} from "../src/index.ts";
 
 const testsFailed: ChatProblem = {
   kind: "command",
@@ -34,47 +42,129 @@ export const problemsOfChat: Readonly<Record<string, readonly ChatProblem[]>> = 
 /** The chats of the examples of which only the newest part is loaded. */
 export const partlyLoaded: ReadonlySet<string> = new Set(["long-chat"]);
 
-/** A chat of two lines, with what went wrong in it. */
+interface Line {
+  readonly kind: "person" | "agent" | "command" | "problem";
+  readonly text: string;
+  /** What a command printed. */
+  readonly output?: string | null;
+  readonly begins?: RoundBegins;
+}
+
+const firstRound: readonly Line[] = [
+  { kind: "person", text: "Build it to the approved plan." },
+  { kind: "agent", text: "I will add a queue with one row per parcel and event." },
+  { kind: "command", text: "Edited src/notify/queue.ts", output: "+ export const queue = []" },
+  { kind: "command", text: "Ran npm test -- queue", output: "Tests  12 passed (12)" },
+];
+
+const nextRound: readonly Line[] = [
+  {
+    kind: "person",
+    text: "Your work was sent back. The files are as you left them.",
+    begins: {
+      round: 2,
+      reasons: [
+        {
+          by: "review",
+          name: "Review the change",
+          why: "the expiry message still sends directly",
+        },
+      ],
+    },
+  },
+  { kind: "agent", text: "The review is right: expiry.ts calls the provider itself." },
+];
+
+const linesOf = (chatId: string): readonly Line[] => [
+  ...firstRound,
+  ...(chatId === "second-round-chat-build" ? nextRound : []),
+  ...(problemsOfChat[chatId] ?? []).map(({ subject, output }) => ({
+    kind: "problem" as const,
+    text: subject,
+    output,
+  })),
+];
+
+const kindsOf: Readonly<Record<ChatShow, readonly Line["kind"][]>> = {
+  everything: ["person", "agent", "command", "problem"],
+  problems: ["problem"],
+  messages: ["person", "agent"],
+};
+
+const has = (text: string | null | undefined, query: string) =>
+  text?.toLowerCase().includes(query.toLowerCase()) ?? false;
+
+function Marked({ text, query }: { readonly text: string; readonly query: string }) {
+  const at = query === "" ? -1 : text.toLowerCase().indexOf(query.toLowerCase());
+  if (at < 0) return text;
+  const end = at + query.length;
+  return (
+    <>
+      {text.slice(0, at)}
+      <mark className="bg-warning/40 text-foreground">{text.slice(at, end)}</mark>
+      <Marked text={text.slice(end)} query={query} />
+    </>
+  );
+}
+
+function ChatLine({ line, query }: { readonly line: Line; readonly query: string }) {
+  const { kind, text, output } = line;
+  const words = <Marked text={text} query={query} />;
+  if (kind === "person") {
+    return <p className="self-end rounded-lg bg-secondary px-3 py-2">{words}</p>;
+  }
+  if (kind === "agent") return <p>{words}</p>;
+  return (
+    <details open={kind === "problem" || (query !== "" && has(output, query))}>
+      <summary className={kind === "problem" ? "text-error-foreground" : "text-muted-foreground"}>
+        {words}
+      </summary>
+      <pre className="ps-4 pt-1 font-mono text-xs whitespace-pre-wrap text-muted-foreground">
+        <Marked text={output ?? ""} query={query} />
+      </pre>
+    </details>
+  );
+}
+
+/** A short chat, of which it shows what is asked for, as the app does with its own. */
 export function FakeChat({
   chatId,
   show,
+  query = "",
   readOnly = false,
 }: {
   readonly chatId: string;
   readonly show: ChatShow;
+  readonly query?: string;
   readonly readOnly?: boolean;
 }) {
-  const problems = problemsOfChat[chatId] ?? [];
+  const words = query.trim();
+  const lines = linesOf(chatId).filter(
+    ({ kind, text, output }) =>
+      kindsOf[show].includes(kind) && (words === "" || has(text, words) || has(output, words)),
+  );
+  const whole = !partlyLoaded.has(chatId);
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4 text-sm">
-      {partlyLoaded.has(chatId) ? (
-        <button type="button" className="self-center text-xs text-muted-foreground">
-          Load earlier turns
-        </button>
-      ) : null}
-      {show === "problems" ? null : (
-        <>
-          <p className="self-end rounded-lg bg-secondary px-3 py-2">
-            Build it to the approved plan.
-          </p>
-          <p>I will add a queue with one row per parcel and event.</p>
-        </>
-      )}
-      {show === "messages"
-        ? null
-        : problems.map(({ subject, output }) => (
-            <div key={subject} className="rounded-lg border px-3 py-2">
-              <p>{subject}</p>
-              <pre className="font-mono text-xs whitespace-pre-wrap text-muted-foreground">
-                {output}
-              </pre>
-            </div>
-          ))}
-      {show === "everything" && !readOnly ? (
-        <p className="mt-auto rounded-lg border px-3 py-2 text-muted-foreground">
+    <>
+      <LinesFound show={show} query={words} count={lines.length} whole={whole} />
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4 text-sm">
+        {whole ? null : (
+          <button type="button" className="self-center text-xs text-muted-foreground">
+            Load earlier turns
+          </button>
+        )}
+        {lines.map((line) => (
+          <Fragment key={line.text}>
+            {line.begins ? <RoundDivider {...line.begins} /> : null}
+            <ChatLine line={line} query={words} />
+          </Fragment>
+        ))}
+      </div>
+      {readOnly ? null : (
+        <p className="m-3 shrink-0 rounded-lg border border-input px-3 py-2 text-sm text-muted-foreground">
           The app shows its own chat here ({chatId}).
         </p>
-      ) : null}
-    </div>
+      )}
+    </>
   );
 }

@@ -1,7 +1,7 @@
 import type { Workflow } from "@combraton/drawing";
 import type { WorkView } from "@combraton/drawing/views";
 import { PlayIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { waitSentence } from "../drawing/words.ts";
 import { whyNotRun } from "../edit/checks.ts";
@@ -58,6 +58,16 @@ function Words({
   );
 }
 
+// Undo and redo. A panel that lies over the bar has them itself.
+const Back = ({
+  edits,
+  isStepOpen,
+}: ComponentProps<typeof History> & { readonly isStepOpen: boolean }) => (
+  <div className={isStepOpen ? "@max-[860px]/work:hidden" : undefined}>
+    <History edits={edits} />
+  </div>
+);
+
 /** The bar under a draft: what it holds, where it works, and Run. */
 export function DraftRun({
   work,
@@ -70,7 +80,7 @@ export function DraftRun({
 }: {
   readonly work: WorkView;
   readonly workflow: Workflow;
-  /** The panel of a step has its own undo. */
+  /** The panel of a step is open. */
   readonly isStepOpen: boolean;
   readonly starting: boolean;
   readonly onRun: () => void;
@@ -84,7 +94,7 @@ export function DraftRun({
   const canChange = work.state === "draft";
   return (
     <Bar
-      tools={canChange ? [tools, isStepOpen ? null : <History key="back" edits={edits} />] : null}
+      tools={canChange ? [tools, <Back key="back" {...{ edits, isStepOpen }} />] : null}
       above={canChange ? said : null}
       first={<CommandsToRead />}
       words={<Words work={work} workflow={workflow} off={off} />}

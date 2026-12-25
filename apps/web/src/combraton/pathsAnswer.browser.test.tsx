@@ -129,12 +129,13 @@ describe("the other ways to what waits", () => {
 describe("a row of what waits", () => {
   it("says to a screen reader too which path asks", async () => {
     await using _screen = await bothWait().show({ page: "needsYou" });
+    const panel = page.getByRole("complementary");
     for (const name of ["First path", "New path"]) {
       await expect
         .element(page.getByRole("group", { name: `${name}. Codex wants to run a command.` }))
         .toBeVisible();
       await expect
-        .element(page.getByRole("button", { name: new RegExp(`^${name}\\. Retry failed`) }).first())
+        .element(panel.getByRole("button", { name: `${name}. Build the retry queue` }).first())
         .toBeVisible();
     }
   });

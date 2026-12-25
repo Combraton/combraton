@@ -5,13 +5,14 @@ import {
 } from "@combraton-base/contracts";
 import type { RunnerError } from "@combraton/runner";
 import { type ChatNow, Chats } from "@combraton/server";
+import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { agentOfInstance } from "./agents.ts";
-import { cannot, chatOf, turnsOf } from "./stepChats.ts";
+import { cannot, chatOf, namesOf, turnsOf } from "./stepChats.ts";
 import { saidIn } from "./stepEnd.ts";
 import { personSaidInChat } from "./stepWords.ts";
 
@@ -65,6 +66,7 @@ export const layerChats = Layer.effect(
   Chats,
   Effect.gen(function* () {
     const threads = yield* ThreadManagement.ThreadManagementService;
+    const digest = yield* Digest.Digest;
     const here = Effect.provideService(ThreadManagement.ThreadManagementService, threads);
     return Chats.of({
       personWrote: flow(personWroteIn, here),
@@ -78,6 +80,12 @@ export const layerChats = Layer.effect(
       ),
       personSaid: flow(personSaidInChat, here),
       look: flow(look, here),
+      messageOf: Effect.fn("combraton.chats.messageOf")(
+        function* (key) {
+          return (yield* namesOf(key)).messageId;
+        },
+        Effect.provideService(Digest.Digest, digest),
+      ),
       cameAsText: flow(cameAsText, here),
     });
   }),

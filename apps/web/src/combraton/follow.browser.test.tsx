@@ -16,7 +16,7 @@ describe("a failed step", () => {
     await expect
       .element(panel.getByText("I will add a queue with one row per parcel and event."))
       .not.toBeInTheDocument();
-    await expect.element(panel.getByText("To write to Codex, choose Everything.")).toBeVisible();
+    await expect.element(panel.getByText(/The app shows its own chat here/)).toBeVisible();
     await expect.poll(() => document.activeElement?.textContent).toContain("npm test -- notify");
   });
 
@@ -135,4 +135,25 @@ describe("all steps on one line of time", () => {
     await expect.element(panel).not.toBeInTheDocument();
     await expect.element(screen.getByRole("heading", { name: "All steps" })).toBeVisible();
   });
+});
+
+it("has one button to copy a report on every tab of a step", async () => {
+  await using screen = await liveExample("done").show({ stepId: "build" });
+  const panel = screen.getByRole("complementary");
+  const copy = panel.getByRole("button", { name: "Copy for debugging" });
+  for (const tab of [/^Chat/, /^Changes/, /^Given/]) {
+    await panel.getByRole("button", { name: tab }).click();
+    await expect
+      .element(panel.getByRole("button", { name: tab }))
+      .toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => copy.elements()).toHaveLength(1);
+  }
+});
+
+it("has one button to copy a report about a check", async () => {
+  await using screen = await liveExample("done").show({ stepId: "tests" });
+  const copy = screen
+    .getByRole("complementary")
+    .getByRole("button", { name: "Copy for debugging" });
+  await expect.poll(() => copy.elements()).toHaveLength(1);
 });

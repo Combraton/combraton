@@ -1,43 +1,70 @@
+import type { Step } from "@combraton/drawing";
 import type { StepView } from "@combraton/drawing/views";
 import { TriangleAlertIcon } from "lucide-react";
+import { Fragment } from "react";
 
 import { saysOnlyTheState } from "../drawing/cards.ts";
 import { StateWord, type StateLook } from "../parts/state-word.tsx";
 import { duration } from "./times.ts";
 
-/**
- * The state of a step, with who did it, how long it took, what it cost, its result and warning.
- * `takenFrom` says where a result came from that did not come from this run.
- */
+const kinds: Readonly<Record<Step["kind"], string>> = {
+  agent: "Agent step",
+  review: "Review step, only reads",
+  check: "Check",
+  question: "Question to you",
+};
+
+/** What kind of step it is, before it has started. */
+export const notStartedWords = (step: Step): string => `${kinds[step.kind]}, not started`;
+
+/** One grey line with the state of a step, how long it took, what it cost and who did it. */
 export function Facts({
   view,
   who,
   state,
-  takenFrom,
 }: {
   readonly view: StepView;
   /** The agent's name, or `null` for a command and a question. */
   readonly who: string | null;
   readonly state: StateLook;
-  readonly takenFrom: string | null;
 }) {
-  const { startedAt, endedAt, cost, round, line, warning } = view;
+  const { startedAt, endedAt, cost, round } = view;
   const took = startedAt && endedAt ? duration(Date.parse(endedAt) - Date.parse(startedAt)) : null;
   const more = [
-    who,
-    round > 1 ? `round ${round}` : null,
     took,
     cost === null ? null : `$${cost.toFixed(2)}`,
-  ]
-    .filter((word) => word !== null)
-    .join(", ");
+    round > 1 ? `round ${round}` : null,
+    who,
+  ].filter((word) => word !== null);
   return (
-    <div className="flex flex-col gap-1.5">
-      <p className="flex flex-wrap items-center gap-2">
-        <StateWord {...state} />
-        <span className="text-xs text-muted-foreground">{more}</span>
-      </p>
-      {line === "" || saysOnlyTheState(view) ? null : <p className="text-sm">{line}</p>}
+    <p className="flex flex-wrap items-center gap-x-1.5">
+      <StateWord {...state} />
+      {more.map((word) => (
+        <Fragment key={word}>
+          <span aria-hidden>·</span>
+          <span>{word}</span>
+        </Fragment>
+      ))}
+    </p>
+  );
+}
+
+/** The result of a step in its one line, where the state does not say it already. */
+export function Result({ view }: { readonly view: StepView }) {
+  if (view.line === "" || saysOnlyTheState(view)) return null;
+  return <p className="wrap-anywhere text-foreground">{view.line}</p>;
+}
+
+/** Where a result came from that did not come from this run, and what went against the rules. */
+export function Remarks({
+  warning,
+  takenFrom,
+}: {
+  readonly warning: string | null;
+  readonly takenFrom: string | null;
+}) {
+  return (
+    <>
       {takenFrom === null ? null : (
         <p className="text-xs text-muted-foreground">
           Taken over from {takenFrom}. It did not run here.
@@ -49,6 +76,6 @@ export function Facts({
           {warning}
         </p>
       )}
-    </div>
+    </>
   );
 }

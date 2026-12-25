@@ -1,8 +1,8 @@
-// The chat of a step in our panel: the app's own chat, or a part of it to read only.
+// The chat of a step in our panel: the app's own chat, or its lines alone when nobody can write.
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { type EnvironmentId, type ScopedThreadRef, ThreadId } from "@combraton-base/contracts";
 import { turnItemDetailRevision } from "@combraton-base/client-runtime/work-log/item-detail";
-import type { ChatShow, Host } from "@combraton/web";
+import type { Host } from "@combraton/web";
 import { type ComponentProps, lazy, Suspense, useState } from "react";
 
 import { ExpandedImageDialog } from "../components/chat/ExpandedImageDialog";
@@ -14,7 +14,9 @@ import { useTurnItemDetail } from "../state/queries";
 import { threadEnvironment } from "../state/threads";
 import { useAtomCommand } from "../state/use-atom-command";
 import { historyControlsOf, isWhole } from "./chatHistory";
-import { problemsOf, shownItems } from "./chatProblems";
+import { problemsOf } from "./chatProblems";
+import { type ChatFilter, ChatFilterContext, FoundLines } from "./FoundLines";
+import { RoundsOfChat } from "./RoundLine";
 
 // The chat brings a lot of code, and most of our screens show none.
 const ChatPane = lazy(() => import("../components/workflows/WorkflowThreadPane"));
@@ -27,14 +29,12 @@ type ChatProblemsProps = ComponentProps<Host["ChatProblems"]>;
 const noAttachments = () => new Map<string, string>();
 const nothing = () => null;
 
-function SomeLines({
+function LinesToRead({
   threadRef,
-  show,
-  asked,
+  filter,
 }: {
   readonly threadRef: ScopedThreadRef;
-  readonly show: ChatShow;
-  readonly asked: number;
+  readonly filter: ChatFilter;
 }) {
   const { environmentId, threadId } = threadRef;
   const projection = useThreadProjection(threadRef)?.projection;
@@ -49,51 +49,53 @@ function SomeLines({
     detail: (input) => orchestrationEnvironment.turnItem({ environmentId, input }),
   };
   if (!projection) return null;
-  const visibleTurnItems = shownItems(projection.visibleTurnItems, show);
+  const { visibleTurnItems: items } = projection;
   return (
-    <>
-      <Lines
-        // The timeline remembers where the person was, by this key. A new ask starts at the end.
-        threadKey={`step ${threadId} ${show} ${asked}`}
-        projection={{ ...projection, visibleTurnItems }}
-        historyControls={historyControlsOf(history, threadId, (input) =>
-          loadEarlier({ environmentId, input }),
+    <RoundsOfChat threadRef={threadRef}>
+      <FoundLines threadRef={threadRef} items={items} whole={isWhole(history)} filter={filter}>
+        {(visibleTurnItems, key) => (
+          <Lines
+            key={key}
+            // The timeline remembers where the person was, by this key.
+            threadKey={key}
+            projection={{ ...projection, visibleTurnItems }}
+            historyControls={historyControlsOf(history, threadId, (input) =>
+              loadEarlier({ environmentId, input }),
+            )}
+            turnItemSource={source}
+            attachmentUrls={noAttachments}
+            onImageExpand={setImage}
+            onFileOpen={nothing}
+            renderHtmlRender={nothing}
+          >
+            {nothing}
+          </Lines>
         )}
-        turnItemSource={source}
-        attachmentUrls={noAttachments}
-        onImageExpand={setImage}
-        onFileOpen={nothing}
-        renderHtmlRender={nothing}
-      >
-        {nothing}
-      </Lines>
+      </FoundLines>
       {image ? <ExpandedImageDialog preview={image} onClose={() => setImage(null)} /> : null}
-    </>
+    </RoundsOfChat>
   );
 }
 
-/** The chat of a step: all of it with its message box, or the part that was asked for. */
+/** The chat of a step, showing the lines that are asked for. */
 export function StepChat({
   environmentId,
   chatId,
   show,
+  query = "",
   asked = 0,
   readOnly = false,
-}: {
-  readonly environmentId: EnvironmentId;
-  readonly chatId: string;
-  readonly show: ChatShow;
-  readonly asked?: number;
-  /** All of it, but without its message box. */
-  readonly readOnly?: boolean;
-}) {
+}: ComponentProps<Host["StepChat"]> & { readonly environmentId: EnvironmentId }) {
   const threadRef = scopeThreadRef(environmentId, ThreadId.make(chatId));
+  const filter: ChatFilter = { show, query, asked };
   return (
     <Suspense fallback={null}>
-      {show === "everything" && !readOnly ? (
-        <ChatPane viaEnvironmentId={environmentId} threadRef={threadRef} />
+      {readOnly ? (
+        <LinesToRead threadRef={threadRef} filter={filter} />
       ) : (
-        <SomeLines threadRef={threadRef} show={show} asked={asked} />
+        <ChatFilterContext value={filter}>
+          <ChatPane viaEnvironmentId={environmentId} threadRef={threadRef} />
+        </ChatFilterContext>
       )}
     </Suspense>
   );

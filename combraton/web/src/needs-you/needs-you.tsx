@@ -1,9 +1,9 @@
-import type { WorkView } from "@combraton/drawing/views";
-import { type RefObject, useEffect, useRef } from "react";
+import type { OpenRequest, WorkView } from "@combraton/drawing/views";
+import { useEffect, useRef } from "react";
 
 import { drawnPaths } from "../drawing/two-paths.ts";
 import { useHost, type WorkPlace } from "../host.ts";
-import { EmptyPlace } from "../parts/empty-place.tsx";
+import { agentNames } from "../parts/agent-mark.tsx";
 import { shownRows } from "../sidebar/rows.ts";
 import { useAllWork } from "../use-all-work.ts";
 import { shownRun, stepName } from "../work/reading.ts";
@@ -12,22 +12,11 @@ import { answering } from "./answer-key.ts";
 import { RequestButtons } from "./request.tsx";
 import { Follow, useWaiting, type Waiting } from "./waiting.tsx";
 
-/** Whose request gets the keyboard when the list opens. */
-interface Turned {
-  /** The run that the page names, if it names one. */
-  readonly runId: string | null;
-  /** The work has another path too, whose request must not get the keyboard instead. */
-  readonly isOneOfTwo: boolean;
-}
-
 // The keys work at once, without a click first: the first request that is there on opening gets
 // the keyboard, and again when the person turns to the other path. One that comes later never
-// takes it.
-function useKeyboardOnOpen(
-  list: RefObject<HTMLDivElement | null>,
-  { runId, isOneOfTwo }: Turned,
-  nothingWaits: boolean,
-) {
+// takes it. `runId` is the run that the page names, if it names one.
+function useKeyboardOnOpen({ runs }: WorkView, runId: string | null, nothingWaits: boolean) {
+  const list = useRef<HTMLDivElement>(null);
   const turned = useRef<string | null>(undefined);
   const placed = useRef<string | null>(undefined);
   useEffect(() => {
@@ -42,14 +31,23 @@ function useKeyboardOnOpen(
   useEffect(() => {
     const box = list.current;
     if (placed.current === runId || box === null) return;
-    const isOnlyOwn = runId !== null && isOneOfTwo;
+    // A request of the other path must not get the keyboard instead.
+    const isOnlyOwn = runId !== null && runs.length > 1;
     const from = isOnlyOwn ? `[data-run="${CSS.escape(runId)}"] ` : "";
     const first = box.querySelector<HTMLElement>(`${from}[data-request]`);
     if (first !== null && document.activeElement === box) first.focus();
     if (first !== null || isOnlyOwn || nothingWaits) placed.current = runId;
   });
+  return list;
 }
 
+const tags: Readonly<Record<OpenRequest["kind"], string>> = {
+  permission: "Permission",
+  question: "Question",
+  agentQuestion: "Question",
+};
+
+// One request: where it comes from, what is asked, and the buttons.
 function Asked({
   waiting: { work, run, request },
   onOpenStep,
@@ -57,28 +55,75 @@ function Asked({
   readonly waiting: Waiting;
   readonly onOpenStep: (stepId: string) => void;
 }) {
+  const { projectName } = useHost();
+  const step = run.workflow.steps.find(({ id }) => id === request.stepId);
+  const project = projectName(work.projectId);
   // Two paths can ask the same at the same step.
   const path = work.runs.length > 1 ? drawnPaths[run.path] : undefined;
+  const name = stepName(run.workflow, request.stepId);
   return (
-    <li data-run={run.runId} className="flex flex-col gap-2 border-b p-3">
-      <button
-        type="button"
-        className="cursor-pointer self-start rounded-sm text-left text-xs text-muted-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-        onClick={() => onOpenStep(request.stepId)}
-      >
-        {path ? <b className="font-semibold text-foreground">{path}. </b> : null}
-        {work.title}, {stepName(run.workflow, request.stepId)}
-      </button>
-      <RequestButtons
-        runId={run.runId}
-        request={request}
-        path={path}
-        titled
-        onOpenChat={onOpenStep}
-      />
+    <li data-run={run.runId}>
+      <p className="mb-1.5 text-xs wrap-anywhere text-muted-foreground">
+        {project === "" ? work.title : `${project} · ${work.title}`}
+      </p>
+      <div className="flex flex-col gap-3 rounded-xl border border-warning bg-card px-3 pt-3 pb-3.5">
+        <p className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
+          <span className="rounded-full border border-warning bg-warning/8 px-2 text-xs leading-5 font-semibold text-warning-foreground">
+            {tags[request.kind]}
+          </span>
+          {path ? <b className="font-semibold text-foreground">{path}</b> : null}
+          <button
+            type="button"
+            className="cursor-pointer rounded-sm text-left font-semibold text-foreground underline decoration-input underline-offset-3 outline-none hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={path && `${path}. ${name}`}
+            onClick={() => onOpenStep(request.stepId)}
+          >
+            {name}
+          </button>
+          {step && "agent" in step ? agentNames[step.agent] : null}
+        </p>
+        <RequestButtons
+          runId={run.runId}
+          request={request}
+          path={path}
+          titled
+          onOpenChat={onOpenStep}
+        />
+      </div>
     </li>
   );
 }
+
+// What the person has answered in this work, so that they can look it up again.
+function Answered({ work }: { readonly work: WorkView }) {
+  const answers = work.runs.flatMap(({ runId, workflow, steps }) =>
+    steps.flatMap(({ stepId, state, reused, line }) => {
+      const step = workflow.steps.find(({ id }) => id === stepId);
+      if (step?.kind !== "question" || state !== "done" || reused) return [];
+      return [{ key: `${runId} ${stepId}`, question: step.question, line }];
+    }),
+  );
+  if (answers.length === 0) return null;
+  return (
+    <section className="text-[0.8125rem]">
+      <h3 className="pb-2 font-bold text-muted-foreground">Answered in this work</h3>
+      <ul>
+        {answers.map(({ key, question, line }) => (
+          <li key={key} className="border-t py-2.5 wrap-anywhere">
+            <p>{question}</p>
+            <p className="font-bold">{line}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// The other work in which something waits.
+const othersThatWait = (rows: Parameters<typeof shownRows>[0], workId: string) =>
+  shownRows(rows)
+    .filter((row) => row.requests > 0 && row.workId !== workId)
+    .map((row) => row.workId);
 
 /**
  * Every open question and permission, of the path on the page first, then of this work and of all
@@ -98,27 +143,30 @@ export function NeedsYou({
   readonly onClose: () => void;
 }) {
   const { openWork } = useHost();
-  const { state: rows } = useAllWork();
-  const others = shownRows(rows)
-    .filter((row) => row.requests > 0 && row.workId !== work.workId)
-    .map((row) => row.workId);
+  const rows = useAllWork().state;
+  const others = othersThatWait(rows, work.workId);
   const { waiting, onWork } = useWaiting(work, others, shownRun(work, runId)?.runId ?? null);
   const nothing = waiting.length === 0 && others.length === 0;
-  const list = useRef<HTMLDivElement>(null);
-  useKeyboardOnOpen(list, { runId, isOneOfTwo: work.runs.length > 1 }, nothing && rows.length > 0);
+  const list = useKeyboardOnOpen(work, runId, nothing && rows.length > 0);
   const openStep = ({ work: from, run }: Waiting, stepId: string) => {
     if (from.workId === work.workId) onPlace({ runId: run.runId, stepId });
     else openWork(from.workId, { runId: run.runId, stepId });
   };
   return (
-    <SidePanel title="Needs you" onClose={onClose}>
+    <SidePanel
+      title="Needs you"
+      about={
+        <p>{nothing ? "Nothing is waiting." : "Everything waiting for you, in all projects."}</p>
+      }
+      onClose={onClose}
+    >
       <div
         ref={list}
         tabIndex={-1}
         {...answering("list")}
-        className="min-h-0 flex-1 overflow-auto outline-none"
+        className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-4 pt-3 pb-5 outline-none"
       >
-        <ul>
+        <ul className="flex flex-col gap-4 empty:hidden">
           {waiting.map((one) => (
             <Asked key={one.key} waiting={one} onOpenStep={(stepId) => openStep(one, stepId)} />
           ))}
@@ -126,7 +174,7 @@ export function NeedsYou({
         {others.map((workId) => (
           <Follow key={workId} workId={workId} onWork={onWork} />
         ))}
-        {nothing ? <EmptyPlace>Nothing waits for you.</EmptyPlace> : null}
+        <Answered work={work} />
       </div>
     </SidePanel>
   );
