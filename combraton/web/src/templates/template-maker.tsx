@@ -106,7 +106,7 @@ function Foot({
   );
 }
 
-// What an agent or a file brought is changed on the canvas. Without a drawing in it, it stays here.
+// What an agent, a file or a workflow brought is changed on the canvas. Without a drawing in it, it stays here.
 function useOpensOnCanvas(projectId: string, onNothing: (made: CheckResult) => void) {
   const { openProject } = useHost();
   // An agent can be done after the person closed this. Then nothing takes them away from their page.
@@ -140,8 +140,9 @@ export function TemplateMaker({ projectId, startAt, onClose, onSaved }: MakerPro
   const [writing, setWriting] = useState(false);
   const openIt = useOpensOnCanvas(projectId, setFound);
   const show = (made: CheckResult) => {
-    const isForCanvas = way === "describe" || (way === "file" && made.canRun);
-    return isForCanvas ? openIt(made) : setFound(made);
+    // Faults of a file are said first, and what a person's own agent wrote is read here.
+    const staysHere = way === "agent" || (way === "file" && !made.canRun);
+    return staysHere ? setFound(made) : openIt(made);
   };
   const startOver = () => setFound(null);
   const back = startAt === null && !found ? () => setWay(null) : undefined;

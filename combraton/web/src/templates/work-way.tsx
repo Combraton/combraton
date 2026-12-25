@@ -20,7 +20,12 @@ function Chosen({
   const { state: work, problem } = useWork(workId);
   const [picked, setPicked] = wayTicks.useKept(kept);
   if (problem) return <ProblemNote problem={problem} />;
-  return <MakeTemplate workflow={work?.workflow} {...{ picked, onFound }} onPick={setPicked} />;
+  const workflow = work?.workflow && {
+    ...work.workflow,
+    name: work.title,
+    useWhen: "You want the same steps again.",
+  };
+  return <MakeTemplate {...{ workflow, picked, onFound }} onPick={setPicked} />;
 }
 
 /** Take the drawing of work that is already in this project, and pick what the template asks for. */

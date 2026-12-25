@@ -37,7 +37,7 @@ const Top = ({ edits, store, problems, saving, onOpen }: CanvasProps) => (
       ground="ground"
       inner={`flex flex-col gap-x-3.5 gap-y-1.5 px-3 pt-2.5 pb-2 *:pointer-events-auto @3xl:flex-row @3xl:items-start ${topRoom}`}
     >
-      <div className="shrink-0 @3xl:w-62.5">
+      <div data-corner className="shrink-0 @3xl:w-62.5">
         <TemplateHead edits={edits} store={store} />
       </div>
       {/* What waits for an answer is seen without scrolling, also in a narrow window. */}

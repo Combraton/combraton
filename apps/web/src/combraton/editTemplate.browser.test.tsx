@@ -49,7 +49,11 @@ function Templates({ calls, projectId }: { readonly calls: Calls; readonly proje
 let opened = 0;
 
 // Each has a project of its own, because a window keeps what is not saved.
-async function open(example: string, template: string | null) {
+async function open(
+  example: string,
+  template: string | null,
+  projectId = `project-${(opened += 1)}`,
+) {
   const saved: Parameters<Calls["saveTemplate"]>[0][] = [];
   const answers = callsOf(example);
   const calls: Calls = {
@@ -59,10 +63,9 @@ async function open(example: string, template: string | null) {
       return answers.saveTemplate(input);
     },
   };
-  opened += 1;
   await page.viewport(1440, 900);
   const at = template === null ? "/" : `/?template=${template}`;
-  const screen = await render(<Templates calls={calls} projectId={`project-${opened}`} />, {
+  const screen = await render(<Templates calls={calls} projectId={projectId} />, {
     router: at,
   });
   const address = () => screen.router?.history.location.search ?? "";
@@ -123,6 +126,18 @@ describe("a template on the canvas", () => {
     await expect.element(button("Save template")).toBeDisabled();
     await expect.element(page.getByText(/^Save is off\. /)).toBeVisible();
     await expect.element(page.getByText(/before it can be saved/).first()).toBeInTheDocument();
+  });
+});
+
+describe("the room for the drawing", () => {
+  it("begins under the strip, not under the column at the left, where it does not reach that", async () => {
+    await using _place = await open("templates", "fix-double-messages");
+    const card = page.getByRole("button", { name: /^Trace how messages send/ });
+    await expect.element(card).toBeVisible();
+    const topOf = (one: ReturnType<typeof button>) => one.element().getBoundingClientRect().top;
+    await expect.poll(() => topOf(card) < topOf(button("Change the summary"))).toBe(true);
+    await page.viewport(700, 900);
+    await expect.poll(() => topOf(card) > topOf(button("Change the summary"))).toBe(true);
   });
 });
 
@@ -192,6 +207,27 @@ describe("a new template", () => {
     expect(place.address()).toMatch(/^\?template=new-/);
     await button("Cancel").click();
     await expect.element(question()).toBeVisible();
+  });
+
+  it("opens from one of the workflows, with its title and what the person ticked", async () => {
+    await using place = await open("templates", null, "fernpost");
+    await button("New template").click();
+    await button("From one of your workflows").click();
+    await page.getByRole("combobox", { name: "Which drawing?" }).selectOptions("edit");
+    const all = page.getByRole("group", { name: "What is different each time?" });
+    const tick = all.getByRole("checkbox", { name: /^npm / }).first();
+    await expect.element(tick).not.toBeChecked();
+    await tick.click();
+    await button("Make a template of it").click();
+    await expect.element(nameField()).toHaveValue("Retry failed pickup messages");
+    await button("Save template").click();
+    await expect.poll(() => place.saved.length).toBe(1);
+    const { useWhen, blanks, steps } = place.saved[0]!.workflow;
+    expect(useWhen).toBe("You want the same steps again.");
+    // It asks for what was ticked, and for nothing else.
+    expect(blanks).toHaveLength(1);
+    expect(blanks[0]?.example).toMatch(/^npm /);
+    expect(JSON.stringify(steps)).toContain(`"command":"{{${blanks[0]?.id}}}"`);
   });
 
   it("opens from a file with faults to be mended", async () => {

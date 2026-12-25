@@ -15,7 +15,7 @@ import { History } from "../edit/history.tsx";
 import { StepForm } from "../edit/step-form.tsx";
 import { type TemplatePlace, useHost } from "../host.ts";
 import { Button, EmptyPlace, ProblemNote } from "../parts/index.ts";
-import { wayTexts } from "../templates/kept.ts";
+import { wayTexts, wayTicks } from "../templates/kept.ts";
 import { useAnswer } from "../use-answer.ts";
 import { keepsWords } from "../work/keeps-words.ts";
 import { changesOf, closeTemplate, isNewId, openTemplate } from "./open-templates.ts";
@@ -60,8 +60,11 @@ function Editor({ projectId, place, store }: PageProps & { readonly store: Templ
   const cancel = () => openProject(projectId, "templates");
   const saved = useSaveTemplate(projectId, store, () => {
     forget();
-    // The words or the file that it was made from have done their work.
-    if (isNewId(id)) wayTexts.forget(`${projectId} `);
+    // The words, the file or the ticks that it was made from have done their work.
+    if (isNewId(id)) {
+      wayTexts.forget(`${projectId} `);
+      wayTicks.forget(`${projectId} `);
+    }
     cancel();
   });
   const open = (next: string | null) => openProject(projectId, "templates", { id, stepId: next });
