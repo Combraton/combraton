@@ -44,7 +44,7 @@ journey(
     await expect(note).not.toContainText("Not confirmed");
     await expect(note).not.toContainText("May be out of date");
 
-    await press(page, "New thread");
+    await press(page, "New chat");
     await letAgentDraw(page);
     await press(page, "Run");
     await see(page, '"Run the tests" passed.');
