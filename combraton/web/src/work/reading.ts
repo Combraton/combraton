@@ -16,6 +16,16 @@ export const shownRun = (work: WorkView, runId: string | null): RunView | null =
 export const shownWorkflow = (work: WorkView, run: RunView | null): Workflow | null =>
   run?.workflow ?? (work.workflow && filledLabels(work.workflow, work.values));
 
+/**
+ * The work with what the person changes in its draft, also before that is saved. A run shows only
+ * what it runs with, so there the changes wait.
+ */
+export const withEdits = (
+  work: WorkView,
+  run: RunView | null,
+  edited: Pick<WorkView, "workflow" | "values"> | null,
+): WorkView => (run === null && edited ? { ...work, ...edited } : work);
+
 /** The name of a step for a heading, also when the drawing has lost it meanwhile. */
 export const stepName = (workflow: Workflow | null, stepId: string): string =>
   workflow?.steps.find((step) => step.id === stepId)?.name ?? "This step";

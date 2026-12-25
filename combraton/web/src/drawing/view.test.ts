@@ -24,8 +24,15 @@ describe("how a drawing opens", () => {
 
   it("shows the step that matters where it does not fit, and no empty ground below it", () => {
     const free = { width: 1200, height: 510 };
-    expect(fitted(drawing, free, readable, { x: 300, y: 700 }).y).toBe(700);
-    expect(fitted(drawing, free, readable, { x: 300, y: 1190 }).y).toBe(900);
+    const at = (top: number) => ({ left: 170, right: 430, top, bottom: top + 80 });
+    expect(fitted(drawing, free, readable, at(660)).y).toBe(700);
+    expect(fitted(drawing, free, readable, at(1120)).y).toBe(900);
+  });
+
+  it("begins at the left edge of a step that is wider than the screen", () => {
+    const card = { left: 60, right: 540, top: 0, bottom: 80 };
+    const { x, scale } = fitted(drawing, { width: 255, height: 510 }, readable, card);
+    expect(x - 255 / scale / 2).toBe(60);
   });
 });
 

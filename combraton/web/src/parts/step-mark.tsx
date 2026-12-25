@@ -20,7 +20,7 @@ export function StepMark({
   readonly agent: AgentId | "unknown" | null;
   readonly kind: "agent" | "review" | "check" | "question";
 }) {
-  const square = "inline-flex size-[22px] shrink-0 items-center justify-center rounded-md";
+  const square = "inline-flex size-5.5 shrink-0 items-center justify-center rounded-md";
   if (agent !== null) {
     return (
       <span className={`${square} ${tints[agent] ?? "bg-muted text-foreground"}`}>

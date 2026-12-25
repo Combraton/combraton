@@ -4,7 +4,6 @@ import { type ReactNode, useRef } from "react";
 import { WholeName } from "../parts/whole-name.tsx";
 import { Cards, Ground, useOpenInSight } from "./canvas.tsx";
 import type { CardModel } from "./cards.ts";
-import { type Box, middle } from "./geometry.ts";
 import { Lines } from "./lines.tsx";
 import { type BothPaths, keyedCards, type PathCard } from "./path-cards.ts";
 import type { Covered } from "./stage.tsx";
@@ -24,14 +23,11 @@ interface BothCanvasProps {
   readonly answers: (run: RunView, card: CardModel) => ReactNode;
 }
 
-const centre = (box: Box) => ({ x: middle(box), y: (box.top + box.bottom) / 2 });
-
 // Where to look when the drawing does not fit: at the open card, or at the one that stands out.
-function pointToShow({ both, openKey }: BothCanvasProps, { cards }: PathsLayout) {
+function cardToShow({ both, openKey }: BothCanvasProps, { cards }: PathsLayout) {
   const loud = both.cards.filter(({ card }) => card.loud);
   const asks = loud.find(({ card }) => card.loud === "needsYou") ?? loud[0];
-  const place = cards.get(openKey ?? asks?.key ?? "");
-  return place ? centre(place) : null;
+  return cards.get(openKey ?? asks?.key ?? "") ?? null;
 }
 
 /** Two paths of one piece of work on one ground: what they share on top, and each path below it. */
@@ -43,7 +39,9 @@ export function BothCanvas(props: BothCanvasProps) {
   const { heights, text } = useHeights(root, both.cards.map(({ key }) => key).join(" "));
   const drawings = { first: runs.first.workflow, second: runs.second.workflow };
   const layout = pathsLayout(drawings, shared, heights, text);
-  const seen = useView(ground, layout, covered, pointToShow(props, layout));
+  const asked = both.cards.flatMap(({ card }) => card.requests.map((one) => one.requestId));
+  const follow = cardToShow(props, layout);
+  const seen = useView(ground, { drawing: layout, covered, follow, asked: asked.join(" ") });
   useOpenInSight(root, openKey, seen.screen.width);
   const byKey = new Map(both.cards.map((one) => [one.key, one]));
   const whoseOf = (key: string): Whose => byKey.get(key)?.whose ?? "both";

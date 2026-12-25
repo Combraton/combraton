@@ -100,8 +100,8 @@ function cardPlaces(
   return places;
 }
 
-/** How wide the words beside a loop are at most, and how much room one below the other they need. */
-export const loopWordsWidth = 150;
+// How wide the words beside a loop are at most, and how much room one below the other they need.
+const loopWordsWidth = 150;
 const loopWordsHeight = 74;
 
 // The words of all loops of one side stand past the outermost line, and never on each other.
