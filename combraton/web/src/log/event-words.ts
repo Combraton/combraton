@@ -32,11 +32,14 @@ export function sentenceOf(event: Said): string {
 export const howCheckEnded = ({ line, exitCode }: Extract<RunLogEvent, { type: "check" }>) =>
   line?.replace(/\.$/, "") ?? (exitCode === 0 ? "Passed" : "Failed");
 
+/** What the log says of a command that ended, the same for a check and for an agent. */
+export const ranWords = (command: string): string => `Ran ${command}`;
+
 /** All that the search looks through in a line. */
 export function wordsOf(event: RunLogEvent): string {
   if (event.type === "round") return roundWords(event);
   if (event.type !== "check") return sentenceOf(event);
   const { command, exitCode, output } = event;
   const code = exitCode === null ? "" : ` exit ${exitCode}`;
-  return `Ran ${command}${code} ${howCheckEnded(event)}\n${output}`;
+  return `${ranWords(command)}${code} ${howCheckEnded(event)}\n${output}`;
 }

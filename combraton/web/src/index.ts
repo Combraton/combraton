@@ -25,6 +25,7 @@ export {
   type WorkPlace,
 } from "./host.ts";
 export { DayLine, dayOf } from "./log/day-line.tsx";
+export { ranWords } from "./log/event-words.ts";
 export { HowItEnded, LinesChanged, NeverEnded } from "./log/how-it-ended.tsx";
 export { LogRow } from "./log/log-row.tsx";
 export { LinesHeldBack, NoLinesYet } from "./log/missing-lines.tsx";

@@ -117,10 +117,15 @@ function Panel({
   work,
   place,
   plainChat,
+  paths,
   onPlace,
   draft,
   onClose,
-}: WorkScreenProps & { readonly draft: boolean; readonly onClose: () => void }) {
+}: WorkScreenProps & {
+  readonly paths: PathsOnScreen;
+  readonly draft: boolean;
+  readonly onClose: () => void;
+}) {
   const run = shownRun(work, place.runId);
   const { stepId } = place;
   if (place.page === "needsYou") {
@@ -137,6 +142,7 @@ function Panel({
       key={`${run?.runId} ${stepId}`}
       {...{ work, run, plainChat, stepId, onPlace, onClose }}
       opens={place.tab}
+      isBoth={paths.isBoth}
     />
   );
 }

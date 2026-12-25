@@ -14,6 +14,8 @@ const cards = () => [...document.querySelectorAll<HTMLElement>("[data-step]")];
 const keys = () => cards().map(({ dataset }) => dataset.step);
 const card = (key: string) => document.querySelector<HTMLElement>(`[data-step="${key}"]`)!;
 const button = (key: string) => card(key).querySelector("button")!;
+// The card shows what the check said. The result of the step is in its label and in its panel.
+const result = () => button("build").ariaLabel;
 const focused = () => document.activeElement?.closest<HTMLElement>("[data-step]")?.dataset.step;
 const panel = () => document.querySelector("aside")?.textContent ?? "";
 
@@ -78,9 +80,9 @@ describe("two paths on one drawing", () => {
     const choose = (name: string) => screen.getByRole("button", { name, exact: true }).click();
     await choose("First path");
     await expect.poll(keys).toEqual([...shared, "build", "review", "tests"]);
-    expect(card("build").textContent).toContain("Added a retry queue");
+    expect(result()).toContain("Added a retry queue");
     await choose("New path");
-    await expect.poll(() => card("build").textContent).toContain("Added two columns");
+    await expect.poll(result).toContain("Added two columns");
     await choose("Both");
     await expect.poll(() => cards().length).toBe(10);
   });
@@ -90,7 +92,7 @@ describe("two paths on one drawing", () => {
     await using screen = await render(<Slowly name={name} />);
     await screen.getByRole("button", { name: "First path", exact: true }).click();
     await expect.poll(keys).toEqual([...shared, "build", "review", "tests"]);
-    await expect.poll(() => card("build").textContent).toContain("Added a retry queue");
+    await expect.poll(result).toContain("Added a retry queue");
     await aMoment();
     expect(cards()).toHaveLength(7);
     await screen.getByRole("button", { name: "Way back" }).click();
@@ -101,7 +103,7 @@ describe("two paths on one drawing", () => {
     await using screen = await liveExample("two-paths").show({}, 360);
     const both = screen.getByRole("button", { name: "Both", exact: true });
     await expect.element(both).toHaveAttribute("aria-pressed", "false");
-    expect(card("build").textContent).toContain("Added two columns");
+    expect(result()).toContain("Added two columns");
     await both.click();
     await expect.poll(() => cards().length).toBe(10);
   });

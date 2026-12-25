@@ -48,7 +48,7 @@ journey(
     await letAgentDraw(page);
     await press(page, "Run");
     await see(page, '"Run the tests" passed.');
-    await card(page, "Add the bird. Claude Code. Finished.").click();
+    await card(page, "Add the bird. Claude Code. Its check passed.").click();
     const step = panel(page, "Add the bird");
     await step.getByText("Given", { exact: true }).click();
     await expect(step.getByText("# The goal of the whole work")).toContainText(NOTE);

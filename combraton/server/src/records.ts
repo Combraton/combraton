@@ -2,6 +2,7 @@
 import { AgentId, Workflow } from "@combraton/drawing";
 import {
   BranchedFrom,
+  DrawingCheck,
   FileChange,
   Origin,
   PathName,
@@ -48,6 +49,8 @@ export const ByAgent = Schema.Struct({
   endedAt: Schema.optionalKey(Schema.String),
   /** Its copy of the project, and those of drawings before it that could not go yet. */
   copies: Schema.Array(DrawingCopy),
+  /** What the checker did with its drawing. Missing before its first answer. */
+  checker: Schema.optionalKey(DrawingCheck),
   /** Why no drawing came out of it. */
   trouble: Schema.NullOr(Schema.Struct({ message: Schema.String, nextAction: Schema.String })),
 });
@@ -163,6 +166,10 @@ export const Seen = Schema.Struct({
   now: textOrNull,
   /** The steps whose agent got the earlier chat only as a text about it. */
   chatAsText: Schema.Array(Schema.String),
+  /** How many files each step had changed when it asked something with this event, by its id. */
+  changedWhenAsked: Schema.optionalKey(
+    Schema.Record(Schema.String, Schema.Struct({ event: Schema.Int, changedFiles: Schema.Int })),
+  ),
   /** A merge began, and nobody saw its end yet. After a crash only the person can clear this up. */
   merging: Schema.Boolean,
   /** What a merge answered, for a second click on it. */

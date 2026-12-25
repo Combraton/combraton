@@ -7,7 +7,7 @@ import {
   correctionPrompt,
   readWorkflowText,
 } from "@combraton/drawing";
-import { CallError, type Trouble } from "@combraton/drawing/views";
+import { CallError, type DrawingCheck, type Trouble } from "@combraton/drawing/views";
 import { type RunnerError, type StepHandle, StepRunner } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -44,8 +44,13 @@ export interface DrawingTask {
 export interface DrawingNews<R = never> {
   /** An agent is at work. The first time this names its chat. */
   readonly started: (handle: StepHandle) => Effect.Effect<void, CallError, R>;
+  /** The agent has answered, and the checker reads its drawing. */
+  readonly checking: Effect.Effect<void, CallError, R>;
   /** The checker found something, and the drawing goes back for the first or second time. */
-  readonly sentBack: (times: number) => Effect.Effect<void, CallError, R>;
+  readonly sentBack: (
+    times: number,
+    found: DrawingCheck["found"],
+  ) => Effect.Effect<void, CallError, R>;
 }
 
 /** Names one answer of an agent. `sentBack` is how often its drawing came back before that. */
@@ -178,6 +183,13 @@ const withModels = Effect.fnUntraced(function* (
 const FOR_AGENT =
   ' Leave "model" out there, and the agent takes its usual one. The summary must not say that the agent uses that model. When the person asked for it, say there that this agent does not have it.';
 
+/** Why a drawing goes back, for the person: the first thing, and how many more there are. */
+function foundIn({ problems }: CheckResult): DrawingCheck["found"] {
+  const first = problems.find(({ level }) => level === "mustFix") ?? problems[0];
+  if (first === undefined) return null;
+  return { text: first.text.replace(FOR_AGENT, ""), more: problems.length - 1 };
+}
+
 /** What a person may do with it. For them, the reading rules are only hints. */
 const forPerson = (check: CheckResult, doneStep: string | null) =>
   check.workflow === null
@@ -223,6 +235,7 @@ export const askToDraw = Effect.fn("askToDraw")(function* <R>(
 
   const answerTo = Effect.fnUntraced(function* (handle: StepHandle) {
     const answer = yield* answerOf(agent, handle);
+    yield* news.checking;
     yield* putBack({ ...copy, chatId: handle.chatId });
     return yield* withModels(checkAnswer(answer), doneStep, FOR_AGENT);
   });
@@ -231,7 +244,7 @@ export const askToDraw = Effect.fn("askToDraw")(function* <R>(
   let last = yield* answerTo(handle);
   let best = yield* forPerson(last, doneStep);
   for (let times = 1; times <= MOST_SENT_BACK && !last.canRun; times += 1) {
-    yield* news.sentBack(times);
+    yield* news.sentBack(times, foundIn(last));
     handle = yield* ask(times, correctionPrompt(last.problems), handle.chatId);
     last = yield* answerTo(handle);
     best = betterOf(best, yield* forPerson(last, doneStep));

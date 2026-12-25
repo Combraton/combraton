@@ -43,8 +43,10 @@ export const shownRuns = (runs: readonly RunRecord[]): readonly RunRecord[] => {
 
 const drawnBy = ({ byAgent, drawingState }: WorkRecord): WorkView["drawnBy"] => {
   if (byAgent === null) return null;
-  const { agent, model, chatId, startedAt } = byAgent;
-  return { agent, model, isDrawing: drawingState === "drawing", chatId, startedAt };
+  const { agent, model, chatId, startedAt, checker } = byAgent;
+  const isDrawing = drawingState === "drawing";
+  const told = isDrawing && checker !== undefined ? { checker } : {};
+  return { agent, model, isDrawing, chatId, startedAt, ...told };
 };
 
 /**

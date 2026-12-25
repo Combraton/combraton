@@ -134,9 +134,11 @@ export function RunLogView({ work, run, onPlace }: LogViewProps) {
         >
           <LogEnd {...{ work, run, onPlace }} onOpenStep={openStep} />
         </RunLines>
-        <p className="shrink-0 px-4 py-2.5 text-center text-[0.8125rem] text-muted-foreground">
-          Pick a step above to ask its agent about what it did.
-        </p>
+        <div className="scrollbar-gutter-both shrink-0 overflow-hidden">
+          <p className={`py-2.5 text-center text-[0.8125rem] text-muted-foreground ${lane}`}>
+            Pick a step above to ask its agent about what it did.
+          </p>
+        </div>
         <RunDetails {...{ work, run, onPlace }} />
       </section>
     </LoggedRunContext>
