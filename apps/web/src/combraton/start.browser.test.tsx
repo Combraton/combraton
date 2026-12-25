@@ -168,20 +168,29 @@ describe("what was typed", () => {
     const calls = { ...callsOf("templates"), describeTemplate: () => new Promise<never>(() => {}) };
     await using screen = await projectPage(calls, "templates");
     await screen.getByRole("button", { name: "New template" }).click();
+    await screen.getByRole("button", { name: "Describe it" }).click();
     const words = screen.getByRole("textbox", { name: /What is the template for/ });
     await userEvent.type(words, "Fix a reported bug");
-    await screen.getByRole("button", { name: "From a file" }).click();
+    await screen.getByRole("button", { name: "Other ways" }).click();
+    await screen.getByRole("button", { name: "Bring a file" }).click();
     const pasted = screen.getByRole("textbox", { name: "Or paste the text here" });
     await userEvent.type(pasted, "steps");
+    await screen.getByRole("button", { name: "Other ways" }).click();
     await screen.getByRole("button", { name: "Describe it" }).click();
     await expect.element(words).toHaveValue("Fix a reported bug");
     await screen.getByRole("button", { name: "Close" }).click();
     await screen.getByRole("button", { name: "New template" }).click();
+    await screen.getByRole("button", { name: "Describe it" }).click();
     await expect.element(words).toHaveValue("Fix a reported bug");
     await screen.getByRole("button", { name: "Write the template" }).click();
     await expect
-      .element(screen.getByRole("button", { name: /From a file\. An agent is writing/ }))
+      .element(screen.getByRole("button", { name: /Other ways\. An agent is writing/ }))
       .toBeDisabled();
+    // Escape would throw away what the agent writes. "Close" is still there for who means it.
+    await userEvent.keyboard("{Escape}{Escape}");
+    await expect.element(words).toBeVisible();
+    await screen.getByRole("button", { name: "Close" }).click();
+    await expect.element(words).not.toBeInTheDocument();
   });
 
   it("keeps the rules typed while the text before them is being saved", async () => {
@@ -229,7 +238,7 @@ describe("what was typed", () => {
   it("is not replaced by a file without a way back", async () => {
     await using screen = await projectPage(callsOf("templates"), "templates");
     await screen.getByRole("button", { name: "New template" }).click();
-    await screen.getByRole("button", { name: "From a file" }).click();
+    await screen.getByRole("button", { name: "Bring a file" }).click();
     const pasted = screen.getByRole("textbox", { name: "Or paste the text here" });
     await pasted.fill("my own steps");
     const file = new File(["other steps"], "theirs.json");
@@ -265,7 +274,7 @@ describe("what was typed", () => {
     };
     await using screen = await projectPage(calls, "templates");
     await screen.getByRole("button", { name: "New template" }).click();
-    await screen.getByRole("button", { name: "From a drawing" }).click();
+    await screen.getByRole("button", { name: "From one of your workflows" }).click();
     const which = screen.getByRole("combobox", { name: "Which drawing?" });
     await which.selectOptions(which.getByRole("option").nth(1));
     const all = screen.getByRole("group", { name: "What is different each time?" });
@@ -285,7 +294,7 @@ describe("what was typed", () => {
     const calls: Calls = { ...callsOf("templates"), watchAllWork: () => () => undefined };
     await using screen = await projectPage(calls, "templates");
     await screen.getByRole("button", { name: "New template" }).click();
-    await screen.getByRole("button", { name: "From a drawing" }).click();
+    await screen.getByRole("button", { name: "From one of your workflows" }).click();
     await expect.element(screen.getByText("Loading your work…")).toBeVisible();
   });
 });

@@ -1,0 +1,50 @@
+import type { ReactNode } from "react";
+
+import { groundDots } from "../drawing/stage.tsx";
+import { keepKeyboard } from "./keep-keyboard.ts";
+
+/** The dotted ground of a page. It scrolls, and its dots scroll with what stands on it. */
+export function PageGround({ children }: { readonly children: ReactNode }) {
+  return (
+    <main className="@container/page min-h-0 flex-1 overflow-auto bg-ground">
+      <div className={`flex min-h-full flex-col ${groundDots}`}>{children}</div>
+    </main>
+  );
+}
+
+/** The column in the middle of the ground. The keyboard stays in it when a pressed button goes away. */
+export function PageColumn({ children }: { readonly children: ReactNode }) {
+  return (
+    <div
+      ref={keepKeyboard}
+      tabIndex={-1}
+      className="mx-auto flex w-full max-w-245 flex-col gap-4.5 px-4 pt-6.5 pb-15 outline-none @2xl/page:px-6"
+    >
+      {children}
+    </div>
+  );
+}
+
+/** The large title of a page, one quiet sentence below it, and its buttons at the right. */
+export function PageTop({
+  title,
+  sentence,
+  children,
+}: {
+  readonly title: string;
+  readonly sentence?: ReactNode;
+  readonly children?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+      <div className="min-w-0 max-w-full flex-[1_1_20rem]">
+        <h2 className="text-[1.5625rem] leading-tight font-bold tracking-[-0.025em]">{title}</h2>
+        {sentence ? <p className="mt-1 text-sm text-muted-foreground">{sentence}</p> : null}
+      </div>
+      {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
+    </div>
+  );
+}
+
+/** A white card on the ground. */
+export const pageCard = "rounded-2xl border bg-card p-4 text-card-foreground shadow-card";

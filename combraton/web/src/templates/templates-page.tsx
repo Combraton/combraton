@@ -1,12 +1,13 @@
 import type { Template } from "@combraton/drawing";
+import { PlusIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { type Calls, useCalls } from "../calls.ts";
 import { Button, ProblemNote } from "../parts/index.ts";
-import { keepKeyboard } from "../parts/keep-keyboard.ts";
+import { PageColumn, PageTop } from "../parts/page.tsx";
 import { useAnswer } from "../use-answer.ts";
-import { TemplateMaker } from "./template-maker.tsx";
-import { TemplateRow } from "./template-row.tsx";
+import { TemplateCard } from "./template-card.tsx";
+import { TemplateMaker, type Way } from "./template-maker.tsx";
 
 const groups = [
   { from: "builtIn", title: "Built in", none: "" },
@@ -58,13 +59,13 @@ function Groups({
     if (here.length === 0 && none === "") return null;
     return (
       <section key={from} aria-label={title} className="flex flex-col gap-2">
-        <h2 className="text-sm font-semibold text-muted-foreground">{title}</h2>
+        <h3 className="text-sm font-semibold text-muted-foreground">{title}</h3>
         {here.length + files.length === 0 ? (
           <p className="text-sm text-muted-foreground">{none}</p>
         ) : null}
-        <ul className="flex flex-col gap-2">
+        <ul className="grid grid-cols-1 gap-3.5 @xl/page:grid-cols-2 @4xl/page:grid-cols-3">
           {here.map((template) => (
-            <TemplateRow
+            <TemplateCard
               key={template.templateId}
               projectId={projectId}
               template={template}
@@ -105,43 +106,44 @@ function List({ projectId, changes, onChanged }: ListProps) {
 /** The drawings a project can start from: ours, the project's own and the person's. */
 export function TemplatesPage({ projectId }: { readonly projectId: string }) {
   const [changes, setChanges] = useState(0);
-  const [making, setMaking] = useState(false);
+  const [making, setMaking] = useState<{ readonly startAt: Way | null } | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const reload = () => setChanges((now) => now + 1);
-  const make = () => {
+  const make = (startAt: Way | null) => {
     setSaved(null);
-    setMaking(true);
+    setMaking({ startAt });
   };
   const keep = (name: string) => {
     setSaved(name);
-    setMaking(false);
+    setMaking(null);
     reload();
   };
   return (
-    <div
-      ref={keepKeyboard}
-      tabIndex={-1}
-      className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 outline-none"
-    >
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="min-w-0 flex-1 basis-64 text-sm text-muted-foreground">
-          A template is a drawing you can use again. It asks you for what is different each time.
-        </p>
-        {making ? null : (
-          <Button look="main" onClick={make}>
-            New template
-          </Button>
-        )}
-      </div>
+    <PageColumn>
+      <PageTop
+        title="Templates"
+        sentence="A template is a drawing you can use again. It asks you for what is different each time."
+      >
+        <Button onClick={() => make("agent")}>Use your own agent</Button>
+        <Button look="main" onClick={() => make(null)}>
+          <PlusIcon aria-hidden />
+          New template
+        </Button>
+      </PageTop>
       {saved === null ? null : (
         <p role="status" className="text-sm font-medium wrap-anywhere">
           Saved "{saved}".
         </p>
       )}
       {making ? (
-        <TemplateMaker projectId={projectId} onClose={() => setMaking(false)} onSaved={keep} />
+        <TemplateMaker
+          projectId={projectId}
+          {...making}
+          onClose={() => setMaking(null)}
+          onSaved={keep}
+        />
       ) : null}
       <List projectId={projectId} changes={changes} onChanged={reload} />
-    </div>
+    </PageColumn>
   );
 }
