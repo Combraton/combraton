@@ -45,7 +45,7 @@ This is one at work in the app. Codex has made the plan, and Claude makes the ch
 
 ## What works today
 
-- **Your agents in one chat.** We tried real agents with Claude Code and Codex. MiniMax, Gemini and Telegram
+- **Your agents in one chat.** We tried real agents with Claude Code, Codex and MiniMax. Gemini and Telegram
   were tested only against made up services. A chat shows the changed files and the commands that ran.
 - **A drawing of the work.** An agent draws it from your goal, or you use a template. It has steps, checks,
   loops and questions for you. You can go back to a finished step, try another way and compare both.

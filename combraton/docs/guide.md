@@ -13,9 +13,10 @@ and the places where it stops for you. The [README](../../README.md#start-it) sa
 - On Windows, GitHub runs our tests and starts the built server. Real agents, the desktop app and Telegram are
   not tested there. The commands of a drawing run in `cmd.exe` there, not in a Unix shell.
   It runs several lines one after the other. A block over several lines does not run: write it on one line.
-- We tried real agents with Claude Code and Codex. MiniMax, Gemini and Telegram were tested only against made
+- We tried real agents with Claude Code, Codex and MiniMax. Gemini and Telegram were tested only against made
   up services so far.
-- An agent works in a separate folder for each run but is not locked in: a command can change other files.
+- An agent works in a separate folder for each run but is not locked in: a command can change other files. It
+  can also run the app's own commands, such as the one that takes a project out of the app.
 - The steps of a drawing do not ask before each command. They use the [Auto
   mode](../../docs/user/permission-modes.md), which does not always ask before a risky action. Gemini does ask
   when Auto is not available for your account. Use drawings in projects you trust.

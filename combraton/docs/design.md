@@ -1,7 +1,7 @@
 # Design of Combraton V1
 
 All six stages of the [build order](#build-order) are built. There is no release yet. Real agents were tried
-with Claude Code and Codex. MiniMax, Gemini and Telegram were tested only against made up services. Words are
+with Claude Code, Codex and MiniMax. Gemini and Telegram were tested only against made up services. Words are
 explained in the [glossary](glossary.md), and the [guide](guide.md) says how to use the app.
 
 ## What we are making, and why
