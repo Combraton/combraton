@@ -28,9 +28,13 @@ export function firstFree(wish: string, taken: (wish: string) => boolean, joint:
   return next;
 }
 
-function newStep(
+/**
+ * A step with the words a new one begins with. It waits for `previous`, or for nothing. `agents` are
+ * those that are ready.
+ */
+export function newStep(
   { steps }: Workflow,
-  previous: Step,
+  previous: Step | undefined,
   kind: StepKind,
   agents: readonly AgentId[],
 ): Step {
@@ -41,8 +45,8 @@ function newStep(
       (wish) => steps.some((step) => step.name.toLowerCase() === wish.toLowerCase()),
       " ",
     );
-  const base = { id, after: [previous.id] };
-  const worker = "agent" in previous ? previous.agent : undefined;
+  const base = { id, after: previous ? [previous.id] : [] };
+  const worker = previous && "agent" in previous ? previous.agent : undefined;
   const [first = "claude"] = agents;
   if (kind === "agent") {
     const agent = worker ?? first;
@@ -59,7 +63,7 @@ function newStep(
   if (kind === "review") {
     // Another agent than the one that did the work, when there is one.
     const agent = agents.find((one) => one !== worker) ?? first;
-    const brief = `Look at what "${previous.name}" changed. Say what is wrong, what is missing and what you did not check.`;
+    const brief = `Look at what "${previous?.name ?? "the agent"}" changed. Say what is wrong, what is missing and what you did not check.`;
     // The second one is not "Review the change 2".
     const usual = named("Review the change");
     const name = usual === "Review the change" ? usual : named("Second review");
