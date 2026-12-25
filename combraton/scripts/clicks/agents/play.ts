@@ -22,6 +22,8 @@ export type Move =
   /** Stays at a command until somebody stops the agent. */
   | { readonly do: "stayAtWork"; readonly command: string }
   | { readonly do: "say"; readonly text: string }
+  /** Asks the person and waits. Then it says what the answer was, so that the page shows it. */
+  | { readonly do: "ask"; readonly question: string; readonly answers: readonly string[] }
   /** Hands in the end of a step with the app's own tool, as a real agent does. */
   | {
       readonly do: "handIn";
@@ -44,6 +46,8 @@ export const PLAY_FILE = "play.json";
 /** How an agent shows what it does in the words of its own program. */
 export interface Voice {
   readonly say: (text: string) => void;
+  /** Gives back what the person answered. */
+  readonly ask: (question: string, answers: readonly string[]) => Promise<string>;
   readonly write: (file: string, text: string) => void;
   /** Shows that a command has begun, and gives back how to show its end. */
   readonly command: (command: string) => (output: string, exitCode: number) => void;
@@ -119,6 +123,9 @@ export async function perform(about: {
     switch (move.do) {
       case "say":
         voice.say(move.text);
+        break;
+      case "ask":
+        voice.say(`You answered: ${await voice.ask(move.question, move.answers)}`);
         break;
       case "write": {
         const file = NodePath.join(folder, move.file);

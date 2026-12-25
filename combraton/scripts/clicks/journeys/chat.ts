@@ -1,7 +1,8 @@
 import { expect } from "playwright/test";
 
 import { journey } from "../journey.ts";
-import { panel, see } from "../on-screen.ts";
+import { card, letAgentDraw, panel, press, runFirst, see } from "../on-screen.ts";
+import { buildOwl, draw } from "../plays.ts";
 import { WITH_OWL } from "../project.ts";
 
 journey(
@@ -43,5 +44,26 @@ journey(
     await see(files, "1 file changed");
     await files.getByRole("button", { name: /^birds\.mjs/ }).click();
     await see(files, /owl/);
+  },
+);
+
+journey(
+  "an agent asks, and gets its answer in the chat of its step",
+  {
+    drawing: [draw("claude")],
+    "Add the bird": [
+      [{ do: "ask", question: "Which owl?", answers: ["Barn owl", "Snowy owl"] }, ...buildOwl],
+    ],
+  },
+  async ({ page }) => {
+    await letAgentDraw(page);
+    await runFirst(page);
+    await see(page, "Which owl?");
+    await card(page, "Add the bird. Claude Code.").click();
+    await press(panel(page, "Add the bird"), "Open full chat");
+    await see(page, "Which owl?");
+    await page.getByRole("button", { name: "Snowy owl" }).click();
+    await see(page, "You answered: Snowy owl");
+    await see(page, "The owl is in the list now.");
   },
 );

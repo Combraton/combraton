@@ -31,11 +31,7 @@ export function DraftActions({
     <div className="pointer-events-none! flex max-w-full shrink-0 basis-full *:pointer-events-auto @5xl:basis-auto">
       {/* On the colour of the ground, because the buttons let a card under them through in dark. */}
       <div className="flex max-w-full flex-wrap items-center gap-1.5 rounded-(--control-radius) bg-ground">
-        <Button
-          size="small"
-          title="Change the name and the summary"
-          onClick={() => setNaming(true)}
-        >
+        <Button size="small" onClick={() => setNaming(true)}>
           Name and summary
         </Button>
         <ChangeGoal work={work} edits={edits} />

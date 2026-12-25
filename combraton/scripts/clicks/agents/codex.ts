@@ -103,6 +103,7 @@ function voiceIn(threadId: string, turnId: string, folder: string): Voice {
   const show = (begin: object) => showIn(threadId, turnId, begin);
   return {
     say: (text) => show({ type: "agentMessage", text: "" })({ text }),
+    ask: () => Promise.reject(new Error("Only the made up Claude Code can ask so far.")),
     write: (path, diff) => {
       const changes = [{ path, kind: { type: "add" }, diff }];
       show({ type: "fileChange", changes, status: "inProgress" })({ status: "completed" });

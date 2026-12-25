@@ -43,7 +43,7 @@ function environment(home: string, path: string): NodeJS.ProcessEnv {
 // server answers 503 while it starts.
 const earlySocket = /^WebSocket connection to .* failed: HTTP Authentication failed/;
 const noServer =
-  /net::ERR_(CONNECTION_\w+|EMPTY_RESPONSE|INCOMPLETE_CHUNKED_ENCODING)|status of 503/;
+  /net::ERR_(CONNECTION_\w+|SOCKET_NOT_CONNECTED|EMPTY_RESPONSE|INCOMPLETE_CHUNKED_ENCODING)|status of 503/;
 
 /** What no journey may do: errors on the page, and requests that leave this computer. */
 interface Watch {
