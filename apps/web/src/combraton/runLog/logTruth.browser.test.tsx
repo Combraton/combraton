@@ -168,10 +168,14 @@ it("shows a command that nobody ended, and a path from the folder of the run on"
   const lines = [
     item(chatId, 130, { type: "command_execution", input: "sleep 99", status: "running" }),
     item(chatId, 140, { type: "file_change", fileName: `${folder}/src/a.ts`, additions: 4 }),
+    // The word that the step was stopped is not work that was cut short itself.
+    item(chatId, 150, { type: "run_interrupt_result", message: "Stopped", status: "interrupted" }),
   ];
   const chats = { [chatId]: stateOf(lines, {}, folder) };
   await using screen = await logPage("done", { chats }).show(steps);
+  await expect.poll(() => words(screen)).toContain("Run interrupted Stopped");
   await expect.element(log(screen).getByText("It did not end.")).toBeVisible();
+  expect(words(screen)?.split("It did not end.")).toHaveLength(2);
   await expect.element(log(screen).getByText(/^src\/a\.ts \+4/)).toBeVisible();
   expect(words(screen)).not.toContain(folder);
 });

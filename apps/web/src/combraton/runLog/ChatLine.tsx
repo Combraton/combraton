@@ -127,6 +127,8 @@ function Facts({
   readonly item: OrchestrationV2TurnItem;
   readonly folder: string | null;
 }) {
+  // The word that a run was stopped has that status too, and is itself no work that was cut short.
+  if (item.type === "run_interrupt_request" || item.type === "run_interrupt_result") return null;
   if (item.status === "interrupted") return <NeverEnded />;
   if (item.type === "command_execution") {
     return <HowItEnded exitCode={item.exitCode ?? null} milliseconds={lasted(item)} />;
