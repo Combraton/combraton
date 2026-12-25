@@ -5,6 +5,7 @@ import * as Stream from "effect/Stream";
 
 import { askForChange, stopDrawing } from "./ask-for-change.ts";
 import { branchFrom } from "./branch.ts";
+import { chatGoal } from "./chat-goal.ts";
 import { chatRounds } from "./chat-rounds.ts";
 import { compare } from "./compare.ts";
 import { Live } from "./live.ts";
@@ -46,6 +47,7 @@ type Needs = Effect.Services<
     | typeof branchFrom
     | typeof changeMemory
     | typeof changeWorkflow
+    | typeof chatGoal
     | typeof chatRounds
     | typeof compare
     | typeof continueRun
@@ -85,7 +87,6 @@ export const makeHandlers = Effect.gen(function* () {
   return {
     watchAllWork,
     watchWork,
-
     createWork: flow(createWork, toItsEnd),
     changeWorkflow: flow(changeWorkflow, toItsEnd),
     askForChange: flow(askForChange, toItsEnd),
@@ -99,6 +100,7 @@ export const makeHandlers = Effect.gen(function* () {
     endRun: flow(endRun, toItsEnd),
     stepDetails: flow(stepDetails, here),
     chatRounds: flow(chatRounds, here),
+    chatGoal: flow(chatGoal, here),
     runLog: flow(runLog, here),
 
     branchFrom: flow(branchFrom, toItsEnd),

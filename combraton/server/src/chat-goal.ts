@@ -1,11 +1,11 @@
 // The goal of a work that is a drawing of a normal chat. Nobody typed one: it is what was asked there.
-import { cleanerOf, oneLine } from "@combraton/drawing";
+import { keysHidden, oneLine } from "@combraton/drawing";
 import type { WorkView } from "@combraton/drawing/views";
 import * as Effect from "effect/Effect";
 
 import { Chats, type SaidInChat } from "./chats.ts";
 import { LONGEST_WORDS } from "./goal.ts";
-import type { RunRecord, WorkRecord } from "./records.ts";
+import type { WorkRecord } from "./records.ts";
 
 // For the sentences that say what is left out.
 const ROOM = 200;
@@ -27,12 +27,10 @@ const withFiles = ({ text, files = [] }: SaidInChat) => {
  * and the receipt get it, so keys go first: half of one would not be found any more.
  */
 export function goalOfMessages(said: readonly SaidInChat[]): string {
-  const written = said
+  const all = said
     .toSorted((a, b) => a.at.localeCompare(b.at))
-    .map(withFiles)
+    .map((one) => keysHidden(withFiles(one)))
     .filter((text) => text !== "");
-  const clean = cleanerOf(written, null);
-  const all = written.map(clean);
   const whole = all.join("\n\n");
   if (whole.length <= LONGEST_WORDS) return whole;
   const most = all.length === 1 ? LONGEST_WORDS - ROOM : LONGEST_WORDS / 2 - ROOM;
@@ -60,17 +58,17 @@ export const goalOfChat = Effect.fn("goalOfChat")(
   ),
 );
 
+/** What the page of a chat shows as its goal. A drawing that is made from the chat gets the same. */
+export const chatGoal = Effect.fn("chatGoal")(function* ({ chatId }: { readonly chatId: string }) {
+  return { goal: yield* goalOfChat(chatId) };
+});
+
 /**
- * The goal of a work that no longer changes: the typed one, or the one that its first run was given.
- * `null` for a drawing of a chat that did not run yet: its goal is what the chat says by then.
+ * The goal that somebody typed for a work. `null` for a drawing of a chat: its goal is what the chat
+ * says when a run begins, and each run keeps the one it was given.
  */
-export function fixedGoal(
-  { goal, origin }: Pick<WorkRecord, "goal" | "origin">,
-  [first]: readonly Pick<RunRecord, "plan">[],
-): string | null {
-  if (goal !== "" || origin.kind !== "chat") return goal;
-  return first === undefined ? null : first.plan.goal;
-}
+export const typedFor = ({ goal, origin }: Pick<WorkRecord, "goal" | "origin">): string | null =>
+  goal === "" && origin.kind === "chat" ? null : goal;
 
 /** What a page showed last of the goal in a chat, or `null` when it only had the drawing's name. */
 export const lastRead = ({ goal, title }: Pick<WorkView, "goal" | "title">): string | null =>

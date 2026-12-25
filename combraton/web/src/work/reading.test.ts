@@ -71,6 +71,7 @@ describe("plainChatWork", () => {
     begun: null,
     lastWorkId: null,
     ranAt: null,
+    askedAt: null,
   };
 
   it("is one card that leads back to the chat and is never proved", () => {

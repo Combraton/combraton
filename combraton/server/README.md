@@ -158,6 +158,8 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   that goes on there works in a copy. The chat itself is never written into.
 - **The goal of a drawing of a chat is what the person wrote there** (`chat-goal.ts`), when they typed none. A long chat keeps
   its first message and as many of the last ones as fit. What is left out, and files that came with a message, are named.
+  Keys and passwords are hidden, and nothing else. Every new run reads the chat anew, before it takes the answer of the
+  chat, so that the two fit. A second path keeps the goal of its run, because the two must be comparable.
 - **Work that begins in a chat with a template, or that an agent draws, gets a card for the chat in front.** Every step of the
   template or of the agent runs. The card never runs: when the chat is gone or has no answer yet, the card says so, and the
   next agents are told nothing. The person can rename it, move it or take it out, and then it stays out. A template has

@@ -61,14 +61,18 @@ const answerTo = ({ id, question, options }: OrchestrationV2UserInputQuestion, a
   return [{ text: labels.join(", ").trim(), asked: question }];
 };
 
+/** The text of a message. For one that is only a picture the app writes a sentence of its own. */
+const typedIn = ({ text }: OrchestrationV2ConversationMessage) =>
+  isAttachmentOnlyBootstrapPrompt(text.trim()) ? null : text.trim() || null;
+
 /** The message that answers a question holds the agent's words too, so the answers are read apart. */
 const wordsIn = (
   message: OrchestrationV2ConversationMessage,
   requests: readonly OrchestrationV2RuntimeRequest[],
   items: readonly OrchestrationV2TurnItem[],
 ): readonly PersonSaid[] => {
-  const { id, text } = message;
-  if (!isAnswerToAgent(message)) return [{ text: text.trim() }];
+  const { id } = message;
+  if (!isAnswerToAgent(message)) return [{ text: typedIn(message) ?? "" }];
   const request = requests.find((one) => id === `async-answer:${one.id}`);
   const answers = request?.answers;
   if (answers === undefined) return [];
@@ -101,10 +105,6 @@ export const personSaidIn = Effect.fn("stepRunner.personSaidIn")(function* (
     .flatMap(({ message }) => wordsIn(message, runtimeRequests, turnItems))
     .filter(({ text }) => text !== "");
 });
-
-/** The text of a message. For one that is only a picture the app writes a sentence of its own. */
-const typedIn = ({ text }: OrchestrationV2ConversationMessage) =>
-  isAttachmentOnlyBootstrapPrompt(text.trim()) ? null : text.trim() || null;
 
 const isRolledBack = (
   { runId }: OrchestrationV2ConversationMessage,

@@ -22,7 +22,7 @@ import { isElectron } from "../env";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { environmentUnreachableAtom } from "../state/presentation";
 import { CombratonScreens } from "./host";
-import { usePlainChat } from "./plainChat";
+import { useNewsOfChat, usePlainChat } from "./plainChat";
 import { TellMeLine } from "./waitingNoticesAsk";
 import { searchOf } from "./workAddress";
 
@@ -70,10 +70,11 @@ export function WorkRoutePage({
   readonly workId: string;
   readonly place: WorkPlace;
 }) {
+  const news = useNewsOfChat(EnvironmentId.make(environmentId), workId);
   return (
     <Page environmentId={EnvironmentId.make(environmentId)}>
       <TellMeLine environmentId={environmentId} workId={workId} />
-      <WorkPage key={workId} workId={workId} place={place} />
+      <WorkPage key={workId} workId={workId} place={place} news={news} />
     </Page>
   );
 }

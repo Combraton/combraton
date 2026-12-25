@@ -3,6 +3,7 @@ import type { Workflow } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 import type { ReactNode } from "react";
 
+import { AskedInChat } from "../bars/asked-in-chat.tsx";
 import { GoalLine } from "../bars/goal-line.tsx";
 import { barRoom, topRoom } from "../bars/room.ts";
 import { SaveAsTemplate } from "../bars/save-as-template.tsx";
@@ -64,7 +65,7 @@ export function Over(props: DrawingProps & Shown) {
   const grows = plainChat !== null && canGrow(plainChat);
   const goalLine = (
     <GoalLine
-      goal={goal}
+      goal={plainChat === null ? goal : <AskedInChat {...plainChat} />}
       summary={filled(workflow.summary, workflow, values)}
       says={isBoth ? "Two paths. The first one is kept." : grows ? ofChat : undefined}
       hints={hints}

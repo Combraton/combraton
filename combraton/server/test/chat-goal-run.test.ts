@@ -1,4 +1,4 @@
-// In a drawing of a normal chat the goal follows the chat, until the first run is given it.
+// In a drawing of a normal chat the goal follows the chat, and each run keeps the one it was given.
 import type { CallError, WorkView } from "@combraton/drawing/views";
 import type { RunnerError } from "@combraton/runner";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -75,7 +75,7 @@ describe("the goal of a drawing of a chat", () => {
     ),
   );
 
-  it.live("is read once more by Run, and then stays as the run was given it", () =>
+  it.live("is read once more by Run, and then stays while that run goes on", () =>
     grown(({ open, run, writes }) =>
       Effect.gen(function* () {
         expect((yield* open).goal).toBe(red.text);
@@ -83,6 +83,73 @@ describe("the goal of a drawing of a chat", () => {
         expect(yield* run).toBe(both);
         yield* writes([red, blue, { ...blue, text: "Now green" }]);
         expect((yield* open).goal).toBe(both);
+      }),
+    ),
+  );
+
+  it.live("is read anew by each run, and each run keeps its own", () =>
+    grown(({ workId, place, server, open, run, writes }) =>
+      Effect.gen(function* () {
+        expect(yield* run).toBe(red.text);
+        const first = (yield* open).runs[0]!;
+        yield* place.runner.push(first.runId, { type: "ended" });
+        yield* watchUntil(server, workId, runStateIs("ended"));
+        yield* writes([red, blue]);
+        // Nothing runs, so the page shows what the next run gets, and what the run on it had.
+        expect(yield* open).toMatchObject({ goal: both, runs: [{ goal: red.text }] });
+        expect(yield* run).toBe(both);
+        const now = yield* open;
+        expect(now.runs[0]?.goal).toBeUndefined();
+        expect((yield* server.receipt({ runId: first.runId })).asked).toBe(red.text);
+        expect((yield* server.receipt({ runId: now.runs[0]!.runId })).asked).toBe(both);
+      }),
+    ),
+  );
+
+  it.live("stays the same for a second path of a run", () =>
+    grown(({ workId, place, server, open, run, writes }) =>
+      Effect.gen(function* () {
+        yield* run;
+        const { runId } = (yield* open).runs[0]!;
+        const approved = ended("review", { verdict: "approved" });
+        yield* pushAll(place, runId, [approved, finished]);
+        yield* watchUntil(server, workId, runStateIs("done"));
+        yield* writes([red, blue]);
+        const how = { stepId: "review", kind: "branch", note: "", by: null } as const;
+        const second = yield* server.branchFrom({ runId, ...how });
+        expect((yield* server.receipt(second)).asked).toBe(red.text);
+        expect((yield* open).goal).toBe(red.text);
+      }),
+    ),
+  );
+
+  it.live("fits the answer that is handed on, when a message comes while Run is pressed", () =>
+    grown(({ place, run }) =>
+      Effect.gen(function* () {
+        const { chatsAtWork, personSaid } = place.agents;
+        // The person writes just after Run saw that the chat is not at work.
+        const look = chatsAtWork.has.bind(chatsAtWork);
+        chatsAtWork.has = (id) => {
+          const isAtWork = look(id);
+          personSaid.set(chatId, [red, blue]);
+          chatsAtWork.add(chatId);
+          return isAtWork;
+        };
+        // "Done." is the answer to the first message.
+        expect(yield* run).toBe(red.text);
+      }),
+    ),
+  );
+
+  it.live("can be asked for, for the page of the chat itself", () =>
+    grown(({ server, writes }) =>
+      Effect.gen(function* () {
+        yield* writes([red, { ...blue, text: "PASSWORD=Zq7Vn2Kd" }]);
+        expect(yield* server.chatGoal({ chatId })).toEqual({
+          goal: `${red.text}\n\nPASSWORD=[hidden]`,
+        });
+        yield* writes(null);
+        expect(yield* server.chatGoal({ chatId })).toEqual({ goal: null });
       }),
     ),
   );

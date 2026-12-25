@@ -37,6 +37,7 @@ const chat: PlainChat = {
   begun: null,
   lastWorkId: null,
   ranAt: null,
+  askedAt: null,
 };
 
 type Made = CallInput<"createWork">;

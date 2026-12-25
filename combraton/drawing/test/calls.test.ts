@@ -71,6 +71,7 @@ const examples: Examples = {
       ],
     },
   },
+  chatGoal: { input: { chatId: "chat-1" }, answer: { goal: "Paint it red" } },
   runLog: {
     input: run,
     answer: {
@@ -202,6 +203,7 @@ describe("the list of calls", () => {
       "watchTelegram",
       "stepDetails",
       "chatRounds",
+      "chatGoal",
       "runLog",
       "compare",
       "toMerge",

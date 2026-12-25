@@ -88,6 +88,12 @@ describe("a goal from the messages of a chat", () => {
     }
   });
 
+  it("leaves everything else as the person wrote it", () => {
+    const mail = ["support", "shop.example"].join("@");
+    const said = `Put ${mail} into the footer. It breaks at /orders?status=open&page=2.`;
+    expect(goalOfMessages(messages(said))).toBe(said);
+  });
+
   it("keeps the first message of a long chat and the last ones that fit, and says so", () => {
     const [second, third, fourth] = ["b", "c", "d"].map((letter) => letter.repeat(9000));
     const goal = goalOfMessages(

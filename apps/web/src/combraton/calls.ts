@@ -109,6 +109,7 @@ const makeCalls = (server: EnvironmentId): Calls => ({
   endRun: ask(server, "endRun"),
   stepDetails: ask(server, "stepDetails"),
   chatRounds: ask(server, "chatRounds"),
+  chatGoal: ask(server, "chatGoal"),
   runLog: ask(server, "runLog"),
   branchFrom: ask(server, "branchFrom"),
   compare: ask(server, "compare"),

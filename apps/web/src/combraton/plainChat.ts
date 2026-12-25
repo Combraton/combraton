@@ -1,11 +1,16 @@
 // What our screens know about a normal chat, read from the app.
-import { scopeProjectRef } from "@combraton-base/client-runtime/environment";
+import { scopeProjectRef, scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { isScratchProject } from "@combraton-base/client-runtime/state/projects";
 import {
   turnChanges,
   turnHasChanges,
 } from "@combraton-base/client-runtime/state/thread-repositories";
-import type { EnvironmentId, ProjectId, ScopedThreadRef } from "@combraton-base/contracts";
+import {
+  type EnvironmentId,
+  type ProjectId,
+  type ScopedThreadRef,
+  ThreadId,
+} from "@combraton-base/contracts";
 import { chatInWork } from "@combraton/web";
 import type { PlainChat } from "@combraton/web/plain-chat";
 import { useAtomValue } from "@effect/atom-react";
@@ -23,6 +28,16 @@ function useIsQuickChat(environmentId: EnvironmentId, projectId: ProjectId | nul
   return (
     project !== null && config !== null && isScratchProject(project, config.scratchWorkspaceRoot)
   );
+}
+
+/**
+ * Another word each time the person wrote in the chat that a work began with, or took a turn of it
+ * back, and empty while the app does not know the chat. It hears of all this from the server.
+ */
+export function useNewsOfChat(environmentId: EnvironmentId, workId: string): string {
+  const chatId = useWorkRows(environmentId).find((row) => row.workId === workId)?.startedFromChat;
+  const chat = useThreadShell(chatId ? scopeThreadRef(environmentId, ThreadId.make(chatId)) : null);
+  return chat === null ? "" : `${chat.latestUserMessageAt} ${chat.latestRun?.runId}`;
 }
 
 // Only what the app has counted. A folder without git has no count, which is not the same as none.
@@ -59,6 +74,7 @@ export function usePlainChat(threadRef: ScopedThreadRef): {
     state,
     createdAt: thread.createdAt,
     turn: latestRun && { startedAt: latestRun.startedAt, endedAt: latestRun.completedAt },
+    askedAt: thread.latestUserMessageAt,
     files,
     answered: latestRun?.status === "completed",
     inProject: !isQuick,

@@ -14,7 +14,7 @@ import * as PubSub from "effect/PubSub";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
-import { fixedGoal, goalOfChat, lastRead } from "./chat-goal.ts";
+import { goalOfChat, lastRead, typedFor } from "./chat-goal.ts";
 import type { Chats } from "./chats.ts";
 import { notFound } from "./errors.ts";
 import { modelHints, stepsToDo } from "./models.ts";
@@ -75,13 +75,14 @@ const viewOf = (work: WorkRecord, runs: readonly RunRecord[], goal: string | nul
     workView({ ...work, goal: goal ?? "" }, runs, hints),
   );
 
-/** The goal to show. What is asked in a chat can change until the first run. */
+/** The goal to show: of the run that goes on, or else what the next run would get. */
 const goalToShow = Effect.fnUntraced(function* (
   work: WorkRecord,
   runs: readonly RunRecord[],
   before: WorkView | undefined,
 ) {
-  const fixed = fixedGoal(work, runs);
+  const open = runs.find(({ endedAt }) => endedAt === null);
+  const fixed = typedFor(work) ?? open?.plan.goal ?? null;
   if (fixed !== null || work.startedFromChat === null) return fixed;
   return (yield* goalOfChat(work.startedFromChat)) ?? (before ? lastRead(before) : null);
 });
@@ -106,7 +107,7 @@ const readAll = Effect.gen(function* () {
   for (const work of yield* store.works) {
     const runs = all.filter(({ workId }) => workId === work.workId);
     // A chat is read when its drawing is opened.
-    const view = yield* viewOf(work, runs, fixedGoal(work, runs));
+    const view = yield* viewOf(work, runs, typedFor(work) ?? runs.at(-1)?.plan.goal ?? null);
     works.set(work.workId, view);
     rows.push([work.workId, workRow(work, view, yield* chatsOf(work.workId, runs))]);
   }
@@ -151,8 +152,9 @@ const makeMerges = () => {
   };
 };
 
-// In a drawing of a chat that did not run, the person may have written more in the chat since.
-const canHaveNewGoal = ({ origin, runs }: WorkView) => origin.kind === "chat" && runs.length === 0;
+// While no run of a drawing of a chat goes on, the person may have written more in the chat.
+const canHaveNewGoal = ({ origin, runs }: WorkView) =>
+  origin.kind === "chat" && runs.every(({ endedAt }) => endedAt !== null);
 
 const make = Effect.gen(function* () {
   const here = Effect.provideContext(

@@ -244,7 +244,10 @@ it.live(
       // What the app itself sends for a picture without words. The person never wrote it.
       const text =
         "[User attached one or more files without additional text. Respond using the conversation context and the attached files.]";
-      const { inChat, files } = yield* during(({ send }) => send({ text, attachments: [picture] }));
+      const { personSaid, inChat, files } = yield* during(({ send }) =>
+        send({ text, attachments: [picture] }),
+      );
+      expect(personSaid).toBeUndefined();
       expect(inChat).toEqual([null, "Too late."]);
       expect(files).toEqual(["the page.png"]);
     }),

@@ -159,5 +159,7 @@ export const RunView = Schema.Struct({
   mergedAt: Schema.NullOr(Schema.String),
   /** The person removed its folder, so it can be read, but not merged or gone on from. */
   folderRemoved: Schema.optionalKey(Schema.Boolean),
+  /** The goal that it was given, where that is another one than the goal of the work now. */
+  goal: Schema.optionalKey(Schema.String),
 });
 export type RunView = typeof RunView.Type;

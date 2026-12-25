@@ -1,19 +1,18 @@
-// The goal that a work has at this moment.
+// The goal that the next run of a work would get.
 import * as Effect from "effect/Effect";
 
-import { fixedGoal, goalOfChat, lastRead } from "./chat-goal.ts";
+import { goalOfChat, lastRead, typedFor } from "./chat-goal.ts";
 import { Live } from "./live.ts";
 import type { WorkRecord } from "./records.ts";
-import { Store } from "./store.ts";
 
 /**
- * The goal that a work has now. A chat that cannot be read gives what the page showed last, and
+ * The goal that a new run of a work gets. A chat that cannot be read gives what the page showed last, and
  * `null` when it never showed anything of it.
  */
 export const goalNow = Effect.fn("goalNow")(function* (work: WorkRecord) {
   const { workId, startedFromChat } = work;
-  const fixed = fixedGoal(work, yield* (yield* Store).runsOf(workId));
-  if (fixed !== null || startedFromChat === null) return fixed ?? "";
+  const typed = typedFor(work);
+  if (typed !== null || startedFromChat === null) return typed ?? "";
   const read = yield* goalOfChat(startedFromChat);
   return read ?? lastRead(yield* (yield* Live).work(workId));
 });

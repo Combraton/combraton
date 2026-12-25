@@ -84,6 +84,7 @@ describe("the page of a piece of work", () => {
       begun: null,
       lastWorkId: null,
       ranAt: null,
+      askedAt: null,
     };
     const page = html(plainChatWork(chat), "chat", chat);
     expect(page).not.toContain("Receipt");

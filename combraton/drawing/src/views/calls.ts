@@ -129,6 +129,8 @@ export const calls = {
   stepDetails: read({ runId: text, stepId: text, round: Schema.NullOr(Schema.Int) }, StepDetails),
   /** The rounds in the chat of a step that began because the work was sent back. None for any other chat. */
   chatRounds: read({ chatId: text }, Schema.Struct({ rounds: Schema.Array(ChatRound) })),
+  /** What the person asked for in a normal chat, without keys. `null` when it cannot be read. */
+  chatGoal: read({ chatId: text }, Schema.Struct({ goal: textOrNull })),
   /** What happened in a run that the chats of its agents do not tell, and which chats these are. */
   runLog: read({ runId: text }, RunLog),
 

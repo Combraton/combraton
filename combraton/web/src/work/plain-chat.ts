@@ -17,6 +17,8 @@ export interface PlainChat {
   readonly createdAt: string;
   /** When its last turn began and ended. `null` when there was none. */
   readonly turn: Pick<StepView, "startedAt" | "endedAt"> | null;
+  /** When the person wrote in it last. */
+  readonly askedAt: string | null;
   /** How many files that turn changed, or `null` when nobody counted. */
   readonly files: number | null;
   /** Whether its last turn ended with an answer. Steps that come after the chat go on from it. */

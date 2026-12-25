@@ -12,7 +12,7 @@ import { Button } from "../parts/button.tsx";
 import { EmptyPlace } from "../parts/empty-place.tsx";
 import { changersOf } from "../step/run-changes.tsx";
 import { canGrow } from "../work/grow-chat.ts";
-import { shownRun, shownWorkflow, withEdits } from "../work/reading.ts";
+import { goalOfRun, shownRun, shownWorkflow, withEdits } from "../work/reading.ts";
 import { growingEdits, useGrow } from "../work/use-grow.ts";
 import { Announce } from "./announce.tsx";
 import { BelowBoth, type DrawingProps, Over, type Shown } from "./around.tsx";
@@ -157,7 +157,7 @@ function BothSteps(props: DrawingProps & { readonly both: BothPaths; readonly co
     <>
       <BothCanvas
         both={both}
-        goal={work.goal}
+        goal={goalOfRun(work, both.runs.second)}
         covered={covered}
         openKey={place.page === "drawing" && place.stepId !== null ? openKey(place.stepId) : null}
         onOpen={open}

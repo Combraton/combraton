@@ -1,17 +1,31 @@
+import { useEffect, useRef } from "react";
+
 import { type Host, HostContext, useHost, type WorkPlace } from "../host.ts";
 import { Button, EmptyPlace, ProblemNote } from "../parts/index.ts";
 import { useWork } from "../use-work.ts";
 import { WorkScreen } from "./work-screen.tsx";
 
-/** The page of one piece of work, by its address. It follows the work while it is open. */
-export function WorkPage({
-  workId,
-  place,
-}: {
+// The server reads the chat for the goal when a page begins to watch, so news of it watches anew.
+function useAgainAt(news: string, again: () => void) {
+  const known = useRef(news);
+  useEffect(() => {
+    const isNews = known.current !== "" && known.current !== news;
+    known.current = news;
+    if (isNews) again();
+  }, [news, again]);
+}
+
+interface PageProps {
   readonly workId: string;
   readonly place: WorkPlace;
-}) {
+  /** Another word each time the person wrote in the chat that the work began with. Empty: not known. */
+  readonly news?: string;
+}
+
+/** The page of one piece of work, by its address. It follows the work while it is open. */
+export function WorkPage({ workId, place, news = "" }: PageProps) {
   const { state: work, problem, again } = useWork(workId);
+  useAgainAt(news, again);
   const host = useHost();
   const { PageHeader } = host;
   // Whether both paths or one are shown stays as the person chose it on every way inside this work.
