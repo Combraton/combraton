@@ -165,8 +165,8 @@ text** copies the receipt. An agent that reports no cost is named.
 
 ## Memory
 
-A note is a short decision, finding or rejected idea about a project. Agents in that project are given the
-notes that fit their work, whichever agent wrote them.
+A note is a short text about a project: a **Decision**, a **Finding**, or what was **Rejected**. Agents in
+that project are given the notes that fit their work, whichever agent wrote them.
 
 - Agents write notes when they finish a step, and in any chat of the project. An agent that draws writes none.
   On the receipt, **Keep** or **Drop** them. What an agent notes reaches later agents before you confirm it.

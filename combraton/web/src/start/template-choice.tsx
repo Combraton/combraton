@@ -29,7 +29,9 @@ function Way({
         checked={checked}
         onChange={onPick}
       />
-      <span className="flex h-16 shrink-0 items-center justify-center">{children}</span>
+      <span className="flex h-16 shrink-0 items-center justify-center group-data-low/panel:hidden">
+        {children}
+      </span>
       <span className="m-auto pt-1 text-center text-[0.8125rem] leading-tight font-bold wrap-anywhere">
         {title}
       </span>
@@ -107,7 +109,7 @@ export function TemplateForm({
 
 /**
  * The ways to a drawing, side by side: an agent first, then every template. What does not fit is
- * reached by scrolling sideways, and the arrow keys bring it into sight.
+ * reached by scrolling sideways, and the arrow keys bring it into sight. A low panel shows names only.
  */
 export function WayCards({
   templates,

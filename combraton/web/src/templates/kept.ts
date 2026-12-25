@@ -22,5 +22,8 @@ export function keeping<Value>(first: Value) {
   return { useKept, forget };
 }
 
-/** The texts of the four ways to make a template, by project. */
+/** What was typed or chosen on the four ways to make a template, by project. */
 export const wayTexts = keeping("");
+
+/** What the person ticked as different each time, by project and drawing. */
+export const wayTicks = keeping<ReadonlySet<string>>(new Set());

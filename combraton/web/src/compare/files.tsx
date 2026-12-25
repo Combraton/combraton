@@ -43,9 +43,9 @@ function howOf({ first, second }: File): string {
   return one ? howWords[one.how] : howWords.changed;
 }
 
-function FileRow({ file }: { readonly file: File }) {
+function FileRow({ file, opened }: { readonly file: File; readonly opened: boolean }) {
   return (
-    <OpenFile how={howOf(file)} path={file.path}>
+    <OpenFile how={howOf(file)} path={file.path} opened={opened}>
       <div className="grid gap-3 py-2 @3xl/page:grid-cols-2">
         <Side path="first" file={file.first} />
         <Side path="second" file={file.second} />
@@ -58,10 +58,13 @@ function Group({
   title,
   files,
   open = files.length <= openUpTo,
+  showsFirst = false,
 }: {
   readonly title: string;
   readonly files: readonly File[];
   readonly open?: boolean;
+  /** Its first file is open too. */
+  readonly showsFirst?: boolean;
 }) {
   if (files.length === 0) return null;
   return (
@@ -70,15 +73,15 @@ function Group({
         {title} <span className="text-muted-foreground">({counted(files.length, "file")})</span>
       </summary>
       <ul>
-        {files.map((file) => (
-          <FileRow key={file.path} file={file} />
+        {files.map((file, place) => (
+          <FileRow key={file.path} file={file} opened={showsFirst && place === 0} />
         ))}
       </ul>
     </details>
   );
 }
 
-/** Every file that either path changed. Those that differ stand first. */
+/** Every file that either path changed. Those that differ stand first, the first of them open. */
 export function Files({ files }: { readonly files: Comparison["files"] }) {
   const { different, onlyFirst, onlySecond, same, unknown } = fileGroups(files);
   const id = useId();
@@ -89,7 +92,7 @@ export function Files({ files }: { readonly files: Comparison["files"] }) {
       </h3>
       {files.length === 0 ? <p className="text-sm">Neither path changed a file.</p> : null}
       <div className="rounded-xl border bg-card px-3.5 text-card-foreground shadow-card empty:hidden *:first:border-t-0">
-        <Group title="Changed by both, differently" files={different} open />
+        <Group title="Changed by both, differently" files={different} open showsFirst />
         <Group title={`Changed only by ${thePath.first}`} files={onlyFirst} />
         <Group title={`Changed only by ${thePath.second}`} files={onlySecond} />
         <Group title="Changed, but cannot be compared" files={unknown} />

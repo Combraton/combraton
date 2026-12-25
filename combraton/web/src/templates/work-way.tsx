@@ -1,22 +1,26 @@
 import type { CheckResult } from "@combraton/drawing";
-import { useState } from "react";
 
 import { ProblemNote } from "../parts/index.ts";
 import { Field, fieldLook } from "../parts/field.tsx";
 import { notHereYet, useAllWork } from "../use-all-work.ts";
 import { useWork } from "../use-work.ts";
+import { wayTexts, wayTicks } from "./kept.ts";
 import { MakeTemplate } from "./make-template.tsx";
 
 function Chosen({
+  kept,
   workId,
   onFound,
 }: {
+  /** Names the ticks that are kept. */
+  readonly kept: string;
   readonly workId: string;
   readonly onFound: (found: CheckResult) => void;
 }) {
   const { state: work, problem } = useWork(workId);
+  const [picked, setPicked] = wayTicks.useKept(kept);
   if (problem) return <ProblemNote problem={problem} />;
-  return <MakeTemplate workflow={work?.workflow} onFound={onFound} />;
+  return <MakeTemplate workflow={work?.workflow} {...{ picked, onFound }} onPick={setPicked} />;
 }
 
 /** Take the drawing of work that is already in this project, and pick what the template asks for. */
@@ -28,7 +32,7 @@ export function WorkWay({
   readonly onFound: (found: CheckResult) => void;
 }) {
   const { state: rows, problem } = useAllWork();
-  const [workId, setWorkId] = useState("");
+  const [workId, setWorkId] = wayTexts.useKept(`${projectId} work`);
   if (problem) return <ProblemNote problem={problem} />;
   if (rows === notHereYet) {
     return (
@@ -55,7 +59,9 @@ export function WorkWay({
           ))}
         </select>
       </Field>
-      {workId ? <Chosen key={workId} workId={workId} onFound={onFound} /> : null}
+      {workId ? (
+        <Chosen key={workId} kept={`${projectId} work ${workId}`} {...{ workId, onFound }} />
+      ) : null}
     </div>
   );
 }

@@ -137,11 +137,13 @@ function Facts({
 export function NoteBody({
   memory,
   rows,
+  isNew,
   doing,
   onStillTrue,
 }: {
   readonly memory: MemoryRow;
   readonly rows: readonly WorkRow[];
+  readonly isNew: boolean;
   /** Something is being sent, so nothing else can be. */
   readonly doing: boolean;
   /** The person says that a note that may be out of date still holds. */
@@ -151,6 +153,11 @@ export function NoteBody({
     <div className="flex w-full min-w-0 flex-col gap-0.5 @2xl/page:col-start-2 @2xl/page:row-start-1">
       <p className="max-w-[70ch] text-[0.9375rem] leading-6 break-words whitespace-pre-wrap">
         {shownLines(memory.text)}
+        {isNew ? (
+          <span className="ms-2 rounded-full border border-primary/45 px-1.75 py-px text-xs font-bold text-primary">
+            new
+          </span>
+        ) : null}
       </p>
       {memory.quote === undefined ? null : (
         <YouSaid quote={memory.quote} className="max-w-[70ch] text-[0.8125rem] text-soft" />

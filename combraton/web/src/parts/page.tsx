@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { groundDots } from "../drawing/stage.tsx";
+import { breakButtons } from "./button.tsx";
 import { keepKeyboard } from "./keep-keyboard.ts";
 
 /** The dotted ground of a page. It scrolls, and its dots scroll with what stands on it. */
@@ -48,15 +49,41 @@ export function PageTop({
         <h2 className="text-[1.5625rem] leading-tight font-bold tracking-[-0.025em]">{title}</h2>
         {sentence ? <p className="mt-1 text-sm text-muted-foreground">{sentence}</p> : null}
       </div>
-      {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
+      {children ? (
+        <div className={`flex max-w-full flex-wrap items-center gap-2 ${breakButtons}`}>
+          {children}
+        </div>
+      ) : null}
     </div>
   );
+}
+
+// What the keyboard reaches is scrolled to above the buttons, never behind them. Buttons that would
+// take a good part of the page, with large letters on a phone, go with the page instead.
+function keepClear(bar: HTMLElement | null) {
+  const page = bar?.closest("main");
+  if (!bar || !page) return undefined;
+  const look = () => {
+    const stays = bar.offsetHeight < page.clientHeight / 3;
+    bar.style.position = stays ? "" : "static";
+    page.style.scrollPaddingBottom = stays ? `${bar.offsetHeight + 4}px` : "";
+  };
+  const sizes = new ResizeObserver(look);
+  sizes.observe(bar);
+  sizes.observe(page);
+  return () => {
+    sizes.disconnect();
+    page.style.scrollPaddingBottom = "";
+  };
 }
 
 /** The buttons at the end of a page. They stay in sight at the lower edge while the page scrolls. */
 export function PageButtons({ children }: { readonly children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 flex flex-wrap items-start gap-2 border-t bg-ground py-3">
+    <div
+      ref={keepClear}
+      className={`sticky bottom-0 z-10 flex flex-wrap items-start gap-2 border-t bg-ground py-3 ${breakButtons}`}
+    >
       {children}
     </div>
   );

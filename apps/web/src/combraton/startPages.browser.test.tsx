@@ -5,6 +5,7 @@ import { CallsContext, HostContext, useStart } from "@combraton/web";
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { OpenProject } from "@combraton/web/open-project";
+import { ProjectScreen } from "@combraton/web/project-screen";
 import { StartPanel } from "@combraton/web/start-panel";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -14,25 +15,31 @@ import { render } from "../../test/render";
 const host = fakeHost(() => undefined);
 const calls = callsOf("start");
 
-function Panel() {
+function Panel({ agents }: { readonly agents: typeof host.agents }) {
   const start = useStart({
     boxKey: "ways",
     createWork: calls.createWork,
-    agents: host.agents,
+    agents,
     projectId: "fernpost",
     chatId: null,
   });
   return <StartPanel projectId="fernpost" start={start} onDraw={() => undefined} />;
 }
 
-const panel = () =>
+const panel = (agents = host.agents) =>
   render(
-    <HostContext value={host}>
+    <HostContext value={{ ...host, agents }}>
       <CallsContext value={calls}>
-        <Panel />
+        <Panel agents={agents} />
       </CallsContext>
     </HostContext>,
   );
+
+/** Ends the larger letters of a test. */
+function lettersTwiceAsLarge() {
+  document.documentElement.style.fontSize = "200%";
+  return { [Symbol.dispose]: () => document.documentElement.style.removeProperty("font-size") };
+}
 
 describe("the ways to a drawing", () => {
   it("brings every template into sight with the arrow keys, also on a phone", async () => {
@@ -59,6 +66,69 @@ describe("the ways to a drawing", () => {
     await screen.getByRole("button", { name: "Cancel the template" }).click();
     await expect.element(screen.getByRole("radio", { name: "Draw it for me" })).toBeChecked();
     await expect.element(screen.getByRole("combobox", { name: "Drawn by" })).toBeVisible();
+    // The button that was pressed is gone, so the keyboard goes to what is chosen now.
+    await expect.element(screen.getByRole("radio", { name: "Draw it for me" })).toHaveFocus();
+  });
+
+  it("can be left without an agent too, and then asks for no goal that nobody can draw", async () => {
+    await using screen = await panel([]);
+    const noAgent = screen.getByText(/^No agent is ready to draw\./);
+    await expect.element(noAgent).toBeVisible();
+    await expect.element(screen.getByText(/^Write your goal below/)).not.toBeInTheDocument();
+    await screen.getByText("Build, then review").click();
+    await expect.element(noAgent).not.toBeInTheDocument();
+    await screen.getByRole("button", { name: "Cancel the template" }).click();
+    await expect.element(noAgent).toBeVisible();
+    await screen.getByText("Build, then review").click();
+    await screen.getByText("Draw it for me").click();
+    await expect.element(noAgent).toBeVisible();
+  });
+
+  it("shows the first field of a template in a low window, and every name", async () => {
+    const fieldInSight = async (width: number, height: number) => {
+      await page.viewport(width, height);
+      await using screen = await panel();
+      await expect.element(screen.getByText(/^An agent draws the steps/)).toBeVisible();
+      await screen.getByText("Build, then review").click();
+      const field = screen.getByRole("textbox").first();
+      await expect.element(field).toBeInViewport({ ratio: 1 });
+      const foot = screen.getByRole("button", { name: "Show the drawing" }).element();
+      const top = foot.closest("div.sticky")?.getBoundingClientRect().top ?? 0;
+      expect(field.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(top);
+      await expect.element(screen.getByText("Draw it for me")).toBeInViewport({ ratio: 1 });
+      expect(screen.getByRole("radio").elements().length).toBeGreaterThan(3);
+      await expect.element(screen.getByText(/^An agent draws the steps/)).not.toBeVisible();
+    };
+    await fieldInSight(720, 450);
+    using _large = lettersTwiceAsLarge();
+    await fieldInSight(1440, 900);
+  });
+});
+
+describe("a template from one of the workflows", () => {
+  it("keeps the drawing and the ticks when the dialog is left with Escape", async () => {
+    await page.viewport(1184, 844);
+    await using screen = await render(
+      <HostContext value={host}>
+        <CallsContext value={callsOf("templates")}>
+          <ProjectScreen projectId="fernpost" page="templates" />
+        </CallsContext>
+      </HostContext>,
+    );
+    const open = async () => {
+      await screen.getByRole("button", { name: "New template" }).click();
+      await screen.getByRole("button", { name: "From one of your workflows" }).click();
+    };
+    await open();
+    const which = screen.getByRole("combobox", { name: "Which drawing?" });
+    await which.selectOptions(which.getByRole("option").nth(1));
+    const tick = screen.getByRole("checkbox", { name: /^npm / }).first();
+    await tick.click();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(which).not.toBeInTheDocument();
+    await open();
+    await expect.element(which).not.toHaveValue("");
+    await expect.element(tick).toBeChecked();
   });
 });
 

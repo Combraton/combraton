@@ -18,7 +18,7 @@ import type { ChatComposerHandle } from "../components/chat/ChatComposer";
 import { Combobox, ComboboxTrigger } from "../components/ui/combobox";
 import { Separator } from "../components/ui/separator";
 import { boxOffers, workflowBoxClass } from "./workflowBox";
-import { WorkflowFrame } from "./WorkflowFrame";
+import { useGoalWords, WorkflowFrame } from "./WorkflowFrame";
 
 const nothing = () => undefined;
 
@@ -174,6 +174,25 @@ describe("the message box while Workflow is chosen", () => {
     await screen.rerender(box(false));
     const submit = screen.getByRole("button", { name: "Submit message" });
     await expect.element(submit).toHaveTextContent("");
+  });
+
+  it("asks in the message box for what to build, and only with Workflow", async () => {
+    const Asks = () => <p>{useGoalWords() ?? "as always"}</p>;
+    const start = { boxClass: "", hidesBox: false, choice: null, panel: null, sendOff: null };
+    const box = (send: (() => Promise<void>) | null) => (
+      <WorkflowFrame start={{ ...start, send }}>
+        <Asks />
+      </WorkflowFrame>
+    );
+    await using screen = await render(box(async () => undefined));
+    await expect
+      .element(screen.getByText("What do you want to build? What must not break?"))
+      .toBeVisible();
+    await screen.rerender(box(null));
+    await expect.element(screen.getByText("as always")).toBeVisible();
+    // Both places of upstream's box that show it: the box itself, and its one line on a phone.
+    expect(composer).toMatch(/goalWords \?\?\s+offeredPromptSuggestion \?\?/);
+    expect(composer).toContain("(goalWords ?? gt`Ask anything...`)");
   });
 
   // A release that renames them would bring the controls back without a word.

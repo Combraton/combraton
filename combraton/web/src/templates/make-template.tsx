@@ -5,7 +5,6 @@ import {
   withBlanks,
   type Workflow,
 } from "@combraton/drawing";
-import { useState } from "react";
 
 import { Button } from "../parts/index.ts";
 import { PickBlanks } from "./pick-blanks.tsx";
@@ -13,13 +12,17 @@ import { PickBlanks } from "./pick-blanks.tsx";
 /** Makes a template of a drawing, after the person has said what is different each time. */
 export function MakeTemplate({
   workflow,
+  picked,
+  onPick,
   onFound,
 }: {
   /** Missing until the drawing is loaded. */
   readonly workflow: Workflow | null | undefined;
+  /** The texts that are ticked as different each time. */
+  readonly picked: ReadonlySet<string>;
+  readonly onPick: (picked: ReadonlySet<string>) => void;
   readonly onFound: (found: CheckResult) => void;
 }) {
-  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const proposed = workflow ? proposeBlanks(workflow) : [];
   const make = () => {
     if (!workflow) return;
@@ -28,7 +31,7 @@ export function MakeTemplate({
   };
   return (
     <div className="flex flex-col gap-3">
-      <PickBlanks proposed={proposed} picked={picked} onChange={setPicked} />
+      <PickBlanks proposed={proposed} picked={picked} onChange={onPick} />
       <div>
         <Button look="main" disabled={!workflow} onClick={make}>
           Make a template of it

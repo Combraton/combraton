@@ -115,22 +115,27 @@ const asItIsNow = (projectId: string, { kind, text, files, source }: MemoryRow) 
   chatId: source.chatId,
 });
 
+interface MemoryNoteProps {
+  readonly memory: MemoryRow;
+  readonly projectId: string;
+  readonly rows: readonly WorkRow[];
+  /** The person has just added it. */
+  readonly isNew: boolean;
+  /** The note beside this one, or "". It takes the keyboard when this one is dropped. */
+  readonly neighbour: string;
+  /** Something was done, and the keyboard belongs to the note with this id now. */
+  readonly onChanged: (memoryId: string) => void;
+}
+
 /** One note: what it says, who wrote it and where, whether it still holds, and who used it. */
 export function MemoryNote({
   memory,
   projectId,
   rows,
+  isNew,
   neighbour,
   onChanged,
-}: {
-  readonly memory: MemoryRow;
-  readonly projectId: string;
-  readonly rows: readonly WorkRow[];
-  /** The note beside this one, or "". It takes the keyboard when this one is dropped. */
-  readonly neighbour: string;
-  /** Something was done, and the keyboard belongs to the note with this id now. */
-  readonly onChanged: (memoryId: string) => void;
-}) {
+}: MemoryNoteProps) {
   const { decideMemory, saveMemory } = useCalls();
   const { doing, problem, run: runOne } = useDoing();
   const [open, setOpen] = useState<"change" | "drop" | null>(null);
@@ -154,7 +159,7 @@ export function MemoryNote({
       <div className="flex flex-wrap justify-between gap-x-3.5 gap-y-1.5 @2xl/page:grid @2xl/page:grid-cols-[6.75rem_1fr_auto]">
         <Kind memory={memory} />
         <Buttons {...{ memory, doing, run }} onOpen={setOpen} />
-        <NoteBody {...{ memory, rows, doing }} onStillTrue={stillTrue} />
+        <NoteBody {...{ memory, rows, isNew, doing }} onStillTrue={stillTrue} />
       </div>
       {problem ? <ProblemNote problem={problem} /> : null}
       <Dialogs

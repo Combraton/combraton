@@ -159,11 +159,14 @@ function Notes({
   projectId,
   memories,
   rows,
+  added,
   onChanged,
 }: {
   readonly projectId: string;
   readonly memories: readonly MemoryRow[];
   readonly rows: readonly WorkRow[];
+  /** The notes that the person wrote since the page was opened. */
+  readonly added: readonly string[];
   readonly onChanged: () => void;
 }) {
   const [search, setSearch] = useState("");
@@ -185,6 +188,7 @@ function Notes({
               memory={memory}
               projectId={projectId}
               rows={rows}
+              isNew={added.includes(memory.memoryId)}
               neighbour={(shown[place + 1] ?? shown[place - 1])?.memoryId ?? ""}
               onChanged={(memoryId) => {
                 next.current = memoryId;
@@ -202,6 +206,7 @@ function Notes({
 export function MemoryPage({ projectId }: { readonly projectId: string }) {
   const { value, problem, rows, again } = useMemories(projectId);
   const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState<readonly string[]>([]);
   if (value === null && problem === null) return <EmptyPlace>Loading the memory…</EmptyPlace>;
   return (
     <PageColumn>
@@ -224,15 +229,18 @@ export function MemoryPage({ projectId }: { readonly projectId: string }) {
       {value ? (
         <>
           <Switch projectId={projectId} isOn={value.isOn} onChanged={again} />
-          <Notes projectId={projectId} memories={value.memories} rows={rows} onChanged={again} />
+          <Notes {...{ projectId, rows, added }} memories={value.memories} onChanged={again} />
         </>
       ) : null}
       {adding ? (
         <SaveNote
           projectId={projectId}
           onClose={() => setAdding(false)}
-          onSaved={() => {
+          onSaved={(memoryId) => {
             setAdding(false);
+            // The same words again are the note that is there already.
+            const isThere = value?.memories.some((one) => one.memoryId === memoryId);
+            if (!isThere) setAdded([...added, memoryId]);
             again();
           }}
         />

@@ -1,5 +1,5 @@
 import type { Template } from "@combraton/drawing";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 
 import { useCalls } from "../calls.ts";
 import { ProjectContext, useHost } from "../host.ts";
@@ -9,6 +9,7 @@ import { ModelSelect } from "../parts/model-select.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAnswer } from "../use-answer.ts";
 import { TemplateForm, WayCards } from "./template-choice.tsx";
+import { useLowPanel } from "./use-low-panel.ts";
 import type { Start } from "./use-start.ts";
 
 const drawerLook =
@@ -60,12 +61,18 @@ function AgentChoice({ start }: { readonly start: Start }) {
 
 // The sentence of "Draw it for me", or why the chosen agent cannot draw.
 function ByAgent({ start, projectId }: { readonly start: Start; readonly projectId: string }) {
+  const nobody = useHost().agents.length === 0;
+  const says =
+    start.sendOff ??
+    "Write your goal below. The agent draws the steps from it and from your drawing rules.";
   return (
     <div className="flex flex-col gap-0.5">
-      <p role="status" className="text-[0.8125rem] text-muted-foreground">
-        {start.sendOff ??
-          "Write your goal below. The agent draws the steps from it and from your drawing rules."}
-      </p>
+      {/* A goal that nobody can draw is not asked for. */}
+      {nobody && start.sendOff === null ? null : (
+        <p role="status" className="text-[0.8125rem] text-muted-foreground">
+          {says}
+        </p>
+      )}
       <ProjectContext value={projectId}>
         <AgentChoice start={start} />
       </ProjectContext>
@@ -148,7 +155,7 @@ function Ways({
   return (
     <fieldset className="flex min-w-0 flex-col gap-1.5">
       <legend className="sr-only">How should it be drawn?</legend>
-      <p className="text-[0.8125rem] text-muted-foreground">
+      <p className="text-[0.8125rem] text-muted-foreground group-data-low/panel:hidden">
         An agent draws the steps from your words. Or start from a template. Nothing runs until you
         press Run.
       </p>
@@ -165,6 +172,14 @@ function Ways({
       ) : null}
     </fieldset>
   );
+}
+
+function useTemplates(projectId: string) {
+  const { listTemplates } = useCalls();
+  const ask = useCallback(() => listTemplates({ projectId }), [listTemplates, projectId]);
+  const { value, problem } = useAnswer(ask);
+  const loading = value === null && problem === null;
+  return { templates: value?.templates ?? [], loading, problem };
 }
 
 /**
@@ -184,30 +199,28 @@ export function StartPanel({
   /** What stands in the message box now, where there is one. */
   readonly goalSoFar?: () => string;
 }) {
-  const { listTemplates } = useCalls();
-  const ask = useCallback(() => listTemplates({ projectId }), [listTemplates, projectId]);
-  const { value, problem } = useAnswer(ask);
-  const templates = value?.templates ?? [];
+  const { templates, loading, problem } = useTemplates(projectId);
   const templateId = start.from?.kind === "template" ? start.from.templateId : null;
   const template = templates.find((one) => one.templateId === templateId);
-  const byAgent = () => {
-    if (start.byAgent) start.setFrom(start.byAgent);
+  const panel = useRef<HTMLElement>(null);
+  const isLow = useLowPanel(panel) && template !== undefined;
+  const byAgent = () => start.setFrom(start.byAgent);
+  // The button goes away with the template, so the keyboard goes to "Draw it for me".
+  const cancel = () => {
+    byAgent();
+    panel.current?.querySelector("input")?.focus();
   };
   return (
     <section
+      ref={panel}
       aria-label="New workflow"
-      className={`flex max-h-[60vh] flex-col gap-2 overflow-auto border bg-card p-3.5 text-card-foreground ${template ? "rounded-2xl shadow-raised" : "rounded-t-2xl border-b-0 pb-1.5"}`}
+      data-low={isLow ? "" : undefined}
+      className={`group/panel flex max-h-[60vh] flex-col gap-2 overflow-auto border bg-card p-3.5 text-card-foreground ${template ? "rounded-2xl shadow-raised" : "rounded-t-2xl border-b-0 pb-1.5"}`}
     >
-      <Ways
-        onAgent={byAgent}
-        start={start}
-        templates={templates}
-        loading={value === null && problem === null}
-        goalSoFar={goalSoFar}
-      />
+      <Ways {...{ start, templates, loading, goalSoFar }} onAgent={byAgent} />
       {problem ? <ProblemNote problem={problem} /> : null}
       {template ? (
-        <Chosen key={template.templateId} {...{ start, template, onDraw }} onCancel={byAgent} />
+        <Chosen key={template.templateId} {...{ start, template, onDraw }} onCancel={cancel} />
       ) : (
         <ByAgent start={start} projectId={projectId} />
       )}

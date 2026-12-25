@@ -18,6 +18,7 @@ function TemplateDialog({
   readonly onClose: () => void;
 }) {
   const { openProject } = useHost();
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [found, setFound] = useState<CheckResult | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   return (
@@ -35,7 +36,7 @@ function TemplateDialog({
             onSaved={setSaved}
           />
         ) : (
-          <MakeTemplate workflow={workflow} onFound={setFound} />
+          <MakeTemplate {...{ workflow, picked }} onPick={setPicked} onFound={setFound} />
         )}
       </div>
       <div className="flex justify-end gap-2">

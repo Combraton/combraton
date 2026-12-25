@@ -5,7 +5,7 @@ import { type ReactNode, useState } from "react";
 import { Button, Dialog, DrawingIcon } from "../parts/index.ts";
 import { DescribeWay } from "./describe-way.tsx";
 import { FileWay, OwnAgentWay } from "./file-way.tsx";
-import { wayTexts } from "./kept.ts";
+import { wayTexts, wayTicks } from "./kept.ts";
 import { ReviewTemplate } from "./review-template.tsx";
 import { WorkWay } from "./work-way.tsx";
 
@@ -139,6 +139,7 @@ export function TemplateMaker({
           onBack={() => setFound(null)}
           onSaved={(name) => {
             wayTexts.forget(`${projectId} `);
+            wayTicks.forget(`${projectId} `);
             onSaved(name);
           }}
         />

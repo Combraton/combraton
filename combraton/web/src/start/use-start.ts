@@ -10,7 +10,8 @@ import { type Goal, whyAgentCannot, whyNotDraw } from "./why-not-draw.ts";
 export interface Start {
   /** Who draws, or what is there already. `null` while no agent is ready and nothing is chosen. */
   readonly from: StartFrom | null;
-  readonly setFrom: (from: StartFrom) => void;
+  /** `null` leaves a template also where no agent is ready. */
+  readonly setFrom: (from: StartFrom | null) => void;
   /** What "Draw it for me" goes back to: the agent and model chosen last. */
   readonly byAgent: StartFrom | null;
   /** Why Send is off: the chosen agent or model is not there any more. `null` while nothing is wrong with it. */
@@ -78,11 +79,11 @@ export function useStart({
       return null;
     }
   };
-  const setFrom = (next: StartFrom) =>
+  const setFrom = (next: StartFrom | null) =>
     change({
       chosen: next,
-      drawer: next.kind === "agent" ? next : drawer,
-      typed: next.kind === "template" ? { ...typed, [next.templateId]: next.values } : typed,
+      drawer: next?.kind === "agent" ? next : drawer,
+      typed: next?.kind === "template" ? { ...typed, [next.templateId]: next.values } : typed,
     });
   const typedFor = (templateId: string) => typed[templateId] ?? {};
   const sendOff = off === null ? null : `${off.message} ${off.nextAction}`;
