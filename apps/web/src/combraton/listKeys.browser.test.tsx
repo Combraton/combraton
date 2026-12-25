@@ -37,6 +37,8 @@ const atWork = (chat: FakeThread): FakeThread => ({
 // Each test has a chat of its own, because the app remembers what it has read of a chat.
 let count = 0;
 const working = () => atWork(threadWithHistory(`chat-${(count += 1)}`, 14));
+// The chat of a step that works: its question has our card and not that of the app.
+const ofStep = () => atWork(threadWithHistory("permission-chat-build", 14));
 
 // The agent goes on, with `more` messages.
 const withMore = (chat: FakeThread, more: number): FakeThread => ({
@@ -96,6 +98,7 @@ const asking = (chat = working()): FakeThread => ({
 
 const list = (screen: App) =>
   screen.getByRole("complementary").filter({ hasText: "Everything waiting" });
+const needsYou = (screen: App) => screen.getByRole("button", { name: /^Needs you/ });
 const messageBox = (screen: App) => screen.getByTestId("composer-editor");
 // That the person looks at the chat is told to the server too.
 const kinds = () =>
@@ -106,7 +109,7 @@ async function withList(chat: FakeThread) {
     threads: [chat],
     works: ["permission"],
   });
-  await screen.getByRole("button", { name: /^Needs you/ }).click();
+  await needsYou(screen).click();
   await expect.element(list(screen)).toBeVisible();
   // The first request has the keyboard.
   await expect.poll(() => document.activeElement?.hasAttribute("data-request")).toBe(true);
@@ -153,13 +156,17 @@ describe("outside the list, as if it were closed", () => {
     await expect.element(messageBox(screen)).toHaveTextContent("owl");
   });
 
-  it("a number answers only the card of the chat", async () => {
-    await using screen = await withList(asking());
+  it.each([
+    ["a chat", working],
+    ["the chat of a step", ofStep],
+  ])("a number answers only the card of %s", async (_name, chat) => {
+    await using screen = await withList(asking(chat()));
     await expect.element(screen.getByText("Which owl do you mean?")).toBeVisible();
     await readChat(screen);
     await userEvent.keyboard("2");
     await expect.poll(kinds).toEqual(["runtime-request.respond"]);
     expect(screen.sent).toEqual([]);
+    await expect.element(messageBox(screen)).toHaveTextContent("");
   });
 });
 
@@ -197,6 +204,17 @@ describe("inside the list, its own", () => {
     expect(document.activeElement).toBe(had);
     await expect.element(list(screen)).toBeVisible();
   });
+});
+
+it("a number answers our card in the chat of a step without the list too", async () => {
+  await using screen = await withList(asking(ofStep()));
+  await needsYou(screen).click();
+  await expect.element(list(screen)).not.toBeInTheDocument();
+  const card = screen.getByRole("region", { name: "Which owl do you mean?" });
+  (card.element() as HTMLElement).focus();
+  await userEvent.keyboard("2");
+  await expect.poll(kinds).toEqual(["runtime-request.respond"]);
+  await expect.element(messageBox(screen)).toHaveTextContent("");
 });
 
 it("Escape closes a menu first, then the list, and stops the agent only after that", async () => {

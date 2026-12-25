@@ -1,5 +1,5 @@
 import type { CallError, OpenRequest, RunView, WorkView } from "@combraton/drawing/views";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { drawnPaths } from "../drawing/two-paths.ts";
 import { useHost, type WorkPlace } from "../host.ts";
@@ -132,13 +132,24 @@ const othersThatWait = (rows: Parameters<typeof shownRows>[0], workId: string | 
     .filter((row) => row.requests > 0 && row.workId !== workId)
     .map((row) => row.workId);
 
-// All that waits, and whether that is all.
+// All that waits, and whether that is all. `again` asks for the list and for each work that failed.
 function useEverything(work: WorkView | null, runId: string | null) {
-  const { state: rows, problem, again } = useAllWork();
+  const all = useAllWork();
+  const rows = all.state;
+  // The rows from before "Try again". They stay, but until the server answers they may be old.
+  const [old, setOld] = useState<typeof rows | null>(null);
   const others = othersThatWait(rows, work?.workId ?? null);
   const shownId = work && (shownRun(work, runId)?.runId ?? null);
-  const { waiting, isWhole, onWork } = useWaiting(work, others, shownId);
-  const isKnown = problem === null && rows !== notHereYet && isWhole;
+  const { waiting, isWhole, broken, onWork } = useWaiting(work, others, shownId);
+  const problem = all.problem ?? broken[0]?.problem ?? null;
+  const isKnown = problem === null && rows !== notHereYet && rows !== old && isWhole;
+  const again = () => {
+    if (all.problem) {
+      setOld(rows);
+      all.again();
+    }
+    for (const one of broken) one.again();
+  };
   const nothing = isKnown && waiting.length === 0 && others.length === 0;
   return {
     others,
