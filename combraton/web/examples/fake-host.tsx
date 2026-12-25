@@ -4,6 +4,7 @@ import type { Host } from "../src/index.ts";
 import { guarded, LeaveGuard } from "./fake-guard.tsx";
 import { FakeChat, partlyLoaded, problemsOfChat } from "./fake-chat.tsx";
 import { addressOf, exampleFor } from "./place.ts";
+import { FakeRunLines } from "./fake-run-lines.tsx";
 import { projectId } from "./story.ts";
 
 const letters: Readonly<Record<AgentId, string>> = {
@@ -51,6 +52,7 @@ export function fakeHost(go: (address: string) => void): Host {
       <span className="font-mono text-[0.8125rem] font-semibold">{letters[agent]}</span>
     ),
     StepChat: FakeChat,
+    RunLines: FakeRunLines,
     ChatProblems: ({ chatId, children }) =>
       children(problemsOfChat[chatId ?? ""] ?? [], !partlyLoaded.has(chatId ?? "")),
     homeFolder: null,

@@ -9,7 +9,7 @@ Our screens: the page of a piece of work, the pages of a project, the rows in th
 The app fills two things and puts a screen inside them. `apps/web/src/combraton/host.tsx` does both.
 
 - `Calls` (`src/calls.ts`): one function for each call of `@combraton/drawing/views`. A call with one answer gives a promise that fails with a `CallError`. A watching call takes `(input, onUpdate, onProblem)` and gives the function that stops it. A screen gets them with `useCalls()`. `ConnectedContext` says whether the server can be reached, and a screen whose question failed asks again when it can.
-- `Host` (`src/host.ts`): opens a chat, a piece of work or a page of the project, copies text, and gives what only the app has: the page header, the picture of an agent, the chat of a step (all of it, its problems or its messages), what went wrong in a chat, the versions and a coloured patch. A screen gets it with `useHost()`.
+- `Host` (`src/host.ts`): opens a chat, a piece of work or a page of the project, copies text, and gives what only the app has: the page header, the picture of an agent, the chat of a step (all of it, its problems or its messages), what went wrong in a chat, the lines of all chats of a run as one list, the versions and a coloured patch. A screen gets it with `useHost()`.
 
 `useWork`, `useAllWork` and `useAnswer` fetch for a screen. What they give has a `problem` when there is no news, so show it with `ProblemNote`.
 
@@ -31,10 +31,12 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
   - `changes-told.ts` and `what-changed.tsx` are the list at the left of a wide drawing of one path.
 - `src/bars/`: the strip over the drawing and the bar under it. `rule-list.ts` says each rule of the checker in plain words and counts them, `run-words.ts` makes the counts, the time and the cost, and `strip.tsx` and `bar.tsx` are the two frames, `room.ts` says how high they may get, and `commands-to-read.tsx` knows which commands that Run starts were in clear sight: `read-commands.ts` counts them, and `clear-sight.ts` measures. Which bar stands there is decided in `src/drawing/story.tsx`.
 - `src/step/`, `src/needs-you/`, `src/errors/`, `src/setup/`: what a click on a card opens, what waits for the person, why a run is paused, and the question before the first run with the page of the project where its answer is changed.
+  - `needs-you/kept-notes.ts` keeps a note that is not sent yet, by its request, for every place that shows the same request.
   - `step/chat-tools.tsx` is the row above a chat with its filters and the search. The app finds the lines, because the chat is its own.
-  - `step/debug-report.ts` writes the text to copy when something went wrong. It goes out of the app, so it holds no keys and no home folder: a new kind of secret gets a line there and a test.
-  - `step/all-steps.tsx` is the page "All steps": every step of the run on one line of time. It knows only the latest round of each step.
+  - `step/debug-report.ts` writes the text to copy when something went wrong. It goes out of the app, so it holds no keys and no home folder. `step/safe-text.ts` takes them out, here and in the report of a run. A new kind of secret gets a line in `step/secrets.ts` and a test.
+  - `step/all-steps.tsx` shows "Times" on the page "All steps": every step of the run on one line of time. It knows only the latest round of each step.
   - `errors/trouble-words.ts` says what to do next for each reason a run stands still, and what another try does to the files.
+- `src/log/`: the page "All steps" as one log of what every agent did, and `step-row.tsx`, the row over it and over the page of each chat. The lines of the chats come from the app (`RunLines` of the host). `log-lines.tsx` makes the lines that stand in no chat, from the call `runLog`, and `log-end.tsx` what works now, what waits for the person and the end.
 - `src/edit/`: changing a drawing before its first run, by hand or in words. A click on a card then opens `step-editor.tsx` instead of `src/step/`. `drawing-store.ts` saves every edit at once and keeps undo and redo. When the drawing was changed somewhere else too, `bring-together.ts` joins the two field by field, and what both changed waits for the person. "Go back" after a change in words is offered only until the page is loaded anew.
 - `src/compare/`, `src/receipt/`: the other two pages of a piece of work.
 - `src/project/`: the frame of the pages of a project, from `src/memory/`, `src/templates/` and `src/setup/`.

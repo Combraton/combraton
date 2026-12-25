@@ -70,7 +70,7 @@ const chat = [
 
 const none: ReadLines = new Map();
 const nothing = { read: none, failed: new Set<string>() };
-const all = { waiting: 0, missed: 0, running: false, edits: false, cut: false };
+const all = { waiting: 0, missed: 0, running: false, edits: false, cut: false, outputs: 0 };
 const ids = (found: readonly OrchestrationV2ProjectedTurnItem[]) =>
   found.map(({ sourceItemId }) => String(sourceItemId));
 const readAs = (one: OrchestrationV2ProjectedTurnItem, item: OrchestrationV2TurnItem) =>

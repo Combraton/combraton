@@ -199,6 +199,7 @@ export function ChatCanvas({
     layout: model.layout,
     previewKey: preview?.key ?? null,
     measureDetailsCard: store.getState().measureDetailsCard,
+    measureHead: store.getState().measureHead,
     detailsCardTopInset: model.detailsCardTopInset,
     preferredDetailsCard: model.preferredDetailsCard,
     detailsCardPlacement: model.detailsCardPlacement,

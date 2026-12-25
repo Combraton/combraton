@@ -56,6 +56,47 @@ export interface OldDraft {
   readonly from: StartFrom;
 }
 
+/** A line of the log of all steps that comes from the run and not from a chat. */
+export interface LogLine {
+  readonly key: string;
+  /** When it happened. */
+  readonly at: string;
+  /** What the search looks through. */
+  readonly words: string;
+  /** Which filter keeps it: what went wrong, what was said, or neither. */
+  readonly is: "wrong" | "said" | "other";
+  /** Only a part of what it tells is in `words`. */
+  readonly isCut: boolean;
+  readonly node: ReactNode;
+}
+
+/** A chat whose lines belong in the log, from the moment its step began in this run. */
+export interface LogChat {
+  readonly stepId: string;
+  /** The name of the step. */
+  readonly name: string;
+  readonly chatId: string;
+  readonly from: string;
+  /** The step works in it at this moment. */
+  readonly isWorking: boolean;
+}
+
+/** What the list of the log is asked for. */
+export interface LogProps {
+  readonly chats: readonly LogChat[];
+  readonly lines: readonly LogLine[];
+  /** Whether `lines` are all that the run has to tell. */
+  readonly own: "loading" | "failed" | "there";
+  readonly show: ChatShow;
+  readonly query: string;
+  /** Brings this line into view, each time `asked` grows. */
+  readonly goTo: { readonly key: string; readonly asked: number } | null;
+  /** The classes that make every line as wide as the page wants it. */
+  readonly lane: string;
+  /** Stands after the last line. */
+  readonly children: ReactNode;
+}
+
 /** The pages that belong to a project and not to one piece of work. */
 export type ProjectPage = "memory" | "templates" | "rules" | "setup";
 
@@ -113,6 +154,11 @@ export interface Host {
     readonly chatId: string | null;
     readonly children: (problems: readonly ChatProblem[], whole: boolean) => ReactNode;
   }>;
+  /**
+   * The lines of these chats and of the run in the order of time, drawn as each chat draws them.
+   * It loads a chat when its lines come into view, and says where lines are not loaded.
+   */
+  readonly RunLines: ComponentType<LogProps>;
   /** The person's home folder on the server, so that a report can leave their name out. */
   readonly homeFolder: string | null;
   /** The versions of the app and of an agent, for a report about something that went wrong. */

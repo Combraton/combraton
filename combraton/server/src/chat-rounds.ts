@@ -48,6 +48,14 @@ function reasonOf(
   return check?.type === "checkEnded" ? [{ by: "check", name, why: check.command }] : [];
 }
 
+/** Who sent the work back to this round of a step, from what happened `before` it, and why. */
+export const whyRound = (
+  run: RunRecord,
+  before: readonly RunEvent[],
+  { stepId, round }: Pick<Start, "stepId" | "round">,
+): readonly Reason[] =>
+  whatSentBack(before, stepId, round).flatMap((one) => reasonOf(run, before, one));
+
 /** The rounds of these steps that began because the work was sent back. */
 export function roundsIn(
   run: RunRecord,
@@ -58,10 +66,7 @@ export function roundsIn(
   return events.flatMap((event, index) => {
     if (!isStart(event) || !stepIds.has(event.stepId)) return [];
     const { stepId, round } = event;
-    const before = events.slice(0, index);
-    const reasons = whatSentBack(before, stepId, round).flatMap((one) =>
-      reasonOf(run, before, one),
-    );
+    const reasons = whyRound(run, events.slice(0, index), event);
     const key = keyOf(run.runId, stepId, round, event.type === "agentRestarted");
     return reasons.length === 0 ? [] : [{ key, round, reasons }];
   });

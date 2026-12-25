@@ -7,6 +7,7 @@ import { Comparison, MergeResult, ToMerge } from "./comparison.ts";
 import { MemoryRow, NoteKind } from "./memory-view.ts";
 import { Change, OldFolders, ProjectSetup, ProjectView } from "./project.ts";
 import { Receipt } from "./receipt.ts";
+import { RunLog } from "./run-log.ts";
 import { BranchKind } from "./run-view.ts";
 import { ChatRound, StepDetails } from "./step-details.ts";
 import { TelegramView } from "./telegram-view.ts";
@@ -138,6 +139,8 @@ export const calls = {
   stepDetails: read({ runId: text, stepId: text, round: Schema.NullOr(Schema.Int) }, StepDetails),
   /** The rounds in the chat of a step that began because the work was sent back. None for any other chat. */
   chatRounds: read({ chatId: text }, Schema.Struct({ rounds: Schema.Array(ChatRound) })),
+  /** What happened in a run that the chats of its agents do not tell, and which chats these are. */
+  runLog: read({ runId: text }, RunLog),
 
   /** `by` is who does the step of a "redo" this time. `null` is the same agent and model as before. */
   branchFrom: operate(
