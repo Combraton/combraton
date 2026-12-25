@@ -136,6 +136,9 @@ step with steps after it, **Branch from here** keeps it and runs only what comes
 different, or leave it empty. When you redo an agent or a review, you can choose who does it. The second path
 has a folder of its own, and the first one stays as it is. There is room for one second path.
 
+The drawing then shows both: the steps they share on top, and below them the first path in grey beside the
+**New path**. The switch above it shows one of them alone. A narrow window opens on the new path.
+
 **Compare** puts both side by side: what each tried, each check, what is not proved, size, time and cost.
 Press **Take this path** to merge one. With only one path, press **Merge into your folder**. You see the files
 and what is not proved first. If something is not proved, the button says **Merge with N things not proved**.
