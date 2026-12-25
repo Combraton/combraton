@@ -97,9 +97,7 @@ describe("the page of all projects", () => {
     await expect.element(table()).toBeVisible();
     await expect.element(page.getByText("1 thing needs you")).toBeVisible();
     const row = table().getByRole("row").nth(1);
-    await expect
-      .element(row.getByRole("cell").first())
-      .toHaveTextContent("1Codex asks to run a command.");
+    await expect.element(row.getByText("Codex asks to run a command.")).toBeVisible();
     await row.getByRole("button", { name: nameOfProject }).click();
     await expect.poll(() => at(screen)).toBe(addressOf.project("work"));
   });

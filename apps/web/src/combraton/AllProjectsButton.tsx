@@ -1,11 +1,12 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { T, useGT } from "gt-react";
+import { useGT } from "gt-react";
 import type { ComponentProps } from "react";
 
 import { SidebarMenuButton, useSidebarMobile } from "../components/ui/sidebar";
 
 /** The way to the page of all projects, in the words of the design. */
 function ToAllProjects() {
+  const gt = useGT();
   const navigate = useNavigate();
   const { isMobile, setOpenMobile } = useSidebarMobile();
   const isHere = useLocation({ select: ({ pathname }) => pathname === "/projects" });
@@ -22,7 +23,7 @@ function ToAllProjects() {
       }}
     >
       <span className="font-semibold whitespace-normal text-sidebar-foreground">
-        <T>All projects</T>
+        {gt`All projects`}
       </span>
     </SidebarMenuButton>
   );
