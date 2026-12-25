@@ -199,8 +199,7 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
 
 - An agent that is started in the moment in which the app breaks down cannot be stopped after the next start. Neither can
   one that writes a template from words. Their copies of the project stay on the disk.
-- Changing a shared template in place does not look whether the file was changed since it was opened. Git still has the
-  version that was committed.
+- `describeTemplate` draws a template from words only. It cannot change one that is there.
 - It does not find out whether a drawing has everything the goal asks for. A goal that ends with "then I decide" can get a
   drawing without a question.
 
@@ -215,7 +214,9 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
   one agent, `src/drawing-prompt.ts` what it is told, `src/project-facts.ts` the part about the project, and
   `src/drawing-copy.ts` the copy it works in. `src/drawn.ts` is what a drawing changes in its work, and
   `src/drawing-end.ts` ends its agent and removes copies. `src/ask-for-change.ts`: a change in words, and stopping.
-- `src/templates.ts`: the calls about templates. `src/shared-templates.ts`: those that are files of the project.
+- `src/put-old-away.ts`: a draft whose goal was changed goes to the archive once the drawing for the new goal is there.
+  It stays, and the new work says why, if it ran, is being changed, or is not the version the person looked at.
+- `src/templates.ts`: the calls about templates. With `seen`, one that somebody else changed meanwhile is not saved over. `src/shared-templates.ts`: those that are files of the project.
 - `src/project-file.ts`: how a file of a project is read.
 - `src/rules.ts`: the project's own rules for every drawing.
 - `src/following.ts`: gets a run's folder ready, starts the run and follows it.

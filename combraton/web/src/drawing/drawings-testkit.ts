@@ -30,14 +30,14 @@ export function pointsOn(path: string): readonly Point[] {
 }
 
 /** The cards that lie over a line by more than a pixel. */
-export const cardsUnder = (path: string, cards: ReadonlyMap<string, Box>): readonly string[] =>
-  [...cards]
+export function cardsUnder(path: string, cards: ReadonlyMap<string, Box>): readonly string[] {
+  const points = pointsOn(path);
+  return [...cards]
     .filter(([, { left, right, top, bottom }]) =>
-      pointsOn(path).some(
-        ({ x, y }) => x > left + 1 && x < right - 1 && y > top + 1 && y < bottom - 1,
-      ),
+      points.some(({ x, y }) => x > left + 1 && x < right - 1 && y > top + 1 && y < bottom - 1),
     )
     .map(([key]) => key);
+}
 
 /** Two paths with the same drawing: which steps they share, and how high each card is. */
 export interface RandomDrawing {

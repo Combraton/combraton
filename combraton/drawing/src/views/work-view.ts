@@ -90,12 +90,18 @@ export const WorkView = Schema.Struct({
   drawnBy: Schema.NullOr(
     Schema.Struct({
       agent: AgentId,
+      /** `null` is the person's usual one. */
+      model: Schema.optionalKey(Schema.NullOr(Schema.String)),
       /** Whether it is at work now. That can be during a run too, and then `state` is the run's. */
       isDrawing: Schema.Boolean,
       chatId: Schema.NullOr(Schema.String),
       startedAt: Schema.String,
     }),
   ),
+  /** Whether somebody edited the drawing or an answer in it. Missing where there is no draft. */
+  changedByHand: Schema.optionalKey(Schema.Boolean),
+  /** Why the draft that this work should take the place of is still there. A sentence, or `null`. */
+  oldDraftStays: Schema.optionalKey(Schema.NullOr(Schema.String)),
   /** How often the checker sent the drawing back to the agent. */
   sentBack: Schema.Int,
   lastChange: Schema.NullOr(Schema.String),

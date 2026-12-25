@@ -1,5 +1,5 @@
 import type { Template } from "@combraton/drawing";
-import { useCallback, useEffect, useRef } from "react";
+import { type ComponentProps, useCallback, useEffect, useRef } from "react";
 
 import { useCalls } from "../calls.ts";
 import { ProjectContext, useHost } from "../host.ts";
@@ -9,6 +9,7 @@ import { keepClear } from "../parts/keep-clear.ts";
 import { ModelSelect } from "../parts/model-select.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAnswer } from "../use-answer.ts";
+import { TakesPlace } from "./takes-place.tsx";
 import { TemplateForm, WayCards } from "./template-choice.tsx";
 import { useLowPanel } from "./use-low-panel.ts";
 import type { Start } from "./use-start.ts";
@@ -218,6 +219,7 @@ export function StartPanel({
   start,
   onDraw,
   goalSoFar = () => "",
+  takesPlace,
 }: {
   readonly projectId: string;
   readonly start: Start;
@@ -225,6 +227,8 @@ export function StartPanel({
   readonly onDraw: () => void;
   /** What stands in the message box now, where there is one. */
   readonly goalSoFar?: () => string;
+  /** The old draft that the new drawing replaces, and what gives that up. */
+  readonly takesPlace?: ComponentProps<typeof TakesPlace> | undefined;
 }) {
   const { templates, loading, problem } = useTemplates(projectId);
   const templateId = start.from?.kind === "template" ? start.from.templateId : null;
@@ -245,6 +249,7 @@ export function StartPanel({
       data-low={isLow ? "" : undefined}
       className={`group/panel flex max-h-[60vh] flex-col gap-2 overflow-auto border bg-card p-3.5 text-card-foreground ${template ? "rounded-2xl shadow-raised" : "rounded-t-2xl border-b-0 pb-1.5"}`}
     >
+      {takesPlace ? <TakesPlace {...takesPlace} /> : null}
       <Ways {...{ start, templates, loading, goalSoFar }} onAgent={byAgent} />
       {problem ? <ProblemNote problem={problem} /> : null}
       {template ? (

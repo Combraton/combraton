@@ -23,9 +23,12 @@ import { environmentPresentations } from "../state/presentation";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { driverOfAgent, useReadyAgents, useUsualModel, useVersions } from "./agents";
 import { callsFor } from "./calls";
+import { LeaveGuard } from "./LeaveGuard";
 import { nameTip } from "./NameTip";
 import { PageHeader } from "./PageHeader";
 import { ChatProblems, StepChat } from "./StepChat";
+import { useChangeGoal } from "./changeGoal";
+import { templateSearchOf } from "./templateAddress";
 import { searchOf } from "./workAddress";
 
 // The diff brings a lot of code, and most of our screens show none.
@@ -92,6 +95,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
   const agents = useReadyAgents(environmentId);
   const openWork = useOpenWork(environmentId);
   const versions = useVersions(environmentId);
+  const changeGoal = useChangeGoal(environmentId);
   const usualModel = useUsualModel(environmentId);
   const homeFolder = useServerConfigs().get(environmentId)?.homeDirectory ?? null;
   return {
@@ -106,11 +110,14 @@ function useAppHost(environmentId: EnvironmentId): Host {
       }),
     openWork,
     homeFolder,
-    openProject: (projectId, page) =>
+    openProject: (projectId, page, template) =>
       void navigate({
         to: "/project/$environmentId/$projectId/$page",
         params: { environmentId, projectId, page },
+        search: templateSearchOf(template ?? null),
       }),
+    LeaveGuard,
+    changeGoal,
     openAgentSettings: () => void navigate({ to: "/settings/providers" }),
     back: () => router.history.back(),
     copyText: async (text) => {

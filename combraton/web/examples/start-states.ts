@@ -34,6 +34,7 @@ export function startStates(templates: readonly Template[]): Pick<Lane, "pages" 
   return {
     pages: {
       start: "start",
+      "start-goal": "start",
       "start-empty": "start",
       "start-one": "start",
       "start-long": "start",

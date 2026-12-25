@@ -1427,7 +1427,8 @@ function ComposerPromptEditorTiptapInner(
   });
   const selectionRangeRef = useRef({ start: initialExpandedCursor, end: initialExpandedCursor });
   const isApplyingControlledUpdateRef = useRef(false);
-  const hasAppliedControlledSelectionRef = useRef(false);
+  // The editor that got the text and the selection. One that Tiptap made anew starts empty.
+  const hasAppliedControlledSelectionRef = useRef<TiptapEditor | null>(null);
   const requestedRangeRef = useRef<{ value: string; start: number; end: number } | null>(null);
   const finishCompositionWait = useRef<(() => void) | null>(null);
   const citationRequestRef = useRef<ComposerCitationCommentRequest | null>(null);
@@ -2148,13 +2149,14 @@ function ComposerPromptEditorTiptapInner(
 
   // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- pauses native caret blinking after 15s idle in the focused editor DOM
   useEffect(() => {
-    if (editor) return installSteadyIdleCaret(editor);
+    // On a busy page Tiptap can destroy an editor before its effects run. A new one follows at once.
+    if (editor && !editor.isDestroyed) return installSteadyIdleCaret(editor);
   }, [editor]);
 
   const resumeEditingFocusRef = useRef(false);
   // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- preserves native selection focus across temporarily making the editor read-only for dictation
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || editor.isDestroyed) return;
     if (disabled && editor.isEditable) resumeEditingFocusRef.current = editor.view.hasFocus();
     editor.setEditable(!disabled);
     if (!resumeEditingFocusRef.current) return;
@@ -2253,7 +2255,8 @@ function ComposerPromptEditorTiptapInner(
   // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- writes the controlled value and cursor into the Tiptap document before paint
   useLayoutEffect(() => {
     latestValueRef.current = value;
-    if (!editor) return;
+    // Nothing is written down for a destroyed editor, so that the one that follows counts as new.
+    if (!editor || editor.isDestroyed) return;
     // Switching threads swaps the draft in this same editor, which is far cheaper than rebuilding
     // it. Caching each draft's EditorState keeps undo isolated per thread while preserving it
     // when returning to a thread.
@@ -2261,8 +2264,8 @@ function ComposerPromptEditorTiptapInner(
     const draftChanged = previousDraftKey !== draftKey;
     if (draftChanged) finishCompositionWait.current?.();
     appliedDraftKeyRef.current = draftKey;
-    const initialSelection = !hasAppliedControlledSelectionRef.current || draftChanged;
-    hasAppliedControlledSelectionRef.current = true;
+    const initialSelection = hasAppliedControlledSelectionRef.current !== editor || draftChanged;
+    hasAppliedControlledSelectionRef.current = editor;
     const previousSnapshot = snapshotRef.current;
     if (
       !initialSelection &&
@@ -2475,7 +2478,7 @@ function ComposerPromptEditorTiptapInner(
   // Reconcile loaded or switched provider skills and models without rebuilding citation node views.
   // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- replaces skill and model chip nodes in the Tiptap document when the provider skill or model list loads or changes
   useEffect(() => {
-    if (!editor || literalText) return;
+    if (!editor || editor.isDestroyed || literalText) return;
     const replacements = skillChipReplacements(
       editor.state.doc,
       (name) => composerSkillMeta(skills, name),
@@ -2486,26 +2489,34 @@ function ComposerPromptEditorTiptapInner(
 
   // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- keeps the mounted editor's visible text anchored while its DOM width changes
   useLayoutEffect(() => {
-    if (editor) return preserveReadingPosition(editor.view.dom);
+    if (editor && !editor.isDestroyed) return preserveReadingPosition(editor.view.dom);
   }, [editor]);
 
   // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- restores ProseMirror focus and caret scroll when the keyed editor remounts, capturing focus on teardown
   useLayoutEffect(() => {
-    if (!editor) return;
-    if (restoreFocusRef.current) {
+    if (!editor || editor.isDestroyed) return;
+    const takesFocus = restoreFocusRef.current;
+    if (takesFocus) {
       restoreFocusRef.current = false;
       editor.view.focus();
       scrollTiptapCaretIntoView(editor);
     }
     return () => {
-      // Capture focus before the keyed editor's DOM is removed.
-      restoreFocusRef.current = editor.view.hasFocus();
+      // Capture focus before the keyed editor's DOM is removed. One that was destroyed before
+      // anybody used it hands on the focus that it took.
+      if (!editor.isDestroyed) restoreFocusRef.current = editor.view.hasFocus();
+      else if (takesFocus) restoreFocusRef.current = true;
       finishCompositionWait.current?.();
     };
   }, [editor, restoreFocusRef]);
 
   const focusAt = (nextCursor: number, exactExpandedCursor?: number) => {
     if (!editor) return;
+    if (editor.isDestroyed) {
+      // The editor that follows takes the focus.
+      restoreFocusRef.current = true;
+      return;
+    }
     // view.focus() writes selection immediately; bare DOM focus waits 20ms and can misplace fast dictation.
     editor.view.focus();
     if (snapshotRef.current.value !== latestValueRef.current) return;

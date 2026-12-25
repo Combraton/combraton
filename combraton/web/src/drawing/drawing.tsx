@@ -98,10 +98,11 @@ function Drawn(props: DrawingProps & Shown) {
   const { work, place, onPlace, plainChat, paths, workflow } = props;
   const canChange = plainChat === null && work.runs.length === 0 && work.state === "draft";
   const hand = useRef<CanvasHand>(null);
-  const { say, ...said } = useSaid(useDrawingEdits(work));
+  const { drawing, store, past } = useDrawingEdits(work);
+  const { say, ...said } = useSaid({ past, store });
   const edits = useCanvasEdits({
-    work,
-    canChange,
+    drawing: canChange ? drawing : null,
+    store,
     openId: place.page === "drawing" ? place.stepId : null,
     onOpen: (stepId) => onPlace({ runId: place.runId, stepId }),
     onMessage: say,
