@@ -6,6 +6,7 @@ import {
   type OrchestrationV2TurnItem,
   ThreadId,
 } from "@combraton-base/contracts";
+import { fileChangeOperation } from "@combraton-base/shared/toolActivity";
 import { HowItEnded, LinesChanged, LogRow, NeverEnded, useHost, Who } from "@combraton/web";
 import * as DateTime from "effect/DateTime";
 import type { ReactNode } from "react";
@@ -124,14 +125,31 @@ function Facts({ item }: { readonly item: OrchestrationV2TurnItem }) {
   if (item.type === "run_interrupt_request" || item.type === "run_interrupt_result") return null;
   if (item.status === "interrupted") return <NeverEnded />;
   if (item.type === "command_execution") {
-    return <HowItEnded exitCode={item.exitCode ?? null} milliseconds={lasted(item)} />;
+    return (
+      <>
+        <HowItEnded exitCode={item.exitCode ?? null} milliseconds={lasted(item)} />
+        {/* What the agent called it. The line has the command itself, so this waits until it is open. */}
+        {item.description === undefined ? null : (
+          <span className="hidden text-xs text-muted-foreground group-has-[[aria-expanded=true]]/line:inline">
+            {item.description}
+          </span>
+        )}
+      </>
+    );
   }
   if (item.type !== "file_change") return null;
   const { fileName, additions, deletions } = item;
+  // The words of the line name a file that was made or edited. All else is named here.
+  const action = fileChangeOperation(item);
+  const isNamed = action === "create" || action === "edit";
   // An open edit says it itself.
   return (
     <span className="contents group-has-[[aria-expanded=true]]/line:hidden">
-      <LinesChanged file={fileName} added={additions} removed={deletions} />
+      <LinesChanged
+        {...(isNamed ? {} : { file: fileName })}
+        added={additions}
+        removed={deletions}
+      />
     </span>
   );
 }

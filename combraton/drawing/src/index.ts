@@ -7,6 +7,7 @@ export * from "./fix.ts";
 export { offeredWords } from "./offered-answer.ts";
 export { answerInWords, areApart, ownWordsGoOn } from "./own-words.ts";
 export { canProve, isWriter, stepsAfter, stepsBefore } from "./order.ts";
+export { linesChanged } from "./patch-lines.ts";
 export * from "./permission-words.ts";
 export * from "./propose-blanks.ts";
 export * from "./read-text.ts";

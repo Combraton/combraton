@@ -83,6 +83,37 @@ describe("the lines of all steps", () => {
   });
 });
 
+describe("the words of a line", () => {
+  const labels = (...items: Parameters<typeof loaded>[1]) =>
+    rowsOf([loaded(chat("a"), items)]).map((row) =>
+      row.kind === "chat" && row.rows[0]?.kind === "work" ? row.rows[0].displayLabel : null,
+    );
+  const command = { type: "command_execution", input: "bash -lc 'npm test'" } as const;
+
+  it("say of an agent's command that it ran, as those of a check do, and which one", () => {
+    const described = item("chat-a", 1, { ...command, description: "Run the tests" });
+    expect(labels(described, runs("chat-a", 5, "npm run lint", 1))).toEqual([
+      "Ran npm test",
+      "Ran npm run lint",
+    ]);
+  });
+
+  it("never say it of a command that nobody ran", () => {
+    const refused = { ...command, status: "failed", toolNonExecutionKind: "declined" } as const;
+    expect(labels(item("chat-a", 1, refused))[0] ?? "").not.toContain("Ran");
+  });
+
+  it("leave out that the result was handed in, unless that failed", () => {
+    const submit = {
+      type: "dynamic_tool",
+      toolName: "mcp__combraton__combraton_submit_output",
+      input: {},
+    } as const;
+    expect(labels(item("chat-a", 1, submit))).toEqual([]);
+    expect(labels(item("chat-a", 1, { ...submit, status: "failed" }))).toHaveLength(1);
+  });
+});
+
 describe("a new day", () => {
   it("stands as one line between the last line of a day and the first of the next", () => {
     const day = 24 * 3600;

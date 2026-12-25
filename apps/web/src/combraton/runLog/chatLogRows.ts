@@ -16,6 +16,7 @@ import {
 import type { EarlierInput } from "../chatHistory";
 import { shownItems } from "../chatProblems";
 import { linesWith, type ReadLines } from "../chatSearch";
+import { withRan } from "./ranCommand";
 import { withShortPaths } from "./shortPaths";
 
 type Item = OrchestrationV2ProjectedTurnItem;
@@ -62,6 +63,12 @@ const isBrief = ({ item }: Item): boolean =>
   item.createdBy !== "user" &&
   (item.creationSource === "server" || item.creationSource === "provider");
 
+// The agent hands in its result with a tool of the app. What it said stands in the log already.
+const isResult = ({ item }: Item): boolean =>
+  item.type === "dynamic_tool" &&
+  item.status === "completed" &&
+  /(^|_)combraton_submit_output$/.test(item.toolName ?? "");
+
 /** When a line began, or was last changed when nobody knows. */
 export const timeOf = ({ item }: Item): string =>
   DateTime.formatIso(item.startedAt ?? item.updatedAt);
@@ -82,7 +89,8 @@ function asCutShort(one: Item): Item {
 export function itemsOfRun({ chat, items, folder }: LoadedChat): readonly Item[] {
   const from = Date.parse(chat.from) - early;
   return items.flatMap((one) => {
-    if (one.visibility === "inherited" || Date.parse(timeOf(one)) < from || isBrief(one)) return [];
+    if (one.visibility === "inherited" || Date.parse(timeOf(one)) < from) return [];
+    if (isBrief(one) || isResult(one)) return [];
     if (!isAtWork(one)) return [withShortPaths(one, folder)];
     // What an agent does this moment stands at the end of the log, and no chat shows it twice.
     return chat.isWorking ? [] : [withShortPaths(asCutShort(one), folder)];
@@ -124,7 +132,7 @@ export const rowsForEntries = (
     isWorking: false,
     turnDiffSummaries: noDiffs,
     supportsConversationRollback: false,
-  });
+  }).map(withRan);
 
 const itemOf = (entry: TimelineEntry): Item | undefined =>
   entry.kind === "work"
