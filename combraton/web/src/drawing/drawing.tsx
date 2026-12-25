@@ -128,7 +128,7 @@ function Drawn(props: DrawingProps & Shown) {
   const bottom = (
     <>
       {canChange ? (
-        <div className="mb-2 flex flex-col items-center gap-2 rounded-xl">
+        <div className="relative mb-2 flex justify-center">
           <Said
             message={said && said.past === past ? said.message : null}
             onGone={() => setSaid(null)}

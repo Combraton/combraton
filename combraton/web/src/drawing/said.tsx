@@ -27,7 +27,7 @@ export function Said({
       role="status"
       className={
         message
-          ? "flex items-center gap-3 rounded-[10px] border bg-card px-3.5 py-2 text-sm shadow-raised"
+          ? "absolute bottom-full mb-2 flex w-max max-w-full items-center gap-3 rounded-[10px] bg-foreground px-3.5 py-2.5 text-[0.84375rem] text-background shadow-raised"
           : ""
       }
     >

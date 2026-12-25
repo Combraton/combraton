@@ -76,12 +76,14 @@ function useCanvas(props: CanvasProps) {
   const roving = useRoving(root, layout.rows, first, openId);
   const hands = useHands({ edits, moved, seen, layout, text, ground, root, openId }, roving.focus);
   useOpenInSight(root, openId, seen.screen.width);
+  // The place of a step that was removed waits for an undo, and is nothing to tidy.
+  const canTidy = canChange && layout.order.some((id) => places.has(id));
   useImperativeHandle(hand, () => ({
     add: (kind) => hands.add(kind, openId),
     dropAgent: (at) => hands.dropAgent(at, null),
     aimAt: hands.aimAt,
   }));
-  return { ground, root, layout, seen, roving, hands, canTidy: canChange && places.size > 0 };
+  return { ground, root, layout, seen, roving, hands, canTidy };
 }
 
 /** The ground with the drawing on it. It can be moved and zoomed, and the arrow keys go from card to card. */
@@ -146,12 +148,12 @@ function HandWords({
         style={{ bottom }}
         className={
           isChoosing
-            ? "pointer-events-none absolute left-1/2 z-10 w-max max-w-[min(420px,calc(100%-140px))] -translate-x-1/2 rounded-[10px] border border-primary bg-card px-3.5 py-2 text-sm shadow-raised"
+            ? "pointer-events-none absolute left-1/2 z-10 w-max max-w-[min(600px,calc(100%-140px))] -translate-x-1/2 rounded-[10px] border border-primary bg-card px-3.5 py-2 text-sm shadow-raised"
             : "sr-only"
         }
       >
         {isChoosing
-          ? `Choose the step that comes after ${edits.nameOf(arrow.from)}: click it, or go there with the arrow keys and press Enter. Escape ends this.`
+          ? `Choose the step after ${edits.nameOf(arrow.from)}, with a click or with the arrow keys and Enter. Escape ends this.`
           : ""}
       </p>
     </>
