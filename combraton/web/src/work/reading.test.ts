@@ -3,7 +3,7 @@ import { describe, expect, it } from "@effect/vitest";
 
 import { works } from "../../examples/works.ts";
 import { plainChatWork } from "./plain-chat.ts";
-import { chatToShow, openRequests, plainDrawing, shownRun } from "./reading.ts";
+import { chatToShow, openRequests, plainDrawing, shownRun, withEdits } from "./reading.ts";
 
 const example = (name: string): WorkView => {
   const work = works.get(name);
@@ -17,6 +17,20 @@ describe("shownRun", () => {
     expect(shownRun(work, null)?.path).toBe("second");
     expect(shownRun(work, "two-paths-run-1")?.path).toBe("first");
     expect(shownRun(example("draft"), null)).toBeNull();
+  });
+});
+
+describe("withEdits", () => {
+  const work = works.get("running");
+  if (!work) throw new Error("There is no run.");
+  const edited = { workflow: work.workflow, values: { command: "typed and not saved" } };
+
+  it("shows in a draft what the person changes, before it is saved", () => {
+    expect(withEdits(work, null, edited).values).toBe(edited.values);
+  });
+
+  it("never shows it in a run, which works with what was saved", () => {
+    expect(withEdits(work, shownRun(work, null), edited)).toBe(work);
   });
 });
 

@@ -14,11 +14,11 @@ import {
   type Point,
 } from "./geometry.ts";
 
-/** How wide every card is. */
+/** How wide every card is with text of the usual size. */
 export const cardWidth = 264;
 const columnWidth = 290;
-/** How high a card is until it has been measured. */
-export const usualHeight = 74;
+// How high a card is until it has been measured.
+const usualHeight = 74;
 
 // A long drawing stands closer together, so that it still fits on a screen.
 const gapOf = (rows: number) => (rows <= 4 ? 52 : rows <= 6 ? 40 : 30);
@@ -84,26 +84,27 @@ function cardPlaces(
   rows: readonly (readonly string[])[],
   columns: ReadonlyMap<string, number>,
   heights: ReadonlyMap<string, number>,
+  text: number,
 ): ReadonlyMap<string, Box> {
-  const heightOf = (id: string) => heights.get(id) ?? usualHeight;
+  const heightOf = (id: string) => heights.get(id) ?? usualHeight * text;
   const places = new Map<string, Box>();
   let top = 0;
   for (const row of rows) {
     for (const id of row) {
-      const left = Math.round((columns.get(id) ?? 0) * columnWidth - cardWidth / 2);
-      places.set(id, { left, top, right: left + cardWidth, bottom: top + heightOf(id) });
+      const left = Math.round(((columns.get(id) ?? 0) * columnWidth - cardWidth / 2) * text);
+      places.set(id, { left, top, right: left + cardWidth * text, bottom: top + heightOf(id) });
     }
-    top += Math.max(...row.map(heightOf)) + gapOf(rows.length);
+    top += Math.max(...row.map(heightOf)) + gapOf(rows.length) * text;
   }
   return places;
 }
 
-/** How wide the words beside a loop are at most, and how much room one below the other they need. */
-export const loopWordsWidth = 150;
+// How wide the words beside a loop are at most, and how much room one below the other they need.
+const loopWordsWidth = 150;
 const loopWordsHeight = 74;
 
 // The words of all loops of one side stand past the outermost line, and never on each other.
-function placeLoopWords(lines: readonly LoopLine[]): readonly LoopLine[] {
+function placeLoopWords(lines: readonly LoopLine[], text: number): readonly LoopLine[] {
   const placed = (side: "left" | "right") => {
     const own = lines
       .filter((line) => line.side === side)
@@ -112,19 +113,23 @@ function placeLoopWords(lines: readonly LoopLine[]): readonly LoopLine[] {
     const x = side === "right" ? Math.max(...xs) : Math.min(...xs);
     let last = Number.NEGATIVE_INFINITY;
     return own.map((line) => {
-      last = Math.max(line.words.y, last + loopWordsHeight);
+      last = Math.max(line.words.y, last + loopWordsHeight * text);
       return { ...line, words: { x, y: last } };
     });
   };
   return [...placed("left"), ...placed("right")];
 }
 
-function loopLines(workflow: Workflow, places: ReadonlyMap<string, Box>): readonly LoopLine[] {
+function loopLines(
+  workflow: Workflow,
+  places: ReadonlyMap<string, Box>,
+  text: number,
+): readonly LoopLine[] {
   const lanes = loopLanes(workflow);
   const lines = workflow.loops.flatMap(
     (loop) => loopLineOf(loop, places, lanes.get(loop) ?? 0) ?? [],
   );
-  return placeLoopWords(lines);
+  return placeLoopWords(lines, text);
 }
 
 // The box around the steps that a loop repeats: from the one it goes back to, to its own.
@@ -192,15 +197,23 @@ export interface Layout {
   readonly frames: readonly { readonly backTo: Loop["backTo"]; readonly box: Box }[];
 }
 
-/** Lays a drawing out. `heights` are those of the cards as they are on the screen. */
-export function layoutOf(workflow: Workflow, heights: ReadonlyMap<string, number>): Layout {
+/**
+ * Lays a drawing out. `heights` are those of the cards as they are on the screen, and `text` says how
+ * large the person has made the text: 2 for twice the usual size.
+ */
+export function layoutOf(
+  workflow: Workflow,
+  heights: ReadonlyMap<string, number>,
+  text = 1,
+): Layout {
   const { rows, columns } = columnsOf(workflow);
-  const first = cardPlaces(rows, columns, heights);
-  const words = loopLines(workflow, first).map(({ side, words: { x } }) =>
-    side === "right"
-      ? { left: x, right: x + loopWordsWidth }
-      : { left: x - loopWordsWidth, right: x },
-  );
+  const first = cardPlaces(rows, columns, heights, text);
+  const wide = loopWordsWidth * text;
+  const words = loopLines(workflow, first, text).map(({ side, words: { x, y } }) => ({
+    left: side === "right" ? x : x - wide,
+    right: side === "right" ? x + wide : x,
+    bottom: y + (loopWordsHeight * text) / 2,
+  }));
   const edges = [...first.values(), ...words];
   const left = Math.min(0, ...edges.map((one) => one.left)) - 12;
   const cards = movedAll(first, { x: -left, y: 12 });
@@ -212,12 +225,12 @@ export function layoutOf(workflow: Workflow, heights: ReadonlyMap<string, number
   const targets = [...new Set(workflow.loops.map(({ backTo }) => backTo))];
   return {
     width: Math.max(0, ...edges.map((one) => one.right)) - left + 12,
-    height: Math.max(0, ...all.map(({ bottom }) => bottom)) + 12,
+    height: Math.max(0, ...edges.map(({ bottom }) => bottom)) + 24,
     rows,
     cards,
     arrows,
     handed: handedOn(workflow, cards, arrows),
-    loops: loopLines(workflow, cards),
+    loops: loopLines(workflow, cards, text),
     frames: targets
       .filter((backTo) => cards.has(backTo))
       .map((backTo) => ({ backTo, box: loopFrame(workflow, backTo, cards) })),

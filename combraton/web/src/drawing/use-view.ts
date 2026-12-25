@@ -1,35 +1,9 @@
-import {
-  type PointerEvent,
-  type RefObject,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type RefObject, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import type { Point } from "./geometry.ts";
+import type { Box, Point } from "./geometry.ts";
 import type { Covered } from "./stage.tsx";
+import { useDrag, useSize, useWheel } from "./use-ground.ts";
 import { fitted, freeGround, readable, type Size, type View, wholeFitted, zoomed } from "./view.ts";
-
-// How large the ground is on the screen, measured anew when a panel opens or the window changes.
-function useSize(place: RefObject<HTMLElement | null>): Size {
-  const [size, setSize] = useState<Size>({ width: 0, height: 0 });
-  useLayoutEffect(() => {
-    const element = place.current;
-    if (!element) return undefined;
-    const measure = () =>
-      setSize((now) => {
-        const { clientWidth: width, clientHeight: height } = element;
-        return now.width === width && now.height === height ? now : { width, height };
-      });
-    measure();
-    const sizes = new ResizeObserver(measure);
-    sizes.observe(element);
-    return () => sizes.disconnect();
-  }, [place]);
-  return size;
-}
 
 // So much empty ground lies around a drawing, so that it can be moved out of the way.
 const emptyAround = ({ width, height }: Size) => ({
@@ -37,22 +11,26 @@ const emptyAround = ({ width, height }: Size) => ({
   y: Math.round(height * 0.6),
 });
 
+/** What a drawing shows, and which part of it matters now. */
+interface Shown {
+  readonly drawing: Size;
+  readonly covered: Covered;
+  /** The card to show where the drawing does not fit. */
+  readonly follow: Box | null;
+  /** What the person is asked now. A note that they write on a card answers it. */
+  readonly asked: string;
+}
+
 /**
  * What of the drawing is on the screen. It is fitted by itself until the person moves or zooms it,
  * and again after "Fit". The ground is an ordinary place that scrolls, so that touch, the keyboard
  * and a screen reader reach every card; dragging moves it too.
  */
-export function useView(
-  ground: RefObject<HTMLElement | null>,
-  drawing: Size,
-  covered: Covered,
-  /** The point to show where the drawing does not fit. */
-  follow: Point | null,
-) {
+export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
+  const { drawing, covered, follow, asked } = shown;
   const screen = useSize(ground);
   const free = freeGround(screen, covered);
-  // "whole" is what the person asked for with Fit. `null` is how a drawing opens.
-  const [chosen, setChosen] = useState<View | "whole" | null>(null);
+  const { chosen, turn, choose, write, scroll, settle } = useChosen(asked);
   const view =
     chosen === null
       ? fitted(drawing, free, readable, follow)
@@ -62,94 +40,102 @@ export function useView(
   const around = emptyAround(screen);
   // The middle of the free ground, from the corner of the ground.
   const seen = { x: screen.width / 2, y: covered.top + free.height / 2 };
-  useLayoutEffect(() => {
-    ground.current?.scrollTo({
-      left: around.x + view.x * view.scale - seen.x,
-      top: around.y + view.y * view.scale - seen.y,
-      behavior: "instant",
-    });
-  }, [ground, around.x, around.y, view.x, view.y, view.scale, seen.x, seen.y]);
+  const from = { x: around.x - seen.x, y: around.y - seen.y };
+  const isMoved = usePlaced(ground, { ...view, turn }, screen, from, settle);
 
   // Where the ground really stands now: the person may have scrolled it since.
   const now = (): View => {
     const { scrollLeft = 0, scrollTop = 0 } = ground.current ?? {};
-    return {
-      scale: view.scale,
-      x: (scrollLeft + seen.x - around.x) / view.scale,
-      y: (scrollTop + seen.y - around.y) / view.scale,
-    };
+    const { scale } = view;
+    return { scale, x: (scrollLeft - from.x) / scale, y: (scrollTop - from.y) / scale };
   };
-  const keep = () => setChosen(now());
   const zoom = (by: number, at: Point = seen) => {
     const before = now();
     const point = {
       x: before.x + (at.x - seen.x) / before.scale,
       y: before.y + (at.y - seen.y) / before.scale,
     };
-    setChosen(zoomed(before, by, point));
+    choose(zoomed(before, by, point));
   };
-  useWheel(ground, zoom, keep);
-  return { view, around, zoom, keep, fit: () => setChosen("whole"), drag: useDrag(ground, keep) };
+  useWheel(ground, zoom, () => scroll(isMoved() ? now() : null), settle);
+  const fit = () => choose("whole");
+  const holdStill = () => write(now());
+  return { view, screen, around, zoom, fit, holdStill, drag: useDrag(ground) };
 }
 
-// Two fingers on a trackpad move the ground as everywhere. With ctrl or cmd, or a pinch, they zoom.
-function useWheel(
-  ground: RefObject<HTMLElement | null>,
-  zoom: (by: number, at: Point) => void,
-  keep: () => void,
-) {
-  const turned = useEffectEvent((event: WheelEvent) => {
-    if (!event.ctrlKey && !event.metaKey) return;
-    event.preventDefault();
-    const { left, top } = ground.current?.getBoundingClientRect() ?? { left: 0, top: 0 };
-    const by = Math.exp(-Math.max(-60, Math.min(60, event.deltaY)) * 0.008);
-    zoom(by, { x: event.clientX - left, y: event.clientY - top });
-  });
-  // The place the person scrolled to stays, also when a card grows or a panel opens afterwards.
-  const byHand = useRef(false);
-  const stopped = useEffectEvent(() => {
-    if (byHand.current) keep();
-    byHand.current = false;
-  });
-  useEffect(() => {
-    const element = ground.current;
-    if (!element) return undefined;
-    const started = () => {
-      byHand.current = true;
-    };
-    const ends = new AbortController();
-    const { signal } = ends;
-    element.addEventListener("wheel", (event) => turned(event), { passive: false, signal });
-    element.addEventListener("wheel", started, { passive: true, signal });
-    element.addEventListener("touchmove", started, { passive: true, signal });
-    element.addEventListener("scrollend", () => stopped(), { signal });
-    return () => ends.abort();
-  }, [ground]);
-}
-
-// Dragging the empty ground with the mouse moves it. A finger already does that by itself.
-function useDrag(ground: RefObject<HTMLElement | null>, keep: () => void) {
-  const from = useRef<Point | null>(null);
-  const end = () => {
-    if (from.current) keep();
-    from.current = null;
-    ground.current?.removeAttribute("data-moving");
+// What the person has chosen to see. "whole" is what they asked for with Fit, and `null` is how a
+// drawing opens.
+function useChosen(asked: string) {
+  const [picked, setPicked] = useState<View | "whole" | null>(null);
+  // While a note is written nothing moves under the hand. After the answer it goes on as before.
+  const [writing, setWriting] = useState<{ readonly asked: string; readonly at: View } | null>(
+    null,
+  );
+  // Counts what they chose. The same place chosen again puts the ground there again.
+  const [turn, setTurn] = useState(0);
+  // Where they have scrolled to, until the ground stands still. Then it is chosen.
+  const scrolledTo = useRef<View | null>(null);
+  const isWriting = writing?.asked === asked;
+  const chosen = isWriting ? writing.at : picked;
+  const choose = (next: View | "whole") => {
+    scrolledTo.current = null;
+    setPicked(next);
+    setWriting(null);
+    setTurn((now) => now + 1);
   };
   return {
-    onPointerDown: (event: PointerEvent<HTMLElement>) => {
-      const onSomething = (event.target as Element).closest("[data-step], button, a, input");
-      if (event.pointerType !== "mouse" || event.button !== 0 || onSomething) return;
-      from.current = { x: event.clientX, y: event.clientY };
-      event.currentTarget.setPointerCapture(event.pointerId);
-      event.currentTarget.setAttribute("data-moving", "");
+    chosen,
+    turn,
+    choose,
+    write: (at: View) => {
+      if (chosen === null || chosen === "whole") setWriting({ asked, at });
     },
-    onPointerMove: (event: PointerEvent<HTMLElement>) => {
-      if (!from.current) return;
-      const { clientX: x, clientY: y } = event;
-      event.currentTarget.scrollBy(from.current.x - x, from.current.y - y);
-      from.current = { x, y };
+    scroll: (to: View | null) => {
+      scrolledTo.current = to;
     },
-    onPointerUp: end,
-    onPointerCancel: end,
+    settle: () => {
+      const at = scrolledTo.current;
+      if (!at) return;
+      choose(at);
+      // The field may have come into sight by itself, which is no choice.
+      if (isWriting) {
+        setPicked(picked);
+        setWriting({ asked, at });
+      }
+    },
+  };
+}
+
+// Scrolls the ground to where the view is, before it is painted. It answers whether the person has
+// moved it since.
+function usePlaced(
+  ground: RefObject<HTMLElement | null>,
+  { x, y, scale, turn }: View & { readonly turn: number },
+  { width, height }: Size,
+  from: Point,
+  settle: () => void,
+) {
+  const stands = useRef({ left: 0, top: 0 });
+  // The person was still scrolling when something changed: their place comes first.
+  const stayWithThem = useEffectEvent(settle);
+  const [left, top] = [from.x + x * scale, from.y + y * scale];
+  // Another size or zoom counts too: a ground that was too small could not be scrolled that far.
+  const goal = useMemo(
+    () => ({ left, top, seenAt: `${width} ${height} ${scale} ${turn}` }),
+    [left, top, width, height, scale, turn],
+  );
+  useLayoutEffect(() => {
+    const element = ground.current;
+    if (!element) return;
+    element.scrollTo({ left: goal.left, top: goal.top, behavior: "instant" });
+    stands.current = { left: element.scrollLeft, top: element.scrollTop };
+    stayWithThem();
+  }, [ground, goal]);
+  return () => {
+    const element = ground.current;
+    // A ground that has just become wider is scrolled by the browser, not by the person.
+    if (element?.clientWidth !== width || element.clientHeight !== height) return false;
+    const { left: wasLeft, top: wasTop } = stands.current;
+    return Math.abs(element.scrollLeft - wasLeft) + Math.abs(element.scrollTop - wasTop) > 3;
   };
 }
