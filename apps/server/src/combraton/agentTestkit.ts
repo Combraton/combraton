@@ -26,6 +26,7 @@ import {
   questionCard,
   requestCard,
   requestEvents,
+  ranOn,
   saidEvent,
   threadAtWork,
   threadOf,
@@ -36,7 +37,7 @@ import { keepCommand } from "./wholeCommands.ts";
 
 /** How a turn of the made up agent ends: with words, or broken off. */
 export type MadeUpEnd =
-  | { readonly said: string }
+  | { readonly said: string; readonly model?: string }
   | { readonly failure: Pick<OrchestrationV2ProviderFailure, "class" | "message"> };
 
 /** One turn, as the made up agent sees it. */
@@ -122,7 +123,9 @@ const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, 
       ask: questions.ask(input),
     });
     if ("failure" in end) return yield* send(brokenOff(input, end.failure));
-    return yield* send(saidEvent(input, end.said, yield* DateTime.now), ended(input, "completed"));
+    const now = yield* DateTime.now;
+    if (end.model !== undefined) yield* send(ranOn(input, end.model, now));
+    return yield* send(saidEvent(input, end.said, now), ended(input, "completed"));
   });
   return {
     start: Effect.fnUntraced(function* (input: Input) {
