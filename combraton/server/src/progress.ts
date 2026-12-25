@@ -1,6 +1,12 @@
 // Where a run is, while its events are read one after the other.
 import { type Loop, type Step, stepsAfter, type Workflow } from "@combraton/drawing";
-import type { OpenRequest, Pause, RunState, StepView } from "@combraton/drawing/views";
+import type {
+  AnsweredRequest,
+  OpenRequest,
+  Pause,
+  RunState,
+  StepView,
+} from "@combraton/drawing/views";
 
 /** A run after some of its events. Only `happen` changes it. */
 export interface Progress {
@@ -9,6 +15,8 @@ export interface Progress {
   /** How often each loop went back since the person last decided where to go on. */
   readonly timesBack: Map<Loop, number>;
   requests: readonly OpenRequest[];
+  /** What agents asked and the person answered, the oldest first. */
+  answered: readonly AnsweredRequest[];
   /** Each yes that the app gave in the place of the person, the oldest first. */
   allowedByItself: readonly {
     readonly requestId: string;
@@ -61,6 +69,7 @@ export const newProgress = (workflow: Workflow): Progress => ({
   steps: new Map(workflow.steps.map(({ id }) => [id, newStep(id)])),
   timesBack: new Map(workflow.loops.map((loop) => [loop, 0])),
   requests: [],
+  answered: [],
   allowedByItself: [],
   pause: null,
   state: "running",

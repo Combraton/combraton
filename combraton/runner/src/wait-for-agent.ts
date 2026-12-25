@@ -19,10 +19,14 @@ const isTrouble = Schema.is(Trouble);
 /** The trouble that the person sees for an error of the runner. */
 export const troubleOf = ({ why }: RunnerError): Trouble => (isTrouble(why) ? why : "agentFailed");
 
-const closed = (requestId: string, { kind }: { readonly kind: string }): RunEvent =>
+const closed = (
+  requestId: string,
+  { kind }: { readonly kind: string },
+  answer?: string,
+): RunEvent =>
   kind === "permissionAsked"
     ? { type: "permissionAnswered", requestId, allowed: null }
-    : { type: "agentAnswered", requestId };
+    : { type: "agentAnswered", requestId, ...(answer === undefined ? {} : { answer }) };
 
 /** The step that an agent works in. */
 interface Place {
@@ -40,11 +44,13 @@ const saveRequest = ({ input, step, shared }: Place, handle: StepHandle) => {
     const known = readHistory(input, yield* log.read(runId)).openRequests.get(requestId);
     const about = { requestId, stepId: step.id, chatId: handle.chatId };
     if (request.kind === "gone") {
-      return known === undefined ? undefined : yield* log.append(runId, [closed(requestId, known)]);
+      if (known === undefined) return;
+      return yield* log.append(runId, [closed(requestId, known, request.answer)]);
     }
     if (known !== undefined) return;
     if (request.kind === "question") {
-      return yield* log.append(runId, [{ type: "agentAsked", ...about, title: request.title }]);
+      const { kind: _kind, ...what } = request;
+      return yield* log.append(runId, [{ type: "agentAsked", ...what, ...about }]);
     }
     const { kind: _kind, ...what } = request;
     const asked = { type: "permissionAsked", ...what, ...about } as const;

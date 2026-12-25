@@ -191,6 +191,9 @@ const make = Effect.fnUntraced(function* (
     answerRequest: Effect.fnUntraced(function* ({ step, requestId, allowed }) {
       yield* (yield* byKey(step.key)).requests.answer(requestId, allowed);
     }),
+    answerQuestion: Effect.fnUntraced(function* ({ step, requestId, answer }) {
+      yield* (yield* byKey(step.key)).requests.say(requestId, answer);
+    }),
     stopStep: Effect.fnUntraced(function* ({ key }) {
       const work = yield* byKey(key);
       yield* Deferred.succeed(work.stop, undefined);

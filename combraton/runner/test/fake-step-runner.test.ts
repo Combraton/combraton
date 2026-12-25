@@ -8,7 +8,7 @@ import * as Stream from "effect/Stream";
 
 import { type StartStep, StepRunner } from "../src/index.ts";
 import { type FakeAgent, layerFakeStepRunner } from "../src/testing/index.ts";
-import { describeSlot, slotBriefs } from "./slot-suite.ts";
+import { describeQuestions, describeSlot, questionBrief, slotBriefs } from "./slot-suite.ts";
 
 const writes = Effect.fnUntraced(function* ({ folder }: StartStep) {
   const fs = yield* FileSystem.FileSystem;
@@ -26,8 +26,17 @@ const asks: FakeAgent = Effect.fnUntraced(function* ({ folder }, chat) {
   return { result: "Made it" };
 });
 
+const wonders: FakeAgent = Effect.fnUntraced(function* (_step, chat) {
+  const answers = [{ say: "At the front (Recommended)" }, { say: "At the end" }];
+  const title = "Where should it stand?";
+  const id = yield* chat.ask({ kind: "question", title, answers, canSay: true });
+  return { result: `They said: ${yield* chat.answered(id)}` };
+});
+
 const obedient: FakeAgent = (step, chat) => {
   switch (step.brief) {
+    case questionBrief:
+      return wonders(step, chat);
     case slotBriefs.writes:
       return writes(step);
     case slotBriefs.asks:
@@ -49,7 +58,7 @@ const obedient: FakeAgent = (step, chat) => {
   }
 };
 
-describeSlot({
+const suite = {
   name: "the fake runner",
   layer: layerFakeStepRunner(obedient),
   // The fake does not look at git, so a folder with a file is enough.
@@ -60,7 +69,10 @@ describeSlot({
     yield* fs.writeFileString(path.join(folder, "README.md"), "# A project\n");
     return folder;
   }),
-});
+};
+
+describeSlot(suite);
+describeQuestions(suite);
 
 const lookAround = (folder: string): StartStep => ({
   key: "run/look/1",

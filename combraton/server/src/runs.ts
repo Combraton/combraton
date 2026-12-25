@@ -141,13 +141,13 @@ const openRun = Effect.fnUntraced(function* (runId: string) {
 
 /** Whether an answer is one of those that the request offers. */
 const fits = (request: OpenRequest, answer: RequestAnswer): boolean => {
-  if (request.kind === "agentQuestion") return false;
   if (request.kind === "permission") {
     if (answer.kind === "allowForRun") return request.canAllowForRun === true;
     return answer.kind === "allow" || answer.kind === "refuse";
   }
-  if (answer.kind === "sendBack") return request.canSendBack;
-  return answer.kind === "choose" && request.answers[answer.index] !== undefined;
+  if (answer.kind === "say") return request.canSay === true && answer.text.trim() !== "";
+  if (answer.kind === "sendBack") return request.kind === "question" && request.canSendBack;
+  return answer.kind === "choose" && request.answers?.[answer.index] !== undefined;
 };
 
 /** Hands the person's answer to the step that waits for it. */
@@ -159,9 +159,12 @@ export const answer = Effect.fn("answer")(function* (input: {
   const { view } = yield* openRun(input.runId);
   const request = view.requests.find(({ requestId }) => requestId === input.requestId);
   if (!request) {
-    return yield* notNow("Nobody waits for this answer any more.", "Look at the drawing again.");
+    return yield* notNow(
+      "This was answered already, or nobody asks it any more.",
+      "Look at the drawing again.",
+    );
   }
-  if (request.kind === "agentQuestion") {
+  if (request.kind === "agentQuestion" && request.answers === undefined) {
     return yield* wrongInput("The agent asks this in its chat.", "Open the chat and answer there.");
   }
   if (!fits(request, input.answer)) {

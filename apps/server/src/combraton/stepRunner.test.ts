@@ -4,7 +4,12 @@ import { ThreadId } from "@combraton-base/contracts";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 
-import { describeSlot, slotBriefs } from "../../../../combraton/runner/test/slot-suite.ts";
+import {
+  describeQuestions,
+  describeSlot,
+  questionBrief,
+  slotBriefs,
+} from "../../../../combraton/runner/test/slot-suite.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import type { MadeUpAgent } from "./agentTestkit.ts";
 import { read, write } from "./folderTestkit.ts";
@@ -23,10 +28,12 @@ const nothing = { notes: [] };
 /** An agent that does what the slot suite asks for, and hands its results back as data. */
 const obedient =
   (handBack: HandBack): MadeUpAgent =>
-  ({ chatId, folder, text, mayI }) => {
+  ({ chatId, folder, text, mayI, ask }) => {
     const answer = (value: object) =>
       handBack(chatId, { ...nothing, ...value }).pipe(Effect.as(said));
-    const [brief = ""] = Object.values(slotBriefs).filter((one) => text.startsWith(one));
+    const [brief = ""] = [...Object.values(slotBriefs), questionBrief].filter((one) =>
+      text.startsWith(one),
+    );
     switch (brief) {
       case slotBriefs.writes:
         return Effect.suspend(() => {
@@ -47,6 +54,16 @@ const obedient =
           write(folder, "permitted.txt", "yes\n");
           return yield* answer({ result: "Made it" });
         });
+      case questionBrief:
+        return Effect.gen(function* () {
+          const options = ["At the front (Recommended)", "At the end"].map((label) => ({
+            label,
+            description: label,
+          }));
+          const where = { id: "where", header: "Where", question: "Where should it stand?" };
+          const answers = yield* yield* ask({ ...where, options }, "live");
+          return yield* answer({ result: `They said: ${Object.values(answers ?? {}).join()}` });
+        });
       case slotBriefs.approves:
         return answer({ result: "Looks good", verdict: "approved", mustChange: "" });
       case slotBriefs.sendsBack:
@@ -60,11 +77,13 @@ const obedient =
     }
   };
 
-describeSlot({
+const suite = {
   name: "the runner of the app",
   layer: layerStepRunnerWith(obedient),
   makeRepository: makeRunFolder,
-});
+};
+describeSlot(suite);
+describeQuestions(suite);
 
 describe("the answer of an agent", () => {
   it.live("is asked for once more in the same chat, and counts then", () =>

@@ -51,11 +51,13 @@ export const StartFrom = Schema.Union([
 export type StartFrom = typeof StartFrom.Type;
 
 /**
- * The person's answer to an open request. `index` counts the answers of a question from 0.
+ * The person's answer to an open request. `index` counts the answers of a question from 0. "say" are
+ * their own words instead of one of these, for a question with `canSay`: the work goes on with them.
  * "allowForRun" fits only a permission with `canAllowForRun`.
  */
 export const RequestAnswer = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("choose"), index: Schema.Int }),
+  Schema.Struct({ kind: Schema.Literal("say"), text: Schema.String }),
   Schema.Struct({ kind: Schema.Literal("sendBack"), note: Schema.String }),
   Schema.Struct({ kind: Schema.Literal("allow") }),
   Schema.Struct({ kind: Schema.Literal("allowForRun") }),

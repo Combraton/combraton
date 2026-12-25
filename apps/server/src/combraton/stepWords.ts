@@ -101,6 +101,25 @@ export const personSaidIn = Effect.fn("stepRunner.personSaidIn")(function* (
     .filter(({ text }) => text !== "");
 });
 
+/** What the person answered in the chat to a request of its agent. Empty when nobody knows it. */
+export const answerInChat = Effect.fn("stepRunner.answerInChat")(function* (
+  chatId: string,
+  requestId: string,
+) {
+  const { messages, runtimeRequests, turnItems } =
+    yield* (yield* ThreadManagement.ThreadManagementService)
+      .getThreadRecords(ThreadId.make(chatId), ["messages", "runtimeRequests", "turnItems"], {
+        messageRoles: ["user"],
+        turnItemTypes: ["user_input_request"],
+      })
+      .pipe(Effect.mapError(cannot("What the person wrote to the agent could not be read.")));
+  return messages
+    .filter((message) => message.id === `async-answer:${requestId}` && isByPerson(message))
+    .flatMap((message) => wordsIn(message, runtimeRequests, turnItems))
+    .map(({ text }) => text)
+    .join(", ");
+});
+
 const isRolledBack = (
   { runId }: OrchestrationV2ConversationMessage,
   turns: readonly OrchestrationV2Run[],

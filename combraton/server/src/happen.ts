@@ -1,17 +1,19 @@
 // What each event of a run changes.
-import {
-  asSentence,
-  isChatCard,
-  type Loop,
-  stepsAfter,
-  stoppedHalfway,
-  givesUp,
-} from "@combraton/drawing";
-import type { OpenRequest, Pause } from "@combraton/drawing/views";
+import { type Loop, stoppedHalfway } from "@combraton/drawing";
+import type { Pause } from "@combraton/drawing/views";
 import type { NumberedRunEvent, RunEvent } from "@combraton/runner";
 
 import { checkLine } from "./check-line.ts";
-import { permissionOf } from "./permissions-view.ts";
+import {
+  agentAnswered,
+  allowedByItself,
+  answered,
+  ask,
+  asked,
+  askPermission,
+  closeRequests,
+  permissionAnswered,
+} from "./happen-asks.ts";
 import {
   change,
   countFromStart,
@@ -23,41 +25,6 @@ import {
 import { fileNames } from "./words.ts";
 
 type EventOf<Type extends RunEvent["type"]> = Extract<RunEvent, { readonly type: Type }>;
-
-const closeRequests = (progress: Progress, isGone: (request: OpenRequest) => boolean) => {
-  progress.requests = progress.requests.filter((request) => !isGone(request));
-};
-
-function ask(progress: Progress, request: OpenRequest, at: string) {
-  closeRequests(progress, ({ requestId }) => requestId === request.requestId);
-  progress.requests = [...progress.requests, request];
-  const startedAt = progress.steps.get(request.stepId)?.startedAt ?? at;
-  change(progress, request.stepId, { state: "needsYou", line: request.title, startedAt });
-}
-
-// The step works on when nothing of it is open any more.
-function stopAsking(progress: Progress, requestId: string) {
-  // A yes by the app itself did not arrive when its request is asked or closed after it.
-  progress.allowedByItself = progress.allowedByItself.filter((yes) => yes.requestId !== requestId);
-  const request = progress.requests.find((open) => open.requestId === requestId);
-  if (!request) return;
-  closeRequests(progress, (open) => open === request);
-  const next = progress.requests.find(({ stepId }) => stepId === request.stepId);
-  change(progress, request.stepId, next ? { line: next.title } : { state: "working", line: "" });
-}
-
-function askPermission(progress: Progress, event: EventOf<"permissionAsked">, at: string) {
-  stopAsking(progress, event.requestId);
-  ask(progress, permissionOf(event), at);
-}
-
-function allowedByItself(progress: Progress, event: EventOf<"allowedByItself">, at: string) {
-  const { requestId, stepId } = event;
-  const { command, folder } = event.wholeCommand;
-  stopAsking(progress, requestId);
-  const yes = { requestId, stepId, command, folder, at };
-  progress.allowedByItself = [...progress.allowedByItself, yes];
-}
 
 function stepStarted(progress: Progress, event: EventOf<"stepStarted">, at: string) {
   const { stepId, round, chatId } = event;
@@ -132,33 +99,6 @@ function checkEnded(progress: Progress, event: EventOf<"checkEnded">, at: string
     proved,
     endedAt: at,
   });
-}
-
-function asked(progress: Progress, { requestId, stepId }: EventOf<"asked">, at: string) {
-  const step = stepOf(progress, stepId);
-  if (step?.kind !== "question") return;
-  const { question: title, answers } = step;
-  // Nobody works on the chat that the work began in, so nothing goes back to it.
-  const canSendBack = progress.workflow.steps.some(
-    (one) =>
-      stepsAfter(progress.workflow, one.id).has(stepId) && one.kind === "agent" && !isChatCard(one),
-  );
-  ask(progress, { kind: "question", requestId, stepId, title, answers, canSendBack }, at);
-}
-
-function answered(progress: Progress, event: EventOf<"answered">, at: string) {
-  const { requestId, stepId, answer } = event;
-  closeRequests(progress, (open) => open.requestId === requestId);
-  const step = stepOf(progress, stepId);
-  if (answer.kind === "sendBack") {
-    return change(progress, stepId, { state: "waiting", line: "You sent it back.", endedAt: null });
-  }
-  const chosen =
-    answer.kind === "choose" && step?.kind === "question" ? step.answers[answer.index] : undefined;
-  if (step?.kind !== "question" || !chosen) return;
-  if (givesUp(step.answers, chosen)) progress.endingAnswer = chosen.say;
-  const line = asSentence(`You chose "${chosen.say}"`);
-  change(progress, stepId, { state: "done", line, endedAt: at });
 }
 
 function sentBack(progress: Progress, { from, to, personSays }: EventOf<"sentBack">) {
@@ -272,8 +212,9 @@ export function happen(progress: Progress, { at, event }: NumberedRunEvent): voi
       return ask(progress, { kind: "agentQuestion", ...request }, at);
     }
     case "permissionAnswered":
+      return permissionAnswered(progress, event);
     case "agentAnswered":
-      return stopAsking(progress, event.requestId);
+      return agentAnswered(progress, event);
     case "allowedByItself":
       return allowedByItself(progress, event, at);
     case "sentBack":

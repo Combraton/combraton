@@ -36,6 +36,7 @@ import type * as ServerSettings from "../serverSettings.ts";
 import { modelFor } from "./stepAgents.ts";
 import { cannot, chatOf, namesOf, turnsOf, waitForSavedFiles, waitForTurn } from "./stepChats.ts";
 import { changedIn, keepStart } from "./stepFiles.ts";
+import { answerQuestion } from "./stepQuestion.ts";
 import { answerRequest, requestsOf } from "./stepRequests.ts";
 import { answerSchema, endBeforeWork, endOfTurn, kindOf } from "./stepEnd.ts";
 import { personSaidIn } from "./stepWords.ts";
@@ -285,6 +286,7 @@ export const layerStepRunner = Layer.effect(
           Stream.provideContext(context),
         ),
       answerRequest: flow((to) => answerRequest(to, answered), here),
+      answerQuestion: flow((to) => answerQuestion(to, answered), here),
       stopStep: flow((step: StepHandle) => stopStep(step, stopped), here),
       savePoint: flow(({ chatId }: { readonly chatId: string }) => savePoint(chatId), here),
       branchFrom: flow(branchFrom, here),

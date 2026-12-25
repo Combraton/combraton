@@ -46,6 +46,14 @@ export const plainWorkingLines = {
 /** A folder from the folder of the run on. "." is that folder, and one outside of it has its whole path. */
 export const ShortFolder = Schema.String;
 
+/** An answer that an agent offers to its own question, word for word. */
+export const OfferedAnswer = Schema.Struct({
+  say: Schema.String,
+  /** What the agent says about it, when that is more than `say`. */
+  about: Schema.optionalKey(Schema.String),
+});
+export type OfferedAnswer = typeof OfferedAnswer.Type;
+
 /** Something that waits for the person: a question of the drawing, or an agent that asks. */
 export const OpenRequest = Schema.Union([
   Schema.Struct({
@@ -55,6 +63,8 @@ export const OpenRequest = Schema.Union([
     title: Schema.String,
     answers: Schema.Array(Answer),
     canSendBack: Schema.Boolean,
+    /** Whether the person can say something else. Missing where no step comes after the question. */
+    canSay: Schema.optionalKey(Schema.Boolean),
   }),
   Schema.Struct({
     kind: Schema.Literal("permission"),
@@ -71,13 +81,17 @@ export const OpenRequest = Schema.Union([
     /** Only when `detail` is known to be all of it. Then the person can allow it for the run too. */
     canAllowForRun: Schema.optionalKey(Schema.Boolean),
   }),
-  /** An agent's question in words. It is answered in that chat, so no `RequestAnswer` fits it. */
+  /** An agent's question in words. Without `answers` it is answered in that chat, and only there. */
   Schema.Struct({
     kind: Schema.Literal("agentQuestion"),
     requestId: Schema.String,
     stepId: Schema.String,
     chatId: Schema.String,
     title: Schema.String,
+    /** Only when it is a single question of which the person picks one answer. */
+    answers: Schema.optionalKey(Schema.Array(OfferedAnswer)),
+    /** Whether the agent takes other words than these answers too. */
+    canSay: Schema.optionalKey(Schema.Boolean),
   }),
 ]);
 export type OpenRequest = typeof OpenRequest.Type;
@@ -169,6 +183,17 @@ export const AllowedByItself = Schema.Struct({
 });
 export type AllowedByItself = typeof AllowedByItself.Type;
 
+/** Something that an agent asked, and what the person answered to it here or in its chat. */
+export const AnsweredRequest = Schema.Struct({
+  requestId: Schema.String,
+  stepId: Schema.String,
+  title: Schema.String,
+  /** The command, file or tool that a permission was about. */
+  detail: Schema.optionalKey(Schema.String),
+  answer: Schema.String,
+});
+export type AnsweredRequest = typeof AnsweredRequest.Type;
+
 /** One run of a drawing. `now` is the plain sentence at the top of the screen. */
 export const RunView = Schema.Struct({
   runId: Schema.String,
@@ -181,6 +206,11 @@ export const RunView = Schema.Struct({
   steps: Schema.Array(StepView),
   loops: Schema.Array(LoopView),
   requests: Schema.Array(OpenRequest),
+  /**
+   * What agents asked and the person answered, the oldest first. Missing when it is nothing. What the
+   * person answered to a question of the drawing is the line of that step.
+   */
+  answered: Schema.optionalKey(Schema.Array(AnsweredRequest)),
   /** What the person can take back. Missing when it is nothing, as always after the end. */
   allowedForRun: Schema.optionalKey(Schema.Array(AllowedForRun)),
   /** Missing when the app never said yes by itself. */

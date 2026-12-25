@@ -1,6 +1,6 @@
 // What a second path is told of the steps that it takes over from the first one.
 import type { Step } from "@combraton/drawing";
-import type { NumberedRunEvent, ReusedStep, RunEvent } from "@combraton/runner";
+import { answerAt, type NumberedRunEvent, type ReusedStep, type RunEvent } from "@combraton/runner";
 
 import type { Progress } from "./progress.ts";
 import type { RunPlan } from "./records.ts";
@@ -28,8 +28,7 @@ const resultOf = (step: Step, events: readonly NumberedRunEvent[]) => {
   }
   if (step.kind === "question") {
     const answer = lastOf(events, "answered", step.id)?.answer;
-    const chosen = answer?.kind === "choose" ? step.answers[answer.index]?.say : undefined;
-    return { result: chosen ?? "none", said: "" };
+    return { result: (answer && answerAt(step, answer)) ?? "none", said: "" };
   }
   const end = lastOf(events, "stepEnded", step.id)?.end;
   if (end === undefined) return { result: "", said: "" };

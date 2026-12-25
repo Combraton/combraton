@@ -50,11 +50,14 @@ export interface MadeUpTurn {
    * `sent`, it is Codex that sent this.
    */
   readonly mayI: (what: string, why?: string, sent?: unknown) => Effect.Effect<boolean>;
-  /** Asks the person something in words. It does not wait for the answer. */
+  /**
+   * Asks the person something in words. It does not wait for the answer, but gives what waits for
+   * the one that comes back "live".
+   */
   readonly ask: (
-    question: OrchestrationV2UserInputQuestion,
+    question: OrchestrationV2UserInputQuestion | readonly OrchestrationV2UserInputQuestion[],
     answered: "live" | "message",
-  ) => Effect.Effect<void>;
+  ) => Effect.Effect<Effect.Effect<unknown>>;
 }
 
 /** What the made up agent does in each turn. */
@@ -65,24 +68,38 @@ type Send = (...events: readonly Event[]) => Effect.Effect<unknown>;
 const unused = (detail: string) => () =>
   Effect.fail(new ProviderAdapter.ProviderAdapterProtocolError({ driver, detail }));
 
-const asking = (input: Input, session: OrchestrationV2ProviderSession, send: Send) =>
-  Effect.fnUntraced(function* (
-    question: OrchestrationV2UserInputQuestion,
-    answered: "live" | "message",
-  ) {
-    const requestId = RuntimeRequestId.make(`request:${input.attemptId}:${question.id}`);
-    const now = yield* DateTime.now;
-    yield* send(...requestEvents(input, session, requestId, now, answered));
-    yield* send(questionCard(input, requestId, question, now));
-  });
+/** What the agent asks in words, and the answers that come back while it waits. */
+const makeQuestions = (session: OrchestrationV2ProviderSession, send: Send) => {
+  const waiting = new Map<RuntimeRequestId, Deferred.Deferred<unknown>>();
+  return {
+    ask: (input: Input): MadeUpTurn["ask"] =>
+      Effect.fnUntraced(function* (asked, answered) {
+        const questions = "id" in asked ? [asked] : asked;
+        const requestId = RuntimeRequestId.make(`request:${input.attemptId}:${questions[0]?.id}`);
+        const now = yield* DateTime.now;
+        const answer = Deferred.makeUnsafe<unknown>();
+        waiting.set(requestId, answer);
+        yield* send(...requestEvents(input, session, requestId, now, answered));
+        yield* send(questionCard(input, requestId, questions, now));
+        return Deferred.await(answer);
+      }),
+    answer: (requestId: RuntimeRequestId, answers: unknown) => {
+      const answer = waiting.get(requestId);
+      return answer === undefined ? Effect.void : Effect.asVoid(Deferred.succeed(answer, answers));
+    },
+  };
+};
+
+interface Working {
+  readonly input: Input;
+  readonly fiber: Fiber.Fiber<void>;
+}
 
 /** Runs the turns of one session, each beside the caller, as a real provider does. */
 const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, send: Send) => {
-  const working = new Map<
-    ProviderTurnId,
-    { readonly input: Input; readonly fiber: Fiber.Fiber<void> }
-  >();
+  const working = new Map<ProviderTurnId, Working>();
   const waiting = new Map<RuntimeRequestId, Deferred.Deferred<boolean>>();
+  const questions = makeQuestions(session, send);
   const mayI = (input: Input) =>
     Effect.fnUntraced(function* (what: string, why?: string, sent?: unknown) {
       const requestId = RuntimeRequestId.make(`request:${input.attemptId}:${what}`);
@@ -102,7 +119,7 @@ const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, 
       folder: input.runtimePolicy.cwd ?? session.cwd,
       text: input.message.text,
       mayI: mayI(input),
-      ask: asking(input, session, send),
+      ask: questions.ask(input),
     });
     if ("failure" in end) return yield* send(brokenOff(input, end.failure));
     return yield* send(saidEvent(input, end.said, yield* DateTime.now), ended(input, "completed"));
@@ -119,9 +136,11 @@ const makeTurns = (agent: MadeUpAgent, session: OrchestrationV2ProviderSession, 
       yield* Fiber.interrupt(turn.fiber);
       yield* send(ended(turn.input, "interrupted"));
     }),
-    answer: (requestId: RuntimeRequestId, allowed: boolean) => {
+    answer: (requestId: RuntimeRequestId, allowed: boolean, answers: unknown) => {
       const answer = waiting.get(requestId);
-      return answer === undefined ? Effect.void : Effect.asVoid(Deferred.succeed(answer, allowed));
+      return answer === undefined
+        ? questions.answer(requestId, answers)
+        : Effect.asVoid(Deferred.succeed(answer, allowed));
     },
   };
 };
@@ -166,8 +185,8 @@ export const madeUpAdapter = (
       startTurn: turns.start,
       steerTurn: () => Effect.void,
       interruptTurn: ({ providerTurnId }) => turns.interrupt(providerTurnId),
-      respondToRuntimeRequest: ({ requestId, decision }) =>
-        turns.answer(requestId, decision === "accept"),
+      respondToRuntimeRequest: ({ requestId, decision, answers }) =>
+        turns.answer(requestId, decision === "accept", answers),
       readThreadSnapshot: unused("No test reads a snapshot."),
       rollbackThread: unused("No test goes back in a chat."),
     };

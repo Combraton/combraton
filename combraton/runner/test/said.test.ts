@@ -1,5 +1,6 @@
 // What the person says during a run reaches everybody who works after it, and wins over the goal.
 import type { Step } from "@combraton/drawing";
+import type { RequestAnswer } from "@combraton/drawing/views";
 import { describe, expect, it } from "vite-plus/test";
 
 import { writeBrief } from "../src/brief.ts";
@@ -220,12 +221,13 @@ it("a second path begins with what was said before it, and its own note is the n
 
 describe("the answers of the person", () => {
   const asked: RunEvent = { type: "asked", requestId: "r", stepId: "ask" };
-  const chose = (index: number): RunEvent => ({
+  const answered = (answer: RequestAnswer): RunEvent => ({
     type: "answered",
     requestId: "r",
     stepId: "ask",
-    answer: { kind: "choose", index },
+    answer,
   });
+  const chose = (index: number) => answered({ kind: "choose", index });
 
   it("to a question of the drawing stands after an older note, once, and only as it was chosen", () => {
     const drawn = [reader("read"), question("ask", ["read"]), agent("build", ["ask"])];
@@ -234,6 +236,14 @@ describe("the answers of the person", () => {
     const answer = 'The person was asked "Is this right?" and said: Yes';
     expect(brief).toContain(said(to("read", front), answer));
     expect(brief?.split("Is this right?")).toHaveLength(2);
+    // Words of their own instead of an answer count the same.
+    const own = answered({ kind: "say", text: "Only the small ones" });
+    expect(briefOf(input, [...did("read"), asked, own], "build")).toContain(
+      said(
+        to("read", front),
+        'The person was asked "Is this right?" and said: Only the small ones',
+      ),
+    );
     // An older run did not save what was said on its first path.
     const result = { stepId: "ask", result: "Yes", said: "", chatId: null };
     const old = runOf(drawn, [], { reused: [result] });
