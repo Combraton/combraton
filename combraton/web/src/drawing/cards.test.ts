@@ -164,8 +164,8 @@ describe("the one line that is seen on a card", () => {
       for (const one of cards(name)) {
         const words = `${one.during ?? ""} ${one.says}`.toLowerCase();
         const state = one.state?.word.toLowerCase() ?? "";
-        // "Reading send.ts" says itself that the step works.
-        const tells = one.requests.length > 0 || /^ reading/.test(words);
+        // What an agent does now says itself that the step works.
+        const tells = one.requests.length > 0 || /^ (reading|searching|editing) /.test(words);
         expect(tells || words.includes(state)).toBe(true);
       }
     }

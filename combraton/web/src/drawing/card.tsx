@@ -103,13 +103,15 @@ function Words({ card, whose }: Pick<CardProps, "card" | "whose">) {
   const tone = state?.tone ?? "quiet";
   const pale = small && whose === "first";
   const look = pale ? paleLines[tone] : lines[tone];
+  // What an agent does now changes each second. The card must not grow and shrink with it.
+  const isNow = tone === "working" && during === null;
   return (
     <span
       className={`flex min-w-0 flex-col text-[0.8125rem] leading-[1.35] ${small ? "pt-px" : "ps-7.5"}`}
     >
       {small ? null : <Who card={card} />}
       {quiet ? null : (
-        <span className={`wrap-anywhere ${small ? "line-clamp-1" : clamps[tone]} ${look}`}>
+        <span className={`wrap-anywhere ${small || isNow ? "line-clamp-1" : clamps[tone]} ${look}`}>
           {small && during !== null && !plainEnds.includes(during) ? `${during}. ${says}` : says}
         </span>
       )}
