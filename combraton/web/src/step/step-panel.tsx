@@ -1,5 +1,5 @@
 import type { Step, Workflow } from "@combraton/drawing";
-import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
+import type { RunView, StepDetails, StepView, WorkView } from "@combraton/drawing/views";
 import { type ReactNode, useState } from "react";
 
 import { type ChatProblem, useHost, type WorkPlace } from "../host.ts";
@@ -26,6 +26,7 @@ import { Permissions } from "./allowed.tsx";
 import { CheckBody } from "./check-body.tsx";
 import { notStartedWords } from "./facts.tsx";
 import { Failure } from "./failure.tsx";
+import { Given } from "./given.tsx";
 import { RunChanges } from "./run-changes.tsx";
 import { Asks, Report, StepAbout, type StepOfRun, Stop } from "./status.tsx";
 import { StepPlan } from "./step-plan.tsx";
@@ -42,6 +43,7 @@ interface BodyProps {
   readonly folderRemoved: boolean;
   readonly looking: Looking;
   readonly onLook: (looking: Looking) => void;
+  readonly given: (details: StepDetails, isLatest: boolean) => ReactNode;
   readonly copy: ReactNode;
   readonly failure: ReactNode;
 }
@@ -57,7 +59,7 @@ const withButtons = ({ requests }: RunView) =>
 
 // What has happened in the step: its chat, or its command. Before that there is only the plan.
 function Body(props: BodyProps) {
-  const { run, view, step, chatId, looking, onLook, folderRemoved, copy, failure } = props;
+  const { run, view, step, chatId, looking, onLook, folderRemoved, given, copy, failure } = props;
   const who = props.who ?? "the agent";
   // A question that waits stands above already. What it is asked about belongs here.
   if (run && step.kind === "question" && view?.state === "needsYou") {
@@ -77,7 +79,7 @@ function Body(props: BodyProps) {
     }
     const tab = openTab(view, looking);
     if (step.kind !== "question" && tab !== "chat") {
-      return <Recorded key={step.id} runId={run.runId} {...{ view, tab, failure, copy }} />;
+      return <Recorded key={step.id} runId={run.runId} {...{ view, tab, given, failure, copy }} />;
     }
   }
   // A normal chat, and the chat a piece of work started from, have nothing but their chat.
@@ -180,7 +182,11 @@ function Content({ of, chatId, problems, whole, ...panel }: ContentProps) {
   const toFailure = () => onLook(atTheFailure);
   const byAgent = of !== null && of.who !== null;
   const failure = byAgent ? <Failure view={of.view} problems={problems} onGo={toFailure} /> : null;
-  const body = { run, view, chatId, plain, folderRemoved, looking, onLook, copy, failure };
+  const given: BodyProps["given"] = (details, isLatest) =>
+    run && view && step ? (
+      <Given {...{ work, run, view, step, details, isLatest, onPlace }} />
+    ) : null;
+  const body = { run, view, chatId, plain, folderRemoved, looking, onLook, given, copy, failure };
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-auto">
       {of ? <Asks {...of} onPlace={onPlace} /> : null}

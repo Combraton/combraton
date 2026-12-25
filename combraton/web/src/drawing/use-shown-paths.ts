@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { shownRun } from "../work/reading.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import { type BothPaths, twoRuns } from "./path-cards.ts";
 import type { ShownPaths } from "./path-line.tsx";
@@ -36,6 +37,22 @@ function useGroundWidth() {
   return { ground, width: width === 0 ? 0 : width / textSize() };
 }
 
+// An open panel stays on the run it was opened on. Another window can start the new path while the
+// person writes in it, and an address without a run means the newest one.
+function useRunOfPanel({ work, place }: Pick<WorkScreenProps, "work" | "place">): string | null {
+  const [held, setHeld] = useState<{ readonly key: string; readonly runId: string } | null>(null);
+  const isOpen = place.page === "drawing" && place.stepId !== null && place.runId === null;
+  const key = isOpen ? `${work.workId} ${place.stepId}` : null;
+  const newest = shownRun(work, null)?.runId ?? null;
+  if (key === null || newest === null) {
+    if (held !== null) setHeld(null);
+    return place.runId;
+  }
+  if (held?.key === key) return held.runId;
+  setHeld({ key, runId: newest });
+  return newest;
+}
+
 /** Which paths are on screen, how wide the ground of the drawing is, and where the page is. */
 export type PathsOnScreen = ReturnType<typeof useShownPaths>;
 
@@ -61,6 +78,7 @@ export function useShownPaths({
   };
   // While both are shown and no card is open, every button around the drawing means the newest path.
   const isOpen = place.page !== "drawing" || place.stepId !== null;
-  const placeShown = isBoth && !isOpen ? { ...place, runId: null } : place;
+  const runId = useRunOfPanel({ work, place });
+  const placeShown = { ...place, runId: isBoth && !isOpen ? null : runId };
   return { runs, isBoth, width, ground, onShow, place: placeShown };
 }

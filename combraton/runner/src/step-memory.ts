@@ -15,6 +15,8 @@ export interface StepToRemind {
   readonly goal: string;
   readonly brief: string;
   readonly agent: AgentId;
+  /** The ids of the notes that the person left out for this step. */
+  readonly leftOut?: readonly string[];
 }
 
 /** What memory adds to a brief. A part is empty when there is nothing to tell. */

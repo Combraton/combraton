@@ -149,6 +149,10 @@ export function progressOf(
   return { progress, proof };
 }
 
+/** Where a second path began. What the person changed for it is kept once, with its plan. */
+const branchedFromOf = ({ branchedFrom, plan }: RunFacts): RunView["branchedFrom"] =>
+  branchedFrom && plan.given ? { ...branchedFrom, changes: plan.given.changes } : branchedFrom;
+
 /** What the page shows of a run: made only from what was saved and what happened. */
 export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): RunView {
   const { progress, proof } = progressOf(run, events);
@@ -165,7 +169,7 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
     runId: run.runId,
     workId: run.workId,
     path: run.path,
-    branchedFrom: run.branchedFrom,
+    branchedFrom: branchedFromOf(run),
     workflow,
     state: stateOf(progress),
     now: isPreparing
