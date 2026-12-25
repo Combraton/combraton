@@ -45,7 +45,10 @@ export function BranchByKey({
       {...{ run: asked, chosen }}
       isTooLate={work.runs.length > 1}
       onChosen={setChosen}
-      onStarted={showNewPath(onPlace)}
+      onStarted={(runId, stepId) => {
+        setAskedId(null);
+        showNewPath(onPlace)(runId, stepId);
+      }}
       onClose={() => setAskedId(null)}
     />
   );
