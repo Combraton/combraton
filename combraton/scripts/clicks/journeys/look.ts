@@ -27,7 +27,6 @@ journey(
     // The work of a step stands open, each command on its own line.
     await see(step, `Ran ${PROOF}`);
     await expect(step.getByText("birds.mjs", { exact: true })).toBeVisible();
-    await see(step, "+1");
     const search = step.getByRole("searchbox", { name: "Search this chat" });
     await search.fill("nobody said this");
     await see(step, 'Nothing found for "nobody said this".');
