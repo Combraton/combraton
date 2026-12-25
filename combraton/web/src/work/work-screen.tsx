@@ -47,7 +47,11 @@ export function WorkScreen(
       ) : place.page === "receipt" && run !== null ? (
         <ReceiptPage {...props} run={run} />
       ) : (
-        <CommandsInSight>
+        <CommandsInSight
+          key={work.workId}
+          work={work}
+          isDraft={props.plainChat === null && work.runs.length === 0}
+        >
           <DrawingWithPanel {...props} />
         </CommandsInSight>
       )}
