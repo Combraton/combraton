@@ -68,13 +68,17 @@ export function spentWords(run: RunView, now: number): string | null {
   const begun = run.steps.filter(
     ({ stepId, reused, startedAt }) => agents.has(stepId) && !reused && startedAt !== null,
   );
-  if (begun.length === 0) return null;
-  const milliseconds = begun.reduce((sum, { startedAt, endedAt }) => {
+  const isAtWork = ({ state }: RunView["steps"][number]) =>
+    state === "working" || state === "needsYou";
+  // A step that was cut off can lack its end. It must not go on counting for ever.
+  const timed = begun.filter((step) => step.endedAt !== null || isAtWork(step));
+  if (timed.length === 0) return null;
+  const milliseconds = timed.reduce((sum, { startedAt, endedAt }) => {
     const end = endedAt === null ? now : Date.parse(endedAt);
     return sum + Math.max(0, end - Date.parse(startedAt ?? ""));
   }, 0);
-  const again = begun.some(({ round }) => round > 1);
-  const time = `${again ? "At least " : ""}${duration(milliseconds)} of agent time`;
+  const isMore = timed.length < begun.length || begun.some(({ round }) => round > 1);
+  const time = `${isMore ? "At least " : ""}${duration(milliseconds)} of agent time`;
   const costs = begun.flatMap(({ cost }) => cost ?? []);
   if (costs.length === 0) return time;
   const cost = dollars(costs.reduce((sum, one) => sum + one, 0));

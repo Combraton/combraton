@@ -143,6 +143,12 @@ describe("time and cost", () => {
     );
   });
 
+  it("does not go on counting for a step that was cut off without an end", () => {
+    const cutOff = step("errors", "stopped", { startedAt: at(0), endedAt: null });
+    const run = withSteps([ended("read", 0, 40), cutOff]);
+    expect(spentWords(run, now)).toBe("At least 40s of agent time, at least $0.25");
+  });
+
   it("counts nothing that was taken over, and says nothing before an agent began", () => {
     expect(spentWords(withSteps([ended("read", 0, 40, { reused: true })]), now)).toBeNull();
     expect(spentWords(withSteps([step("read", "waiting")]), now)).toBeNull();

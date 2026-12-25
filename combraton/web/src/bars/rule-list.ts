@@ -32,6 +32,13 @@ const sentences: Readonly<Record<RuleId, string>> = {
 // Broken by a person's drawing, these are only worth a look.
 const reading: ReadonlySet<RuleId> = new Set([14, 15, 16, 17]);
 
+/** Whether a problem is only about how easily the drawing reads, and changes nothing in a run. */
+export const isReading = ({ rule }: Problem): boolean => reading.has(rule);
+
+/** How much keeps the drawing from running, a missing answer of the person included. */
+export const toFixWords = (count: number): string =>
+  `${count === 1 ? "1 thing" : `${count} things`} to fix before it can run.`;
+
 /** One rule in the list, with what was found against it. */
 export interface RuleResult {
   readonly number: RuleId;

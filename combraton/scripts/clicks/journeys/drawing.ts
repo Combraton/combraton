@@ -68,7 +68,7 @@ journey(
     await press(page, "Close");
 
     await page.getByLabel("What should be different?").fill("Let Codex do it");
-    await press(page, "Change it");
+    await press(page, "Send");
     await see(page, "Codex now builds instead of Claude.");
     await press(page, "Keep it");
     await expect(card(page, "Add the bird. Codex.")).toBeVisible();

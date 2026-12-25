@@ -70,22 +70,27 @@ function keepEscape(event: KeyInDialog) {
   if (event.key === "Escape") event.stopPropagation();
 }
 
-/** A question or a form in front of the page. Escape and a click beside it call `onClose`. */
-export function Dialog({
-  title,
-  onClose,
-  holds = false,
-  focusTitle,
-  children,
-}: {
+interface DialogProps {
   readonly title: string;
   readonly onClose: () => void;
   /** Something is under way that cannot be stopped: nothing closes the dialog. */
   readonly holds?: boolean;
   /** When given, the keyboard goes to the title at the start and whenever this changes. */
   readonly focusTitle?: number;
+  /** For a long list, which reads better in longer lines. */
+  readonly wide?: boolean;
   readonly children: ReactNode;
-}) {
+}
+
+/** A question or a form in front of the page. Escape and a click beside it call `onClose`. */
+export function Dialog({
+  title,
+  onClose,
+  holds = false,
+  focusTitle,
+  wide = false,
+  children,
+}: DialogProps) {
   const box = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useLayoutEffect(() => {
@@ -110,7 +115,7 @@ export function Dialog({
       }}
       onKeyDown={keepEscape}
       {...beside}
-      className="m-auto w-full max-w-lg rounded-2xl border bg-popover p-0 text-popover-foreground shadow-lg backdrop:bg-black/40"
+      className={`m-auto w-full ${wide ? "max-w-150" : "max-w-lg"} rounded-2xl border bg-popover p-0 text-popover-foreground shadow-lg backdrop:bg-black/40`}
     >
       <div className={content}>
         <Title id={titleId} focus={focusTitle}>
