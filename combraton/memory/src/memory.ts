@@ -51,6 +51,12 @@ export interface DoneRun {
   readonly branchedFrom: string | null;
 }
 
+/** All that the person wrote for a run, and the time of its last word. */
+export interface WordsOfRun {
+  readonly text: string;
+  readonly at: string;
+}
+
 /** What matters for a goal, what was not searched, and all of it as text for an agent. */
 export interface Pack {
   readonly items: readonly { readonly memory: Memory; readonly maybeOutdated: boolean }[];
@@ -144,9 +150,11 @@ export class ProjectMemory extends Context.Service<
       readonly settledRuns?: readonly string[];
       /**
        * All that the person wrote for each of these runs, as it is now. A run is missing when nobody
-       * can tell: its notes are hints then. It is asked only about runs of notes that were found.
+       * can tell: its notes are hints then. A note with them has the time of their last word. It is asked only about runs of notes that were found.
        */
-      readonly wordsNow?: (runIds: readonly string[]) => Effect.Effect<ReadonlyMap<string, string>>;
+      readonly wordsNow?: (
+        runIds: readonly string[],
+      ) => Effect.Effect<ReadonlyMap<string, WordsOfRun>>;
     }) => Answer<Pack>;
     /** Which of these name a file that has changed or is gone, in the order of the ids. */
     readonly check: (input: {

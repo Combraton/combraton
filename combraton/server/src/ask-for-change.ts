@@ -73,7 +73,10 @@ export const askForChange = Effect.fn("askForChange")(function* (input: {
             drawingState: "drawing",
             sentBack: 0,
             // Also when no drawing comes out of it: they wrote it for this work.
-            written: words === "" ? now.written : now.written && [...now.written, { text: words }],
+            written:
+              words === ""
+                ? now.written
+                : now.written && [...now.written, { text: words, at: updatedAt }],
             updatedAt,
           }),
     );

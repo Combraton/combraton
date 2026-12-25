@@ -78,7 +78,7 @@ it.live("a step that looks something up is told nothing of the files of the othe
 it.live("the person's words are older words only from a run that is settled", () =>
   Effect.gen(function* () {
     const quote = "Never round GST up.";
-    const words = new Map([["run-1", quote]]);
+    const words = new Map([["run-1", { text: quote, at: "2026-12-25T10:00:00.000Z" }]]);
     const settled = {
       ...at(true),
       settledRuns: ["run-1"],

@@ -4,7 +4,7 @@ import type { ProjectFiles } from "./files.ts";
 import { now, notFound, saying } from "./errors.ts";
 import type { FreshnessOf } from "./freshness.ts";
 import { oneSpace } from "./marks.ts";
-import type { Memory, Project, ProjectMemory } from "./memory.ts";
+import type { Memory, Project, ProjectMemory, WordsOfRun } from "./memory.ts";
 import { makePack, outsideText, packThatWasKept, packToKeep, turnedOff } from "./pack.ts";
 import { makeSearch, possiblePaths } from "./search.ts";
 import type { Store } from "./store.ts";
@@ -24,12 +24,14 @@ const withWordsNow = Effect.fnUntraced(function* (
   const inGoal = oneSpace(goal);
   const runIdOf = ({ quote, source }: Memory) => (quote === undefined ? null : source.runId);
   const asked = settledRuns.filter((id) => memories.some((one) => runIdOf(one) === id));
-  const none: ReadonlyMap<string, string> = new Map();
+  const none: ReadonlyMap<string, WordsOfRun> = new Map();
   const words = wordsNow && asked.length > 0 ? yield* wordsNow(asked) : none;
   return memories.map((one) => {
     const { quote: _mark, ...memory } = one;
-    const quote = words.get(runIdOf(one) ?? "");
-    return quote === undefined || inGoal.includes(quote) ? memory : { ...memory, quote };
+    const { text: quote, at: savedAt } = words.get(runIdOf(one) ?? "") ?? {};
+    if (quote === undefined || savedAt === undefined || inGoal.includes(quote)) return memory;
+    // A confirmed note counts with its own text, and since the day on which it was saved.
+    return memory.confirmed ? { ...memory, quote } : { ...memory, quote, savedAt };
   });
 });
 

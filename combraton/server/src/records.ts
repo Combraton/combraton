@@ -58,6 +58,8 @@ export const Written = Schema.Struct({
   asked: Schema.optionalKey(Schema.String),
   /** The id of that blank. */
   blank: Schema.optionalKey(Schema.String),
+  /** When they typed it. It is missing only in a folder of a version that was never released. */
+  at: Schema.optionalKey(Schema.String),
 });
 export type Written = typeof Written.Type;
 

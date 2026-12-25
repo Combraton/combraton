@@ -8,6 +8,7 @@ import {
   type Project,
   ProjectMemory,
   type Said,
+  type WordsOfRun,
 } from "@combraton/memory";
 import type { NumberedRunEvent, StepEnd } from "@combraton/runner";
 import * as Effect from "effect/Effect";
@@ -148,8 +149,8 @@ export const runsWithQuotes = (memories: readonly Memory[]): readonly string[] =
 /** What the person wrote for the run of such a note, as it is now. */
 export const quoteOf = (
   { quote, source }: Memory,
-  quotes: ReadonlyMap<string, string>,
-): string | undefined => (quote ? quotes.get(source.runId ?? "") : undefined);
+  quotes: ReadonlyMap<string, WordsOfRun>,
+): WordsOfRun | undefined => (quote ? quotes.get(source.runId ?? "") : undefined);
 
 // Where the person's own words count, they stand there as the person's.
 const asDecided = (note: NoteView, memory: Memory, quote: string | undefined): NoteView => {
@@ -182,7 +183,7 @@ export const notesNow = Effect.fn("notesNow")(function* (run: Planned, came: rea
   const notes = [...once].flatMap(([id, note]) => {
     const memory = found.get(id);
     if (memory === null) return [];
-    return [memory ? asDecided(note, memory, quoteOf(memory, quotes)) : note];
+    return [memory ? asDecided(note, memory, quoteOf(memory, quotes)?.text) : note];
   });
   // The person's words can take the place of two notes.
   const shown = [...new Map(notes.map((note) => [note.memoryId, note])).values()];

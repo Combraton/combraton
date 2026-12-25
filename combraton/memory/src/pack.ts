@@ -106,15 +106,16 @@ const outdated = (changedFiles: readonly string[]) => {
 const isQuote = (memory: Memory): memory is Memory & { readonly quote: string } =>
   !memory.confirmed && memory.quote !== undefined;
 
-/** Without the notes whose quote stands in one before. */
+const newestFirst = ({ memory: a }: FoundMemory, { memory: b }: FoundMemory) =>
+  Date.parse(b.savedAt) - Date.parse(a.savedAt);
+
+/** Without the notes whose quote stands in another one that is as new or newer. */
 const eachQuoteOnce = (found: readonly FoundMemory[]) => {
-  const seen = new Set<string>();
-  return found.filter(({ memory }) => {
-    if (!isQuote(memory)) return true;
-    const isNew = !seen.has(memory.quote);
-    seen.add(memory.quote);
-    return isNew;
-  });
+  const newest = Map.groupBy(
+    found.filter(({ memory }) => isQuote(memory)).toSorted(newestFirst),
+    ({ memory }) => memory.quote,
+  );
+  return found.filter((one) => !isQuote(one.memory) || newest.get(one.memory.quote)?.[0] === one);
 };
 
 type FoundMemory = Omit<ListedMemory, "uses">;
@@ -176,11 +177,11 @@ export function makePack(input: {
   const items = shown.map(({ memory, maybeOutdated }) => ({ memory, maybeOutdated }));
   const leftOut = input.leftOut + found.length - items.length;
   const notSearched = [...(leftOut > 0 ? [leftOutText(leftOut)] : []), ...input.notSearched];
-  const linesOf = (belongs: (memory: Memory) => boolean) =>
-    shown.filter(({ memory }) => belongs(memory)).map((one) => one.line);
+  const linesOf = (belongs: (memory: Memory) => boolean, all = shown) =>
+    all.filter(({ memory }) => belongs(memory)).map((one) => one.line);
   const groups = [
     { above: aboveConfirmed, lines: linesOf(({ confirmed }) => confirmed) },
-    { above: aboveQuotes, lines: linesOf(isQuote) },
+    { above: aboveQuotes, lines: linesOf(isQuote, shown.toSorted(newestFirst)) },
     { above: aboveOthers, lines: linesOf((memory) => !memory.confirmed && !isQuote(memory)) },
   ];
   const last = groups.findLastIndex(({ lines }) => lines.length > 0);

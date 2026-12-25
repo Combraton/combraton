@@ -1,7 +1,7 @@
 // What the person wrote for a run, worked out each time that somebody is told of it. No copy is kept,
 // because they can take a word back in many places, also long after the run.
-import type { Said } from "@combraton/memory";
-import { type NumberedRunEvent, RunLog, type SaidBefore, saidIn } from "@combraton/runner";
+import type { Said, WordsOfRun } from "@combraton/memory";
+import { type NumberedRunEvent, readHistory, RunLog } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 
@@ -11,54 +11,77 @@ import type { RunRecord } from "./records.ts";
 import { chatsIn } from "./run-past.ts";
 import { Store } from "./store.ts";
 
+/** Something that the person said, and when. */
+interface Timed extends Said {
+  readonly at: string;
+}
+
 interface Past {
   readonly run: RunRecord;
   readonly events: readonly NumberedRunEvent[];
-  readonly said: readonly SaidBefore[];
+  readonly said: readonly Timed[];
 }
 
-const pastOf = Effect.fnUntraced(function* (run: RunRecord) {
-  const events = yield* (yield* RunLog).read(run.runId);
-  const folder = run.folder ?? run.plan.projectFolder;
-  const past: Past = { run, events, said: saidIn({ ...run.plan, folder }, events) };
-  return past;
-});
+type InChat = SaidInChat & { readonly chatId: string };
 
-/** Nobody here knows the answer to an agent that asked in its own chat. */
-const askedInChat = ({ events }: Past) => events.some(({ event }) => event.type === "agentAsked");
-
-const beginsWith = (said: readonly SaidBefore[], other: readonly SaidBefore[]) =>
-  other.every(({ text, asked }, at) => said[at]?.text === text && said[at].asked === asked);
-
-/** What the events of a run have from the chats of its steps. */
-const heardIn = ({ events }: Past) =>
-  events.flatMap(({ event }) =>
-    event.type === "stepEnded"
-      ? (event.end.personSaid ?? []).filter(({ asked }) => asked === undefined)
-      : [],
-  );
+/** Takes the oldest message with this text out of the list, and gives its time. */
+const takeOut = (open: InChat[], text: string) => {
+  const place = open.findIndex((one) => one.text === text);
+  return place === -1 ? undefined : open.splice(place, 1)[0]?.at;
+};
 
 /**
- * What the person wrote in the chats of this run after its end. `null` when they wrote anything else
- * that no event has: between two steps, to an agent that never came to an end, or in another chat.
+ * What was said in a run until its end, each with its time. A message to an agent is told at the end
+ * of its step, so its time is in the chat. `open` loses each message that is found.
  */
-function laterIn(
-  { plan, view, endedAt }: RunRecord,
-  heard: readonly string[],
-  written: readonly (SaidInChat & { readonly chatId: string })[],
-): readonly Said[] | null {
+function pastOf(
+  run: RunRecord,
+  events: readonly NumberedRunEvent[],
+  { earlier, open }: { readonly earlier: readonly Past[]; readonly open: InChat[] },
+): Past {
+  const { said, saidAt } = readHistory(
+    { ...run.plan, folder: run.folder ?? run.plan.projectFolder },
+    events,
+  );
+  const first = earlier.find((one) => one.run.runId === run.branchedFrom?.runId);
+  const inherited = run.plan.saidBefore?.length ?? 0;
+  const timed = said.map(({ text, asked }, place): Timed => {
+    // A second path begins with words from the first one, and those have their time there.
+    const before = place < inherited ? first?.said[place]?.at : undefined;
+    const told = events.find(({ number }) => number === saidAt[place]);
+    const isMessage = told?.event.type === "stepEnded" && asked === undefined;
+    const typed = isMessage ? takeOut(open, text) : undefined;
+    return { text, asked, at: before ?? typed ?? told?.at ?? run.startedAt };
+  });
+  return { run, events, said: timed };
+}
+
+/**
+ * Whether the person said something in a run that nobody here knows: an answer to an agent that asked
+ * in its own chat, or a note to go on that no step was sent before the run ended.
+ */
+const hasUnknown = ({ events, said }: Past) =>
+  events.some(({ event }) => {
+    if (event.type === "agentAsked") return true;
+    if (event.type !== "continued" || event.note.trim() === "") return false;
+    return !said.some(({ text }) => text === event.note);
+  });
+
+const beginsWith = (said: readonly Timed[], other: readonly Timed[]) =>
+  other.every(({ text, asked }, at) => said[at]?.text === text && said[at].asked === asked);
+
+/**
+ * What the person wrote in the chats of this run after its end, out of the messages that no event has.
+ * `null` when any of these is elsewhere: between two steps, to an agent that never came to an end, or
+ * in another chat.
+ */
+function laterIn({ plan, view, endedAt }: RunRecord, open: readonly InChat[]) {
   const taken = plan.reused.map(({ chatId }) => chatId);
   const own = view?.steps.map(({ chatId }) => chatId).filter((id) => !taken.includes(id)) ?? [];
-  const open = [...heard];
-  const later: Said[] = [];
-  for (const { at, text, chatId } of written.toSorted((a, b) => (a.at < b.at ? -1 : 1))) {
-    const place = text === null ? -1 : open.indexOf(text);
-    if (place !== -1) open.splice(place, 1);
-    else if (text !== null && endedAt !== null && at > endedAt && own.includes(chatId)) {
-      later.push({ text });
-    } else return null;
-  }
-  return later;
+  const later = open.flatMap(({ at, text, chatId }): readonly Timed[] =>
+    text !== null && endedAt !== null && at > endedAt && own.includes(chatId) ? [{ text, at }] : [],
+  );
+  return later.length === open.length ? later : null;
 }
 
 /** All that the app knows of what was said for a work, in its runs and in its chats. */
@@ -66,13 +89,19 @@ const readWork = Effect.fnUntraced(function* (workId: string) {
   const store = yield* Store;
   const chats = yield* Chats;
   const { written } = yield* store.work(workId);
-  const pasts = yield* Effect.forEach(yield* store.runsOf(workId), pastOf);
-  const known = pasts.flatMap(({ events }) => chatsIn(events));
+  const log = yield* RunLog;
+  const runs = yield* Effect.forEach(yield* store.runsOf(workId), (run) =>
+    Effect.map(log.read(run.runId), (events) => ({ run, events })),
+  );
+  const known = runs.flatMap(({ events }) => chatsIn(events));
   const chatIds = new Set([...(yield* store.chatsOf(workId)), ...known]);
   const inChats = yield* Effect.forEach(chatIds, (chatId) =>
     Effect.map(chats.personSaid(chatId), (all) => all.map((one) => ({ ...one, chatId }))),
   );
-  return { written, pasts, inChats: inChats.flat() };
+  const open = inChats.flat().toSorted((a, b) => (a.at < b.at ? -1 : 1));
+  const pasts: Past[] = [];
+  for (const { run, events } of runs) pasts.push(pastOf(run, events, { earlier: pasts, open }));
+  return { written, pasts, open };
 });
 
 /**
@@ -82,16 +111,22 @@ const readWork = Effect.fnUntraced(function* (workId: string) {
  */
 function wordsIn(
   run: RunRecord,
-  { written, pasts, inChats }: Effect.Success<ReturnType<typeof readWork>>,
-): readonly Said[] | null {
+  { written, pasts, open }: Effect.Success<ReturnType<typeof readWork>>,
+): readonly Timed[] | null {
   const { wroteBefore } = run.plan;
   if (wroteBefore === undefined || !Equal.equals(written, wroteBefore)) return null;
   const said = pasts.find((one) => one.run.runId === run.runId)?.said ?? [];
   // Whatever was said in another run of this work has to stand in this one too.
-  if (pasts.some((one) => askedInChat(one) || !beginsWith(said, one.said))) return null;
-  const heard = pasts.flatMap(heardIn).map(({ text }) => text);
-  const later = laterIn(run, heard, inChats);
-  return later && [...wroteBefore.map((one): Said => ({ ...one, wrote: true })), ...said, ...later];
+  if (pasts.some((one) => hasUnknown(one) || !beginsWith(said, one.said))) return null;
+  const later = laterIn(run, open);
+  if (later === null) return null;
+  const before = wroteBefore.map((one) => ({ at: "", ...one, wrote: true as const }));
+  const all = [...before, ...said, ...later];
+  const isInOrder = all.every(({ at }, place) => at !== "" && at >= (all[place - 1]?.at ?? ""));
+  // The same words in a later run are newer ones: only there do they stand last.
+  const last = all.at(-1)?.at ?? "";
+  const isNewest = pasts.every((one) => one.said.every(({ at }) => at <= last));
+  return isInOrder && isNewest ? all : null;
 }
 
 /** The words of these runs of one work. Where the app cannot read them, no run is in the list. */
@@ -111,9 +146,9 @@ const wordsOf = Effect.fn("wordsOf")(
 export const wordsNow = (run: RunRecord) =>
   Effect.map(wordsOf(run.workId, [run]), ([own]) => own?.words ?? null);
 
-/** The same as one quote for each of these runs. A run without one is missing. */
+/** The same as one quote for each of these runs, with the time of its last word. */
 export const quotesNow = Effect.fn("quotesNow")(function* (runIds: readonly string[]) {
-  if (runIds.length === 0) return new Map<string, string>();
+  if (runIds.length === 0) return new Map<string, WordsOfRun>();
   const asked = new Set(runIds);
   const every = yield* (yield* Store).runs.pipe(Effect.orElseSucceed(() => []));
   const runs = every.filter(({ runId }) => asked.has(runId));
@@ -123,8 +158,9 @@ export const quotesNow = Effect.fn("quotesNow")(function* (runIds: readonly stri
   });
   return new Map(
     all.flat().flatMap(({ runId, words }) => {
-      const quote = words && wholeQuote(words);
-      return quote === null ? [] : [[runId, quote] as const];
+      const text = words && wholeQuote(words);
+      const at = words?.at(-1)?.at;
+      return text === null || at === undefined ? [] : [[runId, { text, at }] as const];
     }),
   );
 });

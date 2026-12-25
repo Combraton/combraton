@@ -1,7 +1,13 @@
 // What a project remembers: the calls of the memory page.
 import { cleanText } from "@combraton/drawing";
 import type { MemoryRow, NoteKind } from "@combraton/drawing/views";
-import { idOf, type ListedMemory, type MemoryError, ProjectMemory } from "@combraton/memory";
+import {
+  idOf,
+  type ListedMemory,
+  type MemoryError,
+  ProjectMemory,
+  type WordsOfRun,
+} from "@combraton/memory";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
@@ -52,7 +58,7 @@ const projectOfNote = Effect.fnUntraced(function* (projectId: string, memoryId: 
 
 const rowOf = (
   { memory, uses, maybeOutdated, changedFiles }: ListedMemory,
-  quote: string | undefined,
+  words: WordsOfRun | undefined,
 ): MemoryRow => ({
   memoryId: memory.id,
   kind: memory.kind,
@@ -62,9 +68,10 @@ const rowOf = (
   maybeOutdated,
   changedFiles,
   files: memory.files.map(({ path }) => path),
-  savedAt: memory.savedAt,
+  // The day that agents are told: the one of the last word, or of a note that counts with its own text.
+  savedAt: words === undefined || memory.confirmed ? memory.savedAt : words.at,
   source: memory.source,
-  ...(quote === undefined ? {} : { quote }),
+  ...(words === undefined ? {} : { quote: words.text }),
   uses: uses.map(({ how, by, workId, stepId, chatId, at }) => ({
     how,
     by,

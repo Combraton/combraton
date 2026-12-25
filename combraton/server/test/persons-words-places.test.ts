@@ -32,19 +32,6 @@ const withAgent = (drawing: Workflow, agent: AgentId): Workflow => ({
   ...drawing,
   steps: drawing.steps.map((step) => (step.id === "build" ? { ...step, agent } : step) as Step),
 });
-/** Swaps a card with the one before it, as the page does. */
-const moveEarlier = (drawing: Workflow, id: string): Workflow => {
-  const { after } = drawing.steps.find((step) => step.id === id) ?? { after: [] };
-  const [before = ""] = after;
-  const other = drawing.steps.find((step) => step.id === before);
-  const steps = drawing.steps.map((step) => {
-    if (step.id === id) return { ...step, after: other?.after ?? [] };
-    if (step.id === before) return { ...step, after: [id] };
-    return { ...step, after: step.after.map((one) => (one === id ? before : one)) };
-  });
-  return { ...drawing, steps };
-};
-
 /** Changes this step of the example by hand. */
 const byHand =
   (how: (step: Step) => Step): Way =>
@@ -181,12 +168,11 @@ it.live.each<[string, Way, string, string | null]>([
     null,
   ],
   [
-    "the goal, when only an agent, a model and the places of two cards are others",
+    "the goal, when only an agent is another one",
     (place, server) =>
       Effect.gen(function* () {
         const at = yield* desk(place, server);
         yield* change(at, (drawing) => withAgent(drawing, "claude"));
-        yield* change(at, (drawing) => moveEarlier(drawing, "tests"));
         return at;
       }),
     mysql,

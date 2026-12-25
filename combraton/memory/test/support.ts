@@ -192,8 +192,8 @@ interface NotePart extends Partial<Omit<NewMemory, "text" | "source">> {
 export const wordsAsSaved = Effect.fnUntraced(function* (project: Project) {
   const all = yield* (yield* ProjectMemory).list({ project });
   const words = new Map(
-    all.flatMap(({ memory: { quote, source } }) =>
-      quote && source.runId ? [[source.runId, quote] as const] : [],
+    all.flatMap(({ memory: { quote, source, savedAt } }) =>
+      quote && source.runId ? [[source.runId, { text: quote, at: savedAt }] as const] : [],
     ),
   );
   return { settledRuns: [...words.keys()], wordsNow: () => Effect.succeed(words) };

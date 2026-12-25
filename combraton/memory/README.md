@@ -18,7 +18,8 @@ Effect's `FileSystem` and `Path`. `layerEmpty` keeps nothing and finds nothing, 
 - `otherPaths` in `ask` names runs whose files are elsewhere. What they wrote down is left out until the person confirms it,
   except what the steps in `taken` wrote before that moment.
 - `settledRuns` in `ask` names the runs of other work that came to a good end. `wordsNow` gives all that the person wrote
-  for such a run, as it is now. The note of any other run is a hint, and so is one whose run has no words or whose words
+  for such a run, as it is now, and the time of its last word. That time stands beside it, the newest stands first, and
+  the same words twice are told once with their newest time. The note of any other run is a hint, and so is one whose run has no words or whose words
   stand in the goal.
 - `change` puts the person's new text in the place of a note, all of it or nothing, and gives what is kept now. Its id is
   a new one, unless only spaces and capitals have changed.

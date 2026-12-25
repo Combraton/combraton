@@ -61,14 +61,19 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   any doubt means no quote: a missing one costs little, a rule that the person has taken back can cost a lot. There is
   one only when all of this is true:
   - The list of what the person typed for the work is still the one that the run began with (`wroteBefore`).
-  - Nothing was said in another run of the work that this run was not told.
+  - Nothing was said in another run of the work that this run was not told, and nothing there is newer than the last
+    word of this run. So of two runs with the same answer, the later one has the words.
   - Each message of the person in any chat of the work is one that a step has told, or it came after the end of the run
     in one of its own chats.
-  - No agent asked something in a chat.
-- **The list of a work** has the goal, each filled blank and each change in words (`src/written.ts`). Another agent, model
-  or place of a card leaves it as it is, and a blank that is filled anew comes at its end. Every other edit by hand
-  empties it for good, and after a change in words every edit does, because it can be "Go back". There is none when the
-  work began in a chat, and for work from before the app kept it.
+  - The order in which it is told is the order of the times. A message has its time in the chat, because two agents side
+    by side can end in another order than the person wrote to them.
+  - No agent asked something in a chat, and no note to go on was left unsent.
+- **A quote has the time of its last word**, not that of the note, for agents and on the memory page.
+- **The list of a work** has the goal, each filled blank and each change in words, with their times (`src/written.ts`). A
+  blank that is filled anew comes at its end. Another agent or model leaves the list as it is, unless a word in it names
+  one, such as "Codex". Every other edit by hand empties it for good, also one of the arrows, and after a change in words
+  every edit does, because it can be "Go back". There is none when the work began in a chat, and for work from before the
+  app kept it.
 - **Drop and Change on a note with such words empty the list of its work**, so no note of that work has them any more,
   nor one that comes later. Another work in which the person typed the same keeps its own.
 - **How a quote looks:** `[Later:]` stands before each later message. An answer stands as

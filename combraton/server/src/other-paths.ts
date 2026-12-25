@@ -1,5 +1,5 @@
 // Whose notes a step is not told, and whose quotes of the person count as the person's.
-import type { OtherPath } from "@combraton/memory";
+import type { OtherPath, WordsOfRun } from "@combraton/memory";
 import type { RunLog } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
@@ -28,7 +28,7 @@ export interface WhatCounts {
    */
   readonly settledRuns: readonly string[];
   /** What the person wrote for each of these runs, as it is now. */
-  readonly wordsNow: (runIds: readonly string[]) => Effect.Effect<ReadonlyMap<string, string>>;
+  readonly wordsNow: (runIds: readonly string[]) => Effect.Effect<ReadonlyMap<string, WordsOfRun>>;
 }
 
 /** Whether a run came to a good end: merged, or done in a work that is not put away. */

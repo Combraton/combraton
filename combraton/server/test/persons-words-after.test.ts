@@ -3,6 +3,7 @@ import type { CallError } from "@combraton/drawing/views";
 import type { RunEvent, RunnerError, StepMemory } from "@combraton/runner";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
 import { type Desk, desk, drawn, end, inWords, mysql, run, says, told } from "./desk.ts";
@@ -58,7 +59,11 @@ it.live.each<[string, Way, readonly string[]]>([
   ["to an agent at work", (at) => doneRun(at, reviewed(no)), [all]],
   [
     "to one at work, and the chat has it too",
-    (at) => Effect.andThen(doneRun(at, reviewed(no)), writes(at, "chat-review", no, before)),
+    (at) =>
+      Effect.gen(function* () {
+        yield* writes(at, "chat-review", no, DateTime.formatIso(yield* DateTime.now));
+        yield* doneRun(at, reviewed(no));
+      }),
     [all],
   ],
   [

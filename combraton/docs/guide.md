@@ -169,10 +169,13 @@ notes that fit their work, whichever agent wrote them.
   goal, the blanks you filled, your changes in words, your messages to its agents, and what you chose at its
   questions. When that work is done, later agents keep to those words without a click of yours, and what you
   write today counts more.
-- You see these words only while the app is sure that it has all of them, in the order you wrote them. They stay when you
-  change an agent, a model or the place of a card, and they go for that work when you change anything else in the
-  drawing by hand, or press **Drop** or **Change** on such a note. They also go when you wrote where the app cannot
-  place it, for example between two steps, or when you wrote more than about 1,500 letters.
+- You see these words only while the app is sure that it has all of them, in the order you wrote them. Otherwise the note
+  is a hint like any other. The common cases:
+  - The work began in a normal chat.
+  - You changed a text, a name, a step or an arrow by hand.
+  - An agent asked you something in its chat.
+  - Two runs of the work got different answers from you.
+- **Drop** or **Change** on such a note takes your words back from all notes of that work.
 - A text you paste into a goal counts as your own words, also in later work. If that is wrong, press **Drop** on the
   **Memory** page.
 - Any other note you have not confirmed is only a hint for the agents. A confirmed one counts like your own words.
