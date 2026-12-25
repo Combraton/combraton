@@ -1,96 +1,31 @@
-import { showSentence, showSigns } from "@combraton/drawing";
-import type { MemoryRow, WorkRow } from "@combraton/drawing/views";
-import { TriangleAlertIcon } from "lucide-react";
+import type { MemoryRow, NoteKind, WorkRow } from "@combraton/drawing/views";
 import { useState } from "react";
 
 import { useCalls } from "../calls.ts";
-import { useHost } from "../host.ts";
-import { AgentMark, Badge, Button, Dialog, ProblemNote } from "../parts/index.ts";
-import { shownLines } from "../receipt/shown.ts";
+import { Button, Dialog, ProblemNote } from "../parts/index.ts";
 import { useDoing } from "../telegram/use-doing.ts";
 import { ChangeNote } from "./change-note.tsx";
-import {
-  filters,
-  kindNames,
-  type Place,
-  placeName,
-  usesByPlace,
-  usesLine,
-  writerInSentence,
-} from "./memory-words.ts";
-import { YouSaid } from "./you-said.tsx";
+import { filters, kindNames } from "./memory-words.ts";
+import { NoteBody } from "./note-body.tsx";
 
-const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
+const kindLooks: Readonly<Record<NoteKind, string>> = {
+  decision: "border-primary/45 text-primary",
+  finding: "border-line-strong text-soft",
+  rejected: "border-dashed border-line-strong text-soft",
+};
 
-/** The place where something happened, as a link when the person can go there. */
-function PlaceLink({
-  place,
-  runId = null,
-  rows,
-}: {
-  readonly place: Place;
-  readonly runId?: string | null;
-  readonly rows: readonly WorkRow[];
-}) {
-  const { openChat, openWork } = useHost();
-  const said = placeName(place, rows);
-  const name = said === null ? null : showSentence(said);
-  const { workId, stepId, chatId } = place;
-  if (name === null) return null;
-  const open = rows.some((row) => row.workId === workId)
-    ? () => openWork(workId ?? "", { runId, stepId })
-    : chatId === null
-      ? null
-      : () => openChat(chatId);
-  if (open === null) return name;
+// What the note is, and whether the person has yet to say yes to it.
+function Kind({ memory }: { readonly memory: MemoryRow }) {
+  const pill = "rounded-full border px-2 text-xs leading-4.5 font-semibold whitespace-nowrap";
   return (
-    <button
-      type="button"
-      onClick={open}
-      className="cursor-pointer rounded-sm text-start underline decoration-foreground/24 underline-offset-2 outline-none hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      {name}
-    </button>
-  );
-}
-
-function Uses({ memory, rows }: { readonly memory: MemoryRow; readonly rows: readonly WorkRow[] }) {
-  if (memory.uses.length === 0) return <p>{usesLine(memory.uses)}.</p>;
-  return (
-    <details>
-      <summary className="cursor-pointer rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-        {usesLine(memory.uses)}
-      </summary>
-      <ul className="mt-2 flex flex-col gap-1.5 border-s ps-3">
-        {usesByPlace(memory.uses).map(({ key, use, says }) => (
-          <li key={key} className="flex flex-wrap gap-x-1">
-            <span>{says}</span>
-            {placeName(use, rows) === null ? null : (
-              <span>
-                in <PlaceLink place={use} rows={rows} />
-              </span>
-            )}
-            <span>on {day.format(Date.parse(use.at))}</span>
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
-}
-
-const Files = ({ files }: { readonly files: readonly string[] }) => (
-  <span className="font-mono text-xs break-all">{files.map(showSigns).join(", ")}</span>
-);
-
-function Outdated({ files }: { readonly files: readonly string[] }) {
-  return (
-    <p className="flex gap-2 rounded-lg bg-warning/8 px-2.5 py-1.5 text-warning-foreground dark:bg-warning/16">
-      <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <span>
-        May be out of date. {files.length === 1 ? "This file" : "These files"} changed or went away
-        since: <Files files={files} />
-      </span>
-    </p>
+    <div className="flex flex-wrap content-start gap-1.5 self-start pt-0.5">
+      <span className={`${pill} ${kindLooks[memory.kind]}`}>{kindNames[memory.kind]}</span>
+      {filters.unconfirmed.has(memory) ? (
+        <span className={`${pill} border-warning bg-warning/10 text-warning-foreground`}>
+          Not confirmed
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -122,30 +57,20 @@ function AskToDrop({
 /** What the person can do with a note. `run` sends one thing at a time and then asks for the notes. */
 function Buttons({
   memory,
-  projectId,
   doing,
   run,
   onOpen,
 }: {
   readonly memory: MemoryRow;
-  readonly projectId: string;
   readonly doing: boolean;
   readonly run: (call: () => Promise<unknown>) => void;
   readonly onOpen: (dialog: "change" | "drop") => void;
 }) {
-  const { decideMemory, saveMemory } = useCalls();
-  const { memoryId, kind, text, files, source } = memory;
-  const confirm = () => run(() => decideMemory({ memoryIds: [memoryId], keep: true }));
-  // Saving the same note again takes its files as they are now.
-  const stillTrue = () =>
-    run(() => saveMemory({ projectId, kind, text, files, chatId: source.chatId }));
+  const { decideMemory } = useCalls();
+  const confirm = () => run(() => decideMemory({ memoryIds: [memory.memoryId], keep: true }));
   return (
-    <div className="ms-auto flex gap-1">
-      {memory.maybeOutdated ? (
-        <Button size="small" disabled={doing} onClick={stillTrue}>
-          Still true
-        </Button>
-      ) : memory.confirmed ? null : (
+    <div className="-me-1.5 flex flex-wrap justify-end gap-1 self-start @2xl/page:col-start-3 @2xl/page:row-start-1">
+      {memory.maybeOutdated || memory.confirmed ? null : (
         <Button size="small" disabled={doing} onClick={confirm}>
           Confirm
         </Button>
@@ -160,54 +85,35 @@ function Buttons({
   );
 }
 
-// Who wrote the note, when and where, and the files it is about.
-function Facts({
+// The question before a note goes, or the form that changes it.
+function Dialogs({
+  open,
   memory,
-  rows,
+  projectId,
+  onChanged,
+  onClose,
+  onDrop,
 }: {
+  readonly open: "change" | "drop" | null;
   readonly memory: MemoryRow;
-  readonly rows: readonly WorkRow[];
+  readonly projectId: string;
+  readonly onChanged: (memoryId: string) => void;
+  readonly onClose: () => void;
+  readonly onDrop: () => void;
 }) {
-  const { by, files, source } = memory;
-  return (
-    <>
-      <p className="flex flex-wrap items-center gap-x-1 gap-y-1">
-        {by === "person" ? null : <AgentMark agent={by} named />}
-        <span>Written by {writerInSentence(by)}</span>
-        <span>on {day.format(Date.parse(memory.savedAt))}</span>
-        {placeName(source, rows) === null ? null : (
-          <span>
-            in <PlaceLink place={source} runId={source.runId} rows={rows} />
-          </span>
-        )}
-      </p>
-      {files.length === 0 ? null : (
-        <p>
-          About <Files files={files} />
-        </p>
-      )}
-    </>
-  );
+  if (open === "drop") return <AskToDrop onClose={onClose} onDrop={onDrop} />;
+  if (open === null) return null;
+  return <ChangeNote {...{ memory, projectId, onChanged, onClose }} />;
 }
 
-// The text of the note, and below it whether it may be out of date, where it is from and its uses.
-function Said({ memory, rows }: { readonly memory: MemoryRow; readonly rows: readonly WorkRow[] }) {
-  return (
-    <>
-      <p className="max-w-[70ch] text-base leading-6 break-words whitespace-pre-wrap">
-        {shownLines(memory.text)}
-      </p>
-      {memory.quote === undefined ? null : (
-        <YouSaid quote={memory.quote} className="max-w-[70ch] text-sm" />
-      )}
-      {memory.maybeOutdated ? <Outdated files={memory.changedFiles} /> : null}
-      <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-        <Facts memory={memory} rows={rows} />
-        <Uses memory={memory} rows={rows} />
-      </div>
-    </>
-  );
-}
+// Saving the same note again takes its files as they are now.
+const asItIsNow = (projectId: string, { kind, text, files, source }: MemoryRow) => ({
+  projectId,
+  kind,
+  text,
+  files,
+  chatId: source.chatId,
+});
 
 /** One note: what it says, who wrote it and where, whether it still holds, and who used it. */
 export function MemoryNote({
@@ -225,14 +131,14 @@ export function MemoryNote({
   /** Something was done, and the keyboard belongs to the note with this id now. */
   readonly onChanged: (memoryId: string) => void;
 }) {
-  const { decideMemory } = useCalls();
+  const { decideMemory, saveMemory } = useCalls();
   const { doing, problem, run: runOne } = useDoing();
   const [open, setOpen] = useState<"change" | "drop" | null>(null);
   const { memoryId } = memory;
   const run = (call: () => Promise<unknown>) => runOne(call, () => onChanged(memoryId));
-  const close = () => setOpen(null);
+  const stillTrue = () => run(() => saveMemory(asItIsNow(projectId, memory)));
   const drop = () => {
-    close();
+    setOpen(null);
     const memoryIds = [memoryId];
     runOne(
       () => decideMemory({ memoryIds, keep: false }),
@@ -243,19 +149,19 @@ export function MemoryNote({
     <li
       data-note={memoryId}
       tabIndex={-1}
-      className="flex flex-col gap-2.5 rounded-sm py-5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={`flex flex-col gap-2 rounded-xl border bg-card px-4 py-3.25 text-card-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring ${memory.maybeOutdated ? "border-warning" : ""}`}
     >
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Badge>{kindNames[memory.kind]}</Badge>
-        {filters.unconfirmed.has(memory) ? <Badge look="needsYou">Not confirmed</Badge> : null}
-        <Buttons {...{ memory, projectId, doing, run }} onOpen={setOpen} />
+      <div className="flex flex-wrap justify-between gap-x-3.5 gap-y-1.5 @2xl/page:grid @2xl/page:grid-cols-[6.75rem_1fr_auto]">
+        <Kind memory={memory} />
+        <Buttons {...{ memory, doing, run }} onOpen={setOpen} />
+        <NoteBody {...{ memory, rows, doing }} onStillTrue={stillTrue} />
       </div>
       {problem ? <ProblemNote problem={problem} /> : null}
-      <Said memory={memory} rows={rows} />
-      {open === "change" ? (
-        <ChangeNote {...{ memory, projectId, onChanged }} onClose={close} />
-      ) : null}
-      {open === "drop" ? <AskToDrop onClose={close} onDrop={drop} /> : null}
+      <Dialogs
+        {...{ memory, projectId, onChanged, open }}
+        onClose={() => setOpen(null)}
+        onDrop={drop}
+      />
     </li>
   );
 }
