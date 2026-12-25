@@ -2,7 +2,7 @@ import type { Step } from "@combraton/drawing";
 import type { RunView, StepView, WorkView } from "@combraton/drawing/views";
 
 import { type ChatProblem, useHost, type WorkPlace } from "../host.ts";
-import { ranLook } from "../drawing/cards.ts";
+import { checkedLook, ranLook } from "../drawing/looks.ts";
 import { answering } from "../needs-you/answer-key.ts";
 import { RequestButtons } from "../needs-you/request.tsx";
 import { goalOfRun, stepName, takenFrom } from "../work/reading.ts";
@@ -23,9 +23,10 @@ export interface StepOfRun {
 
 /** What stands under the name of a step: its state, time and cost in one line, and its result. */
 export function StepAbout({ work, run, view, step, who }: StepOfRun) {
+  const state = checkedLook(step, view, run) ?? ranLook(step, view, takenFrom(work, run, view));
   return (
     <>
-      <Facts view={view} who={who} state={ranLook(step, view, takenFrom(work, run, view))} />
+      <Facts view={view} who={who} state={state} />
       {/* Why an agent's step failed is said in the red box, and only there. */}
       {who !== null && isToldAsFailure(view) ? null : <Result view={view} />}
     </>

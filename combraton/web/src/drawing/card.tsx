@@ -96,9 +96,9 @@ const plainEnds = ["Finished", "Answered"];
 
 // A small card has only its state or its result, on one line.
 function Words({ card, whose }: Pick<CardProps, "card" | "whose">) {
-  const { state, during, command, says, requests, warning, step } = card;
-  // A check that has not run shows its command, and its state only when there is something to say.
-  const quiet = command !== null && state === null;
+  const { state, during, command, showsCommand, says, requests, warning, step } = card;
+  // The check of a draft shows its command, and its state only when there is something to say.
+  const quiet = showsCommand && state === null;
   const small = isSmall(card, whose);
   const tone = state?.tone ?? "quiet";
   const pale = small && whose === "first";
@@ -113,7 +113,7 @@ function Words({ card, whose }: Pick<CardProps, "card" | "whose">) {
           {small && during !== null && !plainEnds.includes(during) ? `${during}. ${says}` : says}
         </span>
       )}
-      {command === null ? null : (
+      {command === null || !showsCommand ? null : (
         // A command gets one line more, and the drawing shows whole what is cut all the same.
         <span
           data-command-line={step.id}

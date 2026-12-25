@@ -57,6 +57,7 @@ function sharedCard(card: CardModel, second: RunView): CardModel {
       says: told ? `${word}. ${told}` : word,
       during: null,
       command: null,
+      showsCommand: false,
       line: `${told ? `${asSentence(told)} ` : ""}It did not run on the new path`,
     };
   }

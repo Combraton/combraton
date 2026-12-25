@@ -36,7 +36,11 @@ describe("which card stands out", () => {
 
   it("is the step a paused run stands at, and the step a draft has to mend", () => {
     expect(loudest("stopped")).toEqual([["build", "needsYou"]]);
-    expect(loudest("failed")).toEqual([["tests", "failed"]]);
+    // The step whose work the failed check looked at stands out with it.
+    expect(loudest("failed")).toEqual([
+      ["build", "failed"],
+      ["tests", "failed"],
+    ]);
     expect(loudest("cannot-run")).toEqual([["build", "failed"]]);
   });
 

@@ -6,7 +6,7 @@ export * from "./check.ts";
 export * from "./fix.ts";
 export { offeredWords } from "./offered-answer.ts";
 export { answerInWords, areApart, ownWordsGoOn } from "./own-words.ts";
-export { isWriter, stepsAfter, stepsBefore } from "./order.ts";
+export { canProve, isWriter, stepsAfter, stepsBefore } from "./order.ts";
 export * from "./permission-words.ts";
 export * from "./propose-blanks.ts";
 export * from "./read-text.ts";
