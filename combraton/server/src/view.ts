@@ -160,6 +160,7 @@ export function runView(run: RunFacts, events: readonly NumberedRunEvent[]): Run
     steps: stepsOf(progress),
     loops: loopsOf(progress),
     requests: requestsOf(progress, run.folder),
+    ...(progress.answered.length > 0 && { answered: progress.answered }),
     ...permissionsOf(progress, events, run.folder),
     pause: progress.pause && { ...progress.pause, actions: actionsFor(progress.pause) },
     startedAt: run.startedAt,

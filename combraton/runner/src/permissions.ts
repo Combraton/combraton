@@ -57,14 +57,19 @@ export function allowedForRun(events: readonly NumberedRunEvent[]): readonly All
 /** How long an answer may take to reach an agent. */
 const LONGEST = "10 seconds";
 
-/** Gives an answer to an agent. One that did not arrive after a while fails, so that nobody hangs. */
-export const handOver = Effect.fn("handOver")(function* (to: {
-  readonly step: StepHandle;
-  readonly requestId: string;
-  readonly allowed: boolean;
-}) {
+/**
+ * Gives an answer to an agent: a yes, a no, or words. One that did not arrive after a while fails, so
+ * that nobody hangs.
+ */
+export const handOver = Effect.fn("handOver")(function* (
+  to: { readonly step: StepHandle; readonly requestId: string } & (
+    | { readonly allowed: boolean }
+    | { readonly answer: string }
+  ),
+) {
+  const runner = yield* StepRunner;
   const message = "The answer did not reach the agent. Try it once more.";
-  yield* (yield* StepRunner).answerRequest(to).pipe(
+  yield* ("answer" in to ? runner.answerQuestion(to) : runner.answerRequest(to)).pipe(
     Effect.timeoutOrElse({
       duration: LONGEST,
       orElse: () => Effect.fail(new RunnerError({ why: "failed", message })),

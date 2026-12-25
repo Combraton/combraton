@@ -3,6 +3,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { callsOf } from "../../examples/fake-server.ts";
+import { works } from "../../examples/works.ts";
 import { CallsContext } from "../calls.ts";
 import { StepsInFull } from "../templates/steps-in-full.tsx";
 import { RequestButtons } from "./request.tsx";
@@ -13,13 +14,16 @@ const answers: readonly Answer[] = [
   { say: "Stop here", then: "end" },
 ];
 
+const run = works.get("question")?.runs[0];
+if (!run) throw new Error('There is no example "question".');
+
 describe("a last question whose answers all end", () => {
   it("has buttons that do not say the work is given up", () => {
     const asked = { kind: "question", requestId: "r", stepId: "ask", title: "Keep it?" } as const;
     const page = renderToStaticMarkup(
       <CallsContext value={callsOf("done")}>
         <RequestButtons
-          runId="run"
+          run={run}
           request={{ ...asked, answers, canSendBack: false }}
           titled={false}
           onOpenChat={() => undefined}

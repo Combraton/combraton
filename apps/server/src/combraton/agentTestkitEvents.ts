@@ -140,11 +140,11 @@ export const requestCard = (
   },
 });
 
-/** The card in the chat that shows a question of the agent. */
+/** The card in the chat that shows the questions of the agent. */
 export const questionCard = (
   input: Input,
   requestId: RuntimeRequestId,
-  question: OrchestrationV2UserInputQuestion,
+  questions: readonly OrchestrationV2UserInputQuestion[],
   at: DateTime.Utc,
 ): Event => ({
   type: "turn_item.updated",
@@ -162,7 +162,7 @@ export const questionCard = (
     updatedAt: at,
     type: "user_input_request",
     requestId,
-    questions: [question],
+    questions,
   },
 });
 

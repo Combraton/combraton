@@ -24,6 +24,10 @@ export const slotBriefs = {
   sendsBack: "Change nothing. Send the work back. What must change: The file needs a title",
 } as const;
 
+/** The same for `describeQuestions`. */
+export const questionBrief =
+  "Ask the person one question: Where should it stand? Offer the answers: At the front (Recommended), and: At the end. Then change nothing and answer with a result that begins with: They said: and goes on with the words of the answer";
+
 /** What a runner must bring to be tested. */
 export interface SlotSuite<LayerError, RepositoryError> {
   readonly name: string;
@@ -81,6 +85,21 @@ export function describeSlot<LayerError, RepositoryError>({
   });
   it.live(`${name}: copies a chat once, and the copy works in its own folder`, () =>
     run(branches(makeRepository)),
+  );
+}
+
+/** The same for a runner whose agents can ask in words. A replayed program often cannot. */
+export function describeQuestions<LayerError, RepositoryError>({
+  name,
+  layer,
+  makeRepository,
+}: SlotSuite<LayerError, RepositoryError>) {
+  it.live.each(["At the front (Recommended)", "In the middle"])(
+    `${name}: gives the agent the answer "%s" word for word, once, and tells it at the end`,
+    (answer) =>
+      wonders(makeRepository, answer).pipe(
+        Effect.provide(layer.pipe(Layer.provideMerge(NodeServices.layer))),
+      ),
   );
 }
 
@@ -165,6 +184,30 @@ const permission = Effect.fnUntraced(function* <E, R>(
   expect(yield* runner.waitForStep(handle)).toMatchObject({ outcome: "done" });
   expect((yield* readFolder(folder)).has("permitted.txt")).toBe(allowed);
   expect(yield* runner.requests(handle).pipe(Stream.runCollect)).toEqual([]);
+});
+
+const wonders = Effect.fnUntraced(function* <E, R>(
+  makeRepository: Effect.Effect<string, E, R>,
+  answer: string,
+) {
+  const runner = yield* StepRunner;
+  const folder = yield* makeRepository;
+  const handle = yield* runner.startStep(step(folder, { brief: questionBrief }));
+  const [request] = yield* runner.requests(handle).pipe(Stream.take(1), Stream.runCollect);
+  if (request?.kind !== "question") return expect(request?.kind).toBe("question");
+  expect(request).toMatchObject({ title: "Where should it stand?", canSay: true });
+  const says = request.answers?.map(({ say }) => say);
+  expect(says).toEqual(["At the front (Recommended)", "At the end"]);
+
+  const to = { step: handle, requestId: request.requestId };
+  const permission = runner.answerRequest({ ...to, allowed: true });
+  expect(yield* Effect.flip(permission)).toMatchObject({ why: "notFound" });
+  yield* runner.answerQuestion({ ...to, answer });
+  const late = runner.answerQuestion({ ...to, answer: "At the end" });
+  expect(yield* Effect.flip(late)).toMatchObject({ why: "notNow" });
+  const end = yield* runner.waitForStep(handle);
+  expect(end).toMatchObject({ outcome: "done", result: `They said: ${answer}` });
+  expect(end.personSaid).toEqual([{ text: answer, asked: "Where should it stand?" }]);
 });
 
 const verdicts = Effect.fnUntraced(function* <E, R>(makeRepository: Effect.Effect<string, E, R>) {

@@ -13,6 +13,7 @@ export { allowedForRun, isSameCommand, looksTheSame } from "./permissions.ts";
 export * from "./run-drawing.ts";
 export * from "./run-events.ts";
 export { layerRunLog, RunLog } from "./run-log.ts";
+export { answerAt } from "./said.ts";
 export { layerRunWork, RunWork } from "./run-work.ts";
 export * from "./runs.ts";
 export * from "./slot.ts";

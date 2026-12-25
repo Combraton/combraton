@@ -1,4 +1,4 @@
-import type { Step } from "@combraton/drawing";
+import { showCommand, type Step } from "@combraton/drawing";
 import type { StepView } from "@combraton/drawing/views";
 import { TriangleAlertIcon } from "lucide-react";
 import { Fragment } from "react";
@@ -52,7 +52,10 @@ export function Facts({
 /** The result of a step in its one line, where the state does not say it already. */
 export function Result({ view }: { readonly view: StepView }) {
   if (view.line === "" || saysOnlyTheState(view)) return null;
-  return <p className="wrap-anywhere text-foreground">{view.line}</p>;
+  // The line can be the question of an agent, in its own words.
+  return (
+    <p className="whitespace-pre-line wrap-anywhere text-foreground">{showCommand(view.line)}</p>
+  );
 }
 
 /** Where a result came from that did not come from this run, and what went against the rules. */

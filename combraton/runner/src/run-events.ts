@@ -1,5 +1,5 @@
 // What happens in a run. The events are saved, and the screen and the receipt are made from them.
-import { RequestAnswer, Trouble } from "@combraton/drawing/views";
+import { OfferedAnswer, RequestAnswer, Trouble } from "@combraton/drawing/views";
 import * as Schema from "effect/Schema";
 
 import { FilePoint } from "./folders.ts";
@@ -109,16 +109,27 @@ export const RunEvent = Schema.Union([
   }),
   /** What the person allowed for this run in that request is asked again from now on. */
   Schema.Struct({ type: Schema.Literal("permissionTakenBack"), requestId: Schema.String }),
-  /** An agent asks something in words. The person answers it in the agent's chat. */
+  /** An agent asks something in words. Without `answers`, the person answers it in the agent's chat. */
   Schema.Struct({
     type: Schema.Literal("agentAsked"),
     requestId: Schema.String,
     stepId: Schema.String,
     chatId: Schema.String,
     title: Schema.String,
+    answers: Schema.optionalKey(Schema.Array(OfferedAnswer)),
+    /** Whether the agent takes other words too. */
+    canSay: Schema.optionalKey(Schema.Boolean),
   }),
-  /** The question was answered in the chat, or is no longer asked. */
-  Schema.Struct({ type: Schema.Literal("agentAnswered"), requestId: Schema.String }),
+  /** The question was answered, or is no longer asked. */
+  Schema.Struct({
+    type: Schema.Literal("agentAnswered"),
+    requestId: Schema.String,
+    /**
+     * What the person said, when it is known. It is for the screen: the agents after this step are
+     * told by `personSaid` at its end.
+     */
+    answer: Schema.optionalKey(Schema.String),
+  }),
   /** The work went back to the step `to`, by a loop or by the person. `round` is its new round. */
   Schema.Struct({
     type: Schema.Literal("sentBack"),

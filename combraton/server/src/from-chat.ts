@@ -66,7 +66,7 @@ export const fromChat = Effect.fn("fromChat")(function* (
     isOurCard
       ? {
           workflow,
-          reused: [{ stepId: card.id, result: "", said: "", chatId: opens }],
+          reused: [{ stepId: card.id, result: "", said: "", chatId: opens, inChat: true }],
           continueChats: [],
         }
       : nothing;
@@ -93,7 +93,7 @@ export const fromChat = Effect.fn("fromChat")(function* (
   );
   const taken: FromChat = {
     workflow: { ...workflow, steps },
-    reused: [{ stepId: card.id, result: lineOf(chat.said), said: chat.said, chatId }],
+    reused: [{ stepId: card.id, result: lineOf(chat.said), said: chat.said, chatId, inChat: true }],
     continueChats: goesOn.map((step) => ({ stepId: step.id, from: chat.point })),
   };
   return taken;

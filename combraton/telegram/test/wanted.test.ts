@@ -179,16 +179,17 @@ describe("a pause", () => {
 
 describe("a question", () => {
   it("has no buttons when not every answer fits into the text", () => {
-    const answers = Array.from({ length: 10 }, (_, index) => ({
+    const answers = Array.from({ length: 14 }, (_, index) => ({
       say: `Option ${index + 1} ${"x".repeat(320)}`,
       then: index === 0 ? "continue" : "end",
     }));
     const { shown, buttons } = only({ ...question, answers } as OpenRequest);
     expect(buttons).toEqual([]);
-    expect(shown.text).toContain("The answers are too long for a message. Pick one in the app.");
+    expect(shown.text).toMatch(/are too long for a message\. Answer it in the app\.$/);
     const three = only({ ...question, answers: answers.slice(0, 3) } as OpenRequest);
     expect(three.buttons).toHaveLength(3);
-    expect(three.shown.text.match(/^\d\. Option .*… \(ends the work\)$/gm)).toHaveLength(2);
+    // Nobody may pick a number whose words they cannot read to the end.
+    expect(three.shown.text.match(/^\d\. Option \d x{320} \(ends the work\)$/gm)).toHaveLength(2);
   });
 
   it("lists long answers in the text and numbers their buttons", () => {
@@ -214,21 +215,7 @@ describe("a question", () => {
     const { shown } = only({ ...question, title: "Why? ".repeat(2000) } as OpenRequest);
     expect(withEnding(shown, "You chose it.").text.length).toBeLessThanOrEqual(4096);
     expect(shown.text).toContain("…\nOpen Combraton to read the rest.");
-    expect(shown.text).toMatch(/as a note\.$/);
-  });
-
-  it("of an agent has no buttons, because it is answered in its chat", () => {
-    const waiting = only({
-      kind: "agentQuestion",
-      requestId: "request-3",
-      stepId: "build",
-      chatId: "chat-1",
-      title: "Which database do you use?",
-    });
-    expect(waiting.shown.text).toBe(
-      'Mend the login\n"Build it" asks you: Which database do you use?\n\nAnswer it in its chat in Combraton.',
-    );
-    expect(waiting.buttons).toEqual([]);
+    expect(shown.text).toMatch(/Answer it in the app\.$/);
   });
 
   it("names the second path", () => {

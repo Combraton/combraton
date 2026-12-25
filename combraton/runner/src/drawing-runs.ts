@@ -61,6 +61,7 @@ const openRun = Effect.fnUntraced(function* (runId: string) {
 });
 
 type PermissionAsked = Extract<Asked, { type: "permissionAsked" }>;
+type AgentAsked = Extract<Asked, { type: "agentAsked" }>;
 
 /** Other agents of the run can wait for a yes to the same command at this moment. */
 const allowOpenOnes = Effect.fnUntraced(function* (runId: string) {
@@ -76,6 +77,9 @@ const allowOpenOnes = Effect.fnUntraced(function* (runId: string) {
   }
 });
 
+const nobodyWaits = refuse("notNow", "The agent does not wait for this any more.");
+const doesNotFit = refuse("notFound", "This answer does not fit the question.");
+
 const answerPermission = Effect.fnUntraced(function* (
   runId: string,
   asked: PermissionAsked,
@@ -88,13 +92,34 @@ const answerPermission = Effect.fnUntraced(function* (
     return yield* refuse("notFound", "This can be allowed only once.");
   }
   const step = agentAtWork(runId, stepId, events);
-  if (step === null) return yield* refuse("notNow", "The agent does not wait for this any more.");
+  if (step === null) return yield* nobodyWaits;
   const allowed = given !== "refuse";
   yield* handOver({ step, requestId, allowed });
   const answered = { type: "permissionAnswered", requestId, allowed } as const;
   yield* (yield* RunLog).append(runId, [forRun ? { ...answered, forRun } : answered]);
   if (forRun) yield* allowOpenOnes(runId);
   // An agent must not get an answer that is not saved, also when the person closes the page.
+}, Effect.uninterruptible);
+
+/** The words that go to the agent: those of its own answer exactly as it gave them, or the person's. */
+const wordsFor = ({ answers, canSay }: AgentAsked, given: RequestAnswer): string => {
+  if (given.kind === "choose") return answers?.[given.index]?.say ?? "";
+  return given.kind === "say" && canSay === true ? given.text.trim() : "";
+};
+
+const answerAgent = Effect.fnUntraced(function* (
+  runId: string,
+  asked: AgentAsked,
+  given: RequestAnswer,
+  events: readonly NumberedRunEvent[],
+) {
+  const { requestId, stepId } = asked;
+  const words = wordsFor(asked, given);
+  if (words === "") return yield* doesNotFit;
+  const step = agentAtWork(runId, stepId, events);
+  if (step === null) return yield* nobodyWaits;
+  yield* handOver({ step, requestId, answer: words });
+  yield* (yield* RunLog).append(runId, [{ type: "agentAnswered", requestId, answer: words }]);
 }, Effect.uninterruptible);
 
 // Two clicks at the same moment must not both count.
@@ -115,9 +140,8 @@ const answer = Effect.fn("DrawingRuns.answer")(function* (to: {
   if (asked.type === "permissionAsked" && permits) {
     return yield* answerPermission(runId, asked, given.kind, events);
   }
-  if (asked.type !== "asked" || permits) {
-    return yield* refuse("notFound", "This answer does not fit the question.");
-  }
+  if (asked.type === "agentAsked") return yield* answerAgent(runId, asked, given, events);
+  if (asked.type !== "asked" || permits) return yield* doesNotFit;
   const { stepId } = asked;
   yield* (yield* RunLog).append(runId, [{ type: "answered", requestId, stepId, answer: given }]);
   yield* (yield* RunEngine).wake(runId);

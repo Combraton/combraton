@@ -1,6 +1,6 @@
 // The fixed set of calls behind which an agent runs, so that the part behind it can be replaced.
 import type { AgentId } from "@combraton/drawing";
-import { NoteKind, Trouble } from "@combraton/drawing/views";
+import { NoteKind, type OfferedAnswer, Trouble } from "@combraton/drawing/views";
 import * as Context from "effect/Context";
 import type * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -117,10 +117,21 @@ export type AgentRequest =
       /** What it wants beyond `detail`, each as "read /etc". */
       readonly mayAlso?: readonly string[];
     }
-  /** A question in words. The person answers it in the agent's chat, not through the runner. */
-  | { readonly kind: "question"; readonly requestId: string; readonly title: string }
-  /** It was answered elsewhere, ran out or was withdrawn. Not sent after `answerRequest`. */
-  | { readonly kind: "gone"; readonly requestId: string };
+  /** A question in words. The person can always answer it in the agent's chat. */
+  | {
+      readonly kind: "question";
+      readonly requestId: string;
+      readonly title: string;
+      /** Only when one of them is all that the agent asks for. Then `answerQuestion` takes it too. */
+      readonly answers?: readonly OfferedAnswer[];
+      /** Whether the agent takes other words than these answers. */
+      readonly canSay?: boolean;
+    }
+  /**
+   * It was answered elsewhere, ran out or was withdrawn. Not sent after `answerRequest` and
+   * `answerQuestion`. `answer` is what the person said in the chat, when that is known.
+   */
+  | { readonly kind: "gone"; readonly requestId: string; readonly answer?: string };
 
 /** Runs single steps with agents. Every version of it must pass `test/slot-suite.ts`. */
 export class StepRunner extends Context.Service<
@@ -137,6 +148,16 @@ export class StepRunner extends Context.Service<
       readonly step: StepHandle;
       readonly requestId: string;
       readonly allowed: boolean;
+    }) => Effect.Effect<void, RunnerError>;
+    /**
+     * Answers a question that has `answers`, with the words of one of them exactly as the agent gave
+     * them, or with other words. It counts as said in the chat, so `personSaid` holds it at the end. A
+     * second answer fails with "notNow".
+     */
+    readonly answerQuestion: (to: {
+      readonly step: StepHandle;
+      readonly requestId: string;
+      readonly answer: string;
     }) => Effect.Effect<void, RunnerError>;
     /** Final: a stopped step ends as "stopped", whatever its agent still says. */
     readonly stopStep: (step: StepHandle) => Effect.Effect<void, RunnerError>;

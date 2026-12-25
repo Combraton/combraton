@@ -24,6 +24,7 @@ import { cn, isMacPlatform } from "~/lib/utils";
 import { isEditableFocused } from "~/lib/editableFocus";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { isInSideChatPane } from "~/lib/sideChatPane";
+import { AgentQuestion, useAskingStep } from "../../combraton/AgentQuestion";
 import { ComposerBanner } from "./ComposerBanner";
 import ChatMarkdown from "../ChatMarkdown";
 
@@ -110,6 +111,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
     optionValue: string;
   } | null>(null);
   const [collapsedQuestionId, setCollapsedQuestionId] = useState<string | null>(null);
+  const askingStep = useAskingStep(threadRef, prompt);
   // Keep question identity stable for its shortcut listener.
   const progress = derivePendingUserInputProgress(prompt.questions, answers, questionIndex);
   const activeQuestion = progress.activeQuestion;
@@ -228,6 +230,20 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
 
   if (!activeQuestion) {
     return null;
+  }
+
+  if (askingStep !== null) {
+    return (
+      <AgentQuestion
+        step={askingStep}
+        question={activeQuestion}
+        keys={shortcutBadgePrefix}
+        off={responseDisabled}
+        isPutOff={isCollapsed}
+        onPutOff={(isPutOff) => setCollapsedQuestionId(isPutOff ? activeQuestion.id : null)}
+        onChoose={(value) => handleOptionSelection(activeQuestion.id, value)}
+      />
+    );
   }
 
   const promptDirection = markdownProseDirection(

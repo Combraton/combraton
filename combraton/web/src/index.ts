@@ -31,6 +31,7 @@ export { LinesHeldBack, NoLinesYet } from "./log/missing-lines.tsx";
 export { StepRowOfChat } from "./log/step-row.tsx";
 export { Who } from "./log/who.tsx";
 export { saveToMemory } from "./memory/memory-words.ts";
+export { ChatQuestion } from "./needs-you/chat-question.tsx";
 export { ProblemNote } from "./parts/problem-note.tsx";
 export { type StateLook, StateWord, workLook } from "./parts/state-word.tsx";
 export { ViewSwitch } from "./parts/view-switch.tsx";

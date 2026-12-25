@@ -22,6 +22,7 @@ tools before the run has saved in which chat its step began.
 
 ## What the person writes to a step
 
+`stepQuestion.ts` says which question of an agent can be answered outside of its chat, and answers it there.
 `stepWords.ts` reads what the person wrote in the chat of a step while its agent worked. All later agents are told that it
 counts more than the goal, so nothing else may get in: no text of the app, of another agent, of the program of an agent, or of
 a timer, no command to the app such as `/compact`, and no answer to a permission. A message that they took back does not count. Of an answered

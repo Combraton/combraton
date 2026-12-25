@@ -1,7 +1,7 @@
 // What the log of all steps shows besides the lines of the chats: made from the events of a run.
 import { inFolder, showCommand, showSigns } from "@combraton/drawing";
 import type { RunLogChat, RunLogEvent } from "@combraton/drawing/views";
-import { MOST_OUTPUT, type NumberedRunEvent, type RunEvent } from "@combraton/runner";
+import { answerAt, MOST_OUTPUT, type NumberedRunEvent, type RunEvent } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
 import { whyRound } from "./chat-rounds.ts";
@@ -78,10 +78,8 @@ function answeredOf({ stepId, answer }: EventOf<"answered">, place: Place): RunL
   if (answer.kind === "sendBack") {
     return { type: "answered", stepId, text: `Sent it back: ${answer.note}` };
   }
-  const step = stepIn(place, stepId);
-  if (answer.kind !== "choose" || step?.kind !== "question") return null;
-  const chosen = step.answers[answer.index];
-  return chosen ? { type: "answered", stepId, text: chosen.say } : null;
+  const text = answerAt(stepIn(place, stepId), answer);
+  return text === undefined ? null : { type: "answered", stepId, text };
 }
 
 const askedIn = (requestId: string, { before }: Place) =>

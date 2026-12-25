@@ -49,6 +49,12 @@ interface BodyProps {
 const isStarted = (view: StepView | undefined): view is StepView =>
   view !== undefined && view.state !== "waiting";
 
+// An older version saved a question of an agent without its answers. Then only the chat has them.
+const withButtons = ({ requests }: RunView) =>
+  requests.flatMap((one) =>
+    one.kind === "agentQuestion" && one.answers !== undefined ? [one.requestId] : [],
+  );
+
 // What has happened in the step: its chat, or its command. Before that there is only the plan.
 function Body(props: BodyProps) {
   const { run, view, step, chatId, looking, onLook, folderRemoved, copy, failure } = props;
@@ -77,7 +83,10 @@ function Body(props: BodyProps) {
   // A normal chat, and the chat a piece of work started from, have nothing but their chat.
   if (chatId !== null) {
     const ended = !props.plain && view !== undefined && isOver(view);
-    return <ChatTab {...{ chatId, who, ended, looking, folderRemoved, copy, failure, onLook }} />;
+    const looks = { looking, folderRemoved, copy, failure, onLook };
+    return (
+      <ChatTab {...{ chatId, who, ended, ...looks }} askedAbove={run ? withButtons(run) : []} />
+    );
   }
   return (
     <div className={bodyLook}>

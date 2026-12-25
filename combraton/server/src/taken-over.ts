@@ -31,6 +31,8 @@ export function takeOver(progress: Progress, { reused, taken }: RunPlan): void {
     const step = stepOf(progress, stepId);
     const view = progress.steps.get(stepId);
     const state = view?.state === "failed" ? "failed" : "done";
+    // What a first path did has its end among the events above. A chat has none.
+    if (view?.state === "waiting") progress.fromChat.add(stepId);
     if (state === "failed") progress.letThrough.add(stepId);
     change(progress, stepId, {
       state,

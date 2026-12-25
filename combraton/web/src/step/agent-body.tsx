@@ -107,10 +107,12 @@ function ChatNote({
 function ChatLines({
   chatId,
   looking: { show, query, asked, go },
+  askedAbove,
   readOnly,
 }: {
   readonly chatId: string;
   readonly looking: Looking;
+  readonly askedAbove: readonly string[];
   readonly readOnly: boolean;
 }) {
   const { StepChat } = useHost();
@@ -130,7 +132,7 @@ function ChatLines({
       role={go ? "group" : undefined}
       className="flex min-h-48 flex-1 flex-col border-t outline-none [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:h-[80cqh] [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:flex-none"
     >
-      <StepChat key={chatId} {...{ chatId, show, query, asked, readOnly }} />
+      <StepChat key={chatId} {...{ chatId, show, query, asked, askedAbove, readOnly }} />
     </div>
   );
 }
@@ -141,6 +143,7 @@ export function ChatTab({
   who,
   ended,
   looking,
+  askedAbove = [],
   folderRemoved = false,
   copy,
   failure,
@@ -151,6 +154,8 @@ export function ChatTab({
   /** Its step is over, so writing to the agent changes no result any more. */
   readonly ended: boolean;
   readonly looking: Looking;
+  /** The requests of the step that have their buttons above. */
+  readonly askedAbove?: readonly string[];
   /** The folder that the agent worked in is gone, so the chat is only to read. */
   readonly folderRemoved?: boolean;
   /** The button that copies a report. */
@@ -171,7 +176,7 @@ export function ChatTab({
         {copy}
       </ChatTools>
       <div className="shrink-0 px-4 pb-2 empty:hidden">{failure}</div>
-      <ChatLines chatId={chatId} looking={looking} readOnly={folderRemoved} />
+      <ChatLines {...{ chatId, looking, askedAbove }} readOnly={folderRemoved} />
       <ChatNote {...{ who, ended, folderRemoved }} />
     </>
   );
