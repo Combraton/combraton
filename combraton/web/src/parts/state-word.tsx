@@ -24,8 +24,8 @@ const looks: Readonly<Record<StepState | WorkState, StateLook>> = {
   stopped: { word: "Stopped", tone: "quiet" },
 };
 
-/** The word and colour of a piece of work. It is never green: only a single step can be proved. */
-export const workLook = (state: WorkState): StateLook => looks[state];
+/** The word and colour of a piece of work or a chat, never green: only a single step can be proved. */
+export const workLook = (state: WorkState | StepState): StateLook => looks[state];
 
 /**
  * The word and colour of a step. A result that was taken over says so, `from` naming where from,
@@ -57,13 +57,18 @@ const words: Readonly<Record<Tone, string>> = {
   proved: "text-success-foreground",
 };
 
-/** A state as a dot and its word, because a colour alone says nothing to many people. */
-export function StateWord({ word, tone }: StateLook) {
+/** The dot of a state. Its word stands near it, because a colour alone says nothing to many people. */
+export const StateDot = ({ tone }: Pick<StateLook, "tone">) => (
+  <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${dots[tone]}`} />
+);
+
+/** A state as a dot and its word, or as the word alone where the dot stands apart from it. */
+export function StateWord({ word, tone, dot = true }: StateLook & { readonly dot?: boolean }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap ${words[tone]}`}
     >
-      <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${dots[tone]}`} />
+      {dot ? <StateDot tone={tone} /> : null}
       {word}
     </span>
   );
