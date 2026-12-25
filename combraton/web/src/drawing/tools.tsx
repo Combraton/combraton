@@ -58,10 +58,10 @@ export function Tools({ hand }: { readonly hand: RefObject<CanvasHand | null> })
       setAt(way.at);
       hand.current?.aimAt(way.at);
     },
-    onDrop: (_what, point) => {
+    onDrop: (_what, way) => {
       setAt(null);
       hand.current?.aimAt(null);
-      hand.current?.dropAgent(point);
+      hand.current?.dropAgent(way.at);
     },
     onCancel: () => {
       setAt(null);

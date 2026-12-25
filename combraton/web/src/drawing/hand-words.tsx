@@ -3,7 +3,7 @@ import type { useHands } from "./use-hands.ts";
 
 /** What to do next while an arrow is drawn with the keys, and what a screen reader hears of a move. */
 export function HandWords({
-  hands: { arrow, told },
+  hands: { arrow, can, told },
   edits,
   bottom,
 }: {
@@ -29,6 +29,10 @@ export function HandWords({
         {isChoosing
           ? `Choose the step after ${edits.nameOf(arrow.from)}, with a click or with the arrow keys and Enter. Escape ends this.`
           : ""}
+        {isChoosing && can && can.size > 0 ? (
+          // For the eye, the edge of a card says the same.
+          <span className="sr-only"> It can go to {[...can].map(edits.nameOf).join(", ")}.</span>
+        ) : null}
       </p>
     </>
   );

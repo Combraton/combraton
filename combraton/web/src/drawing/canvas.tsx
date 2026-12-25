@@ -56,29 +56,43 @@ interface CanvasProps {
 // The column of the three zoom buttons with some room around it, at the usual size of the text.
 const zoomHeight = 130;
 
-// Where to look when the drawing does not fit: at the open card, or at the one that stands out.
-function cardToShow({ cards, openId }: CanvasProps, { cards: places }: Layout) {
+// Lower than about this on the screen, a card is too small for a handle that a hand can hit.
+const lowest = 44;
+
+// Where to look when the drawing does not fit: at the open card, at the one that stands out, or at
+// the row of the first card.
+function cardsToShow({ cards, openId }: CanvasProps, { cards: places, rows, order }: Layout) {
   const place = places.get(openId ?? cards.find((card) => card.loud)?.step.id ?? "");
-  return place ?? null;
+  if (place) return place;
+  const row = rows.find((ids) => ids.includes(order[0] ?? "")) ?? [];
+  const boxes = row.flatMap((id) => places.get(id) ?? []);
+  if (boxes.length === 0) return null;
+  return {
+    left: Math.min(...boxes.map(({ left }) => left)),
+    right: Math.max(...boxes.map(({ right }) => right)),
+    top: Math.min(...boxes.map(({ top }) => top)),
+    bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
+  };
 }
 
 // The drawing laid out as it is seen now, and everything that can be done with it.
 function useCanvas(props: CanvasProps) {
-  const { workId, workflow, cards, covered, openId, edits, canChange, hand } = props;
+  const { workId, workflow, run, cards, covered, openId, edits, canChange, hand } = props;
   const ground = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const measured = useHeights(root, workflow.steps.map(({ id }) => id).join(" "));
   const { heights, text } = measured;
   const moved = useMoved(workId, workflow, measured, canChange);
   const { places } = moved;
+  const isRun = run !== null;
   const layout = useMemo(
-    () => layoutOf(workflow, heights, text, places),
-    [workflow, heights, text, places],
+    () => layoutOf(workflow, heights, text, places, isRun),
+    [workflow, heights, text, places, isRun],
   );
   const asked = new Map(
     cards.map(({ step, requests }) => [step.id, requests.map((one) => one.requestId).join(" ")]),
   );
-  const follow = cardToShow(props, layout);
+  const follow = cardsToShow(props, layout);
   const seen = useView(ground, { drawing: layout, covered, follow, asked });
   const first = cards.find((card) => card.loud)?.step.id ?? layout.order[0];
   const roving = useRoving(root, layout.rows, first, openId);
@@ -115,7 +129,7 @@ export function Canvas(props: CanvasProps) {
   return (
     // It takes the keyboard when the empty ground is clicked, so that the keys work there too.
     <div tabIndex={-1} onKeyDown={onKeyDown} className="absolute inset-0 outline-none">
-      <Ground {...canvas} covered={covered}>
+      <Ground {...canvas} covered={covered} onEmpty={hands.giveUp}>
         <Lines layout={layout} run={run} />
         <LoopWords layout={layout} workflow={workflow} run={run} onMax={onMax} />
         <Cards {...props} {...canvas} />
@@ -167,6 +181,7 @@ function Ground({
   layout,
   seen: { view, around, holdStill, drag },
   covered,
+  onEmpty,
   children,
 }: {
   readonly ground: RefObject<HTMLDivElement | null>;
@@ -174,6 +189,8 @@ function Ground({
   readonly layout: Layout;
   readonly seen: ReturnType<typeof useView>;
   readonly covered: Covered;
+  /** The empty ground was clicked. */
+  readonly onEmpty: () => void;
   readonly children: ReactNode;
 }) {
   // While a note is written on a card, the card may grow, but nothing moves under the hand.
@@ -188,6 +205,9 @@ function Ground({
       ref={ground}
       {...drag}
       onFocus={focused}
+      onClick={({ target }) => {
+        if (!(target as Element).closest("[data-step], [role='button'], button")) onEmpty();
+      }}
       style={{ scrollPadding: `${covered.top + 12}px 16px ${covered.bottom + 12}px` }}
       className="absolute inset-0 cursor-grab overflow-auto overscroll-none [scrollbar-width:none] data-moving:cursor-grabbing"
     >
@@ -232,10 +252,12 @@ function Cards({
   places,
   roving: { tabbable, setFocused, move },
   hands,
-}: CanvasProps & Pick<ReturnType<typeof useCanvas>, "layout" | "places" | "roving" | "hands">) {
+  seen: { view },
+}: CanvasProps &
+  Pick<ReturnType<typeof useCanvas>, "layout" | "places" | "roving" | "hands" | "seen">) {
   const nameOf = (id: string) => workflow.steps.find((step) => step.id === id)?.name ?? id;
   return (
-    <div className="contents" onKeyDown={move} {...(canChange ? hands.press : {})}>
+    <div className="contents" onKeyDown={move} {...hands.press}>
       {layout.order.map((id) => {
         const card = cards.find((one) => one.step.id === id);
         const place = layout.cards.get(id);
@@ -254,7 +276,8 @@ function Cards({
             mark={hands.markOf(id)}
             isMoved={places.has(id)}
             port={
-              canChange && (
+              canChange &&
+              (place.bottom - place.top) * view.scale >= lowest && (
                 <Port name={nameOf(id)} tabbable={tabbable === id} {...hands.portOf(id)} />
               )
             }

@@ -1,10 +1,10 @@
-import { type PointerEvent, type RefObject, useState } from "react";
+import { type PointerEvent, type RefObject, useRef } from "react";
 
 import type { CanvasEdits } from "../edit/use-canvas-edits.ts";
 import type { Point } from "./geometry.ts";
 import type { Layout } from "./places.ts";
 import { cornerOf, type useMoved } from "./use-moved.ts";
-import { usePress } from "./use-press.ts";
+import { usePress, type Way, wayBetween } from "./use-press.ts";
 import type { useView } from "./use-view.ts";
 
 /** What the hands on a drawing work with. */
@@ -26,9 +26,11 @@ export interface NewArrow {
   readonly to: Point | null;
 }
 
+const under = ({ x, y }: Point) => document.elementFromPoint(x, y);
+
 /** The card at a point of the screen. */
-export const cardUnder = ({ x, y }: Point): string | null =>
-  document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-step]")?.dataset.step ?? null;
+export const cardUnder = (at: Point): string | null =>
+  under(at)?.closest<HTMLElement>("[data-step]")?.dataset.step ?? null;
 
 /** Where a point of the screen is on the drawing, from the middle of the first row. */
 export function ownPoint({ root, seen, layout }: Parts, { x, y }: Point): Point {
@@ -37,27 +39,23 @@ export function ownPoint({ root, seen, layout }: Parts, { x, y }: Point): Point 
   return { x: (x - left) / scale - layout.origin.x, y: (y - top) / scale - layout.origin.y };
 }
 
-// The card moves with the point where the pointer took hold of it.
-function useCardDrag(parts: Parts) {
-  const { moved, layout } = parts;
-  const [grip, setGrip] = useState<Point>({ x: 0, y: 0 });
-  return (
-    id: string,
-    { at, from }: { readonly at: Point; readonly from: Point },
-    isFirst: boolean,
-  ) => {
-    const box = layout.cards.get(id);
-    if (!box) return;
-    let held = grip;
+// Where the corner of a card is: it moves with the point where the pointer took hold of it.
+function useCorner(parts: Parts) {
+  const grip = useRef<Point>({ x: 0, y: 0 });
+  return (id: string, { at, from }: Way, isFirst = false): Point | null => {
+    const box = parts.layout.cards.get(id);
+    if (!box) return null;
     if (isFirst) {
-      const [corner, start] = [cornerOf(box, layout.origin), ownPoint(parts, from)];
-      held = { x: start.x - corner.x, y: start.y - corner.y };
-      setGrip(held);
+      const [corner, start] = [cornerOf(box, parts.layout.origin), ownPoint(parts, from)];
+      grip.current = { x: start.x - corner.x, y: start.y - corner.y };
     }
     const point = ownPoint(parts, at);
-    moved.drag(id, { x: point.x - held.x, y: point.y - held.y });
+    return { x: point.x - grip.current.x, y: point.y - grip.current.y };
   };
 }
+
+// Shorter than this, an arrow to the empty ground was a hand that slipped.
+const shortest = 40;
 
 type Pressed = { readonly kind: "card" | "arrow"; readonly id: string };
 
@@ -70,48 +68,50 @@ function findPressed({ target, pointerType }: PointerEvent<HTMLElement>): Presse
   return pointerType === "touch" ? null : { kind: "card", id };
 }
 
+interface Heard {
+  readonly onArrow: (arrow: NewArrow | null) => void;
+  /** The card that an arrow would go to now. */
+  readonly onAim: (stepId: string | null) => void;
+  /** An arrow from this card was let go where no card is. */
+  readonly onGround: (at: Point, from: string) => void;
+  /** It was let go on its own handle, which is a click there. */
+  readonly onHandle: (stepId: string) => void;
+}
+
 /** Dragging a card moves it, and dragging the round handle below it draws an arrow. */
-export function useDragging(
-  parts: Parts,
-  {
-    onArrow,
-    onAim,
-    onGround,
-  }: {
-    readonly onArrow: (arrow: NewArrow | null) => void;
-    /** The card that an arrow would go to now. */
-    readonly onAim: (stepId: string | null) => void;
-    /** An arrow from this card was let go where no card is. */
-    readonly onGround: (at: Point, from: string) => void;
-  },
-) {
+export function useDragging(parts: Parts, { onArrow, onAim, onGround, onHandle }: Heard) {
   const { edits, moved, seen } = parts;
-  const dragCard = useCardDrag(parts);
+  const cornerOfCard = useCorner(parts);
   const stop = () => {
     onArrow(null);
     onAim(null);
     moved.putBack();
   };
+  const dropArrow = (from: string, way: Way) => {
+    const to = cardUnder(way.at);
+    if (to === null) {
+      if (wayBetween(way.at, way.from) >= shortest) onGround(way.at, from);
+    } else if (to !== from) edits.connect({ from, to });
+    else if (under(way.at)?.closest("[data-port]")) onHandle(from);
+  };
   return usePress<Pressed>({
+    canDrag: edits.workflow !== null,
     find: findPressed,
     onMove: ({ kind, id }, way, isFirst) => {
       if (isFirst) seen.hold();
       if (kind === "card") {
-        dragCard(id, way, isFirst);
+        const corner = cornerOfCard(id, way, isFirst);
+        if (corner) moved.drag(id, corner);
         return;
       }
       onArrow({ from: id, to: ownPoint(parts, way.at) });
       onAim(cardUnder(way.at));
     },
-    onDrop: ({ kind, id }, at) => {
-      if (kind === "card") {
-        moved.drop();
-        return;
-      }
-      const card = cardUnder(at);
+    onDrop: ({ kind, id }, way) => {
+      const corner = kind === "card" ? cornerOfCard(id, way) : null;
       stop();
-      if (card === null) onGround(at, id);
-      else edits.connect({ from: id, to: card });
+      if (corner) moved.put(id, corner);
+      else if (kind === "arrow") dropArrow(id, way);
     },
     onCancel: stop,
   });

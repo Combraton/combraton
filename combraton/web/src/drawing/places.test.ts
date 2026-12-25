@@ -2,8 +2,8 @@ import type { Workflow } from "@combraton/drawing";
 import { describe, expect, it } from "@effect/vitest";
 
 import { works } from "../../examples/works.ts";
-import type { Box } from "./geometry.ts";
-import { cardWidth, columnsOf, layoutOf } from "./places.ts";
+import { type Box, cardWidth } from "./geometry.ts";
+import { columnsOf, layoutOf } from "./places.ts";
 
 const drawingOf = (name: string): Workflow => {
   const workflow = works.get(name)?.workflow;

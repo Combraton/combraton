@@ -41,6 +41,14 @@ describe("Fit", () => {
     const view = wholeFitted(drawing, { width: 1200, height: 600 });
     expect(view).toEqual({ scale: 0.5, x: 300, y: 600 });
   });
+
+  it("shows every card, however far apart they were put", () => {
+    const view = wholeFitted({ width: 5000, height: 1200 }, { width: 1000, height: 600 });
+    expect(view).toEqual({ scale: 0.2, x: 2500, y: 600 });
+    // From there the buttons go on in small steps.
+    expect(zoomed(view, 1.2, view).scale).toBeCloseTo(0.24);
+    expect(zoomed(view, 1 / 1.2, view).scale).toBe(0.2);
+  });
 });
 
 describe("zoom", () => {

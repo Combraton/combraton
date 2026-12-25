@@ -15,6 +15,7 @@ export interface View extends Point {
 
 /** Smaller than this the words cannot be read, so a drawing never opens smaller by itself. */
 export const readable = 0.85;
+// The zoom buttons end here. Fit goes on, because it shows every card.
 const smallest = 0.3;
 const largest = 1.6;
 const largestFitted = 1.12;
@@ -54,12 +55,11 @@ export function fitted(drawing: Size, free: Size, least: number, follow: Box | n
 }
 
 /** The whole drawing, however small that makes it. */
-export const wholeFitted = (drawing: Size, free: Size): View =>
-  fitted(drawing, free, smallest, null);
+export const wholeFitted = (drawing: Size, free: Size): View => fitted(drawing, free, 0, null);
 
 /** Larger or smaller around one point of the drawing, which stays where it is on the screen. */
 export function zoomed(view: View, by: number, around: Point): View {
-  const scale = between(smallest, view.scale * by, largest);
+  const scale = between(Math.min(smallest, view.scale), view.scale * by, largest);
   const part = view.scale / scale;
   return {
     scale,

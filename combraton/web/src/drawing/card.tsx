@@ -7,8 +7,7 @@ import { StepMark } from "../parts/step-mark.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { duration } from "../step/times.ts";
 import { type CardModel, onlyReads } from "./cards.ts";
-import type { Box } from "./geometry.ts";
-import { cardWidth } from "./places.ts";
+import { type Box, cardWidth } from "./geometry.ts";
 import type { CardMark } from "./use-hands.ts";
 
 // The card that stands out has a coloured edge, and a halo where it waits for the person.
@@ -112,6 +111,10 @@ function edgeOf({ card, draft, open, mark }: Pick<CardProps, "card" | "draft" | 
     : "border-border has-[>button:hover]:border-line-loud";
 }
 
+// What waits for the person, or failed, lies over a card that they moved, and that one over the rest.
+const layerOf = ({ card: { loud: tone }, isMoved }: Pick<CardProps, "card" | "isMoved">) =>
+  tone === "needsYou" || tone === "failed" ? "z-2" : isMoved ? "z-1" : "";
+
 interface CardProps {
   readonly card: CardModel;
   readonly place: Box;
@@ -140,7 +143,7 @@ const shapes = {
 
 /** One step on the drawing. The whole card is one button, and answers can stand inside it. */
 export function Card(props: CardProps) {
-  const { card, place, open, isMoved, port, children } = props;
+  const { card, place, open, port, children } = props;
   const shape = card.step.kind === "check" ? shapes.check : shapes.other;
   return (
     <div
@@ -149,7 +152,7 @@ export function Card(props: CardProps) {
       data-open={open || undefined}
       {...answering("card")}
       style={{ left: place.left, top: place.top, width: `${cardWidth / 16}rem` }}
-      className={`group/card absolute flex ${isMoved ? "z-1" : ""} flex-col justify-center border-[1.5px] text-card-foreground shadow-card transition-[border-color] ${shape} ${edgeOf(props)}`}
+      className={`group/card absolute flex ${layerOf(props)} flex-col justify-center border-[1.5px] text-card-foreground shadow-card transition-[border-color] ${shape} ${edgeOf(props)}`}
     >
       <OpenButton {...props} />
       <div aria-hidden className="pointer-events-none relative px-3 py-1.5">

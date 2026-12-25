@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 
 import { editKey } from "./edit-keys.ts";
 
-const plain = { metaKey: false, ctrlKey: false, altKey: false, repeat: false };
+const plain = { metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, repeat: false };
 
 describe("the keys that change a drawing", () => {
   it("add, connect and remove, also with a capital letter", () => {
@@ -10,6 +10,13 @@ describe("the keys that change a drawing", () => {
       editKey({ ...plain, key }),
     );
     expect(asked).toEqual(["agent", "review", "check", "connect", "remove", "remove"]);
+  });
+
+  it("do not remove with Shift, which cuts in a text, and still add with it", () => {
+    const shifted = ["Delete", "Backspace", "A"].map((key) =>
+      editKey({ ...plain, key, shiftKey: true }),
+    );
+    expect(shifted).toEqual([null, null, "agent"]);
   });
 
   it("move a card with Alt and an arrow, as long as they are held", () => {

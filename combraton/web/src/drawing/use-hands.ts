@@ -1,11 +1,11 @@
 import { stepsAfter } from "@combraton/drawing";
 import { type KeyboardEvent, useState } from "react";
 
-import { type Added, canWaitFor } from "../edit/canvas-edits.ts";
+import { type Added, canWaitFor, has } from "../edit/canvas-edits.ts";
 import { type Asked, editKey } from "./edit-keys.ts";
-import type { Point } from "./geometry.ts";
+import { cardWidth, type Point, usualHeight } from "./geometry.ts";
 import { withAdded } from "./moved.ts";
-import { cardWidth, usualHeight } from "./places.ts";
+import { movedWords } from "./moved-words.ts";
 import { cardUnder, type NewArrow, ownPoint, type Parts, useDragging } from "./use-dragging.ts";
 import { cornerOf } from "./use-moved.ts";
 
@@ -52,13 +52,22 @@ function useNewArrow(parts: Parts, dropAgent: (at: Point, from: string) => void)
   const { edits, moved } = parts;
   const [arrow, setArrow] = useState<NewArrow | null>(null);
   const [aimed, setAimed] = useState<string | null>(null);
-  const press = useDragging(parts, { onArrow: setArrow, onAim: setAimed, onGround: dropAgent });
-  const can = arrow && edits.workflow ? canWaitFor(edits.workflow, arrow.from) : null;
+  // Adjusted while drawing: an arrow ends with its first step, and with the right to change anything.
+  if (arrow && !(edits.workflow && has(edits.workflow, arrow.from))) setArrow(null);
   const connectFrom = (stepId: string) =>
     setArrow((now) => (now?.from === stepId ? null : { from: stepId, to: null }));
+  const press = useDragging(parts, {
+    onArrow: setArrow,
+    onAim: setAimed,
+    onGround: dropAgent,
+    onHandle: connectFrom,
+  });
+  const can = arrow && edits.workflow ? canWaitFor(edits.workflow, arrow.from) : null;
   return {
     press,
     arrow,
+    /** The steps that the arrow can go to. */
+    can,
     connectFrom,
     /** What the round handle of a card shows, and what a click on it does. */
     portOf: (stepId: string) => ({
@@ -88,15 +97,15 @@ export function useHands(parts: Parts, focus: (stepId: string) => void) {
   const { edits, moved, seen, layout, openId } = parts;
   const [told, setTold] = useState("");
   const { add, dropAgent } = adding(parts);
-  const { giveUp, ...arrows } = useNewArrow(parts, dropAgent);
-  const { arrow, connectFrom } = arrows;
+  const arrows = useNewArrow(parts, dropAgent);
+  const { arrow, connectFrom, giveUp } = arrows;
 
   const moveBy = (stepId: string, by: Point) => {
     const box = layout.cards.get(stepId);
     if (!box) return;
     const { x, y } = cornerOf(box, layout.origin);
-    moved.put(stepId, { x: x + by.x, y: y + by.y });
-    setTold(`${edits.nameOf(stepId)} moved.`);
+    const place = moved.put(stepId, { x: x + by.x, y: y + by.y });
+    if (place) setTold(movedWords(edits.nameOf(stepId), by, place));
   };
   const doOnCard = (asked: Asked, card: string) => {
     if (asked === "connect") connectFrom(card);

@@ -22,8 +22,21 @@ export async function showAgain(name = "edit", width?: number) {
   const example = liveExample(name, () => ({ changeWorkflow: (input) => saves(input) }));
   const screen = await example.show({}, width);
   await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
-  return screen;
+  // `changeWork` is what another window or an agent does to it meanwhile.
+  return Object.assign(screen, { changeWork: example.changeWork });
 }
+
+/** As `showDrawing`, on a computer where these cards of it were moved. */
+export function showMoved(name: string, cards: Readonly<Record<string, object>>, width?: number) {
+  localStorage.setItem("combraton.moved-cards", JSON.stringify([{ workId: name, cards }]));
+  return showAgain(name, width);
+}
+
+/** The steps whose places are kept on this computer. */
+export const keptSteps = () => {
+  const [work] = JSON.parse(localStorage.getItem("combraton.moved-cards") ?? "[]");
+  return Object.keys(work?.cards ?? {});
+};
 
 /** What can be seen and moved of the drawing. */
 export const ground = () =>
@@ -55,4 +68,32 @@ export const arrows = () =>
 export function middleOf(stepId: string) {
   const [box, from] = [card(stepId).getBoundingClientRect(), ground().getBoundingClientRect()];
   return { x: box.left + box.width / 2 - from.left, y: box.top + box.height / 2 - from.top };
+}
+
+/** The steps of which at least a part can be seen. */
+export function inSight() {
+  const seen = ground().getBoundingClientRect();
+  return steps().filter((id) => {
+    const box = card(id ?? "").getBoundingClientRect();
+    return (
+      box.right > seen.left &&
+      box.left < seen.right &&
+      box.bottom > seen.top &&
+      box.top < seen.bottom
+    );
+  });
+}
+
+/**
+ * A pointer that is pressed on something, for what a test cannot do with the real one. It gives the
+ * page a moment after each event, as a hand does.
+ */
+export function pointerOn(element: Element, start: Partial<PointerEventInit> = {}) {
+  element.setPointerCapture = () => undefined;
+  return async (kind: string, x: number, y: number, more: Partial<PointerEventInit> = {}) => {
+    const at = { clientX: x, clientY: y, buttons: kind === "pointerup" ? 0 : 1 };
+    const about = { bubbles: true, pointerId: 1, pointerType: "mouse", ...at, ...start, ...more };
+    element.dispatchEvent(new PointerEvent(kind, about));
+    await new Promise(requestAnimationFrame);
+  };
 }

@@ -2,7 +2,17 @@
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
-import { arrow, ground, middleOf, opener, showAgain, showDrawing, steps } from "./drawnExample";
+import {
+  arrow,
+  ground,
+  middleOf,
+  opener,
+  pointerOn,
+  showAgain,
+  showDrawing,
+  showMoved,
+  steps,
+} from "./drawnExample";
 
 const isOpen = () => document.querySelector("aside") !== null;
 const lineTo = (edge: string) => arrow(edge).querySelector("path")!.getAttribute("d");
@@ -64,23 +74,13 @@ describe("a card that is dragged", () => {
   it("goes back when Escape is pressed before it is let go", async () => {
     await using screen = await showDrawing();
     const before = place("plan");
-    opener("plan").setPointerCapture = () => undefined;
-    const send = (kind: string, x: number) =>
-      opener("plan").dispatchEvent(
-        new PointerEvent(kind, {
-          bubbles: true,
-          pointerId: 1,
-          pointerType: "mouse",
-          clientX: x,
-          clientY: before.top + 20,
-        }),
-      );
-    send("pointerdown", before.left + 20);
-    send("pointermove", before.left + 120);
+    const send = pointerOn(opener("plan"));
+    await send("pointerdown", before.left + 20, before.top + 20);
+    await send("pointermove", before.left + 120, before.top + 20);
     await expect.poll(() => Math.round(place("plan").left - before.left)).toBe(100);
     await userEvent.keyboard("{Escape}");
     await expect.poll(() => Math.round(place("plan").left - before.left)).toBe(0);
-    send("pointerup", before.left + 120);
+    await send("pointerup", before.left + 120, before.top + 20);
     expect(screen.getByRole("button", { name: "Tidy" }).query()).toBeNull();
   });
 });
@@ -105,10 +105,8 @@ describe("the place of a card that was moved", () => {
   });
 
   it("is the same in a run, where no card can be moved", async () => {
-    localStorage.clear();
-    const moved = [{ workId: "running", cards: { tests: { x: 300, y: 0 } } }];
-    localStorage.setItem("combraton.moved-cards", JSON.stringify(moved));
-    await using screen = await showAgain("running");
+    await using screen = await showMoved("running", { tests: { x: 300, y: 0 } });
+    const moved = localStorage.getItem("combraton.moved-cards");
     const away = () => place("tests").left - place("review").left;
     expect(away()).toBeGreaterThan(200);
     const before = away();
@@ -116,7 +114,7 @@ describe("the place of a card that was moved", () => {
     expect(away()).toBe(before);
     expect(screen.getByRole("button", { name: "Tidy" }).query()).toBeNull();
     expect(screen.getByRole("toolbar", { name: "Add to the drawing" }).query()).toBeNull();
-    expect(localStorage.getItem("combraton.moved-cards")).toBe(JSON.stringify(moved));
+    expect(localStorage.getItem("combraton.moved-cards")).toBe(moved);
   });
 
   it("changes in steps with Alt and the arrow keys, and is said", async () => {
@@ -127,6 +125,8 @@ describe("the place of a card that was moved", () => {
     await userEvent.keyboard("{Alt>}{ArrowRight}{ArrowRight}{/Alt}");
     await expect.poll(() => place("plan").left - before.left).toBeCloseTo(2 * step, 0);
     expect(document.activeElement).toBe(opener("plan"));
-    await expect.element(screen.getByText("“Plan the retry rules” moved.")).toBeInTheDocument();
+    const said =
+      "“Plan the retry rules” moved right. It is 2 steps right from its place in the rows.";
+    await expect.element(screen.getByText(said)).toBeInTheDocument();
   });
 });

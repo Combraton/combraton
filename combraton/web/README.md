@@ -24,8 +24,9 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 
 - `src/work/`: the page of a piece of work. `work-screen.tsx` puts the places together, `side-panel.tsx` is the panel on the right, `archived-note.tsx` says that a work is archived.
 - `src/drawing/`: the drawing. `cards.ts` decides what a card says and which one stands out, `words.ts` makes the sentences, `places.ts` lays the measured cards out in the rows of `rowsOf`, and `canvas.tsx` puts them on a ground that scrolls. No canvas library.
-  - A draft is also changed right there: `tools.tsx` adds steps, `port.tsx` and `arrow-hands.tsx` draw and remove arrows, and `use-hands.ts` joins the pointer and the keys (`edit-keys.ts`). Every change goes through `edit/use-canvas-edits.ts` to `DrawingStore`.
-  - Where a person moved a card is kept in this browser (`moved-storage.ts`), never in the drawing. `moved.ts` counts it from the card's place in the rows, so the rows can change under it.
+  - A draft is also changed right there: `tools.tsx` adds steps, `port.tsx` and `arrow-hands.tsx` draw and remove arrows, and `use-hands.ts` joins the pointer and the keys (`edit-keys.ts`). Every change goes through `edit/use-canvas-edits.ts` to `DrawingStore`, which writes nothing once the drawing is no draft.
+  - Every drag, also that of the ground, is one press in `use-press.ts`. It has one way to end, whatever ended it.
+  - Where a person moved a card is kept in this browser (`moved-storage.ts`), never in the drawing. `moved.ts` counts it from the card's place in the rows, so the rows can change under it. In a run `kept-apart.ts` moves such a card where it would hide another.
 - `src/step/`, `src/needs-you/`, `src/errors/`, `src/setup/`: what a click on a card opens, what waits for the person, why a run is paused, and the question before the first run with the page of the project where its answer is changed.
   - `step/debug-report.ts` writes the text to copy when something went wrong. It goes out of the app, so it holds no keys and no home folder: a new kind of secret gets a line there and a test.
   - `step/all-steps.tsx` is the page "All steps": every step of the run on one line of time. It knows only the latest round of each step.

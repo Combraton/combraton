@@ -4,6 +4,7 @@ import { type Loop, rowsOf, type Step, stepsAfter, type Workflow } from "@combra
 import {
   arrowOf,
   type Box,
+  cardWidth,
   type Edge,
   edgesOf,
   type Line,
@@ -11,16 +12,14 @@ import {
   type LoopLine,
   loopLineOf,
   type Point,
+  usualHeight,
 } from "./geometry.ts";
 import { type Handed, handedOn } from "./handed.ts";
+import { keptApart } from "./kept-apart.ts";
 import { rowsSeen } from "./keys.ts";
 import { nowhere, type Places } from "./moved.ts";
 
-/** How wide every card is with text of the usual size. */
-export const cardWidth = 264;
 const columnWidth = 290;
-/** How high a card is until it has been measured. */
-export const usualHeight = 74;
 
 // A long drawing stands closer together, so that it still fits on a screen.
 const gapOf = (rows: number) => (rows <= 4 ? 52 : rows <= 6 ? 40 : 30);
@@ -208,15 +207,18 @@ export interface Layout {
 
 /**
  * Lays a drawing out. `heights` are those of the cards as they are on the screen, `text` says how large
- * the person has made the text (2 for twice the usual size), and `places` which cards they moved.
+ * the person has made the text (2 for twice the usual size), and `places` which cards they moved. In a
+ * run the cards are kept `apart`.
  */
 export function layoutOf(
   workflow: Workflow,
   heights: ReadonlyMap<string, number>,
   text = 1,
   places: Places = nowhere,
+  apart = false,
 ): Layout {
-  const { order, cards: first } = placesOf(workflow, heights, text, places);
+  const { order, cards: put } = placesOf(workflow, heights, text, places);
+  const first = apart ? keptApart(put, places) : put;
   const wide = loopWordsWidth * text;
   const words = loopLines(workflow, first, text).map(({ side, words: { x, y } }) => ({
     left: side === "right" ? x : x - wide,

@@ -1,9 +1,18 @@
 import type { Workflow } from "@combraton/drawing";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { Box, Point } from "./geometry.ts";
 import { keepPlaces, readPlaces } from "./moved-storage.ts";
-import { nowhere, type Place, placeAt, type Places, sameSteps, scaled, stayed } from "./moved.ts";
+import {
+  nowhere,
+  type Place,
+  placeAt,
+  type Places,
+  sameSteps,
+  scaled,
+  stayed,
+  within,
+} from "./moved.ts";
 import { rowPlaces } from "./places.ts";
 import type { Measured } from "./use-heights.ts";
 
@@ -25,8 +34,14 @@ function useKept(workId: string, workflow: Workflow, measured: Measured, canChan
     }
   }
   const stepIds = canChange ? workflow.steps.map(({ id }) => id).join(" ") : null;
+  // What this window knows to be written. Only what it changed since is written again.
+  const written = useRef(kept);
   useEffect(() => {
-    if (stepIds !== null) keepPlaces(workId, kept, new Set(stepIds.split(" ")));
+    if (stepIds === null) return;
+    const ids = new Set(stepIds.split(" "));
+    const after = new Map([...kept].filter(([id]) => ids.has(id)));
+    keepPlaces(workId, { before: written.current, after });
+    written.current = after;
   }, [workId, kept, stepIds]);
   return [kept, setKept] as const;
 }
@@ -44,32 +59,36 @@ export function useMoved(
 ) {
   const { text } = measured;
   const [kept, setKept] = useKept(workId, workflow, measured, canChange);
-  const [dragged, setDragged] = useState<{ readonly id: string; readonly place: Place } | null>(
+  // The card under the pointer, and where its corner is, from the middle of the first row.
+  const [dragged, setDragged] = useState<{ readonly id: string; readonly corner: Point } | null>(
     null,
   );
-  const now = scaled(kept, text);
-  const places = dragged ? new Map(now).set(dragged.id, dragged.place) : now;
-  const placeOf = (stepId: string, corner: Point) =>
-    placeAt(corner, stepId, { rows: rowsOf(workflow, measured, now), places: now });
+  const near = (all: Places) =>
+    all.size === 0 ? all : within(all, rowsOf(workflow, measured, all), text);
+  const now = near(scaled(kept, text));
+  const withCard = (stepId: string, corner: Point): Places => {
+    const from = { rows: rowsOf(workflow, measured, now), places: now };
+    return near(new Map(now).set(stepId, placeAt(corner, stepId, from)));
+  };
+  const put = (stepId: string, corner: Point): Place | undefined => {
+    const next = withCard(stepId, corner);
+    setKept(scaled(next, 1 / text));
+    return next.get(stepId);
+  };
   return {
-    places,
+    places: dragged ? withCard(dragged.id, dragged.corner) : now,
     /** The step whose card is being dragged. */
     draggedId: dragged?.id ?? null,
-    drag: (stepId: string, corner: Point) =>
-      setDragged({ id: stepId, place: placeOf(stepId, corner) }),
-    drop: () => {
-      setKept(scaled(places, 1 / text));
-      setDragged(null);
-    },
+    drag: (stepId: string, corner: Point) => setDragged({ id: stepId, corner }),
     putBack: () => setDragged(null),
-    put: (stepId: string, corner: Point) =>
-      setKept(scaled(new Map(now).set(stepId, placeOf(stepId, corner)), 1 / text)),
+    /** Puts a card somewhere at once, and answers where it is then. */
+    put,
     change: (edit: (places: Places) => Places) =>
       setKept((last) => scaled(edit(scaled(last, text)), 1 / text)),
-    /** Every card in its row again. Gives the way back. */
+    /** Every card in its row again. The way back leaves alone what was moved since. */
     tidy: () => {
       setKept(nowhere);
-      return () => setKept(kept);
+      return () => setKept((since) => new Map([...kept, ...since]));
     },
   };
 }

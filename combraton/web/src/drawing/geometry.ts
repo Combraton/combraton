@@ -1,6 +1,11 @@
 // Where the arrows and loops of a drawing run, from the places of its cards.
 import type { Loop, Workflow } from "@combraton/drawing";
 
+/** How wide every card is with text of the usual size. */
+export const cardWidth = 264;
+/** How high a card is until it has been measured. */
+export const usualHeight = 74;
+
 /** The place of a card inside the drawing, in pixels. */
 export interface Box {
   readonly left: number;

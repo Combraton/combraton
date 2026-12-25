@@ -3,7 +3,16 @@ import { describe, expect, it } from "@effect/vitest";
 import { pickupWorkflow } from "../../examples/pickup.ts";
 import { addAgent, connect } from "../edit/canvas-edits.ts";
 import type { Box } from "./geometry.ts";
-import { type Place, placeAt, type Places, sameSteps, scaled, stayed, withAdded } from "./moved.ts";
+import {
+  type Place,
+  placeAt,
+  type Places,
+  sameSteps,
+  scaled,
+  stayed,
+  withAdded,
+  within,
+} from "./moved.ts";
 import { layoutOf, rowPlaces } from "./places.ts";
 
 const none = new Map<string, number>();
@@ -111,5 +120,28 @@ describe("a step with the id of one that was removed", () => {
     const old = at({ agent: { x: 9, y: 9 } });
     const added = { stepId: "agent", afterId: "plan", height: 74 };
     expect(withAdded(old, added, new Set()).has("agent")).toBe(false);
+  });
+});
+
+describe("the limit of a kept place", () => {
+  const { places: rows } = rowPlaces(pickupWorkflow, none, 1, at({}));
+
+  it("is 2,000 px past the rows of a drawing that is smaller than that", () => {
+    const far = at({ plan: { x: 1e12, y: 0 }, tests: { x: 0, y: -1e12 } });
+    const near = within(far, rows, 1);
+    const [plan, tests] = [cardOf(near, "plan"), cardOf(near, "tests")];
+    expect(plan.left - Math.max(...[...rows.values()].map(({ right }) => right))).toBe(2000);
+    expect(Math.min(...[...rows.values()].map(({ top }) => top)) - tests.bottom).toBe(2000);
+  });
+
+  it("is there for a card on the empty ground too, and also in a drawing of such cards only", () => {
+    const free = at({ agent: { x: -1e12, y: 50, free: true } });
+    expect(within(free, rows, 1).get("agent")?.x).toBeGreaterThan(-3000);
+    expect(within(free, new Map(), 1).get("agent")).toEqual({ x: -2264, y: 50, free: true });
+  });
+
+  it("changes nothing for a place that is near", () => {
+    const places = at({ plan: { x: 1200, y: -300 }, agent: { x: 5, y: 900, free: true } });
+    expect(within(places, rows, 1)).toBe(places);
   });
 });

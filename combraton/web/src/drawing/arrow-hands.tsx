@@ -57,6 +57,20 @@ export function ArrowHands({
   );
 }
 
+const keysOf = (onOpen: () => void, onRemove: () => void) => (event: KeyboardEvent) => {
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+  const [opens, removes] = [
+    ["Enter", " "].includes(event.key),
+    ["Delete", "Backspace"].includes(event.key),
+  ];
+  if (!opens && !removes) return;
+  event.preventDefault();
+  // A key that is held down opens "Remove" and does not press it too.
+  if (event.repeat) return;
+  if (opens) onOpen();
+  else onRemove();
+};
+
 function ArrowHand({
   edge,
   label,
@@ -72,13 +86,6 @@ function ArrowHand({
   readonly onOpen: () => void;
   readonly onRemove: () => void;
 }) {
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    if (event.key === "Enter" || event.key === " ") onOpen();
-    else if (event.key === "Delete" || event.key === "Backspace") onRemove();
-    else return;
-    event.preventDefault();
-  };
   return (
     <g
       role="button"
@@ -87,7 +94,7 @@ function ArrowHand({
       aria-label={label}
       aria-expanded={open}
       onClick={onOpen}
-      onKeyDown={onKeyDown}
+      onKeyDown={keysOf(onOpen, onRemove)}
       className="group/arrow cursor-pointer outline-none"
     >
       <path
@@ -137,6 +144,7 @@ function RemoveArrow({
         onClick={onRemove}
         onBlur={onClose}
         onKeyDown={(event) => {
+          if (event.repeat && [" ", "Enter"].includes(event.key)) event.preventDefault();
           if (event.key !== "Escape") return;
           event.preventDefault();
           back();

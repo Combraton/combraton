@@ -1,7 +1,7 @@
 // The places that a person gave to cards by moving them. Nothing here knows the screen.
 import type { Workflow } from "@combraton/drawing";
 
-import type { Box, Point } from "./geometry.ts";
+import { type Box, cardWidth, type Point, usualHeight } from "./geometry.ts";
 
 /**
  * Where a person put a card: so far from its own place in the rows. A `free` card was dropped on the
@@ -38,6 +38,35 @@ export function placeAt(
   const from = isFree ? start : { x: own.left, y: own.top };
   const place = { x: Math.round(corner.x - from.x), y: Math.round(corner.y - from.y) };
   return isFree ? { ...place, free: true } : place;
+}
+
+// No card lies further than this from the rows, so that a drawing keeps a size that can be seen.
+const farthest = 2000;
+
+/**
+ * The places, none of them further from the rows than the rows are wide or high, or than 2,000 px.
+ * `rows` are the places in the rows, for text that is `text` times as large as usual.
+ */
+export function within(places: Places, rows: ReadonlyMap<string, Box>, text: number): Places {
+  const boxes = rows.size > 0 ? [...rows.values()] : [{ left: 0, top: 0, right: 0, bottom: 0 }];
+  const left = Math.min(...boxes.map((box) => box.left));
+  const right = Math.max(...boxes.map((box) => box.right));
+  const top = Math.min(...boxes.map((box) => box.top));
+  const bottom = Math.max(...boxes.map((box) => box.bottom));
+  const wide = Math.max(farthest * text, right - left);
+  const high = Math.max(farthest * text, bottom - top);
+  let changed = false;
+  const next = new Map<string, Place>();
+  for (const [id, place] of places) {
+    const usual = { left: 0, top: 0, right: cardWidth * text, bottom: usualHeight * text };
+    const own = (place.free ? undefined : rows.get(id)) ?? usual;
+    const x = Math.max(left - wide - own.right, Math.min(place.x, right + wide - own.left));
+    const y = Math.max(top - high - own.bottom, Math.min(place.y, bottom + high - own.top));
+    const isNear = x === place.x && y === place.y;
+    changed ||= !isNear;
+    next.set(id, isNear ? place : { ...place, x, y });
+  }
+  return changed ? next : places;
 }
 
 /** Whether two drawings have the same steps, so that only their arrows or words can differ. */

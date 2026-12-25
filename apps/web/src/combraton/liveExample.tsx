@@ -69,7 +69,8 @@ const shows =
 
 /**
  * The example `name`, with what its buttons send kept in `sent`. `change` sends every watcher a
- * changed run. `calls` are the answers of the server that the test gives itself.
+ * changed run, and `changeWork` any other change. `calls` are the answers of the server that the
+ * test gives itself.
  */
 export function liveExample(name: string, calls: (base: Calls) => Partial<Calls> = () => ({})) {
   const base = callsOf(name);
@@ -101,18 +102,20 @@ export function liveExample(name: string, calls: (base: Calls) => Partial<Calls>
     endRun: keep("endRun"),
   };
   const made: Calls = { ...own, ...calls(own) };
-  const change = (next: (run: RunView) => RunView) => {
+  const changeWork = (next: (work: WorkView) => WorkView) => {
     if (!work) return;
-    const changed = { ...work, runs: work.runs.map(next) };
+    const changed = next(work);
     work = changed;
     for (const listener of listeners) listener({ type: "whole", work: changed });
   };
+  const change = (next: (run: RunView) => RunView) =>
+    changeWork((now) => ({ ...now, runs: now.runs.map(next) }));
   const show = shows({
     name,
     calls: made,
     copyText: async (text) => void (await keep("copyText")(text)),
   });
-  return { sent, change, show };
+  return { sent, change, changeWork, show };
 }
 
 /** Waits long enough for a key or an update that should do nothing to have done it. */
