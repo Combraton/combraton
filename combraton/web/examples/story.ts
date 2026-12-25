@@ -46,6 +46,7 @@ export function step(stepId: string, state: StepState, change: Partial<StepView>
     warning: null,
     cost: state === "done" && kind !== "check" && kind !== "question" ? 0.21 : null,
     reused: false,
+    ...(state === "done" && stepId === "build" ? { changedFiles: 1 } : {}),
     ...change,
   };
 }

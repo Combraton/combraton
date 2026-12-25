@@ -4,6 +4,7 @@ import { layerFakeStepRunner } from "@combraton/runner/testing";
 import { type ChatNow, Chats, CombratonServer, ReadyAgents, RunBranches } from "@combraton/server";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Stream from "effect/Stream";
 
 const no = Effect.succeed(false);
 
@@ -33,6 +34,7 @@ export const layerChatsOf = (
     cameAsText: Effect.fnUntraced(function* () {
       return yield* no;
     }),
+    doing: () => Stream.never,
   });
 
 /** What our server needs from the app, for tests in which no agent is ready and there is no chat. */
