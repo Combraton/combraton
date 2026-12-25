@@ -36,6 +36,7 @@ import {
   layer,
   Projects,
   ReadyAgents,
+  RunBranches,
 } from "@combraton/server";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import type * as Cause from "effect/Cause";
@@ -69,7 +70,14 @@ export interface OpenApp {
   ) => Effect.Effect<RunView, CallError | Cause.NoSuchElementError | Cause.TimeoutError>;
 }
 
-type Outside = Chats | CommandEnvironment | Projects | ReadyAgents | StepMemory | StepRunner;
+type Outside =
+  | Chats
+  | CommandEnvironment
+  | Projects
+  | ReadyAgents
+  | RunBranches
+  | StepMemory
+  | StepRunner;
 
 const projectId = "project-1";
 
@@ -198,6 +206,7 @@ export const makePlace = Effect.fn("makePlace")(function* (
     }),
     layerChatsOf(chats, chatsAtWork),
     layerNoMemory,
+    Layer.mock(RunBranches, {}),
     Layer.succeed(CommandEnvironment, { current: Effect.succeed(commandEnvironment) }),
   );
   return { project, data, told, chats, chatsAtWork, open: openerOf(layerAppOn(data, outside)) };

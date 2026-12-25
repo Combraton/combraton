@@ -5,6 +5,7 @@ import * as Stream from "effect/Stream";
 
 import { askForChange, stopDrawing } from "./ask-for-change.ts";
 import { branchFrom } from "./branch.ts";
+import { branchPlaces } from "./branch-places.ts";
 import { chatGoal } from "./chat-goal.ts";
 import { chatRounds } from "./chat-rounds.ts";
 import { compare } from "./compare.ts";
@@ -13,6 +14,8 @@ import { changeMemory, decideMemory, listMemory, saveMemory, turnMemory } from "
 import { merge, toMerge } from "./merge.ts";
 import { listOldFolders } from "./old-folders.ts";
 import { getProject, saveProjectSetup } from "./project-setup.ts";
+import { keepBranch, toBranch } from "./keep-branch.ts";
+import { openPullRequest, toPullRequest } from "./pull-request.ts";
 import { receipt } from "./receipt.ts";
 import { removeOldFolder } from "./remove-folder.ts";
 import { runLog } from "./run-log.ts";
@@ -46,6 +49,7 @@ type Needs = Effect.Services<
     | typeof archiveWork
     | typeof askForChange
     | typeof branchFrom
+    | typeof branchPlaces
     | typeof changeMemory
     | typeof changeWorkflow
     | typeof chatGoal
@@ -57,10 +61,12 @@ type Needs = Effect.Services<
     | typeof describeTemplate
     | typeof endRun
     | typeof getProject
+    | typeof keepBranch
     | typeof listMemory
     | typeof listOldFolders
     | typeof listTemplates
     | typeof merge
+    | typeof openPullRequest
     | typeof receipt
     | typeof removeOldFolder
     | typeof removeTemplate
@@ -73,7 +79,9 @@ type Needs = Effect.Services<
     | typeof stepDetails
     | typeof stopDrawing
     | typeof stopStep
+    | typeof toBranch
     | typeof toMerge
+    | typeof toPullRequest
     | typeof turnMemory
   >
 >;
@@ -87,9 +95,29 @@ const waysToAnswer = Effect.map(Effect.context<Needs>(), (services) => {
   return { here, toItsEnd };
 });
 
+/** The calls that are about a project and not about one piece of work. */
+const forProject = ({ here, toItsEnd }: Effect.Success<typeof waysToAnswer>) => ({
+  getProject: flow(getProject, here),
+  saveProjectSetup: flow(saveProjectSetup, toItsEnd),
+  saveDrawingRules: flow(saveDrawingRules, toItsEnd),
+
+  listTemplates: flow(listTemplates, here),
+  saveTemplate: flow(saveTemplate, toItsEnd),
+  removeTemplate: flow(removeTemplate, toItsEnd),
+  // It saves nothing, so it ends when the page goes away.
+  describeTemplate: flow(describeTemplate, here),
+
+  listMemory: flow(listMemory, here),
+  saveMemory: flow(saveMemory, toItsEnd),
+  decideMemory: flow(decideMemory, toItsEnd),
+  changeMemory: flow(changeMemory, toItsEnd),
+  turnMemory: flow(turnMemory, toItsEnd),
+});
+
 /** Answers the calls of the page. Each line names the function that does it, and does no more. */
 export const makeHandlers = Effect.gen(function* () {
-  const { here, toItsEnd } = yield* waysToAnswer;
+  const ways = yield* waysToAnswer;
+  const { here, toItsEnd } = ways;
   const { watchAllWork, watchWork } = yield* Live;
   return {
     watchAllWork,
@@ -111,28 +139,19 @@ export const makeHandlers = Effect.gen(function* () {
     chatGoal: flow(chatGoal, here),
     runLog: flow(runLog, here),
 
+    branchPlaces: flow(branchPlaces, here),
     branchFrom: flow(branchFrom, toItsEnd),
     compare: flow(compare, here),
     toMerge: flow(toMerge, here),
     merge: flow(merge, toItsEnd),
     receipt: flow(receipt, here),
+    toBranch: flow(toBranch, here),
+    keepBranch: flow(keepBranch, toItsEnd),
+    toPullRequest: flow(toPullRequest, here),
+    openPullRequest: flow(openPullRequest, toItsEnd),
     listOldFolders: () => here(listOldFolders()),
     removeOldFolder: flow(removeOldFolder, toItsEnd),
 
-    getProject: flow(getProject, here),
-    saveProjectSetup: flow(saveProjectSetup, toItsEnd),
-    saveDrawingRules: flow(saveDrawingRules, toItsEnd),
-
-    listTemplates: flow(listTemplates, here),
-    saveTemplate: flow(saveTemplate, toItsEnd),
-    removeTemplate: flow(removeTemplate, toItsEnd),
-    // It saves nothing, so it ends when the page goes away.
-    describeTemplate: flow(describeTemplate, here),
-
-    listMemory: flow(listMemory, here),
-    saveMemory: flow(saveMemory, toItsEnd),
-    decideMemory: flow(decideMemory, toItsEnd),
-    changeMemory: flow(changeMemory, toItsEnd),
-    turnMemory: flow(turnMemory, toItsEnd),
+    ...forProject(ways),
   } satisfies Handlers;
 });
