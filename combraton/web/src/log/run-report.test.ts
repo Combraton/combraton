@@ -43,6 +43,11 @@ describe("the report about a whole run", () => {
     expect(report).toContain("What the agents said is not in here.");
   });
 
+  it("has the goal that this run was given", () => {
+    const report = runReport({ ...facts, run: { ...run, goal: "Paint it red" } });
+    expect(report).toContain("Goal: Paint it red\n");
+  });
+
   it("hides secrets and who the person is", () => {
     const report = runReport(facts);
     expect(report).not.toContain("abcdefgh12345678");

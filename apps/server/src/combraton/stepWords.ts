@@ -10,6 +10,7 @@ import {
   type OrchestrationV2UserInputQuestion,
   ThreadId,
 } from "@combraton-base/contracts";
+import { isAttachmentOnlyBootstrapPrompt } from "@combraton-base/shared/composerContextReferences";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -60,14 +61,18 @@ const answerTo = ({ id, question, options }: OrchestrationV2UserInputQuestion, a
   return [{ text: labels.join(", ").trim(), asked: question }];
 };
 
+/** The text of a message. For one that is only a picture the app writes a sentence of its own. */
+const typedIn = ({ text }: OrchestrationV2ConversationMessage) =>
+  isAttachmentOnlyBootstrapPrompt(text.trim()) ? null : text.trim() || null;
+
 /** The message that answers a question holds the agent's words too, so the answers are read apart. */
 const wordsIn = (
   message: OrchestrationV2ConversationMessage,
   requests: readonly OrchestrationV2RuntimeRequest[],
   items: readonly OrchestrationV2TurnItem[],
 ): readonly PersonSaid[] => {
-  const { id, text } = message;
-  if (!isAnswerToAgent(message)) return [{ text: text.trim() }];
+  const { id } = message;
+  if (!isAnswerToAgent(message)) return [{ text: typedIn(message) ?? "" }];
   const request = requests.find((one) => id === `async-answer:${one.id}`);
   const answers = request?.answers;
   if (answers === undefined) return [];
@@ -121,12 +126,18 @@ export const personSaidInChat = Effect.fn("stepRunner.personSaidInChat")(functio
       .pipe(Effect.mapError(cannot("What the person wrote to the agent could not be read.")));
   const written = messages
     .filter((one) => isByPerson(one) && !isTakenBack(one, runs) && !isAnswerToAgent(one))
-    .map((one) => ({
-      at: one.createdAt,
-      text: isRolledBack(one, runs) ? null : one.text.trim() || null,
-    }));
+    .map((one) => {
+      const files = one.attachments.map(({ name }) => name);
+      return isRolledBack(one, runs)
+        ? { at: one.createdAt, text: null }
+        : {
+            at: one.createdAt,
+            text: typedIn(one),
+            ...(files.length === 0 ? {} : { files }),
+          };
+    });
   const asked = runtimeRequests.filter(({ kind }) => kind === "user_input");
   return [...written, ...asked.map(({ createdAt }) => ({ at: createdAt, text: null }))].map(
-    ({ at, text }): SaidInChat => ({ at: DateTime.formatIso(at), text }),
+    ({ at, ...one }): SaidInChat => ({ ...one, at: DateTime.formatIso(at) }),
   );
 });

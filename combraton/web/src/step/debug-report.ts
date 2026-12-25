@@ -1,4 +1,4 @@
-// The text a person copies to ask someone for help. It goes out of the app, so `secrets.ts` hides
+// The text a person copies to ask someone for help. It goes out of the app, so `cleanerOf` hides
 // what may open a door or name the person, and the person reads it before it goes.
 import type { StepDetails } from "@combraton/drawing/views";
 

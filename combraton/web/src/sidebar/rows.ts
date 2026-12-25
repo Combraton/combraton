@@ -25,9 +25,14 @@ export function waitingForYou(rows: readonly WorkRow[]): Waiting | null {
   return { first, count: waiting.reduce((count, row) => count + row.requests, 0) };
 }
 
-/** The work and step a chat belongs to and how that step is, or `null` for a normal chat. */
+/**
+ * The work and step a chat belongs to and how that step is, or `null` for a normal chat. Work that
+ * began with the chat comes last, and not from the archive.
+ */
 export function workOfChat(rows: readonly WorkRow[], chatId: string) {
-  for (const { workId, chats } of rows) {
+  const isOwn = ({ startedFromChat }: WorkRow) => startedFromChat === chatId;
+  const others = rows.filter((row) => !isOwn(row));
+  for (const { workId, chats } of [...others, ...shownRows(rows.filter(isOwn))]) {
     const chat = chats.find((one) => one.chatId === chatId);
     if (chat) return { workId, stepId: chat.stepId, state: chat.state };
   }

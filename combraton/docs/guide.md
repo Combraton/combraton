@@ -37,6 +37,20 @@ sight. A run starts from the files in your project's folder. Then take one of tw
 
 Nothing runs until you press **Run**. If the chat already had messages, it is the first card of the drawing.
 
+A normal chat can grow into a drawing too, once its agent has answered:
+
+- Under the answer, **Add a review** puts another agent behind the chat. It sends the work back while it finds
+  problems. **Try another way from here** asks what should be different. It starts from your files as they are
+  now, with what the chat changed.
+- In the **Drawing** of the chat, **Agent**, **Review loop** and **Check** add the first step.
+
+The goal of that drawing is what you wrote in the chat. Each run reads it anew when it starts, and keeps it. Keys
+and passwords are left out of it. Read it under **Read the goal** before you press **Run**. When that work is
+over, the chat can grow again, and **Last drawing** leads back.
+
+The chat itself stays as it is. A chat with a folder of its own (a worktree) cannot grow: bring its changes into
+the project first. A chat with an agent that no drawing knows cannot either.
+
 ## Change the drawing
 
 - Write what should be different into **Change the drawing** and press **Send**. An agent draws it again. Then
@@ -46,6 +60,7 @@ Nothing runs until you press **Run**. If the chat already had messages, it is th
   Where the window is so narrow that an open step covers them, they stand at the top of that step.
 - **Change the goal** opens the start again with your old goal, and an agent draws anew. When the new drawing
   is there, the old one goes to the archive. It stays where it is if it was changed or started meanwhile.
+  A drawing that you made from a chat has no such button: write in the chat, and its goal changes.
 - **Name and summary** changes how the drawing is called. **Save as template** keeps it for the next work.
 - The strip at the top says how many rules were checked. Click it to read every rule. They show that the
   drawing is well formed, not that it is a good plan. The checker can also miss a step that publishes,
@@ -119,11 +134,19 @@ When an agent asks for a permission, the numbers are the same everywhere:
   folder. One letter more is a new question, and so is the same command when the agent gives a reason for it and gave none
   before. It ends with the run, and a new path begins without it.
 
-**Allow for this run** is in the panel of the step, in **Needs you** and in Telegram, not on the card. It is there only for
-commands of Codex, because the other agents do not say in which folder a command runs. Codex checks most commands itself in a
-run, so its questions reach you rarely. When Codex wants more than to run the command, such as other files or the network, you
-read what it wants above the buttons, also in the full chat, and can allow it only once, and Telegram sends you to the app. The panel of every step of that run lists what
-you allowed, with **Take back**. Each yes that the app gave is named there, in **All steps** and in the receipt. Only the command is
+**Allow for this run** is in the panel of the step, in **Needs you** and in Telegram, not on the card. It is
+there only for commands of Codex and Claude Code, because the other agents do not say in which folder a
+command runs. **You see it rarely.** Codex checks most commands itself in a run. With Claude Code it is there
+only when Claude Code asks for every command, which happens where it cannot run in its auto mode. In auto mode
+it asks only for what its own check or a rule of yours stopped, and that you answer each time. Even then it is
+missing for commands joined with `&&`, for one that touches a file outside the folder of the run or goes on in
+the background, when Claude Code warns of something, when a helper of Claude Code asks, and when a rule or a
+hook of yours says that you want to be asked.
+
+When an agent wants more than to run the command, such as other files, the network, no sandbox or to go on in
+the background, you read what it wants above the buttons, also in the full chat, and can allow it only once,
+and Telegram sends you to the app. The panel of every step of that run lists what you allowed, with **Take
+back**. Each yes that the app gave is named there, in **All steps** and in the receipt. Only the command is
 compared: when a file that it starts has changed, the same command does something else.
 
 **Always allow this session** in the full chat is wider than all of these, and the receipt does not name what it allowed.

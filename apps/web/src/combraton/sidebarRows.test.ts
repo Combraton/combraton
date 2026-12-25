@@ -22,6 +22,7 @@ const placed = (environmentId: EnvironmentId, change: Partial<WorkRow>): PlacedR
     now: "",
     updatedAt: "2026-12-24T10:00:00.000Z",
     archived: false,
+    startedFromChat: null,
     chats: [],
     heldChatIds: [],
     ...change,

@@ -15,6 +15,7 @@ const row = (change: Partial<WorkRow>): PlacedRow =>
       requestIds: [],
       pausedRunIds: [],
       archived: false,
+      startedFromChat: null,
       now: "Codex builds.",
       chats: [],
       heldChatIds: [],

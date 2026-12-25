@@ -10,6 +10,12 @@ export interface ChatState {
   readonly connectionLost: boolean;
 }
 
+// Its last turn ended before the agent was done, also when the person took the turn back.
+const isStopped = ({ runtime }: ThreadListStatusInput) =>
+  runtime?.status === "interrupted" ||
+  runtime?.status === "cancelled" ||
+  runtime?.status === "rolled_back";
+
 /** Without a connection a chat keeps its last state, so a finished one is not "working" again. */
 export function chatState(chat: ThreadListStatusInput): ChatState {
   const now = resolveThreadListStatus(chat);
@@ -28,6 +34,6 @@ export function chatState(chat: ThreadListStatusInput): ChatState {
     case "waiting":
       return { state: "working", connectionLost };
     default:
-      return { state: "done", connectionLost };
+      return { state: isStopped(chat) ? "stopped" : "done", connectionLost };
   }
 }

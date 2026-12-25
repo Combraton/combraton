@@ -12,6 +12,10 @@ export const plainDrawing: WorkPlace = { page: "drawing", runId: null, stepId: n
 export const shownRun = (work: WorkView, runId: string | null): RunView | null =>
   work.runs.find((run) => run.runId === runId) ?? work.runs.at(-1) ?? null;
 
+/** The goal that a run was given. The work can have another one by now, from the chat it began in. */
+export const goalOfRun = ({ goal }: Pick<WorkView, "goal">, run: RunView): string =>
+  run.goal ?? goal;
+
 /** The drawing on screen: that of the run, or the draft with the person's words in its labels. */
 export const shownWorkflow = (work: WorkView, run: RunView | null): Workflow | null =>
   run?.workflow ?? (work.workflow && filledLabels(work.workflow, work.values));
