@@ -2,6 +2,7 @@ import type { StepDetails, StepView } from "@combraton/drawing/views";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { type ChatShow, useHost } from "../host.ts";
+import { chatBeside } from "../keys/words.ts";
 import { breakButtons } from "../parts/button.tsx";
 import { ChatTools } from "./chat-tools.tsx";
 import { Changes, useStepDetails, Waiting } from "./details.tsx";
@@ -115,7 +116,7 @@ function ChatLines({
   readonly askedAbove: readonly string[];
   readonly readOnly: boolean;
 }) {
-  const { StepChat } = useHost();
+  const { StepChat, typeIntoChat } = useHost();
   const lines = useRef<HTMLDivElement>(null);
   const shown = useRef(0);
   useEffect(() => {
@@ -127,7 +128,10 @@ function ChatLines({
   return (
     <div
       ref={lines}
-      tabIndex={go ? -1 : undefined}
+      // So a click on its words gives it the keyboard, and what is typed then goes into its message box.
+      tabIndex={-1}
+      {...chatBeside}
+      onKeyDown={({ nativeEvent, currentTarget }) => typeIntoChat(nativeEvent, currentTarget)}
       aria-label={go ? "The chat of this step" : undefined}
       role={go ? "group" : undefined}
       className="flex min-h-48 flex-1 flex-col border-t outline-none [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:h-[80cqh] [@container_panel_(max-width:21rem)_or_(max-height:24rem)]:flex-none"

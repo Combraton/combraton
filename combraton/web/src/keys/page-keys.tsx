@@ -3,6 +3,7 @@ import type { KeyName, KeyPlace } from "@combraton/drawing/keys";
 import { createContext, type ReactNode, use, useEffect, useEffectEvent, useState } from "react";
 
 import { useHost } from "../host.ts";
+import { isWriting, targetOf, watchWords } from "./words.ts";
 
 type Act = (event: KeyboardEvent) => void;
 
@@ -20,15 +21,8 @@ const arrows = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 // These go on while they are held down. Everything else happens once.
 const heldKeys: readonly (KeyName | "arrows")[] = ["drawing.zoomIn", "drawing.zoomOut"];
 
-const typed =
-  "textarea, select, input:not([type='checkbox'], [type='radio']), [role='textbox'], [contenteditable]:not([contenteditable='false'])";
 // What moves with the arrow keys itself, or scrolls with them.
 const usesArrows = "aside, [role='radiogroup'], [role='tablist'], [role='slider'], [role='log']";
-
-const targetOf = (event: KeyboardEvent): Element | null => {
-  const [target] = event.composedPath();
-  return target instanceof Element ? target : null;
-};
 
 function isArrow(event: KeyboardEvent, target: Element | null): boolean {
   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return false;
@@ -42,15 +36,17 @@ export const cardOf = (event: KeyboardEvent): string | null =>
   targetOf(event)?.closest<HTMLElement>("[data-step]")?.dataset.step ?? null;
 
 /**
- * Hears the keys for everything inside. No key acts while the person writes, or while a menu or a
- * window lies over the page.
+ * Hears the keys for everything inside. No key acts while the person writes, goes on with a word whose
+ * field has just gone, or while a menu or a window lies over the page.
  */
 export function PageKeys({ children }: { readonly children: ReactNode }) {
   const { keys, isCovered } = useHost();
   const [onScreen] = useState(() => new Set<OnScreen>());
+  const [words] = useState(watchWords);
   const pressed = useEffectEvent((event: KeyboardEvent) => {
     const target = targetOf(event);
-    if (event.defaultPrevented || event.isComposing || target?.closest(typed)) return;
+    if (event.defaultPrevented || event.isComposing) return;
+    if (isWriting(event) || words.goesOn(event)) return;
     const all = [...onScreen];
     const name =
       keys.nameOf(
@@ -64,6 +60,7 @@ export function PageKeys({ children }: { readonly children: ReactNode }) {
     event.preventDefault();
     act(event);
   });
+  useEffect(() => words.start(), [words]);
   useEffect(() => {
     window.addEventListener("keydown", pressed);
     return () => window.removeEventListener("keydown", pressed);

@@ -11,14 +11,17 @@ import { useNavigate } from "@tanstack/react-router";
 
 import { openCommandPalette } from "../commandPaletteBus";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
+import { useClientSettings } from "../hooks/useSettings";
 import { setAppearanceMode, useRenderedAppearance } from "../hooks/useTheme";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { keysFrom } from "./keys";
 import { changeBox } from "./startBoxes";
 import { goToSearch, PanelRoom } from "./SidebarKeeper";
+import { typeIntoChat } from "./typeIntoChat";
 
 type Reached =
   | "keys"
+  | "typeIntoChat"
   | "look"
   | "newChat"
   | "newWorkflow"
@@ -30,10 +33,17 @@ type Reached =
 export function useKeys(environmentId: EnvironmentId): Pick<Host, Reached> {
   const navigate = useNavigate();
   const table = useAtomValue(primaryServerKeybindingsAtom);
+  const sends = useClientSettings((settings) => settings.sendShortcut);
   const isDark = useRenderedAppearance() === "dark";
   const openNewChat = useNewThreadHandler();
   return {
-    keys: keysFrom(table, () => void navigate({ to: "/settings/keybindings" })),
+    keys: keysFrom(
+      table,
+      () => void navigate({ to: "/settings/keybindings" }),
+      navigator.platform,
+      sends,
+    ),
+    typeIntoChat,
     look: { isDark, change: () => void setAppearanceMode(isDark ? "light" : "dark") },
     newChat: (projectId) => {
       if (projectId === null) openCommandPalette({ open: "new-thread-in" });

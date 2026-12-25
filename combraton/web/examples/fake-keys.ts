@@ -35,10 +35,6 @@ export const fakeKeys: Host["keys"] = {
               .split("+")
               .map((part) => signs[part] ?? part.toUpperCase()),
       ),
-  ofApp: [
-    { does: "Search everything", caps: [["⌘", "K"]] },
-    { does: "Show or hide the sidebar", caps: [["⌘", "B"]] },
-    { does: "New chat", caps: [["⌘", "N"]] },
-  ],
+  ofApp: { search: [["⌘", "K"]], send: [["Enter"]] },
   openSettings: () => undefined,
 };

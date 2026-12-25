@@ -24,6 +24,9 @@ const wayTo = (
     search: templateSearchOf(template),
   }) as const;
 
+// The page of the templates has two more addresses, which open it at its last two parts.
+const lists: readonly ProjectPage[] = ["templates", "setup", "rules"];
+
 /** What `Host` says of these ways, on one server. */
 export function useProjectWays(
   environmentId: EnvironmentId,
@@ -33,7 +36,9 @@ export function useProjectWays(
   const openTemplate = (projectId: string, template: TemplatePlace) => {
     const way = wayTo(environmentId, projectId, "templates", template);
     const { pathname, search } = router.latestLocation;
-    const isHere = pathname === router.buildLocation(way).pathname;
+    const isHere = lists.some(
+      (page) => pathname === router.buildLocation(wayTo(environmentId, projectId, page)).pathname,
+    );
     const now = isHere ? templateOf({ ...search }) : null;
     // A template is one page of the history, whichever of its steps is open.
     if (now?.id === template.id) void navigate({ ...way, replace: true, state: true });

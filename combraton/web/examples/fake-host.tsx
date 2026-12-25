@@ -27,6 +27,7 @@ const ofProject: Pick<Host, "projectFolder" | "isProjectGone" | "ProjectChats" |
 const reached = {
   ...ofProject,
   keys: fakeKeys,
+  typeIntoChat: () => undefined,
   look: { isDark: false, change: () => undefined },
   openSearch: () => undefined,
   PanelRoom: () => null,
@@ -66,7 +67,6 @@ export function fakeHost(go: (address: string) => void): Host {
     openAgentSettings: () => go(addressOf("parts")),
     back: () => history.back(),
     ...reached,
-
     ...waysOut(go),
     isCovered: () => false,
     copyText: (text) => navigator.clipboard.writeText(text),

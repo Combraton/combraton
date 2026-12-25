@@ -1,108 +1,77 @@
 // The window "Keyboard": every key that works here, read from the table that the pages hear them from.
-import { type KeyName, keyNames, type KeyPlace, ownKeys } from "@combraton/drawing/keys";
-import type { ReactNode } from "react";
+import { type KeyName, keyNames, ownKeys } from "@combraton/drawing/keys";
 
-import { useHost } from "../host.ts";
+import { type Keys, useHost } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { Dialog } from "../parts/dialog.tsx";
 
-type Caps = readonly (readonly string[])[];
-
-interface Line {
+interface Row {
   readonly does: string;
-  /** Each way to press it. */
-  readonly caps: Caps;
+  /** Each key that does it. Empty when the person took its keys away. */
+  readonly ways: readonly string[];
 }
 
-const line = (does: string, ...caps: Caps): Line => ({ does, caps });
+const row = (does: string, ...ways: readonly string[]): Row => ({ does, ways });
 
-// These belong to the browser or to one card, and cannot be changed.
-const fixed = {
-  page: [
-    line("Move between controls and cards", ["Tab"], ["Shift", "Tab"]),
-    line("Close, or step back", ["Esc"]),
-  ],
-  drawing: [
-    line("Move between cards", ["Arrow keys"]),
-    line("First or last card, from a card", ["Home"], ["End"]),
-    line("Open the card with the keyboard", ["Enter"]),
-    line("Answer the card with the keyboard, also in “Needs you”", ["1"], ["2"], ["3"]),
-  ],
-  draft: [line("Move the card with the keyboard", ["Alt", "Arrow keys"])],
-};
+// These belong to the browser or to a card, and cannot be changed.
+const first = [
+  row("Move between controls and cards", "Tab", "Shift Tab"),
+  row("Move between cards", "Arrow keys"),
+  row("Open the focused card", "Enter"),
+  row("Close, or step back", "Esc"),
+];
 
-const Cap = ({ children }: { readonly children: string }) => (
-  <kbd className="rounded-[5px] bg-muted px-1.5 py-px font-mono text-[0.78125rem] whitespace-nowrap">
-    {children}
-  </kbd>
-);
+// The settings show every way to press a key. Here one is enough.
+const wayOf = (caps: Keys["ofApp"]["send"]) => caps.slice(0, 1).map((way) => way.join(" "));
 
-function Keys({ caps }: { readonly caps: Caps }) {
-  if (caps.length === 0) return <span className="text-muted-foreground">No key</span>;
-  return caps.map((way, index) => (
-    <span key={way.join(" ")} className="flex flex-wrap items-center gap-1">
-      {index > 0 ? <span className="text-xs text-muted-foreground">or</span> : null}
-      {way.map((cap) => (
-        <Cap key={cap}>{cap}</Cap>
-      ))}
-    </span>
-  ));
+function ownRows({ capsOf, ofApp }: Keys, name: KeyName): readonly Row[] {
+  const own = row(ownKeys[name].does, ...wayOf(capsOf(name)));
+  switch (name) {
+    case "sidebar.search":
+      return [own, row("Send from the message box", ...wayOf(ofApp.send))];
+    case "drawing.zoomIn":
+      return [row("Zoom", ...own.ways, ...wayOf(capsOf("drawing.zoomOut")))];
+    // The first is said with "+", and the second is how the person came here.
+    case "drawing.zoomOut":
+    case "navigation.keyboard":
+      return [];
+    default:
+      return [own];
+  }
 }
 
-function Part({
-  title,
-  note,
-  lines,
-}: {
-  readonly title: string;
-  readonly note?: ReactNode;
-  readonly lines: readonly Line[];
-}) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-[0.8125rem] font-semibold text-muted-foreground">{title}</h3>
-      {note}
-      <dl className="grid grid-cols-[minmax(0,8.125rem)_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[0.84375rem] leading-normal">
-        {lines.map(({ does, caps }) => (
-          <div key={does} className="col-span-full grid grid-cols-subgrid items-baseline">
-            <dt className="order-last">{does}</dt>
-            <dd className="flex flex-wrap items-center gap-1">
-              <Keys caps={caps} />
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
-
-const namesAt = (place: KeyPlace): readonly KeyName[] =>
-  keyNames.filter((name) => ownKeys[name].place === place);
+const rowsOf = (keys: Keys): readonly Row[] => [
+  ...first,
+  ...keyNames.flatMap((name) => ownRows(keys, name)),
+  row("Search everything", ...wayOf(keys.ofApp.search)),
+  row("Answer a question", "1 2 3"),
+];
 
 /** Every key that works on our pages, with the keys that the person has given them. */
 export function Keyboard({ onClose }: { readonly onClose: () => void }) {
   const { keys } = useHost();
-  const own = (place: KeyPlace) =>
-    namesAt(place).map((name) => line(ownKeys[name].does, ...keys.capsOf(name)));
-  const app = keys.ofApp.map(({ does, caps }) => line(does, ...caps));
   return (
-    <Dialog title="Keyboard" onClose={onClose} cross focusTitle={0}>
-      <div className="-me-3 flex min-h-0 flex-col gap-4.5 overflow-y-auto pe-3">
-        <Part title="On every page" lines={[...fixed.page, ...app]} />
-        <Part
-          title="On a drawing, and on the pages of a project"
-          note={
-            <p className="text-[0.8125rem] text-soft">
-              In a chat, a letter that you type goes into the message box.
-            </p>
-          }
-          lines={own("workflowPageOpen")}
-        />
-        <Part title="On a drawing" lines={[...fixed.drawing, ...own("drawingOpen")]} />
-        <Part
-          title="On a drawing that you can change"
-          lines={[...own("drawingEditable"), ...fixed.draft]}
-        />
+    <Dialog title="Keyboard" onClose={onClose} cross focusTitle={0} narrow>
+      <div className="-me-3 flex min-h-0 flex-col gap-3 overflow-y-auto pe-3">
+        <dl className="grid grid-cols-[minmax(0,8.125rem)_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[0.84375rem]/5">
+          {rowsOf(keys).map(({ does, ways }) => (
+            <div key={does} className="col-span-full grid grid-cols-subgrid items-baseline">
+              <dt className="order-last">{does}</dt>
+              <dd>
+                {ways.length === 0 ? (
+                  <span className="text-muted-foreground">No key</span>
+                ) : (
+                  <kbd className="rounded-[5px] bg-muted px-1.5 py-px font-mono text-[0.78125rem] whitespace-nowrap">
+                    {ways.join(" / ")}
+                  </kbd>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-[0.8125rem] text-soft">
+          In a chat, a letter that you type goes into the message box.
+        </p>
       </div>
       <div className="flex">
         <Button
