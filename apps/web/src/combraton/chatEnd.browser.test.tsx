@@ -50,7 +50,7 @@ const turn = (status: "ready" | "missing", paths: readonly string[]) => ({
   checkpointTurnCount: 1,
   checkpointRef: CheckpointRef.make("ref"),
   status,
-  files: paths.map((path) => ({ path, kind: "modified", additions: 1, deletions: 0 })),
+  files: paths.map((path) => ({ path, kind: "modified", additions: 2, deletions: 1 })),
   assistantMessageId: null,
   completedAt: at,
 });
@@ -111,6 +111,42 @@ const itsRow = (change: Partial<WorkRow>): Partial<WorkRow> => ({
   heldChatIds: [],
   chats: [{ stepId: "chat", name: "The chat", chatId: threadId, state: "done", endedAt: null }],
   ...change,
+});
+
+describe("the files of the last answer", () => {
+  const files = (screen: Awaited<ReturnType<typeof show>>) =>
+    screen.getByRole("region", { name: "Changed files" });
+
+  it("stand above Done, which says the same number", async () => {
+    const long = `src/${"a-long-folder/".repeat(20)}name with spaces.ts`;
+    await using screen = await show({ turns: [turn("ready", ["a.ts", long])] });
+    await expect.element(files(screen).getByText("2 files changed")).toBeVisible();
+    await expect.element(files(screen).getByText("+4")).toBeVisible();
+    await expect.element(files(screen).getByText("−2")).toBeVisible();
+    await expect.element(files(screen).getByRole("button", { name: "a.ts +2 −1" })).toBeVisible();
+    const card = files(screen).element();
+    expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
+    const done = screen.getByRole("region", { name: "Done" }).element();
+    expect(card.getBoundingClientRect().bottom).toBeLessThan(done.getBoundingClientRect().top);
+    await expect.element(screen.getByText("Done: the change is made in 2 files.")).toBeVisible();
+  });
+
+  it("are six at first, and all of them on a click", async () => {
+    const many = Array.from({ length: 23 }, (_, index) => `file-${index}.ts`);
+    await using screen = await show({ turns: [turn("ready", many)] });
+    const rows = files(screen).getByRole("listitem");
+    await expect.poll(() => rows.elements().length).toBe(6);
+    await files(screen).getByRole("button", { name: "Show all 23 files" }).click();
+    await expect.poll(() => rows.elements().length).toBe(23);
+  });
+
+  it("are left out when none changed and when nobody knows", async () => {
+    for (const status of ["ready", "missing"] as const) {
+      await using screen = await show({ turns: [turn(status, [])] });
+      await expect.element(screen.getByRole("region", { name: "Done" })).toBeVisible();
+      await expect.element(files(screen)).not.toBeInTheDocument();
+    }
+  });
 });
 
 describe("the card under a normal chat", () => {

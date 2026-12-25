@@ -13,6 +13,7 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 | draws a workflow with Send          | `components/chat/ComposerPrimaryActions.tsx`   | `WorkflowFrame.tsx`                                     |
 | has no project yet                  | `components/NoProjectsHero.tsx`                | `OpenProject.tsx`                                       |
 | switches between chat and drawing   | `components/chat/ChatHeader.tsx`               | `ChatDrawingSwitch.tsx`                                 |
+| looks at what waits, from a chat    | `components/ChatView.tsx`                      | `ChatTop.tsx`                                           |
 | opens a drawing, work or project    | `routes/_chat.*.tsx`                           | `pages.tsx`                                             |
 | sees work in the sidebar            | `components/Sidebar.tsx`                       | `SidebarWork.tsx`, `projectRows.ts`, `sideRowParts.tsx` |
 | reads or searches a step's chat     | `components/chat/ThreadTimeline.tsx`           | `StepChatLines.tsx`, `FoundLines.tsx`                   |

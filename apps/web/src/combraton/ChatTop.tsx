@@ -37,7 +37,8 @@ export function ChatTop({
   if (threadRef === null) return children;
   return (
     <div className="@container min-w-0 flex-1">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+      {/* The first line is as high as the switch, also for a new chat, which has none. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 *:first:min-h-8.5">
         {children}
         <CombratonScreens environmentId={threadRef.environmentId}>
           <Links {...{ threadRef, project, oneButton }} />

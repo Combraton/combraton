@@ -2,6 +2,8 @@
 import { scopeProjectRef, scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { isScratchProject } from "@combraton-base/client-runtime/state/projects";
 import {
+  repositoryFilePath,
+  type TurnChanges,
   turnChanges,
   turnHasChanges,
 } from "@combraton-base/client-runtime/state/thread-repositories";
@@ -12,6 +14,7 @@ import {
   ThreadId,
 } from "@combraton-base/contracts";
 import { chatInWork } from "@combraton/web";
+import type { ChangedFiles } from "@combraton/web/files-card";
 import type { PlainChat } from "@combraton/web/plain-chat";
 import { useAtomValue } from "@effect/atom-react";
 
@@ -40,12 +43,35 @@ export function useNewsOfChat(environmentId: EnvironmentId, workId: string): str
   return chat === null ? "" : `${chat.latestUserMessageAt} ${chat.latestRun?.runId}`;
 }
 
-// Only what the app has counted. A folder without git has no count, which is not the same as none.
-function useFilesOfLastTurn(threadRef: ScopedThreadRef): number | null {
+/**
+ * What the last turn of a chat changed, and the checkpoint it ended with. `null` when the app has
+ * not counted it: a folder without git has no count, which is not the same as none.
+ */
+export function useLastTurn(threadRef: ScopedThreadRef) {
   const runId = useThreadShell(threadRef)?.latestRun?.runId;
   const turn = useThreadCheckpointSummaries(threadRef).find((one) => one.runId === runId);
-  if (turn === undefined) return null;
-  return turn.status === "ready" || turnHasChanges(turn) ? turnChanges(turn).totals.count : null;
+  if (turn === undefined || (turn.status !== "ready" && !turnHasChanges(turn))) return null;
+  return { turnCount: turn.checkpointTurnCount, changes: turnChanges(turn) };
+}
+
+/** The same as our card lists it. Files of other repositories have the way there in front. */
+export function changedFiles({ rootFiles, repositories, totals }: TurnChanges): ChangedFiles {
+  const others = repositories.flatMap(({ relativePath, repositoryPath, files }) =>
+    files.map((file) => ({
+      ...file,
+      path: repositoryFilePath(relativePath ?? repositoryPath, file.path),
+    })),
+  );
+  return {
+    count: totals.count,
+    added: totals.additions,
+    removed: totals.deletions,
+    files: [...rootFiles, ...others].map(({ path, additions, deletions }) => ({
+      path,
+      added: additions,
+      removed: deletions,
+    })),
+  };
 }
 
 /**
@@ -61,7 +87,7 @@ export function usePlainChat(threadRef: ScopedThreadRef): {
   const thread = useThreadShell(threadRef);
   const agent = useAgentOf(environmentId, thread?.providerInstanceId ?? "");
   const { step, ...inWork } = chatInWork(useWorkRows(environmentId), chatId);
-  const files = useFilesOfLastTurn(threadRef);
+  const files = useLastTurn(threadRef)?.changes.totals.count ?? null;
   const isQuick = useIsQuickChat(environmentId, thread?.projectId ?? null);
   if (thread === null) return null;
   const { state, connectionLost } = chatState(thread);

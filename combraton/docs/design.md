@@ -171,7 +171,8 @@ it works? What is happening now, or what went wrong?
 
 ### One piece of work, two views
 
-A chat is a drawing with one step. The header has `Chat | Drawing`. In the sidebar a workflow is one row, with
+A chat is a drawing with one step. The header has `Chat | Drawing`. It is the same line above both, so
+nothing moves when the person switches, and it leads to "Needs you", Memory and Templates from both. In the sidebar a workflow is one row, with
 its agents' chats folded under it. Choosing Workflow inside a chat makes that chat step one of the drawing: a
 card of its own that is done already, in front of every step of the template or of the agent that draws. A
 step's panel looks like the chat, not like a terminal. A chat at rest can also grow by itself: the first step

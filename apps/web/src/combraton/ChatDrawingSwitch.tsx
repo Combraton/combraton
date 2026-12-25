@@ -32,7 +32,8 @@ export function ChatDrawingSwitch({ threadRef }: { readonly threadRef: ScopedThr
     });
   };
   return (
-    <div className="shrink-0 max-md:pe-3">
+    // With large letters in a window that is not wide its words go too, as on a phone.
+    <div className="shrink-0 max-md:pe-3 @max-[24rem]:[&_button>span]:sr-only">
       <ViewSwitch view="chat" onChange={openDrawing} />
     </div>
   );

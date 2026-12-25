@@ -1,6 +1,6 @@
 // The top line of a chat in the whole app: the same as above its drawing, and in every window.
 import type * as Context from "effect/Context";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 // Both pages load late, and their first transform takes longer than a test may.
@@ -88,6 +88,9 @@ describe("a chat and its drawing", () => {
       await using screen = await wholeApp(addressOf.chat(ofStep.id), given);
       const name = screen.getByRole("heading", { level: 2, name: title });
       await expect.element(name).toBeVisible();
+      await expect
+        .element(screen.getByRole("button", { name: "Copy for debugging" }))
+        .toBeVisible();
       const chat = await places(screen, title);
       // The name is that of the work, so a click on it renames no chat.
       await name.dblClick();
@@ -129,11 +132,15 @@ describe("the links above a chat", () => {
   });
 
   it.each([
-    { width: 360, lines: 2 },
-    { width: 768, lines: 2 },
-    { width: 1024, lines: 1 },
-    { width: 1440, lines: 1 },
-  ])("lie over nothing at $width", async ({ width, lines }) => {
+    { width: 360, letters: "100%", lines: 2 },
+    { width: 768, letters: "100%", lines: 2 },
+    { width: 1024, letters: "100%", lines: 1 },
+    { width: 1440, letters: "100%", lines: 1 },
+    { width: 768, letters: "150%", lines: 2 },
+    { width: 1440, letters: "150%", lines: 1 },
+  ])("lie over nothing at $width with letters of $letters", async ({ width, letters, lines }) => {
+    document.documentElement.style.setProperty("font-size", letters, "important");
+    onTestFinished(() => void document.documentElement.style.removeProperty("font-size"));
     await using screen = await wholeApp(addressOf.chat("plain"), { threads: [plain(long)], width });
     const links = linksOf(screen);
     await expect.element(links).toBeVisible();
@@ -159,7 +166,7 @@ describe("the links above a chat", () => {
         expect(apart, JSON.stringify([one, other])).toBe(true);
       }
     }
-    expect(header.offsetHeight > 60 ? 2 : 1).toBe(lines);
+    expect(header.offsetHeight > 75 ? 2 : 1).toBe(lines);
   });
 });
 
