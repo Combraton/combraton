@@ -11,6 +11,7 @@ const first = { workId: "work-1", runId: "run-1", stepId: "build", round: 2 };
 const at = (isAtWork: boolean, step = first): ChatPlace => ({
   step: { ...step, isAtWork },
   otherPaths: [],
+  unsureSteps: [],
   settledRuns: [],
   wordsNow: () => Effect.succeed(new Map()),
 });
@@ -71,6 +72,52 @@ it.live("a step that looks something up is told nothing of the files of the othe
     });
     expect(yield* memory.list({ project })).toMatchObject([
       { uses: [{ how: "lookedUp", by: "claude", ...second, chatId: claude }] },
+    ]);
+  }).pipe(Effect.scoped, inApp),
+);
+
+it.live(
+  "a decision of a step that had another goal for one try is found by no agent before a yes",
+  () =>
+    Effect.gen(function* () {
+      const { runId, stepId } = first;
+      const places = new Map([
+        [codex, at(false)],
+        [claude, { ...at(true, { ...first, runId: "run-2" }), unsureSteps: [{ runId, stepId }] }],
+      ]);
+      const { call, memory, project } = yield* makeTools({ places });
+      yield* call("memory_note", rule);
+      const question = { question: "How is GST rounded?" };
+      expect(yield* call("memory_ask", question, claude)).toEqual({
+        known: "Nothing that fits is in the memory of this project.",
+      });
+      const [entry] = yield* memory.list({ project });
+      yield* memory.confirm({ ids: [entry?.memory.id ?? ""] });
+      expect(yield* call("memory_ask", question, claude)).toEqual({
+        known: expect.stringContaining(rule.text),
+      });
+    }).pipe(Effect.scoped, inApp),
+);
+
+it.live("a normal chat that notes the same decision takes it over from a step for one try", () =>
+  Effect.gen(function* () {
+    const unsureSteps = [{ runId: first.runId, stepId: first.stepId }];
+    const normal: ChatPlace = { ...at(false), step: null, unsureSteps };
+    const places = new Map([
+      [codex, { ...at(false), unsureSteps }],
+      [claude, normal],
+    ]);
+    const { call, memory, project } = yield* makeTools({ places });
+    yield* call("memory_note", rule);
+    const question = { question: "How is GST rounded?" };
+    yield* call("memory_note", rule, claude);
+    expect(yield* call("memory_ask", question, claude)).toEqual({
+      known: expect.stringContaining(rule.text),
+    });
+    // The step for one try takes nothing back when it notes the same again.
+    yield* call("memory_note", rule);
+    expect(yield* memory.list({ project })).toMatchObject([
+      { memory: { by: "claude", confirmed: false, source: { runId: null, chatId: claude } } },
     ]);
   }).pipe(Effect.scoped, inApp),
 );

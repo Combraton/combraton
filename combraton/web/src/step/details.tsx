@@ -1,13 +1,10 @@
-import { showSentence } from "@combraton/drawing";
 import type { StepDetails } from "@combraton/drawing/views";
 import { useCallback } from "react";
 
 import { useCalls } from "../calls.ts";
 import { type LineCommentsProps, useHost } from "../host.ts";
-import { YouSaid } from "../memory/you-said.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { type Answered, useAnswer } from "../use-answer.ts";
-import { Part } from "./step-plan.tsx";
 
 /**
  * What the server knows about one round of a step, `null` meaning the latest. `news` changes when
@@ -100,55 +97,6 @@ export function ChangesTab({
     <LineComments {...comments} files={earlier ? [] : files}>
       {shown}
     </LineComments>
-  );
-}
-
-/** What the step was given, its brief word for word, and what it wrote down itself. */
-export function Given({ details }: { readonly details: StepDetails }) {
-  const { brief, memoryGiven, notSearched } = details;
-  return (
-    <>
-      <Part title="What it was told">
-        <p className="text-sm leading-5 whitespace-pre-wrap">
-          {brief ?? "It has not been told anything yet."}
-        </p>
-      </Part>
-      <Part title="What the project remembers, given to it">
-        {memoryGiven.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nothing.</p>
-        ) : (
-          <ul className="flex list-disc flex-col gap-1 ps-4 text-sm">
-            {memoryGiven.map((memory) => (
-              <li key={memory.memoryId}>
-                {showSentence(memory.text)}
-                {memory.maybeOutdated ? (
-                  <span className="text-warning-foreground"> May be out of date.</span>
-                ) : null}
-                {memory.confirmed ? null : memory.quote === undefined ? (
-                  <span className="text-muted-foreground"> Nobody has confirmed it.</span>
-                ) : (
-                  <YouSaid quote={memory.quote} className="text-muted-foreground" />
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Part>
-      {details.notes.length === 0 ? null : (
-        <Part title="What it wrote down">
-          <ul className="flex list-disc flex-col gap-1 ps-4 text-sm">
-            {details.notes.map((note) => (
-              <li key={note.memoryId}>{showSentence(note.text)}</li>
-            ))}
-          </ul>
-        </Part>
-      )}
-      {notSearched.length === 0 ? null : (
-        <Part title="Not looked through">
-          <p className="text-sm">{showSentence(notSearched.join(" "))}</p>
-        </Part>
-      )}
-    </>
   );
 }
 

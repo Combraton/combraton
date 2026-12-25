@@ -1,6 +1,6 @@
 // Which step of a run is done in a chat. Only our own records say so, never the agent in the chat.
 import type { CallError } from "@combraton/drawing/views";
-import { DrawingRuns, type RunLog } from "@combraton/runner";
+import { DrawingRuns, notesLeftOut, type RunLog } from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { flow } from "effect/Function";
@@ -59,7 +59,13 @@ const placeOf = Effect.fn("ChatSteps.placeOf")(function* (chat: {
 }) {
   for (const run of yield* (yield* Store).runsWithChat(chat.chatId)) {
     const step = yield* stepIn(run, chat.chatId);
-    if (step) return { step, ...(yield* whatCounts(chat.projectId, run)) };
+    if (step === null) continue;
+    const without = notesLeftOut(run.plan, step.stepId);
+    return {
+      step,
+      ...(yield* whatCounts(chat.projectId, run)),
+      ...(without.length > 0 && { without }),
+    };
   }
   return { step: null, ...(yield* whatCounts(chat.projectId, null)) };
 });

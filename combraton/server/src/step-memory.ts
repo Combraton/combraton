@@ -20,7 +20,7 @@ const withoutMemory = (error: MemoryError | CallError) =>
   Effect.logWarning("A step starts without memory", { error }).pipe(Effect.as(nothingToTell));
 
 const textFor = Effect.fn("StepMemory.textFor")(function* (step: StepToRemind) {
-  const { runId, projectId, folder, stepId, round, goal, brief, agent } = step;
+  const { runId, projectId, folder, stepId, round, goal, brief, agent, leftOut } = step;
   const memory = yield* ProjectMemory;
   const project = { id: projectId, folder };
   // An agent that draws is in no run.
@@ -31,6 +31,7 @@ const textFor = Effect.fn("StepMemory.textFor")(function* (step: StepToRemind) {
     goal: `${goal}\n${brief}`,
     files: [],
     givenTo: { runId, stepId, round },
+    ...(leftOut && { without: leftOut }),
     ...(yield* whatCounts(projectId, run)),
   });
   const use = { how: "given", by: agent, workId, runId, stepId, round, chatId: null } as const;

@@ -201,7 +201,17 @@ step with steps after it, **Branch from here** keeps it and runs only what comes
 different, or leave it empty. When you redo an agent or a review, you can choose who does it. The new path
 has a folder of its own, and the first one stays as it is. There is room for one new path.
 
-The drawing then shows both: the steps they share on top, and below them the first path in grey beside the
+You can also change what the step was given. In its tab **Given**, press **Edit** or **Remove** at its text, your
+goal, what a step before it handed on, or a note from memory, which you can only remove. What you removed
+stays there, crossed out, until you press **Put back**. Then press **Branch from here with these changes**: the
+step runs again on the new path with that, in each of its rounds. **Redo this step** takes your changes along
+too, and every other way to a new path says which ones do not go along. If a step before it runs again on the
+new path, its new result takes the place of the one you changed. No other step is told of your changes, and the
+drawing and your templates stay as they are. A decision that this step notes with another goal or text is told
+to no agent until you confirm it in the memory. On the new path, **Given** marks what you changed, and the
+receipt and the comparison name it.
+
+The drawing then opens and shows both: the steps they share on top, and below them the first path in grey beside the
 **New path**. The switch above it shows one of them alone, and a reload keeps your choice. A narrow window
 opens on the new path. A check among the shared steps passed only on the first path. It proves nothing for the
 new one.

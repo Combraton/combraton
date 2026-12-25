@@ -10,6 +10,7 @@ import { layerHolding } from "./emptyProjectTestkit.ts";
 const inNoStep: ChatPlace = {
   step: null,
   otherPaths: [],
+  unsureSteps: [],
   settledRuns: [],
   wordsNow: () => Effect.succeed(new Map()),
 };

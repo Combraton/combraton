@@ -1,10 +1,10 @@
-import type { StepView } from "@combraton/drawing/views";
+import type { StepDetails, StepView } from "@combraton/drawing/views";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { type ChatShow, useHost } from "../host.ts";
+import { type ChatShow, type LineCommentsProps, useHost } from "../host.ts";
 import { breakButtons } from "../parts/button.tsx";
 import { ChatTools } from "./chat-tools.tsx";
-import { ChangesTab, Given, useStepDetails, Waiting } from "./details.tsx";
+import { ChangesTab, useStepDetails, Waiting } from "./details.tsx";
 import { RoundPicker } from "./rounds.tsx";
 import { Tabs } from "./tabs.tsx";
 
@@ -187,17 +187,18 @@ export function Recorded({
   runId,
   view,
   tab,
-  readOnly,
-  onChat,
+  comments,
+  given,
   copy,
   failure,
 }: {
   readonly runId: string;
   readonly view: StepView;
   readonly tab: "changes" | "given";
-  /** Its agent has no folder any more, so nothing can be said to it about the changes. */
-  readonly readOnly: boolean;
-  readonly onChat: () => void;
+  /** Nothing can be said to an agent whose folder is gone. */
+  readonly comments: Pick<LineCommentsProps, "canSend" | "onChat">;
+  /** The tab "Given", for these details. They can be of an earlier round. */
+  readonly given: (details: StepDetails, isLatest: boolean) => ReactNode;
   /** The button that copies a report. */
   readonly copy?: ReactNode;
   /** What went wrong. */
@@ -221,12 +222,12 @@ export function Recorded({
           answered={answered}
           earlier={round !== null}
           // A step taken over from the first path has its chat there.
-          comments={reused || chatId === null ? null : { chatId, canSend: !readOnly, onChat }}
+          comments={reused || chatId === null ? null : { chatId, ...comments }}
         />
       ) : details === null ? (
         <Waiting answered={answered} />
       ) : (
-        <Given details={details} />
+        given(details, round === null)
       )}
     </div>
   );
