@@ -16,6 +16,7 @@ import {
 import type { EarlierInput } from "../chatHistory";
 import { shownItems } from "../chatProblems";
 import { linesWith, type ReadLines } from "../chatSearch";
+import { withShortPaths } from "./shortPaths";
 
 type Item = OrchestrationV2ProjectedTurnItem;
 
@@ -78,13 +79,13 @@ function asCutShort(one: Item): Item {
 }
 
 /** The lines of a chat that tell what its step did in this run. */
-export function itemsOfRun({ chat, items }: LoadedChat): readonly Item[] {
+export function itemsOfRun({ chat, items, folder }: LoadedChat): readonly Item[] {
   const from = Date.parse(chat.from) - early;
   return items.flatMap((one) => {
     if (one.visibility === "inherited" || Date.parse(timeOf(one)) < from || isBrief(one)) return [];
-    if (!isAtWork(one)) return [one];
+    if (!isAtWork(one)) return [withShortPaths(one, folder)];
     // What an agent does this moment stands at the end of the log, and no chat shows it twice.
-    return chat.isWorking ? [] : [asCutShort(one)];
+    return chat.isWorking ? [] : [withShortPaths(asCutShort(one), folder)];
   });
 }
 

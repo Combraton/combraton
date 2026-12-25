@@ -167,7 +167,12 @@ it("shows a command that nobody ended, and a path from the folder of the run on"
   const folder = "/tmp/runs/one/files";
   const lines = [
     item(chatId, 130, { type: "command_execution", input: "sleep 99", status: "running" }),
-    item(chatId, 140, { type: "file_change", fileName: `${folder}/src/a.ts`, additions: 4 }),
+    item(chatId, 140, {
+      type: "file_change",
+      fileName: `${folder}/src/a.ts`,
+      additions: 4,
+      changes: [{ operation: "move", oldPath: `${folder}/src/b.ts`, path: `${folder}/src/a.ts` }],
+    }),
     // The word that the step was stopped is not work that was cut short itself.
     item(chatId, 150, { type: "run_interrupt_result", message: "Stopped", status: "interrupted" }),
   ];
@@ -177,5 +182,8 @@ it("shows a command that nobody ended, and a path from the folder of the run on"
   await expect.element(log(screen).getByText("It did not end.")).toBeVisible();
   expect(words(screen)?.split("It did not end.")).toHaveLength(2);
   await expect.element(log(screen).getByText(/^src\/a\.ts \+4/)).toBeVisible();
+  expect(words(screen)).not.toContain(folder);
+  await log(screen).getByText("Changed 1 file").click();
+  await expect.poll(() => words(screen)).toContain("src/b.ts");
   expect(words(screen)).not.toContain(folder);
 });

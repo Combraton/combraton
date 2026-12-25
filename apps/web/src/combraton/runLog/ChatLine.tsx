@@ -77,6 +77,7 @@ function InItsChat({
   row: {
     chat: { chatId },
     folder,
+    items,
   },
   settings,
   children,
@@ -87,6 +88,7 @@ function InItsChat({
 }) {
   const { environmentId, listRef, view, onGroup, onImage } = settings;
   const { openChat } = useHost();
+  const isEdit = items[0]?.item.type === "file_change";
   const { resolvedTheme } = useTheme();
   const threadRef = scopeThreadRef(environmentId, ThreadId.make(chatId));
   return (
@@ -94,7 +96,8 @@ function InItsChat({
       value={{
         ...readOnly,
         threadRef,
-        workspaceRoot: folder ?? undefined,
+        // Upstream would make the short path of an edit whole again.
+        workspaceRoot: isEdit ? undefined : (folder ?? undefined),
         routeThreadKey: scopedThreadKey(threadRef),
         activeThreadEnvironmentId: environmentId,
         listRef,
@@ -115,18 +118,8 @@ const lasted = ({ startedAt, completedAt }: OrchestrationV2TurnItem): number | n
     ? DateTime.toEpochMillis(completedAt) - DateTime.toEpochMillis(startedAt)
     : null;
 
-/** The path of a file from the folder of its run on. */
-export const inFolder = (file: string, folder: string | null): string =>
-  folder !== null && file.startsWith(`${folder}/`) ? file.slice(folder.length + 1) : file;
-
 // How a command ended, or how much an edit changed.
-function Facts({
-  item,
-  folder,
-}: {
-  readonly item: OrchestrationV2TurnItem;
-  readonly folder: string | null;
-}) {
+function Facts({ item }: { readonly item: OrchestrationV2TurnItem }) {
   // The word that a run was stopped has that status too, and is itself no work that was cut short.
   if (item.type === "run_interrupt_request" || item.type === "run_interrupt_result") return null;
   if (item.status === "interrupted") return <NeverEnded />;
@@ -138,7 +131,7 @@ function Facts({
   // An open edit says it itself.
   return (
     <span className="contents group-has-[[aria-expanded=true]]/line:hidden">
-      <LinesChanged file={inFolder(fileName, folder)} added={additions} removed={deletions} />
+      <LinesChanged file={fileName} added={additions} removed={deletions} />
     </span>
   );
 }
@@ -171,7 +164,7 @@ export function ChatLine({
         </div>
         {isGroup || !first ? null : (
           <span className="flex min-h-6.5 min-w-0 items-center gap-2 empty:hidden">
-            <Facts item={first.item} folder={row.folder} />
+            <Facts item={first.item} />
           </span>
         )}
       </div>
