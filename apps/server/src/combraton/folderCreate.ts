@@ -1,5 +1,6 @@
 // Makes the folder of a run and puts the person's files, or those of a saved point, into it.
 import {
+  asOneLine,
   CommandEnvironment,
   type FilePoint,
   type NewRunFolder,
@@ -95,6 +96,11 @@ const putFiles = Effect.fnUntraced(function* (
   yield* git({ ...call, args: ["read-tree", "-m", "HEAD"] });
 });
 
+const prepareFailed = (output: string, why = "failed") => {
+  const message = `The command that prepares the folder ${why}.`;
+  return new RunnerError({ why: "prepareFailed", message, output });
+};
+
 /** Runs the command that prepares a folder, for example an install, and gives what it printed. */
 export const prepareFolder = Effect.fn("combraton.folders.prepareFolder")(function* (
   folder: string,
@@ -102,12 +108,14 @@ export const prepareFolder = Effect.fn("combraton.folders.prepareFolder")(functi
 ) {
   const runner = yield* ProcessRunner.ProcessRunner;
   const isWindows = yield* HostProcess.isWindows;
+  const read = isWindows ? asOneLine(command) : { line: `exec </dev/null\n${command}` };
+  if ("whyNot" in read) return yield* prepareFailed(read.whyNot);
   const result = yield* runner
     .run({
       command: isWindows ? "cmd.exe" : "/bin/sh",
       // Nobody can answer a question. The server does not write an empty answer itself, because
       // that fails when the command is over by then. Only Windows has no way to say it here.
-      args: [isWindows ? command : `exec </dev/null\n${command}`],
+      args: [read.line],
       ...(isWindows ? { stdin: "" } : {}),
       shell: true,
       cwd: folder,
@@ -127,10 +135,8 @@ export const prepareFolder = Effect.fn("combraton.folders.prepareFolder")(functi
   // The end of a long output says what went wrong.
   const output = `${result.stdout}${result.stderr}`.slice(-100_000);
   if (result.code === 0) return output;
-  const message = result.timedOut
-    ? "The command that prepares the folder took longer than an hour, so it was stopped."
-    : "The command that prepares the folder failed.";
-  return yield* new RunnerError({ why: "prepareFailed", message, output });
+  const why = result.timedOut ? "took longer than an hour, so it was stopped" : "failed";
+  return yield* prepareFailed(output, why);
 });
 
 /**

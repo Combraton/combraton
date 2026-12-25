@@ -1,6 +1,7 @@
 // How the runner reads a run, so that a test can compare another reader of the same events with it.
 export { loopKey, readHistory, type RunHistory } from "../history.ts";
 export { type Move, nextMove } from "../next-move.ts";
+export * from "./command-environment.ts";
 export type * from "./fake-chat.ts";
 export * from "./fake-drawing-runs.ts";
 export * from "./fake-run-folders.ts";

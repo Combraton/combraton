@@ -64,13 +64,18 @@ it("says that the build failed, without a stack trace of its own", () => {
   // A stand-in for the build tool that says why and fails.
   write("stand-ins/vp", "#!/bin/sh\necho 'a type error' >&2\nexit 1\n");
   NodeFS.chmodSync(NodePath.join(root, "stand-ins/vp"), 0o755);
+  write("stand-ins/vp.cmd", "@echo a type error>&2\r\n@exit /b 1\r\n");
+  // On Windows, git is not in a folder that every computer has.
+  const programs = NodePath.sep === "/" ? ["/usr/bin", "/bin"] : [process.env.PATH];
 
   const result = NodeChildProcess.spawnSync(process.execPath, ["combraton/scripts/build-app.ts"], {
     cwd: root,
     encoding: "utf8",
-    env: { PATH: [NodePath.join(root, "stand-ins"), "/usr/bin", "/bin"].join(NodePath.delimiter) },
+    env: { PATH: [NodePath.join(root, "stand-ins"), ...programs].join(NodePath.delimiter) },
   });
 
-  expect(result.stderr).toBe("a type error\nThe build failed. The reason is above.\n");
+  expect(result.stderr.replaceAll("\r\n", "\n")).toBe(
+    "a type error\nThe build failed. The reason is above.\n",
+  );
   expect(result.status).toBe(1);
 });

@@ -3,6 +3,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
+import { onWindows } from "@combraton/runner/testing";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
@@ -42,7 +43,9 @@ it.live.each(Object.entries(takenOut))(
       yield* git(folder, "commit", "--quiet", "-m", "A link");
       takeOut(folder);
       const { message } = yield* Effect.flip(makeRun(folder));
-      expect(message).toContain(`has the link data, which leads to ${outside}/real, outside`);
+      expect(message).toContain(
+        `has the link data, which leads to ${NodePath.join(outside, "real")}, outside`,
+      );
       expect(message).toContain("Commit that the link is gone.");
       yield* git(folder, "add", "--all");
       yield* git(folder, "commit", "--quiet", "-m", "No link");
@@ -63,11 +66,17 @@ it.live(
       const prepareCommand = `mkdir "${outside}/later"`;
       const copyFiles = ["cache"];
       const ticked = yield* Effect.flip(makeRun(folder, { prepareCommand, copyFiles }));
-      expect(ticked.message).toContain(`cache/later leads to ${outside}/later, outside`);
+      // On Windows a link that leads nowhere is copied as one to a file. It never leads to a folder.
+      const place = NodePath.join(outside, "later");
+      const nobody = "Nobody can tell where this link leads:";
+      expect(ticked.message).toContain(
+        onWindows ? `${nobody} cache/later` : `cache/later leads to ${place}, outside`,
+      );
       NodeFS.rmdirSync(NodePath.join(outside, "later"));
       link(folder, "later", `${outside}/later`);
       const tracked = yield* Effect.flip(makeRun(folder, { prepareCommand }));
-      expect(tracked.message).toContain(`The link later leads to ${outside}/later, outside`);
+      const says = [`The link later leads to ${place}, outside`, ...(onWindows ? [nobody] : [])];
+      expect(says.filter((words) => tracked.message.includes(words))).toHaveLength(1);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );

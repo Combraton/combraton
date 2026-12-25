@@ -3,7 +3,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-import type { FakeAgent } from "@combraton/runner/testing";
+import { type FakeAgent, onWindows } from "@combraton/runner/testing";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
@@ -239,8 +239,8 @@ describe("a merge", () => {
             const failure = yield* Effect.scoped(
               Effect.gen(function* () {
                 yield* instead("link", (real) => async (from, to) => {
-                  const isOurs = `${to}`.startsWith(`${project.folder}/`);
-                  if (isOurs && !`${to}`.includes("/.combraton") && ++written === 3) {
+                  const isOurs = `${to}`.startsWith(project.folder + NodePath.sep);
+                  if (isOurs && !`${to}`.includes(`${NodePath.sep}.combraton`) && ++written === 3) {
                     throw Object.assign(new Error("no space left"), { code: "ENOSPC" });
                   }
                   return real(from, to);
@@ -253,12 +253,15 @@ describe("a merge", () => {
             expect(yield* readProject(project.folder)).toEqual(mine);
             expect((yield* server.receipt({ runId: second })).mergedAt).toBeNull();
 
-            const locked = NodePath.join(project.folder, "src");
-            NodeFS.chmodSync(locked, 0o555);
-            const refused = yield* Effect.flip(merge);
-            NodeFS.chmodSync(locked, 0o755);
-            expect(refused.message).not.toBe("");
-            expect(yield* readProject(project.folder)).toEqual(mine);
+            // Windows cannot lock a folder in this way.
+            if (!onWindows) {
+              const locked = NodePath.join(project.folder, "src");
+              NodeFS.chmodSync(locked, 0o555);
+              const refused = yield* Effect.flip(merge);
+              NodeFS.chmodSync(locked, 0o755);
+              expect(refused.message).not.toBe("");
+              expect(yield* readProject(project.folder)).toEqual(mine);
+            }
 
             expect((yield* merge).result).toBe("merged");
           }),

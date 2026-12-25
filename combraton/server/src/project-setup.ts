@@ -10,18 +10,29 @@ import { broken, fromRunner, notFound, wrongInput } from "./errors.ts";
 import { Projects } from "./projects.ts";
 import { SetupRecord } from "./records.ts";
 
+type PythonNames = ReturnType<typeof pythonOn>;
+
 // The first file that is there decides. The commands do not change a file that git knows.
-const prepareCommands: readonly (readonly [file: string, command: string])[] = [
+const prepareCommands = ({
+  python,
+  programs,
+}: PythonNames): readonly (readonly [file: string, command: string])[] => [
   ["pnpm-lock.yaml", "pnpm install --frozen-lockfile"],
   ["package-lock.json", "npm ci"],
   ["yarn.lock", "yarn install --frozen-lockfile"],
   ["bun.lock", "bun install --frozen-lockfile"],
   ["uv.lock", "uv sync --locked"],
-  ["requirements.txt", "python3 -m venv .venv && .venv/bin/pip install -r requirements.txt"],
+  ["requirements.txt", `${python} -m venv .venv && ${programs}pip install -r requirements.txt`],
   ["Cargo.toml", "cargo fetch"],
   ["go.mod", "go mod download"],
   ["Gemfile.lock", "bundle install"],
 ];
+
+/** What Python is called, and where the programs of its environment are. Windows has its own names. */
+export const pythonOn = (path: Path.Path) =>
+  path.sep === "\\"
+    ? { python: "python", programs: ".venv\\Scripts\\" }
+    : { python: "python3", programs: ".venv/bin/" };
 
 const readSetup = Schema.decodeUnknownEffect(SetupRecord);
 const writeSetup = Schema.encodeEffect(SetupRecord);
@@ -72,7 +83,7 @@ export const folderToRunIn = Effect.fn("folderToRunIn")(function* (
 const suggestedCommand = Effect.fnUntraced(function* (folder: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  for (const [file, command] of prepareCommands) {
+  for (const [file, command] of prepareCommands(pythonOn(path))) {
     if (yield* fs.exists(path.join(folder, file))) return command;
   }
   return null;

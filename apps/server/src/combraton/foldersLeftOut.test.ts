@@ -111,7 +111,7 @@ const startWriting = (folder: string) =>
   Effect.acquireRelease(
     Effect.promise(async () => {
       const loop = "echo ready; while :; do echo x >> new.out; echo x >> old.out; done";
-      const program = NodeChildProcess.spawn("/bin/sh", ["-c", loop], { cwd: folder });
+      const program = NodeChildProcess.spawn("sh", ["-c", loop], { cwd: folder });
       await new Promise((ready) => program.stdout.once("data", ready));
       return program;
     }),

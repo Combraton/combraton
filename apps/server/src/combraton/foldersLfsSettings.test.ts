@@ -8,6 +8,7 @@ import { RunFolders } from "@combraton/runner";
 import { expect } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
+import { asGit } from "./folderCopy.ts";
 import {
   bytesOf,
   large,
@@ -260,7 +261,7 @@ withLfs(
       const { folder: older } = yield* makeRun(plain, { runId: "run-2" });
       const borrowed = NodePath.join(older, ".git/objects/info/alternates");
       const objects = NodeFS.readFileSync(borrowed, "utf8").trim();
-      expect(objects).toBe(NodePath.join(plain, ".git/objects"));
+      expect(objects).toBe(asGit(NodePath.join(plain, ".git/objects")));
       NodeFS.writeFileSync(borrowed, `${JSON.stringify(objects)}\n`);
       write(older, "new.txt", "new\n");
       expect((yield* mergeSeen({ folder: older, projectFolder: plain })).merged).toBe(true);

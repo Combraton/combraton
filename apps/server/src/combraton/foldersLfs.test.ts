@@ -27,6 +27,7 @@ import {
   namesChanged,
   pins,
   read,
+  settingsOf,
   sumsOf,
   write,
 } from "./folderTestkit.ts";
@@ -46,6 +47,8 @@ withLfs(
         expect(bytesOf(folder, name).equals(bytesOf(home, name))).toBe(true);
       }
       expect((yield* folders.changes(folder)).files).toEqual([]);
+      const all = yield* settingsOf(folder);
+      expect(all).toEqual([...new Set(all)]);
       const to = yield* folders.save(folder);
       const [changed, added] = [large(), large()];
       write(folder, "changed.bin", changed);

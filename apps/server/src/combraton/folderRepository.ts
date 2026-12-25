@@ -103,18 +103,34 @@ const settingText = (name: string, value: string) => {
   return `[${name.slice(0, first)}${middle}]\n\t${name.slice(last + 1)} = ${inQuotes(value)}\n`;
 };
 
-const readSettings = Effect.fnUntraced(function* (project: Place) {
-  const args = ["config", "--null", "--get-regexp", settingsToCopy];
-  const { stdout } = yield* askGit({ cwd: project.top, args });
-  return stdout
+type Setting = readonly [name: string, value: string];
+
+/** The settings that git printed with `--null`. */
+const settingsIn = (stdout: string) =>
+  stdout
     .split("\0")
     .filter((line) => line !== "")
-    .map((line) => {
+    .map((line): Setting => {
       const end = line.indexOf("\n");
-      return end === -1
-        ? settingText(line, "true")
-        : settingText(line.slice(0, end), line.slice(end + 1));
+      return end === -1 ? [line, "true"] : [line.slice(0, end), line.slice(end + 1)];
     });
+
+const readSettings = Effect.fnUntraced(function* (project: Place) {
+  const args = ["config", "--null", "--get-regexp", settingsToCopy];
+  return settingsIn((yield* askGit({ cwd: project.top, args })).stdout);
+});
+
+/**
+ * Adds settings to those that `git init` wrote. The computer, the person and the project can each have
+ * set one. The last counts, and git refuses to change one that stands in the file twice.
+ */
+const addSettings = Effect.fnUntraced(function* (run: Place, added: readonly Setting[]) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const args = ["config", "--local", "--null", "--list"];
+  const all = new Map([...settingsIn(yield* git({ cwd: run.top, args })), ...added]);
+  const text = [...all].map(([name, value]) => settingText(name, value)).join("");
+  yield* fs.writeFileString(path.join(run.gitDir, "config"), text);
 });
 
 // The address that git pushes to instead of any other. No program of git knows this kind.
@@ -137,12 +153,14 @@ const makeLocks = Effect.fnUntraced(function* (gitDir: string) {
   yield* fs.makeDirectory(hooks, { recursive: true });
   yield* fs.writeFileString(path.join(hooks, "pre-push"), refusingHook, { mode: 0o755 });
   return [
-    settingText("core.hooksPath", hooks),
-    settingText(`url.${pushNowhere}.pushInsteadOf`, ""),
-    settingText("lfs.pushurl", ""),
-    settingText("lfs.storage", largeFilesOf(gitDir)),
-  ];
+    ["core.hooksPath", hooks],
+    [`url.${pushNowhere}.pushInsteadOf`, ""],
+    ["lfs.pushurl", ""],
+    ["lfs.storage", largeFilesOf(gitDir)],
+  ] satisfies Setting[];
 });
+
+const notLocked = "Pushing could not be turned off in a submodule.";
 
 /** Locks a repository that is in the folder of a run already, such as a submodule. */
 export const lockRepository = Effect.fn("combraton.folders.lockRepository")(
@@ -153,12 +171,20 @@ export const lockRepository = Effect.fn("combraton.folders.lockRepository")(
     const gitDir = yield* fs.realPath((yield* git({ cwd: folder, args })).replace(/\n$/, ""));
     // A command can also bring in a worktree of a repository elsewhere, and that one is not ours.
     if (!isBelow(yield* fs.realPath(run.top), gitDir)) return;
-    const settings = (yield* makeLocks(gitDir)).join("");
-    yield* fs.writeFileString(path.join(gitDir, "config"), settings, { flag: "a" });
+    const file = path.join(gitDir, "config");
+    const locks = yield* makeLocks(gitDir);
+    for (const [name] of locks) {
+      const args = ["config", "--file", file, "--unset-all", name];
+      const { exitCode, stderr } = yield* askGit({ cwd: folder, args });
+      // Git says 5 when the setting is not there.
+      if (exitCode !== 0 && exitCode !== 5) return yield* failed(notLocked, stderr);
+    }
+    // At the end of the file ours also win over those of another file that it includes.
+    const text = locks.map(([name, value]) => settingText(name, value)).join("");
+    yield* fs.writeFileString(file, `\n${text}`, { flag: "a" });
   },
   Effect.catchTags({
-    PlatformError: (cause) =>
-      Effect.fail(failed("Pushing could not be turned off in a submodule.", cause)),
+    PlatformError: (cause) => Effect.fail(failed(notLocked, cause)),
   }),
 );
 
@@ -199,15 +225,16 @@ export const makeRepository = Effect.fn("combraton.folders.makeRepository")(
     const branches = yield* readBranches(project);
     yield* fs.writeFileString(path.join(run.gitDir, "packed-refs"), `${branches.join("\n")}\n`);
     const copied = yield* readSettings(project);
-    const hasLargeFiles = copied.some((text) => text.startsWith('[filter "lfs"]'));
-    const settings = [
+    const hasLargeFiles = copied.some(([name]) => name.startsWith("filter.lfs."));
+    yield* addSettings(run, [
       ...copied,
-      ...(hasLargeFiles ? [settingText("filter.lfs.process", "git-lfs filter-process")] : []),
-      ...largeFileSettings.map(([name, value]) => settingText(name, value)),
+      ...(hasLargeFiles ? [["filter.lfs.process", "git-lfs filter-process"] as const] : []),
+      ...largeFileSettings,
       ...(yield* makeLocks(run.gitDir)),
-      settingText("combraton.project", project.top),
-    ];
-    yield* fs.writeFileString(path.join(run.gitDir, "config"), settings.join(""), { flag: "a" });
+      // Only git for Windows knows it. An agent uses git here too, and the folder lies deep.
+      ["core.longpaths", "true"],
+      ["combraton.project", project.top],
+    ]);
     return run;
   },
   Effect.catchTags({

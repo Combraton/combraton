@@ -31,6 +31,15 @@ const attempt = <A>(method: string, read: () => A) =>
       PlatformError.systemError({ _tag: "NotFound", module: "FileSystem", method, cause }),
   });
 
+/** How a process ends that kills itself hard. Windows knows no signals, only a number. */
+export const killed = NodePath.sep === "\\" ? 1 : "SIGKILL";
+
+// Effect's own rules for paths are always those of Mac and Linux. The app has those of Node.
+const layerPath = Layer.effect(
+  Path.Path,
+  Effect.map(Path.Path, (posix) => Path.make({ ...posix, ...NodePath })),
+).pipe(Layer.provide(Path.layer));
+
 /** Every file that was read, so that a test can see when a file is read again. */
 export const filesRead: string[] = [];
 
@@ -117,7 +126,7 @@ export const layerMemory = (filename: string) =>
   layer.pipe(
     Layer.provideMerge(layerTables),
     Layer.provideMerge(layerDatabase(filename)),
-    Layer.provideMerge(Layer.merge(layerFiles, Path.layer)),
+    Layer.provideMerge(Layer.merge(layerFiles, layerPath)),
   );
 
 /** Runs `writer.ts` as a process of its own and gives how it ended. */

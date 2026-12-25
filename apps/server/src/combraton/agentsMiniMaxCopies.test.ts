@@ -3,7 +3,8 @@
 // oxlint-disable effecttsgo/node-builtin-import -- it looks at the files that a program left behind.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { instanceOfAgent, ProviderDriverKind } from "@combraton-base/contracts";
-import { expect, it } from "@effect/vitest";
+import { onWindows } from "@combraton/runner/testing";
+import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as NodeFS from "node:fs";
@@ -73,12 +74,17 @@ const ways = {
   ),
 };
 
-it.live.each(Object.entries(ways))("the terminal keeps no copy of the key after %s", ([, start]) =>
-  Effect.gen(function* () {
-    const kept = yield* makeFolder;
-    const miniMax = yield* startFakeMiniMax;
-    const project = { miniMax, files: {}, standIn: standInFor(kept) };
-    yield* start(project);
-    expect(NodeFS.readdirSync(kept)).toEqual(["starts"]);
-  }).pipe(Effect.scoped, Effect.provide(layerAll)),
-);
+// The program in place of `claude` is a script, and Windows starts none under that name.
+describe.skipIf(onWindows)("the key of MiniMax", () => {
+  it.live.each(Object.entries(ways))(
+    "the terminal keeps no copy of the key after %s",
+    ([, start]) =>
+      Effect.gen(function* () {
+        const kept = yield* makeFolder;
+        const miniMax = yield* startFakeMiniMax;
+        const project = { miniMax, files: {}, standIn: standInFor(kept) };
+        yield* start(project);
+        expect(NodeFS.readdirSync(kept)).toEqual(["starts"]);
+      }).pipe(Effect.scoped, Effect.provide(layerAll)),
+  );
+});

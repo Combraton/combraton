@@ -2,6 +2,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
+import { onWindows } from "@combraton/runner/testing";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
@@ -74,7 +75,8 @@ describe.each(["plain-", "a project é "])("a merge into a folder named %s", (pr
           "private.txt",
           "src/deep ü/inner.txt",
           "staged.txt",
-          "untracked é.txt",
+          // Only its mode is new, and Windows has none.
+          ...(onWindows ? [] : ["untracked é.txt"]),
           "windows.txt",
         ];
         const merge = { folder, projectFolder: home };
@@ -89,7 +91,7 @@ describe.each(["plain-", "a project é "])("a merge into a folder named %s", (pr
         const { "kept.txt": _, ...expected } = readFiles(folder);
         expect(merged).toEqual({
           ...expected,
-          "private.txt": expected["private.txt"]?.replace("644", "600"),
+          "private.txt": expected["private.txt"]?.replace(/^644/, "600"),
         });
         expect(NodeFS.existsSync(inside(home, "src"))).toBe(false);
         const { files: _files, status: _status, ...rest } = before;
@@ -118,11 +120,16 @@ describe.each(["plain-", "a project é "])("a merge into a folder named %s", (pr
       clash: "lib/a.txt",
       person: (home) => NodeFS.symlinkSync("..", inside(home, "lib")),
     },
-    {
-      by: "a new mode",
-      clash: "kept.txt",
-      person: (home) => NodeFS.chmodSync(inside(home, "kept.txt"), 0o755),
-    },
+    // Windows has no modes.
+    ...(onWindows
+      ? []
+      : [
+          {
+            by: "a new mode",
+            clash: "kept.txt",
+            person: (home: string) => NodeFS.chmodSync(inside(home, "kept.txt"), 0o755),
+          },
+        ]),
   ])(
     "touches nothing after a clash by $by",
     ({ clash, person }) =>
@@ -225,7 +232,8 @@ it.live(
   slow,
 );
 
-it.live(
+// Windows cannot lock a folder in this way. `foldersEveryStep` breaks every single step there too.
+it.live.skipIf(onWindows)(
   "puts everything back when a folder cannot be written halfway",
   () =>
     Effect.gen(function* () {

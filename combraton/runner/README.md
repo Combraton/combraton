@@ -84,6 +84,12 @@ does it and saves new events. So a move that was cut off can be made again.
   good. So the second start of a command is alone. A program that leaves the group is not reached, as with **Stop**. A
   polite stop ends the small shell too, so a command that ignores it can outlive a kill of the app within the 3 seconds after
   **Stop**. On Windows nothing waits: there the first command can still be at work beside the second.
+- **`! (<command>` and `)` on a new line**, as "Fix a bug" has it, passes when the command fails. `cmd.exe` on Windows cannot
+  read that, so there the runner runs only the command inside and turns its exit code round.
+- **A command of several lines** runs on Windows as one line, because `cmd.exe` stops at the first line break. `src/one-line.ts`
+  joins the lines that surely mean the same then. All others end with an error, for example a block, `set -e` or `%NAME%`.
+  So does a command, also of one line, with a sign outside double quotes that only `sh` knows: `; `, `#`, `$NAME` or a backtick.
+  A batch file that ends with a plain `exit`, and not `exit /b`, ends the whole command, so the lines after it do not run.
 - The end of a check names the files before and after its command, before the next step can start. When nobody can look, the
   names are missing and the run goes on.
 - Words of other agents and output of commands stand between marks in a brief. The marks hold a word that differs
@@ -134,7 +140,8 @@ above, can change at any time: it is read anew with each move.
 - `src/run-events.ts`: everything that can happen in a run.
 - `src/drawing-runs.ts`: the orders of the person, and `RunEngine`.
 - `src/run-drawing.ts`: the small loop inside the engine.
-- `src/run-work.ts`: makes one move. `src/run-step.ts` does the part with an agent, `src/run-check.ts` a command.
+- `src/run-work.ts`: makes one move. `src/run-step.ts` does the part with an agent, `src/run-check.ts` a command, with `src/one-line.ts`
+  for Windows.
 - `src/run-files.ts`: the files before and after a step. `src/wait-for-agent.ts`: an agent from its start to its end.
 - `src/at-work.ts`: who is at work now, and how the person stops it.
 - `src/history.ts`: reads where a run is from its events. `src/next-move.ts` decides what comes next.
