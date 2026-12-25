@@ -23,6 +23,7 @@ export { saveToMemory } from "./memory/memory-words.ts";
 export { ProblemNote } from "./parts/problem-note.tsx";
 export { type StateLook, StateWord, workLook } from "./parts/state-word.tsx";
 export { ViewSwitch } from "./parts/view-switch.tsx";
+export { watchUnsaved } from "./parts/warn-before-close.ts";
 export { type NameTip, NameTipContext } from "./parts/whole-name.tsx";
 export { asCallError, connectionLost, noServer, outcomeUnknown } from "./problems.ts";
 export { EarlierRows } from "./sidebar/earlier-rows.tsx";
