@@ -35,6 +35,9 @@ describe("the list of old folders", () => {
     "says what would be lost, and forgets a merge as soon as the files are others",
     Effect.fnUntraced(function* (place, server) {
       const { runId, folder } = yield* withChange(place, server);
+      const fs = yield* FileSystem.FileSystem;
+      // A disk of Windows has room for tiny files in its own list, so they take none.
+      yield* fs.writeFileString(`${folder}/large.ts`, "x".repeat(10_000));
       expect(yield* holdsIn(server)).toEqual(["first: changes"]);
       const [work] = yield* listOf(server);
       expect(work?.title).not.toBe("");
@@ -44,7 +47,6 @@ describe("the list of old folders", () => {
       const { state } = yield* server.toMerge({ runId });
       yield* server.merge({ runId, seen: state });
       expect(yield* holdsIn(server)).toEqual(["first: merged"]);
-      const fs = yield* FileSystem.FileSystem;
       yield* fs.writeFileString(`${folder}/login.ts`, "newer");
       expect(yield* holdsIn(server)).toEqual(["first: changedSince"]);
     }),

@@ -8,6 +8,7 @@ import * as NodePath from "node:path";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { type NewRunFolder, RunFolders } from "@combraton/runner";
+import { onWindows } from "@combraton/runner/testing";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -15,22 +16,43 @@ import * as Layer from "effect/Layer";
 import * as ServerConfig from "../config.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { layerFromPath } from "./database.ts";
+import { asGit } from "./folderCopy.ts";
 import { layerRunFolders } from "./folders.ts";
 
 // The setup of all server tests tells git to look at no file mode, and a run must keep the modes.
 process.env.GIT_CONFIG_COUNT = "0";
+
+/** Removes a folder at the end. Windows refuses that for as long as a program that ends works in it. */
+export const removeAtEnd = (folder: string) =>
+  Effect.addFinalizer(() =>
+    Effect.promise(() =>
+      NodeFS.promises.rm(folder, { recursive: true, force: true, maxRetries: 10 }),
+    ),
+  );
+
+const layerConfig = (data: string | { readonly prefix: string }) => {
+  const layer = ServerConfig.layerTest(process.cwd(), data);
+  // The next start of the app needs a folder that the test gave.
+  if (typeof data === "string") return layer;
+  const removed = Effect.flatMap(ServerConfig.ServerConfig, ({ baseDir }) => removeAtEnd(baseDir));
+  return Layer.effectDiscard(removed).pipe(Layer.provideMerge(layer));
+};
 
 /** The real service with its data in this folder, or in a new one that begins like this. */
 export const layerFoldersIn = (data: string | { readonly prefix: string }) =>
   layerRunFolders.pipe(
     Layer.provideMerge(layerFromPath(":memory:")),
     Layer.provideMerge(VcsProcess.layer),
-    Layer.provideMerge(ServerConfig.layerTest(process.cwd(), data)),
+    Layer.provideMerge(layerConfig(data)),
     Layer.provideMerge(NodeServices.layer),
   );
 
 /** The real service with a data folder and a database of its own. */
 export const layerFolders = layerFoldersIn({ prefix: "run folders é " });
+
+/** Whether a process killed itself hard. Windows knows no signals, only a number. */
+export const wasKilled = ({ signal, status }: NodeChildProcess.SpawnSyncReturns<string>) =>
+  onWindows ? status === 1 : signal === "SIGKILL";
 
 type FilesModule = typeof NodeFS.promises;
 
@@ -84,11 +106,11 @@ export const readFiles = (folder: string) => {
   const files: Record<string, string> = {};
   const walk = (below: string) => {
     for (const entry of NodeFS.readdirSync(NodePath.join(folder, below), { withFileTypes: true })) {
-      const name = NodePath.join(below, entry.name);
+      const name = NodePath.posix.join(below, entry.name);
       const file = NodePath.join(folder, name);
       if (name === ".git") continue;
       if (entry.isDirectory()) walk(name);
-      else if (entry.isSymbolicLink()) files[name] = `link to ${NodeFS.readlinkSync(file)}`;
+      else if (entry.isSymbolicLink()) files[name] = `link to ${asGit(NodeFS.readlinkSync(file))}`;
       else {
         const hash = NodeCrypto.createHash("sha256").update(NodeFS.readFileSync(file));
         files[name] = `${(NodeFS.statSync(file).mode & 0o777).toString(8)} ${hash.digest("hex")}`;
@@ -102,8 +124,8 @@ export const readFiles = (folder: string) => {
 /** The sum and mode of every file below a folder, also of those in every `.git`. */
 export const sumsOf = (folder: string) => {
   const sums: Record<string, string> = {};
-  for (const name of NodeFS.readdirSync(folder, { recursive: true, encoding: "utf8" })) {
-    const file = NodePath.join(folder, name);
+  for (const path of NodeFS.readdirSync(folder, { recursive: true, encoding: "utf8" })) {
+    const [name, file] = [asGit(path), NodePath.join(folder, path)];
     const found = NodeFS.lstatSync(file);
     if (found.isDirectory()) sums[name] = "folder";
     else if (found.isSymbolicLink()) sums[name] = `link to ${NodeFS.readlinkSync(file)}`;
@@ -145,6 +167,7 @@ export const readProject = Effect.fn("readProject")(function* (folder: string) {
 export const makeProject = Effect.fn("makeProject")(function* (prefix = "a project é ") {
   const fs = yield* FileSystem.FileSystem;
   const parent = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix }));
+  yield* removeAtEnd(parent);
   const folder = NodePath.join(parent, "home");
   const remote = NodePath.join(parent, "remote.git");
   yield* git(parent, "init", "--quiet", "--bare", "-b", "main", remote);
@@ -179,9 +202,15 @@ export const makeOutside = Effect.gen(function* () {
   return { folder, outside };
 });
 
+/** The names of the settings that a repository has of its own. Git changes none that is there twice. */
+export const settingsOf = Effect.fn("settingsOf")(function* (folder: string) {
+  const names = yield* git(folder, "config", "--local", "--name-only", "--list");
+  return names.trim().split("\n");
+});
+
 /** Runs a command in a folder, as a step of a run does. */
 export const runIn = (folder: string, command: string) =>
-  NodeChildProcess.execFileSync("/bin/sh", ["-c", command], { cwd: folder });
+  NodeChildProcess.execFileSync("sh", ["-c", command], { cwd: folder });
 
 /** One changed, one staged, one deleted, one untracked and one ignored file. */
 export const makeEdits = Effect.fn("makeEdits")(function* (folder: string) {

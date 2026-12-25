@@ -69,7 +69,9 @@ const begin = Effect.fnUntraced(function* ({ server }: OpenApp, templateId: stri
   const values = Object.fromEntries(
     workflow.blanks.map(({ id }) => [
       id,
-      id.endsWith("_command") ? "! grep -qs broken state.txt" : "The newest entry comes first.",
+      id.endsWith("_command")
+        ? 'sh -c "! grep -qs broken state.txt"'
+        : "The newest entry comes first.",
     ]),
   );
   yield* server.saveProjectSetup({ projectId, setup: { prepareCommand: null, copyFiles: [] } });

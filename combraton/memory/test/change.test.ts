@@ -2,7 +2,7 @@ import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
 import { ProjectMemory } from "../src/index.ts";
-import { layerMemory, makeFolder, note, put, runWriter } from "./support.ts";
+import { killed, layerMemory, makeFolder, note, put, runWriter } from "./support.ts";
 
 const inMemory = Effect.provide(layerMemory(":memory:"));
 
@@ -88,7 +88,7 @@ it.live("a crash in the middle of a change leaves the old note as it was", () =>
     const database = `${yield* makeFolder}/memory.sqlite`;
     yield* Effect.gen(function* () {
       const { project, memory, old, id } = yield* oneNote;
-      expect(yield* runWriter(database, project.folder, "crash in a change", id)).toBe("SIGKILL");
+      expect(yield* runWriter(database, project.folder, "crash in a change", id)).toBe(killed);
       const all = yield* memory.list({ project });
       expect(all.map((entry) => entry.memory)).toEqual([old]);
       yield* memory.change({ project, id, text: "Use Stripe", files: [] });

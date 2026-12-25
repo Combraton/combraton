@@ -6,7 +6,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
 import { readProjectFile } from "./project-file.ts";
-import { prepareCommandOf } from "./project-setup.ts";
+import { prepareCommandOf, pythonOn } from "./project-setup.ts";
 
 const MOST_FILES = 60;
 const MOST_COMMANDS = 30;
@@ -93,8 +93,8 @@ const pythonTests = Effect.fnUntraced(function* ({ files, read }: Top, prepare: 
     texts.some((text) => text.includes("pytest"));
   if (!hasPytest) return [];
   if (prepare?.startsWith("uv ")) return ["uv run pytest"];
-  const python = prepare?.includes(".venv/bin/") ? ".venv/bin/python" : "python3";
-  return [`${python} -m pytest`];
+  const { python, programs } = pythonOn(yield* Path.Path);
+  return [`${prepare?.includes(programs) ? `${programs}python` : python} -m pytest`];
 });
 
 const makeTargets = ({ files, read }: Top) =>
@@ -148,17 +148,22 @@ const cutLines = (lines: readonly string[]) => {
 export const projectFacts = Effect.fn("projectFacts")(
   function* (projectId: string, folder: string) {
     const { top, line } = yield* topOf(folder);
+    const onWindows = (yield* Path.Path).sep === "\\";
     const prepare = yield* prepareCommandOf(projectId, folder);
     const commands = [
       ...(yield* scriptCommands(top)),
       ...(yield* pythonTests(top, prepare)),
-      ...knownTests.filter(([file]) => top.files.has(file)).map(([, command]) => command),
+      ...knownTests
+        .filter(([file]) => top.files.has(file))
+        // The shell of Windows does not know `./`.
+        .map(([, command]) => (onWindows ? command.replace(/^\.\//, "") : command)),
       ...(yield* makeTargets(top)),
     ].slice(0, MOST_COMMANDS);
     const language = languages.find(([file]) => top.files.has(file))?.[1];
     return cutLines([
       `Files at the top: ${line === "" ? "none, it is empty" : line}`,
       ...(language === undefined ? [] : [`Language: ${language}`]),
+      ...(onWindows ? ["This is Windows: the commands of the steps run in cmd.exe."] : []),
       ...(prepare === null
         ? []
         : [`Done already before the first step: ${cut(prepare, LONGEST_LINE)}`]),

@@ -6,6 +6,7 @@ import {
   FakeDrawingRuns,
   layerFakeDrawingRuns,
   layerFakeRunFolders,
+  onWindows,
 } from "@combraton/runner/testing";
 import { CombratonServer, layer as layerServer, Projects } from "@combraton/server";
 import { Telegram } from "@combraton/telegram";
@@ -124,7 +125,8 @@ it.live("a question of a run goes to Telegram, and the tap there reaches the run
 
     yield* page.connectTelegram({ botKey });
     expect(yield* fs.readFileString(keyFile)).toBe(botKey);
-    expect(Number((yield* fs.stat(keyFile)).mode) & 0o777).toBe(0o600);
+    // Windows has no modes. There only the folder of the person keeps others out.
+    expect(Number((yield* fs.stat(keyFile)).mode) & 0o777).toBe(onWindows ? 0o666 : 0o600);
 
     yield* Queue.offer(
       telegram.updates,

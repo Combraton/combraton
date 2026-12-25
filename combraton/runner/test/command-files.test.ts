@@ -9,9 +9,9 @@ import { live, makeRun, provided } from "./run-kit.ts";
 live("a command says which files it changed and added, and the next one begins there", () =>
   provided(
     Effect.gen(function* () {
-      const many = "i=0; while [ $i -lt 25 ]; do echo 1 > new-$i.txt; i=$((i+1)); done";
+      const many = Array.from({ length: 25 }, (_, index) => `new-${index}.txt`).join(" ");
       const steps = [
-        check("one", [], `echo owl > birds.txt; ${many}`),
+        check("one", [], `sh -c "echo owl > birds.txt; touch ${many}"`),
         check("two", ["one"], "true"),
       ];
       const run = yield* makeRun(steps);

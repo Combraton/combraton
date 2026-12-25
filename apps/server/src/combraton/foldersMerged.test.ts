@@ -19,6 +19,7 @@ import {
   mergeSeen,
   read,
   readFiles,
+  wasKilled,
   write,
 } from "./folderTestkit.ts";
 
@@ -33,7 +34,7 @@ const mergeAndEnd = Effect.fn("mergeAndEnd")(function* () {
   for (const name of ["changed.txt", "new/one.txt"]) write(folder, name, "by the agent\n");
   const args = [child, baseDir, folder, home, "all"];
   const ended = NodeChildProcess.spawnSync(process.execPath, args, { encoding: "utf8" });
-  expect(ended.signal, ended.stderr).toBe("SIGKILL");
+  expect(wasKilled(ended), ended.stderr).toBe(true);
   const inRunsHome = <A, E>(work: Effect.Effect<A, E, RunFolders>) =>
     work.pipe(Effect.provide(layerFoldersIn(baseDir), { local: true }));
   return { home, folder, start: inRunsHome(Effect.asVoid(RunFolders)) };
