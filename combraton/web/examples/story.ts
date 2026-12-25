@@ -37,7 +37,8 @@ export function step(stepId: string, state: StepState, change: Partial<StepView>
     stepId,
     state,
     line: state === "done" ? (results[stepId] ?? "") : "",
-    round: 1,
+    // As the server has it: no round before the first start.
+    round: started ? 1 : 0,
     chatId: started && (kind === "agent" || kind === "review") ? `chat-${stepId}` : null,
     startedAt: started ? minute(place * 4) : null,
     endedAt: state === "done" || state === "failed" ? minute(place * 4 + 3) : null,
