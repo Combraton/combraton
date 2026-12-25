@@ -152,11 +152,14 @@ function ChatButton({ onOpen }: { readonly onOpen: () => void }) {
 export function RequestButtons({
   runId,
   request,
+  path,
   titled,
   onOpenChat,
 }: {
   readonly runId: string;
   readonly request: OpenRequest;
+  /** The name of the path that asks, where another one can ask the same. */
+  readonly path?: string | undefined;
   /** Says what is asked above the buttons. A card with one request says it in its own line. */
   readonly titled: boolean;
   readonly onOpenChat: (stepId: string) => void;
@@ -174,9 +177,9 @@ export function RequestButtons({
       ref={box}
       data-request={request.requestId}
       role="group"
-      aria-label={request.title}
+      aria-label={path ? `${path}. ${request.title}` : request.title}
       tabIndex={-1}
-      className={`flex flex-col gap-2 rounded-lg outline-offset-4 outline-ring focus-within:outline-2 ${breakButtons}`}
+      className={`flex flex-col gap-2 rounded-lg outline-offset-4 outline-ring focus-within:outline-2 ${breakButtons} [&_button]:text-left`}
     >
       {titled ? (
         <p className="text-[0.9375rem] leading-5.5 font-bold wrap-anywhere">{request.title}</p>

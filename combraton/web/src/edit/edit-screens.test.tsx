@@ -1,7 +1,7 @@
 import type { AgentId, Workflow } from "@combraton/drawing";
 import type { WorkView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { fakeHost } from "../../examples/fake-host.tsx";
@@ -9,6 +9,7 @@ import { callsOf } from "../../examples/fake-server.ts";
 import { works } from "../../examples/works.ts";
 import { CallsContext } from "../calls.ts";
 import { Drawing } from "../drawing/drawing.tsx";
+import { useShownPaths } from "../drawing/use-shown-paths.ts";
 import { HostContext } from "../host.ts";
 import { plainDrawing } from "../work/reading.ts";
 import { EditBar } from "./edit-bar.tsx";
@@ -30,9 +31,13 @@ const bar = (name: string) =>
   html(name, (work) => <EditBar work={work} place={plainDrawing} onPlace={none} />);
 const panel = (name: string, stepId: string) =>
   html(name, (work) => <StepEditor work={work} stepId={stepId} onPlace={none} onClose={none} />);
+// The drawing without the page around it.
+const DrawingAlone = (props: Omit<ComponentProps<typeof Drawing>, "paths">) => (
+  <Drawing {...props} paths={useShownPaths(props)} />
+);
 const drawing = (name: string) =>
   html(name, (work) => (
-    <Drawing
+    <DrawingAlone
       work={work}
       place={plainDrawing}
       onPlace={none}
@@ -121,7 +126,7 @@ describe("Run over a drawing", () => {
         const host = { ...fakeHost(none), agents: agents.map((agent) => ({ agent, models: [] })) };
         return (
           <HostContext value={host}>
-            <Drawing
+            <DrawingAlone
               work={{ ...work, workflow: { ...work.workflow!, steps: steps ?? [] } as Workflow }}
               place={plainDrawing}
               onPlace={none}

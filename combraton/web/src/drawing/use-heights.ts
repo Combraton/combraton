@@ -9,6 +9,10 @@ export interface Measured {
 
 const nothing: Measured = { heights: new Map(), text: 1 };
 
+/** How large the person has made the text: 2 for twice the usual size. */
+export const textSize = (): number =>
+  Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+
 /** How high each card is, measured again whenever its words change. Zoom does not matter here. */
 export function useHeights(
   root: RefObject<HTMLElement | null>,
@@ -24,7 +28,7 @@ export function useHeights(
       .flatMap((id) => element.querySelector<HTMLElement>(`[data-step="${CSS.escape(id)}"]`) ?? []);
     const measure = () => {
       const heights = new Map(all.map((card) => [card.dataset.step ?? "", card.offsetHeight]));
-      const text = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+      const text = textSize();
       setMeasured((now) => {
         const same =
           now.text === text &&

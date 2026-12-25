@@ -103,7 +103,8 @@ An answer puts nothing into your folder, also not **Keep it**. Only a merge does
 
 What waits for you is in **Needs you** at the top, with the number, and under **Waiting for you** in the
 sidebar. That part of the sidebar is there only while something waits, and a row in it opens the drawing, at the
-card that waits. During a run, **Answer** at the bottom leads to **Needs you** too. A question has numbered
+card that waits. During a run, **Answer** at the bottom leads to **Needs you** too. With two paths each row says which one
+asks, and what the path on your screen asks stands first. A question has numbered
 answers: press the button. Its number on the keyboard works
 too, once you have clicked the card of the question or opened **Needs you**. **Send it back with a note** returns
 the work to an earlier step. When an agent asks for a permission, press **Allow** or **Refuse**. When it asks in words,
@@ -146,6 +147,11 @@ Open a step that is finished, failed or stopped, and press **Redo this step** to
 step with steps after it, **Branch from here** keeps it and runs only what comes after. Say what should be
 different, or leave it empty. When you redo an agent or a review, you can choose who does it. The new path
 has a folder of its own, and the first one stays as it is. There is room for one new path.
+
+The drawing then shows both: the steps they share on top, and below them the first path in grey beside the
+**New path**. The switch above it shows one of them alone, and a reload keeps your choice. A narrow window
+opens on the new path. A check among the shared steps passed only on the first path. It proves nothing for the
+new one.
 
 **Compare** puts both side by side: what each tried, each check, what is not proved, size, time and cost.
 Press **Take the new path** or **Take the first path** to merge one. With only one path, press **Merge into your folder**. You see the files

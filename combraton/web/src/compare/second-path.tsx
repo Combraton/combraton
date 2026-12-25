@@ -95,7 +95,7 @@ function BothPaths({ beside, onCompare }: { beside: Beside; onCompare: () => voi
   );
   return (
     <PanelRow {...beside} ways={compare}>
-      <p className="text-muted-foreground">This work has its second path already.</p>
+      <p className="text-muted-foreground">This work has its new path already.</p>
     </PanelRow>
   );
 }

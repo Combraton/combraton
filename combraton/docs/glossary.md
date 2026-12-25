@@ -19,7 +19,7 @@ it.
 | run         | One time a drawing is carried out. In T3's chats, a run is one turn of the agent           | `run`, also called a `turn`                                                |
 | branch      | To start a second way from a finished step, in its own folder. Git's own is a "git branch" | `fork` copies a chat. `branch` is the git branch                           |
 | redo        | To run a step once more, with your note                                                    |                                                                            |
-| path        | One way through a piece of work: the first, or the second that a branch or a redo starts   |                                                                            |
+| path        | One way through a piece of work: the first, or the second, "New path" on the drawing       |                                                                            |
 | merge       | To bring the changes of a path into your own folder                                        |                                                                            |
 | take a path | To choose one of two paths and merge it                                                    |                                                                            |
 | receipt     | The short account at the end: asked, done, proved, not proved, decisions                   |                                                                            |

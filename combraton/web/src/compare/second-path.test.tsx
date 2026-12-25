@@ -104,7 +104,7 @@ describe("starting a second path", () => {
 
   it("leads to the comparison when there is a second path already", () => {
     const html = panel("two-paths", "build");
-    expect(html).toContain("This work has its second path already.");
+    expect(html).toContain("This work has its new path already.");
     expect(html).not.toContain("Redo this step");
   });
 

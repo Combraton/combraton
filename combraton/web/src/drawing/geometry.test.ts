@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { arrowOf, type Box, loopLineOf } from "./geometry.ts";
+import { arrowOf, type Box } from "./geometry.ts";
 
 const box = (left: number, top: number): Box => ({
   left,
@@ -55,6 +55,12 @@ describe("an arrow between cards that a person has moved", () => {
     expect(arrowOf(from, box(0, 58), []).head).toBeUndefined();
   });
 
+  it("never runs back up to go below a card that reaches down beside it", () => {
+    const high = { ...box(110, 0), bottom: 400 };
+    const line = arrowOf(from, box(60, 100), [from, box(60, 100), high]);
+    expect(line.path).not.toMatch(/ V (1[0-9]{2}|[2-9][0-9]{2})/);
+  });
+
   it("is a whole line, whatever stands in its way", () => {
     for (const top of [-20, 20, 60, 130, 170, 260]) {
       const line = arrowOf(from, box(0, 200), [box(0, top)]);
@@ -75,40 +81,5 @@ describe("an arrow beside a high card", () => {
       expect(Number.isFinite(line.words.x) && Number.isFinite(line.words.y)).toBe(true);
     }
     expect(arrowOf(left, later, [left, high, right, later]).path).toContain("113 74 V 110 C");
-  });
-});
-
-describe("the line of a loop", () => {
-  const loop = { from: "review", backTo: "build", max: 2 };
-  const [build, review] = [box(0, 0), box(0, 100)];
-  const lineOf = (more: Readonly<Record<string, Box>>, lane = 0) =>
-    loopLineOf(loop, new Map(Object.entries({ build, review, ...more })), lane);
-
-  it("swings out to the right and comes back with a head", () => {
-    const line = lineOf({});
-    expect(line?.side).toBe("right");
-    expect(line?.path).toMatch(/^M 100 125 C 157 125, 157 25, 108 25$/);
-    expect(line?.head).toBe("M 114 20 L 107 25 L 114 30");
-    expect(line?.words).toEqual({ x: 157, y: 75 });
-  });
-
-  it("goes to the left where only the right has a card beside it", () => {
-    expect(lineOf({ docs: box(130, 100) })?.side).toBe("left");
-    expect(lineOf({ docs: box(130, 100), more: box(-130, 100) })?.side).toBe("right");
-  });
-
-  it("lies outside the loop that is shorter", () => {
-    expect(lineOf({}, 1)?.words.x).toBeGreaterThan(lineOf({}, 0)?.words.x ?? 0);
-  });
-
-  it("is a whole line when a person put the review above or beside the work", () => {
-    for (const review of [box(0, -300), box(-400, 0), box(400, 20)]) {
-      const line = loopLineOf(loop, new Map([["build", build] as const, ["review", review]]), 0);
-      expect(`${line?.path} ${line?.words.x}`).not.toMatch(/NaN|Infinity/);
-    }
-  });
-
-  it("is not there when one of its steps is not", () => {
-    expect(loopLineOf(loop, new Map([["build", build]]), 0)).toBeNull();
   });
 });

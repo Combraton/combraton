@@ -8,15 +8,13 @@ import {
   type Edge,
   edgesOf,
   type Line,
-  loopLanes,
-  type LoopLine,
-  loopLineOf,
   type Point,
   usualHeight,
 } from "./geometry.ts";
 import { type Handed, handedOn } from "./handed.ts";
 import { keptApart } from "./kept-apart.ts";
 import { rowsSeen } from "./keys.ts";
+import { innermost, loopLanes, type LoopLine, loopLineOf } from "./loop-lines.ts";
 import { nowhere, type Places } from "./moved.ts";
 
 const columnWidth = 290;
@@ -85,7 +83,8 @@ const moved = ({ left, top, right, bottom }: Box, { x, y }: Point): Box => ({
   bottom: bottom + y,
 });
 
-const movedAll = (places: ReadonlyMap<string, Box>, by: Point) =>
+/** All places, moved by the same way. */
+export const movedAll = (places: ReadonlyMap<string, Box>, by: Point) =>
   new Map([...places].map(([id, box]) => [id, moved(box, by)] as const));
 
 function cardPlaces(
@@ -167,7 +166,7 @@ function loopLines(
 ): readonly LoopLine[] {
   const lanes = loopLanes(workflow);
   const lines = workflow.loops.flatMap(
-    (loop) => loopLineOf(loop, places, lanes.get(loop) ?? 0) ?? [],
+    (loop) => loopLineOf(loop, places, lanes.get(loop) ?? innermost) ?? [],
   );
   return placeLoopWords(lines, text);
 }
