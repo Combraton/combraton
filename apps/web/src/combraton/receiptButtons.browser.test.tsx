@@ -24,12 +24,13 @@ it("shows the same plain text that it copies, and goes back to the page", async 
 
 it("starts a new path from the step that was picked, and says what stays and what runs again", async () => {
   const asked: CallInput<"branchFrom">[] = [];
-  await using screen = await liveExample("done", () => ({
+  const live = liveExample("done", () => ({
     branchFrom: async (input) => {
       asked.push(input);
-      return { runId: "done-run-1" };
+      return { runId: "done-run-2" };
     },
-  })).show(receipt);
+  }));
+  await using screen = await live.show(receipt);
   await screen.getByRole("button", { name: "Branch from a step" }).click();
   const dialog = screen.getByRole("dialog", { name: "Branch from a step" });
   const step = dialog.getByRole("combobox", { name: "Go back to the end of" });
@@ -49,4 +50,15 @@ it("starts a new path from the step that was picked, and says what stays and wha
   await expect.element(dialog).not.toBeInTheDocument();
   const note = "No new table.";
   expect(asked).toEqual([{ runId: "done-run-1", stepId: "build", kind: "branch", note, by: null }]);
+  // The new path comes a moment after the answer. Then both stand on the drawing, and it is said.
+  live.changeWork((work) => ({
+    ...work,
+    runs: work.runs.flatMap((run) => [run, { ...run, runId: "done-run-2", path: "second" }]),
+  }));
+  await expect
+    .element(screen.getByText("New path started. The first path is kept.", { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("button", { name: "Both", exact: true }))
+    .toHaveAttribute("aria-pressed", "true");
 });

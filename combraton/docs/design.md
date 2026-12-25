@@ -324,6 +324,13 @@ One mechanism with two buttons:
 - **Branch from here** keeps this step and runs what follows again, with your note.
 - **Redo this step** goes back to just before it and runs it again, with your note.
 
+In the tab **Given** of a step, the person can also change or remove what the step was given: its text, the
+goal, what steps before it handed on, and notes from memory (these only removed). **Branch from here with
+these changes** then does this step again with them, and so does **Redo this step**. They hold for this step
+on the new path and nowhere else: not in the drawing and not in a template. What the step notes as decided
+with another goal or text is told to no agent before the person confirms it. A changed hand-off holds until
+the step that it is from runs again. What the app tells every agent cannot be changed.
+
 On the receipt, **Branch from a step** is the first of the two with a choice of the step.
 
 Both make a new folder from the right saved point, reuse earlier results, and leave the first path as it was.

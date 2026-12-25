@@ -1,5 +1,6 @@
 import * as Schema from "effect/Schema";
 
+import { GivenPart } from "./given.ts";
 import { GivenMemory } from "./memory-view.ts";
 import { NoteView } from "./receipt.ts";
 
@@ -35,7 +36,13 @@ export const StepDetails = Schema.Struct({
   stepId: Schema.String,
   round: Schema.Int,
   brief: Schema.NullOr(Schema.String),
+  /** What of the message is about this work, part by part. An older app does not send it. */
+  parts: Schema.optionalKey(Schema.Array(GivenPart)),
   memoryGiven: Schema.Array(GivenMemory),
+  /** The notes that the person left out for this step before this path, with what they said. */
+  memoryLeftOut: Schema.optionalKey(
+    Schema.Array(Schema.Struct({ memoryId: Schema.String, text: Schema.String })),
+  ),
   /** The memory part of the brief, word for word. */
   memoryText: Schema.String,
   /** What memory did not look through, so that nobody thinks it did. */

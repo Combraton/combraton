@@ -2,7 +2,7 @@ import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
 import { ProjectMemory } from "../src/index.ts";
-import { layerMemory, makeFolder, note, put } from "./support.ts";
+import { layerMemory, makeFolder, note, put, remember, wordsAsSaved } from "./support.ts";
 
 const inMemory = Effect.provide(layerMemory(":memory:"));
 const makeProject = (id: string) => Effect.map(makeFolder, (folder) => ({ id, folder }));
@@ -157,5 +157,27 @@ it.live("keeps the same use once, and a use in another round, chat, run or work 
     }
     const [listed] = yield* memory.list({ project });
     expect(listed?.uses.map(({ at: _, ...rest }) => rest)).toEqual(different);
+  }).pipe(Effect.scoped, inMemory),
+);
+
+it.live("leaves out what the person took away, also when another note tells the same words", () =>
+  Effect.gen(function* () {
+    const { project, memory, ask } = yield* remember(
+      note("Round down", { by: "claude" }),
+      note("Say lent", { by: "codex", quote: "We say lent.", source: { runId: "run-9" } }),
+      note("Never say rented", { by: "codex", quote: "We say lent.", source: { runId: "run-9" } }),
+      note("Tax is slow", { kind: "finding" }),
+    );
+    const all = (yield* ask("tax")).items;
+    expect(all).toHaveLength(3);
+    const gone = all.filter(({ memory: { text } }) => /down|rented|lent/.test(text));
+    const words = yield* wordsAsSaved(project);
+    const about = { project, goal: "tax", files: [], ...words };
+    const without = gone.map(({ memory: { id } }) => id);
+    const given = yield* memory.ask({ ...about, givenTo: null, without });
+    expect(given.items.map((item) => item.memory.text)).toEqual(["Tax is slow"]);
+    expect(given.text).not.toContain("lent");
+    // Nobody is told that something is missing: the person wanted it so.
+    expect(given.notSearched).toEqual([]);
   }).pipe(Effect.scoped, inMemory),
 );

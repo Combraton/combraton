@@ -20,6 +20,7 @@ import { BothCanvas } from "./both-canvas.tsx";
 import { Canvas } from "./canvas.tsx";
 import { type CardModel, cardsOf } from "./cards.ts";
 import { changesTold } from "./changes-told.ts";
+import { NewPathSaid } from "./new-path.tsx";
 import { type BothPaths, bothPaths, cardsToSay } from "./path-cards.ts";
 import { Said, useSaid } from "./said.tsx";
 import { type Covered, groundDots, Stage } from "./stage.tsx";
@@ -87,7 +88,12 @@ export function Drawing(props: DrawingProps) {
       <Stage
         place={paths.ground}
         top={<Over {...drawn} run={second} workflow={second.workflow} />}
-        bottom={<BelowBoth {...props} runs={paths.runs} />}
+        bottom={
+          <>
+            <NewPathSaid runId={second.runId} />
+            <BelowBoth {...props} runs={paths.runs} />
+          </>
+        }
       >
         {(covered) => <BothSteps {...props} both={both} covered={covered} />}
       </Stage>
