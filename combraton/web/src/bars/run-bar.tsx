@@ -47,22 +47,21 @@ export function Spent({ run }: { readonly run: RunView }) {
   return words.length === 0 ? null : <p className={barLine}>{words.join(" ")}</p>;
 }
 
-/** What happens now, in one line for the eye and in the run's own sentence for a screen reader. */
-export function RunBar({
-  work,
-  run,
-  onPlace,
-}: {
+interface RunBarProps {
   readonly work: WorkView;
   readonly run: RunView;
+  /** The name of the path, where the drawing shows two. */
+  readonly path?: string | undefined;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
-}) {
-  const { openWork } = useHost();
+}
+
+/** What happens now, in one line for the eye and in the run's own sentence for a screen reader. */
+export function RunBar(props: RunBarProps) {
+  const { run, path } = props;
   const first = firstLine(run);
-  const waiting = openRequests(work);
-  const { runId } = run;
   return (
     <Bar
+      path={path}
       words={
         <>
           <p className={barTitle}>
@@ -73,18 +72,32 @@ export function RunBar({
         </>
       }
     >
+      <Buttons {...props} />
+    </Bar>
+  );
+}
+
+function Buttons({ work, run, path, onPlace }: RunBarProps) {
+  const { openWork } = useHost();
+  const { runId } = run;
+  // Beside the bar of the other path each counts its own, and only the last one leads to both.
+  const waiting = path ? run.requests.length : openRequests(work);
+  const isLast = path === undefined || runId === work.runs.at(-1)?.runId;
+  const goTo = (page: "receipt" | "compare") => () => openWork(work.workId, { page, runId });
+  return (
+    <>
       {run.endedAt === null ? (
         <StopButton
           key={workKey(run)}
           run={run}
           words={run.pause ? "Stop what still works" : "Stop"}
         />
-      ) : (
-        <Button
-          look="main"
-          size="big"
-          onClick={() => openWork(work.workId, { page: "receipt", runId })}
-        >
+      ) : null}
+      {work.runs.length > 1 && isLast ? (
+        <Button onClick={goTo("compare")}>Compare paths</Button>
+      ) : null}
+      {run.endedAt === null ? null : (
+        <Button look="main" size="big" onClick={goTo("receipt")}>
           See the receipt
         </Button>
       )}
@@ -93,6 +106,6 @@ export function RunBar({
           Answer {waiting}
         </Button>
       ) : null}
-    </Bar>
+    </>
   );
 }

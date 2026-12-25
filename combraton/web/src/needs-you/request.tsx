@@ -148,15 +148,22 @@ function ChatButton({ onOpen }: { readonly onOpen: () => void }) {
   );
 }
 
+// A long answer takes more lines, so that its button stays inside the card or the panel.
+const wrapping =
+  "[&_button]:h-auto [&_button]:min-h-7 [&_button]:max-w-full [&_button]:shrink [&_button]:py-0.5 [&_button]:text-left [&_button]:whitespace-normal";
+
 /** The buttons that answer one request. An agent's question in words is answered in its chat. */
 export function RequestButtons({
   runId,
   request,
+  path,
   titled,
   onOpenChat,
 }: {
   readonly runId: string;
   readonly request: OpenRequest;
+  /** The name of the path that asks, where another one can ask the same. */
+  readonly path?: string | undefined;
   /** Says what is asked above the buttons. A card with one request says it in its own line. */
   readonly titled: boolean;
   readonly onOpenChat: (stepId: string) => void;
@@ -174,9 +181,9 @@ export function RequestButtons({
       ref={box}
       data-request={request.requestId}
       role="group"
-      aria-label={request.title}
+      aria-label={path ? `${path}. ${request.title}` : request.title}
       tabIndex={-1}
-      className="flex flex-col gap-2 rounded-lg outline-offset-4 outline-ring focus-within:outline-2"
+      className={`flex flex-col gap-2 rounded-lg outline-offset-4 outline-ring focus-within:outline-2 ${wrapping}`}
     >
       {titled ? <p className="text-sm font-medium">{request.title}</p> : null}
       {request.kind === "question" ? (

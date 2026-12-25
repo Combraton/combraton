@@ -20,6 +20,7 @@ export function Story({
   onPlace,
   tools,
   said,
+  path,
 }: {
   readonly work: WorkView;
   readonly run: RunView | null;
@@ -33,6 +34,8 @@ export function Story({
   /** What adds to a draft, and what was said about the last change of it. */
   readonly tools: ReactNode;
   readonly said: ReactNode;
+  /** The name of the path that it speaks of, where the drawing shows two. */
+  readonly path?: string;
 }) {
   if (plain) return <Bar words={<p className={barTitle}>{run?.now}</p>} />;
   if (run === null) {
@@ -40,7 +43,7 @@ export function Story({
     return <DraftRun {...{ work, workflow, isStepOpen, starting, onRun, tools, said }} />;
   }
   if (run.pause === null && (run.state === "done" || run.mergedAt !== null)) {
-    return <RunEnd key={run.runId} work={work} run={run} />;
+    return <RunEnd key={run.runId} work={work} run={run} path={path} />;
   }
-  return <RunBar work={work} run={run} onPlace={onPlace} />;
+  return <RunBar work={work} run={run} path={path} onPlace={onPlace} />;
 }

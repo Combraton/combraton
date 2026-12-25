@@ -12,6 +12,8 @@ interface BarProps {
   readonly above?: ReactNode;
   /** A small button that has to stay in sight. On a phone it stands before everything else. */
   readonly first?: ReactNode;
+  /** The name of the path that it speaks of, where the drawing shows two. */
+  readonly path?: string | undefined;
   readonly words: ReactNode;
   /** The buttons. */
   readonly children?: ReactNode;
@@ -21,7 +23,7 @@ interface BarProps {
  * The bar under a drawing: tools on the left, two lines about now, and the buttons. It is as wide as
  * what is in it. On a phone it takes the whole width, with the words above the buttons.
  */
-export function Bar({ tools, above, first, words, children }: BarProps) {
+export function Bar({ tools, above, first, path, words, children }: BarProps) {
   return (
     <div
       data-covers
@@ -34,7 +36,7 @@ export function Bar({ tools, above, first, words, children }: BarProps) {
         className={`max-w-full overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-raised @max-lg:w-full ${breakButtons}`}
         inner={`flex min-h-16 items-center gap-x-3.5 gap-y-2 py-2.25 ps-3.5 pe-2.5 @max-lg:flex-col @max-lg:items-stretch ${barRoom}`}
       >
-        <Say {...{ tools, first, words }} />
+        <Say {...{ tools, first, path, words }} />
         {children ? (
           <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden @max-lg:shrink-0">
             {children}
@@ -46,7 +48,7 @@ export function Bar({ tools, above, first, words, children }: BarProps) {
 }
 
 // The words scroll first, so that the buttons beside them stay.
-function Say({ tools, first, words }: Pick<BarProps, "tools" | "first" | "words">) {
+function Say({ tools, first, path, words }: Pick<BarProps, "tools" | "first" | "path" | "words">) {
   return (
     <SoftScroll
       className="flex min-h-9 min-w-40 flex-auto flex-col justify-center @max-lg:min-w-0"
@@ -59,6 +61,7 @@ function Say({ tools, first, words }: Pick<BarProps, "tools" | "first" | "words"
       ) : null}
       {first ? <div className="empty:hidden @max-lg:-order-1 @3xl:order-1">{first}</div> : null}
       <div className="flex min-w-0 flex-auto flex-col text-[0.8125rem] wrap-anywhere *:max-w-[34rem] @max-lg:basis-48">
+        {path ? <p className="text-xs font-semibold text-muted-foreground">{path}</p> : null}
         {words}
       </div>
     </SoftScroll>

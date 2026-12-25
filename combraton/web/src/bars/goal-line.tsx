@@ -33,11 +33,14 @@ function GoalDialog({
 export function GoalLine({
   goal,
   summary,
+  says = summary,
   hints,
   children,
 }: {
   readonly goal: string;
   readonly summary: string;
+  /** What stands on the line instead of the summary, which the window then still has. */
+  readonly says?: string | undefined;
   /** What else helps to read this drawing, each a sentence. */
   readonly hints: readonly string[];
   /** A button at the end of the line. */
@@ -47,7 +50,7 @@ export function GoalLine({
   return (
     <div className="flex max-w-full flex-col gap-x-4 gap-y-0.5 self-start rounded-md bg-ground px-1.5 text-[0.8125rem] text-muted-foreground @5xl:flex-row @5xl:items-baseline">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-        <p className="min-w-0 flex-[1_1_10rem] truncate">{summary}</p>
+        <p className="min-w-0 flex-[1_1_10rem] truncate">{says}</p>
         <button
           type="button"
           onClick={() => setOpen(true)}

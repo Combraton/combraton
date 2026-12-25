@@ -1,31 +1,29 @@
-import type { Loop, Workflow } from "@combraton/drawing";
+import type { Loop } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
-import { type ReactNode, type RefObject, useRef } from "react";
+import { type RefObject, useRef } from "react";
 
-import { GoalLine } from "../bars/goal-line.tsx";
-import { topRoom } from "../bars/room.ts";
-import { SaveAsTemplate } from "../bars/save-as-template.tsx";
 import { problemsBeforeRun } from "../edit/checks.ts";
 import { setLoop } from "../edit/step-edits.ts";
 import { type CanvasEdits, useCanvasEdits } from "../edit/use-canvas-edits.ts";
 import { useDrawingEdits } from "../edit/use-drawing-edits.ts";
-import { TroubleNote } from "../errors/trouble-note.tsx";
 import { RequestButtons } from "../needs-you/request.tsx";
 import { Button } from "../parts/button.tsx";
 import { EmptyPlace } from "../parts/empty-place.tsx";
-import { SoftScroll } from "../parts/soft-scroll.tsx";
 import { changersOf } from "../step/run-changes.tsx";
 import { shownRun, shownWorkflow, withEdits } from "../work/reading.ts";
-import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import { Announce } from "./announce.tsx";
+import { BelowBoth, type DrawingProps, Over, type Shown } from "./around.tsx";
+import { BothCanvas } from "./both-canvas.tsx";
 import { Canvas } from "./canvas.tsx";
 import { type CardModel, cardsOf } from "./cards.ts";
-import { PathLine } from "./path-line.tsx";
+import { changesTold } from "./changes-told.ts";
+import { type BothPaths, bothPaths, cardsToSay } from "./path-cards.ts";
 import { Said, useSaid } from "./said.tsx";
 import { type Covered, groundDots, Stage } from "./stage.tsx";
 import { Story } from "./story.tsx";
 import { type CanvasHand, Tools } from "./tools.tsx";
-import { filled, inTurnSentence } from "./words.ts";
+import { cardKey } from "./two-paths.ts";
+import { hasRoomForChanges, WhatChanged } from "./what-changed.tsx";
 
 // The answers inside the card that asks, with the way to what a question is asked about.
 const answersOf =
@@ -52,18 +50,9 @@ const answersOf =
       </>
     );
 
-type DrawingProps = WorkScreenProps & {
-  /** What stands over the drawing first, such as the changes of a draft. */
-  readonly above: ReactNode;
-  /** Run was pressed and the server has not answered yet. */
-  readonly starting: boolean;
-  /** Starts the drawing. Problems and the setup question are shown around the drawing. */
-  readonly onRun: () => void;
-};
-
 /** The drawing on its ground, with what is said about it above, and what can be done below. */
 export function Drawing(props: DrawingProps) {
-  const { above, work, place } = props;
+  const { above, work, place, paths } = props;
   const { drawing } = useDrawingEdits(work);
   const run = shownRun(work, place.runId);
   const { values, ...edited } = withEdits(work, run, drawing);
@@ -86,18 +75,26 @@ export function Drawing(props: DrawingProps) {
       </Stage>
     );
   }
+  const drawn = { ...props, run, workflow, values };
+  if (paths.runs && paths.isBoth) {
+    const both = bothPaths(work, paths.runs);
+    const { second } = paths.runs;
+    return (
+      <Stage
+        place={paths.ground}
+        top={<Over {...drawn} run={second} workflow={second.workflow} />}
+        bottom={<BelowBoth {...props} runs={paths.runs} />}
+      >
+        {(covered) => <BothSteps {...props} both={both} covered={covered} />}
+      </Stage>
+    );
+  }
   // Another piece of work has other places for its cards, and nothing was said about it.
-  return <Drawn key={work.workId} {...props} {...{ run, workflow, values }} />;
-}
-
-interface Shown {
-  readonly run: RunView | null;
-  readonly workflow: Workflow;
-  readonly values: WorkScreenProps["work"]["values"];
+  return <Drawn key={work.workId} {...drawn} />;
 }
 
 function Drawn(props: DrawingProps & Shown) {
-  const { work, place, onPlace, plainChat } = props;
+  const { work, place, onPlace, plainChat, paths, workflow } = props;
   const canChange = plainChat === null && work.runs.length === 0 && work.state === "draft";
   const hand = useRef<CanvasHand>(null);
   const { say, ...said } = useSaid(useDrawingEdits(work));
@@ -116,8 +113,9 @@ function Drawn(props: DrawingProps & Shown) {
       said={<Said {...said} />}
     />
   );
+  const beside = hasRoomForChanges(workflow, paths.width) ? <Changes {...props} /> : null;
   return (
-    <Stage top={<Over {...props} />} bottom={bottom}>
+    <Stage place={paths.ground} top={<Over {...props} />} beside={beside} bottom={bottom}>
       {(covered) => (
         <Steps {...props} covered={covered} edits={edits} canChange={canChange} hand={hand} />
       )}
@@ -125,33 +123,36 @@ function Drawn(props: DrawingProps & Shown) {
   );
 }
 
-const howToChange = "Click a step in the drawing to change it, or to add a step after it.";
+// Only while no panel is open: it says what the panel of a step says, and takes room from the drawing.
+function Changes({ work, place, onPlace, plainChat, run }: DrawingProps & Shown) {
+  if (run === null || plainChat !== null || place.page !== "drawing" || place.stepId !== null)
+    return null;
+  const told = changesTold(run, work.values);
+  const open = (stepId: string) => {
+    // The list goes away, so the keyboard goes to the card of the step.
+    document.querySelector<HTMLElement>(`[data-step="${CSS.escape(stepId)}"] > button`)?.focus();
+    onPlace({ runId: place.runId, stepId });
+  };
+  return told.length === 0 ? null : <WhatChanged told={told} onOpen={open} />;
+}
 
-// The strips with what there is to say, which path is shown, and what the drawing is for.
-function Over({ above, work, run, workflow, values, plainChat, onPlace }: DrawingProps & Shown) {
-  const { goal, projectId } = work;
-  const canChange = run === null && work.state === "draft";
-  const inTurn = run?.endedAt ? null : inTurnSentence(workflow, goal);
-  const hints = [canChange ? howToChange : null, inTurn].filter((hint) => hint !== null);
+function BothSteps(props: DrawingProps & { readonly both: BothPaths; readonly covered: Covered }) {
+  const { work, place, onPlace, both, covered } = props;
+  const run = shownRun(work, place.runId) ?? both.runs.second;
+  const open = ({ runId }: RunView, stepId: string) => onPlace({ runId, stepId, paths: "both" });
+  const openKey = (stepId: string) => cardKey(both.shared.has(stepId) ? "both" : run.path, stepId);
   return (
-    // In a small window, or with large letters, all of it scrolls: the drawing keeps its place.
-    <div data-covers className="pointer-events-none! -mx-3 -mt-2.5">
-      <SoftScroll
-        ground="ground"
-        inner={`flex flex-col gap-1.5 px-3 pt-2.5 pb-2 *:pointer-events-auto ${topRoom}`}
-      >
-        {above}
-        {run?.pause && plainChat === null ? (
-          <TroubleNote run={run} pause={run.pause} projectId={projectId} />
-        ) : null}
-        {run && work.runs.length > 1 ? <PathLine work={work} run={run} onPlace={onPlace} /> : null}
-        <GoalLine goal={goal} summary={filled(workflow.summary, workflow, values)} hints={hints}>
-          {run && plainChat === null ? (
-            <SaveAsTemplate projectId={projectId} workflow={work.workflow ?? workflow} />
-          ) : null}
-        </GoalLine>
-      </SoftScroll>
-    </div>
+    <>
+      <BothCanvas
+        both={both}
+        goal={work.goal}
+        covered={covered}
+        openKey={place.page === "drawing" && place.stepId !== null ? openKey(place.stepId) : null}
+        onOpen={open}
+        answers={(of, card) => answersOf(of, (stepId) => open(of, stepId))(card)}
+      />
+      <Announce cards={cardsToSay(both)} />
+    </>
   );
 }
 

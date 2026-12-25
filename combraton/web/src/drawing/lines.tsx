@@ -1,38 +1,72 @@
-import type { RunView } from "@combraton/drawing/views";
-
-import type { Edge, Line } from "./geometry.ts";
+import type { Edge } from "./geometry.ts";
 import type { Layout } from "./places.ts";
-import { loopNow } from "./words.ts";
+import type { Whose } from "./two-paths.ts";
+import { loopNow, type Progress } from "./words.ts";
 
 type Way = "plain" | "ahead" | "handed" | "flowing";
 
 const looks: Readonly<Record<Way, string>> = {
-  plain: "stroke-line-loud",
-  ahead: "stroke-line-strong [stroke-dasharray:2_7]",
-  handed: "stroke-line-loud",
-  flowing: "stroke-info [stroke-dasharray:8_6] motion-safe:animate-flow",
+  plain: "",
+  ahead: "[stroke-dasharray:2_7]",
+  handed: "",
+  flowing: "[stroke-dasharray:8_6] motion-safe:animate-flow",
 };
 
+const colours: Readonly<Record<Way, string>> = {
+  plain: "stroke-line-loud",
+  ahead: "stroke-line-strong",
+  handed: "stroke-line-loud",
+  flowing: "stroke-info",
+};
+
+// Beside a new path the first one is pale, and the new one has the colour of the app.
+function lineLook(way: Way, whose: Whose): string {
+  const colour = whose === "second" ? "stroke-primary" : colours[way];
+  return `${looks[way]} ${colour} ${whose === "first" ? "opacity-55" : ""}`;
+}
+
 // Whether the result of a step has gone to the next one, and is being worked with now.
-function wayOf({ from, to }: Edge, run: RunView | null): Way {
+function wayOf({ from, to }: Edge, run: Progress | null): Way {
   if (run === null) return "plain";
   const stateOf = (id: string) => run.steps.find((step) => step.stepId === id)?.state ?? "waiting";
   if (stateOf(from) !== "done" || stateOf(to) === "waiting") return "ahead";
   return stateOf(to) === "working" ? "flowing" : "handed";
 }
 
-function Arrow({
-  line: { path, head },
-  way,
-}: {
-  readonly line: Line;
-  readonly way: ReturnType<typeof wayOf>;
-}) {
+interface LinesProps {
+  readonly layout: Layout;
+  readonly run: Progress | null;
+  /** On a drawing of two paths: whose card this is. */
+  readonly whoseOf?: (id: string) => Whose;
+}
+
+function ArrowsAndLoops({ layout: { arrows, loops }, run, whoseOf = () => "both" }: LinesProps) {
   return (
-    <g data-way={way} strokeWidth="2" className={looks[way]}>
-      <path d={path} />
-      {head ? <path d={head} strokeLinejoin="round" className="[stroke-dasharray:none]" /> : null}
-    </g>
+    <svg className="absolute inset-0 size-full overflow-visible" fill="none" strokeLinecap="round">
+      {arrows.map((edge) => (
+        <g
+          key={`${edge.from} ${edge.to}`}
+          data-way={wayOf(edge, run)}
+          strokeWidth="2"
+          className={lineLook(wayOf(edge, run), whoseOf(edge.to))}
+        >
+          <path d={edge.path} />
+          {edge.head ? (
+            <path d={edge.head} strokeLinejoin="round" className="[stroke-dasharray:none]" />
+          ) : null}
+        </g>
+      ))}
+      {loops.map(({ loop, path, head }) => (
+        <g
+          key={`${loop.from} ${loop.backTo}`}
+          className={`stroke-loop ${whoseOf(loop.from) === "first" ? "opacity-55" : ""}`}
+          strokeWidth={(loopNow(run, loop)?.round ?? 1) > 1 ? "2.6" : "2"}
+        >
+          <path d={path} strokeDasharray="5 5" />
+          <path d={head} strokeLinejoin="round" />
+        </g>
+      ))}
+    </svg>
   );
 }
 
@@ -40,8 +74,9 @@ function Arrow({
  * The arrows and loops behind the cards, and what each step hands on. The cards and the words of
  * the loops say the same to a screen reader.
  */
-export function Lines({ layout, run }: { readonly layout: Layout; readonly run: RunView | null }) {
-  const { arrows, handed, loops, frames } = layout;
+export function Lines(props: LinesProps) {
+  const { layout, run } = props;
+  const { arrows, handed, frames } = layout;
   const gone = (id: string) =>
     arrows.some((edge) => edge.from === id && ["handed", "flowing"].includes(wayOf(edge, run)));
   return (
@@ -53,25 +88,7 @@ export function Lines({ layout, run }: { readonly layout: Layout; readonly run: 
           style={{ left, top, width: right - left, height: bottom - top }}
         />
       ))}
-      <svg
-        className="absolute inset-0 size-full overflow-visible"
-        fill="none"
-        strokeLinecap="round"
-      >
-        {arrows.map((edge) => (
-          <Arrow key={`${edge.from} ${edge.to}`} line={edge} way={wayOf(edge, run)} />
-        ))}
-        {loops.map(({ loop, path, head }) => (
-          <g
-            key={`${loop.from} ${loop.backTo}`}
-            className="stroke-loop"
-            strokeWidth={(loopNow(run, loop)?.round ?? 1) > 1 ? "2.6" : "2"}
-          >
-            <path d={path} strokeDasharray="5 5" />
-            <path d={head} strokeLinejoin="round" />
-          </g>
-        ))}
-      </svg>
+      <ArrowsAndLoops {...props} />
       {handed.map(({ from, words, at: { x, y } }) => (
         <span
           key={from}

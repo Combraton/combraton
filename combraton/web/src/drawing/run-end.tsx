@@ -41,7 +41,16 @@ function Words({
 }
 
 /** What a drawing that has reached its end says below, with the receipt and the merge in reach. */
-export function RunEnd({ work, run }: { readonly work: WorkView; readonly run: RunView }) {
+export function RunEnd({
+  work,
+  run,
+  path,
+}: {
+  readonly work: WorkView;
+  readonly run: RunView;
+  /** The name of the path, where the drawing shows two. */
+  readonly path?: string | undefined;
+}) {
   const { openWork } = useHost();
   const { value: receipt, problem, again } = useReceipt(run);
   const [result, setResult] = useState<Merged | null>(null);
@@ -62,7 +71,11 @@ export function RunEnd({ work, run }: { readonly work: WorkView; readonly run: R
   ) : null;
   return (
     // The note says itself what the merge did.
-    <Bar above={above} words={<Words run={run} sentence={sentence} isSaid={result !== null} />}>
+    <Bar
+      above={above}
+      path={path}
+      words={<Words run={run} sentence={sentence} isSaid={result !== null} />}
+    >
       {sentence === notInFolder && !result ? (
         <TakePath key={runId} run={run} paths={paths} look="normal" onTaken={setResult} />
       ) : null}

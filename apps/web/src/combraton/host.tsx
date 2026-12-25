@@ -25,6 +25,7 @@ import { callsFor } from "./calls";
 import { nameTip } from "./NameTip";
 import { PageHeader } from "./PageHeader";
 import { ChatProblems, StepChat } from "./StepChat";
+import { searchOf } from "./workAddress";
 
 // The diff brings a lot of code, and most of our screens show none.
 const PatchView = lazy(() => import("./Patch"));
@@ -64,15 +65,10 @@ function AgentPicture({ agent }: { readonly agent: AgentId }) {
 export function useOpenWork(environmentId: EnvironmentId): Host["openWork"] {
   const navigate = useNavigate();
   return (workId, place) => {
-    const { page, runId, stepId } = { ...plainDrawing, ...place };
     void navigate({
       to: "/work/$environmentId/$workId",
       params: { environmentId, workId },
-      search: {
-        ...(page === "drawing" ? {} : { page }),
-        ...(runId === null ? {} : { run: runId }),
-        ...(stepId === null ? {} : { step: stepId }),
-      },
+      search: searchOf({ ...plainDrawing, ...place }),
     });
   };
 }

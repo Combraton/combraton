@@ -25,10 +25,12 @@ export function readAddress(address: string): Shown {
   if (page !== undefined) return { kind: "project", page };
   if (example === "parts") return { kind: "parts" };
   if (example === "chat") return { kind: "chat", chatId: query.get("chat") ?? "running-chat-read" };
+  const paths = (["both", "one"] as const).find((one) => one === query.get("paths"));
   const place: WorkPlace = {
     page: pages.find((one) => one === query.get("page")) ?? plainDrawing.page,
     runId: query.get("run"),
     stepId: query.get("step"),
+    ...(paths ? { paths } : {}),
   };
   return { kind: "work", workId: example, place };
 }

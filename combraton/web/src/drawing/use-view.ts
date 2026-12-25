@@ -55,8 +55,8 @@ export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
   const { chosen, turn, choose, write, scroll, settle } = useChosen(asked);
   const view = viewOf(chosen, shown, free);
   const isChosen = chosen !== null && chosen !== "whole";
-  // The place on the screen where the point of the view stands.
-  const middle = { x: screen.width / 2, y: covered.top + free.height / 2 };
+  // The middle of the free ground, where the point of the view stands until the person chooses one.
+  const middle = { x: (covered.left + screen.width) / 2, y: covered.top + free.height / 2 };
   const seen = isChosen ? { x: 0, y: 0 } : middle;
   const around = aroundOf(view, drawing, screen, seen);
   const from = { x: around.left - seen.x, y: around.top - seen.y };

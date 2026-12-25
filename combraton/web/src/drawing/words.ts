@@ -8,7 +8,7 @@ import {
   type Step,
   type Workflow,
 } from "@combraton/drawing";
-import type { LoopView, RunView, WorkView } from "@combraton/drawing/views";
+import type { LoopView, RunView, StepView, WorkView } from "@combraton/drawing/views";
 
 import type { ReadyAgent } from "../host.ts";
 
@@ -115,8 +115,14 @@ export interface LoopWords {
   readonly gone: boolean;
 }
 
+/** What the lines of a drawing need of a run: how far its steps are, and its loops. */
+export interface Progress {
+  readonly steps: readonly Pick<StepView, "stepId" | "state">[];
+  readonly loops: RunView["loops"];
+}
+
 /** What the run counts for a loop, once one of its two steps has started. */
-export function loopNow(run: RunView | null, { from, backTo }: Loop): LoopView | undefined {
+export function loopNow(run: Progress | null, { from, backTo }: Loop): LoopView | undefined {
   const begun = run?.steps.some(
     ({ stepId, state }) => (stepId === from || stepId === backTo) && state !== "waiting",
   );
