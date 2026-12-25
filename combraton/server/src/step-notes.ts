@@ -213,6 +213,9 @@ export const givenTo = Effect.fn("givenTo")(function* (
     confirmed: memory.confirmed,
     maybeOutdated,
     ...(memory.quote === undefined ? {} : { quote: memory.quote }),
+    kind: memory.kind,
+    by: memory.by,
+    source: memory.source,
   }));
   return { memoryGiven, memoryText: text, notSearched };
 }, Effect.catch(wasGivenNothing));

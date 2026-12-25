@@ -118,6 +118,8 @@ function wordsIn(
   const said = pasts.find((one) => one.run.runId === run.runId)?.said ?? [];
   // Whatever was said in another run of this work has to stand in this one too.
   if (pasts.some((one) => hasUnknown(one) || !beginsWith(said, one.said))) return null;
+  // They took back or wrote anew what a step was given, and nobody can tell which words that ends.
+  if (pasts.some((one) => one.run.plan.given !== undefined)) return null;
   const later = laterIn(run, open);
   if (later === null) return null;
   const before = wroteBefore.map((one) => ({ at: "", ...one, wrote: true as const }));

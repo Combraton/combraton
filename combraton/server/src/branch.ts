@@ -1,6 +1,5 @@
 // "Branch from here" and "Redo this step": a second path that leaves the first one at a step.
 import {
-  type AgentStep,
   capital,
   checkWorkflow,
   type Step,
@@ -10,15 +9,17 @@ import {
   givesUp,
 } from "@combraton/drawing";
 import type { CallInput, StepView } from "@combraton/drawing/views";
-import { type NumberedRunEvent, RunFolders, type RunInput, saidIn } from "@combraton/runner";
+import { type NumberedRunEvent, RunFolders, saidIn } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schedule from "effect/Schedule";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 
 import { branchPoint, isPassed } from "./branch-point.ts";
+import { chatsToCopy } from "./chats-to-copy.ts";
 import { cannotRun, fromRunner, mayBeMerged, notFound, notNow, wrongInput } from "./errors.ts";
 import { Following } from "./following.ts";
+import { givenFor } from "./given.ts";
 import { Live } from "./live.ts";
 import { checkModels } from "./models.ts";
 import { newRun, otherPathOf } from "./new-run.ts";
@@ -32,7 +33,7 @@ import { progressOf } from "./view.ts";
 type Input = CallInput<"branchFrom">;
 
 /** The first path as it is now, with the step where the second one leaves it. */
-interface First {
+export interface First {
   readonly run: RunRecord;
   readonly folder: string;
   readonly step: Step;
@@ -170,48 +171,6 @@ const noteFor = Effect.fnUntraced(function* (workflow: Workflow, step: Step, inp
   );
 });
 
-const isAgentStep = (step: Step | undefined): step is AgentStep => step?.kind === "agent";
-
-/** The agents that go on in a copy of a chat of the first path. A review always looks anew. */
-const chatsToCopy = (
-  { run, step, progress, events }: First,
-  {
-    workflow,
-    kept,
-    kind,
-  }: Pick<Input, "kind"> & {
-    readonly workflow: Workflow;
-    readonly kept: readonly string[];
-  },
-): RunInput["continueChats"] => {
-  // Without a saved place, the chat may hold what was said later. Then the results go as text.
-  const pointOf = (stepId: string) => {
-    const saved = events
-      .map(({ event }) => event)
-      .findLast((event) => event.type === "stepEnded" && event.stepId === stepId);
-    if (saved?.type === "stepEnded") return saved.savePoint ?? undefined;
-    const isTaken = run.plan.reused.some((one) => one.stepId === stepId);
-    if (!isTaken) return undefined;
-    return run.plan.continueChats.find((one) => one.stepId === stepId)?.from;
-  };
-  return workflow.steps.flatMap((one) => {
-    const before = stepOf(progress, one.id);
-    // A loop can send the work back to an agent whose result was taken over.
-    if (kept.includes(one.id)) {
-      const from = "agent" in one ? pointOf(one.id) : undefined;
-      return from ? [{ stepId: one.id, from }] : [];
-    }
-    const goesOn =
-      kind === "branch" && one.after.includes(step.id) && isAgentStep(one) && isAgentStep(step);
-    if (goesOn && one.agent === step.agent) {
-      const from = pointOf(step.id);
-      return from ? [{ stepId: one.id, from }] : [];
-    }
-    const isSame = "agent" in one && before && "agent" in before && one.agent === before.agent;
-    return isSame ? run.plan.continueChats.filter(({ stepId }) => stepId === one.id) : [];
-  });
-};
-
 /** The events of a step that starts are read a moment after it did. */
 const WAIT = Schedule.spaced("100 millis");
 
@@ -277,6 +236,7 @@ export const branchFrom = Effect.fn("branchFrom")(function* (input: Input) {
     const { run, step, progress, events } = first;
     const workflow = yield* workflowFor(first, input);
     const note = yield* noteFor(workflow, step, input);
+    const given = yield* givenFor(run, events, step, input);
     const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
     const plan: RunPlan = {
       ...run.plan,
@@ -285,7 +245,8 @@ export const branchFrom = Effect.fn("branchFrom")(function* (input: Input) {
       saidBefore,
       note,
       reused: reusedSteps(run, progress, events, kept),
-      continueChats: chatsToCopy(first, { workflow, kept, kind: input.kind }),
+      continueChats: chatsToCopy(first, { workflow, kept, kind: input.kind, given }),
+      ...(given === undefined ? {} : { given }),
       taken: { files, events: takenEvents(events, endedRounds(run, events), kept) },
     };
     const { stepId, kind } = input;

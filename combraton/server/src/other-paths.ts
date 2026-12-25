@@ -27,6 +27,8 @@ export interface WhatCounts {
    * from before the app kept all that the person wrote is none of them.
    */
   readonly settledRuns: readonly string[];
+  /** The notes that the person left out for the step that asks. */
+  readonly without?: readonly string[];
   /** What the person wrote for each of these runs, as it is now. */
   readonly wordsNow: (runIds: readonly string[]) => Effect.Effect<ReadonlyMap<string, WordsOfRun>>;
 }
