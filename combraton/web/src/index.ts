@@ -47,16 +47,19 @@ export { type StateLook, StateWord, workLook } from "./parts/state-word.tsx";
 export { ViewSwitch } from "./parts/view-switch.tsx";
 export { watchUnsaved } from "./parts/warn-before-close.ts";
 export { type NameTip, NameTipContext, nameWidth } from "./parts/whole-name.tsx";
+export type { ProjectChat } from "./project/project-cards.ts";
+export type { OneProject } from "./project/project-lines.ts";
 export { asCallError, connectionLost, noServer, outcomeUnknown } from "./problems.ts";
 export { EarlierRows } from "./sidebar/earlier-rows.tsx";
 export { foundWords } from "./sidebar/found-words.ts";
 export {
   type About,
   noticeFor,
-  openWords,
   type Seen,
   seenOf,
   stillHolds,
+  wordsForMany,
+  wordsInApp,
 } from "./sidebar/notices.ts";
 export { chatInWork } from "./sidebar/chat-in-work.ts";
 export {

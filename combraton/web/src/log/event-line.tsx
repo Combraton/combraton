@@ -12,7 +12,7 @@ import { type ReactNode, useState } from "react";
 
 import { StateWord } from "../parts/state-word.tsx";
 import { CheckOutput } from "./check-output.tsx";
-import { passWord, sentenceOf } from "./event-words.ts";
+import { howCheckEnded, sentenceOf } from "./event-words.ts";
 import { HowItEnded } from "./how-it-ended.tsx";
 
 type EventOf<Type extends RunLogEvent["type"]> = Extract<RunLogEvent, { readonly type: Type }>;
@@ -58,7 +58,7 @@ function Check({ event }: { readonly event: EventOf<"check"> }) {
         </span>
         <span className="flex h-5.5 items-center gap-2">
           <HowItEnded exitCode={exitCode} milliseconds={milliseconds} />
-          <StateWord word={passWord(exitCode)} tone={exitCode === 0 ? "proved" : "failed"} />
+          <StateWord word={howCheckEnded(event)} tone={exitCode === 0 ? "proved" : "failed"} />
         </span>
       </button>
       {isOpen ? <CheckOutput event={event} /> : null}

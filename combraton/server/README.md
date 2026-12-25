@@ -260,13 +260,14 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
 - `src/files-while-asking.ts`: counts the files that a step changed when its agent asks the person. A step that ended has
   the number from its end.
 - `src/view.ts`: a drawing and its events in, what the page shows out. `progress.ts` and `happen.ts` go through the events, `happen-asks.ts` those that ask the person,
-  `taken-over.ts` puts in what came from the first path, `proof.ts` and `standing.ts` say what a command has proved, `not-proved.ts` has the list, `permissions-view.ts` says what was asked and allowed and names the folders in short, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.
+  `taken-over.ts` puts in what came from the first path, `proof.ts` and `standing.ts` say what a command has proved, `not-proved.ts` has the list, `permissions-view.ts` says what was asked and allowed and names the folders in short, `words.ts` has the sentences, `work-view.ts` puts runs into a work and a row.
 - `src/memory.ts`: the calls of the memory page. `src/step-notes.ts`: the notes that steps write down, on their way into the
   memory and onto a receipt. `src/step-memory.ts`: what a step is given. `src/other-paths.ts`: whose notes are
   left out of that, and from which runs the person's words count. `src/words-now.ts`, `src/written.ts` and
   `src/persons-words.ts`: what the person wrote for a run, before it and since, and whether an agent points at it. `src/chat-steps.ts`: which step is done in a chat, for the two memory tools of its agent.
 - `src/project-contents.ts`: whether a project holds work, notes, drawing rules or an answer to "Before a run". An agent may delete only one
   without any.
+- `src/project-work.ts`: what the page of a project shows of all its work: small drawings, results and which notes went on.
 - `src/live.ts` and `src/updates.ts`: what pages are shown, and the small updates. `src/doing.ts`: what the agents of open steps do now.
 - `src/store.ts`, `src/records.ts`, `src/migration.ts`: the tables and what is in them.
 - `src/run-past.ts`: reads the events of a run again, for its details and its receipt.

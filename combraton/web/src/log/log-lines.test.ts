@@ -44,6 +44,9 @@ describe("the lines of a run", () => {
   it("can be found by every word that the page shows of them", () => {
     expect(wordsOf({ ...check, exitCode: 1 })).toMatch(/Ran npm test exit 1 Failed\nthe end/);
     expect(wordsOf({ ...check, exitCode: 0 })).toContain("Passed");
+    expect(wordsOf({ ...check, exitCode: 1, line: "1 of 38 tests failed." })).toContain(
+      "exit 1 1 of 38 tests failed\n",
+    );
     expect(wordsOf({ type: "asked", stepId: question, text: "How?" })).toContain("Asked you: How?");
     expect(wordsOf({ type: "note", stepId: "build", text: "One key" })).toContain(
       "Saved a note: One key",

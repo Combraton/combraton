@@ -6,6 +6,7 @@ import { compareAnswers } from "./compare.ts";
 import { followAnswers } from "./follow.ts";
 import { type Answers, nothing } from "./lane.ts";
 import { memoryAnswers } from "./memory.ts";
+import { projectAnswers } from "./projects.ts";
 import { publishAnswers } from "./publish.ts";
 import { startAnswers } from "./start.ts";
 import { lanes, rows, works } from "./works.ts";
@@ -41,6 +42,7 @@ const always: Calls = {
   ...compareAnswers,
   ...publishAnswers,
   ...memoryAnswers,
+  ...projectAnswers,
   listOldFolders: () => Promise.resolve({ works: [] }),
   removeOldFolder: nothing,
   connectTelegram: nothing,

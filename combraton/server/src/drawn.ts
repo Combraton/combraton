@@ -38,6 +38,12 @@ export const withChat = (work: WorkRecord, chatId: string): WorkRecord => {
   });
 };
 
+/** The work after something new. When its agent is through, it says since when. */
+export const withTime = (work: WorkRecord, updatedAt: string): WorkRecord => ({
+  ...(work.drawingState === "drawing" ? work : withAgent(work, { endedAt: updatedAt })),
+  updatedAt,
+});
+
 /** The work whose drawing the checker reads now. */
 export const withCheckerAtWork = (work: WorkRecord): WorkRecord =>
   withAgent(work, { checker: { found: work.byAgent?.checker?.found ?? null, isAtWork: true } });

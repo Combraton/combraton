@@ -188,6 +188,20 @@ has only "Needs you", "Memory" and "Templates".
 A panel stands beside the drawing. When less than 700 px would be left for the drawing, the sidebar folds, and it
 comes back when the panel closes. What the person does with the sidebar meanwhile stays.
 
+### A project, and all of them
+
+The next larger thing around a drawing is its project. Its page shows earlier work as small cards and, below them,
+large, what waits, works, is paused or was not run yet. Every card has a very small picture of its drawing, from the same places as
+the drawing itself. The name of the project in every top line leads there, and so does one more press of "-" on
+a drawing at its smallest. The wheel and a key that is held down never leave a drawing. The page of all projects
+is a table: what needs the person, the latest work, how many agents work, and when something happened last.
+
+What stands there is known and not guessed. "Gave it a finding" stands between two cards only when a step of the
+later work was really given that note. Nobody wrote a sentence about a project, so its folder stands there. What
+changes all the time comes from the rows of the sidebar, and the rest from one call, which is asked again only
+when a row of the project changed. A computer that could not be asked is named, so the page never says that there
+is no project, or that nothing waits, while nobody knows.
+
 ### Keys
 
 All our keys stand in one table, `combraton/drawing/src/keys.ts`. The app's shortcuts take them from there, so the
@@ -295,7 +309,15 @@ yet are kept, and stand above the change when their line is gone. When a step ge
 comments go along, and so do the words in the message box when the new one is empty. Filters: Everything, Problems, Messages only, and a search that also
 finds text in lines that are folded. A line says where a later round begins, and who sent the work back. A failed step shows what went
 wrong and leads to the line, also on the page of its chat. "Copy for debugging" gives a text report. After the step, the person can ask the
-same agent about what it did.
+same agent about what it did. Run and Escape close the panel, and the keyboard goes to the card.
+
+"What changed", beside a wide drawing, is the short form of "All steps", from the same source: one line for each
+thing that happened, also a check that failed and a review that sent the work back. A small message says that
+a workflow is drawn, finished, needs the person or stopped by itself, while they are on another page. It is on from
+the start, and the messages of the system are off until the person says yes. What came while the window was not in
+front, and no message of the system could tell, is told when it is in front again, if it is still so. One
+small message is up at a time, because the app lays its messages on top of each other. The
+sentence of a check that failed is made once, on the server, so it is the same on the card and in every list.
 
 "All steps" is one log of what every agent, every check and the person did, in the order of time, with the
 same filters and search. Its lines look as they do in the chat. It loads the chat of a step when its place

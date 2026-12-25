@@ -1,15 +1,12 @@
 // One log of what every agent did in a run, in the order of time.
 import type { RunLog, RunView, WorkView } from "@combraton/drawing/views";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
-import { useCalls } from "../calls.ts";
 import { type ChatShow, type LogChat, useHost, type WorkPlace } from "../host.ts";
 import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
-import { newsOf } from "../receipt/words.ts";
 import { ChatTools } from "../step/chat-tools.tsx";
 import { WentWrong } from "../step/went-wrong.tsx";
-import { useAnswer } from "../use-answer.ts";
 import { stepName } from "../work/reading.ts";
 import { CopyRun } from "./copy-run.tsx";
 import { LogEnd } from "./log-end.tsx";
@@ -17,6 +14,7 @@ import { keyOfLine, logLines } from "./log-lines.tsx";
 import { RunDetails } from "./run-details.tsx";
 import { useOpenStep } from "./step-row.tsx";
 import { lastTrouble } from "./trouble.ts";
+import { useRunLog } from "./use-run-log.ts";
 import { LoggedRunContext } from "./who.tsx";
 
 interface Filter {
@@ -31,16 +29,6 @@ const nothing: RunLog = { chats: [], lines: [] };
 // As wide as in a chat. The card at the right keeps its place until the page is too narrow for both.
 const lane =
   "mx-auto w-full max-w-[51.75rem] px-6 @max-[81.875rem]:max-w-[66.25rem] @max-[81.875rem]:pe-64 @max-[56.25rem]:pe-6 @max-[38.75rem]:px-3";
-
-// Asked again when a step begins or ends, and when the person has answered.
-function useRunLog(run: RunView, tries: number) {
-  const { runLog } = useCalls();
-  const { runId, requests, pause } = run;
-  const ask = useCallback(() => runLog({ runId }), [runLog, runId]);
-  const open = requests.map(({ requestId }) => requestId).join();
-  const started = run.steps.map(({ startedAt, endedAt }) => `${startedAt} ${endedAt}`).join();
-  return useAnswer(ask, [newsOf(run), started, open, pause?.why, tries].join());
-}
 
 const chatsOf = (run: RunView, chats: RunLog["chats"]): readonly LogChat[] =>
   chats.map(({ stepId, chatId, from }) => {

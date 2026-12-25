@@ -24,6 +24,8 @@ export const RunLogEvent = Schema.Union([
     ...inStep,
     command: Schema.String,
     exitCode: Schema.NullOr(Schema.Int),
+    /** The sentence on its card, made of the whole output. Left out by a server that is older. */
+    line: Schema.optionalKey(Schema.String),
     milliseconds: Schema.Finite,
     /** The end of what it printed. */
     output: Schema.String,

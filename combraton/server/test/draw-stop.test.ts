@@ -42,7 +42,10 @@ describe("a drawing that a person stops", () => {
               "The drawing is as it was. You stopped Claude Code before the drawing was there. Let it draw again.",
             drawnBy: { ...during.drawnBy, isDrawing: false },
           });
-          expect((yield* rowOf(server))?.now).toBe("The next step starts.");
+          expect(yield* rowOf(server)).toMatchObject({
+            now: "The next step starts.",
+            chats: [{ stepId: null, state: "stopped", endedAt: expect.any(String) }],
+          });
           expect((yield* endOf(place)).outcome).toBe("stopped");
         }),
       );

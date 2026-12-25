@@ -41,7 +41,8 @@ export const stepLook = (
   return state === "done" && proved ? { word: "Passed", tone: "proved" } : looks[state];
 };
 
-const dots: Readonly<Record<Tone, string>> = {
+/** The colour of the dot of each state. */
+export const dots: Readonly<Record<Tone, string>> = {
   quiet: "bg-muted-foreground/50",
   working: "bg-info",
   needsYou: "bg-warning",

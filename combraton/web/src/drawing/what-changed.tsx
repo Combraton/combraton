@@ -15,13 +15,13 @@ export function hasRoomForChanges(workflow: Workflow, width: number): boolean {
   return layoutOf(workflow, new Map()).width * readable <= free.width;
 }
 
-/** What the steps of a run told, newest first, beside its drawing. The cards say all of it too. */
+/** What happened in a run, newest first, beside its drawing. "All steps" tells it with all else. */
 export function WhatChanged({
   told,
   onOpen,
 }: {
   readonly told: readonly Told[];
-  readonly onOpen: (stepId: string) => void;
+  readonly onOpen: (one: Told) => void;
 }) {
   return (
     <section aria-label="What changed" className="flex min-h-0 flex-col">
@@ -29,20 +29,20 @@ export function WhatChanged({
         What changed
       </h2>
       <ol className="min-h-0 overflow-auto pe-1 pb-7 mask-[linear-gradient(#000_calc(100%-28px),transparent)]">
-        {told.map(({ stepId, head, rest, name }) => (
-          <li key={stepId} className="mb-2">
+        {told.map((one) => (
+          <li key={one.key} className="mb-2">
             <button
               type="button"
-              onClick={() => onOpen(stepId)}
+              onClick={() => onOpen(one)}
               className="flex w-full cursor-pointer flex-col gap-0.5 rounded-[10px] border bg-card px-[11px] py-2 text-left outline-none hover:border-line-loud focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
             >
-              <b className="text-[0.84375rem] leading-[1.35] wrap-anywhere">{head}</b>
-              {rest === "" ? null : (
+              <b className="text-[0.84375rem] leading-[1.35] wrap-anywhere">{one.head}</b>
+              {one.rest === "" ? null : (
                 <span className="line-clamp-2 text-[0.8125rem] leading-[1.4] wrap-anywhere text-soft">
-                  {rest}
+                  {one.rest}
                 </span>
               )}
-              <span className="text-xs wrap-anywhere text-muted-foreground">{name}</span>
+              <span className="text-xs wrap-anywhere text-muted-foreground">{one.name}</span>
             </button>
           </li>
         ))}

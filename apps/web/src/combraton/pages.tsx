@@ -1,4 +1,4 @@
-// The three pages of ours. Each route file only reads its address and names one of them.
+// The pages of ours. Each route file only reads its address and names one of them.
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { EnvironmentId, ThreadId } from "@combraton-base/contracts";
 import {
@@ -22,6 +22,8 @@ import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
 import { isElectron } from "../env";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { environmentUnreachableAtom } from "../state/presentation";
+import { useAllHaveAnswered, useComputerBeside } from "./allProjects";
+import { AllProjectsPage } from "./AllProjectsPage";
 import { CombratonScreens } from "./host";
 import { useNewsOfChat, usePlainChat } from "./plainChat";
 import { TellMeLine } from "./waitingNoticesAsk";
@@ -39,6 +41,15 @@ function NoServer() {
   );
 }
 
+const Room = ({ children }: { readonly children: ReactNode }) => (
+  <SidebarInset
+    {...workspaceAreaProps("work", 1)}
+    className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
+  >
+    {children}
+  </SidebarInset>
+);
+
 function Page({
   environmentId,
   children,
@@ -48,16 +59,13 @@ function Page({
 }) {
   const hasNoServer = useAtomValue(environmentUnreachableAtom(environmentId));
   return (
-    <SidebarInset
-      {...workspaceAreaProps("work", 1)}
-      className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
-    >
+    <Room>
       {hasNoServer ? (
         <NoServer />
       ) : (
         <CombratonScreens environmentId={environmentId}>{children}</CombratonScreens>
       )}
-    </SidebarInset>
+    </Room>
   );
 }
 
@@ -83,7 +91,28 @@ export function WorkRoutePage({
   );
 }
 
-/** The memory of a project, or its templates, also at the rules for drawing or at the answer before a run. */
+/**
+ * All projects on every computer, also while one cannot be reached. What waits beside it is of the
+ * person's own computer.
+ */
+export function ProjectsRoutePage() {
+  const environmentId = useComputerBeside();
+  const allHaveAnswered = useAllHaveAnswered();
+  if (environmentId === null) {
+    return (
+      <Room>{allHaveAnswered ? <NoServer /> : <WorkspacePageHeader electron={isElectron} />}</Room>
+    );
+  }
+  return (
+    <Room>
+      <CombratonScreens environmentId={environmentId}>
+        <AllProjectsPage />
+      </CombratonScreens>
+    </Room>
+  );
+}
+
+/** All the work of a project, its memory, or its templates, also at the rules for drawing or at the answer before a run. */
 export function ProjectRoutePage({
   environmentId,
   projectId,

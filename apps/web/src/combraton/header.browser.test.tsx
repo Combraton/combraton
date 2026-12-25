@@ -29,7 +29,8 @@ it.each([
   await expect
     .element(screen.getByRole("button", { name: "Drawing", exact: true }))
     .not.toBeInTheDocument();
-  await where.getByRole("button").click();
+  // The project before it leads to the page of the project.
+  await where.getByRole("button").last().click();
   await expect.element(screen.getByRole("group", theDrawing)).toBeVisible();
   await expect.element(screen.getByRole("button", { name: "Drawing", exact: true })).toBeVisible();
 });

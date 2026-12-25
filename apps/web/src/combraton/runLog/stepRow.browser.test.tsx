@@ -46,10 +46,7 @@ describe("over the page of a chat", () => {
     await screen.getByRole("button", { name: "Back to the drawing" }).click();
     await screen.getByRole("button", { name: "See the receipt" }).click();
     const place = { workId: "done", runId: "done-run-1" };
-    expect(went).toEqual([
-      { ...place, stepId: "build" },
-      { ...place, page: "receipt" },
-    ]);
+    expect(went).toEqual([place, { ...place, page: "receipt" }]);
   });
 
   it("opens the chat of another step, or its place in the drawing when it has none", async () => {

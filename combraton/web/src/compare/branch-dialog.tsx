@@ -5,6 +5,7 @@ import type { BranchPlace, RunView } from "@combraton/drawing/views";
 import { useCallback } from "react";
 
 import { useCalls } from "../calls.ts";
+import { Button } from "../parts/button.tsx";
 import { Dialog } from "../parts/dialog.tsx";
 import { Field, fieldLook } from "../parts/field.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
@@ -12,7 +13,7 @@ import { Question } from "../receipt/question-parts.tsx";
 import { Reading } from "../receipt/reading.tsx";
 import { noChoice } from "../receipt/typed.ts";
 import { type Asking, useAsking, useLook } from "../receipt/use-asking.ts";
-import { NotAlong } from "./changes-list.tsx";
+import { NotAlong, TooLate } from "./changes-list.tsx";
 import { firstChoice, isAgents, KeptAndAgain } from "./branch-lists.tsx";
 
 /** What the person picked and wrote. It stays when the places are read again. */
@@ -26,6 +27,9 @@ interface FormProps {
   readonly run: RunView;
   readonly asking: Asking;
   readonly chosen: BranchChoice;
+  /** The keyboard begins in the note. */
+  readonly atNote: boolean;
+  readonly isTooLate: boolean;
   readonly onChosen: (chosen: BranchChoice) => void;
   readonly onStart: (stepId: string, note: string) => void;
   readonly onCancel: () => void;
@@ -60,19 +64,19 @@ function StepField({
 }
 
 function NoteField({
-  note,
-  onChange,
-}: {
-  readonly note: string;
-  readonly onChange: (note: string) => void;
-}) {
+  chosen,
+  atNote = false,
+  onChosen,
+}: Pick<FormProps, "chosen"> & Partial<Pick<FormProps, "atNote" | "onChosen">>) {
   return (
     <Field label="What should be different?">
       <textarea
+        autoFocus={atNote}
         rows={3}
-        value={note}
+        value={chosen.note}
+        readOnly={onChosen === undefined}
         placeholder="For example: do not add a table. You can leave this empty."
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => onChosen?.({ ...chosen, note: event.target.value })}
         className={fieldLook}
       />
     </Field>
@@ -86,6 +90,7 @@ function Form({
   isOld,
   asking,
   chosen,
+  atNote,
   onChosen,
   onStart,
   onCancel,
@@ -117,15 +122,28 @@ function Form({
         kept={steps.filter(({ id }) => place.kept.includes(id))}
         again={again}
       />
-      {isRead ? (
-        <NoteField note={chosen.note} onChange={(note) => onChosen({ ...chosen, note })} />
-      ) : null}
+      {isRead ? <NoteField {...{ chosen, atNote, onChosen }} /> : null}
       <NotAlong run={run} />
       <p className="text-sm text-muted-foreground">
         The new path gets its own copy of the files. The first path stays on the drawing, as it is.
         There is room for one.
       </p>
     </Question>
+  );
+}
+
+// The new path was started elsewhere. What the person wrote stays, so that they can take it along.
+function Late({ chosen, asking, onCancel }: Pick<FormProps, "chosen" | "asking" | "onCancel">) {
+  const hasNote = chosen.note.trim() !== "";
+  return (
+    <>
+      {/* Without an answer to what was sent, nobody knows here whose path it is. */}
+      <TooLate isBegun hasChanges={false} hasNote={hasNote && asking.notice !== "lost"} />
+      {hasNote ? <NoteField chosen={chosen} /> : null}
+      <div className="flex justify-end">
+        <Button onClick={onCancel}>Close</Button>
+      </div>
+    </>
   );
 }
 
@@ -140,6 +158,7 @@ function Look(props: FormProps) {
   const { runId } = run;
   const ask = useCallback(() => branchPlaces({ runId }), [branchPlaces, runId]);
   const { value, problem, hasMoved } = useLook(run, ask);
+  if (props.isTooLate && !asking.isBusy) return <Late {...props} />;
   if (!value) {
     const again = { onAgain: asking.lookAgain, onCancel };
     return <Reading words="Looking at what can be kept." problem={problem} {...again} />;
@@ -154,18 +173,26 @@ function Look(props: FormProps) {
 export function BranchDialog({
   run,
   chosen,
+  startsAtNote = false,
+  isTooLate = false,
   onChosen,
   onStarted,
   onClose,
 }: {
   readonly run: RunView;
   readonly chosen: BranchChoice;
+  /** The step is chosen already, so the keyboard begins in the note and not at the title. */
+  readonly startsAtNote?: boolean;
+  /** Another window has started the new path while this question was open. */
+  readonly isTooLate?: boolean;
   readonly onChosen: (chosen: BranchChoice) => void;
   readonly onStarted: (runId: string, stepId: string) => void;
   readonly onClose: () => void;
 }) {
   const { branchFrom } = useCalls();
   const asking = useAsking();
+  // What was read anew is read from the top.
+  const atNote = startsAtNote && asking.looks === 0;
   const start = (stepId: string, note: string) =>
     asking.send(async () => {
       const made = await branchFrom({ runId: run.runId, stepId, kind: "branch", note, by: null });
@@ -180,11 +207,11 @@ export function BranchDialog({
       cross
       onClose={onClose}
       holds={asking.isBusy}
-      focusTitle={asking.looks}
+      {...(atNote ? {} : { focusTitle: asking.looks })}
     >
       <Look
         key={asking.looks}
-        {...{ run, asking, chosen, onChosen }}
+        {...{ run, asking, chosen, atNote, isTooLate, onChosen }}
         onStart={start}
         onCancel={onClose}
       />

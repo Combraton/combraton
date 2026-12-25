@@ -51,6 +51,13 @@ describe("the last thing that went wrong in a run", () => {
     });
   });
 
+  it("says it in the sentence of the server, as the card does", () => {
+    const told = { ...check(1), line: "1 of 38 tests failed." } as RunLogEvent;
+    expect(lastTrouble(linesOf(told, check(0)), done)?.sentence).toBe(
+      "1 of 38 tests failed. Nothing was merged.",
+    );
+  });
+
   it("is not over when another check passed, or when the person let the run go on", () => {
     const other = linesOf(check(1), check(0, "review"));
     expect(lastTrouble(other, done)).toMatchObject({ over: null, output: "1 failed" });

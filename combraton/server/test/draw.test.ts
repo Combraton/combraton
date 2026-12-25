@@ -39,7 +39,15 @@ describe("an agent that draws", () => {
       );
       expect(asked?.brief).toContain("Save no note in the memory of the project");
       expect(yield* place.whileOpen(rowOf)).toMatchObject({
-        chats: [{ stepId: null, name: "The drawing", chatId: "chat-1" }],
+        chats: [
+          {
+            stepId: null,
+            name: "The drawing",
+            chatId: "chat-1",
+            state: "done",
+            endedAt: expect.stringMatching(/^\d{4}-/),
+          },
+        ],
       });
     }).pipe(Effect.scoped),
   );

@@ -7,6 +7,7 @@ import { Comparison, MergeResult, ToMerge } from "./comparison.ts";
 import { GivenChange } from "./given.ts";
 import { MemoryRow, NoteKind } from "./memory-view.ts";
 import { Change, OldFolders, ProjectSetup, ProjectView } from "./project.ts";
+import { ProjectWork } from "./project-work.ts";
 import { BranchResult, PullRequestResult, ToBranch, ToPullRequest } from "./publish.ts";
 import { Receipt } from "./receipt.ts";
 import { RunLog } from "./run-log.ts";
@@ -205,6 +206,8 @@ export const calls = {
   removeOldFolder: operate({ runId: text, seen: text }, nothing),
 
   getProject: read({ projectId: text }, ProjectView),
+  /** All work of the project that is not in the archive, the newest first. */
+  projectWork: read({ projectId: text }, Schema.Struct({ works: Schema.Array(ProjectWork) })),
   saveProjectSetup: operate({ projectId: text, setup: ProjectSetup }, nothing),
   saveDrawingRules: operate({ projectId: text, text }, nothing),
 

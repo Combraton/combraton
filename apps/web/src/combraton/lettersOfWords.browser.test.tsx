@@ -44,12 +44,12 @@ describe("a letter in the chat of a step", () => {
     await lines().last().click();
     await userEvent.keyboard("m");
     await expect.element(messageBox()).toHaveFocus();
-    await userEvent.keyboard("ore tests");
-    await expect.element(messageBox()).toHaveTextContent("more tests");
+    await userEvent.keyboard("ap of tests");
+    await expect.element(messageBox()).toHaveTextContent("map of tests");
     await lines().last().click();
     await expect.element(messageBox()).not.toHaveFocus();
-    await userEvent.keyboard("?/n");
-    await expect.element(messageBox()).toHaveTextContent("more tests?/n");
+    await userEvent.keyboard("?/np");
+    await expect.element(messageBox()).toHaveTextContent("map of tests?/np");
     expect(screen.router.state.location.pathname).toBe(work);
     await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
   });
@@ -100,14 +100,17 @@ function pressAfter(milliseconds: number, key: string) {
 describe("a letter after the field of a word has gone", () => {
   it("does nothing until a second has passed without one", async () => {
     await using screen = await answering();
-    await userEvent.keyboard("month");
+    await userEvent.keyboard("month p");
     await aMoment();
     expect(screen.went).toEqual([]);
     pressAfter(500, "m");
     pressAfter(1300, "m");
     expect(screen.went).toEqual([]);
-    pressAfter(2500, "m");
-    await expect.poll(() => screen.went).toEqual(["memory"]);
+    pressAfter(1800, "p");
+    expect(screen.went).toEqual([]);
+    pressAfter(3000, "p");
+    pressAfter(3000, "m");
+    await expect.poll(() => screen.went).toEqual(["work", "memory"]);
   });
 
   it("does what it says at once after a click", async () => {
@@ -120,7 +123,7 @@ describe("a letter after the field of a word has gone", () => {
 
   it("does what it says at once after Tab", async () => {
     await using screen = await answering();
-    await userEvent.keyboard("mo{Tab}m");
-    await expect.poll(() => screen.went).toEqual(["memory"]);
+    await userEvent.keyboard("mo{Tab}p");
+    await expect.poll(() => screen.went).toEqual(["work"]);
   });
 });

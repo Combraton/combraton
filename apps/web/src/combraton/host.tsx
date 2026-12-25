@@ -14,7 +14,7 @@ import {
 } from "@combraton/web";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
-import { createContext, lazy, type ReactNode, Suspense, use } from "react";
+import { type ComponentProps, createContext, lazy, type ReactNode, Suspense, use } from "react";
 
 import { ESCAPE_LAYER_SELECTOR } from "../components/chat/composerFocusRedirect";
 import { ProviderInstanceIcon } from "../components/chat/ProviderInstanceIcon";
@@ -24,6 +24,7 @@ import { useServerConfigs } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { driverOfAgent, useReadyAgents, useUsualModel, useVersions } from "./agents";
+import { ProjectChatsOf, useIsProjectGone, useProjectFolder } from "./allProjects";
 import { callsFor } from "./calls";
 import { LeaveGuard } from "./LeaveGuard";
 import { nameTip } from "./NameTip";
@@ -51,6 +52,13 @@ function ServerChatProblems(props: Omit<Parameters<typeof ChatProblems>[0], "env
     props.children([], true)
   ) : (
     <ChatProblems environmentId={environmentId} {...props} />
+  );
+}
+
+function ServerProjectChats(props: ComponentProps<Host["ProjectChats"]>) {
+  const environmentId = use(ServerContext);
+  return environmentId === null ? null : (
+    <ProjectChatsOf environmentId={environmentId} {...props} />
   );
 }
 
@@ -115,6 +123,8 @@ function useAppHost(environmentId: EnvironmentId): Host {
   const changeGoal = useChangeGoal(environmentId);
   const usualModel = useUsualModel(environmentId);
   const projectName = useProjectName(environmentId);
+  const projectFolder = useProjectFolder(environmentId);
+  const isProjectGone = useIsProjectGone(environmentId);
   const keys = useKeys(environmentId);
   const homeFolder = useServerConfigs().get(environmentId)?.homeDirectory ?? null;
   return {
@@ -122,6 +132,9 @@ function useAppHost(environmentId: EnvironmentId): Host {
     agents,
     usualModel,
     projectName,
+    projectFolder,
+    isProjectGone,
+    ProjectChats: ServerProjectChats,
     openChat: (chatId) =>
       void navigate({
         to: "/$environmentId/$threadId",

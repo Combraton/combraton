@@ -3,7 +3,8 @@ import type { AgentId } from "@combraton/drawing";
 import type { Host, LineCommentsProps } from "../src/index.ts";
 import { guarded, LeaveGuard } from "./fake-guard.tsx";
 import { FakeChat, partlyLoaded, problemsOfChat } from "./fake-chat.tsx";
-import { addressOf, exampleFor } from "./place.ts";
+import { addressOf, exampleFor, exampleOf } from "./place.ts";
+import { exampleChats } from "./projects.ts";
 import { fakeKeys } from "./fake-keys.ts";
 import { FakeRunLines } from "./fake-run-lines.tsx";
 import { projectId } from "./story.ts";
@@ -36,17 +37,27 @@ const changes: Pick<Host, "Patch" | "LineComments"> = {
   LineComments: FakeLineComments,
 };
 
+const ofProject: Pick<Host, "projectFolder" | "isProjectGone" | "ProjectChats" | "usualModel"> = {
+  usualModel: (_projectId, agent) =>
+    ({ claude: "Claude Opus 5.6", codex: "GPT-6 Sol", minimax: null, gemini: null })[agent],
+  isProjectGone: () => exampleOf(location.search) === "work-gone",
+  projectFolder: (id) => `~/code/${id}`,
+  ProjectChats: ({ children }) => children(exampleChats(exampleOf(location.search))),
+};
+
 const reached = {
+  ...ofProject,
   keys: fakeKeys,
   typeIntoChat: () => undefined,
   look: { isDark: false, change: () => undefined },
   openSearch: () => undefined,
-  openProjects: () => undefined,
   PanelRoom: () => null,
 };
 
 const waysOut = (go: (address: string) => void) => ({
   newChat: () => go(addressOf("start")),
+  newWorkflow: () => go(addressOf("start")),
+  openProjects: () => go(addressOf("projects")),
   leaveTemplate: () => guarded(null, () => go(addressOf(exampleFor("templates")))),
 });
 
@@ -57,8 +68,6 @@ export function fakeHost(go: (address: string) => void): Host {
       { agent: "claude", models: [{ model: "claude-opus-5-6", name: "Opus 5.6" }] },
       { agent: "codex", models: [{ model: "gpt-6-sol", name: "GPT-6 Sol" }] },
     ],
-    usualModel: (_projectId, agent) =>
-      ({ claude: "Claude Opus 5.6", codex: "GPT-6 Sol", minimax: null, gemini: null })[agent],
     projectName: (id) => (id === projectId ? "Fernpost" : id),
     openChat: (chatId) => go(addressOf("chat", { chat: chatId })),
     openWork: (workId, place = {}) =>

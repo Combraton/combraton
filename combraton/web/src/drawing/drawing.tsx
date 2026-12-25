@@ -20,7 +20,6 @@ import { BelowBoth, type DrawingProps, Over, type Shown } from "./around.tsx";
 import { BothCanvas } from "./both-canvas.tsx";
 import { Canvas } from "./canvas.tsx";
 import { type CardModel, cardsOf } from "./cards.ts";
-import { changesTold } from "./changes-told.ts";
 import { NewPathSaid } from "./new-path.tsx";
 import { type BothPaths, bothPaths, cardsToSay } from "./path-cards.ts";
 import { Said, useSaid } from "./said.tsx";
@@ -28,7 +27,8 @@ import { type Covered, groundDots, Stage } from "./stage.tsx";
 import { Story } from "./story.tsx";
 import { type CanvasHand, Tools } from "./tools.tsx";
 import { cardKey } from "./two-paths.ts";
-import { hasRoomForChanges, WhatChanged } from "./what-changed.tsx";
+import { Changes } from "./run-told.tsx";
+import { hasRoomForChanges } from "./what-changed.tsx";
 
 // The answers inside the card that asks, with the way to what a question is asked about.
 const answersOf =
@@ -58,6 +58,18 @@ const answersOf =
 
 /** The drawing on its ground, with what is said about it above, and what can be done below. */
 export function Drawing(props: DrawingProps) {
+  const { work, place, plainChat, onPlace } = props;
+  const run = plainChat === null ? shownRun(work, place.runId) : null;
+  return (
+    <>
+      <OnePathOrBoth {...props} />
+      {/* Not in one of the two, because one can become the other while the question is open. */}
+      <BranchByKey key={work.workId} {...{ work, run, onPlace }} openId={place.stepId} />
+    </>
+  );
+}
+
+function OnePathOrBoth(props: DrawingProps) {
   const { above, work, place, paths } = props;
   const { drawing } = useDrawingEdits(work);
   const run = shownRun(work, place.runId);
@@ -145,19 +157,6 @@ function Drawn(props: DrawingProps & Shown) {
   );
 }
 
-// Only while no panel is open: it says what the panel of a step says, and takes room from the drawing.
-function Changes({ work, place, onPlace, plainChat, run }: DrawingProps & Shown) {
-  if (run === null || plainChat !== null || place.page !== "drawing" || place.stepId !== null)
-    return null;
-  const told = changesTold(run, work.values);
-  const open = (stepId: string) => {
-    // The list goes away, so the keyboard goes to the card of the step.
-    document.querySelector<HTMLElement>(`[data-step="${CSS.escape(stepId)}"] > button`)?.focus();
-    onPlace({ runId: place.runId, stepId });
-  };
-  return told.length === 0 ? null : <WhatChanged told={told} onOpen={open} />;
-}
-
 function BothSteps(props: DrawingProps & { readonly both: BothPaths; readonly covered: Covered }) {
   const { work, place, onPlace, both, covered } = props;
   const run = shownRun(work, place.runId) ?? both.runs.second;
@@ -220,9 +219,6 @@ function Steps({
         canAdd={canAdd}
         hand={hand}
       />
-      {run !== null && plainChat === null ? (
-        <BranchByKey key={run.runId} {...{ work, run, onPlace }} openId={place.stepId} />
-      ) : null}
       <Announce cards={cards} />
     </>
   );

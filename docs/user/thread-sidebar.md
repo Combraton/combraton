@@ -4,7 +4,7 @@ Use a separate thread for each task. Choose **New worktree** when a task needs i
 
 ## Filter the thread list
 
-On web and desktop, open **All projects** below the list. If you have multiple environments, expand **All environments** and uncheck the ones you want to hide. This also hides their drafts and search results. Check **All environments** to show everything again.
+On web and desktop, press the small button at the right of **All projects** below the list. If you have multiple environments, expand **All environments** and uncheck the ones you want to hide. This also hides their drafts and search results. Check **All environments** to show everything again.
 
 The app remembers your choices on this device. New environments appear by default. If you hide the last environment that contains your selected project, the filter switches to **All projects**. If you uncheck every environment, the app remembers the project and restores it when you select an environment that contains it.
 
@@ -74,7 +74,7 @@ Threads on a machine with an older server cannot join a group until you update i
 
 ### The sidebar by project
 
-The sidebar shows chats and workflows together under their project, the newest first. What waits for you stands on top, under **Waiting for you**, and only there: from every project, also when you have chosen one. Opening it keeps your choice. When it no longer waits, it stands under its own project for as long as it is open. A workflow there says how many questions are open when it is more than one, and opens its drawing. Below it come pinned chats, then the projects. **Earlier** under a project holds its older finished rows. Snoozed and Settled stay at the bottom, and **All projects** below the list chooses which projects you see. A search looks through the chosen projects and lists workflows (at most ten, the newest) above threads.
+The sidebar shows chats and workflows together under their project, the newest first. What waits for you stands on top, under **Waiting for you**, and only there: from every project, also when you have chosen one. Opening it keeps your choice. When it no longer waits, it stands under its own project for as long as it is open. A workflow there says how many questions are open when it is more than one, and opens its drawing. Below it come pinned chats, then the projects. **Earlier** under a project holds its older finished rows. Snoozed and Settled stay at the bottom, **All projects** below the list opens a page with every project, and the small button beside it chooses which ones the sidebar shows. A search looks through the chosen projects and lists workflows (at most ten, the newest) above threads.
 
 You cannot drag chats into order here. Pin, settle, snooze, archive and rename are in the menu of a row (right-click, or Shift+F10 on the keyboard). Dragging a chat onto the composer still works, and dropping it on another project's heading opens **Move to project…** with that project chosen.
 
