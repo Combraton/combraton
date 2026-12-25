@@ -63,7 +63,7 @@ export function useView(
     if (Math.abs(scrollLeft - goal.left) + Math.abs(scrollTop - goal.top) > 3) keep();
   });
   const fit = () => setChosen("whole");
-  return { view, screen, around, zoom, fit, drag: useDrag(ground, keep) };
+  return { view, screen, around, zoom, fit, keep, drag: useDrag(ground, keep) };
 }
 
 // Scrolls the ground to where the view is, before it is painted.

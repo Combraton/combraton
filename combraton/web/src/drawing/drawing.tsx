@@ -74,8 +74,11 @@ type DrawingProps = WorkScreenProps & {
 /** The drawing on its ground, with what is said about it above, and what can be done below. */
 export function Drawing(props: DrawingProps) {
   const { above, work, place, onPlace } = props;
+  const { drawing } = useDrawingEdits(work);
   const run = shownRun(work, place.runId);
-  const workflow = shownWorkflow(work, run);
+  // What the person has changed stands there at once, and not only when it is saved.
+  const { workflow: draft, values } = drawing ?? work;
+  const workflow = shownWorkflow({ ...work, workflow: draft }, run);
   if (!workflow) {
     return (
       <Stage top={above} bottom={null}>
@@ -97,8 +100,8 @@ export function Drawing(props: DrawingProps) {
     </>
   );
   return (
-    <Stage top={top} bottom={<Below {...props} run={run} workflow={workflow} />}>
-      {(covered) => <Steps {...props} run={run} workflow={workflow} covered={covered} />}
+    <Stage top={top} bottom={<Below {...props} {...{ run, workflow, values }} />}>
+      {(covered) => <Steps {...props} {...{ run, workflow, values, covered }} />}
     </Stage>
   );
 }
@@ -106,14 +109,15 @@ export function Drawing(props: DrawingProps) {
 interface Shown {
   readonly run: RunView | null;
   readonly workflow: Workflow;
+  readonly values: WorkScreenProps["work"]["values"];
 }
 
-function Below({ work, run, workflow, plainChat, starting, onRun }: DrawingProps & Shown) {
+function Below({ work, run, workflow, values, plainChat, starting, onRun }: DrawingProps & Shown) {
   return (
     <Story
       work={work}
       run={run}
-      summary={filled(workflow.summary, workflow, work.values)}
+      summary={filled(workflow.summary, workflow, values)}
       inTurn={run?.endedAt ? null : inTurnSentence(workflow, work.goal)}
       plain={plainChat !== null}
       starting={starting}
@@ -123,8 +127,8 @@ function Below({ work, run, workflow, plainChat, starting, onRun }: DrawingProps
 }
 
 function Steps(props: DrawingProps & Shown & { readonly covered: Covered }) {
-  const { work, place, onPlace, plainChat, run, workflow, covered } = props;
-  const { values, problems, startedFromChat } = work;
+  const { work, place, onPlace, plainChat, run, workflow, values, covered } = props;
+  const { problems, startedFromChat } = work;
   // Before the first run, a card also says when an answer that its step needs is missing.
   const wrong = run ? problems : [...problems, ...problemsBeforeRun({ workflow, values })];
   const cards = cardsOf({ workflow, run, values, problems: wrong, plainChat, startedFromChat });
