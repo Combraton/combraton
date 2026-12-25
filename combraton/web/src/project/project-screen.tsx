@@ -15,21 +15,24 @@ export function ProjectScreen({
 }) {
   const { PageHeader, projectName, openProject, back } = useHost();
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
+    <div className="@container flex min-h-0 flex-1 flex-col bg-background text-foreground">
       <PageHeader>
-        <div className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
-          <h1 className="min-w-0 truncate">{projectName(projectId)}</h1>
-          <Choice
-            label="Pages of this project"
-            value={page}
-            onChange={(next) => openProject(projectId, next)}
-            options={[
-              { value: "memory", label: "Memory" },
-              { value: "templates", label: "Templates" },
-              { value: "rules", label: "Drawing rules" },
-              { value: "setup", label: "Before a run" },
-            ]}
-          />
+        {/* On a phone the pages stand on a line of their own, below the name and "Back". */}
+        <div className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium @max-2xl:contents">
+          <h1 className="min-w-0 truncate @max-2xl:flex-1">{projectName(projectId)}</h1>
+          <div className="flex shrink-0 @max-2xl:order-last @max-2xl:w-full @max-2xl:overflow-x-auto">
+            <Choice
+              label="Pages of this project"
+              value={page}
+              onChange={(next) => openProject(projectId, next)}
+              options={[
+                { value: "memory", label: "Memory" },
+                { value: "templates", label: "Templates" },
+                { value: "rules", label: "Drawing rules" },
+                { value: "setup", label: "Before a run" },
+              ]}
+            />
+          </div>
         </div>
         <Button look="quiet" size="small" onClick={back}>
           Back

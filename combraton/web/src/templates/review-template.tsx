@@ -8,7 +8,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 import { filled } from "../drawing/words.ts";
-import { problemKey } from "../edit/checks.ts";
+import { problemKey, wrongModels } from "../edit/checks.ts";
 import { Button } from "../parts/index.ts";
 import { CommandList } from "../parts/command-list.tsx";
 import { SaveForm } from "./save-form.tsx";
@@ -65,7 +65,9 @@ export function ReviewTemplate({
   readonly onSaved: (name: string) => void;
 }) {
   const [workflow, setWorkflow] = useState(found.workflow);
-  const problems = workflow ? checkWorkflow(workflow, "person").problems : found.problems;
+  const problems = workflow
+    ? [...checkWorkflow(workflow, "person").problems, ...wrongModels(found, workflow)]
+    : found.problems;
   const mustFix = problems.filter(({ level }) => level === "mustFix");
   return (
     <div className="flex flex-col gap-3">

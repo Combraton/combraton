@@ -20,6 +20,7 @@ import { askToDraw } from "./ask-to-draw.ts";
 import { wordsForAgent } from "./draw.ts";
 import { makeCopy, putBack, removeCopy } from "./drawing-copy.ts";
 import { broken, notFound, wrongInput } from "./errors.ts";
+import { modelProblems } from "./models.ts";
 import { folderToRunIn, projectFolderOf } from "./project-setup.ts";
 import type { DrawingCopy } from "./records.ts";
 import {
@@ -124,6 +125,8 @@ export const saveTemplate = Effect.fn("saveTemplate")(function* (input: CallInpu
   const folder = yield* projectFolderOf(projectId);
   const { workflow: drawn, problems, canRun } = checkWorkflow(input.workflow, "person");
   if (drawn === null || !canRun) return { template: null, problems };
+  const wrong = yield* modelProblems(drawn.steps);
+  if (wrong.length > 0) return { template: null, problems: wrong };
   const workflow = withoutChatCard(drawn);
   const old = replaces === null ? null : yield* templateOf(projectId, replaces);
   if (old?.from === "builtIn") {
@@ -190,7 +193,7 @@ export const describeTemplate = Effect.fn("describeTemplate")(function* (input: 
   let atWork: StepHandle | null = null;
   const drawIn = (copy: DrawingCopy) =>
     askToDraw(
-      { drawingId, projectId, copy, agent, model, title, prompt },
+      { drawingId, projectId, copy, agent, model, title, prompt, doneStep: null },
       {
         started: (handle) =>
           Effect.sync(() => {

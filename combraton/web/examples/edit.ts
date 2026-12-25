@@ -102,6 +102,13 @@ const asksElse = (workflow: Workflow): Workflow => ({
 });
 const takesBuild = (workflow: Workflow): Workflow => removeStep(workflow, "build");
 
+const otherModel: Workflow = {
+  ...pickupWorkflow,
+  steps: pickupWorkflow.steps.map((step) =>
+    step.id === "review" && "agent" in step ? { ...step, model: "gpt-6-luna" } : step,
+  ),
+};
+
 /** What the example agent makes of a drawing when it is asked for a change. */
 const redraw = (workflow: Workflow): Workflow =>
   addStepAfter(workflow, workflow.steps[0]?.id ?? "", "review", ["claude", "codex"]).workflow;
@@ -121,6 +128,17 @@ const drafts = {
     blanks: [],
     loops: [],
     steps: [{ id: "only", kind: "check", name: "Run the tests", command: "npm test", after: [] }],
+  }),
+  // Only the server knows which models an agent has.
+  "edit-model": draft("edit-model", otherModel, {
+    problems: [
+      {
+        rule: 19,
+        level: "look",
+        stepId: "review",
+        text: '"Review the change" has the model "gpt-6-luna", and Claude does not have that one. Choose another model on its card.',
+      },
+    ],
   }),
   "edit-refused": draft("edit-refused", pickupWorkflow),
   "edit-commands": draft("edit-commands", commands),

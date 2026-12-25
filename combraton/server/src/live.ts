@@ -14,8 +14,10 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import { notFound } from "./errors.ts";
+import { modelHints, stepsToDo } from "./models.ts";
 import { unmarkWholeFolders } from "./old-folders.ts";
-import type { RunRecord } from "./records.ts";
+import type { ReadyAgents } from "./ready-agents.ts";
+import type { RunRecord, WorkRecord } from "./records.ts";
 import { chatsIn, eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
 import { type Rows, rowUpdates, workUpdates } from "./updates.ts";
@@ -65,6 +67,9 @@ const chatsOf = Effect.fnUntraced(function* (workId: string, runs: readonly RunR
   return { kept: yield* (yield* Store).chatsOf(workId), closed: closed.flat() };
 });
 
+const viewOf = (work: WorkRecord, runs: readonly RunRecord[]) =>
+  Effect.map(modelHints(stepsToDo(work)), (hints) => workView(work, runs, hints));
+
 const readAll = Effect.gen(function* () {
   const store = yield* Store;
   const all = yield* store.runs;
@@ -72,7 +77,7 @@ const readAll = Effect.gen(function* () {
   const rows: [string, WorkRow][] = [];
   for (const work of yield* store.works) {
     const runs = all.filter(({ workId }) => workId === work.workId);
-    const view = workView(work, runs);
+    const view = yield* viewOf(work, runs);
     works.set(work.workId, view);
     rows.push([work.workId, workRow(work, view, yield* chatsOf(work.workId, runs))]);
   }
@@ -119,7 +124,7 @@ const makeMerges = () => {
 
 const make = Effect.gen(function* () {
   const store = yield* Store;
-  const here = Effect.provideContext(yield* Effect.context<DrawingRuns | Store>());
+  const here = Effect.provideContext(yield* Effect.context<DrawingRuns | ReadyAgents | Store>());
   const one = yield* Semaphore.make(1);
   // Before anybody looks, so that a folder that is still whole can be used.
   yield* unmarkWholeFolders().pipe(Effect.ignore({ log: true }));
@@ -135,7 +140,7 @@ const make = Effect.gen(function* () {
     function* (workId: string) {
       const record = yield* store.work(workId);
       const runs = (yield* store.runsOf(workId)).map(merges.hide);
-      const view = workView(record, runs);
+      const view = yield* viewOf(record, runs);
       const row = [workId, workRow(record, view, yield* chatsOf(workId, runs))] as const;
       const isNew = !shown.rows.has(workId);
       shown = {

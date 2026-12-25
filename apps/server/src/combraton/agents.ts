@@ -7,6 +7,7 @@ import {
   type ServerProvider,
   setUpAgentOf,
 } from "@combraton-base/contracts";
+import { resolveSelectableModel } from "@combraton-base/shared/model";
 import * as Effect from "effect/Effect";
 
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
@@ -85,6 +86,28 @@ export const offersModel = (agent: AgentId, model: string) =>
     (providers) => {
       const { models = [], modelsIncomplete = false } = setUpAgentOf(agent, providers) ?? {};
       return modelsIncomplete || models.length === 0 || models.some(({ slug }) => slug === model);
+    },
+  );
+
+/**
+ * Whether an agent does not have this model and another one does. Nobody can say so without the whole
+ * list of the agent itself. And a model that nobody lists can be new.
+ */
+export const isModelOfAnother = (agent: AgentId, model: string) =>
+  Effect.map(
+    Effect.flatMap(ProviderRegistry.ProviderRegistry, ({ getProviders }) => getProviders),
+    (providers) => {
+      const own = setUpAgentOf(agent, providers);
+      if (!own?.enabled || own.modelsIncomplete || own.models.length === 0) return false;
+      // Some lists have only the version of a model that reads more at once.
+      const names = [model, `${model}[1m]`];
+      const has = (one: AgentId) => {
+        const provider = setUpAgentOf(one, providers);
+        if (provider === undefined) return false;
+        const { driver, models } = provider;
+        return names.some((name) => resolveSelectableModel(driver, name, models) !== null);
+      };
+      return !has(agent) && AgentId.literals.some(has);
     },
   );
 

@@ -1,4 +1,11 @@
-import { checkWorkflow, type Problem, problemsWithValues } from "@combraton/drawing";
+import {
+  type CheckResult,
+  checkWorkflow,
+  type Problem,
+  problemsWithValues,
+  type Workflow,
+} from "@combraton/drawing";
+import type { WorkView } from "@combraton/drawing/views";
 
 import type { Drawing, Edits } from "./drawing-store.ts";
 import { whyNotSent } from "./saving-words.ts";
@@ -18,6 +25,30 @@ export function problemsBeforeRun({ workflow, values }: Drawing): readonly Probl
   // The check with the answers finds much of what the check without them found.
   return [...new Map(all.map((one) => [problemKey(one), one])).values()];
 }
+
+/**
+ * The models of other agents that were found in a drawing, as long as their steps still have them.
+ * Only the server can find these.
+ */
+export function wrongModels(
+  found: Pick<CheckResult, "workflow" | "problems">,
+  now: Workflow,
+): readonly Problem[] {
+  const modelIn = (workflow: Workflow | null, stepId: string | null) => {
+    const step = workflow?.steps.find(({ id }) => id === stepId);
+    return step && "agent" in step && step.model ? `${step.agent} ${step.model}` : null;
+  };
+  return found.problems.filter(({ rule, stepId }) => {
+    const model = rule === 19 ? modelIn(now, stepId) : null;
+    return model !== null && model === modelIn(found.workflow, stepId);
+  });
+}
+
+/** Everything that is wrong with a drawing, also what only the server can find. */
+export const everyProblem = (work: WorkView, drawing: Drawing): readonly Problem[] => [
+  ...problemsBeforeRun(drawing),
+  ...wrongModels(work, drawing.workflow),
+];
 
 const answerMissing = ({ workflow, values }: Drawing) =>
   problemsWithValues(workflow, values).length > 0;

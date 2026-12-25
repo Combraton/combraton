@@ -30,6 +30,7 @@ import { Following } from "./following.ts";
 import { fromChat } from "./from-chat.ts";
 import { goalOf } from "./goal.ts";
 import { Live } from "./live.ts";
+import { checkModels } from "./models.ts";
 import { newRun } from "./new-run.ts";
 import { folderToRunIn, savedSetup } from "./project-setup.ts";
 import type { RunPlan, WorkRecord } from "./records.ts";
@@ -114,7 +115,7 @@ export const startRun = Effect.fn("startRun")(function* (input: CallInput<"start
     }
     const { projectId } = work;
     const projectFolder = yield* checkProject(projectId);
-    const begun = yield* fromChat(work, workflow);
+    const begun = yield* Effect.tap(fromChat(work, workflow), (plan) => checkModels(plan));
     const runId = yield* (yield* SecureRandom.SecureRandom).uuidV4();
     const about = { runId, projectId, projectFolder, goal: goalOf(work), note: null };
     const wrote = work.written && { wroteBefore: work.written };

@@ -14,6 +14,7 @@ import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 
 import { putBack } from "./drawing-copy.ts";
+import { modelProblems, stepsToDo } from "./models.ts";
 import type { DrawingCopy } from "./records.ts";
 
 /** How often a drawing goes back to its agent before the person gets it as it is. */
@@ -35,6 +36,8 @@ export interface DrawingTask {
   /** The name of the chat. */
   readonly title: string;
   readonly prompt: string;
+  /** The step that a chat did already. Nobody runs it, so its model does not count. */
+  readonly doneStep: string | null;
 }
 
 /** Who wants to know how far it is. */
@@ -156,9 +159,25 @@ function checkAnswer(answer: { readonly said: string; readonly result: string })
   return { workflow: null, problems: problem, canRun: false };
 }
 
+/** The same with the models that an agent mixed up. `help` stands behind each of them. */
+const withModels = Effect.fnUntraced(function* (
+  check: CheckResult,
+  startedFromStep: string | null,
+  help = "",
+) {
+  const wrong = yield* modelProblems(stepsToDo({ workflow: check.workflow, startedFromStep }));
+  if (wrong.length === 0) return check;
+  const told = wrong.map((problem) => ({ ...problem, text: `${problem.text}${help}` }));
+  return { ...check, problems: [...check.problems, ...told], canRun: false };
+});
+
+const FOR_AGENT = ' Leave "model" out there, and the agent takes its usual one.';
+
 /** What a person may do with it. For them, the reading rules are only hints. */
-const forPerson = (check: CheckResult): CheckResult =>
-  check.workflow === null ? check : checkWorkflow(check.workflow, "person");
+const forPerson = (check: CheckResult, doneStep: string | null) =>
+  check.workflow === null
+    ? Effect.succeed(check)
+    : withModels(checkWorkflow(check.workflow, "person"), doneStep);
 
 /** The newer drawing, unless there is none or the person could only run the older one. */
 const betterOf = (older: CheckResult, newer: CheckResult): CheckResult => {
@@ -176,7 +195,7 @@ export const askToDraw = Effect.fn("askToDraw")(function* <R>(
   task: DrawingTask,
   news: DrawingNews<R>,
 ) {
-  const { drawingId, projectId, copy, agent, model, title } = task;
+  const { drawingId, projectId, copy, agent, model, title, doneStep } = task;
   const ask = Effect.fnUntraced(function* (sentBack: number, text: string, chatId?: string) {
     const handle = yield* (yield* StepRunner)
       .startStep({
@@ -200,17 +219,17 @@ export const askToDraw = Effect.fn("askToDraw")(function* <R>(
   const answerTo = Effect.fnUntraced(function* (handle: StepHandle) {
     const answer = yield* answerOf(agent, handle);
     yield* putBack({ ...copy, chatId: handle.chatId });
-    return checkAnswer(answer);
+    return yield* withModels(checkAnswer(answer), doneStep, FOR_AGENT);
   });
 
   let handle = yield* ask(0, task.prompt);
   let last = yield* answerTo(handle);
-  let best = forPerson(last);
+  let best = yield* forPerson(last, doneStep);
   for (let times = 1; times <= MOST_SENT_BACK && !last.canRun; times += 1) {
     yield* news.sentBack(times);
     handle = yield* ask(times, correctionPrompt(last.problems), handle.chatId);
     last = yield* answerTo(handle);
-    best = betterOf(best, forPerson(last));
+    best = betterOf(best, yield* forPerson(last, doneStep));
   }
   return best;
 });

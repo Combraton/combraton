@@ -122,7 +122,7 @@ const askAndSave = Effect.fnUntraced(function* (work: WorkRecord, byAgent: ByAge
   );
   const title = `Drawing: ${work.title}`;
   const given = yield* askToDraw(
-    { drawingId, projectId, copy, agent, model, title, prompt },
+    { drawingId, projectId, copy, agent, model, title, prompt, doneStep: work.startedFromStep },
     {
       // Kept also when the drawing was stopped just now: the chat is there, and it is ours.
       started: Effect.fnUntraced(function* ({ chatId }) {

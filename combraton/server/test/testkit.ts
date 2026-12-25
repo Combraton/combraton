@@ -50,6 +50,7 @@ import {
 import { sameFiles, workflow } from "./examples.ts";
 import { layerChats } from "./fake-chats.ts";
 import { layerReadyOf } from "./fake-ready.ts";
+import { makeAsked } from "./note-asked.ts";
 
 /** The project of all tests. */
 export const projectId = "project-1";
@@ -102,6 +103,7 @@ export interface TestAgents {
   answer: FakeAgent;
   ready: readonly AgentId[];
   goneModel?: string; // It was in the list of its agent, and is not any more.
+  mixedUpModel?: string; // It belongs to Codex.
   /** Everything that agents were asked, the first one first. */
   readonly asked: StartStep[];
   /** The chats in which an agent works on something else, and those in which a person wrote. */
@@ -138,17 +140,6 @@ const makeAgents = (): TestAgents => ({
   personSaid: new Map(),
 });
 
-/** Notes each step at its start, before the chat is known. The agent itself begins a moment later. */
-const noteAsked = (steps: TestPlace["steps"], { asked }: TestAgents) => {
-  const { startStep } = steps;
-  Object.assign(steps, {
-    startStep: (step: StartStep) => {
-      asked.push(step);
-      return startStep(step);
-    },
-  });
-};
-
 const MOST_AT_ONCE = 1000;
 /**
  * Waits at the end of a test for the calls that still write, and lets no other begin. The server
@@ -176,6 +167,7 @@ export const makeTestPlace = Effect.gen(function* () {
   const chats = new Map<string, ChatNow>();
   const asText = new Set<string>();
   const agents = makeAgents();
+  const asked = makeAsked(agents);
   const outside = yield* Layer.build(
     Layer.mergeAll(
       layerFakeDrawingRuns,
@@ -183,11 +175,11 @@ export const makeTestPlace = Effect.gen(function* () {
       layerProjects(project),
       layerReadyOf(agents),
       layerChats(agents, chats, asText),
-      layerFakeStepRunner((step, chat) => agents.answer(step, chat)),
+      layerFakeStepRunner(asked.agent),
     ),
   );
   const steps = Context.get(outside, StepRunner);
-  noteAsked(steps, agents);
+  asked.noteIn(steps);
   yield* endWithTest(Context.get(outside, RunFolders));
   const services = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
   const place: TestPlace = {

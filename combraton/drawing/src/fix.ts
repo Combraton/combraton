@@ -1,4 +1,5 @@
 import { checkWorkflow, type Problem } from "./check.ts";
+import { replaceStep } from "./mend.ts";
 import { rules } from "./rules.ts";
 import type { Workflow } from "./workflow.ts";
 
@@ -12,11 +13,20 @@ function countProblems(workflow: Workflow): ReadonlyMap<string, number> {
   return counts;
 }
 
+// Without a model, the agent of a step takes the person's usual one.
+const withoutModel = (workflow: Workflow, stepId: string | null): Workflow | null => {
+  const wrong = workflow.steps.find((step) => step.id === stepId);
+  if (wrong === undefined || !("agent" in wrong) || wrong.model === undefined) return null;
+  const { model: _wrong, ...step } = wrong;
+  return replaceStep(workflow, wrong, step);
+};
+
 /**
  * The drawing with one problem mended by one small safe edit, or `null` when only the person can
  * decide. The edit is only given when that problem is gone after it and no other one came.
  */
 export function fixProblem(workflow: Workflow, problem: Problem): Workflow | null {
+  if (problem.rule === 19) return withoutModel(workflow, problem.stepId);
   const place = `${problem.rule} ${problem.stepId}`;
   const now = countProblems(workflow);
   const mends = rules
