@@ -2,7 +2,8 @@ import { type Step, stepsAfter, type Workflow } from "@combraton/drawing";
 
 import { filled } from "../drawing/words.ts";
 import { Field, fieldLook } from "../parts/field.tsx";
-import type { Drawing, DrawingStore } from "./drawing-store.ts";
+import type { Drawing } from "./drawing-store.ts";
+import type { Changes } from "./store-state.ts";
 import { setLoop } from "./step-edits.ts";
 
 const limits = [1, 2, 3, 4, 5];
@@ -55,7 +56,7 @@ export function LoopFields({
 }: {
   readonly step: Step;
   readonly drawing: Drawing;
-  readonly store: DrawingStore;
+  readonly store: Changes;
 }) {
   const { workflow, values } = drawing;
   const loop = workflow.loops.find(({ from }) => from === step.id);

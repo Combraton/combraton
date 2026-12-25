@@ -5,6 +5,7 @@ import type { Covered } from "./stage.tsx";
 import { useDrag, useSize, useWheel } from "./use-ground.ts";
 import {
   aroundOf,
+  coveredFor,
   fitted,
   freeGround,
   readable,
@@ -49,8 +50,9 @@ const centred = ({ left, right, top, bottom }: Box, at: Point, scale: number, or
  * and a screen reader reach every card; dragging moves it too.
  */
 export function useView(ground: RefObject<HTMLElement | null>, shown: Shown) {
-  const { drawing, covered, asked } = shown;
+  const { drawing, asked } = shown;
   const screen = useSize(ground);
+  const covered = coveredFor(drawing, screen, shown.covered);
   const free = freeGround(screen, covered);
   const { chosen, turn, choose, write, scroll, settle } = useChosen(asked);
   const view = viewOf(chosen, shown, free);

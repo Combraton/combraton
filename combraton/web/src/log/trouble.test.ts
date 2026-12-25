@@ -82,6 +82,23 @@ describe("the last thing that went wrong in a run", () => {
     });
   });
 
+  it("is over after a fault of our own once the run came to a good end", () => {
+    const text = "Something went wrong inside.";
+    const fault = linesOf(
+      { type: "paused", stepId: null, text, byYou: false },
+      { type: "continued", stepId: null, redo: false, note: "" },
+    );
+    expect(lastTrouble(fault, done)).toMatchObject({ over: "Went wrong once, then fixed" });
+    expect(lastTrouble(fault, running)).toMatchObject({
+      over: null,
+      sentence: "Something went wrong inside. The run goes on.",
+    });
+    expect(lastTrouble(fault, runAt("", [], { state: "ended" }))).toMatchObject({
+      over: null,
+      sentence: "Something went wrong inside.",
+    });
+  });
+
   it("is over after a pause only when the step that stopped came to a good end later", () => {
     const lines = linesOf(paused(), { ...goesOn, redo: false });
     const build = (state: "working" | "done" | "failed", from: number, to: number | null) =>
