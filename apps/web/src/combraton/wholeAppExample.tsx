@@ -2,13 +2,14 @@
 // at a page together with the app's own parts. The test itself puts in `fakeDriver`.
 import "../index.css";
 
-import { createMemoryHistory } from "@tanstack/react-router";
+import { createBrowserHistory, createMemoryHistory } from "@tanstack/react-router";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   type OrchestrationV2ThreadStreamItem,
 } from "@combraton-base/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@combraton-base/contracts/settings";
 import type { WorkRow, WorkView } from "@combraton/drawing/views";
+import type { Calls } from "@combraton/web";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
@@ -33,6 +34,7 @@ export const addressOf = {
   chat: (chatId: string) => `/${ENVIRONMENT_ID}/${chatId}`,
   drawing: (chatId: string) => `/drawing/${ENVIRONMENT_ID}/${chatId}`,
   work: (workId: string) => `/work/${ENVIRONMENT_ID}/${workId}`,
+  project: (page: string) => `/project/${ENVIRONMENT_ID}/${PROJECT_ID}/${page}`,
 };
 
 const calls = callsOf("question");
@@ -63,6 +65,23 @@ function workOf(workId: string): WorkView {
   return { ...work, projectId: PROJECT_ID };
 }
 
+// What the pages of a project ask for. The calls after them are those that save.
+const ofProject = [
+  "listMemory",
+  "listTemplates",
+  "getProject",
+  "saveDrawingRules",
+  "saveProjectSetup",
+  "saveTemplate",
+  "saveMemory",
+] as const;
+
+const setup = callsOf("setup");
+const pagesOfProject: Pick<Calls, (typeof ofProject)[number]> = {
+  ...setup,
+  getProject: async (input) => ({ ...(await setup.getProject(input)), projectId: PROJECT_ID }),
+};
+
 const forEver = <Update,>(first: Update) => Stream.concat(Stream.make(first), Stream.never);
 
 interface Given {
@@ -74,12 +93,19 @@ interface Given {
   readonly width?: number;
   readonly height?: number;
   readonly scratchWorkspaceRoot?: string;
+  /** The browser's own history, with its Back, in the place of one in memory. */
+  readonly inBrowser?: boolean;
+  /** What it answers differently on the pages of a project. */
+  readonly project?: Partial<Pick<Calls, (typeof ofProject)[number]>>;
   /** What the person has set differently. */
   readonly settings?: Partial<typeof DEFAULT_CLIENT_SETTINGS>;
 }
 
 // What the server says, until the test is over. `sent` gets the answers that the person gives.
-function serverOf({ threads, works = [], title, scratchWorkspaceRoot }: Given, sent: unknown[]) {
+function serverOf(
+  { threads, works = [], title, scratchWorkspaceRoot, project }: Given,
+  sent: unknown[],
+) {
   const named = title === undefined ? {} : { title };
   const rows = rowsOf(works, (row) => ({ ...row, ...named }));
   const folder = scratchWorkspaceRoot === undefined ? {} : { scratchWorkspaceRoot };
@@ -94,6 +120,11 @@ function serverOf({ threads, works = [], title, scratchWorkspaceRoot }: Given, s
         sent.push(input);
         return {};
       }),
+    ),
+    ...ofProject.map((name) =>
+      answerRpc(`combraton.${name}`, (input) =>
+        Effect.promise(() => ({ ...pagesOfProject, ...project })[name](input)),
+      ),
     ),
   ];
 }
@@ -121,6 +152,21 @@ export async function chatThatGoesOn() {
   };
 }
 
+// The page's own address changes with it, so the one of the test comes back at the end.
+function historyAt(address: string, inBrowser: boolean) {
+  if (!inBrowser) return createMemoryHistory({ initialEntries: [address] });
+  const before = window.location.href;
+  window.history.pushState(null, "", address);
+  const history = createBrowserHistory();
+  const destroy = history.destroy.bind(history);
+  return Object.assign(history, {
+    destroy: () => {
+      destroy();
+      window.history.pushState(null, "", before);
+    },
+  });
+}
+
 /** Opens the app at `address`, in a window of 1440 by 900 if the test does not say another. */
 export async function wholeApp(address: string, given: Given) {
   await page.viewport(given.width ?? 1440, given.height ?? 900);
@@ -131,7 +177,8 @@ export async function wholeApp(address: string, given: Given) {
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
     ...given.settings,
   });
-  const router = getRouter(createMemoryHistory({ initialEntries: [address] }));
+  const history = historyAt(address, given.inBrowser ?? false);
+  const router = getRouter(history);
   await router.load();
   const screen = await render(<AppRoot router={router} />, { router: false });
   const close = screen[Symbol.asyncDispose].bind(screen);
@@ -140,6 +187,7 @@ export async function wholeApp(address: string, given: Given) {
     sent,
     [Symbol.asyncDispose]: async () => {
       await close();
+      history.destroy();
       for (const answer of answers.toReversed()) answer[Symbol.dispose]();
     },
   });

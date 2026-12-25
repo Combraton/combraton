@@ -144,8 +144,10 @@ describe("a template from one of the workflows", () => {
   async function theWay() {
     await page.viewport(1184, 844);
     let rows: readonly WorkRow[] = rowsNow;
+    let tell = () => {};
     const watchAllWork: Calls["watchAllWork"] = (_input, onUpdate) => {
-      onUpdate({ type: "whole", rows });
+      tell = () => onUpdate({ type: "whole", rows });
+      tell();
       return () => undefined;
     };
     const screen = await render(
@@ -163,9 +165,9 @@ describe("a template from one of the workflows", () => {
     const which = screen.getByRole("combobox", { name: "Which drawing?" });
     await which.selectOptions(which.getByRole("option").nth(1));
     const tick = screen.getByRole("checkbox", { name: /^npm / }).first();
-    // Seen by who asks next: the dialog when it is opened again.
     const without = (workId: string) => {
       rows = rows.filter((row) => row.workId !== workId);
+      tell();
     };
     return { screen, open, which, tick, without };
   }

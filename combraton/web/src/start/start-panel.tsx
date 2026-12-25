@@ -66,7 +66,7 @@ function ByAgent({ start, projectId }: { readonly start: Start; readonly project
   const nobody = useHost().agents.length === 0;
   const says =
     start.sendOff ??
-    "Write your goal below. The agent draws the steps from it and from your drawing rules.";
+    "Write your goal below. The agent draws the steps from it and from your rules for drawing.";
   return (
     <div className="flex flex-col gap-0.5">
       {/* A goal that nobody can draw is not asked for. */}

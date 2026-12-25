@@ -207,12 +207,12 @@ describe("what was typed", () => {
     await using screen = await projectPage(calls, "rules");
     const rules = screen.getByRole("textbox", { name: /Your rules/ });
     await rules.fill("First");
-    await screen.getByRole("button", { name: "Save" }).click();
+    await screen.getByRole("button", { name: "Save rules" }).click();
     await userEvent.type(rules, " and more");
-    await expect.element(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect.element(screen.getByRole("button", { name: "Save rules" })).toBeDisabled();
     answer();
     await expect.element(screen.getByText("Not saved yet.")).toBeVisible();
-    await screen.rerender(<Project calls={calls} at="templates" />);
+    await screen.rerender(<Project calls={calls} at="memory" />);
     await screen.rerender(<Project calls={calls} at="rules" />);
     await expect.element(rules).toHaveValue("First and more");
     expect(sent).toEqual(["First"]);
