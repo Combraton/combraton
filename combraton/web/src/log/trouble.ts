@@ -44,6 +44,8 @@ function isMended(line: Line, lines: readonly Line[], run: RunView): boolean {
   const isStanding =
     run.pause !== null && lines.findLast(({ event }) => event.type === "paused") === line;
   if (isStanding) return false;
+  // A fault inside the app belongs to no step. The move that broke off was made again later.
+  if (stepIdOf(line.event) === null) return run.state === "done";
   if (isCheck(line, run)) return checksAfter(line, lines).some(({ exitCode }) => exitCode === 0);
   const step = run.steps.find(({ stepId }) => stepId === stepIdOf(line.event));
   return step?.state === "done" && step.endedAt !== null && step.endedAt > line.at;
@@ -52,6 +54,7 @@ function isMended(line: Line, lines: readonly Line[], run: RunView): boolean {
 // The person let the run go on, and the step has not worked again since.
 function wentOnWithout(line: Line, lines: readonly Line[], run: RunView): boolean {
   const stepId = stepIdOf(line.event);
+  if (stepId === null) return false;
   const isLetOn = lines.some(
     ({ number, event }) =>
       number > line.number && event.type === "continued" && !event.redo && event.stepId === stepId,
