@@ -197,16 +197,40 @@ it.effect("allows exactly the command that was shown", () =>
     telegram.fail("editMessageText", "noNetwork");
     yield* server.show(workWith({ state: "needsYou", requests: [permission("rm -rf /")] }));
     yield* pass(1);
-    telegram.incoming.add(telegram.tap(ada, "Allow"));
+    telegram.incoming.add(telegram.tap(ada, "Allow once"));
     yield* pass(2);
     expect(server.decided).toEqual([]);
     expect(said(place)).toEqual(["This has changed in the meantime. Read the new message first."]);
     telegram.fail("editMessageText", null);
     yield* pass(10);
-    telegram.incoming.add(telegram.tap(ada, "Allow"));
+    telegram.incoming.add(telegram.tap(ada, "Allow once"));
     yield* pass(2);
     expect(server.decided.map(({ input }) => input)).toEqual([
       { runId: "run-1", requestId: "request-2", answer: { kind: "allow" } },
+    ]);
+  }).pipe(Effect.scoped),
+);
+
+it.effect("allows for the run only the command that was shown", () =>
+  Effect.gen(function* () {
+    const place = yield* makeOpenPlace;
+    const { telegram, server } = place;
+    const asks = (detail: string) =>
+      server.show(workWith({ state: "needsYou", requests: [permission(detail, true)] }));
+    yield* asks("npm test\ncwd /a");
+    yield* pass(1);
+    telegram.fail("editMessageText", "noNetwork");
+    yield* asks("npm test\ncwd /b");
+    yield* pass(1);
+    telegram.incoming.add(telegram.tap(ada, "Allow for this run"));
+    yield* pass(2);
+    expect(server.decided).toEqual([]);
+    telegram.fail("editMessageText", null);
+    yield* pass(10);
+    telegram.incoming.add(telegram.tap(ada, "Allow for this run"));
+    yield* pass(2);
+    expect(server.decided.map(({ input }) => input)).toEqual([
+      { runId: "run-1", requestId: "request-2", answer: { kind: "allowForRun" } },
     ]);
   }).pipe(Effect.scoped),
 );

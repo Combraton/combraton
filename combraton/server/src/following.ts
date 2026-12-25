@@ -1,7 +1,14 @@
 // Brings runs to the runner and follows what happens in them, also after the app was started again.
 import { type CallError, Trouble } from "@combraton/drawing/views";
 import type { ProjectMemory } from "@combraton/memory";
-import { DrawingRuns, type NumberedRunEvent, RunFolders, type RunLog } from "@combraton/runner";
+import {
+  DrawingRuns,
+  type NumberedRunEvent,
+  type OneByOne,
+  oneByOne,
+  RunFolders,
+  type RunLog,
+} from "@combraton/runner";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -9,7 +16,6 @@ import * as FiberMap from "effect/FiberMap";
 import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
-import * as Semaphore from "effect/Semaphore";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 
@@ -46,9 +52,7 @@ export class Following extends Context.Service<
     /** Launches an open run that nobody carries. A paused one waits for the person's "Continue". */
     readonly carryOn: (runId: string) => Effect.Effect<void, CallError>;
     /** One decision about a piece of work after the other, so that two clicks do not both count. */
-    readonly oneByOne: (
-      workId: string,
-    ) => <A, E, R>(decision: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
+    readonly oneByOne: OneByOne;
   }
 >()("@combraton/server/following") {}
 
@@ -187,16 +191,6 @@ const carry = Effect.fn("Following.carry")(
       Effect.catch((error) => Effect.logError("A run is not followed any more", { runId, error })),
     ),
 );
-
-/** Lets the work on one thing wait for the work on the same thing before it. */
-export const oneByOne = (): Context.Service.Shape<typeof Following>["oneByOne"] => {
-  const locks = new Map<string, Semaphore.Semaphore>();
-  return (workId) => {
-    const lock = locks.get(workId) ?? Semaphore.makeUnsafe(1);
-    locks.set(workId, lock);
-    return lock.withPermit;
-  };
-};
 
 const make = Effect.gen(function* () {
   const here = Effect.provideContext(yield* Effect.context<Needs>());

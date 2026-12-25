@@ -169,4 +169,33 @@ describe("a permission", () => {
       }),
     ),
   );
+
+  const wholeCommand = { command: "ls", folder: "/a", hasReason: false };
+  const more = { additionalPermissions: { network: { enabled: true } } };
+  it.live.each([
+    ["the text shows all of it", "ls\ncwd /a", {}, { wholeCommand }],
+    ["none of it was cut", "ls\ncwd", {}, {}],
+    ["it asks for no more", "ls\ncwd /a", more, { mayAlso: ["use the network"] }],
+    [
+      "it asks for no more, which our panel does not say twice",
+      "ls\ncwd /a\n\nIf you allow this, the agent may also:\n- use the network",
+      more,
+      { mayAlso: ["use the network"], detail: "ls\ncwd /a" },
+    ],
+  ] as const)("is known as a whole only when %s", ([, what, more, known]) =>
+    withTurns(
+      () => [
+        ({ mayI }) => Effect.as(mayI(what, "Look", { command: "ls", cwd: "/a", ...more }), said),
+      ],
+      Effect.fnUntraced(function* (folder) {
+        const runner = yield* StepRunner;
+        const handle = yield* runner.startStep(step(folder));
+        const [request] = yield* runner.requests(handle).pipe(Stream.take(1), Stream.runCollect);
+        const title = 'May I run this command? It says why: "Look"';
+        const about = { kind: "permission", requestId: expect.any(String), title, detail: what };
+        expect(request).toEqual({ ...about, ...known });
+        yield* runner.stopStep(handle);
+      }),
+    ),
+  );
 });

@@ -1,10 +1,11 @@
 // oxlint-disable effecttsgo/global-date, effecttsgo/global-timers -- Screen code with no Effect runtime.
 import type { RunView, WorkView } from "@combraton/drawing/views";
 import { HandIcon, SquareTerminalIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { AgentMark } from "../parts/agent-mark.tsx";
 import { StateWord } from "../parts/state-word.tsx";
+import { ByItself } from "./allowed.tsx";
 import { type Span, type TimeRow, timelineOf } from "./timeline.ts";
 import { duration } from "./times.ts";
 
@@ -109,10 +110,12 @@ function Line({
   row,
   whole,
   open,
+  below,
   onOpen,
 }: {
   readonly row: TimeRow;
   readonly whole: Span;
+  readonly below: ReactNode;
   readonly open: boolean;
   /** `null` for a line that stands at no step. */
   readonly onOpen: (() => void) | null;
@@ -138,6 +141,7 @@ function Line({
           </span>
         </div>
       )}
+      {below}
     </li>
   );
 }
@@ -174,6 +178,13 @@ export function AllSteps({
             row={row}
             whole={whole}
             open={row.stepId !== null && row.stepId === openStepId}
+            below={
+              row.stepId === null || row.agent === null ? null : (
+                <div className="ps-9 pe-2">
+                  <ByItself run={run} stepId={row.stepId} />
+                </div>
+              )
+            }
             onOpen={row.stepId === null ? null : () => onOpen(row.stepId ?? "")}
           />
         ))}

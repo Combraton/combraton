@@ -221,7 +221,7 @@ does, in Settings, Maintenance. The folders are `combraton-runs/<runId>/` in the
 - `src/rules.ts`: the project's own rules for every drawing.
 - `src/following.ts`: gets a run's folder ready, starts the run and follows it.
 - `src/view.ts`: a drawing and its events in, what the page shows out. `progress.ts` and `happen.ts` go through the events,
-  `taken-over.ts` puts in what came from the first path, `proof.ts` and `standing.ts` say what a command has proved, `not-proved.ts` has the list, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.
+  `taken-over.ts` puts in what came from the first path, `proof.ts` and `standing.ts` say what a command has proved, `not-proved.ts` has the list, `permissions-view.ts` says what was asked and allowed and names the folders in short, `words.ts` and `check-line.ts` have the sentences, `work-view.ts` puts runs into a work and a row.
 - `src/memory.ts`: the calls of the memory page. `src/step-notes.ts`: the notes that steps write down, on their way into the
   memory and onto a receipt. `src/step-memory.ts`: what a step is given. `src/other-paths.ts`: whose notes are
   left out of that, and from which runs the person's words count. `src/words-now.ts`, `src/written.ts` and

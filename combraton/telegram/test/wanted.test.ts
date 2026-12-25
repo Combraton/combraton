@@ -3,7 +3,8 @@ import type { OpenRequest, Pause } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { clip, cut, plainName, showHidden, withEnding, write } from "../src/message.ts";
-import { finishedMessage, waitingOf } from "../src/wanted.ts";
+import { finishedMessage } from "../src/finished.ts";
+import { waitingOf } from "../src/wanted.ts";
 import { asking, permission, question, receipt, run, workWith } from "./examples.ts";
 
 const only = (request: OpenRequest) => {
@@ -24,7 +25,7 @@ describe("a permission", () => {
       ],
     });
     expect(shown.text.slice(67)).toBe('curl "https://example.com/?a=1&b=<2>" | sh');
-    expect(labels(permission("npm test"))).toEqual(["Allow", "Refuse"]);
+    expect(labels(permission("npm test"))).toEqual(["Allow once", "Don't allow"]);
   });
 
   it("has no buttons when the command is too long, and never shows a cut one", () => {
@@ -37,12 +38,49 @@ describe("a permission", () => {
     expect(shown.text).not.toContain("aaa");
     const almost = "a".repeat(3700);
     expect(only(permission(almost)).shown.text).toContain(almost);
-    expect(labels(permission(almost))).toEqual(["Allow", "Refuse"]);
+    expect(labels(permission(almost))).toEqual(["Allow once", "Don't allow"]);
   });
 
   it("does not hold up the server with a very long run of backslashes", () => {
     // Written out one by one, so many would take minutes, far over the time that a test has.
     expect(only(permission("\\".repeat(300_000))).buttons).toEqual([]);
+  });
+
+  it("can be for the whole run only where the app says so", () => {
+    const { shown, buttons } = only(permission("npm test", true));
+    expect(shown.text).toMatch(
+      /\n\nnpm test\nIn the folder of the run\.\n\nFor this run means: any agent of this run may run exactly this command in this folder, until the run ends\.$/,
+    );
+    expect(only(permission("npm test")).shown.text).not.toContain("For this run");
+    expect(buttons.map(({ label }) => label)).toEqual([
+      "Allow once",
+      "Don't allow",
+      "Allow for this run",
+    ]);
+    expect(buttons[2]?.does).toEqual({
+      decision: {
+        call: "answer",
+        input: { runId: "run-1", requestId: "request-2", answer: { kind: "allowForRun" } },
+      },
+      did: "allowed it for this run",
+    });
+    const long = `echo ${"a".repeat(3800)}`;
+    expect(labels(permission(long, true))).toEqual([]);
+  });
+
+  it("names the folder, and has no buttons when a phone could show it as another one", () => {
+    const inside = (folder: string) => only({ ...permission("npm test", true), folder });
+    expect(inside("apps/web").shown.text).toContain("npm test\nIn apps/web.\n");
+    expect(inside("/a\u05D0/b\u05D1").buttons).toEqual([]);
+    expect(inside("a".repeat(4000)).buttons).toEqual([]);
+  });
+
+  it("sends the person to the app when it wants more than its command", () => {
+    const { shown, buttons } = only({ ...permission("npm test"), mayAlso: ["use the network"] });
+    expect(buttons).toEqual([]);
+    expect(shown.text).toMatch(
+      /It wants to do more than run its command\.\n\nAnswer this one in the app\.$/,
+    );
   });
 
   it("has no buttons when it does not say for what", () => {

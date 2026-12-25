@@ -1,6 +1,13 @@
 // One line of the log for each thing that happened in the run and stands in no chat.
 import type { RunLogEvent } from "@combraton/drawing/views";
-import { BookmarkIcon, HandIcon, PauseIcon, PlayIcon, SquareTerminalIcon } from "lucide-react";
+import {
+  BookmarkIcon,
+  CheckIcon,
+  HandIcon,
+  PauseIcon,
+  PlayIcon,
+  SquareTerminalIcon,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { StateWord } from "../parts/state-word.tsx";
@@ -61,6 +68,7 @@ function Check({ event }: { readonly event: EventOf<"check"> }) {
 
 const icons = {
   asked: <HandIcon />,
+  allowedByItself: <CheckIcon />,
   note: <BookmarkIcon />,
   undone: <HandIcon />,
   paused: <PauseIcon />,

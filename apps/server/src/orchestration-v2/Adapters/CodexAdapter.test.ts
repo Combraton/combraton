@@ -3,6 +3,7 @@ import * as CodexSampleUsage from "../../usage/CodexSampleUsage.ts";
 import { ServerConfig } from "../../config.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import { historyResponseItems } from "@combraton-base/provider-core/server/handoffBudget";
+import { mayAlsoOf, wholeCommandOf } from "../../combraton/wholeCommands.ts";
 import { recordCodexSteers } from "./CodexSteerReceipts.ts";
 import {
   makeProviderTextDeltaCoalescer,
@@ -1358,6 +1359,89 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       const params = start.params as { readonly turnTrigger?: string };
       if (expected === undefined) assert.notProperty(params, "turnTrigger");
       else assert.equal(params.turnTrigger, expected);
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect("keeps the whole command of each request, also when one item asks twice", () =>
+    Effect.gen(function* () {
+      const commands = ["npm run db:migrate", "npm run db:migrate -- --force"];
+      const { harness, thread } = yield* openCodexHarness({
+        scenario: "whole-command",
+        client: {
+          onTurnStart: ({ threadId, turnId, controller }) =>
+            Effect.gen(function* () {
+              for (const command of commands) {
+                yield* controller.sendServerRequest("item/commandExecution/requestApproval", {
+                  kind: "command",
+                  environmentId: "local",
+                  threadId,
+                  turnId,
+                  itemId: "exec-1",
+                  command,
+                  cwd: "/repo",
+                  startedAtMs: 0,
+                });
+              }
+              yield* controller.completeTurn({ threadId, turnId, status: "completed" });
+            }),
+        },
+      });
+      const turn = yield* thread.startTurn("Migrate.", {
+        runtimePolicy: { runtimeMode: "approval-required" },
+      });
+      const ids: string[] = [];
+      for (const command of commands) {
+        const request = yield* turn.awaitRequest(({ id }) => !ids.includes(id));
+        const asked = harness
+          .turnItems()
+          .findLast((item) => item.type === "approval_request" && item.requestId === request.id);
+        const prompt = asked?.type === "approval_request" ? (asked.prompt ?? "") : "";
+        assert.deepEqual(wholeCommandOf(request.id, prompt), {
+          command,
+          folder: "/repo",
+          hasReason: false,
+        });
+        ids.push(request.id);
+        yield* turn.respond({ requestId: request.id, decision: "accept" });
+      }
+      assert.equal((yield* turn.awaitTerminal()).status, "completed");
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect("does not know a command as a whole when it asks for more rights", () =>
+    Effect.gen(function* () {
+      const { harness, thread } = yield* openCodexHarness({
+        scenario: "more-than-a-command",
+        client: {
+          onTurnStart: ({ threadId, turnId, controller }) =>
+            Effect.gen(function* () {
+              yield* controller.sendServerRequest("item/commandExecution/requestApproval", {
+                kind: "command",
+                environmentId: "local",
+                threadId,
+                turnId,
+                itemId: "exec-1",
+                command: "npm run db:migrate",
+                cwd: "/repo",
+                startedAtMs: 0,
+                additionalPermissions: { network: { enabled: true } },
+              });
+              yield* controller.completeTurn({ threadId, turnId, status: "completed" });
+            }),
+        },
+      });
+      const turn = yield* thread.startTurn("Migrate.", {
+        runtimePolicy: { runtimeMode: "approval-required" },
+      });
+      const request = yield* turn.awaitRequest(() => true);
+      const asked = harness.turnItems().find((item) => item.type === "approval_request");
+      const shown = "npm run db:migrate\ncwd /repo";
+      const more = "If you allow this, the agent may also:\n- use the network";
+      assert.equal(asked?.type === "approval_request" && asked.prompt, `${shown}\n\n${more}`);
+      assert.isUndefined(wholeCommandOf(request.id, shown));
+      assert.deepEqual(mayAlsoOf(request.id), ["use the network"]);
+      yield* turn.respond({ requestId: request.id, decision: "decline" });
+      assert.equal((yield* turn.awaitTerminal()).status, "completed");
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
@@ -7320,7 +7404,10 @@ describe("CodexAdapter file-change approval paths", () => {
               "write /w/out\nwrite / (entire filesystem)\nread /w/docs/**/*.md\nwrite unknown path\nnetwork",
               reason,
             ],
-            ["pnpm install\ncwd /w/app\nnetwork https example.com", reason],
+            [
+              "pnpm install\ncwd /w/app\nnetwork https example.com\n\nIf you allow this, the agent may also:\n- reach example.com over https",
+              reason,
+            ],
             [[...manyFiles.map((file) => `add ${file.path}`), "write /w"].join("\n"), reason],
             ["pnpm run build\ncwd /w/app", reason],
           ],

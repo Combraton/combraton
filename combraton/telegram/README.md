@@ -34,7 +34,7 @@ of the settings page (`Telegram`).
 - `src/telegram.ts`: the four calls of the page, and starting and stopping the connection.
 - `src/connection.ts`: listening, what is said about each problem, and following all work.
 - `src/incoming.ts`: what somebody tapped or wrote. `src/outbox.ts`: sending and changing messages.
-- `src/wanted.ts`: what a piece of work wants to say, with its buttons. `src/message.ts`: text that fits.
+- `src/wanted.ts`: what a piece of work wants to say, with its buttons. `src/finished.ts`: the message at its end. `src/message.ts`: text that fits.
 - `src/bot.ts`: Telegram's Bot API. `src/store.ts`: accounts, messages and what was read already.
 - `src/line.ts`: what listening and sending share. `src/needs.ts`: what the app has to give.
 - `src/migration.ts`: the tables: who wrote to the bot, and what each message is about.

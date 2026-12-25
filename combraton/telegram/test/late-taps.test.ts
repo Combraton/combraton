@@ -61,7 +61,7 @@ it.effect("does not take a tap on an old command for the new one", () =>
     const { telegram, server } = place;
     yield* server.show(workWith({ state: "needsYou", requests: [permission("npm test")] }));
     yield* pass(1);
-    const late = telegram.tap(ada, "Allow");
+    const late = telegram.tap(ada, "Allow once");
     yield* server.show(workWith({ state: "needsYou", requests: [permission("rm -rf /")] }));
     yield* pass(1);
     expect(telegram.calls("editMessageText")).toHaveLength(1);

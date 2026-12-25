@@ -3,7 +3,7 @@ import { RequestAnswer, Trouble } from "@combraton/drawing/views";
 import * as Schema from "effect/Schema";
 
 import { FilePoint } from "./folders.ts";
-import { ChatPoint, StepEnd } from "./slot.ts";
+import { ChatPoint, StepEnd, WholeCommand } from "./slot.ts";
 
 /** The first names of a list of files, and how many there are. */
 const SomeFiles = Schema.Struct({ paths: Schema.Array(Schema.String), count: Schema.Int });
@@ -83,13 +83,32 @@ export const RunEvent = Schema.Union([
     chatId: Schema.String,
     title: Schema.String,
     detail: Schema.String,
+    /** Missing when the runner did not know all of it. Then it can be allowed only once. */
+    wholeCommand: Schema.optionalKey(WholeCommand),
+    /** What it wants beyond `detail`. Missing when that is all. */
+    mayAlso: Schema.optionalKey(Schema.Array(Schema.String)),
   }),
   Schema.Struct({
     type: Schema.Literal("permissionAnswered"),
     requestId: Schema.String,
-    /** `null` when nobody answered here and it is no longer asked. */
+    /** `null` when nobody answered here and it is no longer asked. So a yes before it did not count. */
     allowed: Schema.NullOr(Schema.Boolean),
+    /** The person allowed the same command for the rest of this run too. */
+    forRun: Schema.optionalKey(Schema.Boolean),
   }),
+  /**
+   * The app said yes without asking, because the person had allowed this command for the run in the
+   * request `because`. When the agent did not get that yes, "permissionAsked" follows.
+   */
+  Schema.Struct({
+    type: Schema.Literal("allowedByItself"),
+    requestId: Schema.String,
+    stepId: Schema.String,
+    wholeCommand: WholeCommand,
+    because: Schema.String,
+  }),
+  /** What the person allowed for this run in that request is asked again from now on. */
+  Schema.Struct({ type: Schema.Literal("permissionTakenBack"), requestId: Schema.String }),
   /** An agent asks something in words. The person answers it in the agent's chat. */
   Schema.Struct({
     type: Schema.Literal("agentAsked"),

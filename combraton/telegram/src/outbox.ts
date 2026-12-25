@@ -10,7 +10,8 @@ import { type BotProblem, isBotProblem, waitAfter } from "./bot.ts";
 import { type Line, lookAgain } from "./line.ts";
 import { sameShown, type Shown, withEnding } from "./message.ts";
 import type { AllowedAccount, SentMessage } from "./store.ts";
-import { type Button, finished, finishedMessage, type Waiting, waitingOf } from "./wanted.ts";
+import { finishedMessage } from "./finished.ts";
+import { type Button, finished, type Waiting, waitingOf } from "./wanted.ts";
 
 // How something ended that nobody decided in Telegram.
 function endingOf(work: WorkView, { runId, event }: SentMessage): string {

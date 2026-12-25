@@ -137,7 +137,7 @@ describe("a path that needs the person", () => {
       expect(one.getBoundingClientRect().left).toBeGreaterThanOrEqual(left);
       expect(one.getBoundingClientRect().right).toBeLessThanOrEqual(right);
     }
-    await screen.getByRole("button", { name: /Allow/ }).click();
+    await screen.getByRole("button", { name: "Allow once" }).click();
     await expect.poll(() => live.sent).toHaveLength(1);
     expect(live.sent[0]).toMatchObject({
       call: "answer",
