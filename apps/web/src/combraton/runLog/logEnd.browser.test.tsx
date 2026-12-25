@@ -74,6 +74,19 @@ it("goes to what went wrong last, also when a filter hides it", async () => {
   expect(document.activeElement).toHaveAttribute("data-found");
 });
 
+it("gives the keyboard to the card of a step when its panel closes", async () => {
+  await using screen = await logPage("done").show(steps);
+  await button(screen, "Notification tests. Show it in the drawing").last().click();
+  const panel = screen.getByRole("complementary");
+  await expect.element(panel).toBeVisible();
+  (panel.getByRole("button").first().element() as HTMLElement).focus();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(panel).not.toBeInTheDocument();
+  await expect
+    .poll(() => document.activeElement?.closest("[data-step]")?.textContent)
+    .toContain("Notification tests");
+});
+
 it("copies a report about the whole run after the person has read it", async () => {
   const live = logPage("done");
   await using screen = await live.show(steps);

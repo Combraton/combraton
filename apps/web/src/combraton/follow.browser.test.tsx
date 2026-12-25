@@ -134,9 +134,11 @@ describe("all steps on one line of time", () => {
     await userEvent.keyboard("{Enter}");
     const panel = screen.getByRole("complementary");
     await expect.element(panel.getByText("Plan the retry rules")).toBeVisible();
+    (panel.getByRole("button").first().element() as HTMLElement).focus();
     await userEvent.keyboard("{Escape}");
     await expect.element(panel).not.toBeInTheDocument();
     await expect.element(screen.getByRole("heading", { name: "All steps" })).toBeVisible();
+    await expect.element(row).toHaveFocus();
   });
 });
 
