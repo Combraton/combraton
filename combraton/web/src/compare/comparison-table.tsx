@@ -210,7 +210,7 @@ export function ComparisonTable({
       second={<Head run={two.run} />}
     >
       <Row
-        title={<span className="sr-only">How it stands</span>}
+        title="How it stands"
         first={<Now run={one.run} onPlace={onPlace} />}
         second={<Now run={two.run} onPlace={onPlace} />}
       />
@@ -225,7 +225,7 @@ export function ComparisonTable({
       />
       {merged === null ? null : (
         <Row
-          title={<span className="sr-only">Which you took</span>}
+          title="Which you took"
           first={<Became path={one} merged={merged} />}
           second={<Became path={two} merged={merged} />}
         />
