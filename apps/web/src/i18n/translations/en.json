@@ -2922,6 +2922,7 @@
   "a9406cb603a18154": "Attached images",
   "d18a37db2d462005": ["File: ", ["name"]],
   "27a6b1d0f7d6626c": "New thread",
+  "a959d634705a5dc5": "New chat",
   "65a50986c7272583": "Read-only",
   "9de35f14a75f98a8": "You have control",
   "643c9b87c32198a6": "Agent has control",
@@ -6570,6 +6571,7 @@
   "a20baba0c6f9c47f": "Connect an environment",
   "5480cdeb9795f7a1": "No connected environment can add a project",
   "abd95723403df0ca": ["New thread in ", ["project"]],
+  "3294fb42cc7adf03": ["New chat in ", ["project"]],
   "7ad1ff3a368cfe88": "New thread in...",
   "571ffaa4bc0b1432": "New thread without a project",
   "f6386ab1adfc0f0a": "Find in current thread",
@@ -9344,8 +9346,8 @@
   "5ccdfad88d67abce": "Thread breadcrumb",
   "e250dd3ecc9f364a": ["Open parent thread: ", ["title"]],
   "8db02b98d4297404": ["Thread actions for ", ["title"]],
-  "6776c8c65bce6d94": [
-    "New thread in ",
+  "a74d10faefe66b63": [
+    "New chat in ",
     {
       "i": 1,
       "v": "v"
@@ -18524,6 +18526,7 @@
   "1a1bbef01a4c2aaf": "Destination",
   "5c4e7c23312b0d86": "Destination thread",
   "8b479a8cc85ec5d8": "Search threads",
+  "30c41e21bd8c338b": "Search chats",
   "93b04434101c9bf1": "Search all threads...",
   "541e21fa1e96b792": "Scheduled task is incomplete",
   "e27927a14d0cbb8a": "Add a title, prompt, project, and model.",
@@ -21202,12 +21205,12 @@
   "67f766e89d72d0c8": "Ungroup threads",
   "fff4e0dabbb7668d": "New thread in group",
   "3054a3b9fe618eeb": ["In group ", ["name"]],
-  "689aaab6a2ebc383": ["New thread (", ["shortcut"], ")"],
+  "7b50568dcea631f1": ["New chat (", ["shortcut"], ")"],
   "ec7b0cdfbad3781b": "Recent searches",
   "864ca44018ff0359": "Clear search history",
-  "fb3e47fd490abb12": "Clear thread search",
-  "dc86c8aff6df73a3": ["New thread in current project: Shift+click (", ["shortcut"], ")"],
-  "632c589328065f7f": "New thread in current project: Shift+click",
+  "144d73af25abf48b": "Clear chat search",
+  "e5795969e208bed5": ["New chat in current project: Shift+click (", ["shortcut"], ")"],
+  "f72320687449eb49": "New chat in current project: Shift+click",
   "0470729a34dd357e": [
     "Using ",
     ["usage"],

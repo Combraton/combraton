@@ -3000,6 +3000,7 @@
   "a9406cb603a18154": "Angehängte Bilder",
   "d18a37db2d462005": ["Datei: ", ["name"]],
   "27a6b1d0f7d6626c": "Neuer Thread",
+  "a959d634705a5dc5": "Neuer Chat",
   "65a50986c7272583": "Schreibgeschützt",
   "9de35f14a75f98a8": "Du hast die Steuerung",
   "643c9b87c32198a6": "Der Agent hat die Steuerung",
@@ -6771,6 +6772,7 @@
   "a20baba0c6f9c47f": "Umgebung verbinden",
   "5480cdeb9795f7a1": "Keine verbundene Umgebung kann ein Projekt hinzufügen",
   "abd95723403df0ca": ["Neuer Thread in ", ["project"]],
+  "3294fb42cc7adf03": ["Neuer Chat in ", ["project"]],
   "7ad1ff3a368cfe88": "Neuer Thread in...",
   "571ffaa4bc0b1432": "Neuer Thread ohne Projekt",
   "f6386ab1adfc0f0a": "Im aktuellen Thread suchen",
@@ -9580,8 +9582,8 @@
   "5ccdfad88d67abce": "Thread-Pfad",
   "e250dd3ecc9f364a": ["Übergeordneten Thread öffnen: ", ["title"]],
   "8db02b98d4297404": ["Thread-Aktionen für ", ["title"]],
-  "6776c8c65bce6d94": [
-    "Neuer Thread in ",
+  "a74d10faefe66b63": [
+    "Neuer Chat in ",
     {
       "i": 1,
       "v": "v"
@@ -18814,6 +18816,7 @@
   "1a1bbef01a4c2aaf": "Ziel",
   "5c4e7c23312b0d86": "Ziel-Thread",
   "8b479a8cc85ec5d8": "Threads durchsuchen",
+  "30c41e21bd8c338b": "Chats durchsuchen",
   "93b04434101c9bf1": "Alle Threads durchsuchen...",
   "541e21fa1e96b792": "Geplante Aufgabe ist unvollständig",
   "e27927a14d0cbb8a": "Füge einen Titel, einen Prompt, ein Projekt und ein Modell hinzu.",
@@ -21555,12 +21558,12 @@
   "67f766e89d72d0c8": "Gruppierung aufheben",
   "fff4e0dabbb7668d": "Neuer Thread in Gruppe",
   "3054a3b9fe618eeb": ["In Gruppe ", ["name"]],
-  "689aaab6a2ebc383": ["Neuer Thread (", ["shortcut"], ")"],
+  "7b50568dcea631f1": ["Neuer Chat (", ["shortcut"], ")"],
   "ec7b0cdfbad3781b": "Letzte Suchanfragen",
   "864ca44018ff0359": "Suchverlauf löschen",
-  "fb3e47fd490abb12": "Thread-Suche leeren",
-  "dc86c8aff6df73a3": ["Neuer Thread im aktuellen Projekt: Shift+Klick (", ["shortcut"], ")"],
-  "632c589328065f7f": "Neuer Thread im aktuellen Projekt: Shift+Klick",
+  "144d73af25abf48b": "Chat-Suche leeren",
+  "e5795969e208bed5": ["Neuer Chat im aktuellen Projekt: Shift+Klick (", ["shortcut"], ")"],
+  "f72320687449eb49": "Neuer Chat im aktuellen Projekt: Shift+Klick",
   "0470729a34dd357e": [
     "Belegt ",
     ["usage"],
