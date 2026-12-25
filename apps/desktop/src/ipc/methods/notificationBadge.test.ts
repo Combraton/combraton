@@ -116,8 +116,25 @@ it.effect("keeps the number of things that wait on the icon, also after a look a
       atWork: 2,
       waiting: 3,
     });
-    yield* send("desktop:set-unsaved", true);
-    expect(yield* Ref.get((yield* DesktopState.DesktopState).unsaved)).toBe(true);
+    const places = ["Before a run in Fernpost", ""];
+    yield* send("desktop:set-unsaved", places);
+    // A name comes from outside: two lines, hidden signs, too long, or too many.
+    for (const invalid of [
+      true,
+      ["Two\nlines"],
+      ["Bell\u0007"],
+      ["Turned\u202e"],
+      ["Line\u2028"],
+      ["x".repeat(201)],
+      Array.from({ length: 51 }, () => "x"),
+    ]) {
+      yield* Effect.promise(() =>
+        expect(
+          Promise.resolve(handlers.get("desktop:set-unsaved")!({ sender: { id: 1 } }, invalid)),
+        ).rejects.toBeDefined(),
+      );
+    }
+    expect(yield* Ref.get((yield* DesktopState.DesktopState).unsaved)).toEqual(places);
     // Two chats with news come on top, and a look at the app takes only those away.
     yield* send("desktop:set-notification-badge", badge);
     expect(native.setBadgeCount).toHaveBeenLastCalledWith(5);

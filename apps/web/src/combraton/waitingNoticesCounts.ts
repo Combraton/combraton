@@ -1,6 +1,6 @@
 // How much work is under way and how much waits for the person, as the desktop app wants to know
 // it: for the number on its Dock icon, and for its question before it quits. For that question it
-// is also told whether something is unsaved.
+// is also told where something is unsaved.
 import type { EnvironmentId } from "@combraton-base/contracts";
 import { waitingForYou } from "@combraton/web";
 
@@ -15,7 +15,7 @@ export interface WorkCounts {
 /** What the desktop app offers the page for this. A browser has nothing of the sort. */
 export interface DesktopCounts {
   readonly setWorkCounts: (counts: WorkCounts) => Promise<void>;
-  readonly setUnsaved: (unsaved: boolean) => Promise<void>;
+  readonly setUnsaved: (places: readonly string[]) => Promise<void>;
 }
 
 declare global {
@@ -57,6 +57,14 @@ export function countReporter(app: DesktopCounts | undefined): (counts: WorkCoun
   };
 }
 
-/** Tells the app whether a page holds something of the person's that is not saved. */
-export const unsavedReporter = (app: DesktopCounts | undefined) => (unsaved: boolean) =>
-  void app?.setUnsaved(unsaved).catch(() => undefined);
+// The app refuses a name with several lines or hidden signs, and one that is too long.
+const hidden = /[\p{Cc}\p{Zl}\p{Zp}\u200e\u200f\u202a-\u202e\u2066-\u2069\s]+/gu;
+
+function oneLine(place: string): string {
+  const signs = [...place.replace(hidden, " ").trim()];
+  return signs.length <= 100 ? signs.join("") : `${signs.slice(0, 99).join("")}…`;
+}
+
+/** Tells the app where something of the person's is not saved. */
+export const unsavedReporter = (app: DesktopCounts | undefined) => (places: readonly string[]) =>
+  void app?.setUnsaved(places.slice(0, 50).map(oneLine)).catch(() => undefined);

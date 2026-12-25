@@ -28,6 +28,14 @@ const WorkCounts = Schema.Struct({
   waiting: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000 })),
 });
 
+// They hold the names of projects and drawings, which come from outside.
+const UnsavedPlaces = Schema.Array(
+  Schema.String.check(
+    Schema.isMaxLength(200),
+    Schema.isPattern(/^[^\p{Cc}\p{Zl}\p{Zp}\u200e\u200f\u202a-\u202e\u2066-\u2069]*$/u),
+  ),
+).check(Schema.isMaxLength(50));
+
 /**
  * Shows the unread number of chats, plus what waits for the person in all work. A focused window
  * has read the first, while the second stays until it is answered. Returns the unread number.
@@ -62,7 +70,7 @@ function applyNotificationBadge(
 export const forgetWorkCounts = Effect.fn("desktop.ipc.forgetWorkCounts")(function* () {
   const state = yield* DesktopState.DesktopState;
   yield* Ref.set(state.workCounts, { atWork: 0, waiting: 0 });
-  yield* Ref.set(state.unsaved, false);
+  yield* Ref.set(state.unsaved, []);
   // The page's unread chats are gone with it, so no number is left to show.
   yield* Effect.sync(() => Electron.app.setBadgeCount(0)).pipe(Effect.ignoreCause({ log: true }));
 });
@@ -110,9 +118,9 @@ export const installNotificationBadge = Effect.fn("desktop.ipc.installNotificati
     yield* ipc.handle(
       DesktopIpc.makeIpcMethod({
         channel: SET_UNSAVED_CHANNEL,
-        payload: Schema.Boolean,
+        payload: UnsavedPlaces,
         result: Schema.Void,
-        handler: (unsaved) => Ref.set(state.unsaved, unsaved),
+        handler: (places) => Ref.set(state.unsaved, places),
       }),
     );
     yield* app.on("browser-window-focus", clear);

@@ -359,29 +359,29 @@ describe("DesktopLifecycle", () => {
   it.effect.each([
     {
       atWork: 1,
-      unsaved: false,
+      unsaved: [],
       question:
         "1 run is at work. Quitting stops it. When you open Combraton again, it goes on or asks you to continue.",
     },
     {
       atWork: 2,
-      unsaved: false,
+      unsaved: [],
       question:
         "2 runs are at work. Quitting stops them. When you open Combraton again, they go on or ask you to continue.",
     },
     {
       atWork: 0,
-      unsaved: true,
-      question: "Your last changes in Combraton are not saved.",
+      unsaved: ["Before a run in Fernpost"],
+      question: "Not saved yet: Before a run in Fernpost.",
     },
     {
       atWork: 1,
-      unsaved: true,
-      question: "Your last changes in Combraton are not saved.",
+      unsaved: [""],
+      question: "Your last changes are not saved.",
       detail:
         "1 run is at work. Quitting stops it. When you open Combraton again, it goes on or asks you to continue.",
     },
-  ])("asks one question before a quit with $atWork at work, unsaved $unsaved", (told) =>
+  ])("asks one question before a quit with $atWork at work, unsaved in $unsaved", (told) =>
     Effect.gen(function* () {
       const appListeners = new Map<string, (...args: readonly unknown[]) => void>();
       const asked: Electron.MessageBoxOptions[] = [];
@@ -447,12 +447,12 @@ describe("DesktopLifecycle", () => {
               [
                 told.question,
                 told.detail,
-                [told.unsaved ? "Quit without saving" : "Quit", "Cancel"],
+                [told.unsaved.length > 0 ? "Quit without saving" : "Quit", "Cancel"],
               ],
             ],
           );
           // Enter quits, but not when words would be lost.
-          assert.equal(asked[0]?.defaultId, told.unsaved ? 1 : 0);
+          assert.equal(asked[0]?.defaultId, told.unsaved.length > 0 ? 1 : 0);
           assert.equal(asked[0]?.cancelId, 1);
           yield* Queue.offer(answers, 1);
           yield* settle;
@@ -517,7 +517,7 @@ describe("DesktopLifecycle", () => {
             yield* (yield* DesktopLifecycle.DesktopLifecycle).register;
             const state = yield* DesktopState.DesktopState;
             yield* Ref.set(state.workCounts, { atWork: 1, waiting: 0 });
-            yield* Ref.set(state.unsaved, true);
+            yield* Ref.set(state.unsaved, ["Before a run in Fernpost"]);
             const settle = Effect.repeat(Effect.yieldNow, { times: 10 });
             yield* settle;
 

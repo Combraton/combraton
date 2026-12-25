@@ -32,8 +32,8 @@ export class DesktopState extends Context.Service<
     readonly databaseMigrationProgress: Ref.Ref<DatabaseMigrationProgress | null>;
     // For the number on the Dock icon and the question before a quit.
     readonly workCounts: Ref.Ref<DesktopWorkCounts>;
-    // Whether the page holds something of the person's that is not saved.
-    readonly unsaved: Ref.Ref<boolean>;
+    // Where the page holds something of the person's that is not saved. "" is a place without a name.
+    readonly unsaved: Ref.Ref<readonly string[]>;
   }
 >()("@combraton-base/desktop/app/DesktopState") {}
 
@@ -45,7 +45,7 @@ const make = Effect.all({
   primaryBackendStartup: SubscriptionRef.make<PrimaryBackendStartup>({ _tag: "Starting" }),
   databaseMigrationProgress: Ref.make<DatabaseMigrationProgress | null>(null),
   workCounts: Ref.make<DesktopWorkCounts>({ atWork: 0, waiting: 0 }),
-  unsaved: Ref.make(false),
+  unsaved: Ref.make<readonly string[]>([]),
 });
 
 export const layer = Layer.effect(DesktopState, make);

@@ -165,7 +165,7 @@ const noteSystemEnd = Effect.fnUntraced(function* (quit: QuitState) {
 const needsQuestion = (quit: QuitState, state: DesktopState.DesktopState["Service"]) =>
   quit.systemEnds === 0 &&
   quit.question !== "agreed" &&
-  (Ref.getUnsafe(state.workCounts).atWork > 0 || Ref.getUnsafe(state.unsaved));
+  (Ref.getUnsafe(state.workCounts).atWork > 0 || Ref.getUnsafe(state.unsaved).length > 0);
 
 /** Asks whether to quit on runs at work and unsaved changes. A yes quits again, and that one goes through. */
 const askBeforeQuit = Effect.fn("desktop.lifecycle.askBeforeQuit")(function* (quit: QuitState) {

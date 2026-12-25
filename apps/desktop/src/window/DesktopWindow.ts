@@ -990,7 +990,7 @@ export const make = Effect.gen(function* () {
           electronDialog
             // A box owned by the window took no mouse input on Windows.
             .showMessageBoxSync(
-              leaveQuestion,
+              leaveQuestion(Ref.getUnsafe(desktopState.unsaved)),
               environment.platform === "win32" ? undefined : window,
             )
             .pipe(
@@ -1083,7 +1083,7 @@ export const make = Effect.gen(function* () {
       if (Ref.getUnsafe(desktopState.quitting)) return;
       if (environment.platform !== "darwin") {
         // Here a close ends the app, so the one question of a quit comes before the window goes.
-        if (!Ref.getUnsafe(desktopState.unsaved)) return;
+        if (Ref.getUnsafe(desktopState.unsaved).length === 0) return;
         event.preventDefault();
         void runPromise(electronApp.quit);
         return;

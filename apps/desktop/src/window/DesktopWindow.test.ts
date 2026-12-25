@@ -773,12 +773,12 @@ describe("DesktopWindow", () => {
   );
 
   it.effect.each([
-    { platform: "linux" as const, unsaved: true, quits: 1 },
-    { platform: "win32" as const, unsaved: true, quits: 1 },
-    { platform: "linux" as const, unsaved: false, quits: 0 },
-    { platform: "darwin" as const, unsaved: true, quits: 0 },
+    { platform: "linux" as const, unsaved: ["Here"], quits: 1 },
+    { platform: "win32" as const, unsaved: ["Here"], quits: 1 },
+    { platform: "linux" as const, unsaved: [], quits: 0 },
+    { platform: "darwin" as const, unsaved: ["Here"], quits: 0 },
   ])(
-    "on $platform turns the close of the window into $quits quits while unsaved is $unsaved",
+    "on $platform turns the close of the window into $quits quits while unsaved in $unsaved",
     ({ platform, unsaved, quits }) =>
       Effect.gen(function* () {
         const fake = makeFakeBrowserWindow();
@@ -830,15 +830,17 @@ describe("DesktopWindow", () => {
         yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
 
         assert.isFalse(goes());
+        yield* Ref.set(state.unsaved, ["Before a run in Fernpost"]);
         answer = 0;
         assert.isTrue(goes());
         assert.equal(asked.length, 2);
         assert.deepInclude(asked[0], {
-          message: "Your last changes on this page are not saved.",
+          message: "Your last changes are not saved.",
           buttons: ["Leave without saving", "Stay"],
           defaultId: 1,
           cancelId: 1,
         });
+        assert.equal(asked[1]?.message, "Not saved yet: Before a run in Fernpost.");
 
         yield* Ref.set(state.quitting, true);
         assert.isTrue(goes());
@@ -862,13 +864,13 @@ describe("DesktopWindow", () => {
         const state = yield* DesktopState.DesktopState;
         yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
         yield* Ref.set(state.workCounts, { atWork: 2, waiting: 1 });
-        yield* Ref.set(state.unsaved, true);
+        yield* Ref.set(state.unsaved, ["Here"]);
 
         fake.webContentsListeners.get(event)!(...args);
         yield* Effect.yieldNow;
 
         assert.deepEqual(yield* Ref.get(state.workCounts), { atWork: 0, waiting: 0 });
-        assert.isFalse(yield* Ref.get(state.unsaved));
+        assert.deepEqual(yield* Ref.get(state.unsaved), []);
       }).pipe(Effect.provide(layerTest({ window: fake.window, createCount, mainWindow })));
     }),
   );
