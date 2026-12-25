@@ -4,7 +4,7 @@ import {
   scopedThreadKey,
   scopeThreadRef,
 } from "@combraton-base/client-runtime/environment";
-import type { ScopedThreadRef } from "@combraton-base/contracts";
+import type { ScopedProjectRef, ScopedThreadRef } from "@combraton-base/contracts";
 import { StartFrom } from "@combraton/drawing/views";
 import { forgetStart, type OldDraft, type StartKind } from "@combraton/web";
 import * as Option from "effect/Option";
@@ -21,6 +21,8 @@ export interface BoxState {
   /** The draft whose place the new workflow takes. */
   readonly replaces: OldDraft | null;
 }
+
+type Chat = Pick<ScopedThreadRef, "environmentId"> & { readonly id: ScopedThreadRef["threadId"] };
 
 const oneAgent: BoxState = { kind: "agent", startedWorkId: null, replaces: null };
 
@@ -109,6 +111,16 @@ export function forgetBox({ environmentId, threadId }: ScopedThreadRef): void {
   useBoxes.setState(others, true);
   keep(boxKey, oneAgent);
   forgetStart(boxKey);
+}
+
+/** Forgets them for all chats of a project that is gone. A new chat may have moved to another one. */
+export function forgetBoxesOf(project: ScopedProjectRef, chats: readonly Chat[] = []): void {
+  const drafts = Object.values(useComposerDraftStore.getState().draftThreadsByThreadKey).filter(
+    ({ environmentId, projectId }) =>
+      environmentId === project.environmentId && projectId === project.projectId,
+  );
+  for (const draft of drafts) forgetBox(draft);
+  for (const { environmentId, id } of chats) forgetBox(scopeThreadRef(environmentId, id));
 }
 
 /** The choice at this message box, and the way to change it. */

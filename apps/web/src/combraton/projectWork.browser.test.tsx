@@ -77,14 +77,20 @@ describe("the page of a project", () => {
       document.querySelector<SVGPathElement>("svg path.stroke-line-loud[stroke-width='1.8']")!,
     );
     await expect.poll(() => line.element().getAttribute("d")).toMatch(/^M/);
-    const drawn = line.element().getBoundingClientRect();
-    const [from, to] = ["[data-earlier='work-reports']", "[data-now]"].map((one) =>
-      document.querySelector(one)!.getBoundingClientRect(),
-    );
-    expect(Math.abs(drawn.right - middle(from!))).toBeLessThan(3);
-    expect(Math.abs(drawn.left - middle(to!))).toBeLessThan(3);
-    expect(Math.abs(drawn.top - from!.bottom)).toBeLessThan(3);
-    expect(Math.abs(drawn.bottom - to!.top)).toBeLessThan(3);
+    // Where a card changes its size, the line is drawn again a moment later.
+    const farthest = () => {
+      const drawn = line.element().getBoundingClientRect();
+      const [from, to] = ["[data-earlier='work-reports']", "[data-now]"].map((one) =>
+        document.querySelector(one)!.getBoundingClientRect(),
+      );
+      return Math.max(
+        Math.abs(drawn.right - middle(from!)),
+        Math.abs(drawn.left - middle(to!)),
+        Math.abs(drawn.top - from!.bottom),
+        Math.abs(drawn.bottom - to!.top),
+      );
+    };
+    await expect.poll(farthest).toBeLessThan(3);
   });
 
   it("follows its work, and asks the server again only when a row changed", async () => {

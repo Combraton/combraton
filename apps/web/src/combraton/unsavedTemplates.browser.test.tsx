@@ -20,7 +20,7 @@ import { page } from "vite-plus/test/browser";
 import { render } from "../../test/render";
 import { COMPOSER_DRAFT_STORAGE_KEY, DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { discardComposerDraft } from "../lib/discardComposerDraft";
-import { changeBox, forgetBox } from "./startBoxes";
+import { changeBox, forgetBox, forgetBoxesOf } from "./startBoxes";
 import { button, nameField, openTemplates, question } from "./templatesExample";
 import { isHeldBack, places } from "./unsavedPlaces";
 
@@ -142,6 +142,30 @@ it("forgets the answers of a chat that is deleted", async () => {
   expect(places()).toEqual([]);
   await using _again = await render(box);
   await expect.element(page.getByRole("radio", { name: "Draw it for me" })).toBeChecked();
+});
+
+it("forgets the answers of all chats of a project that is removed, and of no other", async () => {
+  await page.viewport(1440, 900);
+  const here = EnvironmentId.make("here");
+  const [gone, stays] = ["gone", "stays"].map((id) => scopeProjectRef(here, ProjectId.make(id)));
+  const old = scopeThreadRef(here, ThreadId.make("chat:of-gone"));
+  const store = useComposerDraftStore.getState();
+  const newChat = (project: typeof gone, draftId: DraftId) => {
+    store.setProjectDraftThreadId(project!, draftId);
+    return scopeThreadRef(here, store.getDraftSession(draftId)!.threadId);
+  };
+  const other = newChat(stays, DraftId.make("draft:stays"));
+  for (const chat of [old, newChat(gone, DraftId.make("draft:gone")), other]) {
+    const screen = await render(<Boxes boxKey={scopedThreadKey(chat)} goal="" />);
+    await page.getByRole("radio", { name: usual }).click({ force: true });
+    await firstQuestion().fill("A status page");
+    await expect.poll(places).not.toEqual([]);
+    await screen.unmount();
+  }
+  forgetBoxesOf(gone!, [{ environmentId: here, id: old.threadId }]);
+  expect(places()).toHaveLength(1);
+  forgetBoxesOf(stays!);
+  expect(places()).toEqual([]);
 });
 
 it("forgets the answers of a new chat that was discarded, once nobody can undo it", async () => {

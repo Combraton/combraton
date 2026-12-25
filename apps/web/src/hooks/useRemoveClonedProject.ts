@@ -4,6 +4,7 @@ import { squashAtomCommandFailure } from "@combraton-base/client-runtime/state/r
 import type { ScopedProjectRef } from "@combraton-base/contracts";
 import { useMessages, msg } from "gt-react";
 
+import { forgetBoxesOf } from "../combraton/startBoxes";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { resolveThreadRouteTarget } from "../threadRoutes";
 import { releaseProjectDraftUploads } from "../lib/composerDraftUploads";
@@ -45,6 +46,7 @@ export function useRemoveClonedProject() {
       viewingDraft?.environmentId === projectRef.environmentId &&
       viewingDraft.projectId === projectRef.projectId;
     releaseProjectDraftUploads(projectRef);
+    forgetBoxesOf(projectRef);
     const projectDraft = draftStore.getDraftThreadByProjectRef(projectRef);
     if (projectDraft) draftStore.clearDraftThread(projectDraft.draftId);
     draftStore.clearProjectDraftThreadId(projectRef);
