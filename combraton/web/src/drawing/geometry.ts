@@ -108,22 +108,26 @@ export function arrowOf(from: Box, to: Box, all: readonly Box[]): Line {
   const curve = falling(start, end);
   const others = all.filter((box) => box !== from && box !== to);
   const free = !others.some((box) => parts.some((part) => isUnder(pointOn(curve, part), box)));
-  const between = others.filter(({ top, bottom }) => top > start.y && bottom < end.y);
-  // A card that a person put half beside one of the two cannot be gone around: the line runs under it.
+  // Also a high card that stands beside the first one and reaches down beyond it.
+  const between = others.filter(({ top, bottom }) => bottom > start.y && top < end.y);
   if (free || between.length === 0) {
     return { path: `M ${written(start)} ${bent(curve)}`, words: pointOn(curve, 0.5) };
   }
   return around(start, end, between);
 }
 
+// How far below a card, or above the next one, a line has come to the side of the cards between.
+const turn = 24;
+
 function around(start: Point, end: Point, between: readonly Box[]): Line {
-  const top = Math.min(...between.map((box) => box.top));
-  const bottom = Math.max(...between.map((box) => box.bottom));
   const wish = (start.x + end.x) / 2;
   const [side = wish] = between
     .flatMap(({ left, right }) => [left - 13, right + 13])
     .filter((x) => between.every(({ left, right }) => x <= left - air || x >= right + air))
     .toSorted((one, other) => Math.abs(one - wish) - Math.abs(other - wish) || one - other);
+  const top = Math.max(start.y + turn, Math.min(...between.map((box) => box.top)));
+  const lowest = Math.max(...between.map((box) => box.bottom));
+  const bottom = Math.max(top, Math.min(end.y - turn, lowest));
   const out = falling(start, { x: side, y: top });
   const back = falling({ x: side, y: bottom }, end);
   return {

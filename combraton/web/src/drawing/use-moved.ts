@@ -3,14 +3,33 @@ import { useEffect, useState } from "react";
 
 import type { Box, Point } from "./geometry.ts";
 import { keepPlaces, readPlaces } from "./moved-storage.ts";
-import { type Place, placeAt, type Places, sameSteps, stayed } from "./moved.ts";
+import { nowhere, type Place, placeAt, type Places, sameSteps, scaled, stayed } from "./moved.ts";
 import { rowPlaces } from "./places.ts";
+import type { Measured } from "./use-heights.ts";
 
-/** Whose cards can be moved, and the steps whose places are kept. `null` where nothing can change. */
-export type Movable = { readonly stepIds: readonly string[] } | null;
+const rowsOf = (workflow: Workflow, { heights, text }: Measured, places: Places) =>
+  rowPlaces(workflow, heights, text, places).places;
 
-const rowsOf = (workflow: Workflow, heights: ReadonlyMap<string, number>, places: Places) =>
-  rowPlaces(workflow, heights, places).places;
+// The places as they are kept, which is for text of the usual size.
+function useKept(workId: string, workflow: Workflow, measured: Measured, canChange: boolean) {
+  const { text } = measured;
+  const [kept, setKept] = useState(() => readPlaces(workId));
+  // Adjusted while drawing: other arrows give a card another row, and a moved one stays all the same.
+  const [seen, setSeen] = useState(workflow);
+  if (seen !== workflow) {
+    setSeen(workflow);
+    if (canChange && kept.size > 0 && sameSteps(seen, workflow)) {
+      const now = scaled(kept, text);
+      const next = stayed(now, rowsOf(seen, measured, now), rowsOf(workflow, measured, now));
+      if (next !== now) setKept(scaled(next, 1 / text));
+    }
+  }
+  const stepIds = canChange ? workflow.steps.map(({ id }) => id).join(" ") : null;
+  useEffect(() => {
+    if (stepIds !== null) keepPlaces(workId, kept, new Set(stepIds.split(" ")));
+  }, [workId, kept, stepIds]);
+  return [kept, setKept] as const;
+}
 
 /**
  * The places of the cards that the person moved, kept on this computer. A card that is being dragged
@@ -19,44 +38,39 @@ const rowsOf = (workflow: Workflow, heights: ReadonlyMap<string, number>, places
 export function useMoved(
   workId: string,
   workflow: Workflow,
-  heights: ReadonlyMap<string, number>,
-  movable: Movable,
+  measured: Measured,
+  /** Else the places are only read. */
+  canChange: boolean,
 ) {
-  const [kept, setKept] = useState(() => readPlaces(workId));
+  const { text } = measured;
+  const [kept, setKept] = useKept(workId, workflow, measured, canChange);
   const [dragged, setDragged] = useState<{ readonly id: string; readonly place: Place } | null>(
     null,
   );
-  // Adjusted while drawing: other arrows give a card another row, and a moved one stays all the same.
-  const [seen, setSeen] = useState(workflow);
-  if (seen !== workflow) {
-    setSeen(workflow);
-    if (movable && kept.size > 0 && sameSteps(seen, workflow)) {
-      setKept(stayed(kept, rowsOf(seen, heights, kept), rowsOf(workflow, heights, kept)));
-    }
-  }
-  const stepIds = movable?.stepIds.join(" ") ?? null;
-  useEffect(() => {
-    if (stepIds !== null) keepPlaces(workId, kept, new Set(stepIds.split(" ")));
-  }, [workId, kept, stepIds]);
-
-  const places = dragged ? new Map(kept).set(dragged.id, dragged.place) : kept;
+  const now = scaled(kept, text);
+  const places = dragged ? new Map(now).set(dragged.id, dragged.place) : now;
   const placeOf = (stepId: string, corner: Point) =>
-    placeAt(corner, stepId, { rows: rowsOf(workflow, heights, kept), places: kept });
+    placeAt(corner, stepId, { rows: rowsOf(workflow, measured, now), places: now });
   return {
     places,
-    kept,
     /** The step whose card is being dragged. */
     draggedId: dragged?.id ?? null,
     drag: (stepId: string, corner: Point) =>
       setDragged({ id: stepId, place: placeOf(stepId, corner) }),
     drop: () => {
-      setKept(places);
+      setKept(scaled(places, 1 / text));
       setDragged(null);
     },
     putBack: () => setDragged(null),
     put: (stepId: string, corner: Point) =>
-      setKept((now) => new Map(now).set(stepId, placeOf(stepId, corner))),
-    set: setKept,
+      setKept(scaled(new Map(now).set(stepId, placeOf(stepId, corner)), 1 / text)),
+    change: (edit: (places: Places) => Places) =>
+      setKept((last) => scaled(edit(scaled(last, text)), 1 / text)),
+    /** Every card in its row again. Gives the way back. */
+    tidy: () => {
+      setKept(nowhere);
+      return () => setKept(kept);
+    },
   };
 }
 

@@ -70,7 +70,7 @@ describe("the rows for the arrow keys", () => {
     const { rows } = columnsOf(workflow);
     expect(layoutOf(workflow, new Map()).rows).toEqual(rows);
     const places = new Map([["plan", { x: 500, y: -120 }]]);
-    const layout = layoutOf(workflow, new Map(), places);
+    const layout = layoutOf(workflow, new Map(), 1, places);
     expect(layout.rows[0]).toEqual(["read", "errors", "plan"]);
     expect(layout.order).toEqual(rows.flat());
   });
@@ -83,6 +83,42 @@ describe("a card that is higher than usual", () => {
     expect(higher.get("read")).toEqual(usual.get("read"));
     expect(higher.get("build")?.top).toBe((usual.get("build")?.top ?? 0) + 100);
     expect((higher.get("plan")?.right ?? 0) - (higher.get("plan")?.left ?? 0)).toBe(cardWidth);
+  });
+});
+
+describe("text of twice the usual size", () => {
+  it("makes the cards and their columns twice as wide", () => {
+    const widthOf = (text: number) => {
+      const read = layoutOf(drawingOf("draft"), new Map(), text).cards.get("read");
+      return read ? read.right - read.left : 0;
+    };
+    expect(widthOf(2)).toBe(2 * widthOf(1));
+    const { cards } = layoutOf(drawingOf("draft"), new Map(), 2);
+    const [read, errors] = [cards.get("read"), cards.get("errors")];
+    expect(read && errors && read.right < errors.left).toBe(true);
+  });
+});
+
+describe("the words of many loops", () => {
+  it("stand below each other, inside the drawing", () => {
+    const draft = drawingOf("draft");
+    const checks = ["a", "b", "c", "d", "e"].map((id) => ({
+      id,
+      kind: "check" as const,
+      name: id,
+      command: "npm test",
+      after: ["build"],
+    }));
+    const steps = [...draft.steps.filter(({ id }) => id === "build"), ...checks].map((step) =>
+      step.id === "build" ? { ...step, after: [] } : step,
+    );
+    const loops = checks.map(({ id }) => ({ from: id, backTo: "build", max: 2 }));
+    const { loops: lines, height } = layoutOf({ ...draft, steps, loops }, new Map());
+    const right = lines.filter(({ side }) => side === "right").map(({ words }) => words.y);
+    for (const [index, y] of right.entries()) {
+      expect(y - (right[index - 1] ?? Number.NEGATIVE_INFINITY)).toBeGreaterThanOrEqual(74);
+      expect(y).toBeLessThan(height);
+    }
   });
 });
 

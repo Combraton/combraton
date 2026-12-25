@@ -17,6 +17,14 @@ export type Places = ReadonlyMap<string, Place>;
 /** No card was moved. */
 export const nowhere: Places = new Map();
 
+/** The places on a drawing whose text is `by` times as large. They are kept for the usual size. */
+export const scaled = (places: Places, by: number): Places =>
+  by === 1
+    ? places
+    : new Map(
+        [...places].map(([id, place]) => [id, { ...place, x: place.x * by, y: place.y * by }]),
+      );
+
 const start: Point = { x: 0, y: 0 };
 
 /** The place of a card whose left upper corner is put to `corner`. `rows` are the places it moves from. */

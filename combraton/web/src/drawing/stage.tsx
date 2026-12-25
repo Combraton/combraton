@@ -6,6 +6,10 @@ export interface Covered {
   readonly bottom: number;
 }
 
+/** The dots of the ground. They move with what stands on it. */
+export const groundDots =
+  "bg-[radial-gradient(var(--color-ground-dot)_1px,transparent_1.2px)] bg-size-[24px_24px]";
+
 const nothing: Covered = { top: 0, bottom: 0 };
 
 // Measured, because the strip grows with what it has to say.

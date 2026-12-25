@@ -18,7 +18,7 @@ import { Canvas } from "./canvas.tsx";
 import { type CardModel, cardsOf } from "./cards.ts";
 import { PathLine } from "./path-line.tsx";
 import { Said } from "./said.tsx";
-import { type Covered, Stage } from "./stage.tsx";
+import { type Covered, groundDots, Stage } from "./stage.tsx";
 import { Story } from "./story.tsx";
 import { type CanvasHand, Tools } from "./tools.tsx";
 import { filled, inTurnSentence } from "./words.ts";
@@ -77,22 +77,33 @@ type DrawingProps = WorkScreenProps & {
 /** The drawing on its ground, with what is said about it above, and what can be done below. */
 export function Drawing(props: DrawingProps) {
   const { above, work, place } = props;
+  const { drawing } = useDrawingEdits(work);
   const run = shownRun(work, place.runId);
-  const workflow = shownWorkflow(work, run);
+  // What the person has changed stands there at once, and not only when it is saved.
+  const { workflow: draft, values } = drawing ?? work;
+  const workflow = shownWorkflow({ ...work, workflow: draft }, run);
   if (!workflow) {
     return (
       <Stage top={above} bottom={null}>
-        {() => <NoDrawing work={work} />}
+        {(covered) => (
+          <div
+            className={`absolute inset-0 flex overflow-y-auto ${groundDots}`}
+            style={{ paddingTop: covered.top }}
+          >
+            <NoDrawing work={work} />
+          </div>
+        )}
       </Stage>
     );
   }
   // Another piece of work has other places for its cards, and nothing was said about it.
-  return <Drawn key={work.workId} {...props} run={run} workflow={workflow} />;
+  return <Drawn key={work.workId} {...props} {...{ run, workflow, values }} />;
 }
 
 interface Shown {
   readonly run: RunView | null;
   readonly workflow: Workflow;
+  readonly values: WorkScreenProps["work"]["values"];
 }
 
 function Drawn(props: DrawingProps & Shown) {
@@ -137,12 +148,12 @@ function Drawn(props: DrawingProps & Shown) {
   );
 }
 
-function Below({ work, run, workflow, plainChat, starting, onRun }: DrawingProps & Shown) {
+function Below({ work, run, workflow, values, plainChat, starting, onRun }: DrawingProps & Shown) {
   return (
     <Story
       work={work}
       run={run}
-      summary={filled(workflow.summary, workflow, work.values)}
+      summary={filled(workflow.summary, workflow, values)}
       inTurn={run?.endedAt ? null : inTurnSentence(workflow, work.goal)}
       plain={plainChat !== null}
       starting={starting}
@@ -159,8 +170,8 @@ interface Changing {
 }
 
 function Steps({ covered, edits, canChange, hand, ...props }: DrawingProps & Shown & Changing) {
-  const { work, place, onPlace, plainChat, run, workflow } = props;
-  const { values, problems, startedFromChat } = work;
+  const { work, place, onPlace, plainChat, run, workflow, values } = props;
+  const { problems, startedFromChat } = work;
   // Before the first run, a card also says when an answer that its step needs is missing.
   const wrong = run ? problems : [...problems, ...problemsBeforeRun({ workflow, values })];
   const cards = cardsOf({ workflow, run, values, problems: wrong, plainChat, startedFromChat });

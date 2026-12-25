@@ -138,9 +138,33 @@ describe("the one line that is seen on a card", () => {
     expect(seen("agent-question", "plan")).toBe("Asks you something");
   });
 
-  it("never leaves failed or passed to the colour", () => {
+  it("never leaves a state to the colour", () => {
     expect(seen("failed", "tests")).toMatch(/failed/i);
     expect(seen("done", "tests")).toMatch(/passed/i);
+    expect(card("running", "read").during).toBe("Working");
+    expect(card("done", "read").during).toBe("Finished");
+    for (const name of ["running", "second-round", "failed", "stopped", "two-paths", "done"]) {
+      for (const one of cards(name)) {
+        const words = `${one.during ?? ""} ${one.says}`.toLowerCase();
+        const state = one.state?.word.toLowerCase() ?? "";
+        expect(one.requests.length > 0 || words.includes(state)).toBe(true);
+      }
+    }
+  });
+
+  it("says a state once, also when the line of the server says it too", () => {
+    const stopped = (run: RunView): RunView => ({
+      ...run,
+      steps: run.steps.map((one) =>
+        one.stepId === "read" ? { ...one, state: "stopped", line: "Stopped." } : one,
+      ),
+    });
+    expect(card("running", "read", stopped)).toMatchObject({ says: "Stopped.", during: null });
+  });
+
+  it("says to the ear too that a step will never run", () => {
+    const ended = (run: RunView): RunView => ({ ...run, endedAt: "2026-12-24T10:20:00.000Z" });
+    expect(spokenLabel(card("running", "tests", ended), [])).toContain("Did not run");
   });
 });
 
@@ -200,11 +224,14 @@ describe("an answer that came from the first path", () => {
   it("says where it was given, and that the note of this path is newer", () => {
     expect(second("Try for a week.")).toMatchObject({
       state: { word: "From the first path" },
-      line: "On the first path: You chose 6 hours. Your note for this path came later and counts more.",
+      line: "On the first path: You chose 6 hours.",
+      // Never cut on a card, as a result can be.
+      warning: "Your note for this path came later and counts more.",
     });
     expect(second("")).toMatchObject({
       state: { word: "From the first path" },
       line: "You chose 6 hours.",
+      warning: null,
     });
   });
 });

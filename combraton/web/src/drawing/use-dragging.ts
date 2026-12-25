@@ -13,6 +13,8 @@ export interface Parts {
   readonly moved: ReturnType<typeof useMoved>;
   readonly seen: ReturnType<typeof useView>;
   readonly layout: Layout;
+  /** How large the text is: 2 for twice the usual size. */
+  readonly text: number;
   readonly ground: RefObject<HTMLElement | null>;
   readonly root: RefObject<HTMLElement | null>;
   readonly openId: string | null;

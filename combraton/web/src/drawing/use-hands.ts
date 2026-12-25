@@ -4,7 +4,7 @@ import { type KeyboardEvent, useState } from "react";
 import { type Added, canWaitFor } from "../edit/canvas-edits.ts";
 import { type Asked, editKey } from "./edit-keys.ts";
 import type { Point } from "./geometry.ts";
-import { nowhere, withAdded } from "./moved.ts";
+import { withAdded } from "./moved.ts";
 import { cardWidth, usualHeight } from "./places.ts";
 import { cardUnder, type NewArrow, ownPoint, type Parts, useDragging } from "./use-dragging.ts";
 import { cornerOf } from "./use-moved.ts";
@@ -14,15 +14,17 @@ export type CardMark = "dragged" | "can" | "aimed";
 
 // Adds a step and gives its card a place, where the card before it was moved or the ground was hit.
 function adding(parts: Parts) {
-  const { edits, moved, seen, layout, ground } = parts;
+  const { edits, moved, seen, layout, text, ground } = parts;
   const add = (kind: Added, chosen: string | null) => {
     const made = edits.add(kind, chosen);
     if (!made) return;
     const { workflow, stepId } = made;
     const afterId = workflow.steps.find(({ id }) => id === stepId)?.after[0];
     const before = layout.cards.get(afterId ?? "");
-    const height = before ? before.bottom - before.top : usualHeight;
-    moved.set((now) => withAdded(now, { stepId, afterId, height }, stepsAfter(workflow, stepId)));
+    const height = before ? before.bottom - before.top : usualHeight * text;
+    moved.change((now) =>
+      withAdded(now, { stepId, afterId, height }, stepsAfter(workflow, stepId)),
+    );
   };
   // Lets an agent go at a point of the screen: on a card, or on the ground, where it stays.
   const dropAgent = (at: Point, from: string | null) => {
@@ -36,8 +38,11 @@ function adding(parts: Parts) {
     const made = edits.addAgent(from);
     if (!made) return;
     const { x, y } = ownPoint(parts, at);
-    const place = { x: Math.round(x - cardWidth / 2), y: Math.round(y - usualHeight / 2) };
-    moved.set((now) => new Map(now).set(made.stepId, { ...place, free: true }));
+    const place = {
+      x: Math.round(x - (cardWidth * text) / 2),
+      y: Math.round(y - (usualHeight * text) / 2),
+    };
+    moved.change((now) => new Map(now).set(made.stepId, { ...place, free: true }));
   };
   return { add, dropAgent };
 }
@@ -108,10 +113,9 @@ export function useHands(parts: Parts, focus: (stepId: string) => void) {
     event.preventDefault();
   };
   const tidy = () => {
-    const before = moved.kept;
-    moved.set(nowhere);
+    const undo = moved.tidy();
     seen.open();
-    edits.onMessage({ words: "Cards are back in their rows", undo: () => moved.set(before) });
+    edits.onMessage({ words: "Cards are back in their rows", undo });
   };
   // `told` is what a screen reader hears of a card that was moved with the keys.
   return { ...arrows, add, dropAgent, onKeyDown, tidy, told };

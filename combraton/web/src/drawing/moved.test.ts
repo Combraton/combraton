@@ -3,13 +3,13 @@ import { describe, expect, it } from "@effect/vitest";
 import { pickupWorkflow } from "../../examples/pickup.ts";
 import { addAgent, connect } from "../edit/canvas-edits.ts";
 import type { Box } from "./geometry.ts";
-import { type Place, placeAt, type Places, sameSteps, stayed, withAdded } from "./moved.ts";
+import { type Place, placeAt, type Places, sameSteps, scaled, stayed, withAdded } from "./moved.ts";
 import { layoutOf, rowPlaces } from "./places.ts";
 
 const none = new Map<string, number>();
 const at = (places: Readonly<Record<string, Place>>): Places => new Map(Object.entries(places));
 const cardOf = (places: Places, stepId: string, workflow = pickupWorkflow): Box => {
-  const { cards, origin } = layoutOf(workflow, none, places);
+  const { cards, origin } = layoutOf(workflow, none, 1, places);
   const card = cards.get(stepId);
   if (!card) throw new Error(`There is no card "${stepId}".`);
   // As the person sees it: from the middle of the first row, however large the drawing got.
@@ -35,6 +35,7 @@ describe("a card that was moved", () => {
     const { cards, arrows, origin } = layoutOf(
       pickupWorkflow,
       none,
+      1,
       at({ plan: { x: -900, y: -700 } }),
     );
     expect(cards.get("plan")?.left).toBe(12);
@@ -43,14 +44,24 @@ describe("a card that was moved", () => {
     expect(arrows.map(({ path }) => path).join()).not.toMatch(/NaN|Infinity/);
   });
 
+  it("is twice as far from its row when the text is twice as large", () => {
+    const places = at({ plan: { x: 300, y: 50 } });
+    const leftOf = (moved: Places) => {
+      const { cards, origin } = layoutOf(pickupWorkflow, none, 2, moved);
+      return (cards.get("plan")?.left ?? 0) - origin.x;
+    };
+    expect(leftOf(scaled(places, 2)) - leftOf(at({}))).toBe(600);
+    expect(scaled(scaled(places, 2), 1 / 2)).toEqual(places);
+  });
+
   it("takes its arrows along", () => {
     const pathTo = (places: Places) =>
-      layoutOf(pickupWorkflow, none, places).arrows.find(({ to }) => to === "tests")?.path;
+      layoutOf(pickupWorkflow, none, 1, places).arrows.find(({ to }) => to === "tests")?.path;
     expect(pathTo(at({ tests: { x: 0, y: 200 } }))).not.toBe(pathTo(at({})));
   });
 
   it("comes back to the same place when it is read from where it stands", () => {
-    const { places: rows } = rowPlaces(pickupWorkflow, none, at({}));
+    const { places: rows } = rowPlaces(pickupWorkflow, none, 1, at({}));
     const corner = { x: 40, y: 50 };
     const place = placeAt(corner, "plan", { rows, places: at({}) });
     expect(cardOf(at({ plan: place }), "plan")).toMatchObject({ left: 40, top: 50 });
@@ -87,7 +98,7 @@ describe("a moved card whose arrows change", () => {
     const joined = connect(pickupWorkflow, { from: "tests", to: "errors" });
     const places = at({ errors: { x: 120, y: 30 } });
     expect(sameSteps(pickupWorkflow, joined)).toBe(true);
-    const rows = (workflow: typeof joined) => rowPlaces(workflow, none, places).places;
+    const rows = (workflow: typeof joined) => rowPlaces(workflow, none, 1, places).places;
     const next = stayed(places, rows(pickupWorkflow), rows(joined));
     expect(cardOf(next, "errors", joined)).toEqual(cardOf(places, "errors"));
     // And back again, as with Undo.

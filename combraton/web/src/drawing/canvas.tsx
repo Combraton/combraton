@@ -2,6 +2,7 @@ import type { Loop, Workflow } from "@combraton/drawing";
 import type { RunView } from "@combraton/drawing/views";
 import {
   type CSSProperties,
+  type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
@@ -20,7 +21,7 @@ import { Lines } from "./lines.tsx";
 import { LoopWords } from "./loop-words.tsx";
 import { type Layout, layoutOf } from "./places.ts";
 import { Port } from "./port.tsx";
-import type { Covered } from "./stage.tsx";
+import { type Covered, groundDots } from "./stage.tsx";
 import { Tidy } from "./tidy.tsx";
 import type { CanvasHand } from "./tools.tsx";
 import { useHands } from "./use-hands.ts";
@@ -57,34 +58,24 @@ function pointToShow({ cards, openId }: CanvasProps, { cards: places }: Layout) 
   return place ? { x: middle(place), y: (place.top + place.bottom) / 2 } : null;
 }
 
-const dots =
-  "bg-[radial-gradient(var(--color-ground-dot)_1px,transparent_1.2px)] bg-size-[24px_24px]";
-
-// The steps whose places are remembered, also one that the server has not heard of yet.
-const stepIdsOf = ({ workflow, edits }: CanvasProps) => [
-  ...new Set([...workflow.steps, ...(edits.workflow?.steps ?? [])].map(({ id }) => id)),
-];
-
 // The drawing laid out as it is seen now, and everything that can be done with it.
 function useCanvas(props: CanvasProps) {
   const { workId, workflow, covered, openId, edits, canChange, hand } = props;
   const ground = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const heights = useHeights(root, workflow.steps.map(({ id }) => id).join(" "));
-  const movable = canChange ? { stepIds: stepIdsOf(props) } : null;
-  const moved = useMoved(workId, workflow, heights, movable);
+  const measured = useHeights(root, workflow.steps.map(({ id }) => id).join(" "));
+  const { heights, text } = measured;
+  const moved = useMoved(workId, workflow, measured, canChange);
   const { places } = moved;
-  const layout = useMemo(() => layoutOf(workflow, heights, places), [workflow, heights, places]);
+  const layout = useMemo(
+    () => layoutOf(workflow, heights, text, places),
+    [workflow, heights, text, places],
+  );
   const seen = useView(ground, layout, covered, pointToShow(props, layout));
   const first = props.cards.find((card) => card.loud)?.step.id ?? layout.order[0];
   const roving = useRoving(root, layout.rows, first, openId);
-  const hands = useHands({ edits, moved, seen, layout, ground, root, openId }, roving.focus);
-  // A step that was just added has no card until the server has it.
-  useOpenInSight(
-    root,
-    openId !== null && layout.cards.has(openId) ? openId : null,
-    seen.screen.width,
-  );
+  const hands = useHands({ edits, moved, seen, layout, text, ground, root, openId }, roving.focus);
+  useOpenInSight(root, openId, seen.screen.width);
   useImperativeHandle(hand, () => ({
     add: (kind) => hands.add(kind, openId),
     dropAgent: (at) => hands.dropAgent(at, null),
@@ -98,14 +89,22 @@ export function Canvas(props: CanvasProps) {
   const { workflow, run, covered, onMax, edits, canChange } = props;
   const canvas = useCanvas(props);
   const { layout, seen, roving, hands } = canvas;
+  const onKeyDown = (event: KeyboardEvent) => {
+    if ((event.target as Element).matches("input, textarea, select")) return;
+    if (canChange) hands.onKeyDown(event);
+    const asked = zoomKey(event);
+    if (asked === "fit") seen.fit();
+    else if (asked !== null) seen.zoom(asked);
+  };
   const remove = (edge: Edge) => {
     seen.hold();
     edits.disconnect(edge);
     roving.focus(edge.to);
   };
   return (
-    <>
-      <Ground {...canvas} covered={covered} onKeyDown={canChange ? hands.onKeyDown : undefined}>
+    // It takes the keyboard when the empty ground is clicked, so that the keys work there too.
+    <div tabIndex={-1} onKeyDown={onKeyDown} className="absolute inset-0 outline-none">
+      <Ground {...canvas} covered={covered}>
         <Lines layout={layout} run={run} />
         <LoopWords layout={layout} workflow={workflow} run={run} onMax={onMax} />
         <Cards {...props} {...canvas} />
@@ -122,7 +121,7 @@ export function Canvas(props: CanvasProps) {
       <Zoom bottom={covered.bottom + 14} onZoom={seen.zoom} onFit={seen.fit} />
       {canvas.canTidy ? <Tidy bottom={covered.bottom + 14} onTidy={hands.tidy} /> : null}
       {canChange ? <HandWords hands={hands} edits={edits} bottom={covered.bottom + 14} /> : null}
-    </>
+    </div>
   );
 }
 
@@ -183,9 +182,8 @@ function Ground({
   ground,
   root,
   layout,
-  seen: { view, around, zoom, fit, drag },
+  seen: { view, around, hold, drag },
   covered,
-  onKeyDown,
   children,
 }: {
   readonly ground: RefObject<HTMLDivElement | null>;
@@ -193,26 +191,22 @@ function Ground({
   readonly layout: Layout;
   readonly seen: ReturnType<typeof useView>;
   readonly covered: Covered;
-  readonly onKeyDown: ((event: KeyboardEvent) => void) | undefined;
   readonly children: ReactNode;
 }) {
-  const zoomByKey = (event: KeyboardEvent) => {
-    onKeyDown?.(event);
-    if ((event.target as Element).matches("input, textarea, select")) return;
-    const asked = zoomKey(event);
-    if (asked === "fit") fit();
-    else if (asked !== null) zoom(asked);
+  // While a note is written on a card, the card may grow, but nothing moves under the hand.
+  const holdStill = (event: FocusEvent) => {
+    if ((event.target as Element).matches("input, textarea")) hold();
   };
   const { size, place } = groundStyles(layout, view, around);
   return (
     <div
       ref={ground}
       {...drag}
-      onKeyDown={zoomByKey}
+      onFocus={holdStill}
       style={{ scrollPadding: `${covered.top + 12}px 16px ${covered.bottom + 12}px` }}
       className="absolute inset-0 cursor-grab overflow-auto overscroll-none [scrollbar-width:none] data-moving:cursor-grabbing"
     >
-      <div className={`relative select-none ${dots}`} style={size}>
+      <div className={`relative select-none ${groundDots}`} style={size}>
         <div
           ref={root}
           role="group"

@@ -77,6 +77,8 @@ export function useView(
   const wasMoved = ({ scrollLeft, scrollTop }: HTMLElement) =>
     Math.abs(scrollLeft - goal.left) + Math.abs(scrollTop - goal.top) > 3;
   useWheel(ground, zoom, (element) => {
+    // A ground that has just become wider is scrolled by the browser, not by the person.
+    if (element.clientWidth !== screen.width || element.clientHeight !== screen.height) return;
     if (wasMoved(element)) keep();
   });
   // From now on nothing is fitted by itself: the person has the drawing under the pointer.

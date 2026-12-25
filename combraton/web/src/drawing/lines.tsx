@@ -21,9 +21,15 @@ function wayOf({ from, to }: Edge, run: RunView | null): Way {
   return stateOf(to) === "working" ? "flowing" : "handed";
 }
 
-function Arrow({ line: { path, head }, look }: { readonly line: Line; readonly look: string }) {
+function Arrow({
+  line: { path, head },
+  way,
+}: {
+  readonly line: Line;
+  readonly way: ReturnType<typeof wayOf>;
+}) {
   return (
-    <g strokeWidth="2" className={look}>
+    <g data-way={way} strokeWidth="2" className={looks[way]}>
       <path d={path} />
       {head ? <path d={head} strokeLinejoin="round" className="[stroke-dasharray:none]" /> : null}
     </g>
@@ -53,7 +59,7 @@ export function Lines({ layout, run }: { readonly layout: Layout; readonly run: 
         strokeLinecap="round"
       >
         {arrows.map((edge) => (
-          <Arrow key={`${edge.from} ${edge.to}`} line={edge} look={looks[wayOf(edge, run)]} />
+          <Arrow key={`${edge.from} ${edge.to}`} line={edge} way={wayOf(edge, run)} />
         ))}
         {loops.map(({ loop, path, head }) => (
           <g

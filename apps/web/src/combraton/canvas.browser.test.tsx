@@ -2,15 +2,24 @@
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
-import { liveExample } from "./liveExample";
+import { aMoment, liveExample } from "./liveExample";
 
 const drawing = () => document.querySelector<HTMLElement>("[aria-label='The drawing']")!;
 const ground = () => drawing().parentElement!.parentElement!;
 const place = (stepId: string) =>
   document.querySelector(`[data-step="${stepId}"]`)!.getBoundingClientRect();
+// Whether nothing lies over the card: not the strip, not the bar, not a panel, not the edge.
 const inSight = (stepId: string) => {
-  const [card, all] = [place(stepId), ground().getBoundingClientRect()];
-  return card.top >= all.top && card.bottom <= all.bottom && card.left >= all.left;
+  const { left, right, top, bottom } = place(stepId);
+  return [
+    [left + 4, top + 4],
+    [right - 4, top + 4],
+    [left + 4, bottom - 4],
+    [right - 4, bottom - 4],
+  ].every(([x = 0, y = 0]) => {
+    const found = document.elementFromPoint(x, y);
+    return found?.closest("[data-step]")?.getAttribute("data-step") === stepId;
+  });
 };
 const size = () => place("build").width;
 
@@ -45,6 +54,32 @@ describe("the ground of a drawing", () => {
     document.querySelector<HTMLElement>("[data-step='build'] button")!.focus();
     await userEvent.keyboard("-");
     await expect.poll(size).toBeCloseTo(before, 0);
+    await userEvent.keyboard("+");
+    await expect.poll(size).toBeGreaterThan(before * 1.1);
+    await userEvent.keyboard("f");
+    await expect.poll(size).toBeCloseTo(before, 0);
+  });
+
+  it("leaves the keys alone while a note is written, and moves nothing under the hand", async () => {
+    await using screen = await liveExample("question").show({}, 1100);
+    await screen.getByRole("button", { name: "Send it back with a note" }).click();
+    const note = screen.getByRole("textbox", { name: "What should be different?" });
+    await expect.element(note).toHaveFocus();
+    const before = place("window");
+    await userEvent.keyboard("f - + =");
+    await expect.element(note).toHaveValue("f - + =");
+    await aMoment();
+    expect(place("window").width).toBe(before.width);
+    expect(place("window").top).toBe(before.top);
+  });
+
+  it("takes the keys after the empty ground was clicked, which is no moving", async () => {
+    await using screen = await liveExample("running").show({}, 1100);
+    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    const before = place("build");
+    await userEvent.click(ground(), { position: { x: 20, y: 300 } });
+    await userEvent.keyboard("+");
+    await expect.poll(size).toBeGreaterThan(before.width * 1.1);
   });
 
   it("zooms at the pointer with ctrl and the wheel", async () => {
@@ -92,5 +127,56 @@ describe("the ground of a drawing", () => {
     last.querySelector("button")!.click();
     await expect.element(screen.getByRole("button", { name: "Close" })).toBeVisible();
     await expect.poll(() => inSight(last.dataset.step ?? "")).toBe(true);
+  });
+
+  it("stands in the middle again after a panel was opened and closed", async () => {
+    await using screen = await liveExample("one-step").show({}, 1100);
+    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    const card = document.querySelector<HTMLElement>("[data-step]")!;
+    const middle = () => {
+      const [one, all] = [card.getBoundingClientRect(), ground().getBoundingClientRect()];
+      return Math.round((one.left + one.right - all.left - all.right) / 2);
+    };
+    await expect.poll(middle).toBe(0);
+    for (const _again of [1, 2, 3]) {
+      card.querySelector("button")!.click();
+      const close = screen.getByRole("button", { name: "Close" });
+      await expect.element(close).toBeVisible();
+      await expect.poll(middle).toBe(0);
+      await close.click();
+      await expect.poll(() => ground().clientWidth).toBe(1100);
+      await aMoment();
+      expect(middle()).toBe(0);
+    }
+  });
+
+  it("stays where the person scrolled it when a card grows", async () => {
+    const live = liveExample("running");
+    await using screen = await live.show({}, 1100);
+    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    ground().scrollBy(40, 60);
+    await aMoment();
+    const [read, build] = [place("read"), place("build")];
+    const line = "Reads every file that sends a message, one after the other, and takes notes.";
+    live.change((run) => ({ ...run, steps: run.steps.map((one) => ({ ...one, line })) }));
+    await expect.poll(() => place("build").top).toBeGreaterThan(build.top + 5);
+    expect(Math.abs(place("read").left - read.left)).toBeLessThan(1);
+    expect(Math.abs(place("read").top - read.top)).toBeLessThan(1);
+    expect(place("read").width).toBe(read.width);
+  });
+
+  it("goes to the step that begins to wait, as long as the person has moved nothing", async () => {
+    const live = liveExample("question");
+    live.change((run) => ({ ...run, requests: [], steps: run.steps.slice(0, 1) }));
+    await using screen = await live.show({}, 420);
+    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    live.change((run) => ({
+      ...run,
+      steps: [
+        ...run.steps,
+        { ...run.steps[0]!, stepId: "tests", state: "failed", line: "1 of 38 tests failed." },
+      ],
+    }));
+    await expect.poll(() => inSight("tests")).toBe(true);
   });
 });
