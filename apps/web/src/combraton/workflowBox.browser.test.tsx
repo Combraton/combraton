@@ -4,6 +4,7 @@ import "../index.css";
 import { KindChoice } from "@combraton/web";
 import { GitBranchIcon } from "lucide-react";
 import { describe, expect, it } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 import toolbar from "../components/BranchToolbar.tsx?raw";
@@ -13,6 +14,7 @@ import { ComposerAttachButton } from "../components/chat/ComposerAttachmentStrip
 import { ComposerControl } from "../components/chat/ComposerControl";
 import { ComposerPrimaryActions } from "../components/chat/ComposerPrimaryActions";
 import composer from "../components/chat/ChatComposer.tsx?raw";
+import controlsBar from "../components/chat/ComposerControlsBar.tsx?raw";
 import { composerShortcutCommands } from "../components/chat/composerShortcuts";
 import type { ChatComposerHandle } from "../components/chat/ChatComposer";
 import { Combobox, ComboboxTrigger } from "../components/ui/combobox";
@@ -100,6 +102,54 @@ describe("the message box while Workflow is chosen", () => {
       await expect.element(screen.getByLabelText(name).or(screen.getByText(name))).toBeVisible();
     }
   });
+
+  // The first thing that a new person sees on a phone. Upstream's button never gets smaller.
+  it.each([
+    { window: 360, width: 318 },
+    { window: 820, width: 500 },
+    { window: 1440, width: 720 },
+  ])(
+    "covers no choice without a provider, in a window of $window px",
+    async ({ window, width }) => {
+      await page.viewport(window, 800);
+      await using screen = await render(
+        <div className={workflowBoxClass(false)} style={{ width }}>
+          <div data-chat-composer-footer="true" className="flex min-w-0 flex-nowrap items-center">
+            <div className="me-2">
+              <ComposerAttachButton onOpenPicker={nothing} />
+            </div>
+            <div className="me-2">
+              <KindChoice kind="agent" onChange={nothing} />
+            </div>
+            <div
+              data-chat-composer-actions="right"
+              className="flex min-w-0 flex-1 justify-end gap-2"
+            >
+              <div className="flex min-w-0 flex-1 items-center justify-end">
+                <ComposerControl data-chat-provider-unavailable="true" className="shrink-0">
+                  Open provider settings
+                </ComposerControl>
+              </div>
+              <button type="button" className="w-20 shrink-0">
+                Send
+              </button>
+            </div>
+          </div>
+        </div>,
+      );
+      const boxOf = (name: string) =>
+        screen.getByRole("button", { name }).element().getBoundingClientRect();
+      const [choice, provider, send] = [
+        boxOf("Workflow"),
+        boxOf("Open provider settings"),
+        boxOf("Send"),
+      ];
+      expect(provider.left >= choice.right || provider.top >= choice.bottom).toBe(true);
+      expect(send.right).toBeLessThanOrEqual(
+        screen.container.getBoundingClientRect().left + width + 1,
+      );
+    },
+  );
 
   it.each([
     { where: "Workflow", box: workflowBoxClass(true), ran: ["branch"] },
@@ -200,6 +250,8 @@ describe("the message box while Workflow is chosen", () => {
     expect(composer).toContain('data-chat-composer-footer="true"');
     expect(composer).toContain('data-chat-composer-controls="footer"');
     expect(composer).toContain('data-chat-composer-resting-controls="true"');
+    expect(composer).toContain('data-chat-composer-actions="right"');
+    expect(controlsBar).toContain('data-chat-provider-unavailable="true"');
     expect(toolbar).toContain('showWorkspaceMenu && !envModeLocked ? "composer.workspace" : ""');
     expect(branchSelector).toContain('<ComposerControl size="xs" />');
     expect(branchSelector).toContain("<GitBranchIcon");
