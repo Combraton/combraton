@@ -1,4 +1,4 @@
-import type { StepState, WorkView } from "@combraton/drawing/views";
+import type { RunView, StepState, StepView, WorkView } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
 import { works } from "../../examples/works.ts";
@@ -10,6 +10,15 @@ const example = (name: string): WorkView => {
   if (!work) throw new Error(`There is no example "${name}".`);
   return work;
 };
+
+// The run with these changes to the steps that are named.
+const withSteps = (
+  run: RunView,
+  changes: Readonly<Record<string, Partial<StepView>>>,
+): RunView => ({
+  ...run,
+  steps: run.steps.map((step) => ({ ...step, ...changes[step.stepId] })),
+});
 
 describe("shownRun", () => {
   it("is the newest run unless the page asks for another", () => {
@@ -49,8 +58,35 @@ describe("chatToShow", () => {
     expect(chatToShow(example("done"), place)).toBe("done-chat-read");
   });
 
-  it("is the chat that started last when no step is chosen", () => {
+  const doneWith = (changes: Parameters<typeof withSteps>[1]): WorkView => {
+    const { runs, ...work } = example("done");
+    return { ...work, runs: runs.map((run) => withSteps(run, changes)) };
+  };
+
+  it("is the chat that finished last when no step is chosen and none works", () => {
     expect(chatToShow(example("done"), plainDrawing)).toBe("done-chat-review");
+    const work = doneWith({ build: { endedAt: "2027-01-01T12:00:00.000Z" } });
+    expect(chatToShow(work, plainDrawing)).toBe("done-chat-build");
+  });
+
+  it("is the chat of the agent that asks, before one that works or finished", () => {
+    const work = doneWith({ plan: { state: "needsYou" }, build: { state: "working" } });
+    expect(chatToShow(work, plainDrawing)).toBe("done-chat-plan");
+  });
+
+  it("is the chat of the agent that works, before one that finished", () => {
+    const work = doneWith({ plan: { state: "working" } });
+    expect(chatToShow(work, plainDrawing)).toBe("done-chat-plan");
+  });
+
+  it("is the chat of the first path when only that one asks, unless a path is chosen", () => {
+    const { runs, ...work } = example("two-paths");
+    const [first, second] = runs;
+    if (!first || !second) throw new Error("There are no two paths.");
+    const asking = withSteps(first, { build: { state: "needsYou", chatId: "asks" } });
+    const both = { ...work, runs: [asking, second] };
+    expect(chatToShow(both, plainDrawing)).toBe("asks");
+    expect(chatToShow(both, { ...plainDrawing, runId: second.runId })).not.toBe("asks");
   });
 
   it("is the chat the work came from, or nothing, before an agent has started", () => {

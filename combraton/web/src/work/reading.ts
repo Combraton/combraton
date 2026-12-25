@@ -38,19 +38,35 @@ export const stepName = (workflow: Workflow | null, stepId: string): string =>
 export const openRequests = (work: WorkView): number =>
   work.runs.reduce((count, run) => count + run.requests.length, 0);
 
+// The step with the latest time, or none.
+const latest = (steps: readonly StepView[], time: "startedAt" | "endedAt") =>
+  steps.toSorted((a, b) => (a[time] ?? "").localeCompare(b[time] ?? "")).at(-1);
+
+// The chats to go to in one run, the first that is there: whose agent asks, works, or ended last.
+function chatsOfRun({ steps }: RunView) {
+  const begun = steps.filter(({ chatId, startedAt }) => chatId !== null && startedAt !== null);
+  const at = (state: StepView["state"]) => begun.filter((step) => step.state === state);
+  return {
+    asks: at("needsYou")[0]?.chatId,
+    works: latest(at("working"), "startedAt")?.chatId,
+    ended: latest(begun, "endedAt")?.chatId,
+  };
+}
+
 /**
- * The chat that the switch goes to: that of the chosen step, or else of the step that worked last,
- * or else the chat this work came from. `null` when no agent has said anything yet.
+ * The chat that the switch goes to: that of the chosen step, or else of the agent that asks the
+ * person, or that works, or that finished last, or else the chat this work came from. While no path
+ * is chosen it looks at both. `null` when no agent has said anything yet.
  */
 export function chatToShow(work: WorkView, place: WorkPlace): string | null {
   const run = shownRun(work, place.runId);
   const chosen = run?.steps.find((step) => step.stepId === place.stepId);
   if (chosen?.chatId) return chosen.chatId;
-  const started = (run?.steps ?? []).filter((step) => step.chatId !== null && step.startedAt);
-  const last = started
-    .toSorted((a, b) => (a.startedAt ?? "").localeCompare(b.startedAt ?? ""))
-    .at(-1);
-  return last?.chatId ?? work.startedFromChat?.chatId ?? null;
+  const runs = place.runId === null ? work.runs.toReversed() : run === null ? [] : [run];
+  const chats = runs.map(chatsOfRun);
+  const first = (which: keyof ReturnType<typeof chatsOfRun>) =>
+    chats.find((one) => one[which])?.[which];
+  return first("asks") ?? first("works") ?? first("ended") ?? work.startedFromChat?.chatId ?? null;
 }
 
 /** Where the result of a step came from when it did not run in this run, or else `null`. */
