@@ -5,11 +5,14 @@ import { Button } from "../parts/button.tsx";
 /** Smaller, the whole drawing, larger. The keys -, F and + do the same on the drawing. */
 export function Zoom({
   bottom,
+  flat,
   onZoom,
   onFit,
 }: {
   /** How far from the lower edge, so that it stands above the bar. */
   readonly bottom: number;
+  /** Side by side, where the free ground is too low for a column. */
+  readonly flat: boolean;
   readonly onZoom: (by: number) => void;
   readonly onFit: () => void;
 }) {
@@ -18,7 +21,7 @@ export function Zoom({
       role="group"
       aria-label="Zoom"
       style={{ bottom }}
-      className="absolute right-3.5 z-10 flex flex-col gap-0.5 rounded-[10px] border bg-card p-[3px] shadow-card"
+      className={`absolute right-3.5 z-10 flex gap-0.5 rounded-[10px] border bg-card p-[3px] shadow-card ${flat ? "" : "flex-col"}`}
     >
       <Button
         look="quiet"

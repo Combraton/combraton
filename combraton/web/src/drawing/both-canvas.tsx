@@ -52,7 +52,7 @@ export function BothCanvas(props: BothCanvasProps) {
     return one ? then(one) : null;
   };
   return (
-    <Ground {...{ ground, root, layout, seen, covered }}>
+    <Ground {...{ ground, root, layout, text, seen, covered }}>
       <Lines layout={layout} run={progress} whoseOf={whoseOf} />
       <Heads layout={layout} goal={goal} />
       <SaidLoops both={both} whoseOf={whoseOf} />

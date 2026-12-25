@@ -36,6 +36,9 @@ interface CanvasProps {
   readonly onMax: ((loop: Loop, max: number) => void) | null;
 }
 
+// The column of the three zoom buttons with some room around it, at the usual size of the text.
+const zoomHeight = 130;
+
 // Where to look when the drawing does not fit: at the open card, or at the one that stands out.
 function cardToShow({ cards, openId }: CanvasProps, { cards: places }: Layout) {
   const place = places.get(openId ?? cards.find((card) => card.loud)?.step.id ?? "");
@@ -56,7 +59,7 @@ export function Canvas(props: CanvasProps) {
   const seen = useView(ground, { drawing: layout, covered, follow, asked });
   useOpenInSight(root, openId, seen.screen.width);
   return (
-    <Ground {...{ ground, root, layout, seen, covered }}>
+    <Ground {...{ ground, root, layout, text, seen, covered }}>
       <Lines layout={layout} run={run} />
       <LoopWords layout={layout} workflow={workflow} run={run} onMax={onMax} />
       <Cards {...props} layout={layout} root={root} />
@@ -72,6 +75,8 @@ interface GroundProps {
   readonly ground: RefObject<HTMLDivElement | null>;
   readonly root: RefObject<HTMLDivElement | null>;
   readonly layout: Layout;
+  /** How large the person has made the text: 2 for twice the usual size. */
+  readonly text: number;
   readonly seen: ReturnType<typeof useView>;
   readonly covered: Covered;
   readonly children: ReactNode;
@@ -79,18 +84,24 @@ interface GroundProps {
 
 /** The ground of a drawing, with the buttons and the keys that zoom it. */
 export function Ground(props: GroundProps) {
-  const { seen, covered } = props;
+  const { seen, covered, text } = props;
   const zoomByKey = (event: KeyboardEvent) => {
     if ((event.target as Element).matches("input, textarea, select")) return;
     const asked = zoomKey(event);
     if (asked === "fit") seen.fit();
     else if (asked !== null) seen.zoom(asked);
   };
+  const free = seen.screen.height - covered.top - covered.bottom;
   return (
     // It takes the keyboard when the empty ground is clicked, so that the keys work there too.
     <div tabIndex={-1} onKeyDown={zoomByKey} className="absolute inset-0 outline-none">
       <Dotted {...props} />
-      <Zoom bottom={covered.bottom + 14} onZoom={seen.zoom} onFit={seen.fit} />
+      <Zoom
+        bottom={covered.bottom + 14}
+        flat={free < zoomHeight * text}
+        onZoom={seen.zoom}
+        onFit={seen.fit}
+      />
     </div>
   );
 }
