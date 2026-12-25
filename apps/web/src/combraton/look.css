@@ -58,6 +58,13 @@
   --color-soft: var(--soft);
   /* The work goes back: loops and their rounds. */
   --color-loop: var(--loop);
+  /* What a step has handed on moves along its arrow while the next one works. */
+  --animate-flow: flow 1s linear infinite;
+  @keyframes flow {
+    to {
+      stroke-dashoffset: -14;
+    }
+  }
   --shadow-card: var(--card-shadow);
   --shadow-raised: var(--raised-shadow);
 }

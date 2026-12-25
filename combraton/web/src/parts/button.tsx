@@ -14,6 +14,10 @@ const sizes = {
   small: "h-7 gap-1.5 px-2.5 text-sm",
   /** A square for one icon. Give the button an `aria-label`. */
   icon: "size-7 justify-center",
+  /** The small squares beside a loop. */
+  tiny: "size-6 justify-center [&_svg]:size-3",
+  /** The three buttons that zoom. */
+  zoom: "h-7 w-9 justify-center text-[0.8125rem] font-semibold [&_svg]:size-3",
 };
 
 /** The one button of our screens. "main" is for the one thing a screen wants the person to do. */

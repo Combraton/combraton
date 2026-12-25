@@ -122,6 +122,35 @@ describe("what a card says", () => {
   });
 });
 
+describe("the one line that is seen on a card", () => {
+  const seen = (name: string, stepId: string) => card(name, stepId).says;
+
+  it("is the state in words until there is a result", () => {
+    expect(seen("draft", "read")).toBe("Not started");
+    expect(seen("draft", "window")).toBe("Stops for you");
+    expect(seen("running", "read")).toBe("Reading send.ts");
+    expect(seen("done", "read")).toBe(card("done", "read").line);
+  });
+
+  it("says what an agent waits for", () => {
+    expect(seen("permission", "build")).toBe("Asks to run a command");
+    expect(seen("question", "window")).toBe("Asks you a question");
+    expect(seen("agent-question", "plan")).toBe("Asks you something");
+  });
+
+  it("never leaves failed or passed to the colour", () => {
+    expect(seen("failed", "tests")).toMatch(/failed/i);
+    expect(seen("done", "tests")).toMatch(/passed/i);
+  });
+});
+
+describe("a check without a command", () => {
+  it("says so, and not half a sentence", () => {
+    const one = card("draft", "tests");
+    expect(spokenLabel({ ...one, command: " " }, [])).toContain("It has no command yet");
+  });
+});
+
 describe("what a card says about a step that is not as it looks", () => {
   const change = (more: object) => (run: RunView) => ({
     ...run,
