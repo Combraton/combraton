@@ -19,8 +19,10 @@ describe("the words of a loop", () => {
 
   it("say before the run why it goes back and how often at most", () => {
     expect(loopWords(step("review"), loop)).toEqual({
+      title: "Review loop",
+      when: "if it finds problems",
       why: "Goes back if the review finds problems.",
-      round: "Up to 3 rounds",
+      round: "max 3 rounds",
       gone: false,
     });
   });
@@ -28,8 +30,10 @@ describe("the words of a loop", () => {
   it("say during the run which round it is", () => {
     const now = { from: "tests", backTo: "build", round: 2, rounds: 3 };
     expect(loopWords(step("tests"), { ...loop, from: "tests" }, now)).toEqual({
+      title: "Check loop",
+      when: "if it fails",
       why: "Goes back if the check fails.",
-      round: "Round 2 of 3",
+      round: "round 2 of 3",
       gone: true,
     });
   });

@@ -14,14 +14,18 @@ import type { PlainChat } from "../work/plain-chat.ts";
 import { takenFrom } from "../work/reading.ts";
 import { answersSentence, filled, firstParagraph } from "./words.ts";
 
-/** One card as it is shown: who, a short name and one line in words. */
+/** One card: who, a short name, and what is to be said of it. */
 export interface CardModel {
   readonly step: Step;
   readonly who: string;
   /** `null` for a command and for a question to the person. */
   readonly agent: AgentId | "unknown" | null;
-  /** The one line. Empty for a command that has not run: `command` says it then. */
+  /** Its result, or what it is going to do. Empty for a command that has not run. */
   readonly line: string;
+  /** The one line that is seen: its state, or its result once there is one. */
+  readonly says: string;
+  /** Its state in one word, where `says` does not tell it. */
+  readonly during: string | null;
   /** The command that will prove it, while there is no result of it to show. */
   readonly command: string | null;
   /** Where a question can lead. */
@@ -31,9 +35,9 @@ export interface CardModel {
   readonly warning: string | null;
   /** The card that stands out, and why. Only the most urgent kind of a drawing has it. */
   readonly loud: Tone | null;
-  /** The run has not come to it yet, so it is drawn quieter. */
-  readonly ahead: boolean;
   readonly requests: readonly OpenRequest[];
+  /** When it began and ended, in this round. */
+  readonly times: Pick<StepView, "startedAt" | "endedAt"> | null;
 }
 
 /** What the cards are made from. `run` is `null` before the first run. */
@@ -111,12 +115,54 @@ function urgency(card: CardModel, view: StepView | undefined, run: RunView | nul
   return tone && rank[tone] ? tone : null;
 }
 
-// A note of the second path came after the answers of the first one, and may say otherwise.
+// An answer of the first path that the person has written a note after, which may say otherwise.
+const isOlderAnswer = (step: Step, view: StepView | undefined, run: RunView | null): boolean =>
+  step.kind === "question" && view?.reused === true && Boolean(run?.branchedFrom?.note.trim());
+
 function resultOf(step: Step, view: StepView | undefined, run: RunView | null): string {
   const told = toldBy(view);
-  if (step.kind !== "question" || !view?.reused || !run?.branchedFrom?.note.trim()) return told;
-  return `On the first path: ${told} Your note for this path came later and counts more.`;
+  return isOlderAnswer(step, view, run) ? `On the first path: ${told}` : told;
 }
+
+const asks: Readonly<Record<OpenRequest["kind"], string>> = {
+  question: "Asks you a question",
+  permission: "Asks to run a command",
+  agentQuestion: "Asks you something",
+};
+
+// What a step says that has not started: for which steps it waits, once the run is under way.
+function notStarted(step: Step, { workflow, run }: Cards): string {
+  if (run === null) return "Not started";
+  if (run.endedAt) return "Did not run";
+  const isDone = (id: string) => run.steps.some((one) => one.stepId === id && one.state === "done");
+  const names = workflow.steps
+    .filter(({ id }) => step.after.includes(id) && !isDone(id))
+    .map(({ name }) => `"${name}"`);
+  if (names.length === 0) return "Not started";
+  return `Waits for ${names.length > 2 ? `${names.length} steps` : names.join(" and ")}`;
+}
+
+/** The line that is seen, and the word of the state where that line does not tell it. */
+type Said = Pick<CardModel, "says" | "during">;
+
+// Every state is told in words. A colour never says it alone.
+function saidOf(step: Step, state: StateLook | null, result: string, of: Cards): Said {
+  const only = (says: string): Said => ({ says, during: null });
+  if (state === null) return only(notStarted(step, of));
+  const { word, tone } = state;
+  if (result === "") return only(word);
+  const tells = result.toLowerCase().startsWith(word.toLowerCase());
+  if (tells || (tone === "proved" && /passed/i.test(result))) return only(result);
+  // A check has no line with its agent, where the word could stand.
+  const isQuiet = (tone === "quiet" || tone === "working") && step.kind !== "check";
+  return isQuiet ? { says: result, during: word } : only(`${asSentence(word)} ${result}`);
+}
+
+// A step that was cut off can lack its end. Its clock must not go on for ever.
+const hasTimes = ({ startedAt, endedAt, reused, state }: StepView): boolean =>
+  startedAt !== null &&
+  !reused &&
+  (endedAt !== null || state === "working" || state === "needsYou");
 
 /** The cards of a drawing, in the order it is written. */
 export function cardsOf(of: Cards): readonly CardModel[] {
@@ -126,16 +172,24 @@ export function cardsOf(of: Cards): readonly CardModel[] {
     const broken =
       run === null && problems.some((one) => one.level === "mustFix" && one.stepId === step.id);
     const result = resultOf(step, view, run);
+    const state = stateOf(step, view, { problem: broken, of });
+    const requests = run?.requests.filter((request) => request.stepId === step.id) ?? [];
+    const [asking] = requests;
     const card: CardModel = {
       step,
       ...whoOf(step, plainChat),
       ...(result ? { line: result, command: null } : planOf(step, of)),
       leads: step.kind === "question" && !result ? answersSentence(step.answers) : null,
-      state: stateOf(step, view, { problem: broken, of }),
-      warning: view?.warning ?? null,
+      ...(asking ? { says: asks[asking.kind], during: null } : saidOf(step, state, result, of)),
+      state,
+      warning:
+        view?.warning ??
+        (isOlderAnswer(step, view, run)
+          ? "Your note for this path came later and counts more."
+          : null),
       loud: null,
-      ahead: view?.state === "waiting",
-      requests: run?.requests.filter((request) => request.stepId === step.id) ?? [],
+      requests,
+      times: view && hasTimes(view) ? view : null,
     };
     return { card, urgent: broken ? ("failed" as const) : urgency(card, view, run) };
   });
@@ -145,17 +199,28 @@ export function cardsOf(of: Cards): readonly CardModel[] {
   );
 }
 
+/** Whether the agent of a step may change nothing. Its card always says so. */
+export const onlyReads = ({ step }: Pick<CardModel, "step">): boolean =>
+  "files" in step && step.files === "reads";
+
+// What proves a check, in words.
+const commandSentence = (command: string): string =>
+  command.trim() === "" ? "It has no command yet" : `Passes only if ${command} does`;
+
 /** What a screen reader says for a card: everything it shows, and what comes before it. */
 export function spokenLabel(card: CardModel, after: readonly string[]): string {
-  const { step, who, state, line, command, leads, warning } = card;
+  const { step, who, state, says, line, command, leads, warning } = card;
   return [
     step.name,
     who,
-    state?.word ?? "Not started",
-    command === null ? line : `Passes only if ${command} does`,
+    // Without a state the line says that it has not started, or never will.
+    state?.word ?? says,
+    onlyReads(card) ? "It only reads" : null,
+    command === null ? line : commandSentence(command),
     leads,
     warning,
-    after.length > 0 ? `After ${after.join(" and ")}` : null,
+    // Not twice, where the line names them already.
+    after.every((name) => says.includes(`"${name}"`)) ? null : `After ${after.join(" and ")}`,
   ]
     .filter((part) => part !== null && part !== "")
     .map(String)

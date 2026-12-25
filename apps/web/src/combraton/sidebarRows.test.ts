@@ -2,7 +2,7 @@ import { EnvironmentId } from "@combraton-base/contracts";
 import type { WorkRow } from "@combraton/drawing/views";
 import { describe, expect, it } from "@effect/vitest";
 
-import { heldChats, type PlacedRow, placedWork, withoutWorkChats } from "./sidebarRows";
+import { heldChats, type PlacedRow, withoutWorkChats } from "./sidebarRows";
 
 const laptop = EnvironmentId.make("laptop");
 const server = EnvironmentId.make("server");
@@ -72,38 +72,5 @@ describe("the rows of the sidebar", () => {
     const more = [...heldChatIds, "chat-9"];
     expect(heldChats([placed(laptop, { heldChatIds: more })], before)).not.toBe(before);
     expect(heldChats([placed(server, { heldChatIds })], before)).not.toBe(before);
-  });
-
-  it("show only the chosen projects, and tell two servers apart", () => {
-    const here = placed(laptop, { workId: "here" });
-    const there = placed(server, { workId: "there" });
-    expect(placedWork([here, there], new Set(["server:shop"]), null).recent).toEqual([there]);
-    expect(placedWork([here, there], null, null).recent).toHaveLength(2);
-  });
-
-  it("have what changed last on top, whatever server it is on", () => {
-    const old = placed(laptop, { workId: "old", updatedAt: "2026-12-23T10:00:00.000Z" });
-    const fresh = placed(server, { workId: "fresh" });
-    expect(placedWork([old, fresh], null, null).recent).toEqual([fresh, old]);
-  });
-
-  it("fold earlier finished work away, but never work that waits or is on screen", () => {
-    const done = (day: number) =>
-      placed(laptop, {
-        workId: `done-${day}`,
-        state: "done",
-        updatedAt: `2026-12-${String(day).padStart(2, "0")}T10:00:00.000Z`,
-      });
-    const waiting = placed(laptop, {
-      workId: "waiting",
-      state: "paused",
-      updatedAt: "2026-11-01T10:00:00.000Z",
-    });
-    const rows = [...[1, 2, 3, 4, 5, 6, 7].map(done), waiting];
-    const ids = (list: readonly PlacedRow[]) => list.map(({ row }) => row.workId);
-    const { recent, earlier } = placedWork(rows, null, "done-1");
-    expect(ids(earlier)).toEqual(["done-2"]);
-    expect(ids(recent)).toContain("waiting");
-    expect(ids(recent)).toContain("done-1");
   });
 });

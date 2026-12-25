@@ -101,7 +101,7 @@ describe("what a card says", () => {
 
   it("says to a screen reader who does what, its state and what comes before", () => {
     expect(spokenLabel(card("running", "read"), [])).toBe(
-      "Read how sending works. Claude. Working. Reading send.ts",
+      "Read how sending works. Claude. Working. It only reads. Reading send.ts",
     );
     expect(spokenLabel(card("draft", "tests"), ["Review the change"])).toBe(
       "Notification tests. Proof. Not started. Passes only if npm test -- notify does. After Review the change",
@@ -111,7 +111,9 @@ describe("what a card says", () => {
   it("reads no full stop after a name that ends its sentence itself", () => {
     const one = card("running", "read");
     const asked = { ...one, step: { ...one.step, name: "Is it read?" } };
-    expect(spokenLabel(asked, [])).toBe("Is it read? Claude. Working. Reading send.ts");
+    expect(spokenLabel(asked, [])).toBe(
+      "Is it read? Claude. Working. It only reads. Reading send.ts",
+    );
   });
 
   it("announces only the cards whose state changed", () => {
@@ -119,6 +121,82 @@ describe("what a card says", () => {
     expect(changesSentence(cards("running"), cards("question"))).toContain(
       "How long to try: Needs you.",
     );
+  });
+});
+
+describe("the one line that is seen on a card", () => {
+  const seen = (name: string, stepId: string) => card(name, stepId).says;
+
+  it("is the state in words until there is a result", () => {
+    expect(seen("draft", "read")).toBe("Not started");
+    expect(seen("draft", "window")).toBe("Stops for you");
+    expect(seen("running", "read")).toBe("Reading send.ts");
+    expect(seen("done", "read")).toBe(card("done", "read").line);
+  });
+
+  it("says for which steps a step waits once the run is under way", () => {
+    expect(seen("running", "plan")).toBe(
+      'Waits for "Read how sending works" and "Look at sending errors"',
+    );
+    expect(seen("running", "review")).toBe('Waits for "Build the retry queue"');
+    const review = card("running", "review");
+    expect(spokenLabel(review, ["Build the retry queue"])).not.toContain("After");
+    // Of many steps the line says only how many, so the names are still told.
+    const many = { ...review, says: "Waits for 3 steps" };
+    expect(spokenLabel(many, ["A", "B", "C"])).toContain("After A and B and C");
+  });
+
+  it("says what an agent waits for", () => {
+    expect(seen("permission", "build")).toBe("Asks to run a command");
+    expect(seen("question", "window")).toBe("Asks you a question");
+    expect(seen("agent-question", "plan")).toBe("Asks you something");
+  });
+
+  it("never leaves a state to the colour", () => {
+    expect(seen("failed", "tests")).toMatch(/failed/i);
+    expect(seen("done", "tests")).toMatch(/passed/i);
+    expect(card("running", "read").during).toBe("Working");
+    expect(card("done", "read").during).toBe("Finished");
+    for (const name of ["running", "second-round", "failed", "stopped", "two-paths", "done"]) {
+      for (const one of cards(name)) {
+        const words = `${one.during ?? ""} ${one.says}`.toLowerCase();
+        const state = one.state?.word.toLowerCase() ?? "";
+        expect(one.requests.length > 0 || words.includes(state)).toBe(true);
+      }
+    }
+  });
+
+  it("tells no time of a step that was cut off without an end", () => {
+    const cut =
+      (state: "stopped" | "working") =>
+      (run: RunView): RunView => ({
+        ...run,
+        steps: run.steps.map((one) => ({ ...one, state, endedAt: null })),
+      });
+    expect(card("running", "read", cut("stopped")).times).toBeNull();
+    expect(card("running", "read", cut("working")).times).not.toBeNull();
+  });
+
+  it("says a state once, also when the line of the server says it too", () => {
+    const stopped = (run: RunView): RunView => ({
+      ...run,
+      steps: run.steps.map((one) =>
+        one.stepId === "read" ? { ...one, state: "stopped", line: "Stopped." } : one,
+      ),
+    });
+    expect(card("running", "read", stopped)).toMatchObject({ says: "Stopped.", during: null });
+  });
+
+  it("says to the ear too that a step will never run", () => {
+    const ended = (run: RunView): RunView => ({ ...run, endedAt: "2026-12-24T10:20:00.000Z" });
+    expect(spokenLabel(card("running", "tests", ended), [])).toContain("Did not run");
+  });
+});
+
+describe("a check without a command", () => {
+  it("says so, and not half a sentence", () => {
+    const one = card("draft", "tests");
+    expect(spokenLabel({ ...one, command: " " }, [])).toContain("It has no command yet");
   });
 });
 
@@ -171,11 +249,14 @@ describe("an answer that came from the first path", () => {
   it("says where it was given, and that the note of this path is newer", () => {
     expect(second("Try for a week.")).toMatchObject({
       state: { word: "From the first path" },
-      line: "On the first path: You chose 6 hours. Your note for this path came later and counts more.",
+      line: "On the first path: You chose 6 hours.",
+      // Never cut on a card, as a result can be.
+      warning: "Your note for this path came later and counts more.",
     });
     expect(second("")).toMatchObject({
       state: { word: "From the first path" },
       line: "You chose 6 hours.",
+      warning: null,
     });
   });
 });
