@@ -36,7 +36,7 @@ describe("a model of another agent", () => {
           expect(place.agents.asked[1]?.brief).toContain(trouble);
           // Without this sentence the wish of the person would be gone, and nobody tells them.
           expect(place.agents.asked[1]?.brief).toContain(
-            "When the person asked for that model, say in the summary that this agent does not have it.",
+            "The summary must not say that the agent uses that model. When the person asked for it, say there that this agent does not have it.",
           );
         }),
       );
