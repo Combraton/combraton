@@ -18,40 +18,29 @@ import * as ProcessRunner from "../processRunner.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { layerCommandEnvironment } from "./commandEnvironment.ts";
 import { changesBetween } from "./folderDifference.ts";
-import { askGit, commitOf, failed, findPlace, gitNames, ignoredOf, placeOf } from "./folderGit.ts";
+import { commitOf, failed, gitNames, ignoredOf, placeOf } from "./folderGit.ts";
 import { makeRunFolder, prepareFolder } from "./folderCreate.ts";
+import { inspect } from "./folderInspect.ts";
+import { unlinkLargeFiles } from "./folderLfs.ts";
 import { mergeRun } from "./folderMerge.ts";
-import { holdsMore } from "./folderMore.ts";
+import { besideFiles } from "./folderMore.ts";
 import { mayBeMerged, settleAll, settleRun, workPrefix } from "./folderNotes.ts";
 import { countedIn, keepPoint, treeOfNow } from "./folderPoints.ts";
 import { moveAway, removeFolder, removeRun } from "./folderRemove.ts";
-import { pinCommit, projectOf, refuseInner, runOf, unpinCommit } from "./folderRepository.ts";
+import {
+  pinCommit,
+  projectOf,
+  refuseInner,
+  runOf,
+  startOf,
+  unpinCommit,
+} from "./folderRepository.ts";
 import { restoreFolder } from "./folderRestore.ts";
 import { mergeRisks } from "./folderRisks.ts";
 import { filesSince, personsFiles } from "./folderSince.ts";
+import { acceptPrepared, submodulesSeen } from "./folderSubmodules.ts";
 
 const isRunId = (text: string) => /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(text);
-
-/** Whether git ignores the whole folder, so that a run would find no file in it. */
-const isIgnored = (folder: string) =>
-  askGit({ cwd: folder, args: ["check-ignore", "--quiet", "."] }).pipe(
-    Effect.map(({ exitCode }) => exitCode === 0),
-  );
-
-const inspect = Effect.fnUntraced(function* (projectFolder: string) {
-  const place = yield* findPlace(projectFolder);
-  if ("reason" in place) {
-    if (
-      /not a git repository|must be run in a work tree|cannot use bare repository/.test(
-        place.reason,
-      )
-    )
-      return "notGit";
-    return yield* failed("Git refuses to work with this folder.", place.reason);
-  }
-  if (place.prefix !== "" && (yield* isIgnored(projectFolder))) return "notGit";
-  return (yield* commitOf(place.top, "HEAD")) === null ? "noCommit" : "ready";
-});
 
 const ignoredFiles = Effect.fnUntraced(function* (folder: string) {
   yield* placeOf(folder);
@@ -184,6 +173,7 @@ const create = Effect.fnUntraced(function* (
     if (prepareCommand === null) return { folder, prepareOutput: null };
     const prepareOutput = yield* prepareFolder(folder, prepareCommand);
     yield* refuseLinks;
+    yield* acceptPrepared(top);
     yield* fs.writeFileString(path.join(top, ".git", outputFile), prepareOutput);
     return { folder, prepareOutput };
   }).pipe(
@@ -207,6 +197,8 @@ type Needs =
 const save = Effect.fnUntraced(function* (folder: string) {
   const place = yield* placeOf(folder);
   const tree = yield* treeOfNow(place);
+  // An agent's own checkout can link large files to those of the person.
+  if ((yield* startOf(place)) !== null) yield* unlinkLargeFiles(place.objects);
   yield* refuseInner(place, tree);
   return { folder, ref: yield* keepPoint(place, tree) };
 });
@@ -215,7 +207,7 @@ const changes = Effect.fnUntraced(function* (folder: string) {
   const run = yield* runOf(folder);
   const state = yield* treeOfNow(run);
   const files = yield* changesBetween(run, run.start, state, yield* countedIn(run));
-  return { state, files, ...((yield* holdsMore(run)) ? { holdsMore: true as const } : {}) };
+  return { state, files, ...(yield* besideFiles(run)) };
 });
 
 const make = Effect.gen(function* () {
@@ -242,6 +234,7 @@ const make = Effect.gen(function* () {
     ),
     changes: Effect.fn("RunFolders.changes")(changes, run),
     personsFiles: Effect.fn("RunFolders.personsFiles")(personsFiles, run),
+    submodules: Effect.fn("RunFolders.submodules")(submodulesSeen, run),
     since: Effect.fn("RunFolders.since")(filesSince, run),
     mergeRisks: Effect.fn("RunFolders.mergeRisks")(mergeRisks, run),
     mergeInto: Effect.fn("RunFolders.mergeInto")(
