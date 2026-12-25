@@ -16,7 +16,7 @@ export type ThreadHistoryLoadEarlierResult =
 export type ThreadHistoryRangeRequest = {
   /** Load back to the first page of the thread. */
   readonly throughStart?: boolean;
-  /** With a target: take the page around it when it is far back, leaving a gap. */
+  /** With a target: take the page around it when it is far back, leaving a gap. With work: one page. */
   readonly detach?: boolean;
   /** Load the newest unloaded rows of the gap before this row. */
   readonly gapSeamItemId?: string;

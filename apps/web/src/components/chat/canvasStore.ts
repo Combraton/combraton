@@ -42,6 +42,8 @@ export interface ChatCanvasMeasurements {
   readonly timelineGutter: number;
   /** The find bar's box in canvas coordinates while it is shown. */
   readonly findBar: CanvasEdges | null;
+  /** The height of a row that spans the canvas above the timeline. */
+  readonly head?: number;
 }
 
 interface ChatCanvasStoreState {
@@ -59,6 +61,7 @@ interface ChatCanvasStoreState {
   readonly setMeasurements: (next: ChatCanvasMeasurements, rightPanelOpen: boolean) => void;
   readonly setComposerHeight: (composerHeight: number, rightPanelOpen: boolean) => void;
   readonly measureDetailsCard: (next: DetailsCardMeasurement) => void;
+  readonly measureHead: (head: number) => void;
 }
 
 const INITIAL_MEASUREMENTS: ChatCanvasMeasurements = {
@@ -93,6 +96,7 @@ const sameMeasurements = (a: ChatCanvasMeasurements, b: ChatCanvasMeasurements) 
   a.detailsCardWidth === b.detailsCardWidth &&
   a.composerHeight === b.composerHeight &&
   a.timelineGutter === b.timelineGutter &&
+  a.head === b.head &&
   sameEdges(a.findBar, b.findBar);
 
 /**
@@ -104,8 +108,9 @@ export const createChatCanvasStore = () =>
     measurements: INITIAL_MEASUREMENTS,
     measurementsByRightPanel: {},
     detailsCardMeasurement: null,
-    setMeasurements: (next, rightPanelOpen) =>
+    setMeasurements: (measured, rightPanelOpen) =>
       set((state) => {
+        const next = { ...measured, head: state.measurements.head ?? 0 };
         const key = rightPanelOpen ? "open" : "closed";
         const known = state.measurementsByRightPanel[key];
         const measurements = known && sameMeasurements(known, next) ? known : next;
@@ -129,6 +134,14 @@ export const createChatCanvasStore = () =>
           measurementsByRightPanel: { ...state.measurementsByRightPanel, [key]: measurements },
         };
       }),
+    measureHead: (head) =>
+      set(({ measurements, measurementsByRightPanel: { open, closed } }) => ({
+        measurements: { ...measurements, head },
+        measurementsByRightPanel: {
+          ...(open && { open: { ...open, head } }),
+          ...(closed && { closed: { ...closed, head } }),
+        },
+      })),
     measureDetailsCard: (next) =>
       set((state) => {
         const current = state.detailsCardMeasurement;
@@ -162,7 +175,7 @@ export function resolveChatCanvasModel({
 }) {
   const container = { width: measurements.width, height: measurements.height };
   const { findBar } = measurements;
-  const detailsCardTopInset = findBar?.bottom ?? 0;
+  const detailsCardTopInset = Math.max(findBar?.bottom ?? 0, measurements.head ?? 0);
   const lane = { padding: measurements.padding, minChatWidth: measurements.minChatWidth };
   // The preview avoids where an open inline card would sit, whether or not a
   // preview overlap has pushed the card itself into popover mode.

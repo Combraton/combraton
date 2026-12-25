@@ -2,6 +2,7 @@ import type { AgentId } from "@combraton/drawing";
 
 import type { Host } from "../src/index.ts";
 import { FakeChat, partlyLoaded, problemsOfChat } from "./fake-chat.tsx";
+import { FakeRunLines } from "./fake-run-lines.tsx";
 import { addressOf } from "./place.ts";
 import { projectId } from "./story.ts";
 
@@ -45,6 +46,7 @@ export function fakeHost(go: (address: string) => void): Host {
       <span className="font-mono text-[0.8125rem] font-semibold">{letters[agent]}</span>
     ),
     StepChat: FakeChat,
+    RunLines: FakeRunLines,
     ChatProblems: ({ chatId, children }) =>
       children(problemsOfChat[chatId ?? ""] ?? [], !partlyLoaded.has(chatId ?? "")),
     homeFolder: null,

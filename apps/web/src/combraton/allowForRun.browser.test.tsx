@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
+import type { Screen } from "../../test/render";
 import { aMoment, liveExample } from "./liveExample";
 
 const three = ["1Allow once", "2Don't allow", "3Allow for this run"];
@@ -130,11 +131,27 @@ describe("a command that was allowed for the run", () => {
     await expect.element(panel).not.toBeInTheDocument();
   });
 
-  it.each(["steps", "receipt"] as const)("is named on the page %s by its folder", async (page) => {
-    await using screen = await liveExample("allowed-for-run").show({ page });
+  const seesBoth = async (screen: Screen) => {
     for (const words of [sentence, inPart]) {
       const line = screen.getByRole("listitem").filter({ hasText: words }).last();
       await expect.element(line).toBeVisible();
     }
+  };
+
+  it("is named in the receipt by its folder", async () => {
+    await using screen = await liveExample("allowed-for-run").show({ page: "receipt" });
+    await seesBoth(screen);
+  });
+
+  it("is in the log of all steps once for each yes, and beside the times", async () => {
+    await using screen = await liveExample("allowed-for-run").show({ page: "steps" });
+    const log = screen.getByRole("region", { name: "Log" });
+    const yes = log.getByText(
+      /^Allowed by itself, .* npm run db:migrate in the folder of the run$/,
+    );
+    await expect.poll(() => yes.elements().length).toBe(2);
+    await expect.element(log.getByText(inPart)).toBeVisible();
+    await screen.getByRole("button", { name: "Times" }).click();
+    await seesBoth(screen);
   });
 });

@@ -5,6 +5,7 @@ import type { RunView, WorkUpdate, WorkView } from "@combraton/drawing/views";
 import {
   type Calls,
   CallsContext,
+  type Host,
   HostContext,
   NameTipContext,
   plainDrawing,
@@ -13,7 +14,7 @@ import {
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
 import { WorkPage } from "@combraton/web/work-page";
-import { StrictMode, useState } from "react";
+import { type ReactNode, StrictMode, useState } from "react";
 import { page } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
@@ -26,6 +27,7 @@ function Screen({
   at,
   copyText,
   width,
+  host: own = {},
   height,
 }: {
   readonly name: string;
@@ -35,11 +37,14 @@ function Screen({
   /** How wide the page is beside the sidebar. */
   readonly width: number;
   readonly height: number;
+  /** What the test does not leave to the fake app. */
+  readonly host?: Partial<Host> | undefined;
 }) {
   const [place, setPlace] = useState<WorkPlace>({ ...plainDrawing, ...at });
   const [host] = useState(() => ({
     ...fakeHost(() => undefined),
     copyText,
+    ...own,
     openWork: (_workId: string, next: Partial<WorkPlace> = {}) =>
       setPlace({ ...plainDrawing, ...next }),
   }));
@@ -56,16 +61,20 @@ function Screen({
   );
 }
 
+type Around = (page: ReactNode) => ReactNode;
+
 // Puts the page of an example on a window of 1440 by 900, at the place the test asks for.
 const shows =
-  (screen: Omit<Parameters<typeof Screen>[0], "at" | "width" | "height">) =>
+  (screen: Omit<Parameters<typeof Screen>[0], "at" | "width" | "height">, around: Around) =>
   async (at: Partial<WorkPlace> = {}, width = 1152, height = 900) => {
     await page.viewport(1440, height);
     // Strict as the app is, so that what runs twice there runs twice here.
     return render(
-      <StrictMode>
-        <Screen {...screen} at={at} width={width} height={height} />
-      </StrictMode>,
+      around(
+        <StrictMode>
+          <Screen {...screen} at={at} width={width} height={height} />
+        </StrictMode>,
+      ),
     );
   };
 
@@ -74,7 +83,11 @@ const shows =
  * changed run, and `changeWork` any other change. `calls` are the answers of the server that the
  * test gives itself.
  */
-export function liveExample(name: string, calls: (base: Calls) => Partial<Calls> = () => ({})) {
+export function liveExample(
+  name: string,
+  calls: (base: Calls) => Partial<Calls> = () => ({}),
+  { host, around = (page) => page }: { host?: Partial<Host>; around?: Around } = {},
+) {
   const base = callsOf(name);
   const first: WorkView[] = [];
   base.watchWork(
@@ -113,11 +126,8 @@ export function liveExample(name: string, calls: (base: Calls) => Partial<Calls>
   };
   const change = (next: (run: RunView) => RunView) =>
     changeWork((now) => ({ ...now, runs: now.runs.map(next) }));
-  const show = shows({
-    name,
-    calls: made,
-    copyText: async (text) => void (await keep("copyText")(text)),
-  });
+  const copyText = async (text: string) => void (await keep("copyText")(text));
+  const show = shows({ name, calls: made, copyText, host }, around);
   return { sent, change, changeWork, show };
 }
 

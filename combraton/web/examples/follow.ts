@@ -7,6 +7,7 @@ import { type Answers, fails, type Lane, nothing, oneByOne } from "./lane.ts";
 import { dictated } from "./memory.ts";
 import { allowedForRun, asksForMore, asksPermission, receiptOfAllowed } from "./permissions.ts";
 import { oneStep, pickupWorkflow } from "./pickup.ts";
+import { runLogOf } from "./run-log.ts";
 import { loops, notes, patch, projectId, runAt, step, work } from "./story.ts";
 import { couldNotPrepare, failed, otherTroubles, stopped } from "./stuck.ts";
 
@@ -237,6 +238,10 @@ export const followAnswers = {
   stepDetails: ({ runId, stepId, round }) =>
     Promise.resolve(stepDetails(runId, stepId, round ?? latestRound(runId, stepId))),
   chatRounds: () => Promise.resolve({ rounds: [] }),
+  runLog: ({ runId }) => {
+    const run = works.flatMap(({ runs }) => runs).find((one) => one.runId === runId);
+    return Promise.resolve(run ? runLogOf(run) : { chats: [], lines: [] });
+  },
   getProject: () => Promise.resolve(project),
   saveProjectSetup: nothing,
 } satisfies Answers;
