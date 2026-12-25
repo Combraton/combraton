@@ -270,6 +270,7 @@ import {
 } from "./CommandPaletteAddProject";
 import { useCommandPaletteThreadActions } from "./CommandPaletteThreadActions";
 import { useHeldChats } from "../combraton/allWork";
+import { useSearchGroups } from "../combraton/searchGroups";
 import {
   CommandPaletteThreadQueryContext,
   useCommandPaletteThreadItems,
@@ -2195,7 +2196,11 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
-  const rootGroups = buildRootGroups({ actionItems, recentThreadItems }, messages);
+  const ownGroups = useSearchGroups(deferredQuery.trim(), contextualProjectRef);
+  const rootGroups = [
+    ...buildRootGroups({ actionItems, recentThreadItems }, messages),
+    ...ownGroups,
+  ];
   const sourceSelectionViewValue =
     addProjectEnvironmentId === null ? null : `sources:${addProjectEnvironmentId}`;
   const activeGroups =
