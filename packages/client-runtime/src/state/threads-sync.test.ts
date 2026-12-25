@@ -303,8 +303,8 @@ const makeHarness = Effect.fn("TestEnvironmentThreads.makeHarness")(function* (o
 
   return {
     threadState,
-    loadWork: (anchorId: string) =>
-      historyController.loadEarlier(TARGET.environmentId, THREAD_ID, undefined, anchorId),
+    loadWork: (anchorId: string, range?: ThreadHistoryController.ThreadHistoryRangeRequest) =>
+      historyController.loadEarlier(TARGET.environmentId, THREAD_ID, undefined, anchorId, range),
     loadEarlier: (
       throughEntryId?: string,
       range?: ThreadHistoryController.ThreadHistoryRangeRequest,
@@ -1054,6 +1054,36 @@ describe("EnvironmentThreads", () => {
             ),
           ).toBe(true);
         }),
+    );
+
+    it.effect("loads one page of deferred work when asked to, and counts what is left", () =>
+      Effect.gen(function* () {
+        const anchor = {
+          ...command("anchor", "completed", 0, 1),
+          deferredWork: { cursor: "first", itemCount: 3, lastOrdinal: 3 },
+        };
+        const requests: string[] = [];
+        const harness = yield* makeHarness({
+          cached: cachedItem(anchor),
+          cachedHistory: { historyCursor: null, hasMoreHistory: false },
+          historyHttpClient: HttpClient.make((request, url) => {
+            const cursor = url.searchParams.get("cursor")!;
+            requests.push(cursor);
+            const row = command(`work-${cursor}`, "completed", 0, cursor === "first" ? 3 : 2);
+            const next = cursor === "first" ? "second" : null;
+            return Effect.succeed(historyPage(request, [localRow(row, 0)], next));
+          }),
+        });
+        const first = Effect.map(SubscriptionRef.get(harness.threadState), (state) =>
+          Option.getOrThrow(state.data).visibleTurnItems.at(0),
+        );
+        expect(yield* harness.loadWork(anchor.id, { detach: true })).toEqual({ _tag: "loaded" });
+        expect(requests).toEqual(["first"]);
+        expect((yield* first)?.item.deferredWork).toMatchObject({ cursor: "second", itemCount: 2 });
+        expect(yield* harness.loadWork(anchor.id, { detach: true })).toEqual({ _tag: "loaded" });
+        expect(requests).toEqual(["first", "second"]);
+        expect((yield* first)?.item.deferredWork).toBeUndefined();
+      }),
     );
 
     it.effect("loads deferred work on demand and resumes a failed page", () =>

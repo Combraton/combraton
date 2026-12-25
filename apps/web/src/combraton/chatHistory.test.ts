@@ -1,7 +1,8 @@
 import { ThreadId, TurnItemId } from "@combraton-base/contracts";
 import { describe, expect, it } from "@effect/vitest";
 
-import { historyControlsOf, isWhole } from "./chatHistory";
+import { heldBackIn, historyControlsOf, isWhole } from "./chatHistory";
+import { runs } from "./runLog/fixtures/logExamples";
 
 const threadId = ThreadId.make("thread-1");
 const all = {
@@ -22,10 +23,21 @@ const gap = {
 
 describe("how much of a step's chat is there", () => {
   it("is all of it only when nothing is left to load", () => {
-    expect(isWhole(all)).toBe(true);
-    expect(isWhole(newestPage)).toBe(false);
-    expect(isWhole({ ...all, gaps: [gap] })).toBe(false);
-    expect(isWhole({ ...all, error: "No connection" })).toBe(false);
+    expect(isWhole(all, [])).toBe(true);
+    expect(isWhole(newestPage, [])).toBe(false);
+    expect(isWhole({ ...all, gaps: [gap] }, [])).toBe(false);
+    expect(isWhole({ ...all, error: "No connection" }, [])).toBe(false);
+  });
+
+  it("is not all of it while the server holds back what a long turn did", () => {
+    const first = runs("chat", 5, "git status");
+    const deferredWork = { cursor: "c", itemCount: 198, lastOrdinal: 200 };
+    const items = [{ ...first, item: { ...first.item, deferredWork } }, runs("chat", 201, "ls")];
+    expect(isWhole(all, items)).toBe(false);
+    // The first of the 198 is there, and stands for the others.
+    expect(heldBackIn(items)).toEqual([{ workAnchorId: first.sourceItemId, count: 197 }]);
+    // They are offered at their own place, and not as an older part of the chat.
+    expect(historyControlsOf(all, threadId, () => undefined)).toBeUndefined();
   });
 
   it("offers to load the rest, as the chat itself does", () => {

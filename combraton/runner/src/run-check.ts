@@ -25,8 +25,8 @@ export interface CommandEnd {
   readonly output: string;
 }
 
-/** The end of the output says what went wrong, so the start is what gets lost. */
-const MOST_OUTPUT = 20_000;
+/** So many letters of an output are kept. Its end says what went wrong, so its start gets lost. */
+export const MOST_OUTPUT = 20_000;
 
 const keepEnd = (text: string) => (text.length <= MOST_OUTPUT ? text : text.slice(-MOST_OUTPUT));
 
