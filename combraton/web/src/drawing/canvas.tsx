@@ -34,6 +34,9 @@ interface CanvasProps {
   readonly onMax: ((loop: Loop, max: number) => void) | null;
 }
 
+// The column of the three zoom buttons with some room around it, at the usual size of the text.
+const zoomHeight = 130;
+
 // Where to look when the drawing does not fit: at the open card, or at the one that stands out.
 function cardToShow({ cards, openId }: CanvasProps, { cards: places }: Layout) {
   const place = places.get(openId ?? cards.find((card) => card.loud)?.step.id ?? "");
@@ -47,9 +50,11 @@ export function Canvas(props: CanvasProps) {
   const root = useRef<HTMLDivElement>(null);
   const { heights, text } = useHeights(root, workflow.steps.map(({ id }) => id).join(" "));
   const layout = useMemo(() => layoutOf(workflow, heights, text), [workflow, heights, text]);
-  const asked = cards.flatMap(({ requests }) => requests.map(({ requestId }) => requestId));
+  const asked = new Map(
+    cards.map(({ step, requests }) => [step.id, requests.map((one) => one.requestId).join(" ")]),
+  );
   const follow = cardToShow(props, layout);
-  const seen = useView(ground, { drawing: layout, covered, follow, asked: asked.join(" ") });
+  const seen = useView(ground, { drawing: layout, covered, follow, asked });
   useOpenInSight(root, openId, seen.screen.width);
   const zoomByKey = (event: KeyboardEvent) => {
     if ((event.target as Element).matches("input, textarea, select")) return;
@@ -57,6 +62,7 @@ export function Canvas(props: CanvasProps) {
     if (asked === "fit") seen.fit();
     else if (asked !== null) seen.zoom(asked);
   };
+  const free = seen.screen.height - covered.top - covered.bottom;
   return (
     // It takes the keyboard when the empty ground is clicked, so that the keys work there too.
     <div tabIndex={-1} onKeyDown={zoomByKey} className="absolute inset-0 outline-none">
@@ -65,7 +71,12 @@ export function Canvas(props: CanvasProps) {
         <LoopWords layout={layout} workflow={workflow} run={run} onMax={onMax} />
         <Cards {...props} layout={layout} root={root} />
       </Ground>
-      <Zoom bottom={covered.bottom + 14} onZoom={seen.zoom} onFit={seen.fit} />
+      <Zoom
+        bottom={covered.bottom + 14}
+        flat={free < zoomHeight * text}
+        onZoom={seen.zoom}
+        onFit={seen.fit}
+      />
     </div>
   );
 }
@@ -88,7 +99,9 @@ function Ground({
 }) {
   // While a note is written on a card, the card may grow, but nothing moves under the hand.
   const focused = (event: FocusEvent) => {
-    if ((event.target as Element).matches("input, textarea")) holdStill();
+    const field = (event.target as Element).closest("input, textarea");
+    const card = field?.closest<HTMLElement>("[data-step]");
+    if (card?.dataset.step) holdStill(card.dataset.step);
   };
   const { width, height } = layout;
   const size = {
