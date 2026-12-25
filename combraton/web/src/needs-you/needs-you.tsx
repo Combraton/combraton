@@ -5,10 +5,12 @@ import { drawnPaths } from "../drawing/two-paths.ts";
 import { useHost, type WorkPlace } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { shownRows } from "../sidebar/rows.ts";
-import { useAllWork } from "../use-all-work.ts";
+import { notHereYet, useAllWork } from "../use-all-work.ts";
 import { shownRun, stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
+import { askFrame, AskTag } from "./answer-buttons.tsx";
 import { answering } from "./answer-key.ts";
+import { Answered, NothingWaits } from "./answered.tsx";
 import { RequestButtons } from "./request.tsx";
 import { Follow, useWaiting, type Waiting } from "./waiting.tsx";
 
@@ -66,11 +68,9 @@ function Asked({
       <p className="mb-1.5 text-xs wrap-anywhere text-muted-foreground">
         {project === "" ? work.title : `${project} · ${work.title}`}
       </p>
-      <div className="flex flex-col gap-3 rounded-xl border border-warning bg-card px-3 pt-3 pb-3.5">
+      <div className={`flex flex-col gap-3 px-3 pt-3 pb-3.5 ${askFrame}`}>
         <p className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
-          <span className="rounded-full border border-warning bg-warning/8 px-2 text-xs leading-5 font-semibold text-warning-foreground">
-            {tags[request.kind]}
-          </span>
+          <AskTag>{tags[request.kind]}</AskTag>
           {path ? <b className="font-semibold text-foreground">{path}</b> : null}
           <button
             type="button"
@@ -82,41 +82,19 @@ function Asked({
           </button>
           {step && "agent" in step ? agentNames[step.agent] : null}
         </p>
-        <RequestButtons
-          runId={run.runId}
-          request={request}
-          path={path}
-          titled
-          onOpenChat={onOpenStep}
-        />
+        <RequestButtons run={run} request={request} path={path} titled onOpenChat={onOpenStep} />
       </div>
     </li>
   );
 }
 
-// What the person has answered in this work, so that they can look it up again.
-function Answered({ runs }: { readonly runs: readonly RunView[] }) {
-  const answers = runs.flatMap(({ runId, workflow, steps }) =>
-    steps.flatMap(({ stepId, state, reused, line }) => {
-      const step = workflow.steps.find(({ id }) => id === stepId);
-      if (step?.kind !== "question" || state !== "done" || reused) return [];
-      return [{ key: `${runId} ${stepId}`, question: step.question, line }];
-    }),
-  );
-  if (answers.length === 0) return null;
-  return (
-    <section className="text-[0.8125rem]">
-      <h3 className="pb-2 font-bold text-muted-foreground">Answered in this work</h3>
-      <ul>
-        {answers.map(({ key, question, line }) => (
-          <li key={key} className="border-t py-2.5 wrap-anywhere">
-            <p>{question}</p>
-            <p className="font-bold">{line}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+// To the step that asks, on this page when it is of the work here.
+function useOpenStep(work: WorkView | null, onPlace: (place: Partial<WorkPlace>) => void) {
+  const { openWork } = useHost();
+  return ({ work: from, run }: Waiting, stepId: string) => {
+    if (from.workId === work?.workId) onPlace({ runId: run.runId, stepId });
+    else openWork(from.workId, { runId: run.runId, stepId });
+  };
 }
 
 const allWaits = "Everything waiting for you, in all projects.";
@@ -144,17 +122,15 @@ export function NeedsYou({
   readonly onPlace: (place: Partial<WorkPlace>) => void;
   readonly onClose: () => void;
 }) {
-  const { openWork } = useHost();
+  const openStep = useOpenStep(work, onPlace);
+  const runs = work?.runs ?? [];
   const rows = useAllWork().state;
   const others = othersThatWait(rows, work?.workId ?? null);
   const shownId = work && (shownRun(work, runId)?.runId ?? null);
   const { waiting, onWork } = useWaiting(work, others, shownId);
-  const nothing = waiting.length === 0 && others.length === 0;
-  const list = useKeyboardOnOpen(work?.runs ?? [], runId, nothing && rows.length > 0);
-  const openStep = ({ work: from, run }: Waiting, stepId: string) => {
-    if (from.workId === work?.workId) onPlace({ runId: run.runId, stepId });
-    else openWork(from.workId, { runId: run.runId, stepId });
-  };
+  // While nobody knows the list, it does not say that nothing waits.
+  const nothing = rows !== notHereYet && waiting.length === 0 && others.length === 0;
+  const list = useKeyboardOnOpen(runs, runId, nothing && rows.length > 0);
   return (
     <SidePanel
       isNarrow
@@ -176,7 +152,8 @@ export function NeedsYou({
         {others.map((workId) => (
           <Follow key={workId} workId={workId} onWork={onWork} />
         ))}
-        <Answered runs={work?.runs ?? []} />
+        {nothing ? <NothingWaits runs={runs} /> : null}
+        <Answered runs={runs} />
       </div>
     </SidePanel>
   );

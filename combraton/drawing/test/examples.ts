@@ -126,6 +126,17 @@ const run: RunView = {
       stepId: "fix",
       chatId: "chat-1",
       title: "Which time zone do you use?",
+      answers: [{ say: "UTC (Recommended)", about: "It never jumps." }, { say: "The shop's" }],
+      canSay: true,
+    },
+  ],
+  answered: [
+    {
+      requestId: "request-0",
+      stepId: "fix",
+      title: "May I?",
+      detail: "ls",
+      answer: "Allowed once",
     },
   ],
   pause: {

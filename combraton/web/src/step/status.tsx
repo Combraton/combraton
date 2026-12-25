@@ -91,14 +91,15 @@ export function Asks({
     <div
       tabIndex={-1}
       {...answering("card")}
-      className="flex min-h-0 flex-col gap-3 overflow-auto px-4 pt-1 pb-3 outline-none"
+      className="flex min-h-0 flex-col gap-3 overflow-auto px-4 pt-1.75 pb-3 outline-none"
     >
       <Remarks warning={view.warning} takenFrom={from} />
       {requests.map((request) => (
         <RequestButtons
           key={request.requestId}
-          runId={runId}
+          run={run}
           request={request}
+          canPutOff
           // What the head says already is not said a second time.
           titled={requests.length > 1 || request.title !== view.line}
           onOpenChat={(id) => onPlace({ runId, stepId: id })}

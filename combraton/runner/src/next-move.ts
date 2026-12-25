@@ -68,13 +68,19 @@ const neverRan = (finished: Finished) =>
  * The nearest agent before a step. A review or a check cannot mend anything, and nobody works on the
  * chat that the work began in. What a check finds, only an agent can mend that changes files.
  */
-function agentBefore(steps: readonly Step[], step: Step): Step | null {
+function agentBefore(
+  steps: readonly Step[],
+  step: Step,
+  isLeftOut: (one: Step) => boolean = () => false,
+): Step | null {
   const seen = new Set<string>();
   let nearest: Step | null = null;
   let row: readonly string[] = step.after;
   while (row.length > 0) {
     const here = steps.filter(({ id }) => row.includes(id) && !seen.has(id));
-    const agents = here.filter((one) => one.kind === "agent" && !isChatCard(one));
+    const agents = here.filter(
+      (one) => one.kind === "agent" && !isChatCard(one) && !isLeftOut(one),
+    );
     nearest ??= agents[0] ?? null;
     const agent = agents.find((one) => !onlyReads(one));
     if (agent !== undefined) return agent;
@@ -83,6 +89,16 @@ function agentBefore(steps: readonly Step[], step: Step): Step | null {
     row = here.flatMap(({ after }) => after);
   }
   return nearest;
+}
+
+// Who gets the note of a person to a question. The step that ran in the chat before the run gets it
+// only when nobody else can: nobody of this run did it, unless it was done anew.
+function noteGoesTo(place: Place, step: Step): Step | null {
+  const { steps } = place.input.workflow;
+  const isInChat = ({ id }: Step) =>
+    place.history.steps.get(id)?.finished?.kind === "reused" &&
+    place.input.reused.some(({ stepId, inChat }) => stepId === id && inChat === true);
+  return agentBefore(steps, step, isInChat) ?? agentBefore(steps, step);
 }
 
 const wentBack = (place: Place, from: Step, to: string, note: string, personSays?: string) =>
@@ -130,7 +146,11 @@ const sendsBack = (place: Place, step: Step) => {
       : null);
   const complaint = letThrough ? null : complaintOf(step, finished);
   if (byPerson !== null) {
-    const to = loop?.backTo ?? agentBefore(place.input.workflow.steps, step)?.id ?? step.id;
+    const agent =
+      step.kind === "question"
+        ? noteGoesTo(place, step)
+        : agentBefore(place.input.workflow.steps, step);
+    const to = loop?.backTo ?? agent?.id ?? step.id;
     const note = complaint === null ? byPerson : `${byPerson}\n\n${complaint}`;
     return [wentBack(place, step, to, note, byPerson)];
   }

@@ -25,6 +25,7 @@ export const layerStepRunnerAfterStart = Layer.effect(
       waitForStep: flow(runner.waitForStep, after),
       requests: (step) => Stream.unwrap(Effect.as(started, runner.requests(step))),
       answerRequest: flow(runner.answerRequest, after),
+      answerQuestion: flow(runner.answerQuestion, after),
       stopStep: flow(runner.stopStep, after),
       savePoint: flow(runner.savePoint, after),
       branchFrom: flow(runner.branchFrom, after),

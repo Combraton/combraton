@@ -125,7 +125,15 @@ card that waits. During a run, **Answer** at the bottom leads to **Needs you** t
 asks, and what the path on your screen asks stands first. A question has numbered
 answers: press the button. Its number on the keyboard works
 too, once you have clicked the card of the question or opened **Needs you**. **Send it back with a note** returns
-the work to an earlier step. When it asks in words, press **Answer in the chat**.
+the work to an earlier step. **Say something else** opens a line for an answer of your own, and the work goes on with it.
+Words that are the same as a ready answer are that answer, so "stop here" ends the work where **Stop here** does.
+The line is not there when no step comes after the question. **Later** makes the question one line on your screen. It still waits,
+and it keeps its number at the top.
+
+An agent can ask too. When it asks one question with ready answers, you answer in the same way: on the card, in the panel of
+the step, in **Needs you**, in **All steps**, in Telegram or in its chat. **suggested** is what the agent would take. The card has
+only the answers, the other places also show what the agent says about each: **What do these mean?** on the card leads there. For anything else, such as several questions at
+once, press **Answer in the chat**. Only the first answer counts, wherever you give it. **Needs you** lists below what you answered.
 
 When an agent asks for a permission, the numbers are the same everywhere:
 
@@ -292,9 +300,10 @@ Your own bot can write to you when a workflow needs you, failed or is done. Open
 Make a bot with `/newbot` at @BotFather, paste its key, press **Connect**, write any message to your bot and
 **Allow** the number the page shows. It works only while the app runs.
 
-You answer with a button or with words: a reply to a question sends the work back, with your words as a note.
+You answer with a button or with words. The message says what your words are: a note with which the work goes back,
+or your own answer.
 Someone you allow can continue, redo or end a run, and let an agent run a command on your computer. Very long
-commands and an agent's questions in words you answer in the app. Questions, commands, results and a short
+commands and questions, and those of an agent without ready answers, you answer in the app. Questions, commands, results and a short
 receipt go through Telegram's servers.
 
 ## Close, restart and archive

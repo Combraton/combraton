@@ -9,13 +9,15 @@ import type { RunnerError } from "./errors.ts";
 import type { NumberedRunEvent } from "./run-events.ts";
 import { ChatPoint, PersonSaid } from "./slot.ts";
 
-/** A step that a second path takes over from the first. It does not run, but hands on its result. */
+/** A step that a run takes over from a first path or a chat. It does not run, but hands on its result. */
 export const ReusedStep = Schema.Struct({
   stepId: Schema.String,
   result: Schema.String,
   said: Schema.String,
   /** The chat it was done in, to open it. `null` for a check and a question. */
   chatId: Schema.NullOr(Schema.String),
+  /** It was done in the chat that the work began in, so no agent of a run did it. */
+  inChat: Schema.optionalKey(Schema.Boolean),
 });
 export type ReusedStep = typeof ReusedStep.Type;
 

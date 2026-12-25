@@ -40,7 +40,7 @@ const readTap = Schema.decodeUnknownOption(Tap);
 const readWords = Schema.decodeUnknownOption(Words);
 
 const says = {
-  help: "I write to you when a workflow needs you, failed or is done. Reply to a question to send it back with a note.",
+  help: "I write to you when a workflow needs you, failed or is done. Reply to a question in your own words: the message says whether they are your answer or a note with which the work goes back.",
   old: "This message is old, and there may be a newer one. Open Combraton to see what waits for you.",
   decided: "This was decided already. Nothing happened a second time.",
   starting: "Combraton has just started. Try again in a moment.",

@@ -55,6 +55,14 @@ describe("Needs you", () => {
     await vi.waitFor(() => expect(boxOf(pane()).right).toBe(before.right));
   });
 
+  it("says over a normal chat too that nothing needs the person", async () => {
+    await using screen = await wholeApp(addressOf.chat("plain"), { threads: [plain] });
+    await expect.element(needsYou(screen)).toHaveTextContent("Needs you0");
+    await needsYou(screen).click();
+    await expect.element(screen.getByText("Nothing needs you")).toBeVisible();
+    await expect.element(screen.getByText(/their questions show up here/)).toBeVisible();
+  });
+
   it("is as wide beside a drawing", async () => {
     await using screen = await wholeApp(addressOf.chat(ofStep.id), given);
     await screen.getByRole("button", { name: "Drawing", exact: true }).click();

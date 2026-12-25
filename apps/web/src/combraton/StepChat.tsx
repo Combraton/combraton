@@ -90,10 +90,11 @@ export function StepChat({
   show,
   query = "",
   asked = 0,
+  askedAbove,
   readOnly = false,
 }: ComponentProps<Host["StepChat"]> & { readonly environmentId: EnvironmentId }) {
   const threadRef = scopeThreadRef(environmentId, ThreadId.make(chatId));
-  const filter: ChatFilter = { show, query, asked };
+  const filter: ChatFilter = { show, query, asked, askedAbove };
   return (
     <Suspense fallback={null}>
       {readOnly ? (

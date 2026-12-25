@@ -242,6 +242,8 @@ describe("a question", () => {
       after(input, did("a"), answered("ask", answer));
     expect(with_({ kind: "choose", index: 0 })).toEqual(works("b"));
     expect(with_({ kind: "choose", index: 1 })).toEqual({ type: "end" });
+    // Words of their own never end it, also when they are those of the button that does.
+    expect(with_({ kind: "say", text: "No" })).toEqual(works("b"));
     expect(with_({ kind: "sendBack", note: "Not yet" })).toEqual(
       goesBack("ask", "a", 2, "Not yet", { personSays: "Not yet" }),
     );

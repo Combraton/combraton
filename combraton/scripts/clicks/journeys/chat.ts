@@ -16,6 +16,14 @@ journey(
   },
 );
 
+// The agent that adds the bird asks first which one.
+const asksWhich = {
+  drawing: [draw("claude")],
+  "Add the bird": [
+    [{ do: "ask", question: "Which owl?", answers: ["Barn owl", "Snowy owl"] }, ...buildOwl],
+  ],
+} as const;
+
 journey(
   "a chat shows what it changed, and Needs you leaves the message alone",
   {
@@ -49,12 +57,7 @@ journey(
 
 journey(
   "an agent asks, and gets its answer in the chat of its step",
-  {
-    drawing: [draw("claude")],
-    "Add the bird": [
-      [{ do: "ask", question: "Which owl?", answers: ["Barn owl", "Snowy owl"] }, ...buildOwl],
-    ],
-  },
+  asksWhich,
   async ({ page }) => {
     await letAgentDraw(page);
     await runFirst(page);
@@ -65,5 +68,26 @@ journey(
     await page.getByRole("button", { name: "Snowy owl" }).click();
     await see(page, "You answered: Snowy owl");
     await see(page, "The owl is in the list now.");
+  },
+);
+
+journey(
+  "an agent asks, and gets its answer on the card of its step",
+  asksWhich,
+  async ({ page }) => {
+    await letAgentDraw(page);
+    await runFirst(page);
+    await see(page, "Which owl?");
+    const drawing = page.getByRole("group", { name: "The drawing" });
+    await drawing.getByRole("button", { name: "Snowy owl" }).click();
+    await expect(drawing.getByText("Which owl?")).toBeHidden();
+    await page.getByRole("button", { name: /^Needs you/ }).click();
+    await see(panel(page, "Needs you"), "Snowy owl");
+    await press(page, "Close");
+    await card(page, "Add the bird. Claude Code.").click();
+    // The chat folds what the agent said on its way once the step is done.
+    const step = panel(page, "Add the bird");
+    await step.getByRole("button", { name: /^Worked for/ }).click();
+    await see(step, "You answered: Snowy owl");
   },
 );

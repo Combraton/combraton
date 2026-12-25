@@ -24,6 +24,8 @@ of the settings page (`Telegram`).
   not answered.
 - A command is shown whole or has no buttons. Hidden characters and strange blanks are written out, and
   a command with letters from right to left has no buttons.
+- A question is answered here only when all of it stands in the message: the question, each answer and what the agent says of it.
+  If not, the message has no buttons, takes no words and leads to the app.
 - A button holds a hash of the words above it, so a late tap cannot decide about other words.
 - Ending a run asks first, in the message itself.
 - One message for one event. When nothing waits any more, its buttons go away.
@@ -34,7 +36,7 @@ of the settings page (`Telegram`).
 - `src/telegram.ts`: the four calls of the page, and starting and stopping the connection.
 - `src/connection.ts`: listening, what is said about each problem, and following all work.
 - `src/incoming.ts`: what somebody tapped or wrote. `src/outbox.ts`: sending and changing messages.
-- `src/wanted.ts`: what a piece of work wants to say, with its buttons. `src/finished.ts`: the message at its end. `src/message.ts`: text that fits.
+- `src/wanted.ts`: what a piece of work wants to say, with its buttons. `src/offer.ts`: the answers of a question, and what words in reply mean. `src/finished.ts`: the message at its end. `src/message.ts`: text that fits.
 - `src/bot.ts`: Telegram's Bot API. `src/store.ts`: accounts, messages and what was read already.
 - `src/line.ts`: what listening and sending share. `src/needs.ts`: what the app has to give.
 - `src/migration.ts`: the tables: who wrote to the bot, and what each message is about.

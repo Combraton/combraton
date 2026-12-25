@@ -139,12 +139,6 @@ it("keeps the setup that went back while another one was being saved", async () 
 // Each field that lives only as long as it is open, with the button that opens it.
 it.each([
   {
-    example: "question",
-    opener: "Send it back with a note",
-    field: "What should be different?",
-    place: "Your note to “How long should we keep trying to send a pickup message?”",
-  },
-  {
     example: "failed",
     opener: "Redo with a note",
     field: "A note for the new try",
@@ -183,6 +177,26 @@ it.each([
   }
   // The field is gone with its words, so there is nothing left to go back to.
   expect(places()).toEqual([]);
+});
+
+it("names a note to a question also where nothing shows it, until its words are gone", async () => {
+  const place = ["Your note to “How long should we keep trying to send a pickup message?”"];
+  const live = liveExample("question");
+  const field = page.getByRole("textbox", { name: "What should be different?" }).first();
+  {
+    await using screen = await live.show();
+    await screen.getByRole("button", { name: "Send it back with a note" }).first().click();
+    await field.fill("  ");
+    expect(places()).toEqual([]);
+    await field.fill("Ask the shop first");
+    await expect.poll(places).toEqual(place);
+  }
+  await aMoment();
+  expect(places()).toEqual(place);
+  await using _screen = await live.show();
+  await expect.element(field).toHaveValue("Ask the shop first");
+  await field.fill("");
+  await expect.poll(places).toEqual([]);
 });
 
 it("forgets a note once it was sent", async () => {
