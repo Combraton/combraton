@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { CallsContext, HostContext, useCalls, useHost, useStart } from "../src/index.ts";
 import { ProjectScreen } from "../src/project/project-screen.tsx";
 import { WorkItem } from "../src/sidebar/work-item.tsx";
+import { StartHead } from "../src/start/start-head.tsx";
 import { StartPanel } from "../src/start/start-panel.tsx";
 import { useAllWork } from "../src/use-all-work.ts";
 import { WorkPage } from "../src/work/work-page.tsx";
@@ -76,7 +77,12 @@ function StartExample() {
     if (workId !== null) host.openWork(workId);
   };
   return (
-    <main className="m-auto w-full max-w-3xl p-6">
+    <main className="mx-auto mt-auto w-full max-w-184 p-3 sm:p-6">
+      <div className="pb-12">
+        <StartHead isWorkflow>
+          <h1 className="text-center">What should we build in fernpost?</h1>
+        </StartHead>
+      </div>
       <StartPanel
         projectId={projectId}
         start={start}
@@ -85,7 +91,7 @@ function StartExample() {
       />
       <form
         hidden={start.from?.kind === "template"}
-        className="flex gap-2"
+        className="flex gap-2 rounded-b-2xl border bg-card p-2"
         onSubmit={(event) => {
           event.preventDefault();
           void send();

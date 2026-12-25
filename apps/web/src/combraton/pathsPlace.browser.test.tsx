@@ -226,8 +226,10 @@ describe("the list of what changed", () => {
       await using _page = await open(abreast(count), 1184);
       await expect.poll(() => cards().length).toBe(5 + count);
       await expect.poll(() => list() !== null).toBe(isThere);
-      const right = list()?.getBoundingClientRect().right ?? 0;
-      for (const card of cards()) expect(card.getBoundingClientRect().left).toBeGreaterThan(right);
+      const right = () => list()?.getBoundingClientRect().right ?? 0;
+      const lefts = () => cards().map((card) => card.getBoundingClientRect().left);
+      // The drawing takes its place once the list has got its own.
+      await expect.poll(() => Math.min(...lefts()) > right()).toBe(true);
     }
   });
 });

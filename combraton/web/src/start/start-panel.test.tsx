@@ -2,7 +2,7 @@ import { builtInTemplates } from "@combraton/drawing";
 import { describe, expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { TemplateCards, TemplateForm } from "./template-choice.tsx";
+import { TemplateForm, WayCards } from "./template-choice.tsx";
 
 const [template] = builtInTemplates;
 
@@ -27,12 +27,20 @@ describe("choosing a template", () => {
     expect(form({})).toContain("[Which command proves that it works?]</code>");
   });
 
-  it("shows pictures and uses until one is chosen, then only the names", () => {
+  it("puts an agent first, and shows every template with its picture, also once one is chosen", () => {
     const cards = (chosenId: string | null) =>
       renderToStaticMarkup(
-        <TemplateCards templates={builtInTemplates} chosenId={chosenId} onPick={() => undefined} />,
+        <WayCards
+          templates={builtInTemplates}
+          chosenId={chosenId}
+          onAgent={() => undefined}
+          onTemplate={() => undefined}
+        />,
       );
-    expect(cards(null)).toContain("<svg");
-    expect(cards("build-then-review")).not.toContain("<svg");
+    expect(cards(null)).toMatch(/checked=""[^>]*>.*Draw it for me/);
+    for (const chosenId of [null, "build-then-review"]) {
+      expect(cards(chosenId).match(/type="radio"/g)).toHaveLength(builtInTemplates.length + 1);
+      expect(cards(chosenId).match(/<svg/g)).toHaveLength(builtInTemplates.length + 1);
+    }
   });
 });

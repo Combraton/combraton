@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { agentNames } from "../parts/agent-mark.tsx";
 import { CommandBox } from "../parts/command-box.tsx";
+import { commandSentence } from "../drawing/cards.ts";
 import { answersSentence, filled } from "../drawing/words.ts";
 
 /** A short heading and what stands under it, in the panel of a step. */
@@ -16,7 +17,7 @@ export function Part({
 }) {
   return (
     <section className="flex flex-col gap-1">
-      <h3 className="text-xs font-semibold text-muted-foreground">{title}</h3>
+      <h3 className="text-xs font-bold text-muted-foreground">{title}</h3>
       {children}
     </section>
   );
@@ -36,9 +37,14 @@ export function StepPlan({
 }) {
   const fill = (text: string) => filled(text, workflow, values);
   if (step.kind === "check") {
+    const command = fill(step.command);
     return (
-      <Part title="The command that proves it">
-        <CommandBox>{fill(step.command)}</CommandBox>
+      <Part title="Command that must pass">
+        {command.trim() === "" ? (
+          <p className={textLook}>{commandSentence(command)}.</p>
+        ) : (
+          <CommandBox>{command}</CommandBox>
+        )}
       </Part>
     );
   }
@@ -57,7 +63,7 @@ export function StepPlan({
         {step.model ? `, ${step.model}` : ""}.{" "}
         {step.files === "reads" ? "It only reads files." : "It may change files."}
       </p>
-      <Part title={step.kind === "review" ? "What it judges" : "What it is asked to do"}>
+      <Part title="What it is told">
         <p className={textLook}>{fill(step.brief)}</p>
       </Part>
     </>

@@ -25,7 +25,7 @@ const sizes = {
   zoom: "h-7 w-9 justify-center text-[0.8125rem] [&_svg]:size-3",
 };
 
-/** Put on what holds buttons: one that is wider than the screen, with large letters, breaks its line. */
+/** Put on what holds buttons: one that is wider than its place, with large letters, breaks its line. */
 export const breakButtons =
   "[&_button.whitespace-nowrap]:max-w-full [&_button.whitespace-nowrap]:whitespace-normal";
 

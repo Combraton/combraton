@@ -5,6 +5,7 @@ import * as Stream from "effect/Stream";
 
 import { askForChange, stopDrawing } from "./ask-for-change.ts";
 import { branchFrom } from "./branch.ts";
+import { chatRounds } from "./chat-rounds.ts";
 import { compare } from "./compare.ts";
 import { Live } from "./live.ts";
 import { changeMemory, decideMemory, listMemory, saveMemory, turnMemory } from "./memory.ts";
@@ -44,6 +45,7 @@ type Needs = Effect.Services<
     | typeof branchFrom
     | typeof changeMemory
     | typeof changeWorkflow
+    | typeof chatRounds
     | typeof compare
     | typeof continueRun
     | typeof createWork
@@ -79,7 +81,7 @@ export const makeHandlers = Effect.gen(function* () {
   const toItsEnd = <A, E, R extends Needs>(work: Effect.Effect<A, E, R>) =>
     here(Effect.uninterruptible(work));
   const { watchAllWork, watchWork } = yield* Live;
-  const handlers: Handlers = {
+  return {
     watchAllWork,
     watchWork,
 
@@ -95,6 +97,7 @@ export const makeHandlers = Effect.gen(function* () {
     continueRun: flow(continueRun, toItsEnd),
     endRun: flow(endRun, toItsEnd),
     stepDetails: flow(stepDetails, here),
+    chatRounds: flow(chatRounds, here),
 
     branchFrom: flow(branchFrom, toItsEnd),
     compare: flow(compare, here),
@@ -119,6 +122,5 @@ export const makeHandlers = Effect.gen(function* () {
     decideMemory: flow(decideMemory, toItsEnd),
     changeMemory: flow(changeMemory, toItsEnd),
     turnMemory: flow(turnMemory, toItsEnd),
-  };
-  return handlers;
+  } satisfies Handlers;
 });

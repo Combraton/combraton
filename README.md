@@ -102,8 +102,8 @@ not ask before each command of a drawing. The [guide](combraton/docs/guide.md) s
 
 1. Open a chat of your project. Under the text box, choose **Workflow**.
 2. Click **Build, then review**. Write what to build and a command that proves it, such as your test command.
-   On Windows it runs in `cmd.exe`. Press **Show the drawing**. Or choose **An agent draws it**, write your
-   goal and press Send.
+   On Windows it runs in `cmd.exe`. Press **Show the drawing**. Or choose **Draw it for me**, write your
+   goal and press **Draw the workflow**.
 3. Claude Code builds and Codex reviews (click a card to change that). Press **Run**, then **Save and run**.
 4. When it asks **Do you want to keep this work?**, press **Keep it**.
 5. Press **Receipt** and read **Proved** and **Not proved**.

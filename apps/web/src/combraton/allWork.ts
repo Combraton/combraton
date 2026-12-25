@@ -40,8 +40,13 @@ export const usePlacedRows = () => useAtomValue(placedRowsAtom);
 /** The chats that stand under a piece of work. It changes only when one comes or goes. */
 export const useHeldChats = () => useAtomValue(heldChatsAtom);
 
-/** The work on one server. */
-export const useWorkRows = (environmentId: EnvironmentId) => useAtomValue(rowsAtom(environmentId));
+const noRowsAtom = Atom.make((): readonly WorkRow[] => []).pipe(
+  Atom.withLabel("combraton:no-work"),
+);
+
+/** The work on one server. `null` for a draft that has no server yet. */
+export const useWorkRows = (environmentId: EnvironmentId | null) =>
+  useAtomValue(environmentId === null ? noRowsAtom : rowsAtom(environmentId));
 
 const drawingWaitsAtom = Atom.family((environmentId: EnvironmentId) =>
   Atom.family((chatId: string) =>

@@ -1,0 +1,6 @@
+/* The words that the search of a step's chat found. The app's own find in a chat and in a file have
+   other names, so all of them can be open at the same time. */
+[data-chat-search] ::highlight(combraton-chat-search) {
+  color: var(--foreground);
+  background-color: color-mix(in srgb, var(--warning) 42%, transparent);
+}

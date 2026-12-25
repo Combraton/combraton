@@ -9,7 +9,8 @@ import { CallsContext } from "../calls.ts";
 import { HostContext } from "../host.ts";
 import { plainDrawing } from "../work/reading.ts";
 import { WorkScreen } from "../work/work-screen.tsx";
-import { ChatTab } from "./agent-body.tsx";
+import { ChatTab, theWholeChat } from "./agent-body.tsx";
+import { StepPlan } from "./step-plan.tsx";
 import { AllSteps } from "./all-steps.tsx";
 import { Changes } from "./details.tsx";
 import { failingLine } from "./output.ts";
@@ -56,7 +57,7 @@ describe("the step panel", () => {
     expect(panel(work("running"), "read")).not.toContain("does not change the result");
   });
 
-  it("shows the last thing that failed in the chat of a failed step, without calling it the reason", () => {
+  it("says why a step failed in its own words, and does not call what failed last the reason", () => {
     const failed = changeRun(work("stopped"), (run) => ({
       steps: run.steps.map((one) =>
         one.stepId === "build"
@@ -65,14 +66,25 @@ describe("the step panel", () => {
       ),
     }));
     const page = panel(failed, "build");
-    expect(page).toContain("Codex is signed out.");
+    // The panel says it once, as what went wrong.
+    expect(page).toMatch(/What went wrong\.<\/span> Codex is signed out\./);
+    expect(page.split("<aside")[1]?.match(/Codex is signed out\./g)).toHaveLength(1);
     expect(page).toMatch(
       /aria-label="The last thing that failed in this chat" class="[^"]*bg-muted/,
     );
-    expect(page).not.toContain("What went wrong");
+    expect(page).not.toMatch(/What went wrong\.<\/span> A command failed/);
     expect(page).toContain("A command failed with exit code 1");
     expect(page).toContain("expected 1 text message, got 2");
     expect(page).toContain("Go to it");
+  });
+
+  it("says of a check without a command that it has none yet", () => {
+    const step = { kind: "check", id: "proof", name: "Prove it", after: [], command: " " } as const;
+    const draft = work("draft");
+    const workflow = { ...draft.workflow!, steps: [step] };
+    expect(
+      renderToStaticMarkup(<StepPlan step={step} workflow={workflow} values={{}} />),
+    ).toContain("It has no command yet.");
   });
 
   it("offers nothing to copy for a step that has not started", () => {
@@ -107,25 +119,23 @@ describe("the line of an output that says what failed", () => {
   });
 });
 
-const problemsTab = (whole: boolean) =>
+const problemsTab = (chatId: string) =>
   renderToStaticMarkup(
     <HostContext value={fakeHost(() => undefined)}>
       <ChatTab
-        chatId="long-chat"
+        chatId={chatId}
         who="Codex"
         ended
-        show="problems"
-        problems={[]}
-        whole={whole}
-        onShow={() => undefined}
+        looking={{ ...theWholeChat, show: "problems" }}
+        onLook={() => undefined}
       />
     </HostContext>,
   );
 
 describe("the problems of a chat that is loaded in part", () => {
   it("does not say that nothing went wrong in the chat, and shows the chat to load more of", () => {
-    expect(problemsTab(true)).toContain("Nothing went wrong in this chat.");
-    const part = problemsTab(false);
+    expect(problemsTab("short-chat")).toContain("Nothing went wrong in this chat.");
+    const part = problemsTab("long-chat");
     expect(part).toContain("Nothing went wrong in the part that is loaded.");
     expect(part).not.toContain("in this chat.");
     expect(part).toContain("Load earlier turns");

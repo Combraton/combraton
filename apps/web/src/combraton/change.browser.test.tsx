@@ -125,7 +125,7 @@ describe("starting and changing a drawing", () => {
   it("never puts a letter into another text, whatever another window does meanwhile", async () => {
     const other = otherWindow("edit-blanks");
     await using screen = await changing("edit-blanks").show({ stepId: "build" });
-    const field = screen.getByRole("textbox", { name: "What it is asked to do" });
+    const field = screen.getByRole("textbox", { name: "What it is told" });
     await field.fill("");
     await userEvent.type(field, "Retry what failed, ");
     await other.saves((workflow) => ({ ...workflow, summary: "Their summary" }));
@@ -186,7 +186,7 @@ describe("starting and changing a drawing", () => {
     (add.element() as HTMLElement).focus();
     await userEvent.keyboard("{Enter}");
     await expect.element(name).toHaveFocus();
-    await screen.getByRole("button", { name: "Remove this step" }).click();
+    await screen.getByRole("button", { name: "Remove step" }).click();
     const card = () => document.activeElement?.closest("[data-step]")?.getAttribute("data-step");
     await expect.poll(card).toBeTruthy();
   });

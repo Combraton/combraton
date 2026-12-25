@@ -1,4 +1,4 @@
-// The form of a second path: what will happen, who does the step this time, and a note.
+// The form of a new path: what will happen, who does the step this time, and a note.
 import type { AgentId, Step } from "@combraton/drawing";
 import type { BranchKind, RunView } from "@combraton/drawing/views";
 import { use, useId, useState } from "react";
@@ -10,7 +10,7 @@ import { Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useSend } from "../use-send.ts";
 
-/** The two ways of a second path, by the names on their buttons. */
+/** The two ways of a new path, by the names on their buttons. */
 export const wayNames: Readonly<Record<BranchKind, string>> = {
   branch: "Branch from here",
   redo: "Redo this step",
@@ -18,7 +18,7 @@ export const wayNames: Readonly<Record<BranchKind, string>> = {
 
 const wayWords: Readonly<Record<BranchKind, string>> = {
   branch: "This step and its result stay. Only the steps after it run again.",
-  redo: "The second path starts from the files as they were before this step.",
+  redo: "The new path starts from the files as they were before this step.",
 };
 
 const field =
@@ -97,9 +97,9 @@ function NoteField({
 }
 
 const whatHappens = (kind: BranchKind) =>
-  `${wayWords[kind]} This is a second path in a folder of its own: the first one stays as it is. There is room for one.`;
+  `${wayWords[kind]} This is a new path in a folder of its own: the first one stays as it is. There is room for one.`;
 
-/** Says what the chosen way does before the click, and starts the second path. */
+/** Says what the chosen way does before the click, and starts the new path. */
 export function NoteForm({
   run,
   step,
@@ -135,7 +135,7 @@ export function NoteForm({
       <p>{whatHappens(kind)}</p>
       {kind === "redo" && doneByAgent ? <WhoField onChange={setBy} /> : null}
       <NoteField value={note} onChange={setNote} />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" look="main" size="small" disabled={sending.off}>
           {wayNames[kind]}
         </Button>

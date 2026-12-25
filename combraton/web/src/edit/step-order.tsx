@@ -3,6 +3,7 @@ import { type Step, stepsAfter } from "@combraton/drawing";
 import { filled } from "../drawing/words.ts";
 import { useHost } from "../host.ts";
 import { Button } from "../parts/button.tsx";
+import { fieldName } from "../parts/field.tsx";
 import type { Drawing, DrawingStore } from "./drawing-store.ts";
 import { LoopFields } from "./loop-fields.tsx";
 import {
@@ -41,12 +42,13 @@ function ComesAfter({ step, drawing, store }: OrderProps) {
     }));
   return (
     <fieldset className="flex flex-col gap-1 text-sm">
-      <legend className="mb-1 font-medium">Starts after</legend>
+      <legend className={`mb-1.5 ${fieldName}`}>Starts after</legend>
       {others.length === 0 ? <p className="text-muted-foreground">It is the first step.</p> : null}
       {others.map((other) => (
         <label key={other.id} className="flex items-center gap-2">
           <input
             type="checkbox"
+            className="accent-primary"
             checked={step.after.includes(other.id)}
             onChange={() => toggle(other.id)}
           />
@@ -60,7 +62,7 @@ function ComesAfter({ step, drawing, store }: OrderProps) {
 function AddAfter({ onAdd }: { readonly onAdd: (kind: StepKind) => void }) {
   return (
     <div role="group" aria-label="Add a step after this one" className="flex flex-col gap-1.5">
-      <p className="text-sm font-medium">Add a step after this one</p>
+      <p className={fieldName}>Add a step after this one</p>
       <div className="flex flex-wrap gap-2">
         {kinds.map(([kind, words]) => (
           <Button
@@ -134,11 +136,11 @@ export function StepOrder({
     onRemoved();
   };
   return (
-    <div className="flex flex-col gap-4 border-t pt-3">
+    <div className="flex flex-col gap-4">
       <LoopFields step={step} drawing={drawing} store={store} />
-      <AddAfter onAdd={add} />
       <ComesAfter step={step} drawing={drawing} store={store} />
       <Move step={step} drawing={drawing} store={store} />
+      <AddAfter onAdd={add} />
       <div>
         <Button
           size="small"
@@ -146,7 +148,7 @@ export function StepOrder({
           disabled={drawing.workflow.steps.length === 1}
           onClick={remove}
         >
-          Remove this step
+          Remove step
         </Button>
       </div>
     </div>

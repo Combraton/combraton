@@ -8,7 +8,7 @@ import { MemoryRow, NoteKind } from "./memory-view.ts";
 import { Change, OldFolders, ProjectSetup, ProjectView } from "./project.ts";
 import { Receipt } from "./receipt.ts";
 import { BranchKind } from "./run-view.ts";
-import { StepDetails } from "./step-details.ts";
+import { ChatRound, StepDetails } from "./step-details.ts";
 import { TelegramView } from "./telegram-view.ts";
 import { WorkListUpdate, WorkUpdate } from "./work-view.ts";
 
@@ -126,6 +126,8 @@ export const calls = {
   endRun: operate({ runId: text }, nothing),
   /** `round` is `null` for the latest one. */
   stepDetails: read({ runId: text, stepId: text, round: Schema.NullOr(Schema.Int) }, StepDetails),
+  /** The rounds in the chat of a step that began because the work was sent back. None for any other chat. */
+  chatRounds: read({ chatId: text }, Schema.Struct({ rounds: Schema.Array(ChatRound) })),
 
   /** `by` is who does the step of a "redo" this time. `null` is the same agent and model as before. */
   branchFrom: operate(

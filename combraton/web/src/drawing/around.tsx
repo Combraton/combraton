@@ -12,7 +12,7 @@ import type { WorkScreenProps } from "../work/work-screen-props.ts";
 import type { BothPaths } from "./path-cards.ts";
 import { PathLine } from "./path-line.tsx";
 import { Story } from "./story.tsx";
-import { drawnPaths } from "./two-paths.ts";
+import { drawnPaths, templateOf } from "./two-paths.ts";
 import { useFirstTime } from "./use-first-time.ts";
 import type { PathsOnScreen } from "./use-shown-paths.ts";
 import { filled, inTurnSentence } from "./words.ts";
@@ -67,7 +67,7 @@ export function Over(props: DrawingProps & Shown) {
       hints={hints}
     >
       {run && plainChat === null ? (
-        <SaveAsTemplate projectId={projectId} workflow={work.workflow ?? workflow} />
+        <SaveAsTemplate projectId={projectId} {...templateOf(work, run)} />
       ) : null}
     </GoalLine>
   );

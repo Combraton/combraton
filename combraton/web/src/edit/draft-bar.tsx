@@ -38,7 +38,7 @@ interface DraftBarProps {
 
 /**
  * The strip over a draft: what the checker says, how to mend it, and how to change the drawing in
- * words. Below that what is still open. An open step panel has its own undo and notices.
+ * words. Below that what is still open. An open step panel has its own notices.
  */
 export function DraftBar({ work, openId, onPlace }: DraftBarProps) {
   const edits = useDrawingEdits(work);

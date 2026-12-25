@@ -2,7 +2,7 @@ import type { Answer, QuestionStep } from "@combraton/drawing";
 import { XIcon } from "lucide-react";
 
 import { Button } from "../parts/button.tsx";
-import { Field, fieldLook } from "../parts/field.tsx";
+import { Field, fieldLook, fieldName } from "../parts/field.tsx";
 import type { DrawingStore } from "./drawing-store.ts";
 import { useTextOfStep } from "./use-text-of-step.ts";
 
@@ -85,7 +85,7 @@ export function AnswerFields({
         />
       </Field>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">Answers you can give</legend>
+        <legend className={`mb-1.5 ${fieldName}`}>Answers you can give</legend>
         {step.answers.map((answer, index) => (
           // oxlint-disable-next-line react/no-array-index-key -- An answer has no id, its place names it.
           <AnswerRow key={index} {...{ answer, index, answers }} givesUp={givesUp} />

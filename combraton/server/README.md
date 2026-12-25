@@ -6,7 +6,7 @@ Everything between the page and the runner. It saves each piece of work, its dra
 hands orders to the runner, turns what happens there into what the page shows, and sends the page what changed.
 
 Built: works, their drawings by hand and by agents, templates, runs with their questions and pauses, a second path, the
-comparison of both, merging, the details of a step, the receipt, the setup of a project, its drawing rules and its
+comparison of both, merging, the details of a step, the rounds in its chat, the receipt, the setup of a project, its drawing rules and its
 memory. The four calls for Telegram are answered in
 `apps/server/src/combraton/telegram.ts`, which stands beside this package.
 

@@ -185,9 +185,11 @@ const failedTests = [
 ].join("\n");
 
 const testsResult = (runId: string) =>
-  runId.startsWith("failed")
-    ? { command: "npm test -- notify", exitCode: 1, output: failedTests }
-    : { command: "npm test -- notify", exitCode: 0, output: "Tests  38 passed (38)\n" };
+  runId.startsWith("check-not-run")
+    ? { command: "npm test -- notify", exitCode: 127, output: "sh: npm: command not found\n" }
+    : runId.startsWith("failed")
+      ? { command: "npm test -- notify", exitCode: 1, output: failedTests }
+      : { command: "npm test -- notify", exitCode: 0, output: "Tests  38 passed (38)\n" };
 
 /** What one step was given in one of its rounds, and what came out of it. */
 const stepDetails = (runId: string, stepId: string, round: number): StepDetails => ({
@@ -249,6 +251,7 @@ export const followAnswers = {
   endRun: nothing,
   stepDetails: ({ runId, stepId, round }) =>
     Promise.resolve(stepDetails(runId, stepId, round ?? latestRound(runId, stepId))),
+  chatRounds: () => Promise.resolve({ rounds: [] }),
   getProject: () => Promise.resolve(project),
   saveProjectSetup: nothing,
 } satisfies Answers;

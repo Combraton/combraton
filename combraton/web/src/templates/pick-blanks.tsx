@@ -30,7 +30,7 @@ export function PickBlanks({
         <label key={blank.id} className="flex items-start gap-2">
           <input
             type="checkbox"
-            className="mt-1"
+            className="mt-1 accent-primary"
             checked={picked.has(text)}
             onChange={() => toggle(text)}
           />

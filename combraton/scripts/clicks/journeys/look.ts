@@ -27,6 +27,13 @@ journey(
     await step.getByRole("button", { name: /^Worked for/ }).click();
     await step.getByRole("button", { name: "Changed 1 file and ran 1 command" }).click();
     await see(step, PROOF);
+    const search = step.getByRole("searchbox", { name: "Search this chat" });
+    await search.fill("nobody said this");
+    await see(step, 'Nothing found for "nobody said this".');
+    await search.fill("owl is in the list");
+    await see(step, /^\d lines? with "owl is in the list"\./);
+    await search.press("Escape");
+    await expect(search).toHaveValue("");
     await step.getByText("Changes", { exact: true }).click();
     await see(step, "birds.mjs");
     await press(step, "Open full chat");

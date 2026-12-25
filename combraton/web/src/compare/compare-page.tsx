@@ -1,12 +1,16 @@
+import { showSentence } from "@combraton/drawing";
 import type { Comparison, PathName, Receipt, RunView, WorkView } from "@combraton/drawing/views";
+import { ChevronLeftIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { Button } from "../parts/button.tsx";
 import { EmptyPlace } from "../parts/empty-place.tsx";
+import { PageButtons, PageColumn, PageGround, PageTop } from "../parts/page.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { shownReceipt, shownRun, shownSummary } from "../receipt/shown.ts";
 import { MergedNote, type Merged } from "../receipt/take-notes.tsx";
+import { TakePath } from "../receipt/take-path.tsx";
 import { newsOf } from "../receipt/words.ts";
 import { useAnswer } from "../use-answer.ts";
 import type { WorkScreenProps } from "../work/work-screen-props.ts";
@@ -88,7 +92,7 @@ function Summary({
     ? "Below is the comparison as it was read last."
     : "Comparing the two paths.";
   const words = unfinishedSentence(paths) ?? (isOld ? waiting : sentence(paths, files));
-  return <p className="text-lg font-medium text-balance">{words}</p>;
+  return <p className="text-[0.9375rem] font-semibold">{words}</p>;
 }
 
 function Both({
@@ -97,7 +101,6 @@ function Both({
   isOld,
   hasFailed,
   merged,
-  onTaken,
   onPlace,
 }: {
   readonly runs: Runs;
@@ -105,7 +108,6 @@ function Both({
   readonly isOld: boolean;
   readonly hasFailed: boolean;
   readonly merged: PathName | null;
-  readonly onTaken: (taken: Taken) => void;
   readonly onPlace: WorkScreenProps["onPlace"];
 }) {
   const shown: Runs = [shownRun(runs[0]), shownRun(runs[1])];
@@ -115,15 +117,9 @@ function Both({
   return (
     <>
       <Summary paths={paths} files={files} isOld={isOld} hasFailed={hasFailed} />
-      <ComparisonTable
-        paths={paths}
-        files={files}
-        merged={merged}
-        onPlace={onPlace}
-        onTaken={(result, path) => onTaken({ path, result })}
-      />
-      <PathSteps runs={shown} onPlace={onPlace} />
+      <ComparisonTable paths={paths} files={files} merged={merged} onPlace={onPlace} />
       <Files files={files} />
+      <PathSteps runs={shown} onPlace={onPlace} />
     </>
   );
 }
@@ -133,13 +129,11 @@ function Reading({
   runs,
   answered: { read, isOld, problem, again },
   merged,
-  onTaken,
   onPlace,
 }: {
   readonly runs: Runs;
   readonly answered: ReturnType<typeof useComparison>;
   readonly merged: PathName | null;
-  readonly onTaken: (taken: Taken) => void;
   readonly onPlace: WorkScreenProps["onPlace"];
 }) {
   return (
@@ -164,7 +158,6 @@ function Reading({
           isOld={isOld}
           hasFailed={problem !== null}
           merged={merged}
-          onTaken={onTaken}
           onPlace={onPlace}
         />
       )}
@@ -172,14 +165,47 @@ function Reading({
   );
 }
 
+// Where the paths part, in the words of how the new one was started.
+function startWords({ branchedFrom, workflow }: RunView): string | null {
+  const step = workflow.steps.find(({ id }) => id === branchedFrom?.stepId);
+  if (!branchedFrom || !step) return null;
+  const name = `“${showSentence(step.name)}”`;
+  return branchedFrom.kind === "redo"
+    ? `The new path does ${name} again. What came before it is shared.`
+    : `Both start after ${name}. Everything before is shared.`;
+}
+
+// The choice, the new path first because the person asked for it.
+function TakeOne({
+  runs: [first, second],
+  onTaken,
+}: {
+  readonly runs: Runs;
+  readonly onTaken: (taken: Taken) => void;
+}) {
+  return (
+    <PageButtons>
+      {[second, first].map((run) => (
+        <TakePath
+          key={run.runId}
+          run={run}
+          paths={2}
+          look={run === second ? "main" : "normal"}
+          onTaken={(result) => onTaken({ path: run.path, result })}
+        />
+      ))}
+      <p className="self-center text-[0.8125rem] text-muted-foreground">Neither path is deleted.</p>
+    </PageButtons>
+  );
+}
+
 function Compared({
   work,
   runs,
+  place,
   onPlace,
-}: {
-  readonly work: WorkView;
+}: Pick<WorkScreenProps, "work" | "place" | "onPlace"> & {
   readonly runs: Runs;
-  readonly onPlace: WorkScreenProps["onPlace"];
 }) {
   const answered = useComparison(work.workId, runs);
   // Kept here, so that what a merge answered stays when the comparison is read anew.
@@ -187,9 +213,14 @@ function Compared({
   const [wasMerged] = useState(() => runs.some((run) => run.mergedAt !== null));
   const merged = taken?.path ?? runs.find((run) => run.mergedAt !== null)?.path ?? null;
   return (
-    <div className="scrollbar-gutter-both @container min-h-0 flex-1 overflow-auto">
-      <div className="mx-auto flex max-w-5xl flex-col gap-4 p-5">
-        <h2 className="sr-only">The two paths compared</h2>
+    <PageGround>
+      <PageColumn>
+        <PageTop title="Compare the two paths" sentence={startWords(runs[1])}>
+          <Button onClick={() => onPlace({ page: "drawing", runId: place.runId })}>
+            <ChevronLeftIcon aria-hidden />
+            Back to the drawing
+          </Button>
+        </PageTop>
         {merged === null ? null : (
           <MergedNote
             path={merged}
@@ -198,28 +229,25 @@ function Compared({
             takeFocus={!wasMerged}
           />
         )}
-        <Reading
-          runs={runs}
-          answered={answered}
-          merged={merged}
-          onTaken={setTaken}
-          onPlace={onPlace}
-        />
-      </div>
-    </div>
+        <Reading runs={runs} answered={answered} merged={merged} onPlace={onPlace} />
+        {merged === null && answered.read ? <TakeOne runs={runs} onTaken={setTaken} /> : null}
+      </PageColumn>
+    </PageGround>
   );
 }
 
 /** The two paths of a piece of work beside each other, and the choice of the one to keep. */
-export function ComparePage({ work, onPlace }: WorkScreenProps) {
+export function ComparePage({ work, place, onPlace }: WorkScreenProps) {
   const runs = bothRuns(work);
   if (runs === null) {
     return (
-      <EmptyPlace>
-        There is only one path. To try another way, open a finished step and choose “Branch from
-        here” or “Redo this step”.
-      </EmptyPlace>
+      <PageGround>
+        <EmptyPlace>
+          There is only one path. To try another way, open a finished step and choose “Branch from
+          here” or “Redo this step”.
+        </EmptyPlace>
+      </PageGround>
     );
   }
-  return <Compared key={work.workId} work={work} runs={runs} onPlace={onPlace} />;
+  return <Compared key={work.workId} {...{ work, runs, place, onPlace }} />;
 }

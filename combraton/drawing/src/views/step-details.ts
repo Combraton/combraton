@@ -11,6 +11,24 @@ export const FileChange = Schema.Struct({
 });
 export type FileChange = typeof FileChange.Type;
 
+/** A round of a step that began because its work was sent back. */
+export const ChatRound = Schema.Struct({
+  /** The message with which it begins in the chat of the step. */
+  messageId: Schema.String,
+  round: Schema.Int,
+  /** Who sent it back. Two reviews side by side can both do that. */
+  reasons: Schema.Array(
+    Schema.Struct({
+      by: Schema.Literals(["review", "check", "you"]),
+      /** The name of the step that sent it back. */
+      name: Schema.String,
+      /** What the review wants changed, or the command that failed. */
+      why: Schema.String,
+    }),
+  ),
+});
+export type ChatRound = typeof ChatRound.Type;
+
 /** What a click on a step shows beside its chat: what it was given, and what came out. */
 export const StepDetails = Schema.Struct({
   runId: Schema.String,

@@ -174,7 +174,7 @@ describe("the receipt", () => {
     expect(html.slice(html.indexOf(">Decisions<"))).toContain("You chose it.");
   });
 
-  it("marks on the second path what was taken over", () => {
+  it("marks on the new path what was taken over", () => {
     const html = sections(secondReceipt, secondRun());
     expect(html).toContain("Taken over from the first path.");
     expect(html).toContain("Only the steps this path ran itself.");
@@ -184,7 +184,7 @@ describe("the receipt", () => {
 describe("the text to copy", () => {
   it("reads for somebody who was not there", () => {
     const text = textToCopy(secondReceipt, { run: secondRun(), paths: 2, decided: noChoice });
-    expect(text.split("\n")[0]).toBe('Second path. Finished. "Notification tests" passed.');
+    expect(text.split("\n")[0]).toBe('New path. Finished. "Notification tests" passed.');
     expect(text).toContain('Your note: "No new table. Keep it on the parcel."');
     expect(text).toContain("(taken over from the first path)");
     expect(text).toContain("- Notification tests: 36 tests passed. (npm test -- notify)");

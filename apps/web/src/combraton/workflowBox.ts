@@ -2,6 +2,10 @@
 // no model, effort or permissions, no files, and no choice of a workspace, as each run makes its own.
 const hidden = [
   "workflow-box",
+  // The panel above and the box make one frame.
+  "[&_[data-slot=composer-shell]]:before:rounded-t-none!",
+  "[&_[data-slot=composer-host]]:rounded-t-none!",
+  "[&_[data-slot=composer-host]]:before:rounded-t-none!",
   "[&_[data-chat-composer-controls]>*]:hidden",
   "[&_[data-chat-composer-resting-controls]>*]:hidden",
   "[&_[data-chat-composer-footer]>div:has(.lucide-paperclip)]:hidden",

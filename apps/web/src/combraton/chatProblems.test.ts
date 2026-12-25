@@ -126,4 +126,10 @@ describe("what went wrong in a chat", () => {
     ]);
     expect(shownItems(said, "everything")).toHaveLength(said.length);
   });
+
+  it("gives the same item each time, so that its text is put together only once", () => {
+    const items = () => shownItems(chat, "everything").map(({ item }) => item);
+    const first = items();
+    expect(items().every((item, index) => item === first[index])).toBe(true);
+  });
 });

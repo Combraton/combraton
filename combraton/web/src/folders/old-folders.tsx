@@ -24,7 +24,7 @@ function Row({
       <label className="flex items-start gap-3">
         <input
           type="checkbox"
-          className="mt-1"
+          className="mt-1 accent-primary"
           checked={ticked}
           onChange={(event) => onTick(event.target.checked)}
         />

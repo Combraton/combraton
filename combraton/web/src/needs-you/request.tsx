@@ -3,7 +3,7 @@ import { givesUp } from "@combraton/drawing";
 import { useRef, useState } from "react";
 
 import { useCalls } from "../calls.ts";
-import { Button } from "../parts/button.tsx";
+import { breakButtons, Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { type Sending, useSend } from "../use-send.ts";
 import { leaveRequest } from "./answer-key.ts";
@@ -55,7 +55,7 @@ function SendBack({
         onChange={(event) => setNote(event.target.value)}
         className="w-full rounded-lg border border-input bg-popover px-2 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" size="small" disabled={sending.off || note.trim() === ""}>
           Send back
         </Button>
@@ -114,15 +114,15 @@ function PermissionButtons({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <pre className="rounded-lg border bg-muted/48 px-2 py-1.5 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
+      <pre className="rounded-lg border bg-muted px-2.5 py-2 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
         {detail}
       </pre>
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
         {(["allow", "refuse"] as const).map((kind, index) => (
           <Button
             key={kind}
-            look={kind === "allow" ? "main" : "normal"}
             size="small"
+            look={kind === "allow" ? "main" : "normal"}
             data-answer={index + 1}
             aria-keyshortcuts={String(index + 1)}
             disabled={sending.off}
@@ -152,11 +152,14 @@ function ChatButton({ onOpen }: { readonly onOpen: () => void }) {
 export function RequestButtons({
   runId,
   request,
+  path,
   titled,
   onOpenChat,
 }: {
   readonly runId: string;
   readonly request: OpenRequest;
+  /** The name of the path that asks, where another one can ask the same. */
+  readonly path?: string | undefined;
   /** Says what is asked above the buttons. A card with one request says it in its own line. */
   readonly titled: boolean;
   readonly onOpenChat: (stepId: string) => void;
@@ -174,11 +177,13 @@ export function RequestButtons({
       ref={box}
       data-request={request.requestId}
       role="group"
-      aria-label={request.title}
+      aria-label={path ? `${path}. ${request.title}` : request.title}
       tabIndex={-1}
-      className="flex flex-col gap-2 rounded-lg outline-offset-4 outline-ring focus-within:outline-2"
+      className={`flex flex-col gap-2 rounded-lg outline-offset-4 outline-ring focus-within:outline-2 ${breakButtons} [&_button]:text-left`}
     >
-      {titled ? <p className="text-sm font-medium">{request.title}</p> : null}
+      {titled ? (
+        <p className="text-[0.9375rem] leading-5.5 font-bold wrap-anywhere">{request.title}</p>
+      ) : null}
       {request.kind === "question" ? (
         <QuestionButtons request={request} sending={sending} answer={answer} />
       ) : request.kind === "permission" ? (

@@ -135,7 +135,7 @@ describe("a command in the strip", () => {
     const { watchWork } = callsOf("edit-one");
     const example = liveExample("edit-one", () => ({ watchWork }));
     await using _screen = await example.show({ stepId: "only" }, 700, 420);
-    const field = page.getByRole("textbox", { name: "Command that proves it" });
+    const field = page.getByRole("textbox", { name: "Command that must pass" });
     await field.fill(Array.from({ length: 20 }, (_, at) => `echo ${at + 1}`).join("\n"));
     await page.getByRole("button", { name: "Close" }).click();
     const seen = new Set<number>();
@@ -198,7 +198,7 @@ describe("the button", () => {
     await using _screen = await liveExample("edit-one", () => ({ watchWork })).show({
       stepId: "only",
     });
-    const field = page.getByRole("textbox", { name: "Command that proves it" });
+    const field = page.getByRole("textbox", { name: "Command that must pass" });
     await userEvent.type(field, " -- owl");
     await expect.poll(() => onCard("only").textContent).toContain("owl");
     await page.getByRole("button", { name: "Close" }).click();

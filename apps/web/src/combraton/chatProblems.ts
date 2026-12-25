@@ -58,6 +58,15 @@ export function problemsOf(
 
 const said = ["user_message", "assistant_message"];
 
+// The same copy each time, because what is known of an item, such as its text, is kept with it.
+const copies = new WeakMap<OrchestrationV2TurnItem, OrchestrationV2TurnItem>();
+
+function withoutTurn(item: OrchestrationV2TurnItem): OrchestrationV2TurnItem {
+  const copy = copies.get(item) ?? { ...item, runId: null };
+  copies.set(item, copy);
+  return copy;
+}
+
 /**
  * The lines of a chat that are asked for. Only a message of the person keeps the turn it belongs
  * to, so the chat cannot fold the others away with a finished turn.
@@ -73,6 +82,6 @@ export function shownItems(
       return show === "problems" ? wrong.has(one) : said.includes(one.item.type);
     })
     .map((one) =>
-      one.item.type === "user_message" ? one : { ...one, item: { ...one.item, runId: null } },
+      one.item.type === "user_message" ? one : { ...one, item: withoutTurn(one.item) },
     );
 }

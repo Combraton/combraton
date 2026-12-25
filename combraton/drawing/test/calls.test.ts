@@ -63,6 +63,14 @@ const examples: Examples = {
   continueRun: { input: { ...run, redo: true, note: "" }, answer: {} },
   endRun: { input: run, answer: {} },
   stepDetails: { input: { ...step, round: null }, answer: example.stepDetails },
+  chatRounds: {
+    input: { chatId: "chat-1" },
+    answer: {
+      rounds: [
+        { messageId: "m-1", round: 2, reasons: [{ by: "check", name: "Tests", why: "npm test" }] },
+      ],
+    },
+  },
   branchFrom: {
     input: { ...step, kind: "redo", note: "No cache", by: { agent: "codex", model: null } },
     answer: { runId: "run-2" },
@@ -174,6 +182,7 @@ describe("the list of calls", () => {
       "watchWork",
       "watchTelegram",
       "stepDetails",
+      "chatRounds",
       "compare",
       "toMerge",
       "receipt",

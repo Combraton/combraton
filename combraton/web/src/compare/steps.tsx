@@ -8,7 +8,7 @@ import type { WorkPlace } from "../host.ts";
 import { agentNames } from "../parts/agent-mark.tsx";
 import { Button } from "../parts/button.tsx";
 import { StateWord, stepLook } from "../parts/state-word.tsx";
-import { pathNames } from "../receipt/words.ts";
+import { pathNames, thePath } from "../receipt/words.ts";
 import { PathTable, Row } from "./table.tsx";
 
 type OnPlace = (place: Partial<WorkPlace>) => void;
@@ -43,7 +43,7 @@ function StepCell({
           look="quiet"
           size="small"
           className="-ml-2.5"
-          aria-label={`Open: ${step.name}, ${run.path} path`}
+          aria-label={`Open: ${step.name}, ${thePath[run.path]}`}
           onClick={() => onPlace({ runId: run.runId, stepId: step.id })}
         >
           Open
@@ -56,7 +56,7 @@ function StepCell({
 const sharedName = ({ name, kind }: Step) =>
   kind === "check" ? `${name} (its command ran on the first path only)` : name;
 
-/** The steps of both paths. A step that the second path took over is named once. */
+/** The steps of both paths. A step that the new path took over is named once. */
 export function PathSteps({
   runs,
   onPlace,
@@ -71,8 +71,8 @@ export function PathSteps({
   const after = second.workflow.steps.filter((step) => !takenOver.has(step.id));
   const firstStep = (step: Step) => first.workflow.steps.find((one) => one.id === step.id) ?? step;
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h3 id={id} className="text-base font-semibold">
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h3 id={id} className="text-sm font-semibold text-muted-foreground">
         Step by step
       </h3>
       {shared.length === 0 ? null : (
@@ -82,8 +82,8 @@ export function PathSteps({
       )}
       <PathTable
         caption="The steps after the point where the paths part"
-        first={<span className="text-sm font-semibold">{pathNames.first}</span>}
-        second={<span className="text-sm font-semibold">{pathNames.second}</span>}
+        first={pathNames.first}
+        second={pathNames.second}
       >
         {after.map((step) => (
           <Row

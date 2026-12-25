@@ -11,7 +11,7 @@ export const saveToMemory = "Save to memory";
 export const kindNames: Readonly<Record<NoteKind, string>> = {
   decision: "Decision",
   finding: "Finding",
-  rejected: "Rejected idea",
+  rejected: "Rejected",
 };
 
 /** The person's own words behind a note, which the agents are told as theirs. */
@@ -22,7 +22,7 @@ export const filters = {
   all: { label: "All", has: () => true },
   decision: { label: "Decisions", has: ({ kind }: MemoryRow) => kind === "decision" },
   finding: { label: "Findings", has: ({ kind }: MemoryRow) => kind === "finding" },
-  rejected: { label: "Rejected ideas", has: ({ kind }: MemoryRow) => kind === "rejected" },
+  rejected: { label: "Rejected", has: ({ kind }: MemoryRow) => kind === "rejected" },
   unconfirmed: {
     label: "Not confirmed",
     has: ({ confirmed, quote }: MemoryRow) => !confirmed && quote === undefined,
