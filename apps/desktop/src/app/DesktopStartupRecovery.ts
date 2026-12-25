@@ -279,7 +279,7 @@ export const listen: Effect.Effect<
           show: false,
           title: m(msg("Combraton could not start")),
           autoHideMenuBar: true,
-          backgroundColor: shouldUseDarkColors ? "#000000" : "#ffffff",
+          backgroundColor: shouldUseDarkColors ? "#171b21" : "#f7f8f9",
           webPreferences: {
             contextIsolation: true,
             nodeIntegration: false,

@@ -150,16 +150,24 @@ describe("the ground of a drawing", () => {
     }
   });
 
-  it("stays where the person scrolled it when a card grows", async () => {
+  it.each(["still", "scrolling"])("stays with the person when a card grows, %s", async (hand) => {
     const live = liveExample("running");
     await using screen = await live.show({}, 1100);
     await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    const line = "Reads every file that sends a message, one after the other, and takes notes.";
+    const high = place("read").height;
+    let [read, build] = [place("read"), place("build")];
+    const grow = () => {
+      [read, build] = [place("read"), place("build")];
+      live.change((run) => ({ ...run, steps: run.steps.map((one) => ({ ...one, line })) }));
+    };
+    if (hand === "scrolling") ground().addEventListener("scroll", grow, { once: true });
     ground().scrollBy(40, 60);
     await aMoment();
-    const [read, build] = [place("read"), place("build")];
-    const line = "Reads every file that sends a message, one after the other, and takes notes.";
-    live.change((run) => ({ ...run, steps: run.steps.map((one) => ({ ...one, line })) }));
-    await expect.poll(() => place("build").top).toBeGreaterThan(build.top + 5);
+    if (hand === "still") grow();
+    await expect.poll(() => place("read").height).toBeGreaterThan(high + 5);
+    await aMoment();
+    expect(place("build").top).toBeGreaterThan(build.top + 5);
     expect(Math.abs(place("read").left - read.left)).toBeLessThan(1);
     expect(Math.abs(place("read").top - read.top)).toBeLessThan(1);
     expect(place("read").width).toBe(read.width);
@@ -178,5 +186,16 @@ describe("the ground of a drawing", () => {
       ],
     }));
     await expect.poll(() => inSight("tests")).toBe(true);
+  });
+
+  it("goes on by itself after a note was sent", async () => {
+    const live = liveExample("question");
+    await using screen = await live.show({}, 1100);
+    const before = place("window").width;
+    await screen.getByRole("button", { name: "Send it back with a note" }).click();
+    await expect.element(screen.getByRole("textbox")).toHaveFocus();
+    live.change((run) => ({ ...run, requests: [] }));
+    // The card without its answers is smaller, so the drawing can stand larger again.
+    await expect.poll(() => place("window").width).toBeGreaterThan(before * 1.1);
   });
 });

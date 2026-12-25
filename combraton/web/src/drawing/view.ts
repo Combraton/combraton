@@ -1,5 +1,5 @@
 // Which part of a drawing is on the screen, and how large. Nothing here knows the page.
-import type { Point } from "./geometry.ts";
+import type { Box, Point } from "./geometry.ts";
 import type { Covered } from "./stage.tsx";
 
 /** A width and a height in pixels. */
@@ -28,24 +28,28 @@ export const freeGround = (screen: Size, covered: Covered): Size => ({
   height: Math.max(1, screen.height - covered.top - covered.bottom - 20),
 });
 
-// The middle of what is seen along one side. What does not fit starts at its beginning, or shows
-// the point that matters.
-function middleOf(length: number, seen: number, wanted: number | null): number {
+// The middle of what is seen along one side. What does not fit shows the part that matters: its
+// middle, or its beginning when even that part does not fit.
+function middleOf(length: number, seen: number, [from, to]: readonly [number, number]): number {
   if (length <= seen) return length / 2;
-  return between(seen / 2, wanted ?? 0, length - seen / 2);
+  const wanted = Math.min((from + to) / 2, from + seen / 2);
+  return between(seen / 2, wanted, length - seen / 2);
 }
 
 /**
  * The whole drawing in the middle of the free ground, but never smaller than `least`. Where it does
- * not fit, `follow` is the point to show.
+ * not fit, `follow` is the card to show.
  */
-export function fitted(drawing: Size, free: Size, least: number, follow: Point | null): View {
+export function fitted(drawing: Size, free: Size, least: number, follow: Box | null): View {
   const whole = Math.min(free.width / drawing.width, free.height / drawing.height);
   const scale = between(least, whole, largestFitted);
+  const { width } = drawing;
+  const { left, right, top, bottom } = follow ?? { left: 0, right: width, top: 0, bottom: 0 };
+  const middle = follow ? null : width / 2;
   return {
     scale,
-    x: middleOf(drawing.width, free.width / scale, follow?.x ?? drawing.width / 2),
-    y: middleOf(drawing.height, free.height / scale, follow?.y ?? null),
+    x: middleOf(width, free.width / scale, [middle ?? left, middle ?? right]),
+    y: middleOf(drawing.height, free.height / scale, [top, bottom]),
   };
 }
 

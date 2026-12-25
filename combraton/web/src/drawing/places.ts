@@ -17,8 +17,8 @@ import {
 /** How wide every card is with text of the usual size. */
 export const cardWidth = 264;
 const columnWidth = 290;
-/** How high a card is until it has been measured. */
-export const usualHeight = 74;
+// How high a card is until it has been measured.
+const usualHeight = 74;
 
 // A long drawing stands closer together, so that it still fits on a screen.
 const gapOf = (rows: number) => (rows <= 4 ? 52 : rows <= 6 ? 40 : 30);
@@ -99,8 +99,8 @@ function cardPlaces(
   return places;
 }
 
-/** How wide the words beside a loop are at most, and how much room one below the other they need. */
-export const loopWordsWidth = 150;
+// How wide the words beside a loop are at most, and how much room one below the other they need.
+const loopWordsWidth = 150;
 const loopWordsHeight = 74;
 
 // The words of all loops of one side stand past the outermost line, and never on each other.
