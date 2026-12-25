@@ -219,6 +219,32 @@ withLfs(
 );
 
 withLfs(
+  "takes away the hard links that an agent's own checkout made when the run is saved",
+  () =>
+    Effect.gen(function* () {
+      const folders = yield* RunFolders;
+      const home = yield* makeSettled;
+      const sum = /sha256:(\w+)/.exec(yield* git(home, "show", "HEAD:changed.bin"))?.[1] ?? "";
+      const inStore = `.git/lfs/objects/${sum.slice(0, 2)}/${sum.slice(2, 4)}/${sum}`;
+      const linksOf = (place: string) => NodeFS.statSync(NodePath.join(place, inStore)).nlink;
+      write(home, "changed.bin", large());
+      yield* git(home, "commit", "--quiet", "-m", "A newer one", "changed.bin");
+      const { folder } = yield* makeRun(home);
+      runIn(folder, "git checkout --quiet HEAD~1 -- changed.bin");
+      expect(linksOf(folder)).toBe(2);
+      // The links in a folder of the person are not ours.
+      yield* folders.save(home);
+      expect(linksOf(home)).toBe(2);
+      const before = sumsOf(home);
+      yield* folders.save(folder);
+      expect([linksOf(folder), linksOf(home)]).toEqual([1, 1]);
+      runIn(folder, "chmod -R 777 .");
+      expect(namesChanged(before, sumsOf(home))).toEqual([]);
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+withLfs(
   "lets the commands of Git LFS work in a run",
   () =>
     Effect.gen(function* () {

@@ -21,12 +21,20 @@ import { changesBetween } from "./folderDifference.ts";
 import { commitOf, failed, gitNames, ignoredOf, placeOf } from "./folderGit.ts";
 import { makeRunFolder, prepareFolder } from "./folderCreate.ts";
 import { inspect } from "./folderInspect.ts";
+import { unlinkLargeFiles } from "./folderLfs.ts";
 import { mergeRun } from "./folderMerge.ts";
 import { besideFiles } from "./folderMore.ts";
 import { mayBeMerged, settleAll, settleRun, workPrefix } from "./folderNotes.ts";
 import { countedIn, keepPoint, treeOfNow } from "./folderPoints.ts";
 import { moveAway, removeFolder, removeRun } from "./folderRemove.ts";
-import { pinCommit, projectOf, refuseInner, runOf, unpinCommit } from "./folderRepository.ts";
+import {
+  pinCommit,
+  projectOf,
+  refuseInner,
+  runOf,
+  startOf,
+  unpinCommit,
+} from "./folderRepository.ts";
 import { restoreFolder } from "./folderRestore.ts";
 import { mergeRisks } from "./folderRisks.ts";
 import { filesSince, personsFiles } from "./folderSince.ts";
@@ -189,6 +197,8 @@ type Needs =
 const save = Effect.fnUntraced(function* (folder: string) {
   const place = yield* placeOf(folder);
   const tree = yield* treeOfNow(place);
+  // An agent's own checkout can link large files to those of the person.
+  if ((yield* startOf(place)) !== null) yield* unlinkLargeFiles(place.objects);
   yield* refuseInner(place, tree);
   return { folder, ref: yield* keepPoint(place, tree) };
 });

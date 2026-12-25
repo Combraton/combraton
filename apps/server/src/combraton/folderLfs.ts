@@ -176,26 +176,44 @@ export const keepNeverDownloaded = Effect.fn("combraton.folders.keepNeverDownloa
   });
 });
 
+/** Whether the large file of a small text is on this computer, or stands where the text would go. */
+const isWholeHere = Effect.fnUntraced(function* (
+  run: Place,
+  project: Place,
+  { path, sum }: SmallText,
+) {
+  const large = [run, project].map(({ objects }) =>
+    NodePath.join(storeOf(objects), sum.slice(0, 2), sum.slice(2, 4), sum),
+  );
+  const places = [NodePath.join(run.top, path), NodePath.join(project.top, path), ...large];
+  const isWhole = (file: string) =>
+    Effect.tryPromise({
+      try: async () => (await lookAt(file))?.isFile() === true && (await sumIn(file)) === null,
+      catch: (cause) => failed("The large files could not be read.", cause),
+    });
+  for (const place of places) if (yield* isWhole(place)) return true;
+  return false;
+});
+
 /**
- * Refuses a merge that would bring only the small text of a large file. It looks at the files alone,
- * so it also helps where a setting that nobody thought of keeps Git LFS from its work.
+ * Refuses a merge that would bring only the small text of a large file, also when the agent took the
+ * file out of Git LFS. Only a text whose large file nobody here has may pass, as in tests of a tool.
  */
 export const refuseSmall = Effect.fn("combraton.folders.refuseSmall")(function* (
   run: Place,
   project: Place,
   small: readonly SmallText[],
 ) {
-  const isWhole = ({ path }: SmallText) =>
-    Effect.map(readSum(run.top, path), (sum) => sum === null);
   const wrong = yield* Effect.filter(small, (one) =>
-    one.isLarge ? Effect.succeed(true) : isWhole(one),
+    one.isLarge ? Effect.succeed(true) : isWholeHere(run, project, one),
   );
   if (wrong.length === 0) return;
   const known = yield* neverDownloaded(run);
-  const lost = wrong.filter(({ sum }) => !known.has(sum));
+  // To download helps only for a file that still belongs to Git LFS.
+  const lost = wrong.filter(({ sum, isLarge }) => !isLarge || !known.has(sum));
   return yield* failed(
     lost.length === 0
       ? `Git LFS has not downloaded these large files yet, so nothing was changed: ${namesOf(project, wrong)}. Run git lfs pull in your project and try again.`
-      : `Git has only a small text in place of these large files of the run, so nothing was changed: ${namesOf(project, lost)}. If they are still whole in the folder of the run, let the agent write them once more and try again.`,
+      : `Git has only a small text in place of these large files of the run, so nothing was changed: ${namesOf(project, lost)}. Let the agent write the whole files into the folder of the run once more and try again.`,
   );
 });

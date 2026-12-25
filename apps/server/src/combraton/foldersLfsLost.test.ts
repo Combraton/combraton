@@ -7,7 +7,14 @@ import { RunFolders } from "@combraton/runner";
 import { expect } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import { bytesOf, large, makeWithLfs, neverDownload, withLfs } from "./folderLfs.testkit.ts";
+import {
+  bytesOf,
+  large,
+  makeWithLfs,
+  neverDownload,
+  smallText,
+  withLfs,
+} from "./folderLfs.testkit.ts";
 import {
   git,
   layerFolders,
@@ -22,6 +29,9 @@ import {
 } from "./folderTestkit.ts";
 
 const slow = { timeout: 60_000 };
+
+const lostIn = (name: string) =>
+  `Git has only a small text in place of these large files of the run, so nothing was changed: ${name}. Let the agent write the whole files into the folder of the run once more and try again.`;
 
 /** Lets git see a file as older than its index. Else it would give the file to Git LFS once more. */
 const makeOld = (folder: string, name: string) =>
@@ -40,9 +50,7 @@ withLfs(
       NodeFS.rmSync(NodePath.join(folder, ".git/lfs"), { recursive: true });
       const before = sumsOf(home);
       const { message } = yield* Effect.flip(mergeSeen({ folder, projectFolder: home }));
-      expect(message).toBe(
-        "Git has only a small text in place of these large files of the run, so nothing was changed: changed.bin. If they are still whole in the folder of the run, let the agent write them once more and try again.",
-      );
+      expect(message).toBe(lostIn("changed.bin"));
       expect(namesChanged(before, sumsOf(home))).toEqual([]);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
@@ -61,14 +69,68 @@ withLfs(
       const { message } = yield* Effect.flip(mergeSeen({ folder, projectFolder: home }));
       expect(message).toContain("so nothing was changed: added.dat.");
       expect(namesChanged(before, sumsOf(home))).toEqual([]);
-      // A small text that is all there is, as in the tests of a tool, is a file like any other.
-      NodeFS.rmSync(NodePath.join(folder, ".git/info/attributes"));
-      const text = yield* git(home, "show", ":same.bin");
-      write(folder, "added.dat", text);
-      const files = ["added.dat", "kept.txt"];
+    }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+  slow,
+);
+
+/** What an agent can do so that only a small text is left, which no longer belongs to Git LFS. */
+const givenUp = {
+  "an older one over the whole file of the person": {
+    commands: "git lfs untrack '*.bin' && git checkout --quiet HEAD~1 -- changed.bin",
+    name: "changed.bin",
+  },
+  "that of a removed file under a new name": {
+    commands: "git lfs untrack '*.bin' && git show HEAD:same.bin > moved.txt && rm same.bin",
+    name: "moved.txt",
+  },
+  "that of a file which only the run has": {
+    commands: "git add added.bin && git lfs untrack '*.bin' && git show :added.bin > added.txt",
+    name: "added.txt",
+  },
+};
+
+for (const [what, { commands, name }] of Object.entries(givenUp)) {
+  withLfs(
+    `brings no small text that Git LFS no longer knows: ${what}`,
+    () =>
+      Effect.gen(function* () {
+        const home = yield* makeWithLfs;
+        write(home, "changed.bin", large());
+        yield* git(home, "commit", "--quiet", "-m", "A newer one", "changed.bin");
+        const { folder } = yield* makeRun(home);
+        write(folder, "added.bin", large());
+        runIn(folder, commands);
+        expect(read(folder, name)).toContain(smallText);
+        const before = sumsOf(home);
+        const { message } = yield* Effect.flip(mergeSeen({ folder, projectFolder: home }));
+        expect(message).toBe(lostIn(name));
+        expect(namesChanged(before, sumsOf(home))).toEqual([]);
+        // What the sentence says helps.
+        const whole = large();
+        write(folder, name, whole);
+        expect((yield* mergeSeen({ folder, projectFolder: home })).merged).toBe(true);
+        expect(bytesOf(home, name).equals(whole)).toBe(true);
+      }).pipe(Effect.scoped, Effect.provide(layerFolders)),
+    slow,
+  );
+}
+
+withLfs(
+  "brings a changed large file, and a small text whose large file nobody here has",
+  () =>
+    Effect.gen(function* () {
+      const home = yield* makeWithLfs;
+      const { folder } = yield* makeRun(home);
+      const changed = large();
+      write(folder, "changed.bin", changed);
+      // As in the tests of a tool that reads such texts.
+      const text = `${smallText}oid sha256:${"0123456789abcdef".repeat(4)}\nsize 12345\n`;
+      write(folder, "example.txt", text);
+      const files = ["changed.bin", "example.txt"];
       const merge = yield* mergeSeen({ folder, projectFolder: home });
       expect(merge).toEqual({ merged: true, files, kept: null });
-      expect(read(home, "added.dat")).toBe(text);
+      expect(bytesOf(home, "changed.bin").equals(changed)).toBe(true);
+      expect(read(home, "example.txt")).toBe(text);
     }).pipe(Effect.scoped, Effect.provide(layerFolders)),
   slow,
 );
