@@ -4,7 +4,8 @@ The glue between the server and our own packages. Each file says at its top what
 
 ## Deleting a project
 
-`emptyProject.ts` lets an agent delete only a project without chats, workflows or notes. The person can delete any.
+`emptyProject.ts` lets an agent delete only an empty project: no chats, workflows, notes or drawing rules, and no
+answer to "Before a run". The person can delete any.
 
 ## The two memory tools
 

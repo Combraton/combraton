@@ -57,6 +57,40 @@ it.live("a note counts until it is dropped", () =>
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
+it.live("the person's drawing rules count, but not once they are blank", () =>
+  Effect.gen(function* () {
+    const place = yield* makeTestPlace;
+    yield* place.whileOpen(
+      Effect.fnUntraced(function* (server) {
+        yield* server.saveDrawingRules({ projectId, text: "Always end with a check." });
+        expect(yield* hasAny(place)).toBe(true);
+        expect(yield* hasAny(place, "project-2")).toBe(false);
+        yield* server.saveDrawingRules({ projectId, text: " \n " });
+        expect(yield* hasAny(place)).toBe(false);
+      }),
+    );
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+it.live("the answer before a run counts when it has a command or a file to copy", () =>
+  Effect.gen(function* () {
+    const place = yield* makeTestPlace;
+    yield* place.whileOpen(
+      Effect.fnUntraced(function* (server) {
+        const hasAnyWith = (prepareCommand: string | null, copyFiles: readonly string[]) =>
+          Effect.andThen(
+            server.saveProjectSetup({ projectId, setup: { prepareCommand, copyFiles } }),
+            hasAny(place),
+          );
+        expect(yield* hasAnyWith("npm ci", [])).toBe(true);
+        expect(yield* hasAny(place, "project-2")).toBe(false);
+        expect(yield* hasAnyWith(null, [".env"])).toBe(true);
+        expect(yield* hasAnyWith(null, [])).toBe(false);
+      }),
+    );
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
 it.live("a project does not count as empty when our data cannot be read", () =>
   Effect.gen(function* () {
     const place = yield* makeTestPlace;

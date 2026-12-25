@@ -6,7 +6,7 @@ import * as Layer from "effect/Layer";
 
 const cannotRead = new CallError({ reason: "failed", message: "Broken.", nextAction: "" });
 
-/** Whether every project holds work or notes of ours, or that nobody can tell. */
+/** Whether every project holds something of ours, or that nobody can tell. */
 export const layerHolding = (hasAny: boolean | "cannotRead") =>
   Layer.succeed(ProjectContents, {
     hasAny: Effect.fn("ProjectContents.hasAny")(function* () {

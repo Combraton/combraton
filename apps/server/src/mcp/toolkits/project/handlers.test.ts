@@ -64,7 +64,7 @@ const clientLaunchHarness = (input: {
   /** A thread making the call, instead of a client. */
   readonly callerThread?: OrchestrationV2ThreadShell;
   readonly isScratchProject?: (projectId: ProjectId) => boolean;
-  /** Whether the project holds work or notes of ours. Nothing of it when a test does not say. */
+  /** Whether the project holds something of ours. It does not when a test does not say. */
   readonly holdsOurs?: Parameters<typeof layerHolding>[0];
   readonly onDeleteProject?: (projectId: ProjectId) => void;
   readonly importThread?: ThreadImportService.ThreadImportService["Service"]["importThread"];
@@ -1100,7 +1100,7 @@ it.effect("an agent deletes an empty project, but none with a chat, even with fo
   ),
 );
 
-it.effect("an agent cannot delete a project without chats that may hold work or notes", () =>
+it.effect("an agent cannot delete a project without chats that may hold something of ours", () =>
   Effect.scoped(
     Effect.gen(function* () {
       const answers = [

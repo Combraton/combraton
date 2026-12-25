@@ -9,7 +9,7 @@ export { ProjectContents };
 export const notEmpty =
   "The project is not empty, so only the user can delete it, in the project's settings.";
 
-/** Refuses a project with work or notes of ours, and one of which we cannot tell. */
+/** Refuses a project with something of ours in it, see `ProjectContents`, and one of which we cannot tell. */
 export const checkHoldsNothing = Effect.fn("combraton.checkHoldsNothing")(function* (
   projectId: string,
 ) {
