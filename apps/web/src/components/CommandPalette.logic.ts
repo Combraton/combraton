@@ -515,7 +515,7 @@ export function buildThreadActionItems<TThread extends BuildThreadActionItemsThr
       thread.id === input.activeThread?.id &&
       thread.environmentId === input.activeThread.environmentId;
     if (isCurrent) {
-      descriptionParts.push(resolve(msg("Current thread")));
+      descriptionParts.push(resolve(msg("Current chat")));
     }
 
     const leadingContent = input.renderLeadingContent?.(thread);

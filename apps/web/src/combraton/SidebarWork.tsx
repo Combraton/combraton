@@ -1,7 +1,7 @@
 // The pieces of work in the sidebar, each with its chats, and what waits for the person above them.
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@combraton-base/client-runtime/state/shell";
-import { ThreadId } from "@combraton-base/contracts";
+import { EnvironmentId, type ScopedThreadRef, ThreadId } from "@combraton-base/contracts";
 import {
   EarlierRows,
   NameTipContext,
@@ -42,6 +42,13 @@ export function useSidebarWork(): readonly PlacedRow[] {
 export function useOpenWorkKey(): string | null {
   const { environmentId, workId } = useParams({ strict: false });
   return workId === undefined ? null : `${environmentId}:${workId}`;
+}
+
+/** The chat whose drawing is on screen. Its row is marked, as while the chat itself is open. */
+export function useDrawnChat(): ScopedThreadRef | null {
+  const { environmentId, chatId } = useParams({ strict: false });
+  if (environmentId === undefined || chatId === undefined) return null;
+  return scopeThreadRef(EnvironmentId.make(environmentId), ThreadId.make(chatId));
 }
 
 /** The chat list without the chats that are folded under a piece of work. A search finds them. */

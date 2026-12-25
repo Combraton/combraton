@@ -39,7 +39,12 @@ function routerOf(reveal: SidebarRouteReveal): AnyRouter {
       </SidebarProvider>
     ),
   });
-  const places = ["/", "/$environmentId/$threadId", "/work/$environmentId/$workId"];
+  const places = [
+    "/",
+    "/$environmentId/$threadId",
+    "/work/$environmentId/$workId",
+    "/drawing/$environmentId/$chatId",
+  ];
   return createRouter({
     routeTree: root.addChildren(
       places.map((path) => createRoute({ getParentRoute: () => root, path })),

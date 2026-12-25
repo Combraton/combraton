@@ -77,6 +77,18 @@ describe("the sidebar by project", () => {
     await expect.element(earlier).toHaveAttribute("aria-expanded", "true");
   });
 
+  it("marks the row of a chat while the chat or its drawing is open", async () => {
+    await using screen = await open();
+    const row = rowOf(screen, "Shorten the readme");
+    await expect.element(row).not.toHaveAttribute("aria-current");
+    for (const place of ["/local/readme", "/drawing/local/readme"]) {
+      await screen.goTo(place);
+      await expect.element(row).toHaveAttribute("aria-current", "page");
+      await screen.goTo("/");
+      await expect.element(row).not.toHaveAttribute("aria-current");
+    }
+  });
+
   it("shows the chats of a workflow on a line under it", async () => {
     await using screen = await open();
     await screen.getByRole("button", { name: /^Chats of Retry/ }).click();

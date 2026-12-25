@@ -3783,9 +3783,9 @@ function OpenCommandPaletteDialog(props: {
                       emptyStateMessage: gt`Press Enter to create this folder and add it as a project.`,
                     }
                   : isThreadSearchPending
-                    ? { emptyStateMessage: gt`Searching thread messages…` }
+                    ? { emptyStateMessage: gt`Searching chat messages…` }
                     : isThreadSearchFailed
-                      ? { emptyStateMessage: gt`Couldn't search thread messages.` }
+                      ? { emptyStateMessage: gt`Couldn't search chat messages.` }
                       : {})}
         />
       </CommandPaletteThreadQueryContext>
