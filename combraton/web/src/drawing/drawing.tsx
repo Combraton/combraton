@@ -16,7 +16,7 @@ import { Announce } from "./announce.tsx";
 import { Canvas } from "./canvas.tsx";
 import { type CardModel, cardsOf } from "./cards.ts";
 import { PathLine } from "./path-line.tsx";
-import { type Covered, Stage } from "./stage.tsx";
+import { type Covered, groundDots, Stage } from "./stage.tsx";
 import { Story } from "./story.tsx";
 import { filled, inTurnSentence } from "./words.ts";
 
@@ -79,7 +79,14 @@ export function Drawing(props: DrawingProps) {
   if (!workflow) {
     return (
       <Stage top={above} bottom={null}>
-        {() => <NoDrawing work={work} />}
+        {(covered) => (
+          <div
+            className={`absolute inset-0 flex overflow-y-auto ${groundDots}`}
+            style={{ paddingTop: covered.top }}
+          >
+            <NoDrawing work={work} />
+          </div>
+        )}
       </Stage>
     );
   }

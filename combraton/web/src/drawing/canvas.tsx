@@ -15,7 +15,7 @@ import { middle } from "./geometry.ts";
 import { Lines } from "./lines.tsx";
 import { LoopWords } from "./loop-words.tsx";
 import { type Layout, layoutOf } from "./places.ts";
-import type { Covered } from "./stage.tsx";
+import { type Covered, groundDots } from "./stage.tsx";
 import { useHeights } from "./use-heights.ts";
 import { useRoving } from "./use-roving.ts";
 import { useView } from "./use-view.ts";
@@ -39,9 +39,6 @@ function pointToShow({ cards, openId }: CanvasProps, { cards: places }: Layout) 
   const place = places.get(openId ?? cards.find((card) => card.loud)?.step.id ?? "");
   return place ? { x: middle(place), y: (place.top + place.bottom) / 2 } : null;
 }
-
-const dots =
-  "bg-[radial-gradient(var(--color-ground-dot)_1px,transparent_1.2px)] bg-size-[24px_24px]";
 
 /** The ground with the drawing on it. It can be moved and zoomed, and the arrow keys go from card to card. */
 export function Canvas(props: CanvasProps) {
@@ -100,7 +97,7 @@ function Ground({
       style={{ scrollPadding: `${covered.top + 12}px 16px ${covered.bottom + 12}px` }}
       className="absolute inset-0 cursor-grab overflow-auto overscroll-none [scrollbar-width:none] data-moving:cursor-grabbing"
     >
-      <div className={`relative select-none ${dots}`} style={size}>
+      <div className={`relative select-none ${groundDots}`} style={size}>
         <div
           ref={root}
           role="group"
