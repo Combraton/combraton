@@ -44,6 +44,15 @@ const ITEMS: ReadonlyArray<SettingsSearchItem> = [
 ];
 
 describe("searchSettings", () => {
+  it("finds what a project gets ready before a run", () => {
+    for (const query of ["Before a run", "prepare command", "copy files env"]) {
+      expect(searchSettings(query)[0], query).toMatchObject({
+        id: "before-a-run",
+        to: "/settings/projects",
+      });
+    }
+  });
+
   it("matches titles, sections, and remembered setting details", () => {
     expect(searchSettings("word", ITEMS).map((item) => item.id)).toEqual(["word-wrap"]);
     expect(searchSettings("network", ITEMS).map((item) => item.id)).toEqual(["network-access"]);

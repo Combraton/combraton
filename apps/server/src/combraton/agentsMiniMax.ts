@@ -74,8 +74,9 @@ const Quota = Schema.Struct({
   model_remains: Schema.Array(
     Schema.Struct({
       model_name: Schema.String,
-      current_interval_status: Schema.Number,
-      current_weekly_status: Schema.Number,
+      // An entry without one of them must not hide what the others say.
+      current_interval_status: Schema.optionalKey(Schema.Number),
+      current_weekly_status: Schema.optionalKey(Schema.Number),
     }),
   ),
 });

@@ -67,7 +67,7 @@ const isLink = (file: KeptFile) => file.mode === "120000";
 const patchCount = ({ from, to }: Difference) =>
   from !== null && to !== null && isLink(from) !== isLink(to) ? 2 : 1;
 
-const isText = (patch: string) => !/^(Binary files |GIT binary patch)/m.test(patch);
+const isText = (patch: string) => !/\n(Binary files |GIT binary patch)/.test(patch);
 
 const readPatches = Effect.fnUntraced(function* (place: Place, from: string, to: string) {
   const call = { cwd: place.top, cutAt: 32 * 1024 * 1024 };
@@ -78,8 +78,9 @@ const readPatches = Effect.fnUntraced(function* (place: Place, from: string, to:
   const args = [...settings, "diff-tree", "-r", "-p", ...plain, ...prefixes, from, to];
   const { exitCode, stdout, stdoutTruncated } = yield* askGit({ ...call, args });
   if (exitCode !== 0) yield* git({ cwd: place.top, args });
-  // A line of a file always has a sign before it, so only a new patch begins like this.
-  const patches = stdout.split(/^(?=diff --git )/m);
+  // A line of a file always has a sign before it, so only a new patch begins like this. The `m` of a
+  // pattern would also begin a line after a lone carriage return, which can stand in a file.
+  const patches = stdout.split(/(?<=\n)(?=diff --git )/);
   return stdoutTruncated ? patches.slice(0, -1) : patches;
 });
 
