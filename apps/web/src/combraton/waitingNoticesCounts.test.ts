@@ -3,7 +3,7 @@ import type { WorkState } from "@combraton/drawing/views";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { PlacedRow } from "./sidebarRows";
-import { countReporter, type Servers, workCounts } from "./waitingNoticesCounts";
+import { countReporter, type Servers, unsavedReporter, workCounts } from "./waitingNoticesCounts";
 
 const here = EnvironmentId.make("here");
 const far = EnvironmentId.make("far");
@@ -43,6 +43,10 @@ function app() {
     told,
     setWorkCounts: (counts: unknown) => {
       told.push(counts);
+      return Promise.resolve();
+    },
+    setUnsaved: (places: readonly string[]) => {
+      told.push(places);
       return Promise.resolve();
     },
   };
@@ -94,7 +98,24 @@ describe("what the desktop app is told", () => {
     ]);
   });
 
+  it("is told where something is unsaved, in one short line each", () => {
+    const desktop = app();
+    const report = unsavedReporter(desktop);
+    report(["Before a run in Fernpost", ""]);
+    report(["Before a run in Fern\npost\u202e\u0007  2"]);
+    report([`The drawing of ${"😀".repeat(200)}`]);
+    report(Array.from({ length: 60 }, (_, index) => `Place ${index}`));
+
+    expect(desktop.told.slice(0, 2)).toEqual([
+      ["Before a run in Fernpost", ""],
+      ["Before a run in Fern post 2"],
+    ]);
+    expect(desktop.told[2]).toEqual([`The drawing of ${"😀".repeat(84)}…`]);
+    expect(desktop.told[3]).toHaveLength(50);
+  });
+
   it("is nothing in a browser", () => {
+    expect(() => unsavedReporter(undefined)(["Here"])).not.toThrow();
     expect(() => countReporter(undefined)({ atWork: 1, waiting: 0 })).not.toThrow();
   });
 });

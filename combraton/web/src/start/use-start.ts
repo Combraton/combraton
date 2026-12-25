@@ -2,6 +2,7 @@ import type { CallError, StartFrom } from "@combraton/drawing/views";
 
 import type { Calls } from "../calls.ts";
 import type { OldDraft, ReadyAgent } from "../host.ts";
+import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { asCallError } from "../problems.ts";
 import { useStateFor } from "../use-state-for.ts";
 import { type Goal, whyAgentCannot, whyNotDraw } from "./why-not-draw.ts";
@@ -25,10 +26,15 @@ export interface Start {
   readonly draw: (goal: Goal) => Promise<string | null>;
 }
 
+/** The answers for each template. */
+type Answers = Readonly<Record<string, Readonly<Record<string, string>>>>;
+
 interface Choice {
   readonly chosen: StartFrom | null;
   readonly drawer: StartFrom | null;
-  readonly typed: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly typed: Answers;
+  /** Those that nobody can lose: they came from the message box, or their drawing is made. */
+  readonly safe: Answers;
   readonly sending: boolean;
   readonly problem: CallError | null;
 }
@@ -37,9 +43,28 @@ const nothingChosen: Choice = {
   chosen: null,
   drawer: null,
   typed: {},
+  safe: {},
   sending: false,
   problem: null,
 };
+
+const holdsAnswers = ({ typed, safe }: Choice) =>
+  Object.entries(typed).some(([id, values]) =>
+    Object.entries(values).some(
+      ([blank, text]) => text.trim() !== "" && text !== safe[id]?.[blank],
+    ),
+  );
+
+// What changes with `next`. When a template is chosen, the goal in the message box becomes its first
+// answer. The app keeps the words of that box, also over a restart.
+function withAnswers({ typed, safe }: Choice, from: StartFrom | null, next: StartFrom | null) {
+  if (next?.kind !== "template") return {};
+  const { templateId: id, values } = next;
+  const all = { typed: { ...typed, [id]: values } };
+  if (from?.kind === "template" && from.templateId === id) return all;
+  const given = Object.entries(values).filter(([blank, text]) => typed[id]?.[blank] !== text);
+  return { ...all, safe: { ...safe, [id]: { ...safe[id], ...Object.fromEntries(given) } } };
+}
 
 const inPlaceOf = (old: OldDraft | null) =>
   old === null ? {} : { replaces: { workId: old.workId, seen: old.seen } };
@@ -65,7 +90,9 @@ export function useStart({
   chatId,
   replaces = null,
 }: Box): Start {
-  const [{ chosen, drawer, typed, sending, problem }, change] = useStateFor(boxKey, nothingChosen);
+  const [choice, change, every] = useStateFor(boxKey, nothingChosen);
+  const { chosen, drawer, typed, safe, sending, problem } = choice;
+  useWarnBeforeClose(every.some(holdsAnswers), "Your answers for a template above the message box");
   const agent = agents[0]?.agent;
   const usual = replaces?.from ?? null;
   const byAgent =
@@ -83,7 +110,8 @@ export function useStart({
     try {
       const asked = { projectId, goal: goal.goal, from, chatId, ...inPlaceOf(replaces) };
       const { workId } = await createWork(asked);
-      change({ sending: false });
+      const made = from.kind === "template" ? { [from.templateId]: from.values } : {};
+      change({ sending: false, safe: { ...safe, ...made } });
       return workId;
     } catch (error) {
       change({ sending: false, problem: asCallError(error) });
@@ -94,7 +122,7 @@ export function useStart({
     change({
       chosen: next,
       drawer: next?.kind === "agent" ? next : drawer,
-      typed: next?.kind === "template" ? { ...typed, [next.templateId]: next.values } : typed,
+      ...withAnswers(choice, from, next),
     });
   const typedFor = (templateId: string) => typed[templateId] ?? {};
   const sendOff = off === null ? null : `${off.message} ${off.nextAction}`;
