@@ -77,7 +77,7 @@ const makeFolder = Effect.gen(function* () {
   yield* fs.symlink(top, `${home}/same`);
   return { home, top };
 });
-// What the real Claude Code gave in its mode "default" on 25 December 2026. The folder of the run is /p.
+// What the real Claude Code gave in its mode "default" on 25 December 2026. For /p stands the folder of the run.
 const knownAsked = `
 touch a.txt               {"blockedPath":"/p/a.txt"}
 npm test                  {"decisionReason":"This command requires approval","decisionReasonType":"other"}
@@ -95,11 +95,11 @@ npm run other && npm test   {"decisionReasonType":"subcommandResults"}
 npm test                    {"decisionReason":"Mine: ask me","decisionReasonType":"hook"}`;
 
 const linesOf = (text: string) => text.trim().split("\n");
-/** Asks what such a line says, with the real folder of a run for /p. */
 const askedInRun = Effect.fnUntraced(function* (line: string) {
   const { top } = yield* makeFolder;
   const [real = "", sent = ""] = line.split(/ {2,}(?=\{)/);
-  const fields: Record<string, unknown> = JSON.parse(sent.replace("/p/", `${top}/`));
+  const inJson = JSON.stringify(top).slice(1, -1);
+  const fields: Record<string, unknown> = JSON.parse(sent.replace("/p/", () => `${inJson}/`));
   const found = wholeCommandOf(yield* asks({ command: real }, fields, top), real);
   return { found, asked: { command: real, folder: top, hasReason: "decisionReason" in fields } };
 });
