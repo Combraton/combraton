@@ -24,6 +24,8 @@ import { type ChatRow, rowsForEntries } from "./chatLogRows";
 /** What the lines of a log keep while they scroll out of sight, and what a click in one does. */
 export interface LineSettings {
   readonly environmentId: EnvironmentId;
+  /** The line that "Go to it" led to, which stands out. */
+  readonly found: string | null;
   readonly openGroups: ReadonlySet<string>;
   readonly onGroup: (groupId: string) => void;
   readonly view: WorkGroupViewState;

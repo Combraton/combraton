@@ -59,12 +59,13 @@ function useOpenGroups() {
   return { openGroups, onGroup };
 }
 
-// Brings the line that was asked for into view, once for each time it is asked for.
+// Brings the line that was asked for into view and gives it the focus, once for each time it is asked for.
 function useGoTo(
   list: { current: LegendListRef | null },
   rows: readonly LogRow[],
   goTo: LogProps["goTo"],
 ) {
+  const key = goTo?.key ?? "";
   const index = goTo === null ? -1 : rows.findIndex(({ key }) => key === goTo.key);
   const asked = goTo?.asked ?? 0;
   const went = useRef(0);
@@ -72,23 +73,40 @@ function useGoTo(
   useEffect(() => {
     if (index < 0 || went.current === asked) return;
     went.current = asked;
-    void list.current?.scrollToIndex({ index, animated: false, viewPosition: 0.3 });
-  }, [list, index, asked]);
+    const there = list.current;
+    void there?.scrollToIndex({ index, animated: false, viewPosition: 0.3 }).then(() => {
+      const box = there.getScrollableNode() as HTMLElement;
+      const line = box.querySelector<HTMLElement>(`[data-timeline-row-id="${CSS.escape(key)}"]`);
+      line?.focus({ preventScroll: true });
+    });
+  }, [list, index, asked, key]);
 }
 
-function Line({
-  row,
-  settings,
-  onSight,
-}: {
+interface LineProps {
   readonly row: LogRow;
   readonly settings: LineSettings;
   readonly onSight: (chatId: string, isInSight: boolean) => void;
-}) {
+}
+
+function Inside({ row, settings, onSight }: LineProps) {
   if (row.kind === "own") return row.line.node;
   if (row.kind === "closed") return <ClosedChat row={row} onSight={onSight} />;
   if (row.kind === "held") return <HeldLines environmentId={settings.environmentId} row={row} />;
   return <ChatLine row={row} settings={settings} />;
+}
+
+function Line({ lane, ...props }: LineProps & { readonly lane: string }) {
+  const { key } = props.row;
+  return (
+    <div
+      className={`${lane} outline-none data-found:[&>*]:outline-2 data-found:[&>*]:-outline-offset-2 data-found:[&>*]:outline-ring`}
+      data-timeline-row-id={key}
+      data-found={key === props.settings.found || undefined}
+      tabIndex={-1}
+    >
+      <Inside {...props} />
+    </div>
+  );
 }
 
 const nothing: readonly never[] = [];
@@ -123,6 +141,7 @@ function List({ environmentId, rows, goTo, lane, onSight, onImage, children }: L
   const [view] = useState(newView);
   const settings: LineSettings = {
     ...useOpenGroups(),
+    found: goTo?.key ?? null,
     environmentId,
     view,
     listRef: list,
@@ -137,11 +156,8 @@ function List({ environmentId, rows, goTo, lane, onSight, onImage, children }: L
         extraData={settings}
         keyExtractor={keyOf}
         getItemType={typeOf}
-        renderItem={({ item }) => (
-          <div className={lane} data-timeline-row-id={item.key}>
-            <Line row={item} settings={settings} onSight={onSight} />
-          </div>
-        )}
+        renderItem={({ item }) => <Line {...{ lane, settings, onSight }} row={item} />}
+        recycleItems={false}
         estimatedItemSize={30}
         initialScrollAtEnd
         maintainScrollAtEnd={followsEnd}

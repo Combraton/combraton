@@ -114,6 +114,44 @@ describe("the page of a chat in the app", () => {
   });
 });
 
+describe("with text twice as large on a phone", () => {
+  const large = async (work: () => Promise<void>) => {
+    document.documentElement.style.fontSize = "200%";
+    try {
+      await work();
+    } finally {
+      document.documentElement.style.fontSize = "";
+    }
+  };
+
+  it("leaves room for the chat below the row", () =>
+    large(async () => {
+      const environmentId = EnvironmentId.make("large");
+      Object.assign(callsFor(environmentId), callsOf("done"));
+      const threadRef = { environmentId, threadId: ThreadId.make("done-chat-build") };
+      const filter = { show: "everything", query: "", asked: 0 } as const;
+      await using screen = await render(
+        <div data-testid="head" style={{ width: 360 }}>
+          <ChatPageHead {...{ threadRef, filter }} onFilter={() => undefined} />
+        </div>,
+      );
+      await browser.viewport(360, 740);
+      await expect.element(screen.getByText("Step 5 of 7")).toBeVisible();
+      expect(screen.getByTestId("head").element().clientHeight).toBeLessThanOrEqual(370);
+    }));
+
+  it("keeps a part of the log open, and lets the page scroll to it", () =>
+    large(async () => {
+      await using screen = await logPage("done").show({ page: "steps" }, 360);
+      const end = screen.getByRole("region", { name: "Done", exact: true });
+      await expect.element(end).toBeInTheDocument();
+      const list = end.element().closest(".overflow-x-hidden");
+      expect(list?.clientHeight).toBeGreaterThan(400);
+      await end.getByRole("button", { name: "See the receipt" }).click();
+      await expect.element(screen.getByRole("heading", { name: "Receipt" })).toBeVisible();
+    }));
+});
+
 describe("over the log of all steps", () => {
   it("opens the chat of a step on its own page", async () => {
     const opened: string[] = [];

@@ -78,7 +78,7 @@ describe("a chat that is not there", () => {
   });
 });
 
-it("stays quick with 12 steps of 200 lines", async () => {
+it("draws only what is in sight of a chat with 200 lines", async () => {
   const many = Array.from({ length: 200 }, (_, at) =>
     says("done-chat-build", 130 + at, `Line ${at}`),
   );
@@ -86,7 +86,6 @@ it("stays quick with 12 steps of 200 lines", async () => {
     steps,
   );
   await expect.element(log(screen).getByText("Line 199")).toBeVisible();
-  // Only what is in sight is drawn.
   expect(log(screen).element().querySelectorAll("time").length).toBeLessThan(120);
 });
 

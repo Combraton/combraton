@@ -28,23 +28,32 @@ export function ChatPageHead({
   const goToIt = () => onFilter({ show: "problems", query: "", asked: filter.asked + 1 });
   return (
     <CombratonScreens environmentId={environmentId}>
-      <StepRowOfChat workId={workId} chatId={threadId} />
-      <div className="mx-auto w-full max-w-(--chat-content-max-width)">
-        <ChatTools
-          show={filter.show}
-          query={filter.query}
-          onShow={(show) => onFilter({ ...filter, show })}
-          onQuery={(query) => onFilter({ ...filter, query })}
-        />
-        {work?.state === "failed" ? (
-          <ChatProblems environmentId={environmentId} chatId={threadId}>
-            {(problems) => (
-              <div className="px-4 pb-2 empty:hidden">
-                <ChatFailure workId={workId} chatId={threadId} problems={problems} onGo={goToIt} />
-              </div>
-            )}
-          </ChatProblems>
-        ) : null}
+      {/* With large text on a small screen it scrolls, so that the chat keeps its room. */}
+      {/* oxlint-disable-next-line combraton/require-centered-scroll-gutter -- the row reaches both edges, and it scrolls only then */}
+      <div className="max-h-[50dvh] shrink-0 overflow-y-auto">
+        <StepRowOfChat workId={workId} chatId={threadId} />
+        <div className="mx-auto w-full max-w-(--chat-content-max-width)">
+          <ChatTools
+            show={filter.show}
+            query={filter.query}
+            onShow={(show) => onFilter({ ...filter, show })}
+            onQuery={(query) => onFilter({ ...filter, query })}
+          />
+          {work?.state === "failed" ? (
+            <ChatProblems environmentId={environmentId} chatId={threadId}>
+              {(problems) => (
+                <div className="px-4 pb-2 empty:hidden">
+                  <ChatFailure
+                    workId={workId}
+                    chatId={threadId}
+                    problems={problems}
+                    onGo={goToIt}
+                  />
+                </div>
+              )}
+            </ChatProblems>
+          ) : null}
+        </div>
       </div>
     </CombratonScreens>
   );
