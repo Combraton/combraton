@@ -66,10 +66,10 @@ journey(
     await press(panel(page, "Add the bird"), "Open full chat");
     await see(page, "Which owl?");
     await page.getByRole("button", { name: "Snowy owl" }).click();
-    await see(page, "The owl is in the list now.");
-    // The chat folds what the agent said on its way once the step is done.
+    // The chat folds what the agent said on its way once the step is done, so that comes first.
     await page.getByRole("button", { name: /^Worked for/ }).click();
     await see(page, "You answered: Snowy owl");
+    await see(page, "The owl is in the list now.");
   },
 );
 
