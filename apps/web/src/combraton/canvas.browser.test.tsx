@@ -24,10 +24,17 @@ const inSight = (stepId: string) => {
 };
 const size = () => place("build").width;
 
+// The heights of the cards are measured first, and then the drawing takes its place. Only what is
+// measured after that is where it stays.
+async function standsStill(screen: Awaited<ReturnType<ReturnType<typeof liveExample>["show"]>>) {
+  await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+  await aMoment();
+}
+
 describe("the ground of a drawing", () => {
   it("moves with the mouse, and Fit brings the drawing back", async () => {
     await using screen = await liveExample("running").show({}, 1100);
-    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    await standsStill(screen);
     const middle = () => {
       const { left, right } = drawing().getBoundingClientRect();
       return (left + right) / 2;
@@ -47,7 +54,7 @@ describe("the ground of a drawing", () => {
   it("zooms with the buttons and the keys, but not while something is written", async () => {
     await using screen = await liveExample("running").show({}, 1100);
     const larger = screen.getByRole("button", { name: "Zoom in" });
-    await expect.element(larger).toBeVisible();
+    await standsStill(screen);
     const before = size();
     await larger.click();
     await expect.poll(size).toBeGreaterThan(before * 1.1);
@@ -65,6 +72,7 @@ describe("the ground of a drawing", () => {
     await screen.getByRole("button", { name: "Send it back with a note" }).click();
     const note = screen.getByRole("textbox", { name: "What should be different?" });
     await expect.element(note).toHaveFocus();
+    await aMoment();
     const before = place("window");
     await userEvent.keyboard("f - + =");
     await expect.element(note).toHaveValue("f - + =");
@@ -75,7 +83,7 @@ describe("the ground of a drawing", () => {
 
   it("takes the keys after the empty ground was clicked, which is no moving", async () => {
     await using screen = await liveExample("running").show({}, 1100);
-    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    await standsStill(screen);
     const before = place("build");
     await userEvent.click(ground(), { position: { x: 20, y: 300 } });
     await userEvent.keyboard("+");
@@ -84,7 +92,7 @@ describe("the ground of a drawing", () => {
 
   it("zooms at the pointer with ctrl and the wheel", async () => {
     await using screen = await liveExample("running").show({}, 1100);
-    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    await standsStill(screen);
     const before = place("build");
     const pinch = { bubbles: true, cancelable: true, ctrlKey: true, deltaY: -20 };
     ground().dispatchEvent(
@@ -98,7 +106,7 @@ describe("the ground of a drawing", () => {
   it("shows all of twelve steps after Fit, and keeps them readable before it", async () => {
     await using screen = await liveExample("twelve-steps").show({}, 1100);
     const fit = screen.getByRole("button", { name: "Fit" });
-    await expect.element(fit).toBeVisible();
+    await standsStill(screen);
     const cards = [...document.querySelectorAll<HTMLElement>("[data-step]")];
     const ids = cards.map(({ dataset }) => dataset.step ?? "");
     expect(cards[0]!.getBoundingClientRect().width).toBeGreaterThan(264 * 0.84);
@@ -109,7 +117,7 @@ describe("the ground of a drawing", () => {
 
   it("brings a card into sight when the keyboard reaches it", async () => {
     await using screen = await liveExample("twelve-steps").show({}, 1100);
-    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    await standsStill(screen);
     const ids = [...document.querySelectorAll<HTMLElement>("[data-step]")].map(
       ({ dataset }) => dataset.step ?? "",
     );
@@ -120,7 +128,7 @@ describe("the ground of a drawing", () => {
 
   it("keeps the open card in sight beside its panel, also after it was moved away", async () => {
     await using screen = await liveExample("twelve-steps").show({}, 1100);
-    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    await standsStill(screen);
     const cards = [...document.querySelectorAll<HTMLElement>("[data-step]")];
     const last = cards.at(-1)!;
     ground().scrollBy(300, 0);
@@ -131,7 +139,7 @@ describe("the ground of a drawing", () => {
 
   it("stands in the middle again after a panel was opened and closed", async () => {
     await using screen = await liveExample("one-step").show({}, 1100);
-    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    await standsStill(screen);
     const card = document.querySelector<HTMLElement>("[data-step]")!;
     const middle = () => {
       const [one, all] = [card.getBoundingClientRect(), ground().getBoundingClientRect()];
@@ -153,7 +161,7 @@ describe("the ground of a drawing", () => {
   it.each(["still", "scrolling"])("stays with the person when a card grows, %s", async (hand) => {
     const live = liveExample("running");
     await using screen = await live.show({}, 1100);
-    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    await standsStill(screen);
     const line = "Reads every file that sends a message, one after the other, and takes notes.";
     const high = place("read").height;
     let [read, build] = [place("read"), place("build")];
@@ -175,7 +183,7 @@ describe("the ground of a drawing", () => {
 
   it("stays with the person when the ground gets smaller while they scroll", async () => {
     await using screen = await liveExample("twelve-steps").show({}, 1100);
-    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    await standsStill(screen);
     const start = ground().scrollTop;
     let isScrolling = false;
     ground().addEventListener("scroll", () => (isScrolling = true), { once: true });
@@ -192,7 +200,7 @@ describe("the ground of a drawing", () => {
     const live = liveExample("question");
     live.change((run) => ({ ...run, requests: [], steps: run.steps.slice(0, 1) }));
     await using screen = await live.show({}, 420);
-    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    await standsStill(screen);
     live.change((run) => ({
       ...run,
       steps: [
@@ -221,10 +229,10 @@ describe("the ground of a drawing", () => {
   it("goes on by itself after a note was sent", async () => {
     const live = liveExample("question");
     await using screen = await live.show({}, 1100);
+    await standsStill(screen);
+    const before = place("window").width;
     await screen.getByRole("button", { name: "Send it back with a note" }).click();
     await expect.element(screen.getByRole("textbox")).toHaveFocus();
-    // The drawing stands still now. Before, it may not have been measured yet.
-    const before = place("window").width;
     live.change((run) => ({ ...run, requests: [] }));
     // The card without its answers is smaller, so the drawing can stand larger again.
     await expect.poll(() => place("window").width).toBeGreaterThan(before * 1.1);

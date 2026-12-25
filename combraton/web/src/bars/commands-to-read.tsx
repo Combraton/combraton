@@ -14,7 +14,7 @@ import { bringIntoSight, isReadable, sightOf } from "./clear-sight.ts";
 import {
   type Command,
   commandsOf,
-  nextEnd,
+  nextSpot,
   type Seen,
   unreadOf,
   withSight,
@@ -53,33 +53,34 @@ function useToRead(
   const canRun = isDraft && work.state === "draft" && drawing !== null;
   const commands = canRun ? commandsOf(drawing.workflow, drawing.values) : none;
   const unread = unreadOf(commands, seen);
-  useLooks(page, unread.length > 0, (element) => {
+  const look = (element: Element): Seen => {
     const next = unread.reduce((all, command) => {
       const place = placeOf(element, command);
       return place ? withSight(all, command, sightOf(place, element)) : all;
     }, seen);
     setSeen(next);
     setNamed(JSON.stringify(unreadOf(commands, next).map(({ stepId }) => stepId)));
-  });
+    return next;
+  };
+  useLooks(page, unread.length > 0, look);
   const steps = new Set<string>(named === "" ? [] : JSON.parse(named));
-  const toRead = unread.filter(({ stepId }) => steps.has(stepId));
-  const [first] = toRead;
+  const count = unread.filter(({ stepId }) => steps.has(stepId)).length;
   const show = () => {
     const element = page.current;
-    const place = first && element ? placeOf(element, first) : null;
-    if (!first || !element || !place) return;
+    if (!element) return;
+    // What the last press showed counts, however quick this one is.
+    const now = look(element);
+    const [first] = unreadOf(commands, now);
+    const place = first ? placeOf(element, first) : null;
+    if (!first || !place) return;
     // The drawing has its new size before anything is measured.
     if (!isReadable(place)) flushSync(() => showCard.current?.(first.stepId));
-    const end = nextEnd(first, seen);
-    bringIntoSight(place, element, end);
-    // Told at once, so that a second press goes on from here.
-    const now = { first: false, last: false, [end]: sightOf(place, element)[end] };
-    setSeen(withSight(seen, first, now));
+    bringIntoSight(place, element, nextSpot(first, now));
     // On a card its button has the keyboard.
     const card = place.closest("[data-step]")?.querySelector("button");
     (card ?? place).focus({ preventScroll: true });
   };
-  return { count: toRead.length, show };
+  return { count, show };
 }
 
 /** Goes around a drawing with its strip and its bar, and knows which commands were read there. */
