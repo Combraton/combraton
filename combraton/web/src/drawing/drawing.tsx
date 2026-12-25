@@ -34,7 +34,7 @@ const answersOf =
         {requests.map((request) => (
           <RequestButtons
             key={request.requestId}
-            runId={run.runId}
+            run={run}
             request={request}
             titled={requests.length > 1}
             onCard

@@ -27,11 +27,14 @@ function requestAt(target: Element, surface: HTMLElement): Element | null {
   return had === undefined || had === only.dataset.request ? only : null;
 }
 
-// Presses that button. While a note is being written there, no key answers.
+// A note, or an answer in own words.
+const written = "textarea, [data-own-words]";
+
+// Presses that button. While something is being written there, no key answers.
 function pressAnswerKey(event: KeyboardEvent<HTMLElement>): void {
   const number = answerNumber(event);
   const surface = event.currentTarget;
-  if (number === null || surface.querySelector("textarea") !== null) return;
+  if (number === null || surface.querySelector(written) !== null) return;
   const request = requestAt(event.target as Element, surface);
   const button = request?.querySelector<HTMLButtonElement>(`[data-answer="${number}"]`);
   if (!button || button.disabled) return;

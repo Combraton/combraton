@@ -1,3 +1,4 @@
+import { showCommand } from "@combraton/drawing";
 import { TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -122,7 +123,9 @@ function Words({ card, whose }: Pick<CardProps, "card" | "whose">) {
       )}
       {/* What the person is asked is never cut. */}
       {requests.length === 1 && card.line !== "" ? (
-        <span className="mt-1 wrap-anywhere text-foreground">{card.line}</span>
+        <span className="mt-1 whitespace-pre-line wrap-anywhere text-foreground">
+          {showCommand(card.line)}
+        </span>
       ) : null}
       {warning ? (
         <span className="mt-1 flex gap-1.5 text-xs leading-4 wrap-anywhere">

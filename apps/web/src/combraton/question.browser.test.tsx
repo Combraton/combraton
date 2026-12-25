@@ -1,0 +1,121 @@
+// A question of an agent and one of the drawing, answered in the places that show it.
+import { fails } from "@combraton/web/examples/lane.ts";
+import { describe, expect, it } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
+
+import { aMoment, liveExample } from "./liveExample";
+
+const answered = (answer: object, from = "agent-offers", requestId = "request-4") => ({
+  call: "answer",
+  input: { runId: `${from}-run-1`, requestId, answer },
+});
+const aside = () => page.getByRole("complementary");
+const buttons = (root: Element | null) =>
+  [...(root?.querySelectorAll("button") ?? [])].map((one) => one.textContent);
+const request = (place: string) => document.querySelector(`${place} [data-request]`);
+const ready = ["16 hourssuggested", "224 hours", "31 hour"];
+
+describe("a question of an agent", () => {
+  it("is answered on its card, by a click", async () => {
+    const live = liveExample("agent-offers");
+    await using screen = await live.show();
+    await expect.poll(() => buttons(request("[data-step=plan]"))).toEqual(ready);
+    await screen.getByRole("button", { name: "24 hours" }).click();
+    expect(live.sent).toEqual([answered({ kind: "choose", index: 1 })]);
+  });
+
+  it("is answered in the panel of its step, by its number", async () => {
+    const live = liveExample("agent-offers");
+    await using _screen = await live.show({ stepId: "plan" });
+    await expect
+      .poll(() => buttons(request("aside")))
+      .toEqual([...ready, "Say something else", "Later"]);
+    (aside().getByRole("button", { name: "24 hours" }).element() as HTMLElement).focus();
+    await userEvent.keyboard("3");
+    await aMoment();
+    expect(live.sent).toEqual([answered({ kind: "choose", index: 2 })]);
+  });
+
+  it("cannot be put off in the list of what waits", async () => {
+    const live = liveExample("agent-offers");
+    await using _screen = await live.show({ page: "needsYou" });
+    await expect.poll(() => buttons(request("aside"))).toEqual([...ready, "Say something else"]);
+    await expect.element(aside().getByText("If you wait").first()).toBeVisible();
+    await expect.element(aside().getByText("grep -c timeout logs/december.log")).toBeVisible();
+  });
+
+  it("says what the agent says about each answer, but not on the narrow card", async () => {
+    const live = liveExample("agent-explains");
+    await using _screen = await live.show({ stepId: "plan" });
+    await expect.element(aside().getByText(/^Covers a whole day/)).toBeVisible();
+    expect(request("[data-step=plan]")?.textContent).not.toContain("Covers a whole day");
+  });
+});
+
+describe("an answer in own words", () => {
+  it("is typed without its digits answering, kept while it is typed, and sent", async () => {
+    const live = liveExample("agent-offers");
+    await using screen = await live.show({ stepId: "plan" });
+    const other = aside().getByRole("button", { name: "Say something else" });
+    await other.click();
+    await expect.element(other).toHaveAttribute("aria-expanded", "true");
+    await userEvent.keyboard("12 hours");
+    await userEvent.keyboard("{Escape}");
+    await aMoment();
+    expect(live.sent).toEqual([]);
+    await screen.getByRole("button", { name: /^Needs you/ }).click();
+    const field = aside().getByRole("textbox", { name: "Your own answer" });
+    await expect.element(field).toHaveValue("12 hours");
+    await field.click();
+    await userEvent.keyboard("{Enter}");
+    await aMoment();
+    expect(live.sent).toEqual([answered({ kind: "say", text: "12 hours" })]);
+  });
+
+  it("goes to a question of the drawing too, but not where no step comes after it", async () => {
+    const live = liveExample("question");
+    await using _screen = await live.show({ stepId: "window" });
+    await aside().getByRole("button", { name: "Say something else" }).click();
+    await userEvent.keyboard("Until noon{Enter}");
+    await aMoment();
+    const said = answered({ kind: "say", text: "Until noon" }, "question", "request-1");
+    expect(live.sent).toEqual([said]);
+    live.change((run) => ({
+      ...run,
+      requests: run.requests.map((one) => ({ ...one, requestId: "last", canSay: false })),
+    }));
+    await expect.element(aside().getByText("Say something else")).not.toBeInTheDocument();
+  });
+});
+
+describe("a question that is put off", () => {
+  it("is one line that no number answers, still counts, and comes back", async () => {
+    const live = liveExample("agent-offers");
+    await using screen = await live.show({ stepId: "plan" });
+    const counted = screen.getByRole("button", { name: /^Needs you/ });
+    await expect.poll(() => counted.element().textContent).toMatch(/\d$/);
+    const before = counted.element().textContent;
+    await aside().getByRole("button", { name: "Later" }).click();
+    await expect
+      .element(aside().getByText(/^Waiting for your answer: How long should/))
+      .toBeVisible();
+    await userEvent.keyboard("1");
+    await aMoment();
+    expect(live.sent).toEqual([]);
+    expect(counted.element().textContent).toBe(before);
+    expect(buttons(request("[data-step=plan]"))).toEqual(ready);
+    await userEvent.keyboard("{Enter}");
+    await expect.element(aside().getByRole("button", { name: "Later" })).toBeVisible();
+    expect(document.activeElement?.getAttribute("data-request")).toBe("request-4");
+  });
+});
+
+it("says in plain words that somebody else was faster", async () => {
+  const message = "This was answered already, or nobody asks it any more.";
+  const live = liveExample("agent-offers", () => ({
+    answer: fails(message, "Look again: the page shows what is open now.", "notNow"),
+  }));
+  await using _screen = await live.show({ stepId: "plan" });
+  await aside().getByRole("button", { name: "1 hour" }).click();
+  await expect.element(aside().getByText(message)).toBeVisible();
+});

@@ -1,4 +1,4 @@
-// Following a run: the drawing, a step, what needs you, what went wrong, and the setup question.
+// Following a run: the drawing, a step, what went wrong, and the setup question.
 import type { Workflow } from "@combraton/drawing";
 import type { CallError, ProjectView, StepDetails, WorkUpdate } from "@combraton/drawing/views";
 
@@ -7,6 +7,7 @@ import { type Answers, fails, type Lane, nothing, oneByOne } from "./lane.ts";
 import { dictated } from "./memory.ts";
 import { allowedForRun, asksForMore, asksPermission, receiptOfAllowed } from "./permissions.ts";
 import { oneStep, pickupWorkflow } from "./pickup.ts";
+import { agentAsks, agentExplains, agentOffers, asksQuestion } from "./questions.ts";
 import { runLogOf } from "./run-log.ts";
 import { loops, notes, patch, projectId, runAt, step, work } from "./story.ts";
 import { couldNotPrepare, failed, otherTroubles, stopped } from "./stuck.ts";
@@ -16,51 +17,6 @@ const running = runAt("Claude Code and Codex read at the same time.", [
   step("read", "working", { line: "Reading send.ts" }),
   step("errors", "working", { line: "Counting the failures by reason" }),
 ]);
-
-/** The plan is ready, and a question of the drawing waits for the person. */
-const asksQuestion = runAt(
-  "Waiting for your answer: how long to try.",
-  [
-    step("window", "needsYou", {
-      line: "How long should we keep trying to send a pickup message?",
-    }),
-  ],
-  {
-    state: "needsYou",
-    requests: [
-      {
-        kind: "question",
-        requestId: "request-1",
-        stepId: "window",
-        title: "How long should we keep trying to send a pickup message?",
-        answers: [
-          { say: "6 hours", then: "continue" },
-          { say: "24 hours", then: "continue" },
-          { say: "Stop here", then: "end" },
-        ],
-        canSendBack: true,
-      },
-    ],
-  },
-);
-
-/** An agent asks something in words. The person answers it in the chat of that step. */
-const agentAsks = runAt(
-  "Claude Code asks you something.",
-  [step("plan", "needsYou", { line: "Asks about old messages" })],
-  {
-    state: "needsYou",
-    requests: [
-      {
-        kind: "agentQuestion",
-        requestId: "request-3",
-        stepId: "plan",
-        chatId: "chat-plan",
-        title: "Should the 214 messages from December be sent again?",
-      },
-    ],
-  },
-);
 
 /** The tests failed once, so the build works on it again: round 2 of 3. */
 const secondRound = runAt(
@@ -122,6 +78,8 @@ const works = [
   work("permission-for-more", { runs: [asksForMore] }),
   work("allowed-for-run", { runs: [allowedForRun] }),
   work("agent-question", { runs: [agentAsks] }),
+  work("agent-offers", { runs: [agentOffers] }),
+  work("agent-explains", { runs: [agentExplains] }),
   // Work from a template is named after its goal, which can be this long.
   work("second-round", {
     title: "Retry the pickup messages that failed, and never send anybody the same one twice",

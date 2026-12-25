@@ -24,7 +24,7 @@ function createNotes() {
 // One for each server, for as long as the page is open.
 const notesOf = new WeakMap<Calls, ReturnType<typeof createNotes>>();
 
-/** The note for one request, `null` while nobody writes one, and how to change it. */
+/** The note for one request, `null` while nobody writes one, and how to change it. An own answer has a key of its own. */
 export function useKeptNote(requestId: string) {
   const calls = useCalls();
   const notes = notesOf.get(calls) ?? createNotes();

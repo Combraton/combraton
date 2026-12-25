@@ -9,6 +9,7 @@ import { useAllWork } from "../use-all-work.ts";
 import { shownRun, stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
 import { answering } from "./answer-key.ts";
+import { Answered, NothingWaits } from "./answered.tsx";
 import { RequestButtons } from "./request.tsx";
 import { Follow, useWaiting, type Waiting } from "./waiting.tsx";
 
@@ -82,40 +83,9 @@ function Asked({
           </button>
           {step && "agent" in step ? agentNames[step.agent] : null}
         </p>
-        <RequestButtons
-          runId={run.runId}
-          request={request}
-          path={path}
-          titled
-          onOpenChat={onOpenStep}
-        />
+        <RequestButtons run={run} request={request} path={path} titled onOpenChat={onOpenStep} />
       </div>
     </li>
-  );
-}
-
-// What the person has answered in this work, so that they can look it up again.
-function Answered({ work }: { readonly work: WorkView }) {
-  const answers = work.runs.flatMap(({ runId, workflow, steps }) =>
-    steps.flatMap(({ stepId, state, reused, line }) => {
-      const step = workflow.steps.find(({ id }) => id === stepId);
-      if (step?.kind !== "question" || state !== "done" || reused) return [];
-      return [{ key: `${runId} ${stepId}`, question: step.question, line }];
-    }),
-  );
-  if (answers.length === 0) return null;
-  return (
-    <section className="text-[0.8125rem]">
-      <h3 className="pb-2 font-bold text-muted-foreground">Answered in this work</h3>
-      <ul>
-        {answers.map(({ key, question, line }) => (
-          <li key={key} className="border-t py-2.5 wrap-anywhere">
-            <p>{question}</p>
-            <p className="font-bold">{line}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -152,14 +122,9 @@ export function NeedsYou({
     if (from.workId === work.workId) onPlace({ runId: run.runId, stepId });
     else openWork(from.workId, { runId: run.runId, stepId });
   };
+  const about = nothing ? "Nothing is waiting." : "Everything waiting for you, in all projects.";
   return (
-    <SidePanel
-      title="Needs you"
-      about={
-        <p>{nothing ? "Nothing is waiting." : "Everything waiting for you, in all projects."}</p>
-      }
-      onClose={onClose}
-    >
+    <SidePanel title="Needs you" about={<p>{about}</p>} onClose={onClose}>
       <div
         ref={list}
         tabIndex={-1}
@@ -174,6 +139,7 @@ export function NeedsYou({
         {others.map((workId) => (
           <Follow key={workId} workId={workId} onWork={onWork} />
         ))}
+        {nothing ? <NothingWaits work={work} /> : null}
         <Answered work={work} />
       </div>
     </SidePanel>
