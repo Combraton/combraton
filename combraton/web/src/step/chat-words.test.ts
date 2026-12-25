@@ -5,6 +5,8 @@ import { roundWords } from "./round-divider.tsx";
 
 const found = { show: "everything", query: "queue", count: 0, whole: true } as const;
 
+const allRead = { waiting: 0, missed: 0, running: false, edits: false, cut: false };
+
 describe("what is said above the lines of a chat", () => {
   it("is nothing while nothing is asked for", () => {
     expect(foundWords({ ...found, query: "", count: 12 })).toBeNull();
@@ -12,11 +14,18 @@ describe("what is said above the lines of a chat", () => {
   });
 
   it("does not say that there is nothing while an output is still to be read", () => {
-    expect(foundWords({ ...found, waiting: 2 })).toBe(
-      'Looking for "queue". Still reading what 2 commands printed.',
+    expect(foundWords({ ...found, gaps: { ...allRead, waiting: 2 } })).toBe(
+      'Looking for "queue". Still reading 2 lines.',
     );
-    expect(foundWords({ ...found, missed: 1 })).toBe(
-      'Nothing found for "queue". What a command printed could not be read.',
+  });
+
+  it("names what was not searched, and says nothing more when all of it was", () => {
+    expect(foundWords({ ...found, gaps: allRead })).toBe('Nothing found for "queue".');
+    expect(foundWords({ ...found, gaps: { ...allRead, missed: 1, running: true } })).toBe(
+      'Nothing found for "queue". 1 line could not be read to the end. What still runs was not searched.',
+    );
+    expect(foundWords({ ...found, count: 2, gaps: { ...allRead, edits: true, cut: true } })).toBe(
+      '2 lines with "queue". The text of edits was not searched. Of a very long text only the beginning was searched.',
     );
   });
 });

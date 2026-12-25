@@ -3,6 +3,7 @@
 import type { OrchestrationV2ProjectedTurnItem, ScopedThreadRef } from "@combraton-base/contracts";
 import { turnItemDetailRevision } from "@combraton-base/client-runtime/work-log/item-detail";
 import { type ChatShow, LinesFound } from "@combraton/web";
+import { useAtomValue } from "@effect/atom-react";
 import {
   createContext,
   type ReactNode,
@@ -14,11 +15,12 @@ import {
 } from "react";
 
 import { orchestrationEnvironment } from "../state/orchestration";
+import { environmentPresentations } from "../state/presentation";
 import { useAtomQueryRunner } from "../state/use-atom-query-runner";
 import { markWords } from "./chatMarks";
 import { shownItems } from "./chatProblems";
-import { linesWith } from "./chatSearch";
-import { createOutputReader } from "./outputReader";
+import { linesWith, notSearched } from "./chatSearch";
+import { createLineReader } from "./lineReader";
 
 type Lines = readonly OrchestrationV2ProjectedTurnItem[];
 
@@ -38,27 +40,31 @@ export const ChatFilterContext = createContext<ChatFilter | null>(null);
 export const showsAll = ({ show, query }: ChatFilter): boolean =>
   show === "everything" && query === "";
 
-// What the commands among `items` printed, read from the server as soon as something is searched.
-function useOutputs({ environmentId }: ScopedThreadRef, items: Lines, wanted: boolean) {
-  const run = useAtomQueryRunner(orchestrationEnvironment.turnItem, { reportFailure: false });
+// What the server holds back of `items`, read from it as soon as something is searched. A new search
+// and a connection that is back try again what could not be read.
+function useHeldBack({ environmentId }: ScopedThreadRef, items: Lines, query: string) {
+  const phase = useAtomValue(environmentPresentations.connectionPhaseAtom(environmentId));
+  const run = useAtomQueryRunner(orchestrationEnvironment.turnItem, {
+    reportFailure: false,
+    // Without it the answer to a second try would be the failure that is remembered.
+    refresh: true,
+  });
   const [reader] = useState(() =>
-    createOutputReader(async ({ item, sourceThreadId, sourceItemId }) => {
+    createLineReader(async ({ item, sourceThreadId, sourceItemId }) => {
       const input = {
         threadId: sourceThreadId,
         itemId: sourceItemId,
         revision: turnItemDetailRevision(item),
       };
       const answer = await run({ environmentId, input });
-      if (answer._tag !== "Success") return null;
-      const found = answer.value.item;
-      return found?.type === "command_execution" ? (found.output ?? "") : null;
+      return answer._tag === "Success" ? answer.value.item : null;
     }),
   );
   // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- reads from the server what the search needs, and stops when nobody searches
   useEffect(() => {
-    if (wanted) reader.ask(items);
-    else reader.stop();
-  }, [reader, items, wanted]);
+    if (query === "") reader.stop();
+    else reader.ask(items, `${phase} ${query}`);
+  }, [reader, items, query, phase]);
   // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- nothing is read any more when the chat is left
   useEffect(() => () => reader.stop(), [reader]);
   return useSyncExternalStore(reader.subscribe, reader.now);
@@ -96,15 +102,18 @@ export function FoundLines({
   const { show, asked } = filter;
   // The letters stay quick to type while the lines of a long chat follow.
   const query = useDeferredValue(filter.query.trim());
-  const { outputs, waiting, missed } = useOutputs(threadRef, items, query !== "");
+  const held = useHeldBack(threadRef, items, query);
   const kind = shownItems(items, show);
-  const found = query === "" ? kind : linesWith(kind, query, outputs);
+  const found = query === "" ? kind : linesWith(kind, query, held.read);
   // The timeline takes a colon in its key for the address of a chat.
   const key = `step ${threadRef.threadId} ${show} ${asked} ${query.replaceAll(":", " ")}`;
   const count = found.length;
   return (
     <>
-      <LinesFound {...{ show, query, count, whole, waiting, missed }} />
+      <LinesFound
+        {...{ show, query, count, whole }}
+        gaps={query === "" ? null : notSearched(kind, held)}
+      />
       {/* With more to load, the chat stays: it is where the rest is asked for. */}
       {count === 0 && whole ? (
         <div className="min-h-0 flex-1" />

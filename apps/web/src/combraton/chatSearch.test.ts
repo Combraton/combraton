@@ -6,7 +6,7 @@ import type {
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 
-import { heldOutputs, linesWith } from "./chatSearch";
+import { linesWith, nameOf, notSearched, type ReadLines, searchedIn } from "./chatSearch";
 
 const at = DateTime.makeUnsafe("2026-12-24T10:00:00.000Z");
 const base = {
@@ -68,9 +68,28 @@ const chat = [
   command("held", { exitCode: 0, outputOmitted: true }),
 ].map(line);
 
-const none = new Map<string, string>();
+const none: ReadLines = new Map();
+const nothing = { read: none, failed: new Set<string>() };
+const all = { waiting: 0, missed: 0, running: false, edits: false, cut: false };
 const ids = (found: readonly OrchestrationV2ProjectedTurnItem[]) =>
   found.map(({ sourceItemId }) => String(sourceItemId));
+const readAs = (one: OrchestrationV2ProjectedTurnItem, item: OrchestrationV2TurnItem) =>
+  new Map([[nameOf(one), searchedIn(item)]]);
+
+const thought: Kind<"reasoning"> = {
+  ...base,
+  id: TurnItemId.make("thought"),
+  type: "reasoning",
+  text: "First I look around…",
+  streaming: false,
+};
+const tool: Kind<"dynamic_tool"> = {
+  ...base,
+  id: TurnItemId.make("tool"),
+  type: "dynamic_tool",
+  toolName: "Read",
+  input: { path: "a.ts" },
+};
 
 describe("the search of a chat", () => {
   it("finds what was said, commands, what they printed and file names, in any case", () => {
@@ -81,12 +100,39 @@ describe("the search of a chat", () => {
     expect(linesWith(chat, "postgres", none)).toEqual([]);
   });
 
-  it("finds words of an output that was fetched because the server held it back", () => {
-    expect(heldOutputs(chat).map(({ sourceItemId }) => String(sourceItemId))).toEqual(["held"]);
-    expect(linesWith(chat, "one skipped", none)).toEqual([]);
-    expect(ids(linesWith(chat, "one skipped", new Map([["held", "One skipped"]])))).toEqual([
-      "held",
-    ]);
+  it.each([
+    [command("a", { outputOmitted: true }), command("a", { output: "a needle" })],
+    [
+      { ...thought, textOmitted: true },
+      { ...thought, text: "First I look around for the needle." },
+    ],
+    [
+      { ...tool, outputOmitted: true },
+      { ...tool, output: { content: [{ type: "text", text: "a needle" }] } },
+    ],
+  ] satisfies readonly (readonly [OrchestrationV2TurnItem, OrchestrationV2TurnItem])[])(
+    "finds words that the server held back, after they were read (%#)",
+    (held, whole) => {
+      const one = line(held, 0);
+      expect(linesWith([one], "needle", none)).toEqual([]);
+      expect(notSearched([one], nothing)).toEqual({ ...all, waiting: 1 });
+      const failed = new Set([nameOf(one)]);
+      expect(notSearched([one], { read: none, failed })).toEqual({ ...all, missed: 1 });
+      const read = readAs(one, whole);
+      expect(linesWith([one], "needle", read)).toEqual([one]);
+      expect(notSearched([one], { read, failed: new Set() })).toEqual(all);
+    },
+  );
+
+  it("says that it did not look at what still runs, at the text of edits and at what is cut", () => {
+    const runs = line(command("runs", { status: "running", outputOmitted: true }), 0);
+    expect(notSearched([runs], nothing)).toEqual({ ...all, running: true });
+    expect(notSearched([line(edited, 0)], nothing)).toEqual({ ...all, edits: true });
+    const long = line(command("long", { outputOmitted: true }), 0);
+    const output = "a\n… output truncated for transport";
+    const read = readAs(long, command("long", { output }));
+    expect(notSearched([long], { read, failed: new Set() })).toEqual({ ...all, cut: true });
+    expect(notSearched([line(said("a", "Done."), 0)], nothing)).toEqual(all);
   });
 
   it("finds words between which an output changes its colour", () => {

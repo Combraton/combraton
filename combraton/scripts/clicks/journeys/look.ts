@@ -31,7 +31,7 @@ journey(
     await search.fill("nobody said this");
     await see(step, 'Nothing found for "nobody said this".');
     await search.fill("owl is in the list");
-    await see(step, /^\d lines? with "owl is in the list"\.$/);
+    await see(step, /^\d lines? with "owl is in the list"\./);
     await search.press("Escape");
     await expect(search).toHaveValue("");
     await step.getByText("Changes", { exact: true }).click();

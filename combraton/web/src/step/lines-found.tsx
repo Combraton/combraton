@@ -2,13 +2,37 @@ import type { ChatShow } from "../host.ts";
 
 const lines = (count: number) => (count === 1 ? "1 line" : `${count} lines`);
 
-const commands = (count: number) => (count === 1 ? "a command" : `${count} commands`);
-
 const among: Readonly<Record<ChatShow, string>> = {
   everything: "",
   problems: " among the problems",
   messages: " among the messages",
 };
+
+/** What a search did not look at. */
+export interface NotSearched {
+  /** So many lines are still to be read, because only a part of them is in the chat. */
+  readonly waiting: number;
+  /** So many lines could not be read to their end. */
+  readonly missed: number;
+  /** Something still runs, and what it has printed is not in the chat yet. */
+  readonly running: boolean;
+  /** There are edits. Their text is not in the chat. */
+  readonly edits: boolean;
+  /** A text was so long that only its beginning came. */
+  readonly cut: boolean;
+}
+
+// One sentence for each gap, so that nobody takes "nothing found" for more than it is.
+const gapWords = ({ missed, running, edits, cut }: NotSearched): string =>
+  [
+    missed === 0 ? null : `${lines(missed)} could not be read to the end.`,
+    running ? "What still runs was not searched." : null,
+    edits ? "The text of edits was not searched." : null,
+    cut ? "Of a very long text only the beginning was searched." : null,
+  ]
+    .filter((sentence) => sentence !== null)
+    .map((sentence) => ` ${sentence}`)
+    .join("");
 
 /** What there is to say about the lines of a chat that are shown. */
 interface Found {
@@ -18,31 +42,23 @@ interface Found {
   readonly count: number;
   /** All of the chat is loaded, so "nothing" is said about all of it. */
   readonly whole: boolean;
-  /** So many commands are still to be read, because their output is not in the chat. */
-  readonly waiting?: number;
-  /** What so many commands printed could not be read. */
-  readonly missed?: number;
+  /** What was not looked at. */
+  readonly gaps?: NotSearched | null;
 }
 
 /** The sentence about the lines that were found, or `null` when there is nothing to say. */
-export function foundWords({
-  show,
-  query,
-  count,
-  whole,
-  waiting = 0,
-  missed = 0,
-}: Found): string | null {
+export function foundWords({ show, query, count, whole, gaps = null }: Found): string | null {
   const where = whole ? "" : " in the part that is loaded";
   if (query === "") {
     if (show !== "problems" || count > 0) return null;
     return `Nothing went wrong in ${whole ? "this chat" : "the part that is loaded"}.`;
   }
   const what = `"${query}"${among[show]}${where}`;
-  const left = waiting > 0 ? ` Still reading what ${commands(waiting)} printed.` : "";
-  const gap = missed > 0 ? ` What ${commands(missed)} printed could not be read.` : "";
+  const waiting = gaps?.waiting ?? 0;
+  const left = waiting > 0 ? ` Still reading ${lines(waiting)}.` : "";
+  const gap = gaps === null ? "" : gapWords(gaps);
   if (count > 0) return `${lines(count)} with ${what}.${left}${gap}`;
-  return waiting > 0 ? `Looking for ${what}.${left}` : `Nothing found for ${what}.${gap}`;
+  return waiting > 0 ? `Looking for ${what}.${left}${gap}` : `Nothing found for ${what}.${gap}`;
 }
 
 /** Says above the lines of a chat how many there are of those that the person asked for. */

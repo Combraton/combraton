@@ -41,7 +41,7 @@ export { ClosedChatNote, StartedNote } from "./start/started-note.tsx";
 export { type Start, useStart } from "./start/use-start.ts";
 export type { Goal } from "./start/why-not-draw.ts";
 export { ChatTools } from "./step/chat-tools.tsx";
-export { LinesFound } from "./step/lines-found.tsx";
+export { LinesFound, type NotSearched } from "./step/lines-found.tsx";
 export { type RoundBegins, RoundDivider } from "./step/round-divider.tsx";
 export { allWorkStore } from "./use-all-work.ts";
 export type { Watched, WatchedStore } from "./watched.ts";

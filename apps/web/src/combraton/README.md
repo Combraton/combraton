@@ -26,7 +26,7 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
 
 - `host.tsx` hands `combraton/web` what it needs from the app: diffs, the chat of a step, tooltips.
   `StepChat.tsx` and the `chat*.ts` files are that chat. A long output is not in the chat, so
-  `outputReader.ts` reads it from the server when the person searches.
+  `lineReader.ts` reads it from the server when the person searches.
 - `calls.ts` sends our calls over the app's own connection to the server. `allWork.ts` keeps the rows of
   all work of all servers, for the sidebar, the chat header and the messages.
 - The chats of a workflow stand under their work. `allWork.ts` and `stepChats.ts` let T3 Code leave

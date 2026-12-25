@@ -68,6 +68,16 @@ const lines = [
   said("end", "The parcel gets one message now."),
 ];
 
+const thought: Line = { ...base("thought"), type: "reasoning", text: "First…", streaming: false };
+const tool: Line = { ...base("tool"), type: "dynamic_tool", toolName: "Read", input: {} };
+const edit: Line = { ...base("edit"), type: "file_change", fileName: "src/queue.ts" };
+const running = { status: "running", output: undefined, exitCode: undefined } as const;
+const gapWords = {
+  waits: 'Looking for "needle". Still reading 1 line.',
+  runs: 'Nothing found for "needle". What still runs was not searched.',
+  edits: 'Nothing found for "needle". The text of edits was not searched.',
+};
+
 type Filter = Pick<ComponentProps<typeof ChatTools>, "show" | "query">;
 
 // Keeps what the server said while the code of the timeline is still on its way.
@@ -171,11 +181,20 @@ describe("searching the chat of a step", () => {
     await expect.element(screen.getByText(/expiry sends twice/)).toBeVisible();
   });
 
-  it("says that it still reads an output that the server holds back", async () => {
-    await using screen = await show([command("long", "npm run build", { outputOmitted: true })]);
-    await search(screen, "needle");
-    await says(screen, 'Looking for "needle". Still reading what a command printed.');
-  });
+  it.each([
+    ["an output", command("long", "npm run build", { outputOmitted: true }), "waits"],
+    ["a thought", { ...thought, textOmitted: true }, "waits"],
+    ["the answer of a tool", { ...tool, outputOmitted: true }, "waits"],
+    ["what still runs", command("runs", "npm start", { ...running, outputOmitted: true }), "runs"],
+    ["the text of an edit", edit, "edits"],
+  ] satisfies readonly (readonly [string, Line, keyof typeof gapWords])[])(
+    "does not say that nothing was found alone when it did not see %s",
+    async (_what, held, gap) => {
+      await using screen = await show([held]);
+      await search(screen, "needle");
+      await says(screen, gapWords[gap]);
+    },
+  );
 
   it("searches only in the lines that are chosen", async () => {
     await using screen = await show(lines);
