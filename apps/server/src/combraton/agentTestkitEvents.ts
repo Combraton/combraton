@@ -38,11 +38,11 @@ const about = (input: Input) => ({
   nativeItemRef: null,
 });
 
-/** The turn began. */
-export const turnStarted = (input: Input, startedAt: DateTime.Utc): Event => ({
+const turnAtWork = (input: Input, startedAt: DateTime.Utc, model?: string): Event => ({
   type: "provider_turn.updated",
   driver,
   providerTurn: {
+    ...(model === undefined ? {} : { model }),
     id: turnIdOf(input),
     providerThreadId: input.providerThread.id,
     nodeId: input.rootNodeId,
@@ -54,6 +54,13 @@ export const turnStarted = (input: Input, startedAt: DateTime.Utc): Event => ({
     completedAt: null,
   },
 });
+
+/** The turn began. */
+export const turnStarted = (input: Input, startedAt: DateTime.Utc) => turnAtWork(input, startedAt);
+
+/** The provider took another model than the one it was asked for. */
+export const ranOn = (input: Input, model: string, startedAt: DateTime.Utc) =>
+  turnAtWork(input, startedAt, model);
 
 /** The chat is at work. The app goes on after a restart only with such a one. */
 export const threadAtWork = ({ providerThread }: Input): Event => ({
