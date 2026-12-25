@@ -12,9 +12,9 @@ const line = (run = second) =>
   renderToStaticMarkup(<PathLine work={work} run={run} onPlace={() => undefined} />);
 
 describe("which path a drawing shows", () => {
-  it("has the switch, and on the second path the person's note", () => {
+  it("has the switch, and on the new path the person's note", () => {
     expect(line()).toContain("First path");
-    expect(line()).toContain("Second path");
+    expect(line()).toContain("New path");
     expect(line()).toContain("No new table. Keep it on the parcel.");
     expect(line(first)).not.toContain("No new table.");
   });
