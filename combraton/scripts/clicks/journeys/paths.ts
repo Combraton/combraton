@@ -72,6 +72,7 @@ journey(
     await form.getByLabel("What should be different this time?").fill("Look twice.");
     await press(form, "Branch from here");
     await see(page, STARTED);
+    await press(page, "Compare");
     await press(page, "Answer what waits");
     await press(panel(page, "Needs you"), "Keep it");
     await press(page, "Compare");
