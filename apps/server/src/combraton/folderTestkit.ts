@@ -21,8 +21,10 @@ import { layerRunFolders } from "./folders.ts";
 
 // The setup of all server tests tells git to look at no file mode, and a run must keep the modes.
 process.env.GIT_CONFIG_COUNT = "0";
-// Nor do the settings of the person whose computer runs the tests count. Git knows this name on Windows too.
+// Nor do the settings of this person and of this computer count, which may change the ends of lines. Git
+// knows this name on Windows too.
 process.env.GIT_CONFIG_GLOBAL = "/dev/null";
+process.env.GIT_CONFIG_NOSYSTEM = "1";
 
 /** Removes a folder at the end. Windows refuses that for as long as a program that ends works in it. */
 export const removeAtEnd = (folder: string) =>

@@ -28,13 +28,21 @@ export class KeptUnsaved<Value> extends Map<string, Value> {
   /** Sends a save and holds back until it is answered, also when its page is left meanwhile. */
   save<Answer>(key: string, place: string, send: () => Promise<Answer>): Promise<Answer> {
     const sent = send().finally(warnBeforeClose(place));
-    const over = () => undefined;
-    this.#saves.set(key, sent.then(over, over));
+    const over = () => {
+      if (this.#saves.get(key) === ended) this.#saves.delete(key);
+    };
+    const ended: Promise<void> = sent.then(over, over);
+    this.#saves.set(key, ended);
     return sent;
   }
 
-  /** Waits for a save that is on its way: what the server says before that is soon old. */
-  async saved(key: string): Promise<void> {
-    await this.#saves.get(key);
+  /**
+   * Waits for a save that is on its way: what the server says before that is soon old. It says
+   * whether there was one.
+   */
+  async saved(key: string): Promise<boolean> {
+    const save = this.#saves.get(key);
+    await save;
+    return save !== undefined;
   }
 }

@@ -10,6 +10,7 @@ import { type BothPaths, keyedCards, type PathCard, pathSays } from "./path-card
 import type { Covered } from "./stage.tsx";
 import { type PathsLayout, pathsLayout } from "./paths-layout.ts";
 import { cardKey, drawnPaths, type Whose } from "./two-paths.ts";
+import { useViewKeys } from "./use-drawing-keys.ts";
 import { useHeights } from "./use-heights.ts";
 import { useRoving } from "./use-roving.ts";
 import { useView } from "./use-view.ts";
@@ -51,6 +52,7 @@ export function BothCanvas(props: BothCanvasProps) {
     openId: openKey,
     heirOf: (key) => cardKey("second", key),
   });
+  useViewKeys(seen, roving);
   useOpenInSight(root, openKey, seen.screen.width);
   const byKey = new Map(both.cards.map((one) => [one.key, one]));
   const whoseOf = (key: string): Whose => byKey.get(key)?.whose ?? "both";

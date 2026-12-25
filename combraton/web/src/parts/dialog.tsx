@@ -92,6 +92,7 @@ interface DialogProps {
   readonly focusTitle?: number;
   /** For a long list, which reads better in longer lines. */
   readonly wide?: boolean;
+  readonly narrow?: boolean;
   /** A cross beside the title, where the dialog has no buttons of its own below. */
   readonly cross?: boolean;
   readonly children: ReactNode;
@@ -104,6 +105,7 @@ export function Dialog({
   holds = false,
   focusTitle,
   wide = false,
+  narrow = false,
   cross = false,
   children,
 }: DialogProps) {
@@ -124,6 +126,9 @@ export function Dialog({
   return (
     <dialog
       ref={box}
+      // Said in words too, because the app looks for them: then no letter goes to the message box behind.
+      role="dialog"
+      aria-modal="true"
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
@@ -131,7 +136,7 @@ export function Dialog({
       }}
       onKeyDown={keepEscape}
       {...beside}
-      className={`m-auto w-full ${wide ? "max-w-150" : "max-w-lg"} rounded-2xl border bg-popover p-0 text-popover-foreground shadow-lg backdrop:bg-black/40`}
+      className={`m-auto w-full ${wide ? "max-w-150" : narrow ? "max-w-115" : "max-w-lg"} rounded-2xl border bg-popover p-0 text-popover-foreground shadow-lg backdrop:bg-black/40`}
     >
       <div className={content}>
         <Title id={titleId} focus={focusTitle} onCross={cross ? close : undefined}>

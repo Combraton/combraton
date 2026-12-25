@@ -28,6 +28,8 @@ const panel = () => document.querySelector("aside")?.textContent ?? "";
 const pressed = (label: string) =>
   document.querySelector(`[aria-label="${label}"] [aria-pressed="true"]`)?.textContent;
 const shown = () => pressed("Which path this drawing shows");
+// The link of "All steps" leads back too. From the receipt and the comparison the name of the work does.
+const wayBack = (other: string) => (other === "All steps" ? other : works.get("two-paths")!.title);
 
 // A work whose updates the test sends itself.
 function told(name: string, start: Partial<WorkView> = {}) {
@@ -123,11 +125,11 @@ describe("the path that the person chose", () => {
       await page.press(other);
       await expect.poll(shown).toBeUndefined();
       await page.press("Reload");
-      await page.press(other);
+      await page.press(wayBack(other));
       await expect.poll(shown).toBe("First path");
     }
     await page.press("See the receipt");
-    await page.press("Receipt");
+    await page.press(wayBack("Receipt"));
     await expect.poll(shown).toBe("First path");
     button("build").click();
     await expect.poll(panel).toContain("Added a retry queue");
@@ -172,7 +174,7 @@ describe("the first path on a narrow window", () => {
       await expect.poll(shown).toBe("New path");
       await page.press(other);
       await page.press("First path");
-      await page.press(other);
+      await page.press(wayBack(other));
       await expect.poll(shown).toBe("First path");
     }
   });
@@ -189,7 +191,7 @@ describe("the header while both paths are shown", () => {
     await expect.poll(panel).toContain("First path");
     await page.press("Receipt");
     await expect.poll(() => pressed(receipt)).toBe("First path");
-    await page.press("Receipt");
+    await page.press(wayBack("Receipt"));
     await expect.poll(shown).toBe("Both");
     await page.press("All steps");
     await expect.poll(() => pressed(steps)).toBe("New path");
