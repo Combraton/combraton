@@ -37,7 +37,9 @@ export interface ProjectCard {
 }
 
 // The app knows of a command only its name and its words, so it says "tests" only where they do.
-function provedWords(proved: ProjectWork["proved"]): string {
+function provedWords({ checks, proved }: ProjectWork): string {
+  if (proved.length === 0) return "no check passed";
+  if (proved.length < checks) return `${proved.length} of ${checks} checks passed`;
   if (proved.every(({ name, command }) => /\btests?\b/i.test(`${name} ${command}`))) {
     return "tests passed";
   }
@@ -46,12 +48,14 @@ function provedWords(proved: ProjectWork["proved"]): string {
 
 function endedLook(row: WorkRow, work: ProjectWork | undefined): StateLook {
   if (work === undefined || (!work.merged && row.state === "ended")) return workLook(row.state);
-  const { merged, changesFiles, proved } = work;
-  if (proved.length === 0 && merged) return { word: "Merged, not checked", tone: "quiet" };
+  const { merged, changesFiles, checks, proved } = work;
+  if (checks === 0 && merged) return { word: "Merged, not checked", tone: "quiet" };
   const finished = changesFiles ? "Finished, not merged" : "Finished";
   const word = merged ? "Merged" : finished;
-  if (proved.length === 0) return { word, tone: "quiet" };
-  return { word: `${word} · ${provedWords(proved)}`, tone: "proved" };
+  if (checks === 0) return { word, tone: "quiet" };
+  // Green says that it is proved, and a check that did not pass leaves something open.
+  const tone = proved.length < checks ? "quiet" : "proved";
+  return { word: `${word} · ${provedWords(work)}`, tone };
 }
 
 function lookOf(row: WorkRow, work: ProjectWork | undefined): StateLook {

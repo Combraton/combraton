@@ -20,6 +20,9 @@ const gaveIt: Readonly<Record<NoteFromWork["kind"], string>> = {
   rejected: "Gave it a rejected idea",
 };
 
+const said = ({ kind, isPersons, text }: NoteFromWork) =>
+  `${isPersons ? "Gave it your words" : gaveIt[kind]}: “${oneLine(text)}”`;
+
 // More lines than these cross each other, and nobody follows them.
 const mostLines = 2;
 
@@ -34,7 +37,7 @@ export function handedNotes(
     if (told === undefined) return [];
     const more = notes.length - 1;
     const rest = more === 0 ? "" : `, and ${counted(more, "more note")}`;
-    return [{ from: id, title, words: `${gaveIt[told.kind]}: “${oneLine(told.text)}”${rest}` }];
+    return [{ from: id, title, words: `${said(told)}${rest}` }];
   });
   return handed.slice(0, mostLines);
 }

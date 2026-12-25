@@ -3,6 +3,7 @@ import { useGT } from "gt-react";
 import type { ComponentProps } from "react";
 
 import { SidebarMenuButton, useSidebarMobile } from "../components/ui/sidebar";
+import { nameTip } from "./NameTip";
 
 /** The way to the page of all projects, in the words of the design. */
 function ToAllProjects() {
@@ -53,18 +54,20 @@ export function AllProjectsButton({
     >
       <ToAllProjects />
       {/* A button that opens a list of choices does not take its name from the words in it. */}
-      <SidebarMenuButton
-        type="button"
-        aria-label={says}
-        title={says}
-        {...rest}
-        className="relative ms-auto h-auto min-h-8 w-auto min-w-0"
-      >
-        {children}
-        {chosen === "" ? null : (
-          <span className="min-w-0 truncate text-sidebar-foreground">{chosen}</span>
-        )}
-      </SidebarMenuButton>
+      {nameTip(
+        says,
+        <SidebarMenuButton
+          type="button"
+          aria-label={says}
+          {...rest}
+          className="relative ms-auto h-auto min-h-8 w-auto min-w-0"
+        >
+          {children}
+          {chosen === "" ? null : (
+            <span className="min-w-0 truncate text-sidebar-foreground">{chosen}</span>
+          )}
+        </SidebarMenuButton>,
+      )}
     </div>
   );
 }

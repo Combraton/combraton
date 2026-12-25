@@ -21,7 +21,16 @@ export const projectWork: ProjectWork = {
   ],
   merged: true,
   changesFiles: true,
+  checks: 1,
   proved: [{ name: "Tests", command: "npm test" }],
   result: "Mended it",
-  given: [{ workId: "work-0", memoryId: "memory-1", kind: "finding", text: "It is red" }],
+  given: [
+    {
+      workId: "work-0",
+      memoryId: "memory-1",
+      kind: "finding",
+      isPersons: false,
+      text: "It is red",
+    },
+  ],
 };

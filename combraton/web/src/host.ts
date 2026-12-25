@@ -124,6 +124,8 @@ export interface Host {
   /** The name of the model that an agent uses in a project when nobody picks one, if it is known. */
   readonly usualModel: (projectId: string, agent: AgentId) => string | null;
   readonly projectName: (projectId: string) => string;
+  /** Whether the server has said which projects it has, and this one is not among them. */
+  readonly isProjectGone: (projectId: string) => boolean;
   /** Where the project lies, as short as a person writes it. Empty when nobody knows. */
   readonly projectFolder: (projectId: string) => string;
   /** The normal chats of a project that no work holds, kept up to date, for `children`. */

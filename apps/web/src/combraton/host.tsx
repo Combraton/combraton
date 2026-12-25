@@ -23,7 +23,7 @@ import { useServerConfigs } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { driverOfAgent, useReadyAgents, useUsualModel, useVersions } from "./agents";
-import { ProjectChatsOf, useProjectFolder } from "./allProjects";
+import { ProjectChatsOf, useIsProjectGone, useProjectFolder } from "./allProjects";
 import { callsFor } from "./calls";
 import { LeaveGuard } from "./LeaveGuard";
 import { nameTip } from "./NameTip";
@@ -110,6 +110,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
   const usualModel = useUsualModel(environmentId);
   const projectName = useProjectName(environmentId);
   const projectFolder = useProjectFolder(environmentId);
+  const isProjectGone = useIsProjectGone(environmentId);
   const keys = useKeys(environmentId);
   const homeFolder = useServerConfigs().get(environmentId)?.homeDirectory ?? null;
   return {
@@ -118,6 +119,7 @@ function useAppHost(environmentId: EnvironmentId): Host {
     usualModel,
     projectName,
     projectFolder,
+    isProjectGone,
     ProjectChats: ServerProjectChats,
     openChat: (chatId) =>
       void navigate({

@@ -7,7 +7,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import "../components/ChatView";
 import "./pages";
 import type { FakeDriver } from "../../test/fakeEnvironment";
-import { threadWithHistory } from "../../test/fakeEnvironment";
+import { PROJECT_ID, threadWithHistory } from "../../test/fakeEnvironment";
 import { aMoment } from "./liveExample";
 import { addressOf, wholeApp } from "./wholeAppExample";
 
@@ -107,4 +107,27 @@ describe("the page of all projects", () => {
     await page.getByRole("button", { name: "Open a folder" }).click();
     await expect.element(page.getByRole("dialog")).toBeVisible();
   });
+});
+
+it("the page of a project that is gone says so, and leads to all projects", async () => {
+  await using screen = await wholeApp(addressOf.project("work").replace(PROJECT_ID, "gone"), given);
+  const main = page.getByRole("main");
+  await expect.element(main.getByText("This project is not in the app.")).toBeVisible();
+  await expect.element(title("Project")).toBeVisible();
+  await expect.element(main.getByRole("button", { name: "New workflow" })).not.toBeInTheDocument();
+  await main.getByRole("button", { name: "All projects" }).click();
+  await expect.poll(() => at(screen)).toBe("/projects");
+});
+
+it("the small button at the foot of the sidebar has the app's tooltip, not the browser's", async () => {
+  await using _ = await wholeApp(addressOf.chat("plain"), given);
+  const choices = page.getByRole("combobox", { name: "Projects", exact: true });
+  await expect.element(choices).toBeVisible();
+  expect(choices.element().hasAttribute("title")).toBe(false);
+  await choices.hover();
+  await expect
+    .poll(() => document.querySelector('[data-slot="tooltip-popup"]')?.textContent)
+    .toBe("Projects");
+  await choices.click();
+  await expect.element(page.getByPlaceholder("Search projects...")).toBeVisible();
 });

@@ -105,6 +105,15 @@ describe("the page of a project", () => {
     await expect.poll(() => screen.projectWork.mock.calls.length).toBe(asked + 1);
   });
 
+  it("asks again when the window comes to the front, because files can change unseen", async () => {
+    await using screen = await ofProject("work");
+    await expect.element(part("Now").getByText("1 thing needs you")).toBeVisible();
+    await aMoment();
+    const asked = screen.projectWork.mock.calls.length;
+    await act(() => void window.dispatchEvent(new FocusEvent("focus")));
+    await expect.poll(() => screen.projectWork.mock.calls.length).toBe(asked + 1);
+  });
+
   it("shows the first six of 200, and then all, with the keyboard at the first new one", async () => {
     await using _ = await ofProject("work-many");
     const all = page.getByRole("button", { name: "Show all (200)" });

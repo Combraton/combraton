@@ -5,10 +5,10 @@ import { resolveThreadActivityTimestamp } from "@combraton-base/client-runtime/s
 import type { EnvironmentId } from "@combraton-base/contracts";
 import type { Host, OneProject, ProjectChat } from "@combraton/web";
 import { useAtomValue } from "@effect/atom-react";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useState } from "react";
 
 import {
-  useAllEnvironmentProjectSnapshotsReady,
+  useAllEnvironmentShellsBootstrapped,
   useDelegatedUnderParent,
   useProjects,
   useQuietThreadShells,
@@ -16,6 +16,7 @@ import {
 } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
 import { useEnvironmentIdentities } from "../state/environments";
+import { environmentShell } from "../state/shell";
 import { useHeldChats, usePlacedRows } from "./allWork";
 import { chatState } from "./chatState";
 import { useNameOfProject } from "./projectName";
@@ -71,6 +72,26 @@ export function useProjectFolder(environmentId: EnvironmentId): Host["projectFol
   };
 }
 
+/** Whether a server that is there now does not have a project. */
+export function useIsProjectGone(environmentId: EnvironmentId): Host["isProjectGone"] {
+  const projects = useProjects();
+  const { status } = useAtomValue(environmentShell.stateValueAtom(environmentId));
+  return (projectId) =>
+    status === "live" &&
+    !projects.some((one) => one.id === projectId && one.environmentId === environmentId);
+}
+
+/**
+ * Whether every computer has answered or cannot be reached. The app goes on trying to reach one that
+ * is off, and with each try it would count as on its way. So once this is true, it stays.
+ */
+export function useAllHaveAnswered(): boolean {
+  const now = useAllEnvironmentShellsBootstrapped();
+  const [once, setOnce] = useState(now);
+  if (now && !once) setOnce(true);
+  return now || once;
+}
+
 /** A project of the app with what our page of all projects says of it. */
 export interface PlacedProject extends OneProject {
   readonly environmentId: EnvironmentId;
@@ -83,7 +104,7 @@ export function useAllProjects(): {
   readonly isHere: boolean;
 } {
   const projects = useProjects().filter(({ isScratch }) => !isScratch);
-  const isHere = useAllEnvironmentProjectSnapshotsReady();
+  const isHere = useAllHaveAnswered();
   const nameOf = useNameOfProject();
   const configs = useServerConfigs();
   const computers = useEnvironmentIdentities();

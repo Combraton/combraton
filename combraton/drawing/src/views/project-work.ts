@@ -29,12 +29,14 @@ export const SmallRun = Schema.Struct({
 });
 export type SmallRun = typeof SmallRun.Type;
 
-/** A note of earlier work that an agent of this one was really given, as it was at that time. */
+/** A note of earlier work that an agent of this one was really given, in the words it got then. */
 export const NoteFromWork = Schema.Struct({
   /** The work that it came out of. */
   workId: Schema.String,
   memoryId: Schema.String,
   kind: NoteKind,
+  /** Whether the words are what the person said. Then what the agent of the note wrote was not told. */
+  isPersons: Schema.Boolean,
   text: Schema.String,
 });
 export type NoteFromWork = typeof NoteFromWork.Type;
@@ -48,11 +50,13 @@ export const ProjectWork = Schema.Struct({
   workflow: Schema.NullOr(SmallDrawing),
   /** The same runs as in its `WorkView`. */
   runs: Schema.Array(SmallRun),
-  /** Whether a path of it is in the person's folder. `proved` and `result` are of that one then. */
+  /** Whether a path of it is in the person's folder. What stands below is of that one then. */
   merged: Schema.Boolean,
   /** Whether an agent of it may change files. Without one there is nothing to merge. */
   changesFiles: Schema.Boolean,
-  /** The commands that passed on the files as they are. */
+  /** How many commands of the drawing are to prove it. */
+  checks: Schema.Int,
+  /** Those of them that passed on the files as they are. */
   proved: Schema.Array(Schema.Struct({ name: Schema.String, command: Schema.String })),
   /** What the last agent said that it did, in one line. `null` when none said anything. */
   result: Schema.NullOr(Schema.String),

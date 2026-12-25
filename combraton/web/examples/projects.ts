@@ -61,6 +61,7 @@ const tell = (one: WorkView, row: Partial<WorkRow> = {}, more: Partial<ProjectWo
       runs: one.runs.map(smallRun),
       merged: false,
       changesFiles: true,
+      checks: more.proved?.length ?? 0,
       proved: [],
       result: null,
       given: [],
@@ -108,6 +109,7 @@ const given = {
   workId: "work-reports",
   memoryId: "memory-1",
   kind: "finding",
+  isPersons: false,
   text: "The SMS service sends “failed” reports up to an hour late.",
 } as const;
 const retries = tell(work("work-now", { runs: [asksQuestion] }), {}, { given: [given] });
@@ -242,6 +244,7 @@ export const projects: Lane = {
     "work-paths": "work",
     "work-lost": "work",
     "work-slow": "work",
+    "work-gone": "work",
     projects: "projects",
     "projects-none": "projects",
     "projects-one": "projects",

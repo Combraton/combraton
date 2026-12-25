@@ -9,7 +9,7 @@ import type {
   StepView,
   WorkView,
 } from "@combraton/drawing/views";
-import { type MemoryError, ProjectMemory } from "@combraton/memory";
+import { type Memory, type MemoryError, ProjectMemory } from "@combraton/memory";
 import * as Effect from "effect/Effect";
 
 import { Live } from "./live.ts";
@@ -43,6 +43,9 @@ const smallRun = ({ path, startedAt, workflow, steps }: RunView): SmallRun => ({
 
 const changesFiles = (step: Step) => step.kind === "agent" && step.files === "changes";
 
+const checksIn = ({ steps }: Pick<Workflow, "steps">) =>
+  steps.filter(({ kind }) => kind === "check").length;
+
 const provedIn = ({ workflow, steps }: RunView): ProjectWork["proved"] =>
   workflow.steps.flatMap((step) => {
     const isProved = steps.some(({ stepId, proved }) => stepId === step.id && proved);
@@ -71,18 +74,21 @@ const givenNothing = (error: MemoryError) =>
     : Effect.logWarning("What a step was given cannot be read", { error })
   ).pipe(Effect.as([]));
 
+/** A note as its line in a brief: the words of the person alone, while they have not confirmed it. */
+const asItWasTold = ({ confirmed, quote, text }: Memory) =>
+  confirmed || quote === undefined ? { isPersons: false, text } : { isPersons: true, text: quote };
+
 /** The notes of other work that the steps of this one were given, each once, the first one first. */
 const givenTo = Effect.fnUntraced(function* ({ workId, projectId, runs }: WorkView) {
   const memory = yield* ProjectMemory;
   const rounds = runs
     .filter((run) => !isOver(run))
     .flatMap(({ runId, steps }) =>
-      // What a second path took over was given to the first one, and that is not told twice.
-      steps
-        .filter(({ startedAt, reused }) => startedAt !== null && !reused)
-        .flatMap(({ stepId, round: last }) =>
-          Array.from({ length: last }, (_, index) => ({ runId, stepId, round: index + 1 })),
-        ),
+      // `round` is the last one that began, also while the step waits for the next. What a second
+      // path took over began none there: it was given to the first one, and that is not told twice.
+      steps.flatMap(({ stepId, round: last }) =>
+        Array.from({ length: last }, (_, index) => ({ runId, stepId, round: index + 1 })),
+      ),
     );
   const packs = yield* Effect.forEach(rounds, (round) =>
     memory.show({ project: { id: projectId }, ...round }).pipe(
@@ -90,13 +96,11 @@ const givenTo = Effect.fnUntraced(function* ({ workId, projectId, runs }: WorkVi
       Effect.catch(givenNothing),
     ),
   );
-  const notes = packs
-    .flat()
-    .flatMap(({ id, kind, text, source }): readonly NoteFromWork[] =>
-      source.workId === null || source.workId === workId
-        ? []
-        : [{ workId: source.workId, memoryId: id, kind, text }],
-    );
+  const notes = packs.flat().flatMap((memory): readonly NoteFromWork[] => {
+    const { id, kind, source } = memory;
+    if (source.workId === null || source.workId === workId) return [];
+    return [{ workId: source.workId, memoryId: id, kind, ...asItWasTold(memory) }];
+  });
   return [...new Map(notes.map((note) => [`${note.workId} ${note.memoryId}`, note])).values()];
 });
 
@@ -111,6 +115,7 @@ const small = Effect.fnUntraced(function* (view: WorkView) {
     runs: runs.map(smallRun),
     merged: merged !== undefined,
     changesFiles: ((counts?.workflow ?? workflow)?.steps ?? []).some(changesFiles),
+    checks: checksIn(counts?.workflow ?? workflow ?? { steps: [] }),
     proved: counts ? provedIn(counts) : [],
     result: counts ? resultOf(counts) : null,
     given: yield* givenTo(view),

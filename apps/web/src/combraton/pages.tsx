@@ -26,7 +26,7 @@ import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { useProjects } from "../state/entities";
 import { usePrimaryEnvironmentId } from "../state/environments";
 import { environmentUnreachableAtom } from "../state/presentation";
-import { useAllProjects } from "./allProjects";
+import { useAllHaveAnswered, useAllProjects } from "./allProjects";
 import { CombratonScreens } from "./host";
 import { useNewsOfChat, usePlainChat } from "./plainChat";
 import { TellMeLine } from "./waitingNoticesAsk";
@@ -123,7 +123,12 @@ export function ProjectsRoutePage() {
   const own = usePrimaryEnvironmentId();
   const [first] = useProjects();
   const environmentId = own ?? first?.environmentId ?? null;
-  if (environmentId === null) return null;
+  const allHaveAnswered = useAllHaveAnswered();
+  if (environmentId === null) {
+    return (
+      <Room>{allHaveAnswered ? <NoServer /> : <WorkspacePageHeader electron={isElectron} />}</Room>
+    );
+  }
   return (
     <Room>
       <CombratonScreens environmentId={environmentId}>

@@ -7,6 +7,7 @@ const note = (workId: string, change: Partial<NoteFromWork> = {}): NoteFromWork 
   workId,
   memoryId: `${workId}-1`,
   kind: "finding",
+  isPersons: false,
   text: "The SMS service sends failed reports late.",
   ...change,
 });
@@ -27,6 +28,17 @@ describe("handedNotes", () => {
     for (const [change, words] of kinds) {
       expect(handedNotes([note("a", change)], [{ id: "a", title: "" }])[0]?.words).toBe(words);
     }
+  });
+
+  it("says that the words are those of the person when the step got these", () => {
+    const said = note("a", {
+      kind: "decision",
+      isPersons: true,
+      text: "Use MySQL for\neverything.",
+    });
+    expect(handedNotes([said], [{ id: "a", title: "" }])[0]?.words).toBe(
+      "Gave it your words: “Use MySQL for everything.”",
+    );
   });
 
   it("names one finding of each work and counts the rest", () => {

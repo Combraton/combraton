@@ -4,6 +4,7 @@ import { PageGround } from "../parts/page.tsx";
 import { EditTemplate } from "../template-edit/edit-template.tsx";
 import { TemplatesPage } from "../templates/templates-page.tsx";
 import { ProjectFrame } from "./project-frame.tsx";
+import { ProjectGone } from "./project-gone.tsx";
 import { ProjectWorkPage } from "./project-work-page.tsx";
 
 interface ScreenProps {
@@ -18,17 +19,18 @@ const names = { memory: "Memory", templates: "Templates" } as const;
 
 /** The pages of a project: all its work, its memory, and its templates with what its drawings and runs follow. */
 export function ProjectScreen({ projectId, page, template = null }: ScreenProps) {
-  const { projectName } = useHost();
+  const { projectName, isProjectGone } = useHost();
   if (page === "templates" && template) {
     return <EditTemplate projectId={projectId} place={template} />;
   }
+  if (page === "work" && isProjectGone(projectId)) return <ProjectGone />;
   const shown = page === "memory" || page === "work" ? page : "templates";
   return (
     // Each page begins without the list of the one before.
     <ProjectFrame
       key={`${shown} ${projectId}`}
       projectId={projectId}
-      name={shown === "work" ? projectName(projectId) : names[shown]}
+      name={shown === "work" ? projectName(projectId) || "Project" : names[shown]}
       page={shown}
     >
       {() => (

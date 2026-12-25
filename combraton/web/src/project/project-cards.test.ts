@@ -28,6 +28,7 @@ const work = (workId: string, change: Partial<ProjectWork> = {}): ProjectWork =>
   runs: [],
   merged: false,
   changesFiles: true,
+  checks: change.proved?.length ?? 0,
   proved: [],
   result: null,
   given: [],
@@ -85,6 +86,22 @@ describe("projectCards", () => {
     ]);
   });
 
+  it("is green only when every check counts as passed", () => {
+    const tests = [{ name: "Login tests", command: "npm test" }];
+    const said = (change: Partial<ProjectWork>) => wordOf(row("a"), work("a", change));
+    expect(said({ checks: 2, proved: tests })).toEqual([
+      "Finished, not merged · 1 of 2 checks passed",
+      "quiet",
+    ]);
+    expect(said({ merged: true, checks: 2, proved: tests })).toEqual([
+      "Merged · 1 of 2 checks passed",
+      "quiet",
+    ]);
+    expect(said({ merged: true, checks: 1 })).toEqual(["Merged · no check passed", "quiet"]);
+    expect(said({ checks: 2 })).toEqual(["Finished, not merged · no check passed", "quiet"]);
+    expect(said({ checks: 0 })).toEqual(["Finished, not merged", "quiet"]);
+  });
+
   it("says what goes on in the words of the sidebar", () => {
     expect(wordOf(row("a", { state: "needsYou", requests: 1 }))).toEqual([
       "1 thing needs you",
@@ -116,7 +133,9 @@ describe("projectCards", () => {
   });
 
   it("keeps the line of the result and the notes from the one call", () => {
-    const given = [{ workId: "b", memoryId: "m", kind: "finding", text: "Late" }] as const;
+    const given = [
+      { workId: "b", memoryId: "m", kind: "finding", isPersons: false, text: "Late" },
+    ] as const;
     const works = [work("a", { result: "Fixed a race", given })];
     const { earlier } = projectCards("one", [row("a")], works, []);
     expect(earlier[0]).toMatchObject({ result: "Fixed a race", goal: "Goal of a", given });

@@ -10,6 +10,7 @@ import { ProblemNote } from "../parts/problem-note.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { notHereYet, useAllWork } from "../use-all-work.ts";
 import { useAnswer } from "../use-answer.ts";
+import { useComesToFront } from "../use-comes-to-front.ts";
 import { HandedLines, HandedWords } from "./handed-lines.tsx";
 import { type HandedNote, handedNotes } from "./handed-notes.ts";
 import { EarlierCard, NowCard } from "./project-card.tsx";
@@ -20,15 +21,19 @@ const firstShown = 6;
 
 const minute = 60_000;
 
-/** The rows of the project, and its drawings and results, asked for again when a row changed. */
+/**
+ * The rows of the project, and its drawings and results. Those are asked for again when a row changed,
+ * and when the person comes back: no row says that somebody changed a file of a run.
+ */
 function useWork(projectId: string) {
   const { projectWork } = useCalls();
   const { state: all, problem: noNews, again } = useAllWork();
   const rows = all.filter((row) => row.projectId === projectId && !row.archived);
   const [asked, setAsked] = useState(0);
+  const cameBack = useComesToFront();
   const news = rows.map(({ workId, state, updatedAt }) => `${workId} ${state} ${updatedAt}`);
   const ask = useCallback(() => projectWork({ projectId }), [projectWork, projectId]);
-  const { value, problem } = useAnswer(ask, `${asked} ${news.join()}`);
+  const { value, problem } = useAnswer(ask, `${asked} ${cameBack} ${news.join()}`);
   return {
     rows,
     isHere: all !== notHereYet,

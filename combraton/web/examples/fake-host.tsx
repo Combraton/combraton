@@ -16,9 +16,10 @@ const letters: Readonly<Record<AgentId, string>> = {
   gemini: "G",
 };
 
-const ofProject: Pick<Host, "projectFolder" | "ProjectChats" | "usualModel"> = {
+const ofProject: Pick<Host, "projectFolder" | "isProjectGone" | "ProjectChats" | "usualModel"> = {
   usualModel: (_projectId, agent) =>
     ({ claude: "Claude Opus 5.6", codex: "GPT-6 Sol", minimax: null, gemini: null })[agent],
+  isProjectGone: () => exampleOf(location.search) === "work-gone",
   projectFolder: (id) => `~/code/${id}`,
   ProjectChats: ({ children }) => children(exampleChats(exampleOf(location.search))),
 };
