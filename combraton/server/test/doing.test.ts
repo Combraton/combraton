@@ -195,6 +195,30 @@ it.effect("a chat that cannot be read is tried less and less often, and told of 
   }).pipe(Effect.scoped, Effect.provide(Logger.layer([logger])));
 });
 
+it.effect("a chat that gave words before it broke off is tried again soon", () =>
+  Effect.gen(function* () {
+    const tries: number[] = [];
+    const doing = yield* makeDoing({
+      doing: () =>
+        Stream.unwrap(
+          Effect.gen(function* () {
+            tries.push((yield* Clock.currentTimeMillis) / 1000);
+            const words = tries.length === 4 ? Stream.make("Editing 4.ts") : Stream.empty;
+            const fault = new RunnerError({ why: "failed", message: "No such chat." });
+            return Stream.concat(words, Stream.fail(fault));
+          }),
+        ),
+      tell: Effect.void,
+    });
+    yield* doing.follow(workWith([started("build")]));
+    for (let at = 0; at < 60; at += 1) {
+      yield* settled;
+      yield* TestClock.adjust("1 second");
+    }
+    expect(tries).toEqual([0, 5, 15, 35, 40, 50]);
+  }).pipe(Effect.scoped),
+);
+
 const doingOf = (work: WorkView) =>
   work.runs[0]?.steps.find(({ stepId }) => stepId === "build")?.doing;
 

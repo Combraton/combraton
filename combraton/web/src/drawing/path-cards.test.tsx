@@ -86,8 +86,12 @@ describe("a step that both paths share", () => {
       const view = run?.steps.find(({ stepId }) => stepId === "build");
       if (!example || !run || !view) throw new Error("There is no first path.");
       const step = run.workflow.steps.find(({ id }) => id === "build");
-      const panel = <StepAbout {...{ work: { ...example, runs }, run, view, step }} who="Codex" />;
-      expect(renderToStaticMarkup(panel)).not.toContain("Its check");
+      const of = { work: { ...example, runs }, run, view, step, who: "Codex" };
+      const panel = (isBoth: boolean) =>
+        renderToStaticMarkup(<StepAbout {...of} {...{ isBoth }} />);
+      expect(panel(true)).not.toContain("Its check");
+      // Alone on the drawing, the card of the first path says what its own check said.
+      expect(panel(false)).toContain(ended.proved ? "Its check passed" : "Its check failed");
     }
   });
 

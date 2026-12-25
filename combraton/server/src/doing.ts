@@ -96,18 +96,18 @@ const listenTo = (
   },
   wait = AGAIN,
 ): Effect.Effect<never> => {
-  let next = Math.min(wait * 2, SELDOM);
+  let pause = wait;
   return words.pipe(
     Stream.runForEach((now) => {
-      next = AGAIN;
+      pause = AGAIN;
       return hands.take(now);
     }),
     // Also a fault that nobody expected. Else its words would stay until the step is over.
     Effect.catchCause(hands.warn),
     // Old words would not be true for long. The card says "Working", as before the first action.
     Effect.andThen(Effect.suspend(() => hands.take(null))),
-    Effect.andThen(Effect.sleep(wait)),
-    Effect.andThen(Effect.suspend(() => listenTo(words, hands, next))),
+    Effect.andThen(Effect.suspend(() => Effect.sleep(pause))),
+    Effect.andThen(Effect.suspend(() => listenTo(words, hands, Math.min(pause * 2, SELDOM)))),
   );
 };
 

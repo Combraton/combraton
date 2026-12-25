@@ -21,12 +21,14 @@ export interface StepOfRun {
   readonly step: Step | undefined;
   /** The agent's name, or `null` for a command and a question. */
   readonly who: string | null;
+  /** Whether the drawing shows both paths. */
+  readonly isBoth?: boolean;
 }
 
 /** What stands under the name of a step: its state, time and cost in one line, and its result. */
-export function StepAbout({ work, run, view, step, who }: StepOfRun) {
-  const runs = twoRuns(work);
-  // Its card says the same: what a check of one path says does not count for both.
+export function StepAbout({ work, run, view, step, who, isBoth = false }: StepOfRun) {
+  const runs = isBoth ? twoRuns(work) : null;
+  // The one card of a shared step says the same: what a check of one path says is not for both.
   const isShared = runs !== null && sharedSteps(runs.first, runs.second).has(view.stepId);
   const checked = isShared ? null : checkedLook(step, view, run);
   const state = checked ?? ranLook(step, view, takenFrom(work, run, view));
