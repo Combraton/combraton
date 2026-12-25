@@ -4,6 +4,7 @@ import { useCalls } from "../calls.ts";
 import { useHost } from "../host.ts";
 import { Button, Dialog } from "../parts/index.ts";
 import { useDoing } from "../telegram/use-doing.ts";
+import { useKeptNote } from "./kept-notes.ts";
 import { saveToMemory } from "./memory-words.ts";
 import { NoteForm } from "./note-form.tsx";
 
@@ -50,17 +51,24 @@ export function SaveNote({
   const { saveMemory } = useCalls();
   const { doing, problem, run } = useDoing();
   const [saved, setSaved] = useState(false);
+  const first = { kind: "decision", text, files: [] } as const;
+  const key = `new ${projectId} ${chatId ?? ""} ${text}`;
+  const { typed, change, save, drop } = useKeptNote(projectId, key, first);
   if (saved) return <Saved projectId={projectId} onClose={onClose} />;
   return (
     <Dialog title={saveToMemory} onClose={onClose}>
       <NoteForm
-        first={{ kind: "decision", text, files: [] }}
+        typed={typed}
+        onChange={change}
         sending={doing}
         problem={problem}
-        onCancel={onClose}
+        onCancel={() => {
+          drop();
+          onClose();
+        }}
         onSave={(note) =>
           run(
-            () => saveMemory({ projectId, chatId, ...note }),
+            () => save(() => saveMemory({ projectId, chatId, ...note })),
             ({ memoryId }) => (onSaved ? onSaved(memoryId) : setSaved(true)),
           )
         }

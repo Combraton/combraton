@@ -53,16 +53,16 @@ journey(
     await see(page, "Waiting for your answer: Decide what happens.");
     await press(page, "New chat");
     await expect(page).not.toHaveURL(/\/work\//);
-    const threads = page.getByRole("navigation", { name: "Threads" });
-    await see(threads, "Waiting for you");
-    await threads.getByRole("button", { name: new RegExp(`^${GOAL}`) }).click();
+    const chats = page.getByRole("navigation", { name: "Chats" });
+    await see(chats, "Waiting for you");
+    await chats.getByRole("button", { name: new RegExp(`^${GOAL}`) }).click();
     await see(page, "Waiting for your answer: Decide what happens.");
     await page.getByRole("button", { name: /^Needs you/ }).click();
     const list = panel(page, "Needs you");
     await see(list, GOAL);
     await press(list, "Keep it");
     await see(page, '"Prove that it works" passed.');
-    await expect(threads.getByText("Waiting for you", { exact: true })).toBeHidden();
+    await expect(chats.getByText("Waiting for you", { exact: true })).toBeHidden();
   },
 );
 
@@ -73,17 +73,17 @@ journey(
     await letAgentDraw(page);
     await runFirst(page);
     await see(page, '"Run the tests" passed.');
-    const threads = page.getByRole("navigation", { name: "Threads" });
-    const row = threads.getByRole("button", { name: /^Add the owl/ });
+    const chats = page.getByRole("navigation", { name: "Chats" });
+    const row = chats.getByRole("button", { name: /^Add the owl/ });
     await row.hover();
-    await press(threads, "Archive Add the owl");
+    await press(chats, "Archive Add the owl");
     await expect(row).toBeHidden();
     await see(page, "This work is archived.");
 
     await press(page, "Settings");
     await page.getByRole("button", { name: "Archive", exact: true }).click();
     await press(page, "Unarchive Add the owl");
-    await see(page, "No archived threads");
+    await see(page, "No archived chats");
     await page.goBack();
     await expect(row).toBeVisible();
   },

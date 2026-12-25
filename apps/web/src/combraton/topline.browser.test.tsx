@@ -45,10 +45,32 @@ it.each([
   expect(top.offsetHeight === Number.parseFloat(getComputedStyle(top).minHeight)).toBe(lines === 1);
 });
 
+it.each([
+  { name: "Needs you", shown: "needsYou" },
+  { name: "All steps", shown: "steps" },
+  { name: "Compare", shown: "compare" },
+  { name: "Receipt", shown: "receipt" },
+] as const)("lights only the link $name on its page", async ({ name, shown }) => {
+  await page.viewport(1184, 900);
+  await using screen = await render(
+    <HostContext value={{ ...fakeHost(() => undefined), PageHeader }}>
+      <CallsContext value={callsOf("two-paths")}>
+        <WorkPage workId="two-paths" place={{ ...drawing, page: shown }} />
+      </CallsContext>
+    </HostContext>,
+  );
+  const links = screen.getByRole("navigation", { name: "This work and its project" });
+  await expect.element(links.getByRole("button", { name: "Receipt" })).toBeVisible();
+  const lit = [...links.element().querySelectorAll("button")].filter(
+    (one) => !/transparent|, 0\)/.test(getComputedStyle(one).borderTopColor),
+  );
+  expect(lit.map((one) => one.textContent.replace(/\d+$/, ""))).toEqual([name]);
+});
+
 // A phone, and what is left beside the sidebar in a window of 900, and in one of 1440.
 it.each([
   { width: 360, lines: 2 },
-  { width: 644, lines: 2 },
+  { width: 644, lines: 1 },
   { width: 1184, lines: 1 },
 ])("shows each page of a project and the way back at $width", async ({ width, lines }) => {
   await page.viewport(width, 900);
@@ -61,13 +83,15 @@ it.each([
     </HostContext>,
   );
   const boxOf = (one: { element: () => Element }) => one.element().getBoundingClientRect();
-  const pages = boxOf(screen.getByRole("group", { name: "Pages of this project" }));
+  const pages = boxOf(screen.getByRole("navigation", { name: /this project$/ }));
   const back = boxOf(screen.getByRole("button", { name: "Back" }));
-  const name = boxOf(screen.getByRole("heading", { level: 1 }));
+  const name = boxOf(screen.getByText(projectName()));
+  const title = boxOf(screen.getByRole("heading", { level: 1, name: "Memory" }));
   expect(pages.right).toBeLessThanOrEqual(width);
-  expect(back.right).toBeLessThanOrEqual(width);
   expect(name.width).toBeGreaterThan(100);
-  expect(name.right).toBeLessThanOrEqual(back.left);
-  if (lines === 1) expect(pages.right).toBeLessThanOrEqual(back.left);
+  expect(name.left).toBeGreaterThanOrEqual(back.right);
+  expect(title.left).toBeGreaterThan(name.right);
+  expect(title.right).toBeLessThanOrEqual(width);
+  if (lines === 1) expect(pages.left).toBeGreaterThan(title.right);
   else expect(pages.top).toBeGreaterThanOrEqual(back.bottom);
 });

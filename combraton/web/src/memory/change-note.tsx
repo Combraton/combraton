@@ -3,6 +3,7 @@ import type { MemoryRow } from "@combraton/drawing/views";
 import { useCalls } from "../calls.ts";
 import { Dialog } from "../parts/index.ts";
 import { useDoing } from "../telegram/use-doing.ts";
+import { useKeptNote } from "./kept-notes.ts";
 import { NoteForm } from "./note-form.tsx";
 
 /** The person puts their own words in the place of a note. It is theirs then, and confirmed. */
@@ -21,17 +22,22 @@ export function ChangeNote({
   const { changeMemory } = useCalls();
   const { doing, problem, run } = useDoing();
   const { memoryId } = memory;
+  const { typed, change, save, drop } = useKeptNote(projectId, `change ${memoryId}`, memory);
   return (
     <Dialog title="Change this note" onClose={onClose}>
       <NoteForm
-        first={memory}
+        typed={typed}
+        onChange={change}
         kindIsFixed
         sending={doing}
         problem={problem}
-        onCancel={onClose}
+        onCancel={() => {
+          drop();
+          onClose();
+        }}
         onSave={({ text, files }) =>
           run(async () => {
-            const changed = await changeMemory({ projectId, memoryId, text, files });
+            const changed = await save(() => changeMemory({ projectId, memoryId, text, files }));
             onClose();
             onChanged(changed.memoryId);
           })

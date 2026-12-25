@@ -9,7 +9,7 @@ import { fieldLook } from "../parts/field.tsx";
 import { WholeName } from "../parts/whole-name.tsx";
 import { BlankDialog } from "./blank-dialog.tsx";
 import { addBlank, written } from "./blank-edits.ts";
-import type { TemplateEdits, TemplateStore } from "./template-store.ts";
+import { makesNew, type TemplateEdits, type TemplateStore } from "./template-store.ts";
 
 interface HeadProps {
   readonly edits: TemplateEdits;
@@ -64,9 +64,11 @@ function Blanks({ edits: { mine }, store }: HeadProps) {
 
 // Only where saving makes a new template. One that is there stays where it is. A tick that was set
 // while it was being saved must not go out of sight.
-function Share({ edits: { share }, store }: HeadProps) {
-  const [wasOffered] = useState(store.makesNew());
-  if (!wasOffered && !store.makesNew()) return null;
+function Share({ edits, store }: HeadProps) {
+  const { share } = edits;
+  const isOffered = makesNew(edits, share);
+  const [wasOffered] = useState(isOffered);
+  if (!wasOffered && !isOffered) return null;
   return (
     <label className={`flex items-start gap-1.5 ${quiet}`}>
       <input

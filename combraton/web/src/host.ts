@@ -111,8 +111,13 @@ export interface Host {
   readonly openChat: (chatId: string) => void;
   /** Without a place, or with a part of one, the rest is the plain drawing. */
   readonly openWork: (workId: string, place?: Partial<WorkPlace>) => void;
-  /** With `template` it opens that one of the templates, to change it. */
+  /**
+   * With `template` it opens that one of the templates, to change it. Another step of the template on
+   * the screen takes the place of the step before, so that one way back leads out of all of them.
+   */
   readonly openProject: (projectId: string, page: ProjectPage, template?: TemplatePlace) => void;
+  /** Goes from a template to the list of them. No way back leads into the template again. */
+  readonly leaveTemplate: (projectId: string) => void;
   /**
    * While it is on the page, asks once before the person leaves with something that is not saved.
    * Another step of the same template is no leaving. `onLeave` drops what was not saved.

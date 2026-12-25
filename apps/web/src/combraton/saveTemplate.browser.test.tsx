@@ -1,6 +1,7 @@
 // Saving a template while the person goes on, goes away, or while the connection is lost.
 import "../index.css";
 
+import { CallError } from "@combraton/drawing/views";
 import { type Calls, outcomeUnknown } from "@combraton/web";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -218,4 +219,27 @@ describe("a shared file that cannot be read any more", () => {
       "fix-double-messages",
     ]);
   });
+});
+
+it("offers to share a template once it would be saved as a new one", async () => {
+  let isGone = false;
+  await using _ = await openTemplates("templates", "fix-double-messages", {
+    answers: ({ listTemplates }) => ({
+      listTemplates: async (input) => {
+        const { templates, broken } = await listTemplates(input);
+        const left = templates.filter(({ templateId }) => templateId !== "fix-double-messages");
+        return { templates: isGone ? left : templates, broken };
+      },
+      saveTemplate: async () => {
+        throw new CallError({ reason: "notFound", message: "It is gone.", nextAction: "Look." });
+      },
+    }),
+  });
+  const tick = page.getByRole("checkbox", { name: /^Share it with the project/ });
+  await nameField().fill("Mine");
+  expect(tick.elements()).toEqual([]);
+  isGone = true;
+  await button("Save template").click();
+  await button("Save it as a new one").click();
+  await expect.element(tick).toBeVisible();
 });

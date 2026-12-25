@@ -13,20 +13,12 @@ const untilTold = { do: "run", command: 'until [ -e "$HOME/go" ]; do sleep 0.1; 
 
 const tell = (folder: string) => NodeFSP.writeFile(NodePath.join(folder, "..", "go"), "");
 
-// The app's small messages are off until the person wants them.
-async function wantMessages(page: Page): Promise<void> {
-  await press(page, "Settings");
-  await page.getByRole("switch", { name: "In-app notifications" }).click();
-  await page.goBack();
-}
-
 const changed = (page: Page) => page.getByRole("region", { name: "What changed" });
 
 journey(
   "what follows a click, from Run to another plan",
   { drawing: [draw("claude")], "Add the bird": [[untilTold, ...buildWrongBird], buildOwl] },
   async ({ page, folder }) => {
-    await wantMessages(page);
     await letAgentDraw(page);
     await card(page, "Add the bird.").click();
     const step = page.getByRole("complementary");
@@ -50,7 +42,7 @@ journey(
     await page.keyboard.press("Escape");
 
     await see(changed(page), "1 test passed");
-    await see(changed(page), /^Failed/);
+    await see(changed(page), "1 of 1 tests failed");
     await changed(page)
       .getByRole("button", { name: /^Added the owl to the list/ })
       .click();
@@ -73,7 +65,6 @@ journey(
   "a drawing that is there says so to a person on another page, and only there",
   { drawing: [[untilTold, ...draw("claude")]] },
   async ({ page, folder }) => {
-    await wantMessages(page);
     await press(page, "Workflow");
     await page.getByRole("textbox").fill(GOAL);
     await press(page, "Draw the workflow");
@@ -83,9 +74,9 @@ journey(
     await tell(folder);
     const message = page.getByText("“Add the owl” is drawn. Look at it, then run it.");
     await expect(message).toBeVisible();
-    await expect(page.getByText("Thread completed")).toBeHidden();
+    await expect(page.getByText("Chat completed")).toBeHidden();
     await page
-      .getByRole("navigation", { name: "Threads" })
+      .getByRole("navigation", { name: "Chats" })
       .getByRole("button", { name: /^Add the owl/ })
       .click();
     await see(page, "Not started. Nothing runs until you press Run.");
