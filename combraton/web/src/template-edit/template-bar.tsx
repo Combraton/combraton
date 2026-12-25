@@ -16,6 +16,9 @@ function aboutSaving({ from, saved, elsewhere }: TemplateEdits, problems: readon
     const others = more.length > 0 ? ` And ${more.length} more to mend.` : "";
     return { isOff: true, words: `Save is off. ${first.text}${others}` };
   }
+  if (elsewhere?.is === "broken") {
+    return { isOff: true, words: "Save is off. The file of this template is broken." };
+  }
   if (elsewhere) return { isOff: true, words: "Save is off. Say first which one stays." };
   if (from === "builtIn") {
     return { isOff: false, words: "Saved as your own copy. The built-in one stays as it is." };

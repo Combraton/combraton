@@ -19,7 +19,7 @@ export function LeaveQuestion({
     >
       <p className="text-sm">
         {isSaving
-          ? "This template may be saved even if you leave now. What you changed since would be lost."
+          ? "This template may be saved even if you leave now. What you changed after you pressed Save would be lost."
           : "Your changes to this template would be lost."}
       </p>
       <div className="flex flex-wrap justify-end gap-2">
