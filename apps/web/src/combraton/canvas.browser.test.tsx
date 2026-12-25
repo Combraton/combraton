@@ -41,7 +41,9 @@ describe("the ground of a drawing", () => {
     await expect.poll(() => Math.round(place("build").left - before.left)).toBe(60);
     expect(Math.round(place("build").top - before.top)).toBe(40);
     await screen.getByRole("button", { name: "Fit" }).click();
-    await expect.poll(() => Math.round(place("build").left - before.left)).toBe(0);
+    // Fit may make it smaller, but always puts it in the middle again.
+    const middle = ({ left, right }: DOMRect) => (left + right) / 2;
+    await expect.poll(() => Math.abs(middle(place("build")) - middle(before))).toBeLessThan(2);
   });
 
   it("zooms with the buttons and the keys, but not while something is written", async () => {
@@ -173,6 +175,21 @@ describe("the ground of a drawing", () => {
     expect(place("read").width).toBe(read.width);
   });
 
+  it("stays with the person when the ground gets smaller while they scroll", async () => {
+    await using screen = await liveExample("twelve-steps").show({}, 1100);
+    await expect.element(screen.getByRole("button", { name: "Fit" })).toBeVisible();
+    const start = ground().scrollTop;
+    let isScrolling = false;
+    ground().addEventListener("scroll", () => (isScrolling = true), { once: true });
+    ground().scrollBy(0, 200);
+    await expect.poll(() => isScrolling).toBe(true);
+    // Both at once: the next scroll is told before the new size has been measured.
+    ground().style.bottom = "60px";
+    ground().scrollBy(0, 20);
+    await aMoment();
+    expect(ground().scrollTop - start).toBeGreaterThan(120);
+  });
+
   it("goes to the step that begins to wait, as long as the person has moved nothing", async () => {
     const live = liveExample("question");
     live.change((run) => ({ ...run, requests: [], steps: run.steps.slice(0, 1) }));
@@ -186,6 +203,21 @@ describe("the ground of a drawing", () => {
       ],
     }));
     await expect.poll(() => inSight("tests")).toBe(true);
+  });
+
+  it("holds still while a note is written, also when another step asks something", async () => {
+    const live = liveExample("question");
+    await using screen = await live.show({}, 1100);
+    await screen.getByRole("button", { name: "Send it back with a note" }).click();
+    await expect.element(screen.getByRole("textbox")).toHaveFocus();
+    await aMoment();
+    const [before, high] = [place("window"), place("read").height];
+    live.change((run) => ({
+      ...run,
+      requests: [...run.requests, { ...run.requests[0]!, requestId: "another", stepId: "read" }],
+    }));
+    await expect.poll(() => place("read").height).toBeGreaterThan(high + 20);
+    expect(place("window").width).toBe(before.width);
   });
 
   it("goes on by itself after a note was sent", async () => {
