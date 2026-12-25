@@ -618,4 +618,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
 contextBridge.exposeInMainWorld("combratonDesktop", {
   setWorkCounts: (counts: { readonly atWork: number; readonly waiting: number }) =>
     ipcRenderer.invoke(IpcChannels.SET_WORK_COUNTS_CHANNEL, counts),
+  setUnsaved: (places: readonly string[]) =>
+    ipcRenderer.invoke(IpcChannels.SET_UNSAVED_CHANNEL, places),
 });

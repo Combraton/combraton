@@ -1,5 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
+import { afterEach, beforeEach, vi } from "vite-plus/test";
 
+import { watchUnsaved } from "../parts/warn-before-close.ts";
 import { answered, first, named, server, state, summed, tick } from "./drawing-store-testkit.ts";
 import { addStepAfter } from "./step-edits.ts";
 
@@ -48,6 +50,48 @@ describe("what is said about saving", () => {
     expect(there.now().workflow.name).toBe("Mine");
     expect(state(store)).toBe("Saved.");
   });
+});
+
+describe("a page that was left", () => {
+  beforeEach(() => vi.stubGlobal("window", new EventTarget()));
+  afterEach(() => vi.unstubAllGlobals());
+
+  const places = () => {
+    let now: readonly string[] = [];
+    watchUnsaved((next) => (now = next))();
+    return now;
+  };
+  const left = () => {
+    const there = server();
+    const store = there.open(false);
+    store.place = "The drawing of Retry failed pickup messages";
+    return { there, store };
+  };
+
+  it("holds back a close until its last change has arrived", async () => {
+    const { there, store } = left();
+    there.hold();
+    store.change(named("Mine"));
+    expect(places()).toEqual(["The drawing of Retry failed pickup messages"]);
+    there.go();
+    await tick();
+    expect(places()).toEqual([]);
+  });
+
+  it.each(["refuses", "down"] as const)(
+    "holds back a close when the server %s, until the change is taken back",
+    async (mode) => {
+      const { there, store } = left();
+      there.mode(mode);
+      store.change(named("Mine"));
+      await tick();
+      expect(places()).toHaveLength(1);
+      there.mode("ok");
+      store.undo();
+      await tick();
+      expect(places()).toEqual([]);
+    },
+  );
 });
 
 describe("a save whose answer was lost", () => {

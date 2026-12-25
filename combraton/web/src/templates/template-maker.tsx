@@ -8,7 +8,7 @@ import { openNewTemplate } from "../template-edit/open-templates.ts";
 import { DescribeWay } from "./describe-way.tsx";
 import { FileFaults } from "./file-faults.tsx";
 import { FileWay, OwnAgentWay } from "./file-way.tsx";
-import { wayTexts, wayTicks } from "./kept.ts";
+import { useNewPlace, wayTexts, wayTicks } from "./kept.ts";
 import { ReviewTemplate } from "./review-template.tsx";
 import { WorkWay } from "./work-way.tsx";
 
@@ -73,9 +73,10 @@ function WayForm({
   readonly onFound: (found: CheckResult) => void;
   readonly onWriting: (writing: boolean) => void;
 }) {
+  const place = useNewPlace(projectId);
   if (way === "work") return <WorkWay projectId={projectId} onFound={onFound} />;
-  if (way === "file") return <FileWay kept={`${projectId} file`} onFound={onFound} />;
-  if (way === "agent") return <OwnAgentWay kept={`${projectId} agent`} onFound={onFound} />;
+  if (way === "file") return <FileWay kept={`${projectId} file`} {...{ place, onFound }} />;
+  if (way === "agent") return <OwnAgentWay kept={`${projectId} agent`} {...{ place, onFound }} />;
   return <DescribeWay projectId={projectId} onFound={onFound} onWriting={onWriting} />;
 }
 

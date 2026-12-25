@@ -5,6 +5,7 @@ import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import { KeptUnsaved } from "../parts/kept-unsaved.ts";
 import { KeptTemplate } from "./kept-template.ts";
 import { holdsChanges, TemplateStore } from "./template-store.ts";
 
@@ -14,6 +15,9 @@ const read = Schema.decodeOption(Schema.fromJsonString(KeptTemplate));
 const newOnes = "new-";
 
 const stores = new Map<string, TemplateStore>();
+
+// Those among them that would lose something now. They hold back a close.
+const unsaved = new KeptUnsaved<TemplateStore>();
 
 const keyOf = (projectId: string, id: string) => `combraton.template ${projectId} ${id}`;
 
@@ -36,12 +40,21 @@ function remembered(key: string): KeptTemplate | null {
   }
 }
 
+function hold(key: string, store: TemplateStore) {
+  const { name } = store.read().mine.workflow;
+  if (store.isUnsaved()) unsaved.set(key, store, `The template “${name}”`);
+  else unsaved.delete(key);
+}
+
 function storeWith(key: string, kept: KeptTemplate): TemplateStore {
-  const store: TemplateStore = new TemplateStore(kept, (now) =>
+  const store: TemplateStore = new TemplateStore(kept, (now) => {
     // One that was dropped can still hear from the server, but must not come back.
-    stores.get(key) === store ? remember(key, holdsChanges(now) ? now : null) : undefined,
-  );
+    if (stores.get(key) !== store) return;
+    remember(key, holdsChanges(now) ? now : null);
+    hold(key, store);
+  });
   stores.set(key, store);
+  hold(key, store);
   return store;
 }
 
@@ -95,5 +108,6 @@ export const isNewId = (id: string) => id.startsWith(newOnes);
 export function closeTemplate(projectId: string, id: string): void {
   const key = keyOf(projectId, id);
   stores.delete(key);
+  unsaved.delete(key);
   remember(key, null);
 }

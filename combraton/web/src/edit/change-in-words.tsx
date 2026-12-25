@@ -6,6 +6,7 @@ import { useCalls } from "../calls.ts";
 import { Button } from "../parts/button.tsx";
 import { smallFieldLook } from "../parts/field.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { useSend } from "../use-send.ts";
 import { bringTogether } from "./bring-together.ts";
 import type { Asked, Drawing, DrawingStore } from "./drawing-store.ts";
@@ -65,6 +66,7 @@ function Ask({ workId, held, onAsk, onFailed }: AskProps) {
   const { askForChange } = useCalls();
   const sending = useSend();
   const [words, setWords] = useState("");
+  useWarnBeforeClose(words.trim() !== "", "Your words in “Change the drawing”");
   const ask = async () => {
     if (held !== null || words.trim() === "") return;
     onAsk();

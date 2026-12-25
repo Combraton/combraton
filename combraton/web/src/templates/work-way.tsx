@@ -4,21 +4,23 @@ import { ProblemNote } from "../parts/index.ts";
 import { Field, fieldLook } from "../parts/field.tsx";
 import { notHereYet, useAllWork } from "../use-all-work.ts";
 import { useWork } from "../use-work.ts";
-import { wayTexts, wayTicks } from "./kept.ts";
+import { useNewPlace, wayTexts, wayTicks } from "./kept.ts";
 import { MakeTemplate } from "./make-template.tsx";
 
 function Chosen({
   kept,
+  place,
   workId,
   onFound,
 }: {
   /** Names the ticks that are kept. */
   readonly kept: string;
+  readonly place: string;
   readonly workId: string;
   readonly onFound: (found: CheckResult) => void;
 }) {
   const { state: work, problem } = useWork(workId);
-  const [picked, setPicked] = wayTicks.useKept(kept);
+  const [picked, setPicked] = wayTicks.useKept(kept, place);
   if (problem) return <ProblemNote problem={problem} />;
   const workflow = work?.workflow && {
     ...work.workflow,
@@ -37,6 +39,8 @@ export function WorkWay({
   readonly onFound: (found: CheckResult) => void;
 }) {
   const { state: rows, problem } = useAllWork();
+  const place = useNewPlace(projectId);
+  // Chosen from a list and not typed, so it holds nothing back.
   const [kept, setKept] = wayTexts.useKept(`${projectId} work`);
   if (problem) return <ProblemNote problem={problem} />;
   if (rows === notHereYet) {
@@ -67,7 +71,7 @@ export function WorkWay({
         </select>
       </Field>
       {workId ? (
-        <Chosen key={workId} kept={`${projectId} work ${workId}`} {...{ workId, onFound }} />
+        <Chosen key={workId} kept={`${projectId} work ${workId}`} {...{ place, workId, onFound }} />
       ) : null}
     </div>
   );
