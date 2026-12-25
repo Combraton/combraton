@@ -201,8 +201,11 @@ has a folder of its own, and the first one stays as it is. There is room for one
 You can also change what the step was given. In its tab **Given**, press **Edit** or **Remove** at its text, your
 goal, what a step before it handed on, or a note from memory, which you can only remove. What you removed
 stays there, crossed out, until you press **Put back**. Then press **Branch from here with these changes**: the
-step runs again on the new path with exactly that, in each of its rounds. No other step is told of it, and the
-drawing, your templates and the project's memory stay as they are. On the new path, **Given** marks what you
+step runs again on the new path with that, in each of its rounds. **Redo this step** takes your changes along
+too, and every other way to a new path says which ones do not go along. If a step before it runs again on the
+new path, its new result takes the place of the one you changed. No other step is told of your changes, and the
+drawing and your templates stay as they are. A decision that this step notes with another goal or text is told
+to no agent until you confirm it in the memory. On the new path, **Given** marks what you
 changed, and the receipt and the comparison name it.
 
 The drawing then opens and shows both: the steps they share on top, and below them the first path in grey beside the

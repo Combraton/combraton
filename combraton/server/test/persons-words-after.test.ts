@@ -1,5 +1,5 @@
 // Whatever the person writes for a work after a run began: other work is told all of it, or nothing.
-import type { CallError, GivenChange } from "@combraton/drawing/views";
+import type { CallError } from "@combraton/drawing/views";
 import type { RunEvent, RunnerError, StepMemory } from "@combraton/runner";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
@@ -37,13 +37,8 @@ const secondRun = Effect.fnUntraced(function* (at: Desk) {
   );
 });
 const redo = { stepId: "build", kind: "redo", by: null } as const;
-const second = Effect.fnUntraced(function* (
-  at: Desk,
-  runId: string,
-  note: string,
-  changes: readonly GivenChange[] = [],
-) {
-  const path = yield* at.server.branchFrom({ runId, ...redo, note, changes });
+const second = Effect.fnUntraced(function* (at: Desk, runId: string, note: string) {
+  const path = yield* at.server.branchFrom({ runId, ...redo, note });
   yield* end(at, path.runId, { text: "Two" });
 });
 
@@ -145,15 +140,6 @@ it.live.each<[string, Way, readonly string[]]>([
     "to an agent of an earlier run",
     (at) => Effect.andThen(doneRun(at, reviewed(no)), secondRun(at)),
     [all],
-  ],
-  [
-    "as another goal for one step of a second path",
-    (at) =>
-      Effect.gen(function* () {
-        const runId = yield* doneRun(at);
-        yield* second(at, runId, "", [{ part: "goal", text: no }]);
-      }),
-    [],
   ],
   [
     "in the first path, and the second one was not told",

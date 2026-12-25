@@ -17,6 +17,8 @@ Effect's `FileSystem` and `Path`. `layerEmpty` keeps nothing and finds nothing, 
   round of a step always gets the answer that was kept, so a step that starts again after a crash has the same brief.
 - `otherPaths` in `ask` names runs whose files are elsewhere. What they wrote down is left out until the person confirms it,
   except what the steps in `taken` wrote before that moment.
+- `unsureSteps` in `ask` names steps that were given other words for one try. Their decisions and rejected ideas are left out
+  until the person confirms them. Their findings are told.
 - `without` in `ask` names notes that the person does not want told here. Another note that would tell the same words of theirs
   stays away too.
 - `settledRuns` in `ask` names the runs of other work that came to a good end. `wordsNow` gives all that the person wrote

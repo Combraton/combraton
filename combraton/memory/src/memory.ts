@@ -146,6 +146,8 @@ export class ProjectMemory extends Context.Service<
       } | null;
       /** Runs with files of their own. What the person has not confirmed of them is left out. */
       readonly otherPaths?: readonly OtherPath[];
+      /** Steps whose decisions and rejected ideas are told only once the person has confirmed them. */
+      readonly unsureSteps?: readonly { readonly runId: string; readonly stepId: string }[];
       /** The ids of notes that the person does not want told here. */
       readonly without?: readonly string[];
       /** Runs of other work that came to a good end. A quote of any other run is told as a hint. */

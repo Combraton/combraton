@@ -153,6 +153,8 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   to the note. Only that step is told it, in each of its rounds. The drawing, the goal of the work and the memory stay as they are.
   Each part has to be one that the step was given in its last round. When more than its own text changed, it starts in a new chat,
   because the one before it still holds what was there.
+  Whoever has another goal or another text notes them as decisions easily, so the decisions of such a step are told to nobody before the
+  person's yes (`unsureSteps` in `other-paths.ts`). A change of the person's own words ends the quotes of the work (`words-now.ts`).
 - `stepDetails` gives what a step was told part by part, worked out from the events before its round, as the runner does it. A part
   that was left out is there too, marked.
 - When a work has such changes, no note of it counts as the person's own words: nobody can tell which words the changes took back.

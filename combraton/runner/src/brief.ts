@@ -26,11 +26,12 @@ const CHANGED_HAND_OFF = "The person changed what this step handed on:";
 
 const earlierResults = (
   handed: readonly HandOff[],
-  changed: (stepId: string) => string | null | undefined,
+  changed: ReturnType<typeof newTexts>["handOff"],
   mark: string,
 ) => {
-  const texts = handed.flatMap(({ step, ours, theirs }) => {
-    const now = changed(step.id);
+  const texts = handed.flatMap((one) => {
+    const { step, ours, theirs } = one;
+    const now = changed(one);
     if (now === null) return [];
     const text =
       now === undefined
@@ -66,7 +67,7 @@ const changedAfter = (input: RunInput, step: Step, handed: readonly HandOff[]) =
     now.goal == null ? "" : "the goal",
     now.brief == null ? "" : "your step",
     ...handed.map((one) =>
-      now.handOff(one.step.id) == null ? "" : `what ${inQuotes(one.step.name)} handed on`,
+      now.handOff(one) == null ? "" : `what ${inQuotes(one.step.name)} handed on`,
     ),
   ].filter((name) => name !== "");
   if (names.length === 0) return "";
@@ -185,9 +186,20 @@ const changesText = (workflow: Workflow, { reason, mustChange }: StepHistory, ma
   );
 };
 
-const notesText = (hasGoal: boolean) => `# Notes for later agents
+/** Without it an agent notes these words as a rule of the project, and later work is told them. */
+const onlyThisTry = ({ goal, brief }: ReturnType<typeof newTexts>) => {
+  const names = [goal == null ? "" : "the goal", brief == null ? "" : "the text of your step"];
+  const changed = names.filter((name) => name !== "").join(" and ");
+  if (changed === "") return "";
+  return `The person changed ${changed} above only for this try of your step. It is no rule or decision for this project. Write no note about it, and quote nothing of it.`;
+};
+
+const notesText = (hasGoal: boolean, now: ReturnType<typeof newTexts>) => `# Notes for later agents
 Other agents work on this project after you. They will not see this conversation, so what you do not note is lost.
-${hasGoal ? "The goal above is in the person's own words, and so is what the person said or says." : "What the person said or says is in their own words."} Go through all of it and your task, one sentence at a time, also what has nothing to do with your step. Write one note for each:
+${lines(
+  onlyThisTry(now),
+  `${hasGoal && now.goal === undefined ? "The goal above is in the person's own words, and so is what the person said or says." : "What the person said or says is in their own words."} Go through all of it${now.brief == null ? " and your task" : ""}, one sentence at a time, also what has nothing to do with your step. Write one note for each:`,
+)}
 - choice, rule or limit the person stated for this project, even in passing ("decision")
 - idea the person said no to, with the reason ("rejected")
 - fact that took you effort to find and that no file shows ("finding")
@@ -259,7 +271,7 @@ export function writeBrief(about: {
       ? "You only read. Do not change, make or remove any file in this folder. Changes are undone."
       : "Work only in this folder. Leave your changes in the files and do not commit them.",
     copies,
-    notesText(hasGoal),
+    notesText(hasGoal, now),
     handBack(step, history.said.length > 0),
   );
 }

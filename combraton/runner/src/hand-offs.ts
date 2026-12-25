@@ -26,9 +26,11 @@ export interface HandOff {
   readonly ours: string;
   /** What an agent said or a command printed. */
   readonly theirs: string;
+  /** Whether it was taken over from the first path, so that the person has seen it there. */
+  readonly isTaken: boolean;
 }
 
-const resultOf = (step: Step, finished: Finished): Omit<HandOff, "step"> => {
+const resultOf = (step: Step, finished: Finished): Omit<HandOff, "step" | "isTaken"> => {
   switch (finished.kind) {
     case "reused":
       // The answers of a question are in the drawing, so nobody else has said them.
@@ -73,6 +75,7 @@ export function handOffs(input: RunInput, step: Step, history: RunHistory): read
     .flatMap((earlier) => {
       const finished = history.steps.get(earlier.id)?.finished;
       if (finished == null || isSaid(earlier.id, finished, history.said)) return [];
-      return [{ step: earlier, ...resultOf(earlier, finished) }];
+      const isTaken = finished.kind === "reused";
+      return [{ step: earlier, isTaken, ...resultOf(earlier, finished) }];
     });
 }

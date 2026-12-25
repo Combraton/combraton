@@ -63,6 +63,8 @@ does it and saves new events. So a move that was cut off can be made again.
   write in the chat of a sub agent.
 - `given` in the input of a run changes what one step is told, in every round and after a restart. No other step is told it, also not
   the review that judges this step. A part that was written anew is newer than the words of the first path, and older than the note.
+  A changed hand-off stands for the result that was taken over: once that step runs again on this path, its new result is told.
+  A step with another goal or another text is told that these words hold only for this try, and to write no note about them.
 - An agent that takes over after a crash gets the brief of its round, and in it also what the person wrote to the one before it.
   The later steps hear what was said to both, also when the app stopped in between.
 - A question is never the person's words, only the answer is. So the brief quotes the question on one line.

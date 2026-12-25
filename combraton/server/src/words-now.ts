@@ -105,6 +105,17 @@ const readWork = Effect.fnUntraced(function* (workId: string) {
 });
 
 /**
+ * Whether the person took words back, or wrote new ones, in what they changed for a step. Nobody can
+ * tell which of their older words that ends. What only an agent said is none of their words.
+ */
+const takesWordsBack = ({ plan: { given, workflow } }: RunRecord) =>
+  (given?.changes ?? []).some((change) => {
+    if (change.part === "memory") return false;
+    if (change.part !== "handOff" || change.text !== null) return true;
+    return workflow.steps.find(({ id }) => id === change.stepId)?.kind === "question";
+  });
+
+/**
  * All that the person wrote and chose for this run until now, in its order, or `null` when any part of
  * it may be missing. This is the only place that decides it, and a doubt always means `null`: a
  * missing quote costs little, and a rule that the person has taken back can cost a lot.
@@ -118,8 +129,7 @@ function wordsIn(
   const said = pasts.find((one) => one.run.runId === run.runId)?.said ?? [];
   // Whatever was said in another run of this work has to stand in this one too.
   if (pasts.some((one) => hasUnknown(one) || !beginsWith(said, one.said))) return null;
-  // They took back or wrote anew what a step was given, and nobody can tell which words that ends.
-  if (pasts.some((one) => one.run.plan.given !== undefined)) return null;
+  if (pasts.some((one) => takesWordsBack(one.run))) return null;
   const later = laterIn(run, open);
   if (later === null) return null;
   const before = wroteBefore.map((one) => ({ at: "", ...one, wrote: true as const }));

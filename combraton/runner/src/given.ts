@@ -16,8 +16,11 @@ type NewText = string | null | undefined;
 export function newTexts(input: RunInput, stepId: string) {
   const changes = changesFor(input, stepId);
   const of = (part: "brief" | "goal"): NewText => changes.find((one) => one.part === part)?.text;
-  const ofHandOff = (from: string): NewText =>
-    changes.find((one) => one.part === "handOff" && one.stepId === from)?.text;
+  // It stands for the result that the person saw. A step that ran again on this path has a new one.
+  const ofHandOff = ({ step, isTaken }: Pick<HandOff, "step" | "isTaken">): NewText =>
+    isTaken
+      ? changes.find((one) => one.part === "handOff" && one.stepId === step.id)?.text
+      : undefined;
   return { goal: of("goal"), brief: of("brief"), handOff: ofHandOff };
 }
 
@@ -57,7 +60,7 @@ export function givenParts(input: RunInput, step: Step, history: RunHistory): re
     withChange({ part: "goal", text: input.goal }, now.goal),
     ...words.filter(({ part }) => part === "note"),
     ...handOffs(input, step, history)
-      .map((one) => withChange(handedOn(one), now.handOff(one.step.id)))
+      .map((one) => withChange(handedOn(one), now.handOff(one)))
       .filter(({ text }) => text !== ""),
     ...(history.steps.get(step.id)?.mustChange ?? []).map(({ from, text }): GivenPart => ({
       part: "sentBack",
