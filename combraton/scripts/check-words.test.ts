@@ -54,7 +54,7 @@ it("finds a list that a new sentence made too short", () => {
   const { root, write } = temporaryRepository("words");
   write("apps/web/src/i18n/translations/en.json", '{ "a": "Pin thread" }');
   write("apps/web/src/combraton/englishWords.json", "{}");
-  expect(checkWords(root)).toEqual([expect.stringContaining("Run this script with --write.")]);
+  expect(checkWords(root)).toEqual([expect.stringContaining("Run this script with --write")]);
   write("apps/web/src/combraton/englishWords.json", '{ "a": "Pin chat" }');
   expect(checkWords(root)).toEqual([]);
 });
