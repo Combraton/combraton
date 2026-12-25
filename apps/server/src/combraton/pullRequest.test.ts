@@ -145,7 +145,8 @@ it.live(
         const begun = yield* begin();
         const { folder: home, remote } = begun;
         const branch = "combraton/mend-it";
-        yield* git(home, "push", "--quiet", remote, `main:${branch}`);
+        // Made there and not pushed from here: newer versions of git would remember the name of a push.
+        yield* inRemote(remote, "branch", branch, "main");
         const before = yield* readRemote(remote);
         expect((yield* Effect.flip(press(begun))).message).toContain("with something else in it");
         yield* inRemote(remote, "branch", "-D", branch);

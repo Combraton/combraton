@@ -61,7 +61,7 @@ it.live(
 
         const { look, kept } = yield* keepSeen({ folder, projectFolder });
         const branch = "combraton/mend-the-login-on-sundays";
-        expect(kept).toEqual({ result: "kept", branch });
+        expect(kept).toMatchObject({ result: "kept", branch });
         expect(look.files.map(({ path, how }) => `${how} ${path}`)).toEqual([
           "changed kept.txt",
           "added new/one é.txt",
@@ -198,8 +198,8 @@ it.live(
         expect(yield* readProject(projectFolder)).toEqual(before);
 
         // A second click gives the branch of the first one, and a look finds it again.
-        const kept = { result: "kept", branch: "my-own" };
-        expect(yield* keep("my-own")).toEqual(kept);
+        const kept = yield* keep("my-own");
+        expect(kept).toMatchObject({ result: "kept", branch: "my-own" });
         const after = yield* readProject(projectFolder);
         expect(yield* keep("my-own")).toEqual(kept);
         expect(yield* readProject(projectFolder)).toEqual(after);

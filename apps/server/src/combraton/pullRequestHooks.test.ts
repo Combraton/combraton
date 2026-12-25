@@ -52,8 +52,9 @@ it.live(
         const branches = yield* RunBranches;
         const { state: seen, branch } = yield* branches.look({ ...which, words: "Mend it" });
         yield* branches.keep({ ...which, seen, branch, message: title });
+        const commit = (yield* git(home, "rev-parse", branch)).trim();
         writeHook(hook, `touch '${parent}/ran.txt'`);
-        const what = { ...which, projectId: "project-1", branch, seen, into, title, body };
+        const what = { ...which, projectId: "project-1", branch, commit, into, title, body };
         const refused = yield* Effect.flip(branches.open({ ...what, hooksDigest }));
         expect(refused.message).toContain("hooks of this project changed in between");
         expect(read(parent, "ran.txt")).toBeNull();

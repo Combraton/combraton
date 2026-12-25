@@ -41,6 +41,8 @@ export interface FakeService {
   refuses: boolean;
   /** Whether the person's settings send pull requests to another repository. */
   elsewhere: boolean;
+  /** Happens each time that upstream asks for the service, which it also does just before it pushes. */
+  meanwhile: Effect.Effect<void>;
   readonly open: ChangeRequest[];
   readonly sent: { readonly title: string; readonly body: string; readonly head: string }[];
 }
@@ -53,6 +55,7 @@ const makeService = (): FakeService => ({
   defaultBranch: "main",
   refuses: false,
   elsewhere: false,
+  meanwhile: Effect.void,
   open: [],
   sent: [],
 });
@@ -138,9 +141,12 @@ const layerRegistry = (service: FakeService) =>
       return SourceControlProviderRegistry.SourceControlProviderRegistry.of({
         resolveLink: Effect.fn("resolveLink")(() => Effect.undefined),
         get: Effect.fn("get")(() => now),
-        resolve: Effect.fn("resolve")(() => now),
+        resolve: Effect.fn("resolve")(() => Effect.andThen(service.meanwhile, now)),
         resolveHandle: Effect.fn("resolveHandle")(() =>
-          Effect.map(now, (one) => ({ provider: one, context: context() })),
+          Effect.map(Effect.andThen(service.meanwhile, now), (one) => ({
+            provider: one,
+            context: context(),
+          })),
         ),
         discover: Effect.sync(() => [itemOf(service)]),
       });
@@ -196,8 +202,9 @@ export const press = Effect.fn("press")(function* ({ which }: Begun) {
   const branches = yield* RunBranches;
   const { state: seen, branch, isKept } = yield* branches.look({ ...which, words });
   const { into, hooksDigest } = yield* branches.lookAtRemote({ ...which, branch, isKept });
-  yield* branches.keep({ ...which, seen, branch, message: title });
-  const what = { ...which, projectId: "project-1", branch, seen, into, title, body, hooksDigest };
+  const kept = yield* branches.keep({ ...which, seen, branch, message: title });
+  const commit = kept.result === "kept" ? kept.commit : "";
+  const what = { ...which, projectId: "project-1", branch, commit, into, title, body, hooksDigest };
   return { branch, opened: yield* branches.open(what) };
 });
 

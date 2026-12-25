@@ -17,7 +17,7 @@ import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { findBoth } from "./branchFiles.ts";
 import { notYet } from "./branchKeep.ts";
 import { commitOf, type Place } from "./folderGit.ts";
-import { branchesAt, commitsMissing, pushAddresses } from "./pushAddresses.ts";
+import { branchesAt, commitsMissing, nameOf, pushAddresses, pushedPlace } from "./pushAddresses.ts";
 
 const nowhere = () =>
   notYet(
@@ -37,18 +37,6 @@ const cannotReach = (repository: string) => (cause: { readonly message: string }
 
 const hostOf = ({ provider }: SourceControlProviderContext) =>
   URL.canParse(provider.baseUrl) ? new URL(provider.baseUrl).host : provider.name;
-
-/** The name of a repository. Its address can hold a password, so nobody ever sees that. */
-const nameOf = (host: string, url: string) => {
-  const path = repositoryPathFromRemoteUrl(url);
-  return path === null ? host : `${host}/${path}`;
-};
-
-/** The same for the address of a push, which can be another one. */
-const pushedPlace = (url: string) => {
-  const host = /^(?:[a-z+]+:\/\/)?(?:[^@/]*@)?([^:/]+)[:/]/i.exec(url)?.[1];
-  return host === undefined ? "a folder on this computer" : nameOf(host, url);
-};
 
 const refuseWithoutAccount = (
   label: string,
@@ -120,9 +108,12 @@ const hooksOf = Effect.fnUntraced(function* ({ top, gitDir }: Place) {
     );
   if (found === null) return { hooks: null, hooksDigest: null };
   const isInside = found.files.some((file) => {
-    const below = path.relative(top, file);
-    const isInTop = !below.startsWith("..") && !path.isAbsolute(below);
-    return isInTop && !file.startsWith(`${gitDir}${path.sep}`);
+    // Git writes a path of Windows with `/`, and the hooks come with the other one.
+    const isIn = (folder: string) => {
+      const below = path.relative(folder, file);
+      return !below.startsWith("..") && !path.isAbsolute(below);
+    };
+    return isIn(top) && !isIn(gitDir);
   });
   const files = found.files.map((file) => path.basename(file));
   return {

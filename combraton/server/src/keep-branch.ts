@@ -84,15 +84,15 @@ export const lookAtBranch = Effect.fn("lookAtBranch")(function* (run: RunRecord)
         ]
       : []),
   ];
-  const { state, ...rest } = found;
+  const { state, commit, ...rest } = found;
   const { branch, by, message, unsigned } = found;
   const view: ToBranch = {
     ...rest,
-    state: nameOfAll([state, branch, by, message, unsigned, all]),
+    state: nameOfAll([state, commit, branch, by, message, unsigned, all]),
     notProved: all,
     hide: { folders: [...new Set([folder, projectFolder])], chats },
   };
-  return { folder, projectFolder, view, seen: state };
+  return { folder, projectFolder, view, seen: state, commit };
 });
 
 /** What "Keep as a branch" would make now. */
@@ -128,9 +128,10 @@ export const keepBranch = Effect.fn("keepBranch")(function* (input: {
     }
     if (view.state !== input.seen) return { result: "notSeen" } as const;
     const { branch, message } = input;
-    return yield* (yield* RunBranches)
+    const kept = yield* (yield* RunBranches)
       .keep({ folder, projectFolder, seen, branch, message })
       .pipe(Effect.catchTags({ RunnerError: fromRunner }));
+    return kept.result === "kept" ? ({ result: "kept", branch } as const) : kept;
   });
   const result: BranchResult = yield* (yield* Following).oneByOne(workId)(one);
   return result;

@@ -130,6 +130,13 @@ it.live("a pull request sends just the words that the person saw", () =>
       expect(place.branches.kept).toMatchObject([words]);
       const sent = { title: "Mend it", body: "What it does", branch: words.branch, projectId };
       expect(place.branches.opened).toMatchObject([sent]);
+
+      // The same files in another commit, which can have other words, are not what they saw either.
+      const again = yield* server.toPullRequest({ runId });
+      place.branches.branch = { ...place.branches.branch, commit: "commit-2" };
+      const later = yield* server.openPullRequest({ ...send, seen: again.state });
+      expect(later).toEqual({ result: "notSeen" });
+      expect(place.branches.opened).toHaveLength(1);
     }),
   ),
 );

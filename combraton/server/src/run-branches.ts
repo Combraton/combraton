@@ -28,6 +28,8 @@ export interface BranchLook {
   /** The branch of the person that holds just this, or a free name made of the words. */
   readonly branch: string;
   readonly isKept: boolean;
+  /** The commit of a kept branch. */
+  readonly commit: string | null;
   /** Whether the person's settings ask for a signature that its commit does not have. */
   readonly unsigned: boolean;
   /** What the commit of a kept branch says. */
@@ -57,13 +59,18 @@ export interface RemoteLook {
 export interface NewPullRequest extends OfRun {
   readonly projectId: string;
   readonly branch: string;
-  /** The `state` of the branch that the person saw. */
-  readonly seen: string;
+  /** The commit that the person saw. This one is sent, whatever the branch is on by then. */
+  readonly commit: string;
   readonly into: string;
   readonly title: string;
   readonly body: string;
   readonly hooksDigest: string | null;
 }
+
+/** What came of keeping a branch, with its commit. The other results are those of the page. */
+export type KeptBranch =
+  | { readonly result: "kept"; readonly branch: string; readonly commit: string }
+  | Exclude<BranchResult, { readonly result: "kept" }>;
 
 type Fails = CallError | RunnerError;
 
@@ -78,7 +85,7 @@ export class RunBranches extends Context.Service<
     readonly look: (which: OfRun & { readonly words: string }) => Effect.Effect<BranchLook, Fails>;
     readonly keep: (
       what: OfRun & { readonly seen: string; readonly branch: string; readonly message: string },
-    ) => Effect.Effect<BranchResult, Fails>;
+    ) => Effect.Effect<KeptBranch, Fails>;
     /** Asks the service where the project lies. It fails with what to do when there is none. */
     readonly lookAtRemote: (
       which: OfRun & { readonly branch: string; readonly isKept: boolean },

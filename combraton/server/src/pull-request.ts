@@ -61,14 +61,16 @@ const openNow = Effect.fnUntraced(function* (run: RunRecord, input: Input) {
   const { folder, projectFolder, seen } = found;
   const { branch, into } = request;
   const branches = yield* RunBranches;
-  if (!request.isKept) {
+  let { commit } = found;
+  if (commit === null) {
     const kept = yield* branches
       .keep({ folder, projectFolder, seen, branch, message: title })
       .pipe(Effect.catchTags({ RunnerError: fromRunner }));
     if (kept.result !== "kept") return { result: kept.result } as const;
+    commit = kept.commit;
   }
   const { projectId } = run.plan;
-  const what = { folder, projectFolder, projectId, branch, seen, into, title, body, hooksDigest };
+  const what = { folder, projectFolder, projectId, branch, commit, into, title, body, hooksDigest };
   const opened = yield* branches.open(what).pipe(Effect.catchTags({ RunnerError: fromRunner }));
   return { result: "opened", ...opened } as const;
 });

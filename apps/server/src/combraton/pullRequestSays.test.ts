@@ -16,7 +16,7 @@ import {
   sumsOf,
   write,
 } from "./folderTestkit.ts";
-import { lookAt, press, withService } from "./pullRequestTestkit.ts";
+import { inRemote, lookAt, press, withService } from "./pullRequestTestkit.ts";
 
 type Project = Effect.Success<ReturnType<typeof makeProject>>;
 
@@ -139,7 +139,7 @@ it.live(
         expect(titles(commits)).toEqual(["Private two", "Private one"]);
 
         // A branch of this name with something else in it is never written over, wherever it is.
-        yield* git(project.folder, "push", "--quiet", places[1] ?? "", "main:combraton/mend-it");
+        yield* inRemote(places[1] ?? "", "branch", "combraton/mend-it", "main");
         const refused = yield* Effect.flip(lookAt(begun));
         expect(refused.message).toContain("with something else in it");
       }),

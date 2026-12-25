@@ -50,13 +50,14 @@ const wantsSignature = (project: Place) =>
     ({ stdout }) => stdout.trim() === "true",
   );
 
-const isSigned = Effect.fnUntraced(function* (project: Place, branch: string) {
-  const args = ["cat-file", "commit", `refs/heads/${branch}`];
+const isSigned = Effect.fnUntraced(function* (project: Place, commit: string) {
+  const args = ["cat-file", "commit", commit];
   const [head = ""] = (yield* git({ cwd: project.top, args })).split("\n\n", 1);
   return /^gpgsig/m.test(head);
 });
 
 const BRANCH_FORMAT = [
+  "%(objectname)",
   "%(refname:lstrip=2)",
   "%(tree) %(parent)",
   "%(contents)",
@@ -70,12 +71,13 @@ const branchWith = Effect.fnUntraced(function* (project: Place, tree: string, pa
   const args = ["for-each-ref", format, "refs/heads"];
   const parts = (yield* git({ cwd: project.top, args })).split("\0");
   const at = parts.findIndex(
-    (part, index) => index % BRANCH_FORMAT.length === 1 && part === `${tree} ${parent}`,
+    (part, index) => index % BRANCH_FORMAT.length === 2 && part === `${tree} ${parent}`,
   );
   if (at === -1) return null;
-  const [name = "", , message = "", author = "", committer = ""] = parts.slice(at - 1);
+  const [commit = "", name = "", , message = "", author = "", committer = ""] = parts.slice(at - 2);
   return {
-    name: name.replace(/^\n/, ""),
+    commit: commit.replace(/^\n/, ""),
+    name,
     message: message.trim(),
     by: byLine(author, committer),
   };
@@ -150,7 +152,8 @@ export const lookAtBranch = Effect.fn("combraton.branches.look")(function* (
     by: kept?.by ?? byLine(shown(people.author), shown(people.committer)),
     branch: kept?.name ?? (yield* freeName(project, which.words)),
     isKept: kept !== null,
-    unsigned: signs && !(kept !== null && (yield* isSigned(project, kept.name))),
+    commit: kept?.commit ?? null,
+    unsigned: signs && !(kept !== null && (yield* isSigned(project, kept.commit))),
     message: kept?.message ?? null,
   };
   return look;
@@ -197,9 +200,8 @@ export const keepBranch = Effect.fn("combraton.branches.keep")(function* (
   const { project, env, tree, parent } = made;
   if (stateOf(made) !== seen) return { result: "notSeen" } as const;
   yield* refuseName(project, branch);
-  if ((yield* branchWith(project, tree, parent))?.name === branch) {
-    return { result: "kept", branch } as const;
-  }
+  const there = yield* branchWith(project, tree, parent);
+  if (there?.name === branch) return { result: "kept", branch, commit: there.commit } as const;
   const { author, committer } = people;
   const person = {
     GIT_AUTHOR_NAME: author.name,
@@ -215,7 +217,7 @@ export const keepBranch = Effect.fn("combraton.branches.keep")(function* (
   const nothing = "0".repeat(commit.length);
   const update = ["update-ref", "-m", "branch: Created by Combraton", ref, commit, nothing];
   const { exitCode, stderr } = yield* askGit({ cwd: project.top, args: update });
-  if (exitCode === 0) return { result: "kept", branch } as const;
+  if (exitCode === 0) return { result: "kept", branch, commit } as const;
   if (/already exists|cannot create|exists; cannot/.test(stderr)) {
     return { result: "taken" } as const;
   }

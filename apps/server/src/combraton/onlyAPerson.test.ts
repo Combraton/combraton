@@ -57,7 +57,8 @@ it("no other code of the server names the two calls, or what they are made with"
 });
 
 it("on the page only the two questions name them, and nothing sends them by itself", () => {
-  // Upstream's own pages have an "openPullRequest" too, which shows one in the panel at the right.
+  // Upstream's own pages have an "openPullRequest" too, which shows one in the panel at the right. Its
+  // list of a chat asks for one, and the log of a run gives it a function that does nothing.
   const pages = ["apps/web/src/combraton", "combraton/web/src"].flatMap((folder) =>
     NodeFS.readdirSync(NodePath.join(top, folder), { recursive: true, encoding: "utf8" })
       .filter((name) => /(?<!\.test)\.tsx?$/.test(name))
@@ -68,6 +69,7 @@ it("on the page only the two questions name them, and nothing sends them by itse
   );
   expect(named.toSorted()).toEqual([
     "apps/web/src/combraton/calls.ts",
+    "apps/web/src/combraton/runLog/ChatLine.tsx",
     "combraton/web/src/publish/keep-dialog.tsx",
     "combraton/web/src/publish/request-dialog.tsx",
   ]);

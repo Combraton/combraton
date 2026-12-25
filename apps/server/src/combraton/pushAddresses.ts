@@ -1,5 +1,6 @@
 // The addresses that a branch is pushed to, and which commits of the person are not there yet. Only
 // each address itself can say that: what git remembers of a remote can be old, or of another place.
+import { repositoryPathFromRemoteUrl } from "@combraton-base/source-control-core/server/SourceControlProvider";
 import type { RemoteLook } from "@combraton/server";
 import * as HostProcess from "@combraton-base/shared/HostProcess";
 import * as Effect from "effect/Effect";
@@ -7,7 +8,7 @@ import * as FileSystem from "effect/FileSystem";
 
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
-import { askGit, commitOf, failed, git, type Place, objectsIn } from "./folderGit.ts";
+import { askGit, failed, git, type Place, objectsIn } from "./folderGit.ts";
 
 /** One address of a push. */
 export interface PushAddress {
@@ -18,6 +19,24 @@ export interface PushAddress {
   readonly rememberedAs: string;
   readonly url: string;
 }
+
+/** The name of a repository. Its address can hold a password, so nobody ever sees that. */
+export const nameOf = (host: string, url: string) => {
+  const path = repositoryPathFromRemoteUrl(url);
+  return path === null ? host : `${host}/${path}`;
+};
+
+/** The same for the address of a push, which can also be a folder. */
+export const pushedPlace = (url: string) => {
+  const host = "(\\[[^\\]]+\\]|[^:/\\\\]+)";
+  const [, scheme, named] =
+    new RegExp(`^([a-z][a-z0-9+.-]*)://(?:[^@/]*@)?${host}`, "i").exec(url) ?? [];
+  if (named !== undefined && scheme?.toLowerCase() !== "file") return nameOf(named, url);
+  // The short form of git, `person@host:path`. A drive of Windows looks almost like it.
+  const isFolder = url.includes("://") || /^[a-z]:[/\\]/i.test(url);
+  const short = isFolder ? null : new RegExp(`^(?:[^@/\\\\:]*@)?${host}:`).exec(url);
+  return short?.[1] === undefined ? "a folder on this computer" : nameOf(short[1], url);
+};
 
 const ASKED = "combraton-asked-address";
 
@@ -118,14 +137,12 @@ const missingAt = Effect.fnUntraced(function* (
 ) {
   const tips = [...new Set(there.values())];
   const here = yield* knownOf(top, tips, {});
+  const remembered = `refs/remotes/${address.rememberedAs}/`;
+  const list = ["for-each-ref", "--format=%(refname)", remembered];
+  const names = new Set((yield* git({ cwd: top, args: list })).split("\n"));
   // A branch that git remembers here has moved on there. What it was may be in it, or not any more.
-  const moved = yield* Effect.filter(
-    [...there].filter(([, commit]) => !here.includes(commit)),
-    ([name]) =>
-      Effect.map(
-        commitOf(top, `refs/remotes/${address.rememberedAs}/${name}`),
-        (found) => found !== null,
-      ),
+  const moved = [...there].filter(
+    ([name, commit]) => !here.includes(commit) && names.has(`${remembered}${name}`),
   );
   if (moved.length === 0) return { missing: yield* listOf(top, {}, parent, here), unsure: [] };
   const fs = yield* FileSystem.FileSystem;
@@ -133,12 +150,16 @@ const missingAt = Effect.fnUntraced(function* (
     .makeTempDirectoryScoped({ prefix: "combraton-news-" })
     .pipe(Effect.mapError((cause) => failed("There is no room for temporary files.", cause)));
   const env = yield* objectsIn(folder, [objects]);
-  const names = moved.map(([name]) => name);
-  yield* bringNews(top, address, env, names);
+  yield* bringNews(
+    top,
+    address,
+    env,
+    moved.map(([name]) => name),
+  );
   const known = yield* knownOf(top, tips, env);
   const all = yield* listOf(top, env, parent, known);
   const old = moved.flatMap(([name, commit]) =>
-    known.includes(commit) ? [] : [`refs/remotes/${address.rememberedAs}/${name}`],
+    known.includes(commit) ? [] : [`${remembered}${name}`],
   );
   if (old.length === 0) return { missing: all, unsure: [] };
   const missing = yield* listOf(top, env, parent, [...known, ...old]);

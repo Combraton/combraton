@@ -55,6 +55,7 @@ export const layerFakeBranches = (fake: FakeBranches) =>
           const { files, state } = yield* folders.changes(folder);
           const isKept = fake.kept.some((one) => one.seen === state);
           const branch = fake.kept.at(-1)?.branch ?? "combraton/mend-it";
+          const commit = isKept ? "commit-1" : null;
           const message = fake.kept.find((one) => one.seen === state)?.message ?? null;
           const by = "A <a@b.example>";
           const plain = {
@@ -63,6 +64,7 @@ export const layerFakeBranches = (fake: FakeBranches) =>
             after: "First",
             by,
             message,
+            commit,
             unsigned: false,
           };
           return { state, files, branch, isKept, ...plain, ...fake.branch };
@@ -71,7 +73,7 @@ export const layerFakeBranches = (fake: FakeBranches) =>
           Effect.sync(() => {
             if (branch === "taken") return { result: "taken" } as const;
             fake.kept.push({ branch, message, seen });
-            return { result: "kept", branch } as const;
+            return { result: "kept", branch, commit: "commit-1" } as const;
           }),
         lookAtRemote: () => Effect.sync(() => ({ ...nothingElse, ...fake.remote })),
         open: (what) =>
