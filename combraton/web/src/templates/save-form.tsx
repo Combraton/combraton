@@ -80,6 +80,7 @@ export function SaveForm({
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
+          className="accent-primary"
           checked={share}
           onChange={(event) => setShare(event.target.checked)}
         />

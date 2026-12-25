@@ -15,7 +15,7 @@ export interface OutputsRead {
 }
 
 /** Where the reading starts: no output is known, and none is on its way. */
-export const nothingRead: OutputsRead = { outputs: new Map(), waiting: 0, missed: 0 };
+const nothingRead: OutputsRead = { outputs: new Map(), waiting: 0, missed: 0 };
 
 // So many at once that a long chat is read soon, and the server has room for everything else.
 const atOnce = 8;

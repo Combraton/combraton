@@ -58,7 +58,12 @@ function IgnoredFiles({
       <legend className="mb-1 font-medium">Copy these files that git ignores</legend>
       {files.map((file) => (
         <label key={file} className="flex items-center gap-2">
-          <input type="checkbox" checked={chosen.has(file)} onChange={() => toggle(file)} />
+          <input
+            type="checkbox"
+            className="accent-primary"
+            checked={chosen.has(file)}
+            onChange={() => toggle(file)}
+          />
           <span className="font-mono text-xs">{file}</span>
           {mayHoldSecrets(file) ? (
             <span className="text-xs text-warning-foreground">May hold passwords or keys.</span>
