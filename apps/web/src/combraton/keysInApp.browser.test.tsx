@@ -73,6 +73,16 @@ describe("a key on our own pages", () => {
     await expect.element(drawing()).toBeInTheDocument();
   });
 
+  it("goes to the search also where the sidebar lies over the page", async () => {
+    await using _ = await onDrawing({ width: 700 });
+    await userEvent.keyboard("/");
+    await expect.element(search()).toHaveFocus();
+    await aMoment();
+    await aMoment();
+    await userEvent.keyboard("re");
+    await expect.element(search()).toHaveValue("re");
+  });
+
   it("makes it dark and light again, as the button does", async () => {
     setAppearanceMode("light");
     await using _ = await onDrawing();

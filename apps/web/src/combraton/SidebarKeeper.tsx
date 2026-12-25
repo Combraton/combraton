@@ -14,6 +14,13 @@ interface Wanted {
 
 const useWanted = create<Wanted>(() => ({ panels: new Map(), goTo: null }));
 
+// A sidebar that comes over the page gives the keyboard to its first button. The search takes it after that.
+function focusIn(field: HTMLElement): void {
+  const sheet = field.closest("[data-mobile='true']");
+  if (sheet === null || sheet.contains(document.activeElement)) field.focus();
+  else sheet.addEventListener("focusin", () => field.focus(), { once: true });
+}
+
 /** Opens the sidebar and goes to its search, or opens its list of projects. */
 export const goInSidebar = (goTo: "search" | "projects") => useWanted.setState({ goTo });
 
@@ -99,8 +106,9 @@ export function SidebarKeeper({ windowWidth }: { readonly windowWidth: number })
     }
     useWanted.setState({ goTo: null });
     const found = document.querySelector<HTMLElement>(inSidebar[goTo]);
-    found?.focus();
-    if (goTo === "projects") found?.click();
+    if (found === null) return;
+    focusIn(found);
+    if (goTo === "projects") found.click();
   }, [goTo, isShown]);
   return <span ref={box} hidden />;
 }

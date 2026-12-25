@@ -48,8 +48,6 @@ it.each([
 it.each([
   { name: "Needs you", shown: "needsYou" },
   { name: "All steps", shown: "steps" },
-  { name: "Compare", shown: "compare" },
-  { name: "Receipt", shown: "receipt" },
 ] as const)("lights only the link $name on its page", async ({ name, shown }) => {
   await page.viewport(1184, 900);
   await using screen = await render(
@@ -66,6 +64,33 @@ it.each([
   );
   expect(lit.map((one) => one.textContent.replace(/\d+$/, ""))).toEqual([name]);
 });
+
+it.each([
+  { name: "Compare", shown: "compare" },
+  { name: "Receipt", shown: "receipt" },
+] as const)(
+  "has only the links of every page on $name, and one heading",
+  async ({ name, shown }) => {
+    await page.viewport(1184, 900);
+    await using screen = await render(
+      <HostContext value={{ ...fakeHost(() => undefined), PageHeader }}>
+        <CallsContext value={callsOf("two-paths")}>
+          <WorkPage workId="two-paths" place={{ ...drawing, page: shown }} />
+        </CallsContext>
+      </HostContext>,
+    );
+    const links = screen.getByRole("navigation", { name: "This work and its project" });
+    await expect.element(links.getByRole("button", { name: "Memory" })).toBeVisible();
+    const words = links.elements()[0]!.querySelectorAll("button[aria-pressed]");
+    expect([...words].map((one) => one.textContent.replace(/\d+$/, ""))).toEqual([
+      "Needs you",
+      "Memory",
+      "Templates",
+    ]);
+    await expect.element(screen.getByRole("heading", { name, exact: true })).toBeVisible();
+    expect(screen.getByRole("heading", { name, exact: true }).elements()).toHaveLength(1);
+  },
+);
 
 // A phone, and what is left beside the sidebar in a window of 900, and in one of 1440.
 it.each([

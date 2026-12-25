@@ -92,6 +92,8 @@ type LinkProps = Pick<WorkScreenProps, "work" | "place" | "onPlace" | "plainChat
 
 function WorkLinks({ work, place, onPlace, plainChat }: LinkProps) {
   const { runId } = place;
+  // The receipt and the comparison have only what every page has. Their way back is the name before.
+  const isBehind = pageName({ work, place }) !== null;
   // Pressing the button of the page on screen goes back to the drawing.
   const goTo = (page: WorkPlace["page"]) =>
     onPlace({ runId, page: place.page === page ? "drawing" : page });
@@ -108,11 +110,15 @@ function WorkLinks({ work, place, onPlace, plainChat }: LinkProps) {
       needsYou={place.page === "needsYou"}
       onNeedsYou={() => goTo("needsYou")}
     >
-      {plainChat === null && work.runs.length > 0 ? (
-        <Button {...linkTo("steps")}>All steps</Button>
-      ) : null}
-      {work.runs.length > 1 ? <Button {...linkTo("compare")}>Compare</Button> : null}
-      {shownRun(work, runId)?.endedAt ? <Button {...linkTo("receipt")}>Receipt</Button> : null}
+      {isBehind ? null : (
+        <>
+          {plainChat === null && work.runs.length > 0 ? (
+            <Button {...linkTo("steps")}>All steps</Button>
+          ) : null}
+          {work.runs.length > 1 ? <Button {...linkTo("compare")}>Compare</Button> : null}
+          {shownRun(work, runId)?.endedAt ? <Button {...linkTo("receipt")}>Receipt</Button> : null}
+        </>
+      )}
     </PageLinks>
   );
 }

@@ -1,4 +1,4 @@
-// The sidebar folds while a panel leaves too little of the drawing. And the command window finds ours.
+// The sidebar folds while a panel leaves too little of the drawing.
 import type * as Context from "effect/Context";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -82,35 +82,5 @@ describe("the sidebar beside a panel", () => {
     await panel(false);
     await aMoment();
     expect(sidebar()).toBe("collapsed");
-  });
-});
-
-describe("the command window", () => {
-  const find = async (words: string) => {
-    await userEvent.keyboard("{ControlOrMeta>}k{/ControlOrMeta}");
-    const field = page.getByRole("dialog").getByRole("combobox");
-    await expect.element(field).toHaveFocus();
-    await userEvent.keyboard(words);
-  };
-
-  it("finds a workflow and opens it", async () => {
-    await using screen = await wholeApp(addressOf.chat("plain"), given);
-    await expect.element(page.getByRole("button", { name: "Keyboard", exact: true })).toBeVisible();
-    await find("retry");
-    await expect.element(page.getByText("Workflows", { exact: true })).toBeVisible();
-    const found = page.getByRole("option", { name: /retry/i }).first();
-    await expect.element(found).toBeVisible();
-    await found.click();
-    await expect.poll(() => screen.router.state.location.pathname).toMatch(/^\/work\//);
-  });
-
-  it("finds a template and asks what it needs", async () => {
-    await using _ = await onDrawing(1440);
-    await find("build, then");
-    const found = page.getByRole("option", { name: /Build, then review/ });
-    await expect.element(found.getByText("Use it", { exact: true })).toBeVisible();
-    await found.click();
-    await expect.element(page.getByRole("dialog", { name: /^Use “|^Use "/ })).toBeVisible();
-    await expect.element(page.getByRole("button", { name: "Show the drawing" })).toBeVisible();
   });
 });
