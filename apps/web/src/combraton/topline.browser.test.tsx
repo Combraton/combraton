@@ -1,9 +1,10 @@
-// The top line of a piece of work in a narrow window, with every button that it can have.
+// The top line of our pages in a narrow window, with every button that it can have.
 import "../index.css";
 
 import { CallsContext, HostContext } from "@combraton/web";
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
+import { ProjectScreen } from "@combraton/web/project-screen";
 import { WorkPage } from "@combraton/web/work-page";
 import { expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
@@ -42,4 +43,31 @@ it.each([
   const top = nav.closest("header");
   if (top === null) throw new Error("The links are not in the top line.");
   expect(top.offsetHeight === Number.parseFloat(getComputedStyle(top).minHeight)).toBe(lines === 1);
+});
+
+// A phone, and what is left beside the sidebar in a window of 900, and in one of 1440.
+it.each([
+  { width: 360, lines: 2 },
+  { width: 644, lines: 2 },
+  { width: 1184, lines: 1 },
+])("shows each page of a project and the way back at $width", async ({ width, lines }) => {
+  await page.viewport(width, 900);
+  const projectName = () => "The shop of the neighbour at the corner, with its counters";
+  await using screen = await render(
+    <HostContext value={{ ...fakeHost(() => undefined), PageHeader, projectName }}>
+      <CallsContext value={callsOf("memory")}>
+        <ProjectScreen projectId="fernpost" page="memory" />
+      </CallsContext>
+    </HostContext>,
+  );
+  const boxOf = (one: { element: () => Element }) => one.element().getBoundingClientRect();
+  const pages = boxOf(screen.getByRole("group", { name: "Pages of this project" }));
+  const back = boxOf(screen.getByRole("button", { name: "Back" }));
+  const name = boxOf(screen.getByRole("heading", { level: 1 }));
+  expect(pages.right).toBeLessThanOrEqual(width);
+  expect(back.right).toBeLessThanOrEqual(width);
+  expect(name.width).toBeGreaterThan(100);
+  expect(name.right).toBeLessThanOrEqual(back.left);
+  if (lines === 1) expect(pages.right).toBeLessThanOrEqual(back.left);
+  else expect(pages.top).toBeGreaterThanOrEqual(back.bottom);
 });
