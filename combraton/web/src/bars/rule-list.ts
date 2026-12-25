@@ -76,7 +76,7 @@ export function checkedSentence(problems: readonly Problem[]): string {
 }
 
 /** The problems by what the person has to do with them. */
-export interface SortedProblems {
+interface SortedProblems {
   /** An answer of the person is still missing. That is no mistake in the drawing. */
   readonly missing: readonly Problem[];
   /** Keeps the drawing from running. */
