@@ -5,7 +5,7 @@ import type { WorkListUpdate, WorkRow } from "@combraton/drawing/views";
 import { type Calls, CallsContext, type Host, HostContext } from "@combraton/web";
 import { fakeHost } from "@combraton/web/examples/fake-host.tsx";
 import { callsOf } from "@combraton/web/examples/fake-server.ts";
-import { exampleChats, exampleProjects } from "@combraton/web/examples/projects.ts";
+import { exampleAway, exampleChats, exampleProjects } from "@combraton/web/examples/projects.ts";
 import { ProjectScreen } from "@combraton/web/project-screen";
 import { ProjectsPage } from "@combraton/web/projects-page";
 import type { ReactNode } from "react";
@@ -156,6 +156,7 @@ describe("the page of all projects", () => {
       example,
       <ProjectsPage
         projects={exampleProjects(example)}
+        away={exampleAway(example)}
         isHere
         onOpen={onOpen}
         onOpenFolder={() => undefined}
@@ -193,6 +194,15 @@ describe("the page of all projects", () => {
     expect(page.getByRole("cell", { name: "Not connected" }).elements()).toHaveLength(2);
     await page.getByRole("button", { name: "gridhouse-api" }).click();
     expect(opened).toEqual(["gridhouse-api"]);
+  });
+
+  it("names the computers that are not there, below the projects of the others", async () => {
+    await using _ = await table("projects-away");
+    await expect.element(page.getByRole("rowheader", { name: /^fernpost/ })).toBeVisible();
+    await expect.element(page.getByText("Studio and Laptop are not connected.")).toBeVisible();
+    await expect
+      .element(page.getByText("Their projects show here when they are back."))
+      .toBeVisible();
   });
 
   it("says so when there is no project", async () => {

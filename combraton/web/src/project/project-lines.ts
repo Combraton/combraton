@@ -86,9 +86,19 @@ export const projectLines = (projects: readonly OneProject[]): readonly ProjectL
         a.name.localeCompare(b.name),
     );
 
-/** The sentence under the title: how much waits in all projects together. */
-export function needsWords(lines: readonly Pick<ProjectLine, "needs">[]): string {
+/**
+ * The sentence under the title: how much waits in all projects together. `away` are the computers
+ * that could not be asked, where something may wait too.
+ */
+export function needsWords(
+  lines: readonly Pick<ProjectLine, "needs" | "connected">[],
+  away: readonly string[],
+): string {
   const all = lines.reduce((count, { needs }) => count + needs, 0);
-  if (all === 0) return "Nothing needs you right now.";
+  if (all === 0) {
+    return away.length === 0 && lines.every(({ connected }) => connected)
+      ? "Nothing needs you right now."
+      : "Nothing needs you, as far as the app knows.";
+  }
   return counted(all, "thing needs you", "things need you");
 }

@@ -1,4 +1,5 @@
 // All projects in one table: what needs the person, what happened last, and where agents work.
+import { listed } from "@combraton/drawing";
 import { FolderIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -164,14 +165,41 @@ function Table({
   );
 }
 
+// What an empty page says, or which computers may have more. Nobody knows what is on one that is off.
+function Rest({ isEmpty, away }: { readonly isEmpty: boolean; readonly away: readonly string[] }) {
+  if (!isEmpty && away.length === 0) return null;
+  const isOne = away.length === 1;
+  return (
+    <div
+      className={`flex flex-col gap-1 text-sm ${isEmpty ? "items-center rounded-2xl border-[1.5px] border-dashed border-line-strong px-5 py-7 text-center" : ""}`}
+    >
+      <b className={`wrap-anywhere ${isEmpty ? "" : "font-medium"}`}>
+        {away.length === 0
+          ? "There is no project yet"
+          : `${listed(away)} ${isOne ? "is" : "are"} not connected.`}
+      </b>
+      <p className="text-muted-foreground">
+        {away.length === 0
+          ? "Open the folder your code is in, and it stands here."
+          : isOne
+            ? "Its projects show here when it is back."
+            : "Their projects show here when they are back."}
+      </p>
+    </div>
+  );
+}
+
 /** The page of all projects, on every computer that the app knows. */
 export function ProjectsPage({
   projects,
+  away,
   isHere,
   onOpen,
   onOpenFolder,
 }: {
   readonly projects: readonly OneProject[];
+  /** The names of the computers that could not be asked, and of which no project stands here. */
+  readonly away: readonly string[];
   /** `false` until the app knows which projects there are. */
   readonly isHere: boolean;
   /** Goes to the page of the project with this key. */
@@ -184,22 +212,14 @@ export function ProjectsPage({
       {() => (
         <PageGround>
           <PageColumn>
-            <PageTop title="All projects" sentence={isHere ? needsWords(lines) : "Loading…"}>
+            <PageTop title="All projects" sentence={isHere ? needsWords(lines, away) : "Loading…"}>
               <Button onClick={onOpenFolder}>
                 <FolderIcon aria-hidden />
                 Open a folder
               </Button>
             </PageTop>
-            {lines.length > 0 ? (
-              <Table lines={lines} onOpen={onOpen} />
-            ) : isHere ? (
-              <div className="flex flex-col items-center gap-1 rounded-2xl border-[1.5px] border-dashed border-line-strong px-5 py-7 text-center text-sm">
-                <b>There is no project yet</b>
-                <p className="text-muted-foreground">
-                  Open the folder your code is in, and it stands here.
-                </p>
-              </div>
-            ) : null}
+            {lines.length > 0 ? <Table lines={lines} onOpen={onOpen} /> : null}
+            {isHere ? <Rest isEmpty={lines.length === 0} away={away} /> : null}
           </PageColumn>
         </PageGround>
       )}

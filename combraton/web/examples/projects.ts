@@ -205,6 +205,7 @@ const working = {
 const projectsOf: Readonly<Record<string, readonly OneProject[]>> = {
   projects: all,
   "projects-one": all.slice(3),
+  "projects-away": all.slice(3),
   "projects-long": [
     project("long", {
       name: long.replaceAll(" ", ""),
@@ -220,6 +221,10 @@ const projectsOf: Readonly<Record<string, readonly OneProject[]>> = {
     rows: one.rows.map((row) => ({ ...row, chats: [working] })),
   })),
 };
+
+/** The computers of one of these examples that could not be asked. */
+export const exampleAway = (example: string): readonly string[] =>
+  example === "projects-away" ? ["Studio", "Laptop"] : example === "projects-off" ? ["Studio"] : [];
 
 /** The projects of one of these examples. */
 export const exampleProjects = (example: string): readonly OneProject[] =>
@@ -250,6 +255,8 @@ export const projects: Lane = {
     "projects-one": "projects",
     "projects-long": "projects",
     "projects-computers": "projects",
+    "projects-away": "projects",
+    "projects-off": "projects",
   },
   answers: {
     work: answers(day),

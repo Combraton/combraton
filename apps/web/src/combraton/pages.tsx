@@ -12,21 +12,18 @@ import {
 } from "@combraton/web";
 import { PlainChatScreen } from "@combraton/web/plain-chat";
 import { ProjectScreen } from "@combraton/web/project-screen";
-import { ProjectsPage } from "@combraton/web/projects-page";
 import { WorkPage } from "@combraton/web/work-page";
 import { useAtomValue } from "@effect/atom-react";
-import { Navigate, useNavigate } from "@tanstack/react-router";
+import { Navigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 
-import { openCommandPalette } from "../commandPaletteBus";
 import { SidebarInset } from "../components/ui/sidebar";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
 import { isElectron } from "../env";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
-import { useProjects } from "../state/entities";
-import { usePrimaryEnvironmentId } from "../state/environments";
 import { environmentUnreachableAtom } from "../state/presentation";
-import { useAllHaveAnswered, useAllProjects } from "./allProjects";
+import { useAllHaveAnswered, useComputerBeside } from "./allProjects";
+import { AllProjectsPage } from "./AllProjectsPage";
 import { CombratonScreens } from "./host";
 import { useNewsOfChat, usePlainChat } from "./plainChat";
 import { TellMeLine } from "./waitingNoticesAsk";
@@ -94,35 +91,12 @@ export function WorkRoutePage({
   );
 }
 
-function AllProjects() {
-  const navigate = useNavigate();
-  const { projects, isHere } = useAllProjects();
-  return (
-    <ProjectsPage
-      projects={projects}
-      isHere={isHere}
-      onOpen={(key) => {
-        const project = projects.find((one) => one.key === key);
-        if (project === undefined) return;
-        const { environmentId, projectId } = project;
-        void navigate({
-          to: "/project/$environmentId/$projectId/$page",
-          params: { environmentId, projectId, page: "work" },
-        });
-      }}
-      onOpenFolder={() => openCommandPalette({ open: "add-project" })}
-    />
-  );
-}
-
 /**
  * All projects on every computer, also while one cannot be reached. What waits beside it is of the
  * person's own computer.
  */
 export function ProjectsRoutePage() {
-  const own = usePrimaryEnvironmentId();
-  const [first] = useProjects();
-  const environmentId = own ?? first?.environmentId ?? null;
+  const environmentId = useComputerBeside();
   const allHaveAnswered = useAllHaveAnswered();
   if (environmentId === null) {
     return (
@@ -132,7 +106,7 @@ export function ProjectsRoutePage() {
   return (
     <Room>
       <CombratonScreens environmentId={environmentId}>
-        <AllProjects />
+        <AllProjectsPage />
       </CombratonScreens>
     </Room>
   );

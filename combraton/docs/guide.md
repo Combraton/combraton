@@ -269,7 +269,7 @@ paused or is a draft. A line between two cards says that a note of the earlier w
 box with **Workflow** chosen. On a drawing at its smallest, one more press of **-** leads there too.
 
 **All projects**, at the bottom of the sidebar, is a table of every project on every connected computer. What needs you
-stands on top. **Open a folder** adds a project. The small button beside **All projects** chooses which projects the
+stands on top. A computer that is not connected is named, and its projects show when it is back. **Open a folder** adds a project. The small button beside **All projects** chooses which projects the
 sidebar shows. On our pages the key **P** opens the project, and **G** all projects.
 
 ## Memory

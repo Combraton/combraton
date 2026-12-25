@@ -127,8 +127,16 @@ describe("projectLines", () => {
 
 describe("needsWords", () => {
   it("says how much waits in all projects", () => {
-    expect(needsWords([])).toBe("Nothing needs you right now.");
-    expect(needsWords([{ needs: 1 }, { needs: 0 }])).toBe("1 thing needs you");
-    expect(needsWords([{ needs: 1 }, { needs: 2 }])).toBe("3 things need you");
+    const lines = (...counts: readonly number[]) =>
+      counts.map((needs) => ({ needs, connected: true }));
+    expect(needsWords([], [])).toBe("Nothing needs you right now.");
+    expect(needsWords(lines(1, 0), [])).toBe("1 thing needs you");
+    expect(needsWords(lines(1, 2), ["Laptop"])).toBe("3 things need you");
+  });
+
+  it("does not say that nothing waits on a computer that it cannot ask", () => {
+    const unsure = "Nothing needs you, as far as the app knows.";
+    expect(needsWords([], ["Laptop"])).toBe(unsure);
+    expect(needsWords([{ needs: 0, connected: false }], [])).toBe(unsure);
   });
 });

@@ -23,7 +23,7 @@ import { callsOf } from "./fake-server.ts";
 import { PartsPage } from "./parts-page.tsx";
 import { addressOf, exampleOf, readAddress, type Shown } from "./place.ts";
 import { pickupGoal, pickupWorkflow } from "./pickup.ts";
-import { exampleProjects } from "./projects.ts";
+import { exampleAway, exampleProjects } from "./projects.ts";
 import { projectId } from "./story.ts";
 import { pages } from "./works.ts";
 
@@ -169,6 +169,7 @@ function Screen({ shown }: { readonly shown: Shown }) {
       return (
         <ProjectsPage
           projects={exampleProjects(shown.example)}
+          away={exampleAway(shown.example)}
           isHere
           onOpen={() => host.openProject(projectId, "work")}
           onOpenFolder={() => undefined}
