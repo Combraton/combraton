@@ -12,6 +12,7 @@ import { SetupQuestion } from "../setup/setup-question.tsx";
 import { AllSteps } from "../step/all-steps.tsx";
 import { StepPanel } from "../step/step-panel.tsx";
 import { ArchivedNote } from "./archived-note.tsx";
+import { keepsWords } from "./keeps-words.ts";
 import { plainDrawing, shownRun } from "./reading.ts";
 import { useStartRun } from "./use-start-run.ts";
 import { WorkHeader } from "./work-header.tsx";
@@ -63,9 +64,7 @@ function DrawingWithPanel(props: WorkScreenProps) {
   const escape = (event: KeyboardEvent) => {
     const open = place.stepId !== null || place.page === "needsYou";
     if (event.key !== "Escape" || event.defaultPrevented || !open) return;
-    // In a note or a chat box Escape belongs to the writing, which closing the panel would lose.
-    const target = event.target as Element;
-    if (target.closest("textarea, input, form, [contenteditable='true']")) return;
+    if (event.target instanceof Element && keepsWords(event.target)) return;
     close();
   };
   return (
