@@ -13,7 +13,8 @@ export interface WithStep {
   readonly stepId: string;
 }
 
-const has = ({ steps }: Workflow, stepId: string | null): stepId is string =>
+/** Whether a step is in a drawing. */
+export const has = ({ steps }: Workflow, stepId: string | null): stepId is string =>
   steps.some(({ id }) => id === stepId);
 
 // The last step that no other waits for. In a circle every step has one that waits.
@@ -99,8 +100,15 @@ export function addAgent(
   return { workflow: { ...workflow, steps: [...workflow.steps, step] }, stepId: step.id };
 }
 
-/** What an arrow from one step to another would be: possible, there already, or a circle. */
-export function arrowBetween(workflow: Workflow, { from, to }: Edge): "new" | "there" | "circle" {
+/**
+ * What an arrow from one step to another would be: possible, there already, or a circle. `gone` when
+ * one of the steps was removed since it was begun.
+ */
+export function arrowBetween(
+  workflow: Workflow,
+  { from, to }: Edge,
+): "new" | "there" | "circle" | "gone" {
+  if (!has(workflow, from) || !has(workflow, to)) return "gone";
   if (from === to || stepsAfter(workflow, to).has(from)) return "circle";
   const waits = workflow.steps.find(({ id }) => id === to)?.after ?? [];
   return waits.includes(from) ? "there" : "new";

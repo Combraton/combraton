@@ -29,6 +29,7 @@ export interface Message {
 export type CanvasEdits = ReturnType<typeof useCanvasEdits>;
 
 interface Editing {
+  /** `null` while it is no draft: nothing is asked of it then, and nothing written to it. */
   readonly drawing: Drawing | null;
   readonly store: DrawingStore;
   readonly openId: string | null;
@@ -42,14 +43,17 @@ const nameIn = (drawing: Drawing | null) => (stepId: string) => {
   return drawing && name !== undefined ? `“${filled(name, drawing.workflow, drawing.values)}”` : "";
 };
 
+// The only place where a change on the canvas is written.
 const changeWith =
-  (store: DrawingStore) =>
-  (edit: (workflow: Workflow) => Workflow, say?: string): void =>
+  ({ drawing, store }: Pick<Editing, "drawing" | "store">) =>
+  (edit: (workflow: Workflow) => Workflow, say?: string): void => {
+    if (!drawing) return;
     store.change((now) => ({ ...now, workflow: edit(now.workflow) }), say ? { say } : {});
+  };
 
 function arrowEdits({ drawing, store, onMessage }: Editing) {
   const nameOf = nameIn(drawing);
-  const change = changeWith(store);
+  const change = changeWith({ drawing, store });
   return {
     connect: (edge: Edge) => {
       if (!drawing || edge.from === edge.to) return;
@@ -57,7 +61,7 @@ function arrowEdits({ drawing, store, onMessage }: Editing) {
       const kind = arrowBetween(drawing.workflow, edge);
       if (kind === "new") change((now) => connect(now, edge), `${to} now waits for ${from}.`);
       else if (kind === "there") onMessage({ words: `${to} waits for ${from} already.` });
-      else {
+      else if (kind === "circle") {
         onMessage({ words: "That would go in a circle. Use a review loop, which has a limit." });
       }
     },
@@ -80,20 +84,13 @@ const removing =
       return;
     }
     focusNeighbour(step, drawing);
-    changeWith(store)((now) => removeStep(now, stepId));
+    changeWith({ drawing, store })((now) => removeStep(now, stepId));
     if (openId === stepId) onOpen(null);
     onMessage({ words: "Step removed", undo: store.undo });
   };
 
-/** The changes a person makes right on the drawing. */
-export function useCanvasEdits({
-  work,
-  ...asked
-}: Omit<Editing, "drawing" | "store"> & { readonly work: WorkView }) {
-  const { openId, onOpen, onMessage } = asked;
-  const { store, drawing } = useDrawingEdits(work);
-  const ready = useHost().agents.map(({ agent }) => agent);
-  // The panel of a step that was just added opens with the keyboard in its name.
+// The panel of a step that was just added opens with the keyboard in its name.
+function useNameOfAdded(openId: string | null) {
   const added = useRef<string | null>(null);
   useEffect(() => {
     if (openId === null || added.current !== openId) return;
@@ -105,19 +102,42 @@ export function useCanvasEdits({
     name?.focus();
     name?.select();
   }, [openId]);
+  return (stepId: string) => {
+    added.current = stepId;
+  };
+}
+
+/** The changes a person makes right on the drawing. */
+export function useCanvasEdits({
+  work,
+  canChange,
+  ...asked
+}: Omit<Editing, "drawing" | "store"> & {
+  readonly work: WorkView;
+  /** It is a draft that this person may change. */
+  readonly canChange: boolean;
+}) {
+  const { openId, onOpen, onMessage } = asked;
+  const { store, drawing: now } = useDrawingEdits(work);
+  const drawing = canChange ? now : null;
+  const ready = useHost().agents.map(({ agent }) => agent);
+  const writeNameOf = useNameOfAdded(openId);
   const add = (made: WithStep | { readonly refused: string }): WithStep | null => {
     if ("refused" in made) {
       onMessage({ words: made.refused });
       return null;
     }
-    changeWith(store)(() => made.workflow);
-    added.current = made.stepId;
+    changeWith({ drawing, store })(() => made.workflow);
+    writeNameOf(made.stepId);
     onOpen(made.stepId);
     return made;
   };
   const editing = { ...asked, drawing, store };
   return {
-    /** The drawing with every change, also one that the server has not heard of yet. */
+    /**
+     * The drawing with every change, also one that the server has not heard of yet. `null` while it
+     * cannot be changed.
+     */
     workflow: drawing?.workflow ?? null,
     nameOf: nameIn(drawing),
     onMessage,

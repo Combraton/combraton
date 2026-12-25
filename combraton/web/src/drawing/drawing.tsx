@@ -114,6 +114,7 @@ function Drawn(props: DrawingProps & Shown) {
   const [said, setSaid] = useState<{ message: Message; past: typeof past } | null>(null);
   const edits = useCanvasEdits({
     work,
+    canChange,
     openId: place.page === "drawing" ? place.stepId : null,
     onOpen: (stepId) => onPlace({ runId: place.runId, stepId }),
     onMessage: (message) => setSaid({ message, past: store.read().past }),

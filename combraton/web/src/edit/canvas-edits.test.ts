@@ -96,6 +96,17 @@ describe("an arrow", () => {
     expect(arrowBetween(pickupWorkflow, { from: "plan", to: "plan" })).toBe("circle");
   });
 
+  it("needs both of its steps, one of which can be gone since it was begun", () => {
+    for (const edge of [
+      { from: "gone", to: last },
+      { from: "plan", to: "gone" },
+    ]) {
+      expect(arrowBetween(pickupWorkflow, edge)).toBe("gone");
+      expect(connect(pickupWorkflow, edge)).toBe(pickupWorkflow);
+    }
+    expect(canWaitFor(pickupWorkflow, "gone").size).toBe(0);
+  });
+
   it("leaves everything else to the checker, which then says what is wrong", () => {
     const targets = canWaitFor(pickupWorkflow, "read");
     expect(targets.has("errors")).toBe(true);
