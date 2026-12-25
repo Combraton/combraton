@@ -4,6 +4,15 @@ import type { ReactNode } from "react";
 import { Button } from "../parts/button.tsx";
 import type { Meanwhile, ShownAnswer } from "./shown-answers.ts";
 
+/** The word in front of what waits: what kind of thing it is. */
+export function AskTag({ children }: { readonly children: string }) {
+  return (
+    <span className="rounded-full border border-warning bg-warning/8 px-2 text-xs leading-5 font-semibold text-warning-foreground">
+      {children}
+    </span>
+  );
+}
+
 /** The key of a button, in front of its words. */
 export function Numbered({
   number,

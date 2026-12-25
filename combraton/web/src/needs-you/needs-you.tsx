@@ -8,6 +8,7 @@ import { shownRows } from "../sidebar/rows.ts";
 import { useAllWork } from "../use-all-work.ts";
 import { shownRun, stepName } from "../work/reading.ts";
 import { SidePanel } from "../work/side-panel.tsx";
+import { AskTag } from "./answer-buttons.tsx";
 import { answering } from "./answer-key.ts";
 import { Answered, NothingWaits } from "./answered.tsx";
 import { RequestButtons } from "./request.tsx";
@@ -69,9 +70,7 @@ function Asked({
       </p>
       <div className="flex flex-col gap-3 rounded-xl border border-warning bg-card px-3 pt-3 pb-3.5">
         <p className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
-          <span className="rounded-full border border-warning bg-warning/8 px-2 text-xs leading-5 font-semibold text-warning-foreground">
-            {tags[request.kind]}
-          </span>
+          <AskTag>{tags[request.kind]}</AskTag>
           {path ? <b className="font-semibold text-foreground">{path}</b> : null}
           <button
             type="button"

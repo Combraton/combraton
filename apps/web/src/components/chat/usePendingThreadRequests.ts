@@ -68,6 +68,7 @@ import { readEnvironmentScope } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
+import { answeredAlready } from "../../combraton/AgentQuestion";
 import { toastManager } from "../ui/toast";
 
 import type { ChatComposerHandle } from "./ChatComposer";
@@ -401,6 +402,9 @@ export function usePendingThreadRequests(input: {
   };
   const onRespondToApprovalStable = useStableCallback(onRespondToApproval);
 
+  const isStillAsked = useStableCallback((requestId: RuntimeRequestId) =>
+    pendingUserInputs.some((input) => input.requestId === requestId),
+  );
   const onRespondToUserInput = async (
     requestId: RuntimeRequestId,
     answers: Record<string, unknown>,
@@ -509,7 +513,9 @@ export function usePendingThreadRequests(input: {
         const error = squashAtomCommandFailure(result);
         setThreadError(
           activeThreadId,
-          thrownErrorMessage(error, m) ?? m(msg("Failed to submit user input.")),
+          isStillAsked(requestId)
+            ? (thrownErrorMessage(error, m) ?? m(msg("Failed to submit user input.")))
+            : answeredAlready,
         );
       }
       return result;

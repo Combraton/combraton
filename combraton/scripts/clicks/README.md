@@ -1,6 +1,6 @@
 # Click tests
 
-They open the built app in a browser and walk through it like a person: sixteen journeys, each with its own
+They open the built app in a browser and walk through it like a person: seventeen journeys, each with its own
 project, home folder and server. In place of Claude Code and Codex two small programs of ours answer, so
 no account, model or money is needed.
 

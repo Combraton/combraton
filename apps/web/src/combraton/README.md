@@ -30,6 +30,7 @@ Files of T3 Code import from this folder, and each of them has a row in `combrat
   `StepChat.tsx` and the `chat*.ts` files are that chat. A long output is not in the chat, so
   `lineReader.ts` reads it from the server when the person searches. `RoundLine.tsx` asks the server where
   a round begins, because a person can write the same words. `ChatPageHead.tsx` is above the chat on its page.
+  `AgentQuestion.tsx` shows the question of a step's agent in its chat, or leaves it to T3 Code's own card.
 - `runLog/` puts the lines of all chats of a run into one list, with the app's own timeline rows.
   `useLogChats.ts` loads one chat after the other, only those that are looked at.
 - `calls.ts` sends our calls over the app's own connection to the server. `allWork.ts` keeps the rows of

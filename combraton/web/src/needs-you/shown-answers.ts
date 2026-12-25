@@ -54,7 +54,15 @@ export interface Meanwhile {
   readonly wait: string;
 }
 
-/** What is true of a request that waits. Why an agent asks is not known: it gives no reason. */
+/** While an agent waits. Why it asks is not known: it gives no reason. */
+export const stepWaits = (othersWork: boolean): Meanwhile => ({
+  why: null,
+  wait: othersWork
+    ? "This step waits. Other steps go on working."
+    : "This step waits, and no other step is working.",
+});
+
+/** What is true of a request that waits. */
 export function meanwhileOf(
   { workflow, steps }: Pick<RunView, "workflow" | "steps">,
   { kind, stepId }: Pick<OpenRequest, "kind" | "stepId">,
@@ -65,11 +73,5 @@ export function meanwhileOf(
       ? { why, wait: "The steps after this one do not start until you answer." }
       : { why, wait: "The run does not end until you answer." };
   }
-  const others = steps.some((one) => one.stepId !== stepId && one.state === "working");
-  return {
-    why: null,
-    wait: others
-      ? "This step waits. Other steps go on working."
-      : "This step waits, and no other step is working.",
-  };
+  return stepWaits(steps.some((one) => one.stepId !== stepId && one.state === "working"));
 }

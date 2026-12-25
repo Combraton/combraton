@@ -89,6 +89,7 @@ delete what nobody can see and leave what a language or an emoji needs.
   differ from the checker's. The example in it is checked by a test.
 - `src/read-text.ts`: finds a drawing in a text.
 - `src/receipt-text.ts`: the words of a receipt.
+- `src/offered-answer.ts`: how an answer that an agent offers is shown, and whether it suggests it.
 - `src/permission-words.ts`: what the page, Telegram and the receipt say about a permission.
 - `src/words.ts`: how a sentence names a step or an agent.
 - `src/templates.ts`: the templates that come with the app, one file each in `src/templates/`.
