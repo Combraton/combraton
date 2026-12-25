@@ -124,6 +124,9 @@ export function Dialog({
   return (
     <dialog
       ref={box}
+      // Said in words too, because the app looks for them: then no letter goes to the message box behind.
+      role="dialog"
+      aria-modal="true"
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();

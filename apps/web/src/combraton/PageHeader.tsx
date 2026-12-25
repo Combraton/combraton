@@ -19,7 +19,7 @@ export const topLine = {
 export const PageHeader = ({ children }: { readonly children: ReactNode }) => (
   <WorkspacePageHeader
     electron={isElectron}
-    className={`h-auto! max-h-none! flex-wrap ${topLine.className}`}
+    className={`@container h-auto! max-h-none! flex-wrap ${topLine.className}`}
     style={topLine.style}
   >
     {children}

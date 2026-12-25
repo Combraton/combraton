@@ -31,6 +31,7 @@ import { ChatProblems, StepChat } from "./StepChat";
 import { useChangeGoal } from "./changeGoal";
 import { useProjectName } from "./projectName";
 import { useProjectWays } from "./projectWays";
+import { useKeys } from "./useKeys";
 import { searchOf } from "./workAddress";
 
 // The diff brings a lot of code, and most of our screens show none.
@@ -100,8 +101,10 @@ function useAppHost(environmentId: EnvironmentId): Host {
   const changeGoal = useChangeGoal(environmentId);
   const usualModel = useUsualModel(environmentId);
   const projectName = useProjectName(environmentId);
+  const keys = useKeys(environmentId);
   const homeFolder = useServerConfigs().get(environmentId)?.homeDirectory ?? null;
   return {
+    ...keys,
     agents,
     usualModel,
     projectName,

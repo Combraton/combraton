@@ -1,14 +1,17 @@
+import type { KeyName } from "@combraton/drawing/keys";
 import type { ReactNode } from "react";
 
 import { Count } from "../bars/count.tsx";
 import { type ProjectPage, useHost } from "../host.ts";
+import { Corner } from "../keys/corner.tsx";
+import { useKeyHint, usePageKeys } from "../keys/page-keys.tsx";
 import { Button } from "../parts/button.tsx";
 import { waitingForYou } from "../sidebar/rows.ts";
 import { notHereYet, useAllWork } from "../use-all-work.ts";
 
-const pages: readonly (readonly [ProjectPage, string])[] = [
-  ["memory", "Memory"],
-  ["templates", "Templates"],
+const pages: readonly (readonly [ProjectPage, string, KeyName])[] = [
+  ["memory", "Memory", "navigation.memory"],
+  ["templates", "Templates", "navigation.templates"],
 ];
 
 function ProjectLinks({
@@ -19,22 +22,41 @@ function ProjectLinks({
   readonly shown: ProjectPage | null;
 }) {
   const { openProject, back } = useHost();
-  return pages.map(([page, name]) => (
+  const hint = useKeyHint();
+  const press = (page: ProjectPage) => (page === shown ? back() : openProject(projectId, page));
+  usePageKeys("workflowPageOpen", {
+    "navigation.memory": () => press("memory"),
+    "navigation.templates": () => press("templates"),
+  });
+  return pages.map(([page, name, key]) => (
     <Button
       key={page}
       look="quiet"
       size="small"
       aria-pressed={page === shown}
-      onClick={() => (page === shown ? back() : openProject(projectId, page))}
+      title={`${name}${hint(key)}`}
+      onClick={() => press(page)}
     >
       {name}
     </Button>
   ));
 }
 
+// The keys that go elsewhere in the app, from any page of ours.
+function useAppKeys(projectId: string | null, onNeedsYou: () => void) {
+  const { newChat, openProjects, openSearch } = useHost();
+  usePageKeys("workflowPageOpen", {
+    "navigation.needsYou": onNeedsYou,
+    "navigation.newChat": () => newChat(projectId),
+    "navigation.projects": openProjects,
+    "sidebar.search": openSearch,
+  });
+}
+
 /**
  * The links at the right of the top line, the same above a drawing and above a chat. The number is
- * counted here, from all work together, so that no two pages can say a different one.
+ * counted here, from all work together, so that no two pages can say a different one. Their keys, and
+ * those that go elsewhere in the app, work on our pages and not above a chat.
  */
 export function PageLinks({
   label = "What waits for you, and this project",
@@ -59,18 +81,27 @@ export function PageLinks({
   readonly children?: ReactNode;
 }) {
   const rows = useAllWork().state;
+  const hint = useKeyHint();
+  useAppKeys(projectId, onNeedsYou);
   const waiting = rows === notHereYet ? null : (waitingForYou(rows)?.count ?? 0);
   return (
     <nav
       aria-label={label}
       className={`-ms-2.5 flex min-w-0 items-center gap-1 overflow-x-auto ${className}`}
     >
-      <Button look="quiet" size="small" aria-pressed={needsYou} onClick={onNeedsYou}>
+      <Button
+        look="quiet"
+        size="small"
+        aria-pressed={needsYou}
+        title={`Needs you${hint("navigation.needsYou")}`}
+        onClick={onNeedsYou}
+      >
         Needs you
         <Count value={waiting} />
       </Button>
       {children}
       {projectId === null ? null : <ProjectLinks projectId={projectId} shown={shown} />}
+      <Corner />
     </nav>
   );
 }

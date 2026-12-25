@@ -2,9 +2,9 @@ import { stepsAfter } from "@combraton/drawing";
 import { type KeyboardEvent, useState } from "react";
 
 import { type Added, canWaitFor, has } from "../edit/canvas-edits.ts";
-import { type Asked, editKey } from "./edit-keys.ts";
 import { cardWidth, type Point, usualHeight } from "./geometry.ts";
 import { withAdded } from "./moved.ts";
+import { moveKey } from "./move-keys.ts";
 import { movedWords } from "./moved-words.ts";
 import { cardUnder, type NewArrow, ownPoint, type Parts, useDragging } from "./use-dragging.ts";
 import { cornerOf } from "./use-moved.ts";
@@ -94,11 +94,11 @@ function useNewArrow(parts: Parts, dropAgent: (at: Point, from: string) => void)
 
 /** Everything a person does with the pointer and the keys right on the drawing. */
 export function useHands(parts: Parts, focus: (stepId: string) => void) {
-  const { edits, moved, seen, layout, openId } = parts;
+  const { edits, moved, seen, layout } = parts;
   const [told, setTold] = useState("");
   const { add, dropAgent } = adding(parts);
   const arrows = useNewArrow(parts, dropAgent);
-  const { arrow, connectFrom, giveUp } = arrows;
+  const { arrow, giveUp } = arrows;
 
   const moveBy = (stepId: string, by: Point) => {
     const box = layout.cards.get(stepId);
@@ -108,23 +108,15 @@ export function useHands(parts: Parts, focus: (stepId: string) => void) {
     const place = moved.put(stepId, { x: x + by.x, y: y + by.y });
     if (place) setTold(movedWords(edits.nameOf(stepId), by, place));
   };
-  const doOnCard = (asked: Asked, card: string) => {
-    if (asked === "connect") connectFrom(card);
-    else if (asked === "remove") edits.remove(card);
-    else if (typeof asked === "object") moveBy(card, asked);
-    else add(asked, card);
-  };
   const onKeyDown = (event: KeyboardEvent) => {
     const target = event.target as Element;
     if (event.defaultPrevented || target.matches("input, textarea, select")) return;
-    const card = target.closest<HTMLElement>("[data-step]")?.dataset.step ?? null;
-    const asked = editKey(event);
+    const card = target.closest<HTMLElement>("[data-step]")?.dataset.step;
+    const by = moveKey(event);
     if (event.key === "Escape" && arrow) {
       giveUp();
       focus(arrow.from);
-    } else if (asked === null) return;
-    else if (card !== null) doOnCard(asked, card);
-    else if (asked === "agent" || asked === "review" || asked === "check") add(asked, openId);
+    } else if (by !== null && card !== undefined) moveBy(card, by);
     else return;
     event.preventDefault();
   };
@@ -137,5 +129,6 @@ export function useHands(parts: Parts, focus: (stepId: string) => void) {
     });
   };
   // `told` is what a screen reader hears of a card that was moved with the keys.
-  return { ...arrows, add, dropAgent, onKeyDown, tidy, told };
+  const say = (words: string) => edits.onMessage({ words });
+  return { ...arrows, add, dropAgent, remove: edits.remove, say, onKeyDown, tidy, told };
 }

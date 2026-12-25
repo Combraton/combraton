@@ -192,7 +192,9 @@ describe("with text twice as large on a phone", () => {
       const list = end.element().closest(".overflow-x-hidden");
       expect(list?.clientHeight).toBeGreaterThan(400);
       await end.getByRole("button", { name: "See the receipt" }).click();
-      await expect.element(screen.getByRole("heading", { name: "Receipt" })).toBeVisible();
+      await expect
+        .element(screen.getByRole("heading", { name: "Receipt", level: 1 }))
+        .toBeVisible();
     }));
 });
 

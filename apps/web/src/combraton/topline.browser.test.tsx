@@ -61,7 +61,7 @@ it.each([
   );
   const links = screen.getByRole("navigation", { name: "This work and its project" });
   await expect.element(links.getByRole("button", { name: "Receipt" })).toBeVisible();
-  const lit = [...links.element().querySelectorAll("button")].filter(
+  const lit = [...links.element().querySelectorAll("button[aria-pressed]")].filter(
     (one) => !/transparent|, 0\)/.test(getComputedStyle(one).borderTopColor),
   );
   expect(lit.map((one) => one.textContent.replace(/\d+$/, ""))).toEqual([name]);
