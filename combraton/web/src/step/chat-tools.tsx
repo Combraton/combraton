@@ -16,19 +16,22 @@ export function ChatTools({
   query,
   onShow,
   onQuery,
+  search = "Search this chat",
   children,
 }: {
   readonly show: ChatShow;
   readonly query: string;
   readonly onShow: (show: ChatShow) => void;
   readonly onQuery: (query: string) => void;
+  /** What the search looks through, in the words of its field. */
+  readonly search?: string;
   /** What else can be done with the chat. */
   readonly children?: ReactNode;
 }) {
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-2">
       <Choice label="Which lines of the chat" options={shows} value={show} onChange={onShow} />
-      <SearchField label="Search this chat" value={query} onChange={onQuery} />
+      <SearchField label={search} value={query} onChange={onQuery} />
       {children}
     </div>
   );

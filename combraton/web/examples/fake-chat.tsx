@@ -66,7 +66,8 @@ const nextRound: readonly Line[] = [
   { kind: "agent", text: "The review is right: expiry.ts calls the provider itself." },
 ];
 
-const linesOf = (chatId: string): readonly Line[] => [
+/** The lines of a short chat. */
+export const linesOf = (chatId: string): readonly Line[] => [
   ...firstRound,
   ...(chatId === "second-round-chat-build" ? nextRound : []),
   ...(problemsOfChat[chatId] ?? []).map(({ subject, output }) => ({
@@ -76,7 +77,8 @@ const linesOf = (chatId: string): readonly Line[] => [
   })),
 ];
 
-const kindsOf: Readonly<Record<ChatShow, readonly Line["kind"][]>> = {
+/** Which of them each filter keeps. */
+export const kindsOf: Readonly<Record<ChatShow, readonly Line["kind"][]>> = {
   everything: ["person", "agent", "command", "problem"],
   problems: ["problem"],
   messages: ["person", "agent"],
@@ -98,7 +100,8 @@ function Marked({ text, query }: { readonly text: string; readonly query: string
   );
 }
 
-function ChatLine({ line, query }: { readonly line: Line; readonly query: string }) {
+/** One line of a short chat. */
+export function ChatLine({ line, query }: { readonly line: Line; readonly query: string }) {
   const { kind, text, output } = line;
   const words = <Marked text={text} query={query} />;
   if (kind === "person") {

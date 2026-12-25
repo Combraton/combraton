@@ -14,11 +14,19 @@ export {
   type ChatShow,
   type Host,
   HostContext,
+  type LogChat,
+  type LogLine,
+  type LogProps,
   type ProjectPage,
   type ReadyAgent,
   useHost,
   type WorkPlace,
 } from "./host.ts";
+export { HowItEnded, LinesChanged } from "./log/how-it-ended.tsx";
+export { LogRow } from "./log/log-row.tsx";
+export { LinesHeldBack, NoLinesYet } from "./log/missing-lines.tsx";
+export { StepRowOfChat } from "./log/step-row.tsx";
+export { Who } from "./log/who.tsx";
 export { saveToMemory } from "./memory/memory-words.ts";
 export { ProblemNote } from "./parts/problem-note.tsx";
 export { ViewSwitch } from "./parts/view-switch.tsx";

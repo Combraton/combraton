@@ -42,16 +42,19 @@ interface Found {
   readonly count: number;
   /** All of the chat is loaded, so "nothing" is said about all of it. */
   readonly whole: boolean;
+  /** What the lines are of, when it is not a chat. */
+  readonly of?: string;
   /** What was not looked at. */
   readonly gaps?: NotSearched | null;
 }
 
 /** The sentence about the lines that were found, or `null` when there is nothing to say. */
-export function foundWords({ show, query, count, whole, gaps = null }: Found): string | null {
+export function foundWords(found: Found): string | null {
+  const { show, query, count, whole, of = "this chat", gaps = null } = found;
   const where = whole ? "" : " in the part that is loaded";
   if (query === "") {
     if (show !== "problems" || count > 0) return null;
-    return `Nothing went wrong in ${whole ? "this chat" : "the part that is loaded"}.`;
+    return `Nothing went wrong in ${whole ? of : "the part that is loaded"}.`;
   }
   const what = `"${query}"${among[show]}${where}`;
   const waiting = gaps?.waiting ?? 0;

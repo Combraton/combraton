@@ -1,0 +1,130 @@
+import { ThreadId } from "@combraton-base/contracts";
+import type { LogProps } from "@combraton/web";
+import { describe, expect, it } from "vite-plus/test";
+
+import { chat, item, loaded, ownLine, runs, says, searches, told } from "./fixtures/logExamples";
+import { createLogRows, type LoadedChat, type LogRow } from "./logRows";
+
+const none = new Map<string, never>();
+const rowsOf = (
+  chats: readonly LoadedChat[],
+  lines: LogProps["lines"] = [],
+  filter: Partial<Pick<LogProps, "show" | "query">> = {},
+) => createLogRows()({ chats, lines, show: "everything", query: "", read: none, ...filter }).rows;
+
+const textOf = (row: LogRow): string => {
+  if (row.kind === "own") return row.line.key;
+  if (row.kind !== "chat") return `${row.kind} ${row.chat.stepId}`;
+  const [first] = row.rows;
+  if (first?.kind === "message") return `${row.chat.stepId}: ${first.message.text}`;
+  return `${row.chat.stepId}: ${first?.kind} of ${row.items.length}`;
+};
+const texts = (...given: Parameters<typeof rowsOf>) => rowsOf(...given).map(textOf);
+
+describe("the lines of all steps", () => {
+  it("stand in the order of time, whichever chat or check they come from", () => {
+    const build = loaded(chat("build"), [
+      says("chat-build", 10, "I begin"),
+      says("chat-build", 40, "I am done"),
+    ]);
+    const plan = loaded(chat("plan", 15), [says("chat-plan", 20, "The plan")]);
+    expect(texts([build, plan], [ownLine("check", 30)])).toEqual([
+      "build: I begin",
+      "plan: The plan",
+      "check",
+      "build: I am done",
+    ]);
+  });
+
+  it("leave out what the app told an agent, and keep what the person told it", () => {
+    const items = [
+      told("chat-a", 1, "The brief", "app"),
+      told("chat-a", 9, "Use 6 hours", "person"),
+    ];
+    expect(texts([loaded(chat("a"), items)])).toEqual(["a: Use 6 hours"]);
+  });
+
+  it("leave out what stood in the chat before its step began in this run", () => {
+    const items = [says("chat-a", 1, "Before"), says("chat-a", 101, "Now")];
+    expect(texts([loaded(chat("a", 100), items)])).toEqual(["a: Now"]);
+    const copied = { ...says("chat-a", 101, "Copied"), visibility: "inherited" as const };
+    expect(texts([loaded(chat("a", 100), [copied])])).toEqual([]);
+  });
+
+  it("put three small actions in a row together, and never a command", () => {
+    const small = [1, 2, 3].map((at) => searches("chat-a", at));
+    expect(texts([loaded(chat("a"), [...small, runs("chat-a", 9, "npm test")])])).toEqual([
+      "a: work-toggle of 3",
+      "a: work of 1",
+    ]);
+    expect(texts([loaded(chat("a"), small.slice(1))])).toHaveLength(2);
+    // Whoever searches wants to see each line that was found.
+    expect(texts([loaded(chat("a"), small)], [], { query: "word" })).toHaveLength(3);
+  });
+
+  it("leave what runs this moment to the end of the log", () => {
+    const sleep = { type: "command_execution", input: "sleep" } as const;
+    const now = item("chat-a", 5, { ...sleep, status: "running" });
+    expect(texts([loaded(chat("a"), [now])])).toEqual([]);
+    const cutOff = item("chat-a", 5, { ...sleep, status: "interrupted" });
+    expect(texts([loaded(chat("a"), [cutOff])])).toHaveLength(1);
+  });
+});
+
+describe("a filter", () => {
+  const items = [
+    says("chat-a", 1, "The queue"),
+    runs("chat-a", 2, "npm test", 1),
+    runs("chat-a", 3, "npm run lint"),
+  ];
+  const lines = [ownLine("queue check", 5, "wrong"), ownLine("answer", 6, "said")];
+
+  it("shows only problems, or only what was said", () => {
+    const chats = [loaded(chat("a"), items)];
+    expect(texts(chats, lines, { show: "problems" })).toEqual(["a: work of 1", "queue check"]);
+    expect(texts(chats, lines, { show: "messages" })).toEqual(["a: The queue", "answer"]);
+  });
+
+  it("searches the lines of every chat and of the run", () => {
+    const chats = [loaded(chat("a"), items)];
+    expect(texts(chats, lines, { query: "QUEUE" })).toEqual(["a: The queue", "queue check"]);
+  });
+
+  it("does not show what is not loaded as if it had been found", () => {
+    const closed = loaded(chat("b", 3), [], { state: "closed" });
+    expect(texts([closed], lines, { query: "answer" })).toEqual(["answer"]);
+  });
+});
+
+describe("what is not loaded", () => {
+  it("is said at the time when the step began", () => {
+    const chats = [
+      loaded(chat("a"), [says("chat-a", 1, "One")]),
+      loaded(chat("b", 5), [], { state: "closed" }),
+    ];
+    expect(texts(chats, [ownLine("check", 9)])).toEqual(["a: One", "closed b", "check"]);
+  });
+
+  it("is offered where a long turn holds its lines back, with their number", () => {
+    const anchor = runs("chat-a", 5, "git status");
+    const deferredWork = { cursor: "c", itemCount: 198, lastOrdinal: 200 };
+    const held = { ...anchor, item: { ...anchor.item, deferredWork } };
+    const rows = rowsOf([loaded(chat("a"), [says("chat-a", 1, "One"), held])]);
+    expect(rows.map(textOf)).toEqual(["a: One", "held a", "a: work of 1"]);
+    expect(rows[1]).toMatchObject({
+      count: 198,
+      ask: { threadId: ThreadId.make("chat-a"), workAnchorId: anchor.sourceItemId },
+    });
+  });
+
+  it("is offered before the first line when older turns are missing, but not of another run", () => {
+    const threadId = ThreadId.make("chat-a");
+    const earlier = { threadId };
+    const items = [says("chat-a", 50, "Later")];
+    const rows = rowsOf([loaded(chat("a", 10), items, { earlier })]);
+    expect(rows.map(textOf)).toEqual(["held a", "a: Later"]);
+    expect(rows[0]).toMatchObject({ count: null, ask: earlier });
+    const old = [says("chat-a", 1, "Before"), ...items];
+    expect(texts([loaded(chat("a", 10), old, { earlier })])).toEqual(["a: Later"]);
+  });
+});

@@ -21,6 +21,8 @@ export interface EarlierInput {
     undefined
   >;
   readonly gapSeamItemId?: string;
+  /** The line behind which the server holds back what a long turn did. */
+  readonly workAnchorId?: string;
 }
 
 /** What the timeline needs to offer the rest of a chat. `undefined` when there is no rest. */

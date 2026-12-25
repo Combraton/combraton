@@ -1,11 +1,12 @@
-// What stands above a step's chat on a page of its own: the choice of lines, and why the step failed.
+// What stands above a step's chat on a page of its own: the row with all steps, the choice of lines,
+// and why the step failed.
 // In our panel the panel says both.
 import type { ScopedThreadRef } from "@combraton-base/contracts";
-import { CallsContext, ChatFailure, ChatTools, workOfChat } from "@combraton/web";
+import { ChatFailure, ChatTools, StepRowOfChat, workOfChat } from "@combraton/web";
 
 import { useWorkRows } from "./allWork";
-import { callsFor } from "./calls";
 import type { ChatFilter } from "./FoundLines";
+import { CombratonScreens } from "./host";
 import { ChatProblems } from "./StepChat";
 
 /** Nothing for a chat that belongs to no step. */
@@ -20,32 +21,31 @@ export function ChatPageHead({
 }) {
   const rows = useWorkRows(environmentId);
   const work = workOfChat(rows, threadId);
-  if (work === null) return null;
+  // An earlier path has its chats too, but the list of all work names only those of the newest one.
+  const earlier = rows.find(({ heldChatIds }) => heldChatIds.includes(threadId));
+  const workId = work?.workId ?? earlier?.workId;
+  if (workId === undefined) return null;
   const goToIt = () => onFilter({ show: "problems", query: "", asked: filter.asked + 1 });
   return (
-    <div className="mx-auto w-full max-w-(--chat-content-max-width)">
-      <ChatTools
-        show={filter.show}
-        query={filter.query}
-        onShow={(show) => onFilter({ ...filter, show })}
-        onQuery={(query) => onFilter({ ...filter, query })}
-      />
-      {work.state === "failed" ? (
-        <CallsContext value={callsFor(environmentId)}>
+    <CombratonScreens environmentId={environmentId}>
+      <StepRowOfChat workId={workId} chatId={threadId} />
+      <div className="mx-auto w-full max-w-(--chat-content-max-width)">
+        <ChatTools
+          show={filter.show}
+          query={filter.query}
+          onShow={(show) => onFilter({ ...filter, show })}
+          onQuery={(query) => onFilter({ ...filter, query })}
+        />
+        {work?.state === "failed" ? (
           <ChatProblems environmentId={environmentId} chatId={threadId}>
             {(problems) => (
               <div className="px-4 pb-2 empty:hidden">
-                <ChatFailure
-                  workId={work.workId}
-                  chatId={threadId}
-                  problems={problems}
-                  onGo={goToIt}
-                />
+                <ChatFailure workId={workId} chatId={threadId} problems={problems} onGo={goToIt} />
               </div>
             )}
           </ChatProblems>
-        </CallsContext>
-      ) : null}
-    </div>
+        ) : null}
+      </div>
+    </CombratonScreens>
   );
 }

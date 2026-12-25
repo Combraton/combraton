@@ -16,7 +16,8 @@ const words: Readonly<Record<Said, string>> = {
 };
 
 // Nothing leaves before the person has seen it. No list of what to hide is complete.
-function ReportDialog({
+/** Shows a report to read, change and copy. */
+export function ReportDialog({
   report,
   onClose,
 }: {

@@ -9,7 +9,7 @@ import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { ReceiptPage } from "../receipt/receipt-page.tsx";
 import { SetupQuestion } from "../setup/setup-question.tsx";
-import { AllSteps } from "../step/all-steps.tsx";
+import { StepsPage } from "../log/steps-page.tsx";
 import { StepPanel } from "../step/step-panel.tsx";
 import { ArchivedNote } from "./archived-note.tsx";
 import { keepsWords } from "./keeps-words.ts";
@@ -120,20 +120,10 @@ function Above({
   );
 }
 
-// The drawing, or all its steps on one line of time.
+// The drawing, or what all its steps did.
 function Shown(props: ComponentProps<typeof Drawing>) {
   const { work, place, onPlace, above } = props;
   const run = shownRun(work, place.runId);
   if (place.page !== "steps" || run === null) return <Drawing {...props} />;
-  return (
-    <div className="min-h-0 flex-1 overflow-auto">
-      {above}
-      <AllSteps
-        work={work}
-        run={run}
-        openStepId={place.stepId}
-        onOpen={(stepId) => onPlace({ page: "steps", runId: place.runId, stepId })}
-      />
-    </div>
-  );
+  return <StepsPage key={run.runId} {...{ work, run, onPlace, above }} openStepId={place.stepId} />;
 }

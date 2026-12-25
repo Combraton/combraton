@@ -40,9 +40,15 @@ export const ChatFilterContext = createContext<ChatFilter | null>(null);
 export const showsAll = ({ show, query }: ChatFilter): boolean =>
   show === "everything" && query === "";
 
-// What the server holds back of `items`, read from it as soon as something is searched. A new search
-// and a connection that is back try again what could not be read.
-function useHeldBack({ environmentId }: ScopedThreadRef, items: Lines, query: string) {
+/**
+ * What the server holds back of `items`, read from it as soon as something is searched. A new search
+ * and a connection that is back try again what could not be read.
+ */
+export function useHeldBack(
+  { environmentId }: Pick<ScopedThreadRef, "environmentId">,
+  items: Lines,
+  query: string,
+) {
   const phase = useAtomValue(environmentPresentations.connectionPhaseAtom(environmentId));
   const run = useAtomQueryRunner(orchestrationEnvironment.turnItem, {
     reportFailure: false,
@@ -70,10 +76,20 @@ function useHeldBack({ environmentId }: ScopedThreadRef, items: Lines, query: st
   return useSyncExternalStore(reader.subscribe, reader.now);
 }
 
-function Marked({ query, children }: { readonly query: string; readonly children: ReactNode }) {
+/** Marks the words in the lines below it, and opens what is folded around one. No words mark nothing. */
+export function Marked({
+  query,
+  children,
+}: {
+  readonly query: string;
+  readonly children: ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- paints marks over the lines that are on the screen, and removes them on cleanup
-  useEffect(() => (box.current ? markWords(box.current, query) : undefined), [query]);
+  useEffect(
+    () => (box.current && query !== "" ? markWords(box.current, query) : undefined),
+    [query],
+  );
   return (
     <div ref={box} data-chat-search className="relative flex min-h-0 flex-1 flex-col">
       {children}

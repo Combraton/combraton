@@ -1,0 +1,53 @@
+import { duration } from "../step/times.ts";
+
+/** How a command ended and how long it took. The code 0 is grey: only a check that passed is green. */
+export function HowItEnded({
+  exitCode,
+  milliseconds,
+}: {
+  /** `null` when nobody knows it. */
+  readonly exitCode: number | null;
+  readonly milliseconds: number | null;
+}) {
+  const bad = exitCode !== null && exitCode !== 0;
+  const look = bad ? "border-error text-error-foreground" : "border-input text-muted-foreground";
+  return (
+    <>
+      {exitCode === null ? null : (
+        <span
+          className={`shrink-0 rounded-[0.3125rem] border px-1.25 font-mono text-xs whitespace-nowrap ${look}`}
+        >
+          exit {exitCode}
+        </span>
+      )}
+      {milliseconds === null ? null : (
+        <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">
+          {duration(milliseconds)}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** What an edit changed, with how many lines it put in and took out where somebody counted. */
+export function LinesChanged({
+  file,
+  added,
+  removed = 0,
+}: {
+  readonly file?: string;
+  readonly added?: number | undefined;
+  readonly removed?: number | undefined;
+}) {
+  return (
+    <span className="min-w-0 font-mono text-xs wrap-anywhere">
+      {file === undefined ? null : <span className="text-soft">{file} </span>}
+      {added === undefined ? null : (
+        <span className="whitespace-nowrap">
+          <span className="text-success-foreground">+{added}</span>{" "}
+          <span className="text-error-foreground">−{removed}</span>
+        </span>
+      )}
+    </span>
+  );
+}
