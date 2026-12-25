@@ -44,7 +44,8 @@ does it and saves new events. So a move that was cut off can be made again.
   is named for both, because nobody can tell whose it was.
 - A failed check or an unhappy review goes back along its loop, at most `max` times: 2 means 3 rounds. After that the
   run pauses with `loopLimit`. The agent goes on in its own chat.
-- Without a loop, a failed check pauses the run. A review is then only an opinion, and the next steps can read it.
+- Without a loop, a failed check pauses the run. So does a command that could not run at all, also with a loop, because no
+  agent can mend that. A review is then only an opinion, and the next steps can read it.
 - After a pause the person goes on or wants a redo. To go on past a check or a review lets it through. A redo with a
   note sends the work back to the loop's target, or to the nearest agent before it, and the loop counts from zero.
 - A redo of an agent's step starts from the files before it, in a new chat. Only an agent that may change files goes

@@ -104,7 +104,8 @@ it. It counts more than your goal.
 ## When a step waits or fails
 
 With an arrow back, a failed check or review sends the work back by itself, up to its limit. Then the run
-pauses. Without an arrow back, a failed check pauses it at once. **A review without an arrow back does not
+pauses. Without an arrow back, a failed check pauses it at once, and so does a command that could not run at
+all. **A review without an arrow back does not
 stop the run:** its card says Finished, and its line says Not approved.
 
 At its limit you see both sides: what the review asks for, and what the agent said last. They can disagree, for
