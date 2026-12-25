@@ -8,8 +8,10 @@ import { useAgentOf } from "./agents";
 import { useWorkRows } from "./allWork";
 
 /** Whether this chat is that of a step, or of the agent that drew. A new chat has no id yet. */
-export const useIsStepChat = (environmentId: EnvironmentId, chatId: string | null): boolean =>
-  chatInWork(useWorkRows(environmentId), chatId ?? "").step !== null;
+export const useIsStepChat = (
+  environmentId: EnvironmentId | null,
+  chatId: string | null,
+): boolean => chatInWork(useWorkRows(environmentId), chatId ?? "").step !== null;
 
 /**
  * What the empty message box of a step's chat asks for, or `null` where the app's own words stay. It

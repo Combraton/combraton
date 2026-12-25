@@ -12,6 +12,8 @@ import { ChatEnd } from "./ChatEnd";
 import { ChatPageHead } from "./ChatPageHead";
 import { type ChatFilter, ChatFilterContext, FoundLines, showsAll } from "./FoundLines";
 import { RoundsOfChat } from "./RoundLine";
+import { useIsStepChat } from "./stepBox";
+import { StepWorkContext } from "./StepWork";
 
 type TimelineChanges = Partial<
   Pick<
@@ -83,6 +85,7 @@ export function StepChatLines({
   // Another chat begins with all of its lines.
   if (onPage.chatId !== chatId) setOnPage({ chatId, filter: everything });
   const filter = ofPanel ?? onPage.filter;
+  const isStep = useIsStepChat(threadRef?.environmentId ?? null, chatId);
   return (
     <>
       {threadRef !== null && ofPanel === null ? (
@@ -92,18 +95,20 @@ export function StepChatLines({
           onFilter={(next) => setOnPage({ chatId, filter: next })}
         />
       ) : null}
-      <RoundsOfChat threadRef={threadRef}>
-        {threadRef === null || showsAll(filter) ? (
-          // The panel beside a drawing has the drawing for what comes next.
-          props.children(
-            threadRef === null || ofPanel !== null
-              ? undefined
-              : { chatEnd: <ChatEnd key={chatId} threadRef={threadRef} /> },
-          )
-        ) : (
-          <Found key={chatId} threadRef={threadRef} filter={filter} {...props} />
-        )}
-      </RoundsOfChat>
+      <StepWorkContext value={ofPanel !== null || isStep}>
+        <RoundsOfChat threadRef={threadRef}>
+          {threadRef === null || showsAll(filter) ? (
+            // The panel beside a drawing has the drawing for what comes next.
+            props.children(
+              threadRef === null || ofPanel !== null
+                ? undefined
+                : { chatEnd: <ChatEnd key={chatId} threadRef={threadRef} /> },
+            )
+          ) : (
+            <Found key={chatId} threadRef={threadRef} filter={filter} {...props} />
+          )}
+        </RoundsOfChat>
+      </StepWorkContext>
     </>
   );
 }

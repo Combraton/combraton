@@ -17,6 +17,7 @@ import { historyControlsOf, isWhole } from "./chatHistory";
 import { problemsOf } from "./chatProblems";
 import { type ChatFilter, ChatFilterContext, FoundLines } from "./FoundLines";
 import { RoundsOfChat } from "./RoundLine";
+import { StepWorkContext } from "./StepWork";
 
 // The chat brings a lot of code, and most of our screens show none.
 const ChatPane = lazy(() => import("../components/workflows/WorkflowThreadPane"));
@@ -52,34 +53,36 @@ function LinesToRead({
   if (!projection) return null;
   const { visibleTurnItems: items } = projection;
   return (
-    <RoundsOfChat threadRef={threadRef}>
-      <FoundLines
-        threadRef={threadRef}
-        items={items}
-        whole={isWhole(history, items)}
-        filter={filter}
-      >
-        {(visibleTurnItems, key) => (
-          <Lines
-            key={key}
-            // The timeline remembers where the person was, by this key.
-            threadKey={key}
-            projection={{ ...projection, visibleTurnItems }}
-            historyControls={historyControlsOf(history, threadId, (input) =>
-              loadEarlier({ environmentId, input }),
-            )}
-            turnItemSource={sourceOf(environmentId)}
-            attachmentUrls={noAttachments}
-            onImageExpand={setImage}
-            onFileOpen={nothing}
-            renderHtmlRender={nothing}
-          >
-            {nothing}
-          </Lines>
-        )}
-      </FoundLines>
-      {image ? <ExpandedImageDialog preview={image} onClose={() => setImage(null)} /> : null}
-    </RoundsOfChat>
+    <StepWorkContext value>
+      <RoundsOfChat threadRef={threadRef}>
+        <FoundLines
+          threadRef={threadRef}
+          items={items}
+          whole={isWhole(history, items)}
+          filter={filter}
+        >
+          {(visibleTurnItems, key) => (
+            <Lines
+              key={key}
+              // The timeline remembers where the person was, by this key.
+              threadKey={key}
+              projection={{ ...projection, visibleTurnItems }}
+              historyControls={historyControlsOf(history, threadId, (input) =>
+                loadEarlier({ environmentId, input }),
+              )}
+              turnItemSource={sourceOf(environmentId)}
+              attachmentUrls={noAttachments}
+              onImageExpand={setImage}
+              onFileOpen={nothing}
+              renderHtmlRender={nothing}
+            >
+              {nothing}
+            </Lines>
+          )}
+        </FoundLines>
+        {image ? <ExpandedImageDialog preview={image} onClose={() => setImage(null)} /> : null}
+      </RoundsOfChat>
+    </StepWorkContext>
   );
 }
 
