@@ -1,5 +1,6 @@
 import type { Workflow } from "@combraton/drawing";
 import type { RunView, WorkView } from "@combraton/drawing/views";
+import type { ReactNode } from "react";
 
 import { Bar, barTitle } from "../bars/bar.tsx";
 import { DraftRun } from "../bars/draft-run.tsx";
@@ -17,6 +18,8 @@ export function Story({
   starting,
   onRun,
   onPlace,
+  tools,
+  said,
 }: {
   readonly work: WorkView;
   readonly run: RunView | null;
@@ -27,11 +30,14 @@ export function Story({
   readonly starting: boolean;
   readonly onRun: () => void;
   readonly onPlace: (place: Partial<WorkPlace>) => void;
+  /** What adds to a draft, and what was said about the last change of it. */
+  readonly tools: ReactNode;
+  readonly said: ReactNode;
 }) {
   if (plain) return <Bar words={<p className={barTitle}>{run?.now}</p>} />;
   if (run === null) {
     const isStepOpen = place.stepId !== null;
-    return <DraftRun {...{ work, workflow, isStepOpen, starting, onRun }} />;
+    return <DraftRun {...{ work, workflow, isStepOpen, starting, onRun, tools, said }} />;
   }
   if (run.pause === null && (run.state === "done" || run.mergedAt !== null)) {
     return <RunEnd key={run.runId} work={work} run={run} />;

@@ -7,8 +7,8 @@ import { StepMark } from "../parts/step-mark.tsx";
 import { useNow } from "../parts/use-now.ts";
 import { duration } from "../step/times.ts";
 import { type CardModel, onlyReads } from "./cards.ts";
-import type { Box } from "./geometry.ts";
-import { cardWidth } from "./places.ts";
+import { type Box, cardWidth } from "./geometry.ts";
+import type { CardMark } from "./use-hands.ts";
 
 // The card that stands out has a coloured edge, and a halo where it waits for the person.
 const loud: Readonly<Record<Tone, string>> = {
@@ -94,14 +94,26 @@ function Words({ card }: { readonly card: CardModel }) {
   );
 }
 
+// While something is dragged: the card itself, those it could go to, and the one it would go to now.
+const marks: Readonly<Record<CardMark, string>> = {
+  dragged: "z-10 border-primary shadow-raised *:cursor-grabbing",
+  can: "border-primary/60 has-[>button:hover]:border-primary has-[>button:hover]:border-solid",
+  aimed: "border-primary border-solid ring-3 ring-primary/25",
+};
+
 // Dashed while it is only a plan. A card that is open has the colour of the app.
-function edgeOf({ card, draft, open }: Pick<CardProps, "card" | "draft" | "open">) {
+function edgeOf({ card, draft, open, mark }: Pick<CardProps, "card" | "draft" | "open" | "mark">) {
+  if (mark) return `${draft ? "border-dashed" : ""} ${marks[mark]}`;
   if (open) return "border-primary ring-3 ring-primary/8";
   if (card.loud) return loud[card.loud];
   return draft
     ? "border-dashed border-line-loud"
     : "border-border has-[>button:hover]:border-line-loud";
 }
+
+// What waits for the person, or failed, lies over a card that they moved, and that one over the rest.
+const layerOf = ({ card: { loud: tone }, isMoved }: Pick<CardProps, "card" | "isMoved">) =>
+  tone === "needsYou" || tone === "failed" ? "z-2" : isMoved ? "z-1" : "";
 
 interface CardProps {
   readonly card: CardModel;
@@ -116,6 +128,11 @@ interface CardProps {
   readonly tabbable: boolean;
   readonly onOpen: () => void;
   readonly onFocus: () => void;
+  readonly mark?: CardMark | undefined;
+  /** The person has put it somewhere else, so it lies over the cards that stand in their rows. */
+  readonly isMoved?: boolean;
+  /** The handle below the card, where the drawing can be changed. */
+  readonly port?: ReactNode;
   readonly children?: ReactNode;
 }
 
@@ -126,15 +143,16 @@ const shapes = {
 
 /** One step on the drawing. The whole card is one button, and answers can stand inside it. */
 export function Card(props: CardProps) {
-  const { card, place, children } = props;
+  const { card, place, open, port, children } = props;
   const shape = card.step.kind === "check" ? shapes.check : shapes.other;
   return (
     <div
       data-step={card.step.id}
       data-loud={card.loud ?? undefined}
+      data-open={open || undefined}
       {...answering("card")}
       style={{ left: place.left, top: place.top, width: `${cardWidth / 16}rem` }}
-      className={`absolute flex flex-col justify-center border-[1.5px] text-card-foreground shadow-card transition-[border-color] ${shape} ${edgeOf(props)}`}
+      className={`group/card absolute flex ${layerOf(props)} flex-col justify-center border-[1.5px] text-card-foreground shadow-card transition-[border-color] ${shape} ${edgeOf(props)}`}
     >
       <OpenButton {...props} />
       <div aria-hidden className="pointer-events-none relative px-3 py-1.5">
@@ -150,6 +168,7 @@ export function Card(props: CardProps) {
       {children ? (
         <div className="relative flex flex-col gap-3 px-3 pb-2.5 select-text">{children}</div>
       ) : null}
+      {port}
     </div>
   );
 }

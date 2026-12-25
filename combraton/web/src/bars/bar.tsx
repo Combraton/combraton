@@ -53,7 +53,7 @@ function Say({ tools, first, words }: Pick<BarProps, "tools" | "first" | "words"
       inner="flex min-h-0 flex-wrap items-center gap-x-3.5 gap-y-2"
     >
       {tools ? (
-        <div className="flex items-center gap-1.5 self-stretch border-e pe-3.5 @max-lg:border-e-0 @max-lg:pe-0">
+        <div className="flex flex-wrap items-center gap-1.5 self-stretch border-e pe-3.5 @max-lg:border-e-0 @max-lg:pe-0">
           {tools}
         </div>
       ) : null}

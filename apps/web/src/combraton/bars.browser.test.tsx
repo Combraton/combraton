@@ -230,14 +230,17 @@ describe("with little room", () => {
     expect(freeShare()).toBeGreaterThan(0.2);
   });
 
-  it("keeps Run whole on a low phone with large letters: only the words beside it scroll", async () => {
-    using _letters = largeLetters();
-    await using _screen = await liveExample("draft").show({}, 360, 800);
-    const run = button("Run").element();
-    const scrolls = run.closest(".overflow-auto")!;
-    await expect.poll(() => scrolls.scrollHeight - scrolls.clientHeight).toBeLessThan(2);
-    expect(scrolls.parentElement!.querySelectorAll(":scope > [data-more]")).toHaveLength(0);
-  });
+  it.each([800, 740])(
+    "keeps Run whole on a phone %i high with large letters: only what is beside it scrolls",
+    async (height) => {
+      using _letters = largeLetters();
+      await using _screen = await liveExample("draft").show({}, 360, height);
+      const run = button("Run").element();
+      const scrolls = run.closest(".overflow-auto")!;
+      await expect.poll(() => scrolls.scrollHeight - scrolls.clientHeight).toBeLessThan(2);
+      expect(scrolls.parentElement!.querySelectorAll(":scope > [data-more]")).toHaveLength(0);
+    },
+  );
 
   it.each(names)("leaves room for the drawing of %s in a small window", async (name) => {
     await using _screen = await liveExample(name).show({}, 700, 420);
