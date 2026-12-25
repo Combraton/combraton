@@ -62,8 +62,29 @@ function useTool(name: string, input: object) {
     });
 }
 
+// What the program has asked the app and has no answer for yet.
+const asked = new Map<string, (answer: Permission) => void>();
+
+interface Permission {
+  readonly updatedInput?: { readonly answers?: Readonly<Record<string, string>> };
+}
+
+/** Asks with the tool that Claude Code has for it. The app answers a request about that tool. */
+async function askPerson(question: string, answers: readonly string[]): Promise<string> {
+  const options = answers.map((label) => ({ label, description: "" }));
+  const input = { questions: [{ question, header: "Question", options, multiSelect: false }] };
+  const id = `toolu_${NodeCrypto.randomUUID()}`;
+  assistant({ type: "tool_use", id, name: "AskUserQuestion", input });
+  const request_id = NodeCrypto.randomUUID();
+  const permission = new Promise<Permission>((resolve) => asked.set(request_id, resolve));
+  const request = { subtype: "can_use_tool", tool_name: "AskUserQuestion", input, tool_use_id: id };
+  write({ type: "control_request", request_id, request });
+  return (await permission).updatedInput?.answers?.[question] ?? "nothing";
+}
+
 const voice: Voice = {
   say: (text) => assistant({ type: "text", text }),
+  ask: askPerson,
   write: (file, content) =>
     useTool("Write", { file_path: file, content })(`File created successfully at: ${file}`),
   command: (command) => {
@@ -161,6 +182,8 @@ function read(line: string) {
     const { request_id, request } = frame;
     const response = { subtype: "success", request_id, response: control(request) };
     write({ type: "control_response", response });
+  } else if (frame.type === "control_response") {
+    asked.get(frame.response.request_id)?.(frame.response.response);
   } else if (frame.type === "user") {
     turns = turns.then(() => turn(frame.message.content));
   }
