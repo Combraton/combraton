@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 
 import { Button } from "../parts/button.tsx";
+import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 
 /** The note for another try, with what that try does to the files, said before the click. */
 export function RedoNote({
@@ -16,6 +17,7 @@ export function RedoNote({
 }) {
   const [note, setNote] = useState("");
   const effectId = useId();
+  useWarnBeforeClose(note.trim() !== "" && !off, "Your note for the new try");
   return (
     <form
       className="flex w-full flex-col gap-2"

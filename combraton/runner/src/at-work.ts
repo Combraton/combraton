@@ -1,6 +1,9 @@
 // Who is at work in a run now, read from its events.
-import type * as Deferred from "effect/Deferred";
+import * as Deferred from "effect/Deferred";
+import * as Effect from "effect/Effect";
+import type * as Scope from "effect/Scope";
 
+import { type OneByOne, oneByOne } from "./one-by-one.ts";
 import type { NumberedRunEvent } from "./run-events.ts";
 import type { StepHandle } from "./slot.ts";
 
@@ -10,8 +13,44 @@ import type { StepHandle } from "./slot.ts";
  */
 export type Stops = Map<string, Deferred.Deferred<void>>;
 
+/** What the moves of all runs and the answers of the person share. */
+export interface Shared {
+  readonly stops: Stops;
+  /**
+   * By run: one answer of the person after the other, until each has reached its agent and is saved.
+   * An agent that asks for a command waits for it too, because that answer may allow it.
+   */
+  readonly answers: OneByOne;
+  /**
+   * By run: what the person decided is read and used in one go. Nobody may hold it while an answer
+   * is on its way, so that an agent that hangs keeps the person from nothing else.
+   */
+  readonly decisions: OneByOne;
+  /** Here a yes by the app itself goes on its way, so that nothing waits for it. */
+  readonly background: Scope.Scope;
+}
+
+/** Nothing is at work and nothing is decided yet. */
+export const makeShared = Effect.map(Effect.scope, (background): Shared => ({
+  stops: new Map(),
+  answers: oneByOne(),
+  decisions: oneByOne(),
+  background,
+}));
+
 /** Names a step of a run in `Stops`. */
 export const placeOf = (runId: string, stepId: string) => `${runId}/${stepId}`;
+
+/** Lets the person stop a step from its first moment to its last. */
+export const stoppable = Effect.fnUntraced(function* <A, E, R>(
+  stops: Stops,
+  place: string,
+  work: (stopped: Deferred.Deferred<void>) => Effect.Effect<A, E, R>,
+) {
+  const stopped = Deferred.makeUnsafe<void>();
+  stops.set(place, stopped);
+  return yield* work(stopped).pipe(Effect.ensuring(Effect.sync(() => stops.delete(place))));
+});
 
 /** Names the work of one round. The second agent after a crash does new work, so it gets its own. */
 export const keyOf = (runId: string, stepId: string, round: number, again: boolean) =>

@@ -45,7 +45,7 @@ describe("the cards of a drawing", () => {
 
   it("let a command be selected that an agent asks to run", async () => {
     await using screen = await liveExample("permission").show({}, 1100);
-    await expect.element(screen.getByRole("button", { name: "Allow" })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Allow once" })).toBeVisible();
     const command = card("build").querySelector("pre")!;
     expect(getComputedStyle(command).userSelect).toBe("text");
   });

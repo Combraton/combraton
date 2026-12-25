@@ -115,8 +115,10 @@ describe("the other ways to what waits", () => {
     (card.element() as HTMLElement).focus();
     await userEvent.keyboard("1");
     await expect.poll(() => live.sent).toEqual(allowed(second, "second-command"));
-    await page.getByRole("button", { name: /^First path\. Build the retry queue\./ }).click();
-    await page.getByRole("complementary").getByRole("button", { name: "Refuse" }).click();
+    // On its name: the command, which can be selected, stands over the middle of the card.
+    const other = page.getByRole("button", { name: /^First path\. Build the retry queue\./ });
+    await other.click({ position: { x: 60, y: 12 } });
+    await page.getByRole("complementary").getByRole("button", { name: "Don't allow" }).click();
     await expect
       .poll(() => live.sent.at(-1))
       .toEqual({

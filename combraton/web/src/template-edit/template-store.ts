@@ -76,9 +76,13 @@ export class TemplateStore implements Changes {
 
   #set(change: Partial<TemplateEdits>) {
     this.#now = { ...this.#now, ...change };
+    this.#tell();
+    for (const listener of this.#listeners) listener();
+  }
+
+  #tell() {
     const { from, saved, first, mine, found, share, sent } = this.#now;
     this.#keep({ from, saved, first, mine: mine.workflow, found, share, sent });
-    for (const listener of this.#listeners) listener();
   }
 
   change(edit: Edit, { key, say }: ChangeOptions = {}) {
@@ -105,6 +109,7 @@ export class TemplateStore implements Changes {
   /** The person types something that becomes a change only when it is whole. */
   typeHalf = (isHalf: boolean) => {
     this.#halfTyped = isHalf;
+    this.#tell();
   };
 
   /** Whether leaving now would lose something, or a save is still without an answer. */

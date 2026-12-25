@@ -5,7 +5,7 @@ import * as Option from "effect/Option";
 import * as Random from "effect/Random";
 
 import { stoppedEnd } from "./answer.ts";
-import { keyOf } from "./at-work.ts";
+import { keyOf, type Shared } from "./at-work.ts";
 import { writeBrief } from "./brief.ts";
 import { RunnerError } from "./errors.ts";
 import { type FilePoint, RunFolders } from "./folders.ts";
@@ -38,6 +38,7 @@ interface Place {
   readonly filesBefore: FilePoint;
   /** Done when the person stopped the step. */
   readonly stopped: Deferred.Deferred<void>;
+  readonly shared: Shared;
 }
 
 interface Start {
@@ -230,7 +231,7 @@ export const workOn = Effect.fn("runStep.workOn")(function* (place: Place) {
   const about = { stepId: step.id, round };
   const isAnnounced = starting?.again === true;
   const key = keyOf(input.runId, step.id, round, restarted);
-  const first = yield* waitForAgent(input, step.id, { key, chatId });
+  const first = yield* waitForAgent(place, { key, chatId });
   if (restarted) {
     return { ...about, chatId, end: withEarlierWords(yield* saidToFirst(place, round), first) };
   }
@@ -245,6 +246,6 @@ export const workOn = Effect.fn("runStep.workOn")(function* (place: Place) {
   }
   const briefAgain = yield* briefAfterCrash(place, work, earlier);
   const second = yield* start(place, { round, brief: briefAgain, again: true, chatId: null });
-  const end = yield* waitForAgent(input, step.id, second);
+  const end = yield* waitForAgent(place, second);
   return { ...about, chatId: second.chatId, end: withEarlierWords(earlier, end) };
 });

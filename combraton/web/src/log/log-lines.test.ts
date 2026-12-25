@@ -54,6 +54,22 @@ describe("the lines of a run", () => {
     expect(wordsOf(goesOn)).toContain("You let the run go on.");
   });
 
+  it("name a command that the app allowed by itself, and not as something that you said", () => {
+    const yes = {
+      type: "allowedByItself",
+      stepId: "build",
+      command: "npm i",
+      folder: ".",
+    } as const;
+    const [line] = logLines(run, linesOf(yes));
+    expect(line?.words).toContain(
+      "Allowed by itself, because you allowed this command for this run: npm i in the folder of the run",
+    );
+    expect(line?.is).toBe("other");
+    // Nothing in a command may hide from the person.
+    expect(wordsOf({ ...yes, command: "npm\u200b i" })).toContain("npm<U+200B> i");
+  });
+
   it("say when only the end of an output is in them", () => {
     const [cut, whole] = logLines(
       run,

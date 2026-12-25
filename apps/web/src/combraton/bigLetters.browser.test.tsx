@@ -63,7 +63,7 @@ it("shows a long command to its end, both answers and Close", async () => {
   text.scrollIntoView({ block: "end" });
   const end = text.getBoundingClientRect();
   expect(document.elementFromPoint(end.left + 30, end.bottom - 30)).toBe(text);
-  for (const name of ["Allow", "Refuse"]) {
+  for (const name of ["Allow once", "Don't allow", "Allow for this run"]) {
     expect(isInReachAfterScrolling(panel.getByRole("button", { name }).element())).toBe(true);
   }
   expect(isInReach(close)).toBe(true);

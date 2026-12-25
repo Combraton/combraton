@@ -32,7 +32,9 @@ describe("while the run goes on", () => {
   it("offers the answers to a permission that an agent waits for", async () => {
     await using screen = await logPage("permission").show(steps);
     const waits = log(screen).getByRole("region", { name: "Needs you" });
-    await expect.element(waits.getByRole("button", { name: "Allow", exact: true })).toBeVisible();
+    for (const name of ["Allow once", "Don't allow", "Allow for this run"]) {
+      await expect.element(waits.getByRole("button", { name })).toBeVisible();
+    }
   });
 
   it("says which path asks, where another one can ask the same", async () => {

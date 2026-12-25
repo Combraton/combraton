@@ -5,8 +5,10 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
 import { emptyEnd } from "./answer.ts";
+import type { Shared } from "./at-work.ts";
 import type { RunnerError } from "./errors.ts";
 import { readHistory } from "./history.ts";
+import { allowByItself } from "./permissions.ts";
 import type { RunEvent } from "./run-events.ts";
 import { RunLog } from "./run-log.ts";
 import type { RunInput } from "./runs.ts";
@@ -22,25 +24,39 @@ const closed = (requestId: string, { kind }: { readonly kind: string }): RunEven
     ? { type: "permissionAnswered", requestId, allowed: null }
     : { type: "agentAnswered", requestId };
 
-const saveRequest = (input: RunInput, stepId: string, chatId: string) =>
-  Effect.fnUntraced(function* (request: AgentRequest) {
+/** The step that an agent works in. */
+interface Place {
+  readonly input: RunInput;
+  readonly step: { readonly id: string };
+  readonly shared: Shared;
+}
+
+const saveRequest = ({ input, step, shared }: Place, handle: StepHandle) => {
+  const save = Effect.fnUntraced(function* (request: AgentRequest) {
     const { requestId } = request;
     const { runId } = input;
     const log = yield* RunLog;
     // After a restart the runner names the open ones again.
     const known = readHistory(input, yield* log.read(runId)).openRequests.get(requestId);
-    const about = { requestId, stepId, chatId };
+    const about = { requestId, stepId: step.id, chatId: handle.chatId };
     if (request.kind === "gone") {
       return known === undefined ? undefined : yield* log.append(runId, [closed(requestId, known)]);
     }
     if (known !== undefined) return;
-    const { title } = request;
-    yield* log.append(runId, [
-      request.kind === "permission"
-        ? { type: "permissionAsked", ...about, title, detail: request.detail }
-        : { type: "agentAsked", ...about, title },
-    ]);
+    if (request.kind === "question") {
+      return yield* log.append(runId, [{ type: "agentAsked", ...about, title: request.title }]);
+    }
+    const { kind: _kind, ...what } = request;
+    const asked = { type: "permissionAsked", ...what, ...about } as const;
+    if (yield* allowByItself(shared, runId, handle, asked)) return;
+    yield* log.append(runId, [asked]);
   });
+  // Only these can be answered by the app, so nothing else has to wait for an answer before it.
+  const canBeAllowed = (request: AgentRequest) =>
+    request.kind === "permission" && request.wholeCommand !== undefined;
+  return (request: AgentRequest) =>
+    canBeAllowed(request) ? shared.answers(input.runId)(save(request)) : save(request);
+};
 
 /** What an error while waiting makes of the step. Its agent must not work on beside a next one. */
 const giveUp = (handle: StepHandle) =>
@@ -55,16 +71,13 @@ const giveUp = (handle: StepHandle) =>
   });
 
 /** Waits for an agent and shows meanwhile what it asks. An error of the runner is an end too. */
-export const waitForAgent = Effect.fn("waitForAgent")(function* (
-  input: RunInput,
-  stepId: string,
-  handle: StepHandle,
-) {
+export const waitForAgent = Effect.fn("waitForAgent")(function* (place: Place, handle: StepHandle) {
+  const { input, step } = place;
   const { runId } = input;
   const runner = yield* StepRunner;
   const log = yield* RunLog;
   const asking = yield* runner.requests(handle).pipe(
-    Stream.runForEach(saveRequest(input, stepId, handle.chatId)),
+    Stream.runForEach(saveRequest(place, handle)),
     Effect.catch((error) => Effect.logWarning("What an agent asks could not be read", error)),
     Effect.forkChild,
   );
@@ -72,7 +85,7 @@ export const waitForAgent = Effect.fn("waitForAgent")(function* (
     .waitForStep(handle)
     .pipe(Effect.catch(giveUp(handle)), Effect.ensuring(Fiber.interrupt(asking)));
   const { openRequests } = readHistory(input, yield* log.read(runId));
-  const left = [...openRequests].filter(([, request]) => request.stepId === stepId);
+  const left = [...openRequests].filter(([, request]) => request.stepId === step.id);
   yield* log.append(
     runId,
     left.map(([requestId, request]) => closed(requestId, request)),

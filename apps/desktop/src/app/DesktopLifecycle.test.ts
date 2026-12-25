@@ -359,21 +359,43 @@ describe("DesktopLifecycle", () => {
   it.effect.each([
     {
       atWork: 1,
+      unsaved: [],
       question:
         "1 run is at work. Quitting stops it. When you open Combraton again, it goes on or asks you to continue.",
     },
     {
       atWork: 2,
+      unsaved: [],
       question:
         "2 runs are at work. Quitting stops them. When you open Combraton again, they go on or ask you to continue.",
     },
-  ])("asks one question before a quit with $atWork at work", ({ atWork, question }) =>
+    {
+      atWork: 0,
+      unsaved: ["Before a run in Fernpost"],
+      question: "Not saved yet: Before a run in Fernpost.",
+    },
+    {
+      atWork: 0,
+      unsaved: [""],
+      isVisible: true,
+      question: "Your last changes are not saved.",
+    },
+    {
+      atWork: 1,
+      unsaved: [""],
+      question: "Your last changes are not saved.",
+      detail:
+        "1 run is at work. Quitting stops it. When you open Combraton again, it goes on or asks you to continue.",
+    },
+  ])("asks one question before a quit with $atWork at work, unsaved in $unsaved", (told) =>
     Effect.gen(function* () {
       const appListeners = new Map<string, (...args: readonly unknown[]) => void>();
       const asked: Electron.MessageBoxOptions[] = [];
       const answers = yield* Queue.unbounded<number>();
       const opacities: number[] = [];
       let quits = 0;
+      let shows = 0;
+      const window = { isVisible: () => told.isVisible ?? false } as Electron.BrowserWindow;
       const layer = DesktopLifecycle.layer.pipe(
         Layer.provideMerge(
           layerElectronApp(
@@ -385,13 +407,14 @@ describe("DesktopLifecycle", () => {
         Layer.provideMerge(
           Layer.mock(ElectronWindow.ElectronWindow)({
             destroyAll: Effect.void,
+            main: Effect.succeedSome(window),
             syncAllAppearance: (sync) =>
               sync({ setOpacity: (value: number) => void opacities.push(value) } as never, {
                 titleBarOverlay: true,
               }),
           }),
         ),
-        Layer.provideMerge(layerDesktopWindow()),
+        Layer.provideMerge(layerDesktopWindow({ activate: Effect.sync(() => void (shows += 1)) })),
         Layer.provideMerge(
           Layer.succeed(DesktopEnvironment.DesktopEnvironment, {
             platform: "darwin",
@@ -415,7 +438,8 @@ describe("DesktopLifecycle", () => {
         Effect.gen(function* () {
           yield* (yield* DesktopLifecycle.DesktopLifecycle).register;
           const state = yield* DesktopState.DesktopState;
-          yield* Ref.set(state.workCounts, { atWork, waiting: 0 });
+          yield* Ref.set(state.workCounts, { atWork: told.atWork, waiting: 0 });
+          yield* Ref.set(state.unsaved, told.unsaved);
           let held = 0;
           const quit = () =>
             appListeners.get("before-quit")?.({ preventDefault: () => void (held += 1) });
@@ -427,18 +451,31 @@ describe("DesktopLifecycle", () => {
           // The quit shortcut had made the window invisible, so it shows again with the question.
           assert.deepEqual(opacities, [1]);
           assert.deepEqual(
-            asked.map(({ message, buttons }) => [message, buttons]),
-            [[question, ["Quit", "Cancel"]]],
+            asked.map(({ message, detail, buttons }) => [message, detail, buttons]),
+            [
+              [
+                told.question,
+                told.detail,
+                [told.unsaved.length > 0 ? "Quit without saving" : "Quit", "Cancel"],
+              ],
+            ],
           );
+          // Enter quits, but not when words would be lost.
+          assert.equal(asked[0]?.defaultId, told.unsaved.length > 0 ? 1 : 0);
+          assert.equal(asked[0]?.cancelId, 1);
           yield* Queue.offer(answers, 1);
           yield* settle;
           assert.equal(quits, 0);
           assert.isFalse(yield* Ref.get(state.quitting));
+          // A window that was closed on a Mac is only hidden. It comes back to show what to save.
+          const comesBack = told.unsaved.length > 0 && told.isVisible !== true ? 1 : 0;
+          assert.equal(shows, comesBack);
 
           quit();
           yield* Queue.offer(answers, 0);
           yield* settle;
           assert.equal(quits, 1);
+          assert.equal(shows, comesBack);
           assert.equal(asked.length, 2);
           // The app quits again, and this time goes through with it.
           quit();
@@ -493,6 +530,7 @@ describe("DesktopLifecycle", () => {
             yield* (yield* DesktopLifecycle.DesktopLifecycle).register;
             const state = yield* DesktopState.DesktopState;
             yield* Ref.set(state.workCounts, { atWork: 1, waiting: 0 });
+            yield* Ref.set(state.unsaved, ["Before a run in Fernpost"]);
             const settle = Effect.repeat(Effect.yieldNow, { times: 10 });
             yield* settle;
 

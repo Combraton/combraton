@@ -37,6 +37,7 @@ const answersOf =
             runId={run.runId}
             request={request}
             titled={requests.length > 1}
+            onCard
             onOpenChat={onOpen}
           />
         ))}

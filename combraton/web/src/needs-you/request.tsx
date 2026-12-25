@@ -1,10 +1,18 @@
 import type { OpenRequest, RequestAnswer } from "@combraton/drawing/views";
-import { givesUp } from "@combraton/drawing";
+import {
+  forThisRun,
+  givesUp,
+  ifAllowed,
+  inFolder,
+  showCommand,
+  showSigns,
+} from "@combraton/drawing";
 import { useRef, useState } from "react";
 
 import { useCalls } from "../calls.ts";
 import { breakButtons, Button } from "../parts/button.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
+import { useWarnBeforeClose } from "../parts/warn-before-close.ts";
 import { type Sending, useSend } from "../use-send.ts";
 import { leaveRequest } from "./answer-key.ts";
 import { useKeptNote } from "./kept-notes.ts";
@@ -24,7 +32,7 @@ function Numbered({ number }: { readonly number: number }) {
 }
 
 interface NoteProps {
-  readonly requestId: string;
+  readonly request: Question;
   readonly sending: Sending;
   readonly answer: (answer: RequestAnswer) => Promise<boolean>;
 }
@@ -35,7 +43,7 @@ function NoteForm({
   isOpenedHere,
   sending,
   answer,
-}: Omit<NoteProps, "requestId"> & {
+}: Omit<NoteProps, "request"> & {
   readonly note: string;
   readonly onNote: (note: string | null) => void;
   readonly isOpenedHere: boolean;
@@ -74,8 +82,9 @@ function NoteForm({
 }
 
 // A note for the step before the question. The person is the limit, so this is not a loop.
-function SendBack({ requestId, ...props }: NoteProps) {
-  const [note, setNote] = useKeptNote(requestId);
+function SendBack({ request, ...props }: NoteProps) {
+  const [note, setNote] = useKeptNote(request.requestId);
+  useWarnBeforeClose((note ?? "").trim() !== "", `Your note to “${request.title}”`);
   const [isOpenedHere, setIsOpenedHere] = useState(false);
   if (note !== null) return <NoteForm {...{ note, isOpenedHere, ...props }} onNote={setNote} />;
   const open = () => {
@@ -119,28 +128,65 @@ function QuestionButtons({
         </Button>
       ))}
       {request.canSendBack ? (
-        <SendBack requestId={request.requestId} sending={sending} answer={answer} />
+        <SendBack request={request} sending={sending} answer={answer} />
       ) : null}
     </div>
   );
 }
 
+type Permission = Extract<OpenRequest, { readonly kind: "permission" }>;
+
+// What the agent wants to do, all of it, above the buttons that allow it.
+function Wanted({ request }: { readonly request: Permission }) {
+  const more = request.mayAlso ?? [];
+  return (
+    <>
+      <div className="flex flex-col gap-0.5 rounded-lg border bg-muted px-2.5 py-2 text-xs">
+        <pre className="font-mono wrap-anywhere whitespace-pre-wrap">
+          {showCommand(request.detail)}
+        </pre>
+        {request.folder === undefined ? null : (
+          <span className="wrap-anywhere text-muted-foreground">{inFolder(request.folder)}</span>
+        )}
+      </div>
+      {more.length === 0 ? null : (
+        <div className="text-[0.8125rem] wrap-anywhere">
+          <p className="font-semibold">{ifAllowed}</p>
+          <ul className="list-disc pl-4.5">
+            {more.map((one) => (
+              <li key={one}>{showSigns(one)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  );
+}
+
+// The number of an answer is the same everywhere. So the one that allows most stands last.
+const permits = [
+  ["allow", "Allow once"],
+  ["refuse", "Don't allow"],
+  ["allowForRun", "Allow for this run"],
+] as const;
+
 function PermissionButtons({
-  detail,
+  request,
+  onCard,
   sending,
   answer,
 }: {
-  readonly detail: string;
+  readonly request: Permission;
+  readonly onCard: boolean;
   readonly sending: Sending;
   readonly answer: (answer: RequestAnswer) => Promise<boolean>;
 }) {
+  const forRun = !onCard && request.canAllowForRun === true;
   return (
     <div className="flex flex-col gap-2">
-      <pre className="rounded-lg border bg-muted px-2.5 py-2 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
-        {detail}
-      </pre>
+      <Wanted request={request} />
       <div className="flex flex-wrap gap-1.5">
-        {(["allow", "refuse"] as const).map((kind, index) => (
+        {permits.slice(0, forRun ? 3 : 2).map(([kind, label], index) => (
           <Button
             key={kind}
             size="small"
@@ -151,10 +197,15 @@ function PermissionButtons({
             onClick={() => void answer({ kind })}
           >
             <Numbered number={index + 1} />
-            {kind === "allow" ? "Allow" : "Refuse"}
+            {label}
           </Button>
         ))}
       </div>
+      {forRun ? (
+        <p className="text-xs text-muted-foreground">
+          {forThisRun} It is not asked again when a script that it starts was changed.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -176,6 +227,7 @@ export function RequestButtons({
   request,
   path,
   titled,
+  onCard = false,
   onOpenChat,
 }: {
   readonly runId: string;
@@ -184,6 +236,8 @@ export function RequestButtons({
   readonly path?: string | undefined;
   /** Says what is asked above the buttons. A card with one request says it in its own line. */
   readonly titled: boolean;
+  /** A card has no room to say what "for this run" means, so it does not offer that. */
+  readonly onCard?: boolean;
   readonly onOpenChat: (stepId: string) => void;
 }) {
   const calls = useCalls();
@@ -209,7 +263,7 @@ export function RequestButtons({
       {request.kind === "question" ? (
         <QuestionButtons request={request} sending={sending} answer={answer} />
       ) : request.kind === "permission" ? (
-        <PermissionButtons detail={request.detail} sending={sending} answer={answer} />
+        <PermissionButtons {...{ request, onCard, sending, answer }} />
       ) : (
         <ChatButton onOpen={() => onOpenChat(request.stepId)} />
       )}

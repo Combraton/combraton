@@ -164,6 +164,33 @@ it.layer(NodeServices.layer)("effect-codex-app-server client", (it) => {
     }),
   );
 
+  it.effect("hands a request over as it was sent too, with what the schema leaves out", () =>
+    Effect.gen(function* () {
+      const { stdio, input } = yield* makeInMemoryStdio();
+      const client = yield* CodexClient.make(stdio);
+      const asked = yield* Deferred.make<{ readonly payload: unknown; readonly raw: unknown }>();
+      const method = "item/commandExecution/requestApproval";
+      yield* client.handleServerRequest(method, (payload, raw) =>
+        Deferred.succeed(asked, { payload, raw }).pipe(Effect.as({ decision: "decline" })),
+      );
+      const known = {
+        kind: "command",
+        threadId: "thread-1",
+        turnId: "turn-1",
+        itemId: "exec-1",
+        startedAtMs: 1,
+        command: "ls",
+        cwd: "/repo",
+      };
+      const params = { ...known, additionalPermissions: { network: { enabled: true } } };
+      yield* Queue.offer(
+        input,
+        new TextEncoder().encode(`${JSON.stringify({ id: 1, method, params })}\n`),
+      );
+      assert.deepEqual(yield* Deferred.await(asked), { payload: known, raw: params });
+    }),
+  );
+
   it.effect("warns once about a notification that fails to decode and keeps dispatching", () =>
     Effect.gen(function* () {
       const secret = "codex-notification-secret-sentinel";
