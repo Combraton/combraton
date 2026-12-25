@@ -45,6 +45,7 @@ export function ProjectFrame({
   projectId,
   name,
   page = null,
+  inTemplate = false,
   closePanel = null,
   children,
 }: {
@@ -53,6 +54,8 @@ export function ProjectFrame({
   readonly name: string;
   /** The page whose link is lit. */
   readonly page?: ProjectPage | null;
+  /** It is one of the templates. */
+  readonly inTemplate?: boolean;
   /** Closes the panel that the page itself has open. */
   readonly closePanel?: (() => void) | null;
   readonly children: (list: ListBeside) => ReactNode;
@@ -69,7 +72,7 @@ export function ProjectFrame({
         <PageHeader>
           <Where projectId={projectId} name={name} />
           <PageLinks
-            {...{ projectId, page }}
+            {...{ projectId, page, inTemplate }}
             needsYou={isOpen}
             onNeedsYou={() => setOpen(!isOpen)}
             className="flex-wrap"

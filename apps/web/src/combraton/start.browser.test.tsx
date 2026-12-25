@@ -270,3 +270,30 @@ describe("what was typed", () => {
     await expect.element(screen.getByText("Loading your work…")).toBeVisible();
   });
 });
+
+it("shows the saved rules to a page that was opened while they were being saved", async () => {
+  const setup = callsOf("setup");
+  let [stored, asked] = ["Old rules", 0];
+  let letGo = () => {};
+  const read = async () => {
+    const now = { ...(await setup.getProject({ projectId })), drawingRules: stored };
+    // The server reads for one part, then it saves and answers, before anything else can happen.
+    if ((asked += 1) === 2) letGo();
+    return now;
+  };
+  const saveDrawingRules = async ({ text }: { readonly text: string }) => {
+    await new Promise<void>((done) => (letGo = done));
+    stored = text;
+    return {};
+  };
+  const calls = { ...setup, getProject: read, saveDrawingRules };
+  const rules = page.getByRole("textbox", { name: "Your rules for drawing" });
+  {
+    await using _ = await projectPage(calls, "templates");
+    await rules.fill("New rules");
+    await page.getByRole("button", { name: "Save rules" }).click();
+  }
+  await using _ = await projectPage(calls, "templates");
+  await expect.element(rules).toHaveValue("New rules");
+  expect(asked).toBe(3);
+});

@@ -17,13 +17,19 @@ const pages: readonly (readonly [ProjectPage, string, KeyName])[] = [
 function ProjectLinks({
   projectId,
   shown,
+  inTemplate,
 }: {
   readonly projectId: string;
   readonly shown: ProjectPage | null;
+  readonly inTemplate: boolean;
 }) {
-  const { openProject, back } = useHost();
+  const { openProject, leaveTemplate, back } = useHost();
   const hint = useKeyHint();
-  const press = (page: ProjectPage) => (page === shown ? back() : openProject(projectId, page));
+  const press = (page: ProjectPage) => {
+    if (page === shown) back();
+    else if (page === "templates" && inTemplate) leaveTemplate(projectId);
+    else openProject(projectId, page);
+  };
   usePageKeys("workflowPageOpen", {
     "navigation.memory": () => press("memory"),
     "navigation.templates": () => press("templates"),
@@ -62,6 +68,7 @@ export function PageLinks({
   label = "What waits for you, and this project",
   projectId,
   page: shown = null,
+  inTemplate = false,
   needsYou,
   onNeedsYou,
   className = "",
@@ -73,6 +80,8 @@ export function PageLinks({
   readonly projectId: string | null;
   /** The page of the project that is on the screen. Its link goes back to where the person was. */
   readonly page?: ProjectPage | null;
+  /** One of the templates is on the screen. The link to all of them goes out of it for good. */
+  readonly inTemplate?: boolean;
   /** Whether the list of what waits is open. */
   readonly needsYou: boolean;
   readonly onNeedsYou: () => void;
@@ -100,7 +109,7 @@ export function PageLinks({
         <Count value={waiting} />
       </Button>
       {children}
-      {projectId === null ? null : <ProjectLinks projectId={projectId} shown={shown} />}
+      {projectId === null ? null : <ProjectLinks {...{ projectId, shown, inTemplate }} />}
       <Corner />
     </nav>
   );
