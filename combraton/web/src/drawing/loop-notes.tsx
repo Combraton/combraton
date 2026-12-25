@@ -40,10 +40,16 @@ export function LoopNotes({
   const all = toldOf(workflow, run, ids);
   // The loops that go back for the same reason stand under one sentence.
   const reasons = [...new Set(all.map(({ why }) => why))];
+  const isBelowGiven =
+    reasons.length > 0 &&
+    workflow.steps.some((step) => ids.includes(step.id) && "gives" in step && step.gives !== "");
   return (
-    <ul className="flex flex-col gap-2 text-right text-xs leading-4 @xl:ps-10 @xl:text-left">
+    // On a phone it stands under the cards, below the words of their arrows and over the lines.
+    <ul
+      className={`relative flex flex-col items-end gap-2 text-right text-xs leading-4 @xl:mt-0 @xl:items-start @xl:ps-10 @xl:text-left ${isBelowGiven ? "mt-5" : ""}`}
+    >
       {reasons.map((why) => (
-        <li key={why} className="text-muted-foreground">
+        <li key={why} className="bg-background text-muted-foreground">
           {why}
           <Rounds told={all.filter((one) => one.why === why)} />
         </li>
