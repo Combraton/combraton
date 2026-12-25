@@ -11,6 +11,7 @@ const first = { workId: "work-1", runId: "run-1", stepId: "build", round: 2 };
 const at = (isAtWork: boolean, step = first): ChatPlace => ({
   step: { ...step, isAtWork },
   otherPaths: [],
+  unsureSteps: [],
   settledRuns: [],
   wordsNow: () => Effect.succeed(new Map()),
 });
@@ -73,6 +74,29 @@ it.live("a step that looks something up is told nothing of the files of the othe
       { uses: [{ how: "lookedUp", by: "claude", ...second, chatId: claude }] },
     ]);
   }).pipe(Effect.scoped, inApp),
+);
+
+it.live(
+  "a decision of a step that had another goal for one try is found by no agent before a yes",
+  () =>
+    Effect.gen(function* () {
+      const { runId, stepId } = first;
+      const places = new Map([
+        [codex, at(false)],
+        [claude, { ...at(true, { ...first, runId: "run-2" }), unsureSteps: [{ runId, stepId }] }],
+      ]);
+      const { call, memory, project } = yield* makeTools({ places });
+      yield* call("memory_note", rule);
+      const question = { question: "How is GST rounded?" };
+      expect(yield* call("memory_ask", question, claude)).toEqual({
+        known: "Nothing that fits is in the memory of this project.",
+      });
+      const [entry] = yield* memory.list({ project });
+      yield* memory.confirm({ ids: [entry?.memory.id ?? ""] });
+      expect(yield* call("memory_ask", question, claude)).toEqual({
+        known: expect.stringContaining(rule.text),
+      });
+    }).pipe(Effect.scoped, inApp),
 );
 
 it.live("the person's words are older words only from a run that is settled", () =>

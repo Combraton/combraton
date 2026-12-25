@@ -205,8 +205,8 @@ step runs again on the new path with that, in each of its rounds. **Redo this st
 too, and every other way to a new path says which ones do not go along. If a step before it runs again on the
 new path, its new result takes the place of the one you changed. No other step is told of your changes, and the
 drawing and your templates stay as they are. A decision that this step notes with another goal or text is told
-to no agent until you confirm it in the memory. On the new path, **Given** marks what you
-changed, and the receipt and the comparison name it.
+to no agent until you confirm it in the memory. On the new path, **Given** marks what you changed, and the
+receipt and the comparison name it.
 
 The drawing then opens and shows both: the steps they share on top, and below them the first path in grey beside the
 **New path**. The switch above it shows one of them alone, and a reload keeps your choice. A narrow window

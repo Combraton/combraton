@@ -153,11 +153,13 @@ asks for the services it needs, and `makeHandlers` gives them to it.
   to the note. Only that step is told it, in each of its rounds. The drawing, the goal of the work and the memory stay as they are.
   Each part has to be one that the step was given in its last round. When more than its own text changed, it starts in a new chat,
   because the one before it still holds what was there.
-  Whoever has another goal or another text notes them as decisions easily, so the decisions of such a step are told to nobody before the
-  person's yes (`unsureSteps` in `other-paths.ts`). A change of the person's own words ends the quotes of the work (`words-now.ts`).
+  An agent easily notes another goal or another text as a decision of the person. So what such a step notes as decided or rejected
+  is told to no agent before the person's yes (`unsureSteps` in `other-paths.ts`).
 - `stepDetails` gives what a step was told part by part, worked out from the events before its round, as the runner does it. A part
   that was left out is there too, marked.
-- When a work has such changes, no note of it counts as the person's own words: nobody can tell which words the changes took back.
+- When the person changed or removed the goal, the text of the step or an answer of theirs, or wrote a hand-off anew, no note of
+  the work counts as their own words (`words-now.ts`): nobody can tell which words that took back. A hand-off of an agent or a
+  check, or a note from memory, that is only left out takes none back.
 - The first path never changes. Its events, its folder and its receipt are only read.
 - **A chat is copied only for the same agent**: for the steps right after the one it branched from, and for a step that a loop goes
   back to. A review always starts a new chat. Everybody else gets the results from before as text. The card says so when a
