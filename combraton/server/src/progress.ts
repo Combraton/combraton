@@ -12,6 +12,8 @@ import type {
 export interface Progress {
   readonly workflow: Workflow;
   readonly steps: Map<string, StepView>;
+  /** The step that is the chat the work began in. It was done before any path of this work ran. */
+  readonly fromChat: Set<string>;
   /** How often each loop went back since the person last decided where to go on. */
   readonly timesBack: Map<Loop, number>;
   requests: readonly OpenRequest[];
@@ -67,6 +69,7 @@ const newStep = (stepId: string): StepView => ({
 export const newProgress = (workflow: Workflow): Progress => ({
   workflow,
   steps: new Map(workflow.steps.map(({ id }) => [id, newStep(id)])),
+  fromChat: new Set(),
   timesBack: new Map(workflow.loops.map((loop) => [loop, 0])),
   requests: [],
   answered: [],

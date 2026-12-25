@@ -1,5 +1,5 @@
 // What waits for the person in a run, and what they answered.
-import { asSentence, givesUp, isChatCard, stepsAfter } from "@combraton/drawing";
+import { asSentence, givesUp, isChatCard, type Step, stepsAfter } from "@combraton/drawing";
 import type { OpenRequest } from "@combraton/drawing/views";
 import { answerAt, type RunEvent } from "@combraton/runner";
 
@@ -47,6 +47,11 @@ export function allowedByItself(progress: Progress, event: EventOf<"allowedByIts
   progress.allowedByItself = [...progress.allowedByItself, yes];
 }
 
+// Nobody works on the chat that the work began in, so nothing goes back to it. When a review sent the
+// work back to that step, an agent of the run did it anew.
+const isInChat = ({ fromChat, steps }: Progress, step: Step) =>
+  isChatCard(step) || (fromChat.has(step.id) && steps.get(step.id)?.reused === true);
+
 /** The drawing asks the person. */
 export function asked(progress: Progress, { requestId, stepId }: EventOf<"asked">, at: string) {
   const step = stepOf(progress, stepId);
@@ -54,10 +59,11 @@ export function asked(progress: Progress, { requestId, stepId }: EventOf<"asked"
   const { question: title, answers } = step;
   // Where nothing comes after the question, nobody would read other words.
   const canSay = stepsAfter(progress.workflow, stepId).size > 0;
-  // Nobody works on the chat that the work began in, so nothing goes back to it.
   const canSendBack = progress.workflow.steps.some(
     (one) =>
-      stepsAfter(progress.workflow, one.id).has(stepId) && one.kind === "agent" && !isChatCard(one),
+      one.kind === "agent" &&
+      !isInChat(progress, one) &&
+      stepsAfter(progress.workflow, one.id).has(stepId),
   );
   const request = { requestId, stepId, title, answers, canSendBack, ...(canSay && { canSay }) };
   ask(progress, { kind: "question", ...request }, at);
