@@ -78,6 +78,13 @@ function permissionOf(event: EventOf<"permissionAnswered">, place: Place): RunLo
   return { type: "answered", stepId: asked.stepId, text };
 }
 
+const pausedOf = ({ stepId, text, why }: EventOf<"paused">): RunLogEvent => ({
+  type: "paused",
+  stepId,
+  text,
+  byYou: why === "youStopped",
+});
+
 function lineOf(event: RunEvent, place: Place): RunLogEvent | null {
   switch (event.type) {
     case "stepStarted":
@@ -93,7 +100,7 @@ function lineOf(event: RunEvent, place: Place): RunLogEvent | null {
     case "changesUndone":
       return { type: "undone", stepId: event.stepId, files: event.files };
     case "paused":
-      return { type: "paused", stepId: event.stepId, text: event.text };
+      return pausedOf(event);
     case "continued":
       return { type: "continued", stepId: event.stepId, redo: event.redo, note: event.note };
     case "ended":

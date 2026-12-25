@@ -59,10 +59,11 @@ describe("the log of a run", () => {
     const redo: RunEvent = { type: "continued", stepId: "tests", redo: true, note: "Try again" };
     expect(told(started("tests"), checked(1), paused("checkFailed", "tests"), redo)).toMatchObject([
       { type: "check" },
-      { type: "paused", stepId: "tests", text: "This is why." },
+      { type: "paused", stepId: "tests", text: "This is why.", byYou: false },
       { type: "continued", stepId: "tests", redo: true, note: "Try again" },
     ]);
     expect(told(started("tests"), checked(1), redo, started("tests", 2))).toHaveLength(2);
+    expect(told(paused("youStopped", "build"))).toMatchObject([{ type: "paused", byYou: true }]);
   });
 
   it("tells what the drawing asked and what the person answered", () => {

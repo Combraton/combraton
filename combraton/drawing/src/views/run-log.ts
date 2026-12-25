@@ -37,7 +37,13 @@ export const RunLogEvent = Schema.Union([
     stepId: Schema.String,
     files: Schema.Array(Schema.String),
   }),
-  Schema.Struct({ type: Schema.Literal("paused"), stepId: stepOrNull, text: Schema.String }),
+  /** The run stands still. `byYou` when the person stopped it, so nothing went wrong. */
+  Schema.Struct({
+    type: Schema.Literal("paused"),
+    stepId: stepOrNull,
+    text: Schema.String,
+    byYou: Schema.Boolean,
+  }),
   /** The person let it go on, or with `redo` let the step begin anew. */
   Schema.Struct({
     type: Schema.Literal("continued"),
