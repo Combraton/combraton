@@ -44,10 +44,13 @@ const pause = (step: Step, why: Trouble, text: string): Move => ({
   event: { type: "paused", stepId: step.id, why, text },
 });
 
+/** How the words of a check begin when they send work back. Its output comes after that. */
+export const failedWords = (command: string) => `The command "${command}" failed.`;
+
 /** What a review or a check wants changed, or `null` when it is content or was let through. */
 const complaintOf = (step: Step, finished: Finished): string | null => {
   if (finished.kind === "check" && finished.exitCode !== 0) {
-    return `The command "${finished.command}" failed.\n\n${finished.output}`.trim();
+    return `${failedWords(finished.command)}\n\n${finished.output}`.trim();
   }
   if (step.kind !== "review" || finished.kind !== "agent") return null;
   if (finished.end.verdict !== "sendBack") return null;

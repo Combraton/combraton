@@ -38,6 +38,13 @@ export interface Working {
   readonly requestId: string | null;
 }
 
+/** What a review or a check wants changed. */
+export interface Complaint {
+  /** The id of that review or check. */
+  readonly from: string;
+  readonly text: string;
+}
+
 /** What happened to one step so far. */
 export interface StepHistory {
   readonly rounds: number;
@@ -58,7 +65,7 @@ export interface StepHistory {
    * Why a review or a check sent its work back. It stays until a round that was told so is done. What
    * the person said of it is in `said`.
    */
-  readonly mustChange: readonly string[];
+  readonly mustChange: readonly Complaint[];
 }
 
 /** Where a run is, read from its events alone, so that it is the same after a restart. */
@@ -170,7 +177,7 @@ const sendBack = (draft: Draft, event: Extract<RunEvent, { type: "sentBack" }>) 
   }
   // Two reviews side by side can both send the work back to the same step.
   const before = draft.steps.get(to)?.mustChange ?? [];
-  const mustChange = byOthers === "" ? before : [...before, byOthers];
+  const mustChange = byOthers === "" ? before : [...before, { from, text: byOthers }];
   change(draft, to, { reason: { how: "sentBack" }, mustChange });
 };
 
