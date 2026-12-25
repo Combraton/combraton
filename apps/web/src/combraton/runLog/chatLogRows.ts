@@ -1,6 +1,7 @@
 // The lines of one chat for the log: which of them belong there, and what the timeline draws for each.
 import type { OrchestrationV2ProjectedTurnItem } from "@combraton-base/contracts";
 import { toolGroupAction } from "@combraton-base/client-runtime/work-log/presentation";
+import { resolveCombratonMcpToolId } from "@combraton-base/shared/combratonMcpToolPresentation";
 import type { ChatShow, LogChat } from "@combraton/web";
 import * as DateTime from "effect/DateTime";
 
@@ -67,7 +68,7 @@ const isBrief = ({ item }: Item): boolean =>
 const isResult = ({ item }: Item): boolean =>
   item.type === "dynamic_tool" &&
   item.status === "completed" &&
-  /(^|_)combraton_submit_output$/.test(item.toolName ?? "");
+  resolveCombratonMcpToolId(item.toolName) === "combraton_submit_output";
 
 /** When a line began, or was last changed when nobody knows. */
 export const timeOf = ({ item }: Item): string =>

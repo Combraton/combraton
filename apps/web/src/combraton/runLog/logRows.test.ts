@@ -104,13 +104,15 @@ describe("the words of a line", () => {
   });
 
   it("leave out that the result was handed in, unless that failed", () => {
-    const submit = {
-      type: "dynamic_tool",
-      toolName: "mcp__combraton__combraton_submit_output",
-      input: {},
-    } as const;
-    expect(labels(item("chat-a", 1, submit))).toEqual([]);
-    expect(labels(item("chat-a", 1, { ...submit, status: "failed" }))).toHaveLength(1);
+    // Claude Code and Codex each write the name of a tool in their own way.
+    for (const toolName of [
+      "mcp__combraton__combraton_submit_output",
+      "combraton.combraton_submit_output",
+    ]) {
+      const submit = { type: "dynamic_tool", toolName, input: {} } as const;
+      expect(labels(item("chat-a", 1, submit))).toEqual([]);
+      expect(labels(item("chat-a", 1, { ...submit, status: "failed" }))).toHaveLength(1);
+    }
   });
 });
 
