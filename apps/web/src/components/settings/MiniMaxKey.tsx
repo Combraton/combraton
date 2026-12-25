@@ -51,8 +51,7 @@ function MiniMaxKeyField({
   };
   return (
     <form
-      // Not wider, or the sentence below the field leaves no room for the name of the row.
-      className="grid w-full gap-1.5 @min-[32rem]/settings-row:max-w-xs"
+      className="grid w-full gap-1.5"
       onSubmit={(event) => {
         event.preventDefault();
         if (key.trim() !== "" && !saving) void submit();
@@ -73,7 +72,8 @@ function MiniMaxKeyField({
           {button}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
+      {/* In a row of the settings a longer line would leave no room for the name of the row. */}
+      <p className="text-xs text-muted-foreground @min-[32rem]/settings-row:max-w-80">
         <T>Use MiniMax only in projects you trust: a program in the project could read the key.</T>
       </p>
       {problem === null ? null : (
