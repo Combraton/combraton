@@ -97,6 +97,7 @@ import type { SidebarThreadSummary } from "../../types";
 import {
   ChatLine,
   ChatSign,
+  chatWord,
   sideNameLook,
   sideRowLook,
   SideTime,
@@ -1149,6 +1150,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       isSelected,
     });
   const isWokeStatus = topStatus?.icon === "woke";
+  const appWord = topStatus?.icon === "done" ? null : (topStatus?.label ?? null);
 
   const branchMismatch = resolveLocalCheckoutBranchMismatch({
     effectiveEnvMode: thread.worktreePath === null ? "local" : "worktree",
@@ -1377,7 +1379,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
 
   const accessibility = resolveSidebarRowAccessibility({
     title: thread.title,
-    statusLabel: pendingSync ? gt`Pending` : (topStatus?.label ?? null),
+    statusLabel: pendingSync
+      ? gt`Pending`
+      : sideRow
+        ? chatWord(thread, appWord)
+        : (topStatus?.label ?? null),
     projectDisplayName: props.projectDisplayName,
     isActive: props.isActive,
   });
@@ -2013,7 +2019,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           <div
             className={
               sideRow
-                ? "flex min-w-0 items-start gap-2"
+                ? "flex min-w-0 flex-wrap items-start gap-x-2"
                 : multiline
                   ? "flex h-6 min-w-0 items-center gap-2.5"
                   : "contents"

@@ -104,8 +104,8 @@ function WorkButton({
           <DrawingIcon className="size-4 text-soft" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex items-baseline gap-2">
-            <span className={`min-w-0 flex-1 ${sideNameLook}`}>{row.title}</span>
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <span className={sideNameLook}>{row.title}</span>
             <span className={`shrink-0 text-xs text-muted-foreground ${makesRoom}`}>{time}</span>
           </span>
           <SideLine

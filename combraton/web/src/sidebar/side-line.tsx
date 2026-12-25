@@ -1,6 +1,6 @@
 // What a row of the sidebar looks like, for a chat and for a piece of work alike.
 import { CheckIcon } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { type StateLook, StateWord } from "../parts/state-word.tsx";
 
@@ -8,9 +8,9 @@ import { type StateLook, StateWord } from "../parts/state-word.tsx";
 export const sideRowLook = (open: boolean) =>
   `rounded-[0.625rem] border ${open ? "border-line-strong bg-card shadow-card forced-colors:outline-2 forced-colors:-outline-offset-2" : "border-transparent"}`;
 
-/** The name of a row, on up to two lines. */
+/** The name of a row, on up to two lines. With large text the time goes below it. */
 export const sideNameLook =
-  "line-clamp-2 text-[0.84375rem] leading-[1.35] font-semibold break-words";
+  "line-clamp-2 min-w-0 grow basis-24 text-[0.84375rem] leading-[1.35] font-semibold break-words";
 
 /** "Finished" with a grey tick: green is only for a command that passed. `isNew` makes it stand out. */
 export function FinishedWord({ isNew = false }: { readonly isNew?: boolean }) {
@@ -40,16 +40,21 @@ export function SideLine({
   readonly children?: ReactNode;
 }) {
   const said = words.filter((word) => word !== null && word !== "");
+  // Each part brings its own dot. At the start of a line the dot is outside the box and cut off.
   return (
-    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs leading-[1.35] text-muted-foreground">
-      {state}
-      {said.map((word, index) => (
-        <Fragment key={word}>
-          {index === 0 && state === null ? null : <span aria-hidden>·</span>}
-          <span className="max-w-full truncate">{word}</span>
-        </Fragment>
-      ))}
-      {children}
+    <span className="block min-w-0 overflow-hidden text-xs leading-[1.35] text-muted-foreground">
+      <span className="-ms-3 flex flex-wrap items-center">
+        {state === null ? null : <span className="flex ps-3">{state}</span>}
+        {said.map((word) => (
+          <span key={word} className="relative max-w-full truncate ps-3">
+            <span aria-hidden className="absolute start-1">
+              ·
+            </span>
+            {word}
+          </span>
+        ))}
+        <span className="flex items-center gap-1.5 ps-1.5 empty:hidden">{children}</span>
+      </span>
     </span>
   );
 }

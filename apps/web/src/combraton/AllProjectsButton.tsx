@@ -16,7 +16,9 @@ export function AllProjectsButton({
       {/* A button that opens a list of choices does not take its name from the words in it. */}
       <SidebarMenuButton type="button" aria-label={label} {...rest} className="relative">
         {children}
-        <span className="min-w-0 flex-1 truncate">{label}</span>
+        <span className="min-w-0 flex-1 truncate font-semibold text-sidebar-foreground">
+          {label}
+        </span>
       </SidebarMenuButton>
     </div>
   );

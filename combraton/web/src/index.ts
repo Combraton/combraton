@@ -21,7 +21,7 @@ export {
 } from "./host.ts";
 export { saveToMemory } from "./memory/memory-words.ts";
 export { ProblemNote } from "./parts/problem-note.tsx";
-export { StateWord, workLook } from "./parts/state-word.tsx";
+export { type StateLook, StateWord, workLook } from "./parts/state-word.tsx";
 export { ViewSwitch } from "./parts/view-switch.tsx";
 export { type NameTip, NameTipContext } from "./parts/whole-name.tsx";
 export { asCallError, connectionLost, noServer, outcomeUnknown } from "./problems.ts";

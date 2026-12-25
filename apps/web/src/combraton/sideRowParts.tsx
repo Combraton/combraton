@@ -1,7 +1,13 @@
 // The parts of a sidebar row that only the app can fill: the clock, the computer, a chat's agent.
 import type { EnvironmentId } from "@combraton-base/contracts";
-import { FinishedWord, SideLine, StateWord, timeWords, workLook } from "@combraton/web";
-import { T } from "gt-react";
+import {
+  FinishedWord,
+  SideLine,
+  type StateLook,
+  StateWord,
+  timeWords,
+  workLook,
+} from "@combraton/web";
 import type { ReactNode } from "react";
 
 import { ProviderInstanceIcon, providerTextColor } from "../components/chat/ProviderInstanceIcon";
@@ -28,7 +34,7 @@ export function useComputerName(environmentId: EnvironmentId): string | null {
   return known.find((one) => one.environmentId === environmentId)?.label ?? null;
 }
 
-/** The sign of a chat's agent in a small tinted square. Its name stands in the line below. */
+/** The sign of a chat's agent in a small tinted square. The hover card says its name too. */
 export function ChatSign({ agent }: { readonly agent: SidebarProviderEntry | null }) {
   if (agent === null) return <span aria-hidden className="size-4.5 rounded-sm bg-muted" />;
   const { className, style } = providerTextColor(agent.driverKind);
@@ -57,22 +63,37 @@ interface ChatStateProps {
   readonly isUnread: boolean;
 }
 
-// The words for what waits are the same everywhere. For the rest the app knows more than we do.
-function ChatState({ thread, appWord, isUnread }: ChatStateProps) {
-  if (chatWaits(thread)) return <StateWord {...workLook("needsYou")} />;
-  if (appWord !== null) return appWord;
-  const { latestRun } = thread;
-  if (latestRun === null) return null;
-  if (latestRun.status === "interrupted" || latestRun.status === "cancelled")
-    return (
-      <span className="whitespace-nowrap">
-        <T>Stopped</T>
-      </span>
-    );
-  return <FinishedWord isNew={isUnread} />;
+/** How the last answer of a chat ended, when it did. A failure stays one after it was seen. */
+function endLook({ latestRun }: SidebarThreadSummary): StateLook | null {
+  switch (latestRun?.status) {
+    case "completed":
+      return workLook("done");
+    case "failed":
+      return workLook("failed");
+    case "interrupted":
+    case "cancelled":
+      return workLook("stopped");
+    default:
+      return null;
+  }
 }
 
-/** The second line of a chat's row: its state, its agent, and where it is when no heading says it. */
+/** The state of a chat in one word, for a screen reader, which hears a row as one name. */
+export function chatWord(thread: SidebarThreadSummary, appWord: string | null): string | null {
+  if (chatWaits(thread)) return workLook("needsYou").word;
+  return appWord ?? endLook(thread)?.word ?? null;
+}
+
+// The words for what waits are the same everywhere. For the rest the app knows more than we do.
+function chatState({ thread, appWord, isUnread }: ChatStateProps): ReactNode {
+  if (chatWaits(thread)) return <StateWord {...workLook("needsYou")} />;
+  if (appWord !== null) return appWord;
+  const look = endLook(thread);
+  if (look === null) return null;
+  return look.word === "Finished" ? <FinishedWord isNew={isUnread} /> : <StateWord {...look} />;
+}
+
+/** The second line of a chat's row: its state, and its agent or, when no heading says it, its project. */
 export function ChatLine({
   agent,
   place,
@@ -86,8 +107,8 @@ export function ChatLine({
   const computer = useComputerName(state.thread.environmentId);
   return (
     <SideLine
-      state={<ChatState {...state} />}
-      words={[agent?.displayName ?? null, place, computer]}
+      state={chatState(state)}
+      words={[place === null ? (agent?.displayName ?? null) : null, place, computer]}
     >
       {children}
     </SideLine>

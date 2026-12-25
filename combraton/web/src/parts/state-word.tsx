@@ -24,8 +24,8 @@ const looks: Readonly<Record<StepState | WorkState, StateLook>> = {
   stopped: { word: "Stopped", tone: "quiet" },
 };
 
-/** The word and colour of a piece of work. It is never green: only a single step can be proved. */
-export const workLook = (state: WorkState): StateLook => looks[state];
+/** The word and colour of a piece of work or a chat, never green: only a single step can be proved. */
+export const workLook = (state: WorkState | StepState): StateLook => looks[state];
 
 /**
  * The word and colour of a step. A result that was taken over says so, `from` naming where from,
