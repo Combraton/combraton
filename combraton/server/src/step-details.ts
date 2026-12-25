@@ -74,17 +74,19 @@ export const stepDetails = Effect.fn("stepDetails")(function* (asked: Input) {
     (one) => one.step.id === stepId && one.round === round,
   );
   const check = lastOf(events, "checkEnded", stepId, round);
-  const starts = events.filter(
-    ({ event }) =>
-      (event.type === "stepStarted" || event.type === "agentRestarted") &&
-      event.stepId === stepId &&
-      event.round === round,
+  const starts = events.flatMap(({ event }) =>
+    (event.type === "stepStarted" || event.type === "agentRestarted") &&
+    event.stepId === stepId &&
+    event.round === round
+      ? [event]
+      : [],
   );
   const details: StepDetails = {
     runId,
     stepId,
     round,
-    brief: started?.brief ?? null,
+    // Older runs did not save what the second agent after a crash was told.
+    brief: starts.at(-1)?.brief ?? started?.brief ?? null,
     ...(yield* givenTo(run, { stepId, round })),
     command: check
       ? { command: check.command, exitCode: check.exitCode, output: check.output }

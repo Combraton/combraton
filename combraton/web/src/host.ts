@@ -6,6 +6,8 @@ import { type ComponentType, createContext, type ReactNode, use } from "react";
 export interface ReadyAgent {
   readonly agent: AgentId;
   readonly models: readonly { readonly model: string; readonly name: string }[];
+  /** There may be more models than these. */
+  readonly modelsIncomplete?: true;
 }
 
 /** What a work's page shows. `runId` picks a path and `stepId` the step in the side panel. */

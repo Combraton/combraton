@@ -9,6 +9,7 @@ const findsNothing = () => Effect.succeed([]);
 const knowsNone = () => Effect.succeed(new Map());
 const givesNothing = () => Effect.succeed(emptyPack);
 const hasNoNote = () => Effect.fail(noteNotFound());
+const hasNone = () => Effect.succeed(false);
 const isAlwaysOn = () => Effect.succeed(true);
 const doesNothing = () => Effect.void;
 
@@ -19,6 +20,7 @@ export const layerEmpty = Layer.succeed(ProjectMemory, {
   check: findsNothing,
   show: givesNothing,
   list: findsNothing,
+  hasNotes: hasNone,
   find: knowsNone,
   confirm: doesNothing,
   drop: doesNothing,

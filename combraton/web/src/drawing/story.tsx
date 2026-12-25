@@ -119,6 +119,7 @@ export function Story({
   work,
   run,
   summary,
+  inTurn,
   plain,
   starting,
   onRun,
@@ -126,6 +127,8 @@ export function Story({
   readonly work: WorkView;
   readonly run: RunView | null;
   readonly summary: string;
+  /** Why steps that change files wait for each other, where the person could wonder. */
+  readonly inTurn: string | null;
   /** A normal chat shown as a drawing: nothing of a run can be done with it. */
   readonly plain: boolean;
   readonly starting: boolean;
@@ -134,6 +137,7 @@ export function Story({
   return (
     <header className="flex flex-col gap-2">
       <p className="text-base leading-6 text-pretty">{summary}</p>
+      {inTurn === null ? null : <p className="text-sm text-muted-foreground">{inTurn}</p>}
       {plain ? (
         <p className="text-sm font-semibold">{run?.now}</p>
       ) : run ? (

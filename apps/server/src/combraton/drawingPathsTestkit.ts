@@ -186,7 +186,10 @@ export const makePlace = Effect.fn("makePlace")(function* (
   const outside = Layer.mergeAll(
     Layer.succeedContext(steps),
     Layer.succeed(Projects, { folderOf }),
-    Layer.succeed(ReadyAgents, { list: Effect.succeed([]) }),
+    Layer.succeed(ReadyAgents, {
+      list: Effect.succeed([]),
+      offers: Effect.fn("ReadyAgents.offers")(() => Effect.succeed(true)),
+    }),
     layerChatsOf(chats, chatsAtWork),
     layerNoMemory,
     Layer.succeed(CommandEnvironment, { current: Effect.succeed({ PATH: "/usr/bin:/bin" }) }),

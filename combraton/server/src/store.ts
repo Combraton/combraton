@@ -18,6 +18,8 @@ export class Store extends Context.Service<
   {
     /** All of them, the newest first. */
     readonly works: Answer<readonly WorkRecord[]>;
+    /** Whether a project has any work, archived or not, also when its row cannot be read. */
+    readonly hasWork: (projectId: string) => Answer<boolean>;
     readonly work: (workId: string) => Answer<WorkRecord>;
     /** Its drawing gets the number 1. */
     readonly addWork: (work: Omit<WorkRecord, "version">) => Answer<void>;
@@ -98,6 +100,10 @@ const storeWorks = (sql: SqlClient.SqlClient) => {
       Effect.catch(cannotRead),
       Effect.flatMap((rows) => readEach(rows, readWork)),
     ),
+    hasWork: Effect.fn("Store.hasWork")(function* (projectId: string) {
+      const rows = yield* sql`SELECT 1 FROM works WHERE project_id = ${projectId} LIMIT 1`;
+      return rows.length > 0;
+    }, Effect.catch(cannotRead)),
     addWork: Effect.fn("Store.addWork")(function* (record: Omit<WorkRecord, "version">) {
       yield* sql`INSERT INTO works ${sql.insert(yield* writeWork({ ...record, version: 1 }))}`;
     }, Effect.catch(cannotSave)),
