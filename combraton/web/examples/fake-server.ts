@@ -39,6 +39,8 @@ const always: Calls = {
   ...followAnswers,
   ...compareAnswers,
   ...memoryAnswers,
+  listOldFolders: () => Promise.resolve({ works: [] }),
+  removeOldFolder: nothing,
   connectTelegram: nothing,
   allowTelegramAccount: nothing,
   disconnectTelegram: nothing,

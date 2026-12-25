@@ -94,10 +94,11 @@ export const drawingRules = Effect.fn("drawingRules")(function* (projectId: stri
 }, Effect.catch(cannotRead));
 
 /** What the page shows and asks before the first run in a project. */
-export const getProject = Effect.fn("getProject")(function* (input: {
+export const getProject = Effect.fn("getProject")(function* ({
+  projectId,
+}: {
   readonly projectId: string;
 }) {
-  const { projectId } = input;
   const folders = yield* RunFolders;
   const folder = yield* projectFolderOf(projectId);
   const state = yield* folders.inspect(folder).pipe(Effect.catch(fromRunner));

@@ -12,7 +12,7 @@ import type { NumberedRunEvent, StepEnd } from "@combraton/runner";
 import * as Effect from "effect/Effect";
 
 import { quoteFrom, wordsOfPerson } from "./persons-words.ts";
-import type { RunRecord } from "./records.ts";
+import { folderNow, type RunRecord } from "./records.ts";
 import { agentOf, eventsOf } from "./run-past.ts";
 import { Store } from "./store.ts";
 
@@ -29,9 +29,9 @@ export const noteText = (text: string): string => {
 };
 
 /** The files of a run are in its own folder until the person takes them. */
-const projectOfRun = ({ plan, folder }: RunRecord): Project => ({
-  id: plan.projectId,
-  folder: folder ?? plan.projectFolder,
+const projectOfRun = (run: RunRecord): Project => ({
+  id: run.plan.projectId,
+  folder: folderNow(run) ?? run.plan.projectFolder,
 });
 
 type Planned = Pick<RunRecord, "plan">;

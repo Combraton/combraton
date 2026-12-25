@@ -5,7 +5,7 @@ import { CheckResult, Problem } from "../check.ts";
 import { AgentId, Template, Workflow } from "../workflow.ts";
 import { Comparison, MergeResult, ToMerge } from "./comparison.ts";
 import { MemoryRow, NoteKind } from "./memory-view.ts";
-import { Change, ProjectSetup, ProjectView } from "./project.ts";
+import { Change, OldFolders, ProjectSetup, ProjectView } from "./project.ts";
 import { Receipt } from "./receipt.ts";
 import { BranchKind } from "./run-view.ts";
 import { StepDetails } from "./step-details.ts";
@@ -144,6 +144,11 @@ export const calls = {
   /** `seen` is the `state` that the person saw. Anything else is never merged. */
   merge: operate({ runId: text, seen: text }, MergeResult),
   receipt: read({ runId: text }, Receipt),
+
+  /** The folders of all runs that are over, on this server. It measures them, so it can take long. */
+  listOldFolders: read({}, Schema.Struct({ works: Schema.Array(OldFolders) })),
+  /** For good. `seen` is the `state` in the list. When the files are others by now, nothing is removed. */
+  removeOldFolder: operate({ runId: text, seen: text }, nothing),
 
   getProject: read({ projectId: text }, ProjectView),
   saveProjectSetup: operate({ projectId: text, setup: ProjectSetup }, nothing),

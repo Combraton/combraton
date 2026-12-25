@@ -58,6 +58,8 @@ export const WorkRow = Schema.Struct({
   ),
   /** Every chat that the work started, also in earlier rounds and runs. Never the person's own. */
   heldChatIds: Schema.Array(Schema.String),
+  /** The chats that cannot go on, because the person removed the folder they worked in. */
+  closedChatIds: Schema.optional(Schema.Array(Schema.String)),
 });
 export type WorkRow = typeof WorkRow.Type;
 

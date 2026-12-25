@@ -34,6 +34,17 @@ export function isStepChat(
   );
 }
 
+/** Whether a chat cannot go on, because the person removed the folder it worked in. */
+export const isClosedChat = (
+  placed: readonly PlacedRow[],
+  environmentId: EnvironmentId,
+  chatId: string,
+): boolean =>
+  placed.some(
+    (one) =>
+      one.environmentId === environmentId && one.row.closedChatIds?.includes(chatId) === true,
+  );
+
 /**
  * Whether a question or a permission waits on the drawing that this chat belongs to. The answer goes
  * there: written into the chat of a step, it would reach nobody.

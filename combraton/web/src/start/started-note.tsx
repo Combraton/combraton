@@ -2,6 +2,13 @@ import { XIcon } from "lucide-react";
 
 import { Button, DrawingIcon } from "../parts/index.ts";
 
+/** Stands in the place of the message box when the folder a chat worked in was removed. */
+export const ClosedChatNote = () => (
+  <p className="px-3 py-4 text-center text-sm text-muted-foreground">
+    You removed the folder that this chat worked in, so it cannot go on.
+  </p>
+);
+
 /** At a message box that the person was still using when their workflow started. */
 export function StartedNote({
   onOpen,

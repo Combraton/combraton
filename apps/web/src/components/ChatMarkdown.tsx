@@ -11,6 +11,7 @@ import {
   extractInlineCodeSpans,
   encodeMarkdownLinkBoundaryWhitespace,
   extractMarkdownLinkHrefs,
+  holdFileLinkSpaces,
   inlineCodeFilePathCandidate,
   parseMarkdownSandboxFileLink,
   markdownImageSizeKey,
@@ -1998,7 +1999,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
     const end = node?.position?.end.offset;
     const source = start !== undefined && end !== undefined ? text.slice(start, end) : "";
     const copyMarkdown =
-      source.startsWith("[") && source.includes("](")
+      source.startsWith("[") && source.includes("](") && holdFileLinkSpaces(source) === source
         ? source
         : // Drive paths keep backslash escapes literally, so character references stand in.
           `[${(label || fileLinkMeta.basename).replace(/[\\[\]]/g, (char) => `&#${char.charCodeAt(0)};`)}](${markdownDestination(normalizedHref)})`;

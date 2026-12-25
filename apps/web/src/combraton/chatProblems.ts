@@ -64,11 +64,14 @@ const said = ["user_message", "assistant_message"];
  */
 export function shownItems(
   items: readonly OrchestrationV2ProjectedTurnItem[],
-  show: Exclude<ChatShow, "everything">,
+  show: ChatShow,
 ): OrchestrationV2ProjectedTurnItem[] {
   const wrong = new Set(problemsOf(items).map(({ from }) => from));
   return items
-    .filter((one) => (show === "problems" ? wrong.has(one) : said.includes(one.item.type)))
+    .filter((one) => {
+      if (show === "everything") return true;
+      return show === "problems" ? wrong.has(one) : said.includes(one.item.type);
+    })
     .map((one) =>
       one.item.type === "user_message" ? one : { ...one, item: { ...one.item, runId: null } },
     );
