@@ -4,6 +4,8 @@ import type { KeyName, KeyPlace } from "@combraton/drawing/keys";
 import type { StartFrom } from "@combraton/drawing/views";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
+import type { ProjectChat } from "./project/project-cards.ts";
+
 /** An agent that is installed and signed in, with the models the person can pick for it. */
 export interface ReadyAgent {
   readonly agent: AgentId;
@@ -98,8 +100,8 @@ export interface LogProps {
   readonly children: ReactNode;
 }
 
-/** The pages that belong to a project and not to one piece of work. */
-export type ProjectPage = "memory" | "templates" | "rules" | "setup";
+/** The pages that belong to a project and not to one piece of work. "work" is the one of all its work. */
+export type ProjectPage = "work" | "memory" | "templates" | "rules" | "setup";
 
 /** The keys as the person has set them in the app, and what they are called on this system. */
 export interface Keys {
@@ -122,6 +124,13 @@ export interface Host {
   /** The name of the model that an agent uses in a project when nobody picks one, if it is known. */
   readonly usualModel: (projectId: string, agent: AgentId) => string | null;
   readonly projectName: (projectId: string) => string;
+  /** Where the project lies, as short as a person writes it. Empty when nobody knows. */
+  readonly projectFolder: (projectId: string) => string;
+  /** The normal chats of a project that no work holds, kept up to date, for `children`. */
+  readonly ProjectChats: ComponentType<{
+    readonly projectId: string;
+    readonly children: (chats: readonly ProjectChat[]) => ReactNode;
+  }>;
   readonly openChat: (chatId: string) => void;
   /** Without a place, or with a part of one, the rest is the plain drawing. */
   readonly openWork: (workId: string, place?: Partial<WorkPlace>) => void;
@@ -152,9 +161,11 @@ export interface Host {
   readonly look: { readonly isDark: boolean; readonly change: () => void };
   /** Opens an empty chat in this project. Without one the person chooses it first. */
   readonly newChat: (projectId: string | null) => void;
+  /** The same with "Workflow" chosen at its message box. */
+  readonly newWorkflow: (projectId: string) => void;
   /** Goes to the search in the sidebar, which opens for it. */
   readonly openSearch: () => void;
-  /** Opens the list of all projects in the sidebar. */
+  /** Opens the page of all projects. */
   readonly openProjects: () => void;
   /**
    * While it is on the page, a panel stands beside a drawing, and the sidebar makes room when too
@@ -208,6 +219,9 @@ export interface Host {
 
 /** The project of the fields below it, for what depends on the project, such as the usual model. */
 export const ProjectContext = createContext<string | null>(null);
+
+/** The project of the drawing on the screen. `null` for a drawing that is of none. */
+export const DrawnProjectContext = createContext<string | null>(null);
 
 /** Gives the app to every screen below it. */
 export const HostContext = createContext<Host | null>(null);

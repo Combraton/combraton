@@ -274,8 +274,11 @@ export function SidebarProjectScopeMenu({
             label={
               filtered
                 ? gt`${{ projects: projectLabel }} · ${{ environments: environmentLabel }}`
-                : projectLabel
+                : scopedProjectGroups.length > 0
+                  ? projectLabel
+                  : null
             }
+            chosen={scopedProjectGroups.map((project) => project.displayName).join(", ")}
           />
         }
       >

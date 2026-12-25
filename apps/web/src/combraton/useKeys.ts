@@ -1,5 +1,9 @@
 // The keys of our pages and what they reach in the app: the theme, a new chat and the sidebar.
-import { scopeProjectRef } from "@combraton-base/client-runtime/environment";
+import {
+  scopedThreadKey,
+  scopeProjectRef,
+  scopeThreadRef,
+} from "@combraton-base/client-runtime/environment";
 import { type EnvironmentId, ProjectId } from "@combraton-base/contracts";
 import type { Host } from "@combraton/web";
 import { useAtomValue } from "@effect/atom-react";
@@ -10,9 +14,17 @@ import { useNewThreadHandler } from "../hooks/useHandleNewThread";
 import { setAppearanceMode, useRenderedAppearance } from "../hooks/useTheme";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { keysFrom } from "./keys";
-import { goInSidebar, PanelRoom } from "./SidebarKeeper";
+import { changeBox } from "./startBoxes";
+import { goToSearch, PanelRoom } from "./SidebarKeeper";
 
-type Reached = "keys" | "look" | "newChat" | "openSearch" | "openProjects" | "PanelRoom";
+type Reached =
+  | "keys"
+  | "look"
+  | "newChat"
+  | "newWorkflow"
+  | "openSearch"
+  | "openProjects"
+  | "PanelRoom";
 
 /** What our screens need from the app for their keys and the small buttons of the top line. */
 export function useKeys(environmentId: EnvironmentId): Pick<Host, Reached> {
@@ -27,8 +39,16 @@ export function useKeys(environmentId: EnvironmentId): Pick<Host, Reached> {
       if (projectId === null) openCommandPalette({ open: "new-thread-in" });
       else void openNewChat(scopeProjectRef(environmentId, ProjectId.make(projectId)));
     },
-    openSearch: () => goInSidebar("search"),
-    openProjects: () => goInSidebar("projects"),
+    newWorkflow: (projectId) => {
+      const project = scopeProjectRef(environmentId, ProjectId.make(projectId));
+      void openNewChat(project).then((opened) => {
+        if (opened === null) return;
+        const boxKey = scopedThreadKey(scopeThreadRef(environmentId, opened.threadId));
+        changeBox(boxKey, { kind: "workflow", replaces: null });
+      });
+    },
+    openSearch: goToSearch,
+    openProjects: () => void navigate({ to: "/projects" }),
     PanelRoom,
   };
 }

@@ -3,17 +3,20 @@ import { cardOf, usePageKeys } from "../keys/page-keys.tsx";
 import type { useHands } from "./use-hands.ts";
 import type { useRoving } from "./use-roving.ts";
 import type { useView } from "./use-view.ts";
+import { useSmaller } from "./use-smaller.ts";
 import { smallStep } from "./zoom.tsx";
 
 /** The keys that every drawing has: they zoom it, and the arrow keys go to its cards. */
 export function useViewKeys(
-  { fit, zoom }: Pick<ReturnType<typeof useView>, "fit" | "zoom">,
+  seen: Pick<ReturnType<typeof useView>, "fit" | "zoom" | "view">,
   { tabbable, focus }: Pick<ReturnType<typeof useRoving>, "tabbable" | "focus">,
 ): void {
+  const { fit, zoom } = seen;
+  const { smaller } = useSmaller(seen);
   usePageKeys("drawingOpen", {
     "drawing.fit": fit,
     "drawing.zoomIn": () => zoom(smallStep),
-    "drawing.zoomOut": () => zoom(1 / smallStep),
+    "drawing.zoomOut": smaller,
     // On a card the arrow keys go to the next one. From anywhere else they come to the drawing.
     arrows: (event) => {
       if (cardOf(event) === null && tabbable !== undefined) focus(tabbable);

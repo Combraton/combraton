@@ -11,6 +11,20 @@ const otherYear = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
+const dayNumber = new Intl.DateTimeFormat("en-CA");
+
+/** "Today", "Yesterday", or the date, with the year when it is another one. Empty for no real time. */
+export function dayWords(at: string, now: number): string {
+  const then = Date.parse(at);
+  if (Number.isNaN(then)) return "";
+  // A clock can run a little ahead.
+  // Counted in days of the calendar. A day on which the clocks change is one, however long it is.
+  const ago = Date.parse(dayNumber.format(now)) - Date.parse(dayNumber.format(then));
+  if (then >= now || ago === 0) return "Today";
+  if (ago === day) return "Yesterday";
+  return (year.format(then) === year.format(now) ? thisYear : otherYear).format(then);
+}
+
 /** "now", "12 min", "2 h", "3 days", and the date from a week on. Empty for no real time. */
 export function timeWords(at: string, now: number): string {
   const then = Date.parse(at);

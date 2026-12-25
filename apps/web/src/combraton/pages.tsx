@@ -1,4 +1,4 @@
-// The three pages of ours. Each route file only reads its address and names one of them.
+// The pages of ours. Each route file only reads its address and names one of them.
 import { scopeThreadRef } from "@combraton-base/client-runtime/environment";
 import { EnvironmentId, ThreadId } from "@combraton-base/contracts";
 import {
@@ -12,16 +12,21 @@ import {
 } from "@combraton/web";
 import { PlainChatScreen } from "@combraton/web/plain-chat";
 import { ProjectScreen } from "@combraton/web/project-screen";
+import { ProjectsPage } from "@combraton/web/projects-page";
 import { WorkPage } from "@combraton/web/work-page";
 import { useAtomValue } from "@effect/atom-react";
-import { Navigate } from "@tanstack/react-router";
+import { Navigate, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 
+import { openCommandPalette } from "../commandPaletteBus";
 import { SidebarInset } from "../components/ui/sidebar";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
 import { isElectron } from "../env";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
+import { useProjects } from "../state/entities";
+import { usePrimaryEnvironmentId } from "../state/environments";
 import { environmentUnreachableAtom } from "../state/presentation";
+import { useAllProjects } from "./allProjects";
 import { CombratonScreens } from "./host";
 import { useNewsOfChat, usePlainChat } from "./plainChat";
 import { TellMeLine } from "./waitingNoticesAsk";
@@ -39,6 +44,15 @@ function NoServer() {
   );
 }
 
+const Room = ({ children }: { readonly children: ReactNode }) => (
+  <SidebarInset
+    {...workspaceAreaProps("work", 1)}
+    className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
+  >
+    {children}
+  </SidebarInset>
+);
+
 function Page({
   environmentId,
   children,
@@ -48,16 +62,13 @@ function Page({
 }) {
   const hasNoServer = useAtomValue(environmentUnreachableAtom(environmentId));
   return (
-    <SidebarInset
-      {...workspaceAreaProps("work", 1)}
-      className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
-    >
+    <Room>
       {hasNoServer ? (
         <NoServer />
       ) : (
         <CombratonScreens environmentId={environmentId}>{children}</CombratonScreens>
       )}
-    </SidebarInset>
+    </Room>
   );
 }
 
@@ -83,7 +94,46 @@ export function WorkRoutePage({
   );
 }
 
-/** The memory of a project, or its templates, also at the rules for drawing or at the answer before a run. */
+function AllProjects() {
+  const navigate = useNavigate();
+  const { projects, isHere } = useAllProjects();
+  return (
+    <ProjectsPage
+      projects={projects}
+      isHere={isHere}
+      onOpen={(key) => {
+        const project = projects.find((one) => one.key === key);
+        if (project === undefined) return;
+        const { environmentId, projectId } = project;
+        void navigate({
+          to: "/project/$environmentId/$projectId/$page",
+          params: { environmentId, projectId, page: "work" },
+        });
+      }}
+      onOpenFolder={() => openCommandPalette({ open: "add-project" })}
+    />
+  );
+}
+
+/**
+ * All projects on every computer, also while one cannot be reached. What waits beside it is of the
+ * person's own computer.
+ */
+export function ProjectsRoutePage() {
+  const own = usePrimaryEnvironmentId();
+  const [first] = useProjects();
+  const environmentId = own ?? first?.environmentId ?? null;
+  if (environmentId === null) return null;
+  return (
+    <Room>
+      <CombratonScreens environmentId={environmentId}>
+        <AllProjects />
+      </CombratonScreens>
+    </Room>
+  );
+}
+
+/** All the work of a project, its memory, or its templates, also at the rules for drawing or at the answer before a run. */
 export function ProjectRoutePage({
   environmentId,
   projectId,

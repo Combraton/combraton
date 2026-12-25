@@ -1,5 +1,5 @@
 // Two paths of a piece of work: which steps they share, and both drawings as one.
-import { rowsOf, type Step, type Workflow } from "@combraton/drawing";
+import { rowsOf, type Shape, type Step, type Workflow } from "@combraton/drawing";
 import type { PathName, RunView, StepView, WorkView } from "@combraton/drawing/views";
 
 import type { CardModel } from "./cards.ts";
@@ -36,11 +36,18 @@ export const askedKey = ":asked";
 
 const atWork: readonly StepView["state"][] = ["waiting", "working", "needsYou"];
 
+/** What of a run says which steps it shares with another one. */
+interface PathNow {
+  readonly startedAt: string;
+  readonly workflow: Shape;
+  readonly steps: readonly Pick<StepView, "stepId" | "state" | "reused" | "startedAt">[];
+}
+
 /**
  * The steps whose results count on both paths. The second path says what it took over. A step is no
  * longer shared once either path has done it, or one before it, again.
  */
-export function sharedSteps(first: RunView, second: RunView): ReadonlySet<string> {
+export function sharedSteps(first: PathNow, second: PathNow): ReadonlySet<string> {
   const before = new Map(first.steps.map((view) => [view.stepId, view]));
   const taken = new Set(second.steps.filter((view) => view.reused).map(({ stepId }) => stepId));
   const isSame = (id: string) => {

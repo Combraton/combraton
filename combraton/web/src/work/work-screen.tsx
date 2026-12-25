@@ -11,7 +11,7 @@ import { NeedsYou } from "../needs-you/needs-you.tsx";
 import { Button, ProblemNote } from "../parts/index.ts";
 import { ReceiptPage } from "../receipt/receipt-page.tsx";
 import { SetupQuestion } from "../setup/setup-question.tsx";
-import { useHost } from "../host.ts";
+import { DrawnProjectContext, useHost } from "../host.ts";
 import { PageKeys } from "../keys/page-keys.tsx";
 import { NothingYet } from "../log/nothing-yet.tsx";
 import { StepsPage } from "../log/steps-page.tsx";
@@ -33,7 +33,7 @@ export function WorkScreen(
     readonly note?: ReactNode;
   },
 ) {
-  const { work, problem, onRetry, note } = given;
+  const { work, plainChat, problem, onRetry, note } = given;
   const paths = useShownPaths(given);
   const { place } = paths;
   const props = { ...given, place, paths };
@@ -65,7 +65,9 @@ export function WorkScreen(
             work={work}
             isDraft={props.plainChat === null && work.runs.length === 0}
           >
-            <DrawingWithPanel {...props} />
+            <DrawnProjectContext value={plainChat?.inProject === false ? null : work.projectId}>
+              <DrawingWithPanel {...props} />
+            </DrawnProjectContext>
           </CommandsInSight>
         )}
       </div>

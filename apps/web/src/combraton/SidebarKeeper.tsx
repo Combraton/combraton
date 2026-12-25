@@ -1,4 +1,4 @@
-// What our pages want from the sidebar: room for a drawing beside a panel, its search and its projects.
+// What our pages want from the sidebar: room for a drawing beside a panel, its search.
 import type { Host } from "@combraton/web";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import { create } from "zustand";
@@ -8,14 +8,14 @@ import { useSidebar } from "../components/ui/sidebar";
 interface Wanted {
   /** The panels beside a drawing, each narrow or not. One closes as the next one opens. */
   readonly panels: ReadonlyMap<symbol, boolean>;
-  /** What in the sidebar shall have the keyboard. */
-  readonly goTo: "search" | "projects" | null;
+  /** Whether the search in the sidebar shall have the keyboard. */
+  readonly toSearch: boolean;
 }
 
-const useWanted = create<Wanted>(() => ({ panels: new Map(), goTo: null }));
+const useWanted = create<Wanted>(() => ({ panels: new Map(), toSearch: false }));
 
-/** Opens the sidebar and goes to its search, or opens its list of projects. */
-export const goInSidebar = (goTo: "search" | "projects") => useWanted.setState({ goTo });
+/** Opens the sidebar and goes to its search. */
+export const goToSearch = () => useWanted.setState({ toSearch: true });
 
 /** While it is on the page, a panel stands beside the drawing. */
 export const PanelRoom: Host["PanelRoom"] = ({ isNarrow }) => {
@@ -34,10 +34,8 @@ export const PanelRoom: Host["PanelRoom"] = ({ isNarrow }) => {
   return null;
 };
 
-const inSidebar = {
-  search: "[data-app-sidebar] input[type='search'], [data-mobile='true'] input[type='search']",
-  projects: "[data-all-projects] button",
-};
+const searchBox =
+  "[data-app-sidebar] input[type='search'], [data-mobile='true'] input[type='search']";
 
 // The narrowest place that a drawing keeps beside a panel and the sidebar, and how wide a panel is.
 const drawingRem = 43.75;
@@ -59,7 +57,7 @@ function isTight(isNarrow: boolean, windowWidth: number, box: Element | null): b
 export function SidebarKeeper({ windowWidth }: { readonly windowWidth: number }) {
   const { isMobile, open, setOpen, openMobile, setOpenMobile } = useSidebar();
   const panel = useWanted(({ panels }) => [...panels.values()].at(-1));
-  const goTo = useWanted((wanted) => wanted.goTo);
+  const toSearch = useWanted((wanted) => wanted.toSearch);
   const box = useRef<HTMLSpanElement>(null);
   // "folded": we did it. "theirs": the person opened it beside the panel.
   const state = useRef<{ now: "free" | "folded" | "theirs"; wasOpen: boolean }>({
@@ -92,15 +90,13 @@ export function SidebarKeeper({ windowWidth }: { readonly windowWidth: number })
   const show = useEffectEvent(() => (isMobile ? setOpenMobile : setOpen)(true));
   // oxlint-disable-next-line combraton/no-unreasoned-state-sync -- gives the keyboard to a part of the app's sidebar once that is on the page
   useEffect(() => {
-    if (goTo === null) return;
+    if (!toSearch) return;
     if (!isShown) {
       show();
       return;
     }
-    useWanted.setState({ goTo: null });
-    const found = document.querySelector<HTMLElement>(inSidebar[goTo]);
-    found?.focus();
-    if (goTo === "projects") found?.click();
-  }, [goTo, isShown]);
+    useWanted.setState({ toSearch: false });
+    document.querySelector<HTMLElement>(searchBox)?.focus();
+  }, [toSearch, isShown]);
   return <span ref={box} hidden />;
 }

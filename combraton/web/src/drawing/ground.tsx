@@ -51,8 +51,7 @@ export function Ground(props: GroundProps) {
       <Zoom
         bottom={covered.bottom + 14}
         flat={free < zoomHeight * text}
-        onZoom={seen.zoom}
-        onFit={seen.fit}
+        seen={seen}
         beside={beside}
       />
       {over}

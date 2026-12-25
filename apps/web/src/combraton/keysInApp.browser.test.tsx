@@ -56,8 +56,8 @@ describe("a key on our own pages", () => {
     expect(at(screen)).toMatch(/^\/(draft|$)/);
   });
 
-  it("goes to the search and to the projects of the sidebar, also when it is folded", async () => {
-    await using _ = await onDrawing();
+  it("goes to the search of the sidebar and to the two pages of projects", async () => {
+    await using screen = await onDrawing();
     await userEvent.keyboard("/");
     await expect.element(search()).toHaveFocus();
     await expect.element(search()).toHaveValue("");
@@ -65,12 +65,15 @@ describe("a key on our own pages", () => {
     (document.activeElement as HTMLElement).blur();
     await userEvent.keyboard("{ControlOrMeta>}b{/ControlOrMeta}");
     await aMoment();
+    await userEvent.keyboard("p");
+    await expect.element(title("render")).toBeVisible();
+    expect(at(screen)).toBe(addressOf.project("work"));
+    await userEvent.keyboard("p");
     await userEvent.keyboard("g");
-    await expect.element(page.getByRole("option", { name: "All projects" })).toBeVisible();
-    // The letters go into the list now.
-    await userEvent.keyboard("m");
-    await aMoment();
-    await expect.element(drawing()).toBeInTheDocument();
+    await expect.element(title("All projects")).toBeVisible();
+    expect(at(screen)).toBe("/projects");
+    await userEvent.keyboard("{Escape}{Escape}");
+    await expect.element(drawing()).toBeVisible();
   });
 
   it("makes it dark and light again, as the button does", async () => {

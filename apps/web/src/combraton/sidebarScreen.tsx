@@ -44,6 +44,7 @@ function routerOf(reveal: SidebarRouteReveal): AnyRouter {
     "/$environmentId/$threadId",
     "/work/$environmentId/$workId",
     "/drawing/$environmentId/$chatId",
+    "/projects",
   ];
   return createRouter({
     routeTree: root.addChildren(
@@ -117,7 +118,7 @@ export const rowOf = (screen: SidebarScreen, title: string): Locator =>
 
 /** Chooses the project parcelbay in the menu below the list, as a person does. */
 export async function chooseParcelbay(screen: SidebarScreen) {
-  await screen.getByRole("combobox", { name: "All projects" }).click();
+  await screen.getByRole("combobox", { name: "Projects", exact: true }).click();
   await page.getByRole("option", { name: /parcelbay/ }).click();
   await userEvent.keyboard("{Escape}");
   await expect.element(screen.getByRole("combobox", { name: /parcelbay/ })).toBeVisible();

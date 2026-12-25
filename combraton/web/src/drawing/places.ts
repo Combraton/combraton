@@ -1,5 +1,5 @@
 // Where each card of a drawing stands, worked out from its arrows. Nothing here knows the screen.
-import { type Loop, rowsOf, type Step, stepsAfter, type Workflow } from "@combraton/drawing";
+import { type Loop, rowsOf, type Shape, stepsAfter, type Workflow } from "@combraton/drawing";
 
 import {
   arrowOf,
@@ -48,14 +48,14 @@ function spread(wishes: readonly number[]): readonly number[] {
  * that stands free on the ground (`places`) takes no room in a row.
  */
 export function columnsOf(
-  workflow: Workflow,
+  workflow: Shape,
   places: Places = nowhere,
 ): {
   readonly rows: readonly (readonly string[])[];
   readonly columns: ReadonlyMap<string, number>;
 } {
   const { steps, loops } = workflow;
-  const byId = new Map<string, Step>(steps.map((step) => [step.id, step]));
+  const byId = new Map(steps.map((step) => [step.id, step]));
   const columns = new Map<string, number>();
   const wishOf = (id: string) => {
     const above = (byId.get(id)?.after ?? []).flatMap((one) => columns.get(one) ?? []);

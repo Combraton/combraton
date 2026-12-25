@@ -42,12 +42,14 @@ function ProjectLinks({
   ));
 }
 
-// The keys that go elsewhere in the app, from any page of ours.
-function useAppKeys(projectId: string | null, onNeedsYou: () => void) {
-  const { newChat, openProjects, openSearch } = useHost();
+// The keys that go elsewhere in the app, from any page of ours. `leadsTo` is `null` on the page of
+// the project itself.
+function useAppKeys(leadsTo: string | null, projectId: string | null, onNeedsYou: () => void) {
+  const { newChat, openProject, openProjects, openSearch } = useHost();
   usePageKeys("workflowPageOpen", {
     "navigation.needsYou": onNeedsYou,
     "navigation.newChat": () => newChat(projectId),
+    "navigation.project": leadsTo === null ? undefined : () => openProject(leadsTo, "work"),
     "navigation.projects": openProjects,
     "sidebar.search": openSearch,
   });
@@ -82,7 +84,7 @@ export function PageLinks({
 }) {
   const rows = useAllWork().state;
   const hint = useKeyHint();
-  useAppKeys(projectId, onNeedsYou);
+  useAppKeys(shown === "work" ? null : projectId, projectId, onNeedsYou);
   const waiting = rows === notHereYet ? null : (waitingForYou(rows)?.count ?? 0);
   return (
     <nav

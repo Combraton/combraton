@@ -1,4 +1,13 @@
-import type { Loop, Step, Workflow } from "./workflow.ts";
+import type * as Written from "./workflow.ts";
+
+type Step = Pick<Written.Step, "id" | "after">;
+type Loop = Pick<Written.Loop, "from" | "backTo">;
+
+/** The arrows of a drawing, without what its cards say. */
+export interface Shape {
+  readonly steps: readonly Step[];
+  readonly loops: readonly Loop[];
+}
 
 /** How many steps fit side by side. */
 export const WIDEST_ROW = 3;
@@ -83,7 +92,7 @@ function orderRows(rows: readonly Step[][], loops: readonly Loop[]): string[][] 
  * for a drawing with mistakes, because the person must see it to mend it: an arrow from a step that
  * does not exist is ignored, and steps in a circle share the last row.
  */
-export function rowsOf({ steps, loops }: Workflow): readonly (readonly string[])[] {
+export function rowsOf({ steps, loops }: Shape): readonly (readonly string[])[] {
   const followers = followersOf(steps);
   const rows = earliestRows(steps, followers);
   shortenLoops(rows, loops, followers);
