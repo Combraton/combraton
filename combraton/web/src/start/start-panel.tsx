@@ -8,12 +8,13 @@ import { Button } from "../parts/button.tsx";
 import { ModelSelect } from "../parts/model-select.tsx";
 import { ProblemNote } from "../parts/problem-note.tsx";
 import { useAnswer } from "../use-answer.ts";
-import { Pick, TemplateCards, TemplateForm } from "./template-choice.tsx";
+import { TemplateForm, WayCards } from "./template-choice.tsx";
 import type { Start } from "./use-start.ts";
 
-const drawerLook = "max-w-72 rounded-lg border border-input bg-popover px-2 py-1 text-sm";
+const drawerLook =
+  "max-w-56 min-h-7 rounded-md border border-transparent bg-transparent px-1 text-[0.8125rem] font-medium text-foreground hover:border-input focus-visible:border-input";
 
-// Who draws, and with which of its models.
+// Who draws, and with which of its models: a quiet line, as the usual one is right most of the time.
 function AgentChoice({ start }: { readonly start: Start }) {
   const { agents, openAgentSettings } = useHost();
   if (agents.length === 0) {
@@ -28,8 +29,8 @@ function AgentChoice({ start }: { readonly start: Start }) {
   }
   const chosen = start.from?.kind === "agent" ? start.from : null;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-      <label className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.8125rem] text-muted-foreground">
+      <label className="flex items-center gap-1">
         Drawn by
         <select
           value={chosen?.agent ?? ""}
@@ -43,7 +44,7 @@ function AgentChoice({ start }: { readonly start: Start }) {
         </select>
       </label>
       {chosen ? (
-        <label className="flex items-center gap-2">
+        <label className="flex items-center gap-1">
           Model
           <ModelSelect
             agent={chosen.agent}
@@ -53,9 +54,21 @@ function AgentChoice({ start }: { readonly start: Start }) {
           />
         </label>
       ) : null}
-      <span role="status" className="text-xs text-muted-foreground">
-        {start.sendOff ?? "It draws the steps from your words. Nothing runs until you press Run."}
-      </span>
+    </div>
+  );
+}
+
+// The sentence of "Draw it for me", or why the chosen agent cannot draw.
+function ByAgent({ start, projectId }: { readonly start: Start; readonly projectId: string }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <p role="status" className="text-[0.8125rem] text-muted-foreground">
+        {start.sendOff ??
+          "Write your goal below. The agent draws the steps from it and from your drawing rules."}
+      </p>
+      <ProjectContext value={projectId}>
+        <AgentChoice start={start} />
+      </ProjectContext>
     </div>
   );
 }
@@ -64,21 +77,27 @@ function Chosen({
   start,
   template,
   onDraw,
+  onCancel,
 }: {
   readonly start: Start;
   readonly template: Template;
   readonly onDraw: () => void;
+  readonly onCancel: () => void;
 }) {
   const values = start.from?.kind === "template" ? start.from.values : {};
   const empty = template.workflow.blanks.some((blank) => !values[blank.id]?.trim());
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         if (!empty && !start.sending) onDraw();
       }}
     >
+      <p className="text-[0.8125rem] text-muted-foreground">
+        <b className="font-semibold text-foreground wrap-anywhere">{template.workflow.name}</b> ·
+        fill in the blanks, then you see the drawing.
+      </p>
       <TemplateForm
         template={template}
         values={values}
@@ -87,34 +106,37 @@ function Chosen({
         }
       />
       {/* It stays in sight however long the preview is. */}
-      <div className="sticky -bottom-3 -mx-3 -mb-3 flex flex-wrap items-center gap-3 border-t bg-card p-3">
-        <Button type="submit" look="main" disabled={empty || start.sending}>
-          Show the drawing
+      <div className="sticky -bottom-3.5 -mx-3.5 -mb-3.5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t bg-card px-3.5 py-2.5">
+        <Button look="quiet" onClick={onCancel}>
+          Cancel the template
         </Button>
-        <span className="text-xs text-muted-foreground">
-          {empty ? "Fill in every field first." : "Nothing runs until you press Run."}
-        </span>
+        <div className="ms-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+          <span className="text-xs text-muted-foreground">
+            {empty ? "Fill in every field first." : "Nothing runs until you press Run."}
+          </span>
+          <Button type="submit" look="main" disabled={empty || start.sending}>
+            Show the drawing
+          </Button>
+        </div>
       </div>
     </form>
   );
 }
 
-// "An agent draws it", or one of the templates.
+// "Draw it for me", or one of the templates.
 function Ways({
   start,
   templates,
   loading,
   goalSoFar,
+  onAgent,
 }: {
   readonly start: Start;
   readonly templates: readonly Template[];
   readonly loading: boolean;
   readonly goalSoFar: () => string;
+  readonly onAgent: () => void;
 }) {
-  const templateId = start.from?.kind === "template" ? start.from.templateId : null;
-  const byAgent = () => {
-    if (start.byAgent) start.setFrom(start.byAgent);
-  };
   // The message box goes away, so what stands in it moves to the first question.
   const pick = (id: string) => {
     const typed = start.typedFor(id);
@@ -124,18 +146,20 @@ function Ways({
     start.setFrom({ kind: "template", templateId: id, values });
   };
   return (
-    <fieldset className="flex flex-wrap items-stretch gap-2">
-      <legend className="mb-1.5 text-sm font-semibold">How should it be drawn?</legend>
-      <Pick checked={templateId === null} title="An agent draws it" onPick={byAgent}>
-        {templateId === null ? (
-          <span className="text-xs text-muted-foreground">
-            Write your goal in the box below and press Send.
-          </span>
-        ) : null}
-      </Pick>
-      <TemplateCards templates={templates} chosenId={templateId} onPick={pick} />
+    <fieldset className="flex min-w-0 flex-col gap-1.5">
+      <legend className="sr-only">How should it be drawn?</legend>
+      <p className="text-[0.8125rem] text-muted-foreground">
+        An agent draws the steps from your words. Or start from a template. Nothing runs until you
+        press Run.
+      </p>
+      <WayCards
+        templates={templates}
+        chosenId={start.from?.kind === "template" ? start.from.templateId : null}
+        onAgent={onAgent}
+        onTemplate={pick}
+      />
       {loading ? (
-        <p role="status" className="self-center text-sm text-muted-foreground">
+        <p role="status" className="text-[0.8125rem] text-muted-foreground">
           Loading the templates…
         </p>
       ) : null}
@@ -144,8 +168,8 @@ function Ways({
 }
 
 /**
- * Above the message box: who draws, or which template to use. While a template is chosen the app
- * hides the box, because its questions take the place of a goal.
+ * The upper part of the frame of the message box: who draws, or which template to use. While a
+ * template is chosen the app hides the box, because its questions take the place of a goal.
  */
 export function StartPanel({
   projectId,
@@ -166,17 +190,16 @@ export function StartPanel({
   const templates = value?.templates ?? [];
   const templateId = start.from?.kind === "template" ? start.from.templateId : null;
   const template = templates.find((one) => one.templateId === templateId);
+  const byAgent = () => {
+    if (start.byAgent) start.setFrom(start.byAgent);
+  };
   return (
     <section
       aria-label="New workflow"
-      className="mb-2 flex max-h-[60vh] flex-col gap-3 overflow-auto rounded-xl border bg-card p-3 text-card-foreground"
+      className={`flex max-h-[60vh] flex-col gap-2 overflow-auto border bg-card p-3.5 text-card-foreground ${template ? "rounded-2xl shadow-raised" : "rounded-t-2xl border-b-0 pb-1.5"}`}
     >
-      {template ? null : (
-        <ProjectContext value={projectId}>
-          <AgentChoice start={start} />
-        </ProjectContext>
-      )}
       <Ways
+        onAgent={byAgent}
         start={start}
         templates={templates}
         loading={value === null && problem === null}
@@ -184,8 +207,10 @@ export function StartPanel({
       />
       {problem ? <ProblemNote problem={problem} /> : null}
       {template ? (
-        <Chosen key={template.templateId} start={start} template={template} onDraw={onDraw} />
-      ) : null}
+        <Chosen key={template.templateId} {...{ start, template, onDraw }} onCancel={byAgent} />
+      ) : (
+        <ByAgent start={start} projectId={projectId} />
+      )}
       {start.sending ? <p role="status">Sending your goal…</p> : null}
       {start.problem === null ? null : <ProblemNote problem={start.problem} />}
     </section>

@@ -11,7 +11,7 @@ export interface Start {
   /** Who draws, or what is there already. `null` while no agent is ready and nothing is chosen. */
   readonly from: StartFrom | null;
   readonly setFrom: (from: StartFrom) => void;
-  /** What "An agent draws it" goes back to: the agent and model chosen last. */
+  /** What "Draw it for me" goes back to: the agent and model chosen last. */
   readonly byAgent: StartFrom | null;
   /** Why Send is off: the chosen agent or model is not there any more. `null` while nothing is wrong with it. */
   readonly sendOff: string | null;

@@ -122,7 +122,7 @@ describe("who draws, later", () => {
     const model = screen.getByRole("combobox", { name: "Model" });
     await userEvent.selectOptions(model, "GPT-6 Sol");
     await screen.getByText("Build, then review").first().click();
-    await screen.getByText("An agent draws it").click();
+    await screen.getByText("Draw it for me").click();
     await expect
       .element(screen.getByRole("combobox", { name: "Drawn by" }))
       .toHaveDisplayValue("Codex");

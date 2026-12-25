@@ -255,7 +255,7 @@ describe("what was typed or changed", () => {
     await screen.getByText("Build, then review").click();
     const what = screen.getByRole("textbox", { name: "What should be built?" });
     await what.fill("a switch");
-    await screen.getByText("An agent draws it").click();
+    await screen.getByText("Draw it for me").click();
     await expect.element(what).not.toBeInTheDocument();
     await screen.getByText("Build, then review").click();
     await expect.element(what).toHaveValue("a switch");

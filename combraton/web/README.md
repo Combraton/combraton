@@ -34,10 +34,10 @@ The app fills two things and puts a screen inside them. `apps/web/src/combraton/
 - `src/project/`: the frame of the pages of a project, from `src/memory/`, `src/templates/` and `src/setup/`.
 - `src/folders/`: the part of the storage settings for the folders of old runs. `words.ts` says what would be gone, and which work is ticked at first: only work that is merged.
 - `src/memory/`: the notes of a project. `memory-words.ts` holds what a note says about itself, `you-said.tsx` shows the first lines of what the person wrote, and `save-note.tsx` is also the dialog behind "Save to memory" under an answer.
-- `src/templates/`: the templates page with the four ways to make one, and the drawing rules page.
-- `src/start/`: the panel above the message box, why a goal is not sent, and what stands over a drawing while an agent makes it. While a template is chosen the app hides the message box.
+- `src/templates/`: the templates page, the dialog behind "New template" with the ways to make one, and the drawing rules page.
+- `src/start/`: the upper part of the message box's frame with the ways to a drawing, the title over it, the page "Open a project", why a goal is not sent, and what stands over a drawing while an agent makes it. While a template is chosen the app hides the message box.
 - `src/sidebar/`: the rows in the sidebar with their archive button (the app does the archiving and offers Undo), and `notices.ts`, when a person who looks elsewhere is told.
-- `src/parts/`: button, badge, state word, dialog and the other small parts.
+- `src/parts/`: button, badge, state word, dialog and the other small parts. `page.tsx` is the ground, the column and the title of every page that is not a drawing.
 - `examples/`: recorded work in every state, with a fake server and a fake app. Each part of the product has a file: `start.ts`, `follow.ts`, `compare.ts` and `memory.ts`. `start.ts` takes its states from `start-states.ts`, `edit.ts`, `template-states.ts`, `rules-states.ts` and `setup-states.ts`. In `edit.ts` the server keeps what it is sent, so editing can be tried.
 
 ## How to test it

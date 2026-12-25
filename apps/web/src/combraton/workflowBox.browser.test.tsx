@@ -11,12 +11,14 @@ import branchSelector from "../components/BranchToolbarBranchSelector.tsx?raw";
 import { BranchToolbarEnvModeSelector } from "../components/BranchToolbarEnvModeSelector";
 import { ComposerAttachButton } from "../components/chat/ComposerAttachmentStrip";
 import { ComposerControl } from "../components/chat/ComposerControl";
+import { ComposerPrimaryActions } from "../components/chat/ComposerPrimaryActions";
 import composer from "../components/chat/ChatComposer.tsx?raw";
 import { composerShortcutCommands } from "../components/chat/composerShortcuts";
 import type { ChatComposerHandle } from "../components/chat/ChatComposer";
 import { Combobox, ComboboxTrigger } from "../components/ui/combobox";
 import { Separator } from "../components/ui/separator";
 import { boxOffers, workflowBoxClass } from "./workflowBox";
+import { WorkflowFrame } from "./WorkflowFrame";
 
 const nothing = () => undefined;
 
@@ -143,6 +145,35 @@ describe("the message box while Workflow is chosen", () => {
       commands[key]?.({ event: new KeyboardEvent("keydown"), terminalFocusOwner: null });
     }
     expect(done).toEqual(ran);
+  });
+
+  it("says on the Send button what it does, and keeps the words of a normal chat", async () => {
+    const send = {
+      compact: false,
+      canOperateThread: true,
+      pendingAction: null,
+      isRunning: false,
+      canInterrupt: false,
+      isSendBusy: false,
+      sendDisabledReason: null,
+      isEnvironmentUnavailable: false,
+      isPreparingWorktree: false,
+      hasSendableContent: true,
+      onPreviousPendingQuestion: nothing,
+      onInterrupt: nothing,
+    };
+    const start = { boxClass: "", hidesBox: false, choice: null, panel: null, sendOff: null };
+    const box = (isWorkflow: boolean) => (
+      <WorkflowFrame start={{ ...start, send: isWorkflow ? async () => undefined : null }}>
+        <ComposerPrimaryActions {...send} />
+      </WorkflowFrame>
+    );
+    await using screen = await render(box(true));
+    const draw = screen.getByRole("button", { name: "Draw the workflow" });
+    await expect.element(draw).toHaveTextContent("Draw the workflow");
+    await screen.rerender(box(false));
+    const submit = screen.getByRole("button", { name: "Submit message" });
+    await expect.element(submit).toHaveTextContent("");
   });
 
   // A release that renames them would bring the controls back without a word.

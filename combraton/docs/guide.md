@@ -28,11 +28,12 @@ and the places where it stops for you. The [README](../../README.md#start-it) sa
 Open a chat in your project. Under the text box, choose **Workflow**: the controls of a normal chat go out of
 sight. A run starts from the files in your project's folder. Then take one of two ways.
 
-- **An agent draws it.** Choose the agent under **Drawn by**, and its **Model** if you like. Write your goal
-  and press Send. A workflow takes only text for now. Drawing takes a minute or two, and you can leave the
-  page. If it fails, press **Let it draw again**.
-- **A template.** Choose "Build, then review", "Build a feature", "Fix a bug" or "Research a decision". Fill
-  in its fields and press **Show the drawing**.
+- **Draw it for me.** Write your goal and press **Draw the workflow**. You can choose the agent under **Drawn
+  by**, and its **Model**. A workflow takes only text for now. Drawing takes a minute or two, and you can leave
+  the page. If it fails, press **Let it draw again**.
+- **A template.** Choose "Build, then review", "Build a feature", "Fix a bug" or "Research a decision", or one
+  of your own further right. Fill in its fields and press **Show the drawing**. **Cancel the template** goes
+  back.
 
 Nothing runs until you press **Run**. If the chat already had messages, it is the first card of the drawing.
 
@@ -47,7 +48,7 @@ Nothing runs until you press **Run**. If the chat already had messages, it is th
   drawing is well formed, not that it is a good plan. The checker can also miss a step that publishes,
   deploys or deletes.
 
-You can change a drawing only before its first run. For another try, use a second path or start a new
+You can change a drawing only before its first run. For another try, use a new path or start a new
 workflow. Anything listed to fix stops the run until you mend it. A line with **Worth a look** does not. Read
 the command on each **Proof** card before you press **Run**. Long ones are whole under **Commands it runs on
 your computer**. Where a small window cuts one off, **1 command to read** beside **Run** leads to it. What agents run themselves is not listed.
@@ -137,15 +138,15 @@ since. The app names the time of a usage limit if it knows it.
 
 Open a step that is finished, failed or stopped, and press **Redo this step** to run it again. On a finished
 step with steps after it, **Branch from here** keeps it and runs only what comes after. Say what should be
-different, or leave it empty. When you redo an agent or a review, you can choose who does it. The second path
-has a folder of its own, and the first one stays as it is. There is room for one second path.
+different, or leave it empty. When you redo an agent or a review, you can choose who does it. The new path
+has a folder of its own, and the first one stays as it is. There is room for one new path.
 
 **Compare** puts both side by side: what each tried, each check, what is not proved, size, time and cost.
-Press **Take this path** to merge one. With only one path, press **Merge into your folder**. You see the files
+Press **Take the new path** or **Take the first path** to merge one. With only one path, press **Merge into your folder**. You see the files
 and what is not proved first. If something is not proved, the button says **Merge with N things not proved**.
 That list also names files in which the path takes away lines that you had not committed, because git has no
 copy of them, and it says when your folder has changed since the work started.
-The changes are not committed. Merging a paused run ends it. After a merge, both ways to start a second path
+The changes are not committed. Merging a paused run ends it. After a merge, both ways to start a new path
 are off.
 
 **A clash** happens when a file changed in your folder since the work started, and the path changed it too.
@@ -206,7 +207,7 @@ every agent that draws in this project should follow.
   installed, not with your Claude login. A program in the project could read the key, so use MiniMax only in
   projects you trust.
 - **Gemini:** it works through Google's Antigravity. [Set it up](../../docs/user/providers-antigravity.md)
-  in the settings. In a drawing it is called Gemini. On a second path it gets the earlier chat as text.
+  in the settings. In a drawing it is called Gemini. On a new path it gets the earlier chat as text.
 
 ## Telegram
 
@@ -232,4 +233,4 @@ receipt go through Telegram's servers.
   while a run is open. **Unarchive** is on the work's page, and in **Settings** under **Archive**.
 - The files of a run stay on your disk until you remove them. **Settings**, **Maintenance**, **Folders of old
   runs** shows how much room each takes. Only work that is already in your folder is ticked at first. What was
-  done can still be read afterwards, but that run cannot go on, and you cannot take a second path from it.
+  done can still be read afterwards, but that run cannot go on, and you cannot start a new path from it.
