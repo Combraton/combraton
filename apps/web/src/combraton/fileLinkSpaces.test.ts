@@ -119,6 +119,16 @@ describe("a link to a file whose path has a space", () => {
     expect(html(text)).toBe(`<p dir="ltr">${text}</p>`);
   });
 
+  it.each(["%EE%80%82", "%ee%80%82", "&#xE002;", "&#57346;"])(
+    "opens no other file when a path holds %j",
+    (sign) => {
+      const other = `[b](/t${sign}m.md) and [c](https://example.com/${sign}x)`;
+      expect(html(`${other} [a](/Volumes/Some Disk/a.md)`)).toContain(
+        html(other).replace(/^<p[^>]*>|<\/p>$/g, ""),
+      );
+    },
+  );
+
   it("keeps the place of every word", () => {
     const text = `Größe 🐦 ${answer}\n\nThen \`a\` and [b](/Volumes/Some Disk/b.md).`;
     const places = links(tree(text)).map((link) =>

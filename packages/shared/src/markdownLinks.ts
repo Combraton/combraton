@@ -1110,7 +1110,10 @@ const FILE_LINK_SPACE = "\uE002";
  * character keeps its offset. `restoreFileLinkSpaces` puts the spaces back into what it wrote.
  */
 export function holdFileLinkSpaces(markdown: string): string {
-  if (!markdown.includes("](") || markdown.includes(FILE_LINK_SPACE)) return markdown;
+  // A text that holds the stand-in itself, in any way to write it, could not get it back.
+  if (!markdown.includes("](") || /\uE002|%EE%80%82|&#(?:x0*E002|0*57346);/i.test(markdown)) {
+    return markdown;
+  }
   const scanDestination = markdownLinkDestinationScanner(markdown);
   let held = "";
   let copied = 0;
